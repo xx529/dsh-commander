@@ -14,6 +14,8 @@ export interface DecisionJevSummary {
   latencyMs: number
   ok: boolean
   mode: 'two_stage'
+  /** I3：显式 new 只跑了工作区段（跳过 attachSessionQuestions 与会话段）。 */
+  workspaceOnly?: boolean
   tokenEstimate: number
   error?: { code: string; message: string }
   usage?: { input_tokens?: number; output_tokens?: number }

@@ -311,6 +311,8 @@ export interface DispatchRecord {
     requestId: string
     latencyMs: number
     ok: boolean
+    /** I3：显式 new 只跑了工作区段（旧记录缺省 false）。 */
+    workspaceOnly?: boolean
     error?: { code: string; message: string }
     answers?: {
       workspace?: { choice: string; probabilities: Record<string, number>; confidence: number }

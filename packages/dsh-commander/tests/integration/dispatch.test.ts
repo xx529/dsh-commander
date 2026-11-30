@@ -59,11 +59,28 @@ async function setup(options: SetupOptions = {}) {
     ],
   )
   const controller = createFakeSessionController()
+  const queryStats = { listSessions: 0, titleCalls: [] as string[][], readSession: [] as string[] }
+  const baseQuery = createFakeSessionQuery([{ id: 's-1', workspaceId: 'ws-a', title: 'session one', updatedAt: 5 }])
+  const query = {
+    ...baseQuery,
+    async listSessions(...args: unknown[]) {
+      queryStats.listSessions += 1
+      return (baseQuery.listSessions as (...inner: unknown[]) => Promise<unknown[]>)(...args)
+    },
+    async readTitleSnapshots(ids: readonly string[], ...args: unknown[]) {
+      queryStats.titleCalls.push([...ids])
+      return (baseQuery.readTitleSnapshots as (inner: readonly string[], ...rest: unknown[]) => Promise<unknown[]>)(ids, ...args)
+    },
+    async readSession(sessionId: string) {
+      queryStats.readSession.push(sessionId)
+      return { session: { id: sessionId }, events: [] }
+    },
+  }
   const ctx = createFakeCtx({
     services: {
       workspaceRegistry: registry,
-      sessions: createFakeSessionQuery([{ id: 's-1', workspaceId: 'ws-a', title: 'session one', updatedAt: 5 }]),
-      sessionQuery: createFakeSessionQuery([{ id: 's-1', workspaceId: 'ws-a', title: 'session one', updatedAt: 5 }]),
+      sessions: query,
+      sessionQuery: query,
       sessionController: controller,
       ...(options.panel !== undefined ? { capabilityPanel: options.panel } : {}),
     },
@@ -104,7 +121,7 @@ async function setup(options: SetupOptions = {}) {
     ...(options.panel !== undefined ? { panelOverride: options.panel } : {}),
     onPendingDispatch: (pending) => pendingEvents.push(pending),
   })
-  return { storage, domain, stores, ctx, controller, dispatch, pendingEvents, taskId: 'task_1' }
+  return { storage, domain, stores, ctx, controller, dispatch, pendingEvents, queryStats, taskId: 'task_1' }
 }
 
 test('first commander_task_dispatch call always returns needs_confirmation (全确认)', async () => {
@@ -703,4 +720,111 @@ test('autoDispatch on: low confidence still returns needs_confirmation', async (
   assert.equal(result.status, 'needs_confirmation')
   if (result.status !== 'needs_confirmation') return
   assert.equal(result.reason, 'low_confidence')
+})
+
+// ---------------------------------------------------------------- I2/I3 快速路径（显式 mode=new）
+const workspaceOnlyJev = async (): Promise<JevCallResult> => ({
+  ok: true,
+  latencyMs: 1,
+  response: {
+    answers: {
+      workspace: { type: 'choice', choice: 'w_0', probabilities: { w_0: 0.9, w_1: 0.1 }, confidence: 0.8 },
+    },
+  },
+})
+
+test('I3: explicit mode=new skips session-stage Jev/attachSessionQuestions and log title reads', async () => {
+  const calls: unknown[] = []
+  const { dispatch, queryStats } = await setup({
+    jevCall: async (_config, body) => {
+      calls.push(body)
+      return workspaceOnlyJev()
+    },
+  })
+  const result = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    requestId: 'req_fast_new_1',
+    candidate: { workspaceId: 'ws-a', mode: 'new' },
+  })
+  assert.equal(result.status, 'needs_confirmation')
+  if (result.status !== 'needs_confirmation') return
+  assert.equal(result.recommendation.workspaceId, 'ws-a')
+  assert.equal(result.recommendation.mode, 'new')
+  assert.equal(result.scores.pSession, 1, 'synthetic pSession=1 keeps the four-key scores contract')
+  assert.equal(result.scores.pMax, result.scores.pWorkspace)
+  assert.equal(calls.length, 1, 'only the workspace Jev stage runs')
+  assert.equal(queryStats.titleCalls.length, 0, 'no readTitleSnapshots / full-log title fold')
+  assert.equal(queryStats.readSession.length, 0, 'no attachSessionQuestions readSession')
+  assert.equal(queryStats.listSessions, 1, 'context headers come from one listSessions call')
+  const decision = dispatch.decisions.get(result.decisionId)
+  assert.equal(decision?.jev.workspaceOnly, true)
+})
+
+test('I3: explicit new + autoDispatch still gates on pWorkspace and records workspaceOnly', async () => {
+  const { dispatch, stores, controller } = await setup({ autoDispatch: true, jevCall: workspaceOnlyJev })
+  const result = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    requestId: 'req_fast_new_auto_1',
+    candidate: { workspaceId: 'ws-a', mode: 'new' },
+  })
+  assert.equal(result.status, 'dispatched')
+  if (result.status !== 'dispatched') return
+  assert.equal(result.target.workspaceId, 'ws-a')
+  assert.equal(result.target.mode, 'new')
+  assert.equal(controller.created.length, 1)
+  const record = stores.dispatches.get(result.decisionId)
+  assert.equal(record?.jev.workspaceOnly, true)
+  assert.equal(record?.finalTarget?.workspaceId, 'ws-a')
+})
+
+test('I3: explicit attach keeps two-stage Jev + question extraction (no behavior change)', async () => {
+  const calls: TwoStageBody[] = []
+  const { dispatch, queryStats } = await setup({ jevCall: twoStageJev(calls, 'w_0') })
+  const result = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    requestId: 'req_fast_attach_1',
+    candidate: { workspaceId: 'ws-a', mode: 'attach', sessionId: 's-1' },
+  })
+  assert.equal(result.status, 'needs_confirmation')
+  if (result.status !== 'needs_confirmation') return
+  assert.equal(result.recommendation.mode, 'attach')
+  assert.equal(result.recommendation.sessionId, 's-1')
+  assert.equal(calls.length, 2, 'workspace + session stages still run for attach')
+  assert.ok(queryStats.titleCalls.length > 0, 'attach path still reads titles for the card/context')
+  assert.deepEqual(queryStats.readSession, ['s-1'], 'attachSessionQuestions still reads the target session')
+  assert.equal(calls[1]?.questions.session?.criteria.s_0?.what, 'session one', 'session title evidence preserved')
+})
+
+test('I3: task.workspaceId hint (not explicit candidate) keeps two-stage Jev', async () => {
+  const calls: TwoStageBody[] = []
+  const { dispatch, stores, queryStats } = await setup({ jevCall: twoStageJev(calls, 'w_0') })
+  const task = stores.tasks.get('task_1') as TaskRecord
+  await stores.tasks.put({ ...task, workspaceId: 'ws-a', version: task.version + 1 })
+  const result = await dispatchWith(dispatch, { taskId: 'task_1', requestId: 'req_hint_new_1' })
+  assert.equal(result.status, 'needs_confirmation')
+  if (result.status !== 'needs_confirmation') return
+  assert.equal(result.recommendation.workspaceId, 'ws-a')
+  assert.equal(calls.length, 2, 'a hint is not an explicit mode=new target')
+  assert.ok(queryStats.titleCalls.length > 0)
+  assert.deepEqual(queryStats.readSession, ['s-1'])
+})
+
+test('I3: explicit new with Jev workspace failure stays needs_confirmation and never reads sessions', async () => {
+  const calls: unknown[] = []
+  const { dispatch, queryStats } = await setup({
+    jevCall: async (_config, body) => {
+      calls.push(body)
+      return { ok: false, latencyMs: 1, error: { code: 'no_key', message: 'no key' } }
+    },
+  })
+  const result = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    requestId: 'req_fast_new_fail_1',
+    candidate: { workspaceId: 'ws-a', mode: 'new' },
+  })
+  assert.equal(result.status, 'needs_confirmation')
+  if (result.status !== 'needs_confirmation') return
+  assert.equal(result.reason, 'jev_unavailable')
+  assert.equal(calls.length, 1)
+  assert.equal(queryStats.readSession.length, 0)
 })

@@ -198,6 +198,25 @@ export async function readSessionTitles(ctx: CordisContext, ids: string[]): Prom
 }
 
 /**
+ * I2 性能路径：只读 `sessionQuery.listSessions()` 的 header，不解码任何会话日志。
+ * 真实宿主的 SessionHeader 不含 title/titleUpdatedAt（标题是 log-backed），
+ * 因此这里返回的 title 恒为 ''、titleUpdatedAt 恒为 0；调用方必须显式声明
+ * 自己不需要标题（目前仅显式 mode=new 的快速路径），不得用它冒充完整上下文。
+ */
+export async function readSessionHeaders(ctx: CordisContext, ids: readonly string[]): Promise<Map<string, NormalizedSession>> {
+  const result = new Map<string, NormalizedSession>()
+  const unique = [...new Set(ids.filter((id) => typeof id === 'string' && id !== ''))].slice(0, 1_000)
+  if (unique.length === 0) return result
+  const wanted = new Set(unique)
+  const listed = await listNormalizedSessions(ctx)
+  for (const session of listed.sessions) {
+    if (!wanted.has(session.id)) continue
+    result.set(session.id, { ...session, title: '', titleUpdatedAt: 0 })
+  }
+  return result
+}
+
+/**
  * 按 id 批量读取会话 header + 标题（真实 readTitleSnapshots：一次调用同时返回 header/title，冷会话有效）。
  * 性能：只读传入 ids（不再全量 listSessions）；整批失败返回空 Map，调用方可降级为 bare entries。
  */

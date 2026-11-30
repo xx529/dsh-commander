@@ -5,7 +5,7 @@ import { apply } from '../../src/host/index.ts'
 import { createStores } from '../../src/host/store/index.ts'
 import { commanderDomainSpec } from '../../src/host/domain.ts'
 import { defaultWorkspaceRecord } from '../../src/host/schema.ts'
-import { collectDispatchContext } from '../../src/host/dispatch/candidates.ts'
+import { buildDispatchCandidates, collectDispatchContext } from '../../src/host/dispatch/candidates.ts'
 import { createFakeCtx, createFakeSessionController, createFakeSessionQuery, createFakeStorageDomain, createFakeWebServer, createFakeWorkspaceRegistry } from '../fakes/fakes.ts'
 
 const CORPUS_SIZE = 5_000
@@ -165,4 +165,94 @@ test('大列表标题读取分块并行：20 ids 会拆成多次 readTitleSnapsh
   const flattened = stats.titleCalls.flat()
   assert.equal(flattened.length, 20)
   assert.equal(new Set(flattened).size, 20, 'no duplicate ids across chunks')
+})
+
+test('I2 header-only context: one listSessions, zero readTitleSnapshots, title empty / lastActive=createdAt', async () => {
+  const storage = createFakeStorageDomain()
+  const domain = await storage.open(commanderDomainSpec)
+  const stores = createStores(domain)
+  await stores.workspaces.replaceAll([{ ...defaultWorkspaceRecord({ id: 'ws-target', name: 'Target', path: '/tmp/target' }), allowed: true }])
+  const rows = [
+    { header: { id: 'session-target-0', cwd: '/tmp/target', createdAt: 100 }, live: false, persisted: true },
+    { header: { id: 'session-child', cwd: '/tmp/target', createdAt: 200, origin: 'subagent' }, live: false, persisted: true },
+    { header: { id: 'session-commander', cwd: '/tmp/target', createdAt: 300 }, live: false, persisted: true },
+    { header: { id: 'session-archived', cwd: '/tmp/target', createdAt: 400 }, live: false, persisted: true },
+  ]
+  const base = createFakeSessionQuery(rows)
+  const stats = { listCalls: 0, titleCalls: [] as string[][] }
+  const query = {
+    ...base,
+    async listSessions(...args: unknown[]) {
+      stats.listCalls += 1
+      return (base.listSessions as (...inner: unknown[]) => Promise<unknown[]>)(...args)
+    },
+    async readTitleSnapshots(ids: readonly string[], ...args: unknown[]) {
+      stats.titleCalls.push([...ids])
+      return (base.readTitleSnapshots as (inner: readonly string[], ...rest: unknown[]) => Promise<unknown[]>)(ids, ...args)
+    },
+  }
+  const ctx = createFakeCtx({
+    services: {
+      sessionController: createFakeSessionController(),
+      workspaceRegistry: createFakeWorkspaceRegistry(
+        [{ id: 'ws-target', name: 'Target', path: '/tmp/target', sessionIds: ['session-target-0', 'session-child', 'session-commander', 'session-archived'] }],
+        { archivedSessionIds: ['session-archived'] },
+      ),
+      sessionQuery: query,
+    },
+  })
+  const context = await collectDispatchContext({ ctx, stores, commanderSessionId: 'session-commander', headersOnly: true })
+  assert.equal(stats.listCalls, 1)
+  assert.equal(stats.titleCalls.length, 0)
+  assert.deepEqual(context.sessions.map((session) => session.id), ['session-target-0'])
+  assert.equal(context.sessions[0]?.title, '')
+  assert.equal(context.sessions[0]?.lastActiveAt, 100)
+  assert.deepEqual(context.workspaces[0]?.recentSessionTitles, [])
+})
+
+
+test('I2 header-only new candidates keep workspace-level fields identical to full context', async () => {
+  const storage = createFakeStorageDomain()
+  const domain = await storage.open(commanderDomainSpec)
+  const stores = createStores(domain)
+  await stores.workspaces.replaceAll([
+    { ...defaultWorkspaceRecord({ id: 'ws-a', name: 'A', path: '/tmp/a' }), allowed: true },
+    { ...defaultWorkspaceRecord({ id: 'ws-b', name: 'B', path: '/tmp/b' }), allowed: true },
+  ])
+  const rows = [
+    { id: 's-a1', workspaceId: 'ws-a', title: 'A1 标题', updatedAt: 500 },
+    { id: 's-b1', workspaceId: 'ws-b', title: 'B1 标题', updatedAt: 600 },
+  ]
+  const ctx = createFakeCtx({
+    services: {
+      sessionController: createFakeSessionController(),
+      workspaceRegistry: createFakeWorkspaceRegistry([
+        { id: 'ws-a', name: 'A', path: '/tmp/a', sessionIds: ['s-a1'] },
+        { id: 'ws-b', name: 'B', path: '/tmp/b', sessionIds: ['s-b1'] },
+      ]),
+      sessionQuery: createFakeSessionQuery(rows),
+    },
+  })
+  const full = await collectDispatchContext({ ctx, stores, commanderSessionId: '' })
+  const header = await collectDispatchContext({ ctx, stores, commanderSessionId: '', headersOnly: true })
+  const answers = {
+    workspace: { type: 'choice' as const, choice: 'w_0', probabilities: { w_0: 0.8, w_1: 0.2 }, confidence: 0.8 },
+  }
+  const mapped = { workspaceId: 'ws-a', sessionId: null, mode: 'new' as const }
+  const fromFull = buildDispatchCandidates({ context: full, answers, mapped })
+  const fromHeader = buildDispatchCandidates({ context: header, answers, mapped })
+  const pick = (candidate: (typeof fromFull.candidates)[number]) => ({
+    workspaceId: candidate.workspaceId,
+    workspaceName: candidate.workspaceName,
+    workspacePath: candidate.workspacePath,
+    mode: candidate.mode,
+    ...(candidate.sessionId !== undefined ? { sessionId: candidate.sessionId } : {}),
+    ...(candidate.sessionTitle !== undefined ? { sessionTitle: candidate.sessionTitle } : {}),
+    pWorkspace: candidate.pWorkspace,
+    pSession: candidate.pSession,
+    score: candidate.score,
+    ...(candidate.reason !== undefined ? { reason: candidate.reason } : {}),
+  })
+  assert.deepEqual(fromHeader.candidates.map(pick), fromFull.candidates.map(pick))
+  assert.deepEqual(pick(fromHeader.recommendation), pick(fromFull.recommendation))
 })

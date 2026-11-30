@@ -3,7 +3,7 @@
 import { DISPATCH_CANDIDATES_MAX } from '../config.ts'
 import { panelPresence } from '../api/panel.ts'
 import type { CordisContext, SessionsQueryService, WorkspaceRegistryService } from '../dsh-types.ts'
-import { cwdBelongsToWorkspace, isRootSession, listNormalizedSessions, matchSessionWorkspaces, readSessionTitles, readSessionsByIds, type NormalizedSession } from '../session/session-records.ts'
+import { cwdBelongsToWorkspace, isRootSession, listNormalizedSessions, matchSessionWorkspaces, readSessionHeaders, readSessionTitles, readSessionsByIds, type NormalizedSession } from '../session/session-records.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { JevAnswers, JevScores } from '../jev/parse.ts'
 import { computeJevScores } from '../jev/parse.ts'
@@ -112,8 +112,21 @@ function workspaceIdOfSession(session: NormalizedSession, workspaces: RegistryWo
   return best?.id
 }
 
-/** 会话视角（性能路径）：allowed 工作区 registry.sessionIds → readTitleSnapshots(ids)（只读匹配 ids，绝不全量扫描）。 */
-async function collectSessions(ctx: CordisContext, allowedWorkspaces: DispatchWorkspaceInput[], commanderSessionId: string): Promise<DispatchSessionInput[]> {
+/**
+ * 会话视角（两档）：
+ * - 默认（headersOnly=false）：registry.sessionIds → readTitleSnapshots(ids)，保留 title/lastActiveAt，
+ *   供 attach/未定模式、确认卡和 Jev 会话段使用；行为与旧实现一致。
+ * - I2 快速路径（headersOnly=true）：只读 listSessions() 的 header，不读任何会话日志；
+ *   title 恒为 ''、lastActiveAt 退化为 createdAt。只允许在「显式 mode=new、且已跳过 Jev 会话段」
+ *   的调用里使用，因为该路径的最终 target/卡片不依赖会话标题。真实 SessionHeader 不含 title，
+ *   所以这不是无损降级，调用方必须显式传 headersOnly。
+ */
+async function collectSessions(
+  ctx: CordisContext,
+  allowedWorkspaces: DispatchWorkspaceInput[],
+  commanderSessionId: string,
+  options: { headersOnly?: boolean } = {},
+): Promise<DispatchSessionInput[]> {
   const workspaceIds = new Set(allowedWorkspaces.map((workspace) => workspace.id))
   const registry = await registryWorkspacesOf(ctx)
   const archivedIds = await archivedSessionIdsOf(ctx, registry)
@@ -126,12 +139,25 @@ async function collectSessions(ctx: CordisContext, allowedWorkspaces: DispatchWo
     for (const id of ids) allIds.push(id)
   }
   const sessions = new Map<string, NormalizedSession>()
+  const headersOnly = options.headersOnly === true
   if (allIds.length > 0) {
-    for (const [id, session] of await readSessionsByIds(ctx, allIds.slice(0, 800))) sessions.set(id, session)
-    // 批量失败降级：仍用 registry ids 生成 bare 会话（title=''，不阻塞派发）
-    if (sessions.size === 0) {
-      for (const [workspaceId, ids] of idsByWorkspace) {
-        for (const id of ids) sessions.set(id, { id, createdAt: 0, isChild: false, live: false, persisted: false, archived: false, title: '', titleUpdatedAt: 0 })
+    if (headersOnly) {
+      const headers = await readSessionHeaders(ctx, allIds.slice(0, 800))
+      if (headers.size > 0) {
+        for (const [id, session] of headers) sessions.set(id, session)
+      } else {
+        // 列表不可用/为空：仍用 registry ids 生成 bare 会话（title=''、createdAt=0，不阻塞派发）
+        for (const [workspaceId, ids] of idsByWorkspace) {
+          for (const id of ids) sessions.set(id, { id, createdAt: 0, isChild: false, live: false, persisted: false, archived: false, title: '', titleUpdatedAt: 0 })
+        }
+      }
+    } else {
+      for (const [id, session] of await readSessionsByIds(ctx, allIds.slice(0, 800))) sessions.set(id, session)
+      // 批量失败降级：仍用 registry ids 生成 bare 会话（title=''，不阻塞派发）
+      if (sessions.size === 0) {
+        for (const [workspaceId, ids] of idsByWorkspace) {
+          for (const id of ids) sessions.set(id, { id, createdAt: 0, isChild: false, live: false, persisted: false, archived: false, title: '', titleUpdatedAt: 0 })
+        }
       }
     }
   } else {
@@ -145,12 +171,20 @@ async function collectSessions(ctx: CordisContext, allowedWorkspaces: DispatchWo
       matched.push(session)
       sessions.set(session.id, session)
     }
-    const titles = await readSessionTitles(ctx, matched.slice(0, 800).map((session) => session.id))
-    for (const session of matched) {
-      const found = titles.get(session.id)
-      if (found !== undefined) {
-        session.title = found.title
-        session.titleUpdatedAt = found.updatedAt
+    if (headersOnly) {
+      // header-only 契约：标题/标题时间不可用，显式置空（不要从旧 flat 形状里“捡”到标题）。
+      for (const session of matched) {
+        session.title = ''
+        session.titleUpdatedAt = 0
+      }
+    } else {
+      const titles = await readSessionTitles(ctx, matched.slice(0, 800).map((session) => session.id))
+      for (const session of matched) {
+        const found = titles.get(session.id)
+        if (found !== undefined) {
+          session.title = found.title
+          session.titleUpdatedAt = found.updatedAt
+        }
       }
     }
   }
@@ -165,7 +199,7 @@ async function collectSessions(ctx: CordisContext, allowedWorkspaces: DispatchWo
       id,
       workspaceId,
       title: session.title,
-      lastActiveAt: Math.max(session.createdAt, session.titleUpdatedAt),
+      lastActiveAt: headersOnly ? session.createdAt : Math.max(session.createdAt, session.titleUpdatedAt),
       ...(session.contextUsage !== undefined ? { contextUsage: session.contextUsage } : {}),
       ...(session.model !== undefined ? { model: session.model } : {}),
       ...(session.agentPreset !== undefined ? { agentPreset: session.agentPreset } : {}),
@@ -278,9 +312,15 @@ function attachRecentSessionTitles(workspaces: DispatchWorkspaceInput[], session
 }
 
 /** 收集派发候选上下文（allowed workspaces + 非归档会话，排除指挥官会话）。 */
-export async function collectDispatchContext(input: { ctx: CordisContext; stores: StoreSet; commanderSessionId: string }): Promise<DispatchContext> {
+export async function collectDispatchContext(input: {
+  ctx: CordisContext
+  stores: StoreSet
+  commanderSessionId: string
+  /** I2：true = 只读 header，不解码日志取标题；仅显式 mode=new 快速路径可传。 */
+  headersOnly?: boolean
+}): Promise<DispatchContext> {
   const { workspaces, policyById } = await collectWorkspaces(input.ctx, input.stores)
-  const sessions = await collectSessions(input.ctx, workspaces, input.commanderSessionId)
+  const sessions = await collectSessions(input.ctx, workspaces, input.commanderSessionId, { headersOnly: input.headersOnly === true })
   attachRecentSessionTitles(workspaces, sessions)
   return {
     workspaces,

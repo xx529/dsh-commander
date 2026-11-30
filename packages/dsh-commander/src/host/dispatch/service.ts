@@ -314,6 +314,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
         requestId: input.decision.jev.requestId,
         latencyMs: input.decision.jev.latencyMs,
         ok: input.decision.jev.ok,
+        ...(input.decision.jev.workspaceOnly === true ? { workspaceOnly: true } : {}),
         ...(input.decision.jev.error !== undefined ? { error: input.decision.jev.error } : {}),
         pMax: input.decision.scores.pMax,
         concentration: input.decision.scores.concentration,
@@ -483,10 +484,12 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
     tokenEstimate: number
     call: JevCallResult
     sessionCapped: boolean
+    /** I3：显式 new 只跑工作区段，未调用 attachSessionQuestions / 会话段。 */
+    workspaceOnly?: boolean
   }
 
   /** 固定两段：先问工作区，再问该工作区内会话（ARCHITECTURE §5.1–§5.5）。 */
-  const requestJev = async (context: DispatchContext, task: TaskRecord): Promise<JevCallOutcome> => {
+  const requestJev = async (context: DispatchContext, task: TaskRecord, options: { skipSessionStage?: boolean } = {}): Promise<JevCallOutcome> => {
     const jevConfig = config().jev
     const clientConfig: JevClientConfig = {
       endpoint: jevConfig.endpoint || 'https://api.typesafe.ai/v1/systemone',
@@ -514,6 +517,25 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
         tokenEstimate: workspaceRequest.tokenEstimate,
         call: { ...workspaceCall, ok: false, error: { code: 'bad_response', message: 'Jev workspace answer did not map to an allowed workspace' } },
         sessionCapped: false,
+      }
+    }
+
+    // I3：显式 new 的最终 target 由调用方给定，会话段不影响结果；只跑工作区段，
+    // 并合成 pSession=1 的 session answer，保持四键 scores 与 autoDispatch 门控语义。
+    if (options.skipSessionStage === true) {
+      return {
+        ok: true,
+        answers: {
+          ...(workspaceAnswers.workspace !== undefined ? { workspace: workspaceAnswers.workspace } : {}),
+          session: { type: 'choice', choice: 'new', probabilities: { new: 1 }, confidence: 1 },
+        },
+        mode: 'two_stage',
+        wIndex: workspaceRequest.wIndex,
+        sIndex: new Map(),
+        tokenEstimate: workspaceRequest.tokenEstimate,
+        call: workspaceCall,
+        sessionCapped: false,
+        workspaceOnly: true,
       }
     }
 
@@ -577,11 +599,15 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
     const targetRound = prior ? (task.round ?? 1) + 1 : (task.round ?? 1)
     decisions.prune()
     const commanderSessionId = config().commander.sessionId
-    const context = await collectDispatchContext({ ctx: deps.ctx, stores: deps.stores, commanderSessionId })
+    // I2/I3：只有「调用方显式传 candidate.mode=new」才走 header-only 上下文 + 跳过会话段。
+    // task.workspaceId / primarySessionId 是系统提示，不当作显式目标，避免改变 attach 选择逻辑。
+    const explicitCandidate = parseTarget(args.candidate)
+    const explicitNew = explicitCandidate?.mode === 'new'
+    const context = await collectDispatchContext({ ctx: deps.ctx, stores: deps.stores, commanderSessionId, headersOnly: explicitNew })
     if (context.workspaces.length === 0) {
       return rejected('no_workspace', '当前没有已启用工作区：请先调 commander_workspace_list；若返回为空，需在设置页启用工作区后再派发，或用 commander_task_create({workspaceId}) 指定已启用的工作区')
     }
-    let requestedCandidate = parseTarget(args.candidate)
+    let requestedCandidate = explicitCandidate
     // 续派默认回原会话（M5）：仅在会话存在、未归档、工作区 allowed 时作为首选。
     if (requestedCandidate === null && prior && task.primarySessionId !== undefined) {
       const primarySession = context.sessions.find((session) => session.id === task.primarySessionId)
@@ -672,7 +698,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
     if (requestedCandidate !== null && !context.allowedWorkspaceIds.includes(requestedCandidate.workspaceId)) {
       return rejected('invalid_target', `workspace '${requestedCandidate.workspaceId}' is not allowed（请先调 commander_workspace_list 获取已启用工作区 id）`)
     }
-    const jev = await requestJev(context, task)
+    const jev = await requestJev(context, task, { skipSessionStage: explicitNew })
     const mapped: MappedAnswers = jev.ok && jev.answers !== undefined
       ? mapJevAnswers(jev.answers, jev.wIndex, jev.sIndex)
       : requestedCandidate !== null
@@ -725,6 +751,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
             latencyMs: jev.call.latencyMs,
             ok: jev.ok,
             mode: jev.mode,
+            ...(jev.workspaceOnly === true ? { workspaceOnly: true } : {}),
             tokenEstimate: jev.tokenEstimate,
             ...(jev.call.error !== undefined ? { error: { code: jev.call.error.code, message: jev.call.error.message } } : {}),
             ...(jev.call.usage !== undefined ? { usage: jev.call.usage } : {}),
@@ -773,6 +800,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
         latencyMs: jev.call.latencyMs,
         ok: jev.ok,
         mode: jev.mode,
+        ...(jev.workspaceOnly === true ? { workspaceOnly: true } : {}),
         tokenEstimate: jev.tokenEstimate,
         ...(jev.call.error !== undefined ? { error: { code: jev.call.error.code, message: jev.call.error.message } } : {}),
         ...(jev.call.usage !== undefined ? { usage: jev.call.usage } : {}),

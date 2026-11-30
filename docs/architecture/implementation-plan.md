@@ -647,6 +647,15 @@ commander_task_dispatch(args)
 - **用户可见行为（D2 已裁定）**：指挥官收到 `decision_expired` 后按 system prompt 重新走一次完整 `commander_task_dispatch`（重新构造候选 + 调 Jev），在对话里对用户说一句"确认已过期，我重新判定一次"；**不会自动派发**，是否需要用户再次确认取决于新一轮门控结果。重启后未决决策不恢复，任务保持 `proposed`（可由用户/指挥官重新派发或取消）。
 - **TTL 清理时机（不引入 scheduler/定时器）**：惰性清理——每次 `commander_task_dispatch` 调用入口、每次 confirm 查找、以及 `/commander/state` 快照构造时各扫一次 `createdAt + 30min` 过期项；不新建后台定时任务（冻结决策 4）。被清理的 decisionId 后续 confirm 即 `decision_expired`。
 
+### 9.2.1 I2/I3 快速路径（2026-11-28）
+
+> 背景：`commander_task_dispatch` 单次 40+ s，82% 花在 Jev 会话段之前；根因是候选构造对全部非归档会话调用 `readTitleSnapshots`（宿主为取标题解码完整日志），以及显式 `mode=new` 仍跑 Jev 会话段 + `attachSessionQuestions`。本轮只治这两项，不改 I1（confirm 复用）与宿主。
+
+- **I3（显式 new）**：仅当调用方**显式**传 `candidate.mode='new'` 时，`requestJev` 只跑工作区段；跳过 `attachSessionQuestions` 与会话段。合成 `session={choice:'new',probabilities:{new:1},confidence:1}`，保持 `scores` 四键、`pSession=1`、`pMax=min(pWorkspace,1)`；autoDispatch 仍只按 `pWorkspace`/conflict/`jevOk` 门控。`task.workspaceId`/`primarySessionId` 是系统提示，**不**触发快速路径（避免改变 attach 选择）。dispatch 记录的 `jev.workspaceOnly=true` 供审计。
+- **I2（header-only 上下文）**：同一快速路径下，`collectDispatchContext(..., {headersOnly:true})` 只读 `sessionQuery.listSessions()` 的 header，不调用 `readTitleSnapshots`；**真实 `SessionHeader` 不含 title/titleUpdatedAt**，因此 `session.title=''`、`lastActiveAt=createdAt`、`recentSessionTitles=[]`。这只在显式 new 下允许：最终 target 由 candidate 决定、会话段已跳过，卡片是 workspace/new；但仍属于**有损**路径，Jev 工作区段会少 recentSessionTitles（工作区选择/分数可能与旧路径不同），必须保留显式开关。
+- **不变路径**：显式 attach、未显式 candidate（含 task.workspaceId/primarySessionId 提示）仍走旧的 `readTitleSnapshots` 全量上下文 + 两段 Jev；confirm 路径本轮不动。attach 的提问提取、候选/卡字段与旧实现一致。
+- **后续**：attach/undecided 的 I2 需要宿主提供 metadata/title API 或插件维护 title/lastActiveAt 缓存；否则只能以空标题/createdAt 排序换取速度，属于行为变更，不在本轮。
+
 ### 9.3 幂等
 
 | 场景 | 行为 |
