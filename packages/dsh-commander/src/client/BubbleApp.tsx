@@ -29,6 +29,14 @@ import {
 import type { BubblePhase } from './bubble'
 import type { CommanderStore } from './store'
 import type { NativeShellBridge } from './shell-bridge'
+import {
+  ATTENTION_COPY, BubbleAttentionCard, BubbleAttentionPeek,
+} from './BubbleAttention'
+import {
+  buildAttentionItems, type AttentionItem, type NativeApprovalView, type NativeQuestionView,
+} from './attention'
+import { buildDispatchActionMessage } from './dispatch'
+import type { QuestionDraft } from './questions'
 
 const ATTENTION_MS = 5_000
 
@@ -342,6 +350,22 @@ export function BubbleApp() {
   // 窗口内实际渲染的内容：输入框优先，切换时先让旧内容退场。
   const [shown, setShown] = useState<'bubble' | 'quick'>('bubble')
   const [shellVisible, setShellVisible] = useState(false)
+  // 方案 B：原生壳待处理队列。审批/提问来自 native SSE，派发确认来自既有 snapshot。
+  const [approvals, setApprovals] = useState<NativeApprovalView[]>([])
+  const [questions, setQuestions] = useState<NativeQuestionView[]>([])
+  const [dismissed, setDismissed] = useState<string[]>([])
+  const [activeId, setActiveId] = useState('')
+  const [expanded, setExpanded] = useState(false)
+  const [seenIds, setSeenIds] = useState<string[]>([])
+  const [drafts, setDrafts] = useState<Record<string, { page: number; values: Record<string, QuestionDraft> }>>({})
+  const [newCount, setNewCount] = useState(0)
+  const [sendingKey, setSendingKey] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<{ key: string; message: string } | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+  const [hydrated, setHydrated] = useState(() => !bridge.available)
+  const knownIds = useRef<Set<string> | null>(null)
+  const hydrating = useRef(true)
+  const deferredSuccess = useRef(false)
   const wasBusy = useRef(false)
   const phaseRef = useRef<BubblePhase>('hidden')
   const attentionTimer = useRef<number | null>(null)
@@ -354,6 +378,156 @@ export function BubbleApp() {
     store.start()
     return () => store.dispose()
   }, [store])
+
+  // 原生 attention 数据：初始 GET + 与 WindowApp 相同的 SSE；BubbleApp 以前完全不读。
+  // 浏览器调试/harness 没有 Tauri 桥，跳过额外 EventSource，避免覆盖页面的 store SSE。
+  useEffect(() => {
+    if (!bridge.available) return undefined
+    let closed = false
+    const load = async (): Promise<void> => {
+      try {
+        const [approvalResponse, questionResponse] = await Promise.all([
+          fetch('/commander/native/approvals'),
+          fetch('/commander/native/questions'),
+        ])
+        const approvalBody = await approvalResponse.json() as { approvals?: NativeApprovalView[] } | null
+        const questionBody = await questionResponse.json() as { questions?: NativeQuestionView[] } | null
+        if (closed) return
+        if (Array.isArray(approvalBody?.approvals)) setApprovals(approvalBody.approvals)
+        if (Array.isArray(questionBody?.questions)) setQuestions(questionBody.questions)
+      } catch {
+        // offline/route missing: the normal store SSE still drives dispatch; attention waits for reconnect events.
+      } finally {
+        if (!closed) {
+          hydrating.current = false
+          setHydrated(true)
+        }
+      }
+    }
+    void load()
+    const source = new EventSource('/commander/state')
+    const onApproval = (event: MessageEvent): void => {
+      try {
+        const next = JSON.parse(event.data) as NativeApprovalView
+        if (typeof next?.id !== 'string') return
+        setApprovals(previous => [...previous.filter(item => item.id !== next.id), next])
+      } catch { /* ignore malformed frames */ }
+    }
+    const onApprovalResolved = (event: MessageEvent): void => {
+      try {
+        const payload = JSON.parse(event.data) as { id?: string }
+        if (typeof payload?.id !== 'string') return
+        setApprovals(previous => previous.filter(item => item.id !== payload.id))
+      } catch { /* ignore malformed frames */ }
+    }
+    const onQuestion = (event: MessageEvent): void => {
+      try {
+        const next = JSON.parse(event.data) as NativeQuestionView
+        if (typeof next?.id !== 'string' || !Array.isArray(next.questions)) return
+        setQuestions(previous => [...previous.filter(item => item.id !== next.id), next])
+      } catch { /* ignore malformed frames */ }
+    }
+    const onQuestionResolved = (event: MessageEvent): void => {
+      try {
+        const payload = JSON.parse(event.data) as { id?: string }
+        if (typeof payload?.id !== 'string') return
+        setQuestions(previous => previous.filter(item => item.id !== payload.id))
+      } catch { /* ignore malformed frames */ }
+    }
+    source.addEventListener('native.approval', onApproval)
+    source.addEventListener('native.approval.resolved', onApprovalResolved)
+    source.addEventListener('native.question', onQuestion)
+    source.addEventListener('native.question.resolved', onQuestionResolved)
+    return () => {
+      closed = true
+      source.close()
+    }
+  }, [bridge.available])
+
+  const attentionCopy = ATTENTION_COPY[bridge.locale]
+  const attentionItems = useMemo(() => buildAttentionItems({
+    approvals,
+    questions,
+    dispatch: view.pendingDispatch,
+    dismissed,
+    now,
+  }), [approvals, questions, view.pendingDispatch, dismissed, now])
+  const active = attentionItems.find(item => item.id === activeId) ?? attentionItems[0]
+  const activeIndex = active === undefined ? -1 : attentionItems.findIndex(item => item.id === active.id)
+  const activePage = active === undefined ? 0 : drafts[active.id]?.page ?? 0
+  const activeDrafts = active === undefined ? {} : drafts[active.id]?.values ?? {}
+  const activeUnread = active !== undefined && !seenIds.includes(active.id)
+  const attentionCount = attentionItems.length
+
+  // active 卡钉住；只有源消失/用户切换才换。新卡不自动抢占。
+  // 原生 approvals/questions 首次 GET 完成前不要用 snapshot 里的 dispatch 抢 active；
+  // 否则 dispatch 会先占住 active，等审批/提问到达后仍被钉在队列后面。
+  useEffect(() => {
+    if (!hydrated) return
+    if (attentionItems.length === 0) {
+      if (activeId !== '') setActiveId('')
+      if (expanded) setExpanded(false)
+      return
+    }
+    if (!attentionItems.some(item => item.id === activeId)) setActiveId(attentionItems[0]?.id ?? '')
+  }, [attentionItems, activeId, expanded, hydrated])
+
+  // 新卡只增加计数 + banner，不改变 active；首次 hydrate 不算“新卡”。
+  useEffect(() => {
+    const ids = attentionItems.map(item => item.id)
+    if (knownIds.current === null) {
+      knownIds.current = new Set(ids)
+      return
+    }
+    if (hydrating.current) {
+      knownIds.current = new Set(ids)
+      return
+    }
+    const fresh = ids.filter(id => !knownIds.current?.has(id))
+    if (fresh.length > 0 && activeId !== '') setNewCount(count => count + fresh.length)
+    knownIds.current = new Set(ids)
+  }, [attentionItems, activeId])
+
+  useEffect(() => {
+    if (attentionCount === 0 && !view.busy) return
+    const timer = window.setInterval(() => { setNow(Date.now()) }, 1_000)
+    return () => { window.clearInterval(timer) }
+  }, [attentionCount, view.busy])
+
+  // 展开/交互才清未读点；peek 只展示不算已读。
+  useEffect(() => {
+    if (!expanded || active === undefined) return
+    setSeenIds(previous => previous.includes(active.id) ? previous : [...previous, active.id])
+  }, [expanded, active?.id])
+
+  // 同一窗口切模式：pending 时 peek/card；清空后回 status。
+  useEffect(() => {
+    if (quickOpen) return
+    if (attentionCount > 0) {
+      void Promise.resolve(bridge.setBubbleMode?.(expanded ? 'card' : 'attention')).catch(() => {})
+      return
+    }
+    void Promise.resolve(bridge.setBubbleMode?.('status')).catch(() => {})
+  }, [attentionCount, expanded, quickOpen, bridge])
+
+  // 卡态 Esc 回 peek；不取消请求、不关闭未处理。
+  useEffect(() => {
+    if (!expanded) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setExpanded(false)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => { window.removeEventListener('keydown', onKeyDown, true) }
+  }, [expanded])
+
+  // pending 期间把 busy→idle 的完成状态记下来，等卡清空后再补播 success。
+  useEffect(() => {
+    if (attentionCount === 0) return
+    if (wasBusy.current && !view.busy && view.connection === 'live') deferredSuccess.current = true
+    wasBusy.current = view.busy
+  }, [attentionCount, view.busy, view.connection])
 
   useEffect(() => {
     phaseRef.current = phase
@@ -433,6 +607,108 @@ export function BubbleApp() {
     })
   }
 
+  const removeAttention = (item: AttentionItem): void => {
+    setNewCount(0)
+    setDismissed(previous => previous.includes(item.id) ? previous : [...previous, item.id])
+    if (item.kind === 'approval' && item.approval !== undefined) {
+      setApprovals(previous => previous.filter(row => row.id !== item.approval?.id))
+    } else if (item.kind === 'question' && item.question !== undefined) {
+      setQuestions(previous => previous.filter(row => row.id !== item.question?.id))
+    }
+  }
+
+  const answerApproval = async (item: AttentionItem, outcome: 'allowed-once' | 'rejected'): Promise<void> => {
+    const approval = item.approval
+    if (approval === undefined || sendingKey !== null) return
+    if (item.stale || approval.canAnswer === false) { void dismissStale(item); return }
+    setSendingKey(item.id)
+    setActionError(null)
+    try {
+      const response = await fetch(`/commander/native/approval/${encodeURIComponent(approval.id)}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ outcome }),
+      })
+      if (response.ok || response.status === 404) removeAttention(item)
+      else setActionError({ key: item.id, message: `${attentionCopy.failed} (${String(response.status)})` })
+    } catch {
+      setActionError({ key: item.id, message: attentionCopy.failed })
+    } finally {
+      setSendingKey(null)
+    }
+  }
+
+  const answerQuestion = async (item: AttentionItem, answer: { answers: Array<{ id: string; selected: string[]; custom?: string }> }): Promise<void> => {
+    const question = item.question
+    if (question === undefined || sendingKey !== null) return
+    if (item.stale || question.canAnswer === false) { void dismissStale(item); return }
+    setSendingKey(item.id)
+    setActionError(null)
+    try {
+      const response = await fetch(`/commander/native/question/${encodeURIComponent(question.id)}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(answer),
+      })
+      if (response.ok || response.status === 404) removeAttention(item)
+      else setActionError({ key: item.id, message: `${attentionCopy.failed} (${String(response.status)})` })
+    } catch {
+      setActionError({ key: item.id, message: attentionCopy.failed })
+    } finally {
+      setSendingKey(null)
+    }
+  }
+
+  const answerDispatch = (item: AttentionItem, kind: 'adopt' | 'cancel'): void => {
+    const pending = item.dispatch
+    if (pending === undefined || sendingKey !== null || item.expired) return
+    setSendingKey(item.id)
+    setActionError(null)
+    void store.send(buildDispatchActionMessage(kind, pending)).then(result => {
+      setSendingKey(null)
+      if (result.ok) removeAttention(item)
+      else setActionError({ key: item.id, message: result.failure.message || attentionCopy.failed })
+    })
+  }
+
+  const dismissStale = async (item: AttentionItem): Promise<void> => {
+    const kind = item.kind
+    if (kind === 'dispatch') { removeAttention(item); return }
+    const id = kind === 'approval' ? item.approval?.id : item.question?.id
+    if (id !== undefined) {
+      try {
+        await fetch(`/commander/native/${kind === 'approval' ? 'approval' : 'question'}/${encodeURIComponent(id)}/dismiss`, { method: 'POST' })
+      } catch { /* best-effort: remove locally even if offline */ }
+    }
+    removeAttention(item)
+  }
+
+  const switchTo = (index: number): void => {
+    const item = attentionItems[index]
+    if (item === undefined) return
+    setActiveId(item.id)
+    setNewCount(0)
+    setActionError(null)
+  }
+
+  const switchToNew = (): void => {
+    const next = attentionItems.find(item => !seenIds.includes(item.id)) ?? attentionItems[0]
+    if (next === undefined) return
+    setActiveId(next.id)
+    setNewCount(0)
+    setExpanded(true)
+  }
+
+  const openPanel = (): void => {
+    setExpanded(false)
+    void bridge.setMode('panel')
+  }
+
+  const openSession = (item: AttentionItem): void => {
+    if (item.sessionId === undefined || item.sessionId === '') return
+    void bridge.openSessionWindow(item.sessionId)
+  }
+
   // 输入框优先：打开时气泡先退 100ms，输入框再入场；收起反过来。
   useEffect(() => {
     const target: 'bubble' | 'quick' = quickOpen ? 'quick' : 'bubble'
@@ -464,7 +740,18 @@ export function BubbleApp() {
   // success 文案展示 5s 后收起，浮球转为未读呼吸，直到点击浮球/打开面板确认。
   useEffect(() => {
     if (quickOpen) return
-    const next = bubblePhaseFor({ busy: view.busy, connection: view.connection, wasBusy: wasBusy.current })
+    // pending 期间 status 让位给 peek/card；完成状态由上面的 deferredSuccess 记录。
+    if (attentionCount > 0) {
+      if (phaseRef.current === 'success') deferredSuccess.current = true
+      if (attentionTimer.current !== null) {
+        window.clearTimeout(attentionTimer.current)
+        attentionTimer.current = null
+      }
+      return
+    }
+    const wasBusyForPhase = wasBusy.current || deferredSuccess.current
+    deferredSuccess.current = false
+    const next = bubblePhaseFor({ busy: view.busy, connection: view.connection, wasBusy: wasBusyForPhase })
     if (next === 'hidden') {
       if (phaseRef.current === 'success') {
         if (panelOpen) {
@@ -513,14 +800,104 @@ export function BubbleApp() {
       hideShell()
       void bridge.setBallUnread(true)
     }, ATTENTION_MS)
-  }, [view.busy, view.connection, quickOpen, panelOpen, bridge])
+  }, [view.busy, view.connection, quickOpen, panelOpen, bridge, attentionCount])
 
   useEffect(() => () => {
     if (attentionTimer.current !== null) window.clearTimeout(attentionTimer.current)
   }, [])
 
   // 输入框打开/交接中必须渲染，哪怕气泡阶段已经 hidden（悬停唤起就是这种情况）。
-  if (!quickOpen && shown !== 'quick' && phase === 'hidden' && !shellVisible) return null
+  if (!quickOpen && shown !== 'quick' && phase === 'hidden' && !shellVisible && attentionCount === 0) return null
+
+  const isQuick = quickOpen || shown === 'quick'
+  if (isQuick) {
+    return (
+      <div
+        className="dshcn-quick"
+        data-side={side}
+        data-anchor={anchor}
+        data-phase={phase}
+        role="dialog"
+        aria-label={copy.quickAria}
+      >
+        <QuickInput
+          bridge={bridge}
+          copy={copy}
+          store={store}
+          view={view}
+          ballHovered={ballHovered}
+          onClose={closeQuick}
+        />
+      </div>
+    )
+  }
+
+  const statusLine = view.busy
+    ? <><span className="dshcn-attn-dot" />{attentionCopy.running} · {bubbleActivityText(view.activity?.text) || copy.working}</>
+    : deferredSuccess.current
+      ? <span className="dshcn-attn-chip">{attentionCopy.completed}</span>
+      : undefined
+
+  if (active !== undefined && expanded) {
+    return (
+      <div className="dshcn-attn-window" data-phase="card" data-side={side} data-anchor={anchor}>
+        <BubbleAttentionCard
+          item={active}
+          index={activeIndex}
+          total={attentionItems.length}
+          now={now}
+          copy={attentionCopy}
+          drafts={activeDrafts}
+          page={activePage}
+          unread={activeUnread}
+          sending={sendingKey === active.id}
+          error={actionError !== null && actionError.key === active.id ? actionError.message : null}
+          newCount={newCount}
+          onSwitchNew={switchToNew}
+          onDraftsChange={(values) => {
+            setDrafts(previous => ({
+              ...previous,
+              [active.id]: { page: previous[active.id]?.page ?? 0, values },
+            }))
+          }}
+          onPageChange={(page) => {
+            setDrafts(previous => ({
+              ...previous,
+              [active.id]: { page, values: previous[active.id]?.values ?? {} },
+            }))
+          }}
+          onApproval={(outcome) => { void answerApproval(active, outcome) }}
+          onQuestion={(answer) => { void answerQuestion(active, answer) }}
+          onDispatch={(kind) => { answerDispatch(active, kind) }}
+          onDismissStale={() => { void dismissStale(active) }}
+          onOpenSession={() => { openSession(active) }}
+          onOpenPanel={openPanel}
+          onCollapse={() => { setExpanded(false) }}
+          onPrev={() => { switchTo(activeIndex - 1) }}
+          onNext={() => { switchTo(activeIndex + 1) }}
+          onSelect={switchTo}
+        />
+      </div>
+    )
+  }
+
+  if (active !== undefined) {
+    return (
+      <div className="dshcn-attn-window" data-phase="attention" data-side={side} data-anchor={anchor}>
+        <BubbleAttentionPeek
+          item={active}
+          index={activeIndex}
+          total={attentionItems.length}
+          now={now}
+          copy={attentionCopy}
+          newCount={newCount}
+          unread={activeUnread}
+          statusLine={statusLine}
+          onExpand={() => { setExpanded(true); setNewCount(0) }}
+        />
+      </div>
+    )
+  }
 
   const working = phase === 'working'
   const activity = working ? bubbleActivityText(view.activity?.text) : ''
@@ -528,31 +905,18 @@ export function BubbleApp() {
   // 完成态显示最后一轮回复内容，外框仍是绿色打勾（表示“这是回复，不是过程”）
   const replyText = working ? '' : bubbleActivityText(lastAssistantReply(view.messages))
   const successText = replyText === '' ? copy.success : replyText
-  const content = quickOpen || shown === 'quick'
-    ? (
-      <QuickInput
-        bridge={bridge}
-        copy={copy}
-        store={store}
-        view={view}
-        ballHovered={ballHovered}
-        onClose={closeQuick}
-      />
-    )
-    : <BubbleContent text={working ? workingText : successText} tone={working ? 'working' : 'success'} side={side} />
-
-  const isQuick = quickOpen || shown === 'quick'
   return (
     <div
-      className={isQuick ? 'dshcn-quick' : 'dshcn-bubble'}
+      className="dshcn-bubble"
       data-side={side}
       data-anchor={anchor}
       data-phase={phase}
-      role={isQuick ? 'dialog' : 'status'}
-      aria-live={isQuick ? undefined : 'polite'}
-      aria-label={quickOpen ? copy.quickAria : working ? (activity === '' ? copy.workingAria : activity) : copy.successAria}
+      role="status"
+      aria-live="polite"
+      aria-label={working ? (activity === '' ? copy.workingAria : activity) : copy.successAria}
     >
-      {content}
+      <BubbleContent text={working ? workingText : successText} tone={working ? 'working' : 'success'} side={side} />
     </div>
   )
+
 }

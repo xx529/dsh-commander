@@ -40,6 +40,9 @@ const PANEL_HEIGHT: f64 = 660.0;
 const BUBBLE_LABEL: &str = "bubble";
 const BUBBLE_WIDTH: f64 = 336.0;
 const BUBBLE_HEIGHT: f64 = 124.0;
+/// 展开卡态：同一 bubble 窗放大到 380×520；不是新窗口。
+const BUBBLE_CARD_WIDTH: f64 = 380.0;
+const BUBBLE_CARD_HEIGHT: f64 = 520.0;
 /// 气泡窗相对球窗的垂直偏移：球心在球窗内是 38（76 高、球体 60），
 /// pill 1 行中心在气泡窗内是 34（12 内边距 + 44/2）→ 偏移 = 38 - 34 = 4。
 /// 顶锚定：气泡窗顶 = 球窗顶 + 4；底锚定：气泡窗底 = 球窗底 - 4。
@@ -109,6 +112,9 @@ struct AppState {
     /// 球悬停高亮 + 停留 1.5s 自动唤起快捷输入。
     ball_hover: AtomicBool,
     quick_open: AtomicBool,
+    /// 最近一次显式气泡模式：status | attention | card | quick。
+    /// status 保持 click-through；attention/card/quick 可交互；card/quick 可聚焦。
+    bubble_mode: Mutex<&'static str>,
     /// 光标离开过球之后才重新允许自动唤起，避免关掉输入后原地反复弹。
     quick_armed: AtomicBool,
     hover_since: Mutex<Option<Instant>>,
@@ -234,6 +240,7 @@ fn main() {
         bubble_active: AtomicBool::new(false),
         ball_hover: AtomicBool::new(false),
         quick_open: AtomicBool::new(false),
+        bubble_mode: Mutex::new("status"),
         quick_armed: AtomicBool::new(true),
         hover_since: Mutex::new(None),
         last_save: Mutex::new(Instant::now() - Duration::from_secs(5)),
@@ -270,7 +277,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![set_mode, set_bubble, set_quick_input, set_ball_unread, open_session_window, open_external, quit])
+        .invoke_handler(tauri::generate_handler![set_mode, set_bubble, set_bubble_mode, set_quick_input, set_ball_unread, open_session_window, open_external, quit])
         .run(tauri::generate_context!());
     if let Err(error) = result {
         eprintln!("[commander-shell] fatal: {error}");
@@ -474,7 +481,8 @@ fn create_bubble_window(app: &tauri::App, config: &Config) -> tauri::Result<()> 
         .resizable(false)
         .shadow(false)
         .focused(false)
-        .accept_first_mouse(false)
+        // status 态 click-through 不受影响；attention/card/quick 需要首击就送达页面。
+        .accept_first_mouse(true)
         .visible(false)
         .on_page_load(move |_webview, payload| {
             if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
@@ -518,25 +526,32 @@ fn position_bubble(app: &AppHandle) -> Result<(), String> {
     let ball_size = size.to_logical::<f64>(scale);
     let (mx, my, mw, mh) = monitor_logical_rect(&ball, scale).unwrap_or((0.0, 0.0, 1280.0, 800.0));
     let margin = 8.0;
+    // 尺寸可能已被 set_bubble_mode 改过（336×124 / 380×520），必须用当前窗口尺寸定位。
+    let bubble_size = bubble
+        .outer_size()
+        .map(|value| value.to_logical::<f64>(scale))
+        .unwrap_or(LogicalSize::new(BUBBLE_WIDTH, BUBBLE_HEIGHT));
+    let bubble_width = bubble_size.width;
+    let bubble_height = bubble_size.height;
     let left_space = ball_pos.x - mx;
     let right_space = mx + mw - (ball_pos.x + ball_size.width);
-    let fits_left = left_space >= BUBBLE_WIDTH + margin;
-    let fits_right = right_space >= BUBBLE_WIDTH + margin;
+    let fits_left = left_space >= bubble_width + margin;
+    let fits_right = right_space >= bubble_width + margin;
     let prefer_left = ball_pos.x + ball_size.width / 2.0 > mx + mw / 2.0;
     let on_left = if prefer_left { fits_left || !fits_right } else { !fits_right && fits_left };
-    let x = if on_left { ball_pos.x - BUBBLE_WIDTH } else { ball_pos.x + ball_size.width };
+    let x = if on_left { ball_pos.x - bubble_width } else { ball_pos.x + ball_size.width };
     // 垂直锚定：下方放得下就顶边对齐（向下长），放不下且上方放得下就底边对齐（向上长）；
     // 两边都放不下时仍取顶边对齐，交给 clamp 贴边。
     let below_space = my + mh - ball_pos.y;
     let above_space = ball_pos.y + ball_size.height - my;
-    let anchor_top = below_space >= BUBBLE_HEIGHT + margin || above_space < BUBBLE_HEIGHT + margin;
+    let anchor_top = below_space >= bubble_height + margin || above_space < bubble_height + margin;
     let y = if anchor_top {
         ball_pos.y + BUBBLE_BALL_INSET
     } else {
-        ball_pos.y + ball_size.height - BUBBLE_HEIGHT - BUBBLE_BALL_INSET
+        ball_pos.y + ball_size.height - bubble_height - BUBBLE_BALL_INSET
     };
-    let max_x = (mx + mw - BUBBLE_WIDTH - margin).max(mx + margin);
-    let max_y = (my + mh - BUBBLE_HEIGHT - margin).max(my + margin);
+    let max_x = (mx + mw - bubble_width - margin).max(mx + margin);
+    let max_y = (my + mh - bubble_height - margin).max(my + margin);
     let x = x.clamp(mx + margin, max_x);
     let y = y.clamp(my + margin, max_y);
     bubble
@@ -620,6 +635,10 @@ fn show_quick_input(app: &AppHandle) -> Result<(), String> {
     if state.panel_open.load(Ordering::SeqCst) || state.quick_open.load(Ordering::SeqCst) {
         return Ok(());
     }
+    // card 态是可交互大卡，不能被 hover 的快捷输入抢走尺寸/焦点；先收起卡再输入。
+    if *state.bubble_mode.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) == "card" {
+        return Ok(());
+    }
     if !state.bubble_ready.load(Ordering::SeqCst) {
         return Ok(());
     }
@@ -699,7 +718,8 @@ fn show_bubble(app: &AppHandle) -> Result<(), String> {
     let Some(window) = app.get_webview_window(BUBBLE_LABEL) else { return Ok(()) };
     position_bubble(app)?;
     window.show().map_err(|error| error.to_string())?;
-    let _ = window.set_ignore_cursor_events(true);
+    let mode = *state.bubble_mode.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _ = window.set_ignore_cursor_events(mode == "status");
     write_bubble_state(app, "show:ok");
     Ok(())
 }
@@ -1077,6 +1097,43 @@ fn set_bubble(app: AppHandle, visible: bool) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(BUBBLE_LABEL) {
         window.hide().map_err(|error| error.to_string())?;
     }
+    Ok(())
+}
+
+/// 切换气泡窗的显式模式。status = 336×124 click-through；attention = 336×124
+/// 可点击但不主动聚焦；card = 380×520 可交互/聚焦；quick 由 set_quick_input 复用。
+///
+/// 这是“同一个 bubble 窗”的展开态，不创建新窗口；`.resizable(false)` 下
+/// 程序化 set_size 的行为需要真机验证（见设计文档 §9 风险与验证步骤）。
+#[tauri::command]
+fn set_bubble_mode(app: AppHandle, mode: String) -> Result<(), String> {
+    let normalized: &'static str = match mode.as_str() {
+        "status" => "status",
+        "attention" => "attention",
+        "card" => "card",
+        "quick" => "quick",
+        other => return Err(format!("unknown bubble mode: {other}")),
+    };
+    let state = app.state::<AppState>();
+    *state.bubble_mode.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = normalized;
+    let Some(window) = app.get_webview_window(BUBBLE_LABEL) else { return Ok(()) };
+    let size = if normalized == "card" {
+        LogicalSize::new(BUBBLE_CARD_WIDTH, BUBBLE_CARD_HEIGHT)
+    } else {
+        LogicalSize::new(BUBBLE_WIDTH, BUBBLE_HEIGHT)
+    };
+    window.set_size(size).map_err(|error| error.to_string())?;
+    let interactive = normalized != "status";
+    let _ = window.set_ignore_cursor_events(!interactive);
+    if normalized == "attention" || normalized == "card" {
+        state.bubble_active.store(true, Ordering::SeqCst);
+        show_bubble(&app)?;
+    }
+    if normalized == "card" || normalized == "quick" {
+        let _ = window.set_focus();
+    }
+    let _ = app.emit_to(BUBBLE_LABEL, "commander:bubble-mode", normalized);
+    write_bubble_state(&app, "set_bubble_mode");
     Ok(())
 }
 

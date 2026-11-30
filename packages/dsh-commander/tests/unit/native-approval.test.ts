@@ -17,6 +17,7 @@ function setup(options: { timeoutMs?: number } = {}) {
       return () => { disposed = true }
     },
     emit: (event, payload) => events.push({ event, payload }),
+    resolveContext: () => ({ sessionId: 'session-1', taskId: 'task-1', workspaceId: 'ws-1', workspaceName: 'Workspace', taskTitle: 'Task' }),
     isShellFocused: () => true,
     now: () => now,
     timeoutMs: options.timeoutMs ?? 10_000,
@@ -85,14 +86,38 @@ test('approval bridge hides the float when the shell stops but keeps waiting for
   assert.equal(await pending, 'rejected')
 })
 
-test('approval bridge hides the float on timeout and keeps waiting for DSH', async () => {
+test('approval bridge keeps the view but marks it stale on timeout', async () => {
   const harness = setup({ timeoutMs: 1_000 })
   const dsh = dshDeferred()
   const pending = harness.request({ toolName: 'bash' }, () => dsh.promise)
   harness.tick(1_001)
+  const [view] = harness.bridge.list() as Array<{ id: string; stale: boolean; canAnswer: boolean }>
+  assert.equal(view?.stale, true)
+  assert.equal(view?.canAnswer, false)
+  assert.equal(harness.bridge.resolve(view.id, 'allowed-once'), false)
+  assert.equal(harness.bridge.dismiss(view.id), true)
   assert.equal(harness.bridge.list().length, 0)
+  assert.ok(harness.events.some((entry) => entry.event === 'native.approval.resolved'))
   dsh.resolve('rejected')
   assert.equal(await pending, 'rejected')
+})
+
+test('approval bridge carries session/task/workspace/callId attribution', async () => {
+  const harness = setup()
+  const dsh = dshDeferred()
+  const pending = harness.request(
+    { toolName: 'bash', agent: { id: 'session-1' }, callId: 'call-1' },
+    () => dsh.promise,
+  )
+  const view = harness.events.find((entry) => entry.event === 'native.approval')?.payload as Record<string, unknown>
+  assert.equal(view.sessionId, 'session-1')
+  assert.equal(view.taskId, 'task-1')
+  assert.equal(view.workspaceId, 'ws-1')
+  assert.equal(view.workspaceName, 'Workspace')
+  assert.equal(view.taskTitle, 'Task')
+  assert.equal(view.callId, 'call-1')
+  dsh.resolve('rejected')
+  await pending
 })
 
 test('approval bridge rejects unknown outcomes and disposes cleanly', async () => {

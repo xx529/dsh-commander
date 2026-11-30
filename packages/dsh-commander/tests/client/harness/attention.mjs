@@ -1,0 +1,141 @@
+#!/usr/bin/env node
+/**
+ * Native bubble attention harness (P0 of plan B).
+ *
+ * Loads lib/window.js in jsdom as role=bubble with a fake Tauri bridge and Host
+ * native attention endpoints, then drives:
+ *   peek (336) → card (set_bubble_mode=card) → approval double-confirm POST
+ *   → question card → draft survives collapse/re-open → batch question POST.
+ *
+ * Requires react/react-dom/jsdom in DSH_COMMANDER_HARNESS_MODULES (see README).
+ */
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const windowPath = resolve(here, '../../../lib/window.js')
+function depRequire() {
+  const modules = process.env.DSH_COMMANDER_HARNESS_MODULES
+  if (modules !== undefined && modules !== '') return createRequire(resolve(modules, 'harness-anchor.cjs'))
+  return createRequire(fileURLToPath(import.meta.url))
+}
+const req = depRequire()
+let JSDOM
+try { JSDOM = req('jsdom').JSDOM } catch (error) {
+  console.error(`[attention] missing optional dependency "jsdom": ${error.message}`)
+  process.exit(2)
+}
+
+const source = readFileSync(windowPath, 'utf8')
+const dom = new JSDOM('<!doctype html><html><head></head><body><div id="root"></div></body></html>', {
+  runScripts: 'dangerously', url: 'http://127.0.0.1:55113/', pretendToBeVisual: true,
+})
+const { window } = dom
+const now = Date.now()
+const approvals = [{
+  id: 'a1', toolName: 'bash', reason: '需要执行测试命令', at: now - 120_000,
+  canAnswer: true, stale: false, staleAt: now + 600_000,
+  sessionId: 'session-1234567890', taskId: 't1', workspaceId: 'w1',
+  workspaceName: '支付服务', taskTitle: '修复登录重试', callId: 'c1',
+}]
+const questions = [{
+  id: 'q1', at: now - 60_000, canAnswer: true, stale: false, staleAt: now + 600_000,
+  sessionId: 'session-1234567890', taskId: 't1', workspaceId: 'w1',
+  workspaceName: 'dsh-commander', taskTitle: '接入审批气泡',
+  questions: [
+    { id: 'q1', question: '先处理哪个工作区？', options: [{ label: '支付服务' }, { label: '订单服务' }] },
+    { id: 'q2', question: '要不要一起改订单服务？', options: [{ label: '一起改' }, { label: '只改支付服务' }] },
+  ],
+}]
+const dispatch = {
+  decisionId: 'd1', taskId: 't2', taskTitle: '接入审批气泡', createdAt: now - 30_000,
+  expiresAt: now + 1_800_000,
+  recommendation: { workspaceId: 'w2', workspaceName: 'dsh-commander', mode: 'new' },
+}
+const snapshot = {
+  ok: true, rev: 1, binding: { sessionId: 'sess_1', workspaceId: 'w1' }, commanderStatus: 'bound',
+  panel: 'absent', counts: {}, workspaces: [], tasks: [], pendingDispatch: dispatch, workSessions: [],
+  messages: [], commanderBusy: false, commanderActivity: null, lastTurnId: 1, nativeShell: 'running',
+  rotation: null, formerCommanders: [],
+}
+const calls = []
+const posts = []
+window.__COMMANDER_SHELL__ = { token: 'harness', locale: 'zh', role: 'bubble' }
+window.__TAURI__ = {
+  core: { invoke: async (command, args) => { calls.push({ command, args }); return null } },
+  window: { getCurrentWindow: () => ({ startDragging: async () => {} }) },
+  event: { listen: async () => () => {} },
+}
+window.fetch = async (url, init) => {
+  const path = String(url)
+  if (init?.method === 'POST') posts.push({ path, body: init.body === undefined ? null : JSON.parse(String(init.body)) })
+  if (path.includes('/commander/native/approvals')) return { ok: true, status: 200, json: async () => ({ ok: true, approvals }) }
+  if (path.includes('/commander/native/questions')) return { ok: true, status: 200, json: async () => ({ ok: true, questions }) }
+  if (path.includes('/commander/config')) return { ok: true, status: 200, json: async () => ({ rev: 1, config: {} }) }
+  return { ok: true, status: 200, json: async () => snapshot }
+}
+class FakeEventSource {
+  static all = []
+  constructor() { this.listeners = new Map(); FakeEventSource.all.push(this) }
+  addEventListener(name, listener) { this.listeners.set(name, listener) }
+  close() {}
+}
+window.EventSource = FakeEventSource
+window.eval(source)
+
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+async function waitFor(predicate) {
+  for (let i = 0; i < 80; i += 1) {
+    if (predicate()) return true
+    await sleep(20)
+  }
+  return false
+}
+const results = []
+function check(name, condition, detail) {
+  results.push({ ok: Boolean(condition) })
+  console.log(`${condition ? 'PASS' : 'FAIL'} ${name}${detail === undefined ? '' : ` — ${detail}`}`)
+}
+const text = () => window.document.body.textContent ?? ''
+function button(label) {
+  return [...window.document.querySelectorAll('button')].find(node => (node.textContent ?? '').trim() === label)
+}
+
+check('attention peek renders approval and total 3', await waitFor(() => {
+  const peek = window.document.querySelector('.dshcn-attn-peek')
+  return peek !== null && (peek.textContent ?? '').includes('待处理 3') && (peek.textContent ?? '').includes('需要执行测试命令')
+}), text().slice(0, 120))
+const peek = window.document.querySelector('.dshcn-attn-peek')
+peek?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('peek expands to card and asks Rust for card mode', await waitFor(() => window.document.querySelector('.dshcn-attn-card') !== null && calls.some(call => call.command === 'set_bubble_mode' && call.args?.mode === 'card')), JSON.stringify(calls.at(-1)))
+check('card header shows pending 3 and workspace/task/session', (text().includes('待处理 3') && text().includes('支付服务') && text().includes('修复登录重试')), text().slice(0, 160))
+
+const allow = button('允许本次')
+allow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('approval allow uses a second confirmation', await waitFor(() => button('确认允许') !== undefined), text().slice(-80))
+button('确认允许')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('approval POST is sent once', await waitFor(() => posts.some(post => post.path.includes('/native/approval/a1') && post.body?.outcome === 'allowed-once')), JSON.stringify(posts))
+check('next card after approval is the question', await waitFor(() => window.document.querySelector('.dshcn-attn-card[data-kind="question"]') !== null), text().slice(0, 160))
+
+const firstOption = window.document.querySelector('.dshcn-attn-option')
+firstOption?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+window.document.querySelector('.dshcn-attn-collapse')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('collapse returns to peek', await waitFor(() => window.document.querySelector('.dshcn-attn-peek') !== null))
+window.document.querySelector('.dshcn-attn-peek')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('re-open keeps the selected answer (draft lives in queue layer)', await waitFor(() => window.document.querySelector('.dshcn-attn-option[data-selected="true"]') !== null))
+
+button('下一题')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+await waitFor(() => (window.document.body.textContent ?? '').includes('提问 2/2'))
+const options = [...window.document.querySelectorAll('.dshcn-attn-option')]
+options[1]?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+await waitFor(() => (window.document.body.textContent ?? '').includes('已答 2'))
+button('提交')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('question batch POST covers both questions', await waitFor(() => posts.some(post => post.path.includes('/native/question/q1') && Array.isArray(post.body?.answers) && post.body.answers.length === 2)), JSON.stringify(posts.filter(post => post.path.includes('/native/question'))))
+check('after handling, dispatch card is next', await waitFor(() => window.document.querySelector('.dshcn-attn-card[data-kind="dispatch"]') !== null), text().slice(0, 160))
+
+window.close()
+const failed = results.filter(r => !r.ok).length
+console.log(`\n${results.length - failed}/${results.length} checks passed`)
+process.exit(failed === 0 ? 0 : 1)

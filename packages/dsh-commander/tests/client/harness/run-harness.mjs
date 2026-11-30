@@ -10,6 +10,8 @@
  *                     120-char `...` truncation, null fallback, success copy.
  *   4. quick.mjs    — jsdom on lib/window.js: idle hover opens the quick input,
  *                     focus + no bubble underneath, close returns to empty.
+ *   5. attention.mjs — jsdom on lib/window.js: peek→card→approval double-confirm,
+ *                     question draft survives collapse, batch question POST.
  *
  * Optional runtime deps (react, react-dom, jsdom) are resolved from
  * `DSH_COMMANDER_HARNESS_MODULES` or from the package node_modules — they are
@@ -38,6 +40,7 @@ const scripts = [
   { name: 'interact.mjs', args: [clientPath] },
   { name: 'bubble.mjs', args: [] },
   { name: 'quick.mjs', args: [] },
+  { name: 'attention.mjs', args: [] },
 ]
 let failed = 0
 for (const script of scripts) {
@@ -46,5 +49,5 @@ for (const script of scripts) {
   if (result.status !== 0) failed += 1
 }
 
-console.log(failed === 0 ? '\n[harness] PASS (smoke + interact + bubble + quick)' : `\n[harness] FAIL (${failed} script(s))`)
+console.log(failed === 0 ? '\n[harness] PASS (smoke + interact + bubble + quick + attention)' : `\n[harness] FAIL (${failed} script(s))`)
 process.exit(failed === 0 ? 0 : 1)

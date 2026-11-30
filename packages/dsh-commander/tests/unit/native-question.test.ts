@@ -15,6 +15,7 @@ function setup(options: { timeoutMs?: number } = {}) {
       return () => { disposed = true }
     },
     emit: (event, payload) => events.push({ event, payload }),
+    resolveContext: () => ({ sessionId: 'session-1', taskId: 'task-1', workspaceId: 'ws-1', workspaceName: 'Workspace', taskTitle: 'Task' }),
     isShellFocused: () => true,
     now: () => now,
     timeoutMs: options.timeoutMs ?? 10_000,
@@ -83,6 +84,24 @@ test('question bridge lets the DSH side win and hides the float card', async () 
   assert.equal(harness.bridge.list().length, 0)
 })
 
+test('question bridge carries session/task/workspace/callId attribution', async () => {
+  const harness = setup()
+  const dsh = dshDeferred()
+  const pending = harness.request(
+    { ...batch, agent: { id: 'session-1' }, wait: { callId: 'call-1' } },
+    () => dsh.promise,
+  )
+  const view = harness.events.find((entry) => entry.event === 'native.question')?.payload as Record<string, unknown>
+  assert.equal(view.sessionId, 'session-1')
+  assert.equal(view.taskId, 'task-1')
+  assert.equal(view.workspaceId, 'ws-1')
+  assert.equal(view.workspaceName, 'Workspace')
+  assert.equal(view.taskTitle, 'Task')
+  assert.equal(view.callId, 'call-1')
+  dsh.resolve({ answers: [{ id: 'q1', selected: [] }, { id: 'q2', selected: [] }] })
+  await pending
+})
+
 test('question bridge rejects malformed answers but keeps the batch pending', async () => {
   const harness = setup()
   const dsh = dshDeferred()
@@ -95,11 +114,16 @@ test('question bridge rejects malformed answers but keeps the batch pending', as
   assert.deepEqual(await pending, { answers: [{ id: 'q1', selected: [] }, { id: 'q2', selected: [] }] })
 })
 
-test('question bridge hides the float on timeout / dispose but keeps waiting for DSH', async () => {
+test('question bridge keeps the view but marks it stale on timeout / dispose still clears', async () => {
   const harness = setup({ timeoutMs: 1_000 })
   const dsh = dshDeferred()
   const pending = harness.request(batch, () => dsh.promise)
   harness.tick(1_001)
+  const [view] = harness.bridge.list() as Array<{ id: string; stale: boolean; canAnswer: boolean }>
+  assert.equal(view?.stale, true)
+  assert.equal(view?.canAnswer, false)
+  assert.equal(harness.bridge.resolve(view.id, { answers: [] }), null)
+  assert.equal(harness.bridge.dismiss(view.id), true)
   assert.equal(harness.bridge.list().length, 0)
   dsh.resolve({ answers: [{ id: 'q1', selected: [] }, { id: 'q2', selected: [] }] })
   assert.deepEqual(await pending, { answers: [{ id: 'q1', selected: [] }, { id: 'q2', selected: [] }] })

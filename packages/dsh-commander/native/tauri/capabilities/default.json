@@ -13,6 +13,7 @@
     "core:window:allow-start-dragging",
     "allow-set-mode",
     "allow-set-bubble",
+    "allow-set-bubble-mode",
     "allow-set-quick-input",
     "allow-set-ball-unread",
     "allow-open-external",

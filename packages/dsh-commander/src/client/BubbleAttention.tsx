@@ -1,0 +1,604 @@
+/**
+ * 方案 B 的原生壳待处理卡（P0）。
+ *
+ * 这个文件只负责“一张卡”的渲染：审批 / 提问 / 派发确认；队列、SSE、
+ * 动作请求与展开态由 BubbleApp 负责。它不持有跨卡草稿——草稿通过 props
+ * 由 BubbleApp 的队列层传入，避免 QuestionCard 切换时被 useState 重置。
+ */
+import * as React from 'react'
+import type { ReactNode } from 'react'
+import type { AttentionItem } from './attention'
+import {
+  buildAnswerPayload,
+  emptyDraft,
+  questionViews,
+  toggleOption,
+  type PendingQuestionLike,
+  type QuestionAnswerPayload,
+  type QuestionDraft,
+  type QuestionView,
+} from './questions'
+import { shortSessionId } from './session-display'
+
+export interface AttentionCopy {
+  approval: string
+  question: string
+  dispatch: string
+  pending: string
+  collapse: string
+  expand: string
+  newQueued: string
+  switch: string
+  know: string
+  stale: string
+  expired: string
+  readOnly: string
+  allow: string
+  allowConfirm: string
+  reject: string
+  openSession: string
+  openPanel: string
+  adopt: string
+  adoptConfirm: string
+  cancel: string
+  skip: string
+  prev: string
+  next: string
+  prevCard: string
+  nextCard: string
+  submit: string
+  sending: string
+  failed: string
+  alreadySettled: string
+  missing: (count: number) => string
+  answered: string
+  skipped: string
+  unanswered: string
+  running: string
+  completed: string
+  newLabel: string
+  unreadLabel: string
+  tool: string
+  owner: string
+  answerable: string
+  task: string
+  target: string
+  expires: string
+  multiHint: string
+  customPlaceholder: string
+  skippedHint: string
+  dispatchHint: string
+  modeNew: string
+  modeAttach: string
+  approvalTitle: string
+  dispatchTitle: string
+}
+
+export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
+  zh: {
+    approval: '审批',
+    question: '提问',
+    dispatch: '派发',
+    pending: '待处理',
+    collapse: '收起',
+    expand: '展开',
+    newQueued: '新待处理已排队 · 当前卡不切换',
+    switch: '切换',
+    know: '知道了',
+    stale: '等待超时，已转只读；仍可在对话中处理',
+    expired: '已过期，需重新发起；不会自动消失',
+    readOnly: '只读',
+    allow: '允许本次',
+    allowConfirm: '确认允许',
+    reject: '拒绝',
+    openSession: '打开会话',
+    openPanel: '在面板中处理',
+    adopt: '采用建议',
+    adoptConfirm: '确认派发',
+    cancel: '取消',
+    skip: '跳过本题',
+    prev: '上一题',
+    next: '下一题',
+    prevCard: '上一张',
+    nextCard: '下一张',
+    submit: '提交',
+    sending: '提交中…',
+    failed: '提交失败',
+    alreadySettled: '已在其他界面处理',
+    missing: count => `还有 ${count} 题未回答/未跳过`,
+    answered: '已答',
+    skipped: '跳过',
+    unanswered: '未答',
+    running: '运行中',
+    completed: '本轮已完成',
+    newLabel: '新',
+    unreadLabel: '未读',
+    tool: '工具',
+    owner: '归属',
+    answerable: '可回答',
+    task: '任务',
+    target: '目标',
+    expires: '过期',
+    multiHint: '可多选；自定义补充。',
+    customPlaceholder: '自定义回答（可选）…',
+    skippedHint: '本题已跳过（合法回答）；重新选择可取消跳过。',
+    dispatchHint: '自定义候选与完整评分请到面板处理；本卡只做采用建议/取消。',
+    modeNew: '新会话',
+    modeAttach: '附加会话',
+    approvalTitle: '需要审批',
+    dispatchTitle: '派发确认',
+  },
+  en: {
+    approval: 'Approval',
+    question: 'Question',
+    dispatch: 'Dispatch',
+    pending: 'Pending',
+    collapse: 'Collapse',
+    expand: 'Expand',
+    newQueued: 'New pending item queued · current card stays',
+    switch: 'Switch',
+    know: 'Got it',
+    stale: 'Timed out; read-only here, answer in the conversation',
+    expired: 'Expired; start a new request. The card stays until acknowledged.',
+    readOnly: 'Read only',
+    allow: 'Allow once',
+    allowConfirm: 'Confirm allow',
+    reject: 'Reject',
+    openSession: 'Open session',
+    openPanel: 'Handle in panel',
+    adopt: 'Use suggestion',
+    adoptConfirm: 'Confirm dispatch',
+    cancel: 'Cancel',
+    skip: 'Skip',
+    prev: 'Previous',
+    next: 'Next',
+    prevCard: 'Previous card',
+    nextCard: 'Next card',
+    submit: 'Submit',
+    sending: 'Submitting…',
+    failed: 'Submit failed',
+    alreadySettled: 'Handled in another view',
+    missing: count => `${count} question${count === 1 ? '' : 's'} still unanswered/not skipped`,
+    answered: 'answered',
+    skipped: 'skipped',
+    unanswered: 'unanswered',
+    running: 'Running',
+    completed: 'Turn completed',
+    newLabel: 'new',
+    unreadLabel: 'unread',
+    tool: 'Tool',
+    owner: 'Context',
+    answerable: 'Answerable',
+    task: 'Task',
+    target: 'Target',
+    expires: 'Expires',
+    multiHint: 'Multi-select; custom text is additive.',
+    customPlaceholder: 'Custom answer (optional)…',
+    skippedHint: 'This question is skipped; selecting again un-skips it.',
+    dispatchHint: 'Custom candidates and scores are in the panel; this card only adopts or cancels.',
+    modeNew: 'New',
+    modeAttach: 'Attach',
+    approvalTitle: 'Approval required',
+    dispatchTitle: 'Confirm dispatch',
+  },
+}
+
+function elapsed(now: number, at: number): string {
+  const total = Math.max(0, Math.floor((now - at) / 1000))
+  const minutes = Math.floor(total / 60)
+  const seconds = total % 60
+  if (minutes >= 60) return `${String(Math.floor(minutes / 60))}:${String(minutes % 60).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+}
+
+function metaLine(item: AttentionItem): string {
+  const workspace = item.workspaceName ?? item.workspaceId ?? '—'
+  const task = item.taskTitle ?? item.taskId ?? '—'
+  const session = item.sessionId === undefined || item.sessionId === '' ? '—' : shortSessionId(item.sessionId)
+  return `${workspace} · ${task} · ${session}`
+}
+
+function kindLabel(item: AttentionItem, copy: AttentionCopy): string {
+  return item.kind === 'approval' ? copy.approval : item.kind === 'question' ? copy.question : copy.dispatch
+}
+
+/** 336×124 的常驻 peek；整块可点，只负责展开，不带操作。 */
+export function BubbleAttentionPeek({
+  item, index, total, now, copy, newCount, unread, statusLine, onExpand,
+}: {
+  item: AttentionItem
+  index: number
+  total: number
+  now: number
+  copy: AttentionCopy
+  newCount: number
+  unread: boolean
+  statusLine?: ReactNode
+  onExpand: () => void
+}): ReactNode {
+  const readOnly = item.stale || item.expired
+  return (
+    <button
+      type="button"
+      className="dshcn-attn-peek"
+      data-kind={item.kind}
+      data-readonly={readOnly ? 'true' : undefined}
+      onClick={onExpand}
+      aria-label={`${kindLabel(item, copy)}，${copy.pending} ${total}，${copy.expand}`}
+    >
+      <span className="dshcn-attn-stripe" aria-hidden />
+      <span className="dshcn-attn-peek-main">
+        <span className="dshcn-attn-peek-top">
+          <span className="dshcn-attn-kind">{kindLabel(item, copy)}</span>
+          <span className="dshcn-attn-count">{copy.pending} {total}</span>
+          <span className="dshcn-attn-pos">{index + 1}/{total}</span>
+          {unread ? <span className="dshcn-attn-unread" title={copy.unreadLabel} /> : null}
+          {newCount > 0 ? <span className="dshcn-attn-new">{newCount} {copy.newLabel}</span> : null}
+        </span>
+        <span className="dshcn-attn-peek-title">{peekTitle(item, copy)}</span>
+        <span className="dshcn-attn-peek-meta">{metaLine(item)}</span>
+        <span className="dshcn-attn-peek-status">
+          {statusLine ?? <><span className="dshcn-attn-dot" />{readOnly ? (item.expired ? copy.expired : copy.stale) : `${copy.pending} · ${elapsed(now, item.createdAt)}`}</>}
+        </span>
+      </span>
+      <span className="dshcn-attn-peek-side">
+        <span className="dshcn-attn-chev" aria-hidden>⌃</span>
+        <span>{copy.expand}</span>
+      </span>
+    </button>
+  )
+}
+
+function peekTitle(item: AttentionItem, copy: AttentionCopy): string {
+  if (item.kind === 'approval') {
+    return item.approval?.reason || (item.approval?.toolName === undefined ? copy.approvalTitle : `${copy.approvalTitle} · ${item.approval.toolName}`)
+  }
+  if (item.kind === 'question') {
+    const first = item.question?.questions?.[0]
+    const question = first !== undefined && typeof first.question === 'string' ? first.question : ''
+    return question === '' ? copy.question : question
+  }
+  return item.dispatch?.taskTitle ?? item.taskTitle ?? copy.dispatchTitle
+}
+
+function questionLike(item: AttentionItem): PendingQuestionLike {
+  return { questions: item.question?.questions ?? [] }
+}
+
+/** 380×520 的展开卡：一张卡 + 队列条；草稿由父层传入。 */
+export function BubbleAttentionCard({
+  item, index, total, now, copy, drafts, page, onDraftsChange, onPageChange,
+  sending, error, newCount, unread, onSwitchNew, onApproval, onQuestion, onDispatch,
+  onDismissStale, onOpenSession, onOpenPanel, onCollapse, onPrev, onNext, onSelect,
+}: {
+  item: AttentionItem
+  index: number
+  total: number
+  now: number
+  copy: AttentionCopy
+  drafts: Record<string, QuestionDraft>
+  page: number
+  onDraftsChange: (drafts: Record<string, QuestionDraft>) => void
+  onPageChange: (page: number) => void
+  sending: boolean
+  error: string | null
+  newCount: number
+  unread: boolean
+  onSwitchNew: () => void
+  onApproval: (outcome: 'allowed-once' | 'rejected') => void
+  onQuestion: (answer: QuestionAnswerPayload) => void
+  onDispatch: (kind: 'adopt' | 'cancel') => void
+  onDismissStale: () => void
+  onOpenSession: () => void
+  onOpenPanel: () => void
+  onCollapse: () => void
+  onPrev: () => void
+  onNext: () => void
+  onSelect: (index: number) => void
+}): ReactNode {
+  const [confirmAllow, setConfirmAllow] = React.useState(false)
+  const [confirmAdopt, setConfirmAdopt] = React.useState(false)
+  const [localError, setLocalError] = React.useState<string | null>(null)
+  const views = React.useMemo(() => questionViews(questionLike(item)), [item])
+  const safePage = Math.min(Math.max(page, 0), Math.max(0, views.length - 1))
+  const readOnly = item.stale || item.expired
+    || (item.kind === 'approval' && item.approval?.canAnswer === false)
+    || (item.kind === 'question' && item.question?.canAnswer === false)
+  const typeLabel = kindLabel(item, copy)
+
+  React.useEffect(() => {
+    setConfirmAllow(false)
+    setConfirmAdopt(false)
+    setLocalError(null)
+  }, [item.id])
+
+  const body = item.kind === 'approval'
+    ? approvalBody(item, copy)
+    : item.kind === 'question'
+      ? questionBody(item, views, safePage, drafts, copy, (next) => {
+        const merged = { ...drafts, ...next }
+        onDraftsChange(merged)
+      }, onPageChange, setLocalError)
+      : dispatchBody(item, copy)
+
+  const footer = renderFooter({
+    item, copy, readOnly, sending, views, drafts, safePage, confirmAllow, confirmAdopt,
+    setConfirmAllow, setConfirmAdopt, onApproval, onQuestion, onDispatch, onDismissStale,
+    onOpenSession, onOpenPanel, onPageChange, setLocalError, localError,
+    onSkip: () => {
+      const view = views[safePage]
+      if (view === undefined) return
+      const draft = drafts[view.id] ?? emptyDraft()
+      const next = { ...drafts, [view.id]: { ...draft, skipped: true, selected: [], custom: '' } }
+      onDraftsChange(next)
+      setLocalError(null)
+      if (safePage < views.length - 1) onPageChange(safePage + 1)
+    },
+  })
+
+  const dots = Array.from({ length: Math.min(total, 5) }, (_, i) => (
+    <button
+      key={i}
+      type="button"
+      className="dshcn-attn-dot"
+      data-on={i === index ? 'true' : undefined}
+      title={`${i + 1}/${total}`}
+      aria-label={`${copy.pending} ${i + 1}/${total}`}
+      onClick={() => { onSelect(i) }}
+    />
+  ))
+
+  return (
+    <section className="dshcn-attn-card" data-kind={item.kind} data-readonly={readOnly ? 'true' : undefined} role="dialog" aria-label={`${typeLabel} ${copy.pending} ${index + 1}/${total}`}>
+      <header className="dshcn-attn-head">
+        <span className="dshcn-attn-kind">{typeLabel}</span>
+        <span className="dshcn-attn-count">{copy.pending} {total}</span>
+        <span className="dshcn-attn-pos">{index + 1}/{total}</span>
+        {unread ? <span className="dshcn-attn-unread" title={copy.unreadLabel} /> : null}
+        <span className="dshcn-attn-elapsed">{elapsed(now, item.createdAt)}</span>
+        <button type="button" className="dshcn-attn-collapse" onClick={onCollapse}>{copy.collapse}</button>
+      </header>
+      <div className="dshcn-attn-meta" title={metaLine(item)}>{metaLine(item)}</div>
+      {newCount > 0 ? (
+        <div className="dshcn-attn-banner" role="status">
+          <span>{copy.newQueued}</span>
+          <button type="button" onClick={onSwitchNew}>{copy.switch}</button>
+        </div>
+      ) : null}
+      {readOnly ? (
+        <div className="dshcn-attn-banner" data-tone="warn" role="status">
+          {item.expired ? copy.expired : item.stale ? copy.stale : copy.readOnly}
+        </div>
+      ) : null}
+      <div className="dshcn-attn-body">{body}</div>
+      {localError ?? error ? <div className="dshcn-attn-error" role="alert">{localError ?? error}</div> : null}
+      <footer className="dshcn-attn-foot">{footer}</footer>
+      <div className="dshcn-attn-queuebar">
+        <span className="dshcn-attn-dots">{dots}</span>
+        <span className="dshcn-attn-queue-pos">{index + 1}/{total}</span>
+        <span className="dshcn-attn-queue-fill" />
+        <button type="button" onClick={onPrev} disabled={total <= 1 || index <= 0}>{`‹ ${copy.prevCard}`}</button>
+        <button type="button" onClick={onNext} disabled={total <= 1 || index >= total - 1}>{`${copy.nextCard} ›`}</button>
+        <button type="button" onClick={onOpenPanel}>{copy.openPanel}</button>
+      </div>
+    </section>
+  )
+}
+
+function approvalBody(item: AttentionItem, copy: AttentionCopy): ReactNode {
+  const approval = item.approval
+  return (
+    <>
+      <div className="dshcn-attn-title">{approval?.reason || copy.approvalTitle}</div>
+      <div className="dshcn-attn-sub">{approval?.toolName === undefined ? copy.approval : `${copy.approval} · ${approval.toolName}`}</div>
+      <div className="dshcn-attn-kv">
+        <span>{copy.tool}</span><b>{approval?.toolName ?? '—'}</b>
+        <span>{copy.owner}</span><b>{metaLine(item)}</b>
+        <span>{copy.answerable}</span><b>{readOnlyLabel(item, copy)}</b>
+      </div>
+      <div className="dshcn-attn-hint">{copy.openPanel}</div>
+    </>
+  )
+}
+
+function readOnlyLabel(item: AttentionItem, copy: AttentionCopy): string {
+  if (item.expired) return copy.expired
+  if (item.stale) return copy.stale
+  return item.approval?.canAnswer === false || item.question?.canAnswer === false ? copy.readOnly : '✓'
+}
+
+function questionBody(
+  item: AttentionItem,
+  views: readonly QuestionView[],
+  page: number,
+  drafts: Record<string, QuestionDraft>,
+  copy: AttentionCopy,
+  update: (next: Record<string, QuestionDraft>) => void,
+  onPageChange: (page: number) => void,
+  setLocalError: (message: string | null) => void,
+): ReactNode {
+  if (views.length === 0) return <div className="dshcn-attn-hint">{copy.question}</div>
+  const view = views[page] as QuestionView
+  const draft = drafts[view.id] ?? emptyDraft()
+  const counts = { answered: 0, skipped: 0, unanswered: 0 }
+  for (const entry of views) {
+    const d = drafts[entry.id] ?? emptyDraft()
+    if (d.skipped) counts.skipped += 1
+    else if (d.selected.length > 0 || d.custom.trim() !== '') counts.answered += 1
+    else counts.unanswered += 1
+  }
+  const updateOne = (next: QuestionDraft): void => {
+    update({ [view.id]: next })
+    setLocalError(null)
+  }
+  return (
+    <>
+      <div className="dshcn-attn-progress">
+        {views.map((entry, i) => {
+          const d = drafts[entry.id] ?? emptyDraft()
+          const done = d.skipped || d.selected.length > 0 || d.custom.trim() !== ''
+          return <i key={entry.id} data-state={d.skipped ? 'skip' : done ? 'done' : i === page ? 'current' : 'idle'} />
+        })}
+        <span>{copy.answered} {counts.answered} · {copy.skipped} {counts.skipped} · {copy.unanswered} {counts.unanswered}</span>
+      </div>
+      <div className="dshcn-attn-step">{copy.question} {page + 1}/{views.length}</div>
+      {view.header === undefined ? null : <div className="dshcn-attn-qhead">{view.header}</div>}
+      <div className="dshcn-attn-title">{view.question}</div>
+      {view.detail === undefined ? null : <div className="dshcn-attn-detail">{view.detail}</div>}
+      <div className="dshcn-attn-options" role="group" aria-label={view.question}>
+        {view.options.map((option) => {
+          const selected = draft.selected.includes(option.label)
+          return (
+            <button
+              key={option.label}
+              type="button"
+              className="dshcn-attn-option"
+              data-selected={selected ? 'true' : undefined}
+              aria-pressed={selected}
+              onClick={() => { updateOne(toggleOption(view, draft, option.label)) }}
+            >
+              <span>{option.label}</span>
+              {option.description === undefined ? null : <small>{option.description}</small>}
+            </button>
+          )
+        })}
+      </div>
+      {view.multiSelect ? <div className="dshcn-attn-hint">{copy.multiHint}</div> : null}
+      <textarea
+        className="dshcn-attn-custom"
+        value={draft.custom}
+        placeholder={copy.customPlaceholder}
+        aria-label={copy.customPlaceholder}
+        onChange={(event) => {
+          const custom = event.target.value
+          updateOne({ ...draft, custom, skipped: false })
+        }}
+      />
+      {draft.skipped ? <div className="dshcn-attn-hint">{copy.skippedHint}</div> : null}
+      {views.length > 1 ? (
+        <div className="dshcn-attn-qnav">
+          <button type="button" onClick={() => { onPageChange(Math.max(0, page - 1)) }} disabled={page <= 0}>{copy.prev}</button>
+          <button type="button" onClick={() => { onPageChange(Math.min(views.length - 1, page + 1)) }} disabled={page >= views.length - 1}>{copy.next}</button>
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+function dispatchBody(item: AttentionItem, copy: AttentionCopy): ReactNode {
+  const pending = item.dispatch
+  const target = pending?.recommendation
+  const targetLabel = target === undefined
+    ? '—'
+    : `${target.workspaceName ?? target.workspaceId ?? '—'} / ${target.mode === 'attach' ? copy.modeAttach : copy.modeNew}`
+  return (
+    <>
+      <div className="dshcn-attn-title">{pending?.taskTitle ?? item.taskTitle ?? copy.dispatchTitle}</div>
+      <div className="dshcn-attn-sub">{targetLabel}</div>
+      {pending?.reason === undefined ? null : <div className="dshcn-attn-detail">{pending.reason}</div>}
+      <div className="dshcn-attn-kv">
+        <span>{copy.task}</span><b>{pending?.taskId ?? item.taskId ?? '—'}</b>
+        <span>{copy.target}</span><b>{targetLabel}</b>
+        <span>{copy.expires}</span><b>{pending?.expiresAt === undefined ? '—' : new Date(pending.expiresAt).toLocaleTimeString()}</b>
+      </div>
+      <div className="dshcn-attn-hint">{copy.dispatchHint}</div>
+    </>
+  )
+}
+
+function renderFooter(input: {
+  item: AttentionItem
+  copy: AttentionCopy
+  readOnly: boolean
+  sending: boolean
+  views: readonly QuestionView[]
+  drafts: Record<string, QuestionDraft>
+  safePage: number
+  confirmAllow: boolean
+  confirmAdopt: boolean
+  setConfirmAllow: (value: boolean) => void
+  setConfirmAdopt: (value: boolean) => void
+  onApproval: (outcome: 'allowed-once' | 'rejected') => void
+  onQuestion: (answer: QuestionAnswerPayload) => void
+  onDispatch: (kind: 'adopt' | 'cancel') => void
+  onDismissStale: () => void
+  onOpenSession: () => void
+  onOpenPanel: () => void
+  onPageChange: (page: number) => void
+  setLocalError: (message: string | null) => void
+  localError: string | null
+  onSkip: () => void
+}): ReactNode {
+  const { item, copy, readOnly, sending } = input
+  if (readOnly) {
+    return (
+      <>
+        <button type="button" className="dshcn-attn-btn" onClick={input.onOpenPanel}>{copy.openPanel}</button>
+        <span className="dshcn-attn-fill" />
+        <button type="button" className="dshcn-attn-btn" data-variant="primary" onClick={input.onDismissStale}>{copy.know}</button>
+      </>
+    )
+  }
+  if (item.kind === 'approval') {
+    return (
+      <>
+        {item.sessionId === undefined ? null : <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" onClick={input.onOpenSession}>{copy.openSession}</button>}
+        <span className="dshcn-attn-fill" />
+        <button type="button" className="dshcn-attn-btn" data-variant="danger" disabled={sending} onClick={() => { input.setConfirmAllow(false); input.onApproval('rejected') }}>{copy.reject}</button>
+        <button
+          type="button"
+          className="dshcn-attn-btn"
+          data-variant="primary"
+          disabled={sending}
+          onClick={() => {
+            if (!input.confirmAllow) { input.setConfirmAllow(true); return }
+            input.setConfirmAllow(false)
+            input.onApproval('allowed-once')
+          }}
+        >
+          {sending ? copy.sending : input.confirmAllow ? copy.allowConfirm : copy.allow}
+        </button>
+      </>
+    )
+  }
+  if (item.kind === 'dispatch') {
+    return (
+      <>
+        <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" onClick={input.onOpenPanel}>{copy.openPanel}</button>
+        <span className="dshcn-attn-fill" />
+        <button type="button" className="dshcn-attn-btn" disabled={sending} onClick={() => { input.setConfirmAdopt(false); input.onDispatch('cancel') }}>{copy.cancel}</button>
+        <button
+          type="button"
+          className="dshcn-attn-btn"
+          data-variant="primary"
+          disabled={sending}
+          onClick={() => {
+            if (!input.confirmAdopt) { input.setConfirmAdopt(true); return }
+            input.setConfirmAdopt(false)
+            input.onDispatch('adopt')
+          }}
+        >
+          {sending ? copy.sending : input.confirmAdopt ? copy.adoptConfirm : copy.adopt}
+        </button>
+      </>
+    )
+  }
+  const views = input.views
+  return (
+    <>
+      <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" disabled={sending} onClick={input.onSkip}>{copy.skip}</button>
+      <span className="dshcn-attn-fill" />
+      <button type="button" className="dshcn-attn-btn" disabled={sending || input.safePage <= 0} onClick={() => { input.onPageChange(Math.max(0, input.safePage - 1)) }}>{copy.prev}</button>
+      <button type="button" className="dshcn-attn-btn" disabled={sending} onClick={() => {
+        const missing = views.findIndex(view => !(input.drafts[view.id]?.skipped || (input.drafts[view.id]?.selected.length ?? 0) > 0 || (input.drafts[view.id]?.custom.trim() ?? '') !== ''))
+        if (missing >= 0) {
+          input.setLocalError(copy.missing(views.filter(view => !(input.drafts[view.id]?.skipped || (input.drafts[view.id]?.selected.length ?? 0) > 0 || (input.drafts[view.id]?.custom.trim() ?? '') !== '')).length))
+          input.onPageChange(missing)
+          return
+        }
+        input.onQuestion(buildAnswerPayload(views, input.drafts))
+      }}>{copy.submit}</button>
+      <button type="button" className="dshcn-attn-btn" data-variant="primary" disabled={sending || input.safePage >= views.length - 1} onClick={() => { input.onPageChange(Math.min(views.length - 1, input.safePage + 1)) }}>{copy.next}</button>
+    </>
+  )
+}

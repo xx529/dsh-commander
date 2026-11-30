@@ -15,6 +15,8 @@ export interface NativeShellBridge {
   openSessionWindow(sessionId: string): Promise<void>
   /** 显示/隐藏独立的气泡窗（Rust 端负责定位与 click-through）。 */
   setBubble(visible: boolean): Promise<void>
+  /** 同一气泡窗的显式模式：status/attention/card/quick；Rust 负责尺寸/click-through/焦点。 */
+  setBubbleMode(mode: 'status' | 'attention' | 'card' | 'quick'): Promise<void>
   /** 收起 hover 唤起的快捷输入。 */
   setQuickInput(open: boolean): Promise<void>
   /** 设置浮球的「有信息待查看」呼吸灯（完成气泡收起后常驻，点击浮球清除）。 */
@@ -94,6 +96,10 @@ export function getShellBridge(): NativeShellBridge {
     async setBubble(visible) {
       if (!available) return
       await tauri?.core?.invoke('set_bubble', { visible })
+    },
+    async setBubbleMode(mode) {
+      if (!available) return
+      await tauri?.core?.invoke('set_bubble_mode', { mode })
     },
     async setQuickInput(open) {
       if (!available) return

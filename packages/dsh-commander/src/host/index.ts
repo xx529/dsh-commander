@@ -325,9 +325,35 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       questionBridge?.onShellStatus(status)
     },
   })
+  // 原生 attention 卡的归属：waterfall 请求只带 agent.id/callId，Host 用 store
+  // 把它映射成 task/workspace，避免窗口页自己猜（见 docs/design/shell-attention/b）。
+  const resolveSessionContext = (sessionId: string): {
+    sessionId: string
+    taskId?: string
+    workspaceId?: string
+    workspaceName?: string
+    taskTitle?: string
+  } => {
+    const commander = stores.config.get().commander
+    const link = stores.sessions.list().find((item) => item.sessionId === sessionId)
+    const taskId = link?.taskId ?? ''
+    const task = taskId === '' ? undefined : stores.tasks.get(taskId)
+    const workspaceId = link?.workspaceId
+      ?? task?.workspaceId
+      ?? (sessionId === commander.sessionId ? commander.workspaceId : '')
+    const workspace = workspaceId === '' ? undefined : stores.workspaces.get(workspaceId)
+    return {
+      sessionId,
+      ...(taskId === '' ? {} : { taskId }),
+      ...(task === undefined ? {} : { taskTitle: task.title }),
+      ...(workspaceId === '' ? {} : { workspaceId }),
+      ...(workspace === undefined ? {} : { workspaceName: workspace.name }),
+    }
+  }
   approvalBridge = createApprovalBridge({
     onRequest: (listener) => ctx.on('approval/request', listener as never, { prepend: true }) as unknown as () => void,
     emit: (event, payload) => sse.broadcast(event, payload),
+    resolveContext: resolveSessionContext,
     isShellFocused: () => {
       const status = shellSupervisor.status()
       return status.phase === 'running' && status.visible && status.focused
@@ -343,6 +369,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   questionBridge = createQuestionBridge({
     onRequest: (listener) => ctx.on('user-questions/request', listener as never, { prepend: true }) as unknown as () => void,
     emit: (event, payload) => sse.broadcast(event, payload),
+    resolveContext: resolveSessionContext,
     isShellFocused: () => {
       const status = shellSupervisor.status()
       return status.phase === 'running' && status.visible && status.focused

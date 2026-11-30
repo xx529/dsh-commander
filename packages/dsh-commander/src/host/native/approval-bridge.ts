@@ -7,6 +7,7 @@
 // - 壳回答走窗口页 HTTP：POST /commander/native/approval/:id。
 import { randomUUID } from 'node:crypto'
 import type { ShellStatus } from './supervisor.ts'
+import type { ResolveSessionContext } from './session-context.ts'
 
 export type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled'
 
@@ -14,6 +15,8 @@ export interface ApprovalRequestLike {
   toolName?: unknown
   reason?: unknown
   displayReason?: unknown
+  callId?: unknown
+  agent?: { id?: unknown }
   signal?: AbortSignal
 }
 
@@ -22,8 +25,19 @@ export interface ApprovalView {
   toolName: string
   reason: string
   at: number
-  /** false = 已交给 DSH 页内应答者，浮窗只读展示。 */
+  /** false = 已交给 DSH 页内应答者，或已 stale，浮窗只读展示。 */
   canAnswer: boolean
+  /** 视图在 10 分钟后变灰；可见生命周期 ≠ 可回答生命周期。 */
+  stale: boolean
+  /** at + timeout；客户端可据此本地计时，不依赖额外事件。 */
+  staleAt: number
+  sessionId?: string
+  taskId?: string
+  workspaceId?: string
+  workspaceName?: string
+  taskTitle?: string
+  sessionTitle?: string
+  callId?: string
 }
 
 export type NextAnswerer = () => Promise<ApprovalOutcome> | ApprovalOutcome
@@ -32,8 +46,10 @@ export interface ApprovalBridge {
   /** supervisor 状态变化时调用；离开 running 会取消所有未决请求。 */
   onShellStatus(status: Pick<ShellStatus, 'phase'>): void
   list(): ApprovalView[]
-  /** 窗口页回答；非法 id/outcome 返回 false。 */
+  /** 窗口页回答；非法 id/outcome/已 stale 返回 false。 */
   resolve(id: string, outcome: 'allowed-once' | 'rejected'): boolean
+  /** 窗口页确认一条 stale 灰卡；只撤视图，不结算 DSH 请求。 */
+  dismiss(id: string): boolean
   dispose(): void
 }
 
@@ -44,6 +60,8 @@ export interface ApprovalBridgeOptions {
   emit: (event: string, payload: unknown) => void
   /** 壳此刻是否该接管（running + visible + focused）。 */
   isShellFocused: () => boolean
+  /** 可选：sessionId → task/workspace/title 归属（Host 注入）。 */
+  resolveContext?: ResolveSessionContext
   log?: (level: 'info' | 'warn' | 'error', message: string) => void
   now?: () => number
   timeoutMs?: number
@@ -72,7 +90,7 @@ export function createApprovalBridge(options: ApprovalBridgeOptions): ApprovalBr
 
   function settle(id: string, outcome: ApprovalOutcome): boolean {
     const entry = pending.get(id)
-    if (entry === undefined) return false
+    if (entry === undefined || entry.view.canAnswer !== true) return false
     pending.delete(id)
     clearTimeoutFn(entry.timer)
     entry.resolve(outcome)
@@ -83,18 +101,31 @@ export function createApprovalBridge(options: ApprovalBridgeOptions): ApprovalBr
   const listener = (request: ApprovalRequestLike, next: NextAnswerer): unknown => {
     if (disposed) return next()
     const id = randomUUID()
+    const at = now()
+    const sessionId = text(request.agent?.id)
+    const context = sessionId === '' ? undefined : options.resolveContext?.(sessionId)
     const view: ApprovalView = {
       id,
       toolName: text(request.toolName),
       reason: text(request.displayReason) || text(request.reason),
-      at: now(),
+      at,
       canAnswer: true,
+      stale: false,
+      staleAt: at + timeoutMs,
+      ...(sessionId === '' ? {} : { sessionId }),
+      ...(text(request.callId) === '' ? {} : { callId: text(request.callId) }),
+      ...(context === undefined ? {} : context),
     }
     // 双处操作：同时把请求推给浮窗、并让 DSH 页内应答者继续等待；谁先回答用谁。
     const floatAnswer = new Promise<ApprovalOutcome>((resolve) => {
       const timer = setTimeoutFn(() => {
-        log('warn', `approval ${id} float window timed out; DSH may still answer`)
-        if (pending.delete(id)) options.emit('native.approval.resolved', { id })
+        const entry = pending.get(id)
+        if (entry === undefined || entry.view.stale) return
+        // TTL 只把视图标 stale，不删 pending、不结算请求：
+        // 用户仍可在对话里回答；壳上保留灰卡直到“知道了”或源 resolved。
+        entry.view = { ...entry.view, stale: true, canAnswer: false }
+        log('warn', `approval ${id} is stale; keep the card and let DSH answer`)
+        options.emit('native.approval', entry.view)
       }, timeoutMs)
       pending.set(id, { view, resolve, timer })
       options.emit('native.approval', view)
@@ -137,6 +168,14 @@ export function createApprovalBridge(options: ApprovalBridgeOptions): ApprovalBr
     resolve(id: string, outcome: 'allowed-once' | 'rejected'): boolean {
       if (outcome !== 'allowed-once' && outcome !== 'rejected') return false
       return settle(id, outcome)
+    },
+    dismiss(id: string): boolean {
+      const entry = pending.get(id)
+      if (entry === undefined || entry.view.stale !== true) return false
+      pending.delete(id)
+      clearTimeoutFn(entry.timer)
+      options.emit('native.approval.resolved', { id })
+      return true
     },
     dispose(): void {
       if (disposed) return

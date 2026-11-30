@@ -1,0 +1,57 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { buildAttentionItems } from '../../src/client/attention.ts'
+
+test('attention queue sorts approval > question > dispatch, FIFO within a kind', () => {
+  const now = 10_000
+  const items = buildAttentionItems({
+    approvals: [
+      { id: 'a2', at: 9_000, toolName: 'bash' },
+      { id: 'a1', at: 8_000, toolName: 'bash' },
+    ],
+    questions: [{ id: 'q1', at: 1_000 }],
+    dispatch: { decisionId: 'd1', taskId: 't1', createdAt: 1 },
+    dismissed: [],
+    now,
+  })
+  assert.deepEqual(items.map(item => item.id), ['approval:a1', 'approval:a2', 'question:q1', 'dispatch:d1'])
+})
+
+test('attention queue filters dismissed and derives stale/expired, keeps attribution', () => {
+  const now = 20_000
+  const items = buildAttentionItems({
+    approvals: [{
+      id: 'a1', at: 1_000, toolName: 'bash', staleAt: 10_000,
+      sessionId: 's1', taskId: 't1', workspaceId: 'w1', workspaceName: 'Workspace',
+      taskTitle: 'Task', callId: 'c1',
+    }],
+    questions: [{ id: 'q1', at: 2_000, stale: true, sessionId: 's2' }],
+    dispatch: { decisionId: 'd1', taskId: 't2', createdAt: 1_000, expiresAt: 5_000, taskTitle: 'Dispatch task' },
+    dismissed: ['question:q1'],
+    now,
+  })
+  assert.deepEqual(items.map(item => item.id), ['approval:a1', 'dispatch:d1'])
+  const approval = items[0]
+  assert.equal(approval?.stale, true)
+  assert.equal(approval?.sessionId, 's1')
+  assert.equal(approval?.taskId, 't1')
+  assert.equal(approval?.workspaceName, 'Workspace')
+  assert.equal(approval?.taskTitle, 'Task')
+  assert.equal(approval?.callId, 'c1')
+  assert.equal(items[1]?.expired, true)
+  assert.equal(items[1]?.taskTitle, 'Dispatch task')
+})
+
+test('dispatch without decisionId falls back to taskId and recommendation attribution', () => {
+  const items = buildAttentionItems({
+    approvals: [], questions: [], dismissed: [], now: 100,
+    dispatch: {
+      taskId: 't9', taskTitle: 'Task 9', createdAt: 10,
+      recommendation: { workspaceId: 'w9', workspaceName: 'WS 9', sessionId: 's9', sessionTitle: 'Session 9', mode: 'attach' },
+    },
+  })
+  assert.equal(items[0]?.id, 'dispatch:t9')
+  assert.equal(items[0]?.workspaceName, 'WS 9')
+  assert.equal(items[0]?.sessionId, 's9')
+  assert.equal(items[0]?.sessionTitle, 'Session 9')
+})

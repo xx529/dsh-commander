@@ -81,11 +81,13 @@ export interface ApiDeps {
   nativeApprovals?: {
     list(): unknown[]
     resolve(id: string, outcome: 'allowed-once' | 'rejected'): boolean
+    dismiss?(id: string): boolean
   }
   /** M4：壳条件接管的问答（列表 + 回答）。 */
   nativeQuestions?: {
     list(): unknown[]
     resolve(id: string, answers: unknown): unknown | null
+    dismiss?(id: string): boolean
   }
   /** 方案 A：报告材料本地图片签名 URL / 只读读取。 */
   materialAssets?: MaterialAssets
@@ -254,7 +256,14 @@ export function createCommanderApi(deps: ApiDeps) {
       res.end()
       return
     }
-    // M4 原生壳问答：窗口页读取待答批次 / 回答。
+    // M4 原生壳问答：窗口页读取待答批次 / 回答 / 确认 stale 灰卡。
+    const nativeQuestionDismiss = method === 'POST' ? /^\/commander\/native\/question\/([^/]+)\/dismiss$/.exec(path) : null
+    if (nativeQuestionDismiss !== null) {
+      const id = decodeURIComponent(nativeQuestionDismiss[1] as string)
+      const dismissed = deps.nativeQuestions?.dismiss?.(id) ?? false
+      sendJson(res, dismissed ? 200 : 404, dismissed ? { ok: true } : errorBody(new ApiError('not_found', 'question batch is not pending or not stale')))
+      return
+    }
     if (method === 'GET' && path === '/commander/native/questions') {
       sendJson(res, 200, { ok: true, questions: deps.nativeQuestions?.list() ?? [] })
       return
@@ -276,7 +285,14 @@ export function createCommanderApi(deps: ApiDeps) {
       }
       return
     }
-    // M4 原生壳审批：窗口页读取待决列表 / 回答。
+    // M4 原生壳审批：窗口页读取待决列表 / 回答 / 确认 stale 灰卡。
+    const nativeApprovalDismiss = method === 'POST' ? /^\/commander\/native\/approval\/([^/]+)\/dismiss$/.exec(path) : null
+    if (nativeApprovalDismiss !== null) {
+      const id = decodeURIComponent(nativeApprovalDismiss[1] as string)
+      const dismissed = deps.nativeApprovals?.dismiss?.(id) ?? false
+      sendJson(res, dismissed ? 200 : 404, dismissed ? { ok: true } : errorBody(new ApiError('not_found', 'approval is not pending or not stale')))
+      return
+    }
     if (method === 'GET' && path === '/commander/native/approvals') {
       sendJson(res, 200, { ok: true, approvals: deps.nativeApprovals?.list() ?? [] })
       return

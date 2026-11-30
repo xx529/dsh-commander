@@ -3,6 +3,7 @@
 // 壳退出/超时 → 返回"全部跳过"的合法答案，让工具继续而不是卡死。
 import { randomUUID } from 'node:crypto'
 import type { ShellStatus } from './supervisor.ts'
+import type { ResolveSessionContext } from './session-context.ts'
 
 export interface QuestionOptionView {
   label: string
@@ -22,8 +23,19 @@ export interface QuestionBatchView {
   id: string
   questions: QuestionItemView[]
   at: number
-  /** false = 已交给 DSH 页内回答者，浮窗只读展示。 */
+  /** false = 已交给 DSH 页内回答者，或已 stale，浮窗只读展示。 */
   canAnswer: boolean
+  /** 视图在 10 分钟后变灰；可见生命周期 ≠ 可回答生命周期。 */
+  stale: boolean
+  /** at + timeout；客户端可据此本地计时。 */
+  staleAt: number
+  sessionId?: string
+  taskId?: string
+  workspaceId?: string
+  workspaceName?: string
+  taskTitle?: string
+  sessionTitle?: string
+  callId?: string
 }
 
 export interface QuestionAnswerItem {
@@ -38,6 +50,8 @@ export interface QuestionAnswer {
 
 export interface QuestionRequestLike {
   questions?: unknown
+  agent?: { id?: unknown }
+  wait?: { callId?: unknown; timed?: unknown }
   signal?: AbortSignal
 }
 
@@ -46,8 +60,10 @@ export type QuestionNextAnswerer = () => Promise<QuestionAnswer> | QuestionAnswe
 export interface QuestionBridge {
   onShellStatus(status: Pick<ShellStatus, 'phase'>): void
   list(): QuestionBatchView[]
-  /** 窗口页回答；非法批次/答案返回 null。 */
+  /** 窗口页回答；非法批次/答案/已 stale 返回 null。 */
   resolve(id: string, answers: unknown): QuestionAnswer | null
+  /** 窗口页确认一条 stale 灰卡；只撤视图，不结算 DSH 请求。 */
+  dismiss(id: string): boolean
   dispose(): void
 }
 
@@ -55,6 +71,8 @@ export interface QuestionBridgeOptions {
   onRequest: (listener: (request: QuestionRequestLike, next: QuestionNextAnswerer) => unknown) => () => void
   emit: (event: string, payload: unknown) => void
   isShellFocused: () => boolean
+  /** 可选：sessionId → task/workspace/title 归属（Host 注入）。 */
+  resolveContext?: ResolveSessionContext
   log?: (level: 'info' | 'warn' | 'error', message: string) => void
   now?: () => number
   timeoutMs?: number
@@ -63,6 +81,10 @@ export interface QuestionBridgeOptions {
 }
 
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
 
 function normalizeQuestions(value: unknown): QuestionItemView[] {
   if (!Array.isArray(value)) return []
@@ -143,7 +165,7 @@ export function createQuestionBridge(options: QuestionBridgeOptions): QuestionBr
 
   function settle(id: string, answer: QuestionAnswer): boolean {
     const entry = pending.get(id)
-    if (entry === undefined) return false
+    if (entry === undefined || entry.view.canAnswer !== true) return false
     pending.delete(id)
     clearTimeoutFn(entry.timer)
     entry.resolve(answer)
@@ -156,12 +178,31 @@ export function createQuestionBridge(options: QuestionBridgeOptions): QuestionBr
     const questions = normalizeQuestions(request.questions)
     if (questions.length === 0) return next()
     const id = randomUUID()
-    const view: QuestionBatchView = { id, questions, at: now(), canAnswer: true }
+    const at = now()
+    const sessionId = text(request.agent?.id)
+    const context = sessionId === '' ? undefined : options.resolveContext?.(sessionId)
+    const callId = text(request.wait?.callId)
+    const view: QuestionBatchView = {
+      id,
+      questions,
+      at,
+      canAnswer: true,
+      stale: false,
+      staleAt: at + timeoutMs,
+      ...(sessionId === '' ? {} : { sessionId }),
+      ...(callId === '' ? {} : { callId }),
+      ...(context === undefined ? {} : context),
+    }
     // 双处操作：浮窗与 DSH 页内同时展示，先回答的结果生效。
     const floatAnswer = new Promise<QuestionAnswer>((resolve) => {
       const timer = setTimeoutFn(() => {
-        log('warn', `question batch ${id} float window timed out; DSH may still answer`)
-        if (pending.delete(id)) options.emit('native.question.resolved', { id })
+        const entry = pending.get(id)
+        if (entry === undefined || entry.view.stale) return
+        // TTL 只把视图标 stale，不删 pending、不结算请求：
+        // 用户仍可在对话里回答；壳上保留灰卡直到“知道了”或源 resolved。
+        entry.view = { ...entry.view, stale: true, canAnswer: false }
+        log('warn', `question batch ${id} is stale; keep the card and let DSH answer`)
+        options.emit('native.question', entry.view)
       }, timeoutMs)
       pending.set(id, { view, resolve, timer })
       options.emit('native.question', view)
@@ -203,11 +244,19 @@ export function createQuestionBridge(options: QuestionBridgeOptions): QuestionBr
     },
     resolve(id: string, answers: unknown): QuestionAnswer | null {
       const entry = pending.get(id)
-      if (entry === undefined) return null
+      if (entry === undefined || entry.view.canAnswer !== true) return null
       const answer = validateAnswers(entry.view, answers)
       if (answer === null) return null
       settle(id, answer)
       return answer
+    },
+    dismiss(id: string): boolean {
+      const entry = pending.get(id)
+      if (entry === undefined || entry.view.stale !== true) return false
+      pending.delete(id)
+      clearTimeoutFn(entry.timer)
+      options.emit('native.question.resolved', { id })
+      return true
     },
     dispose(): void {
       if (disposed) return
