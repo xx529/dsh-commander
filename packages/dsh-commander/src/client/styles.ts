@@ -1253,24 +1253,47 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 }
 .dshc-d-workspace em { margin-left: 4px; padding: 0 5px; border-radius: 4px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-brand-primary); font-size: 9.5px; font-style: normal; }
 .dshc-d-rounds {
-  display: flex; align-items: stretch; gap: 8px; margin: 12px 0 0; padding: 0 0 2px;
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  margin: 12px 0 0; padding: 10px 0 2px;
   border-top: 1px solid var(--dsw-alias-border-l1);
 }
+/* 轮次导航是「编号轨道」：只放序号，轮数再多也只是横向滚动，不再把标题/目标挤成三行。 */
+.dshc-d-rounds-label { flex: none; font-size: 10.5px; color: var(--dsw-alias-label-tertiary); }
+.dshc-d-rounds-track {
+  display: flex; align-items: center; gap: 6px; min-width: 0; padding: 2px 1px;
+  overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: thin; scrollbar-color: var(--dsw-alias-border-l2) transparent;
+}
+.dshc-d-rounds-track::-webkit-scrollbar { height: 4px; }
+.dshc-d-rounds-track::-webkit-scrollbar-thumb { background: var(--dsw-alias-border-l2); border-radius: 2px; }
+.dshc-d-rounds-track[data-overflow='start'] {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px);
+  mask-image: linear-gradient(to right, transparent 0, #000 18px);
+}
+.dshc-d-rounds-track[data-overflow='end'] {
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 18px);
+  mask-image: linear-gradient(to left, transparent 0, #000 18px);
+}
+.dshc-d-rounds-track[data-overflow='both'] {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+}
+.dshc-d-rounds-total { flex: none; margin-left: auto; font-size: 10px; color: var(--dsw-alias-label-quaternary); white-space: nowrap; }
 .dshc-d-round-tab {
-  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;
-  padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px;
-  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary);
-  text-align: left; cursor: pointer; font: inherit;
+  flex: none; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px;
+  background: transparent; color: var(--dsw-alias-label-secondary);
+  font: inherit; font-size: 11.5px; white-space: nowrap; cursor: pointer;
 }
-.dshc-d-round-tab:hover { border-color: var(--dsw-alias-border-l2); }
-.dshc-d-round-tab[data-current='true'] { border-color: var(--dsw-alias-brand-primary); background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, var(--dsw-alias-bg-layer-1)); }
-.dshc-d-round-tab-line { display: flex; align-items: center; gap: 6px; }
-.dshc-d-round-tab-line b { font-size: 11.5px; color: var(--dsw-alias-label-primary); }
-.dshc-d-round-tab-line em {
-  padding: 0 5px; border-radius: 4px; background: var(--dsw-alias-brand-primary);
-  color: #fff; font-size: 9px; font-style: normal; line-height: 15px;
+.dshc-d-round-tab:hover { border-color: var(--dsw-alias-border-l2); color: var(--dsw-alias-label-primary); }
+.dshc-d-round-tab:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: -2px; }
+.dshc-d-round-tab[data-current='true'] {
+  border-color: var(--dsw-alias-brand-primary);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, transparent);
+  color: var(--dsw-alias-label-primary); font-weight: 600;
 }
-.dshc-d-round-tab-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: var(--dsw-alias-label-tertiary); }
+.dshc-d-round-tab b { font-weight: inherit; }
+.dshc-d-round-tab em { font-style: normal; font-size: 9.5px; font-weight: 500; color: var(--dsw-alias-brand-primary); }
 .dshc-d-rounds-body { display: flex; flex-direction: column; }
 .dshc-d-round { padding-top: 12px; }
 .dshc-d-round + .dshc-d-round { margin-top: 4px; }

@@ -69,3 +69,30 @@ test('waiting dependency edges keep the amber dashed + casing treatment', () => 
   const casing = block(STYLES, '.dshc-dep-edge-casing')
   assert.match(casing, /stroke-width:\s*6;/u)
 })
+
+/**
+ * 轮次导航（2026-11-30 用户截图：9 轮时每个 tab 被压成「第 1 / 轮 / ds…」三行）。
+ *
+ * 轮数没有上限，导航改成「编号胶囊 + 横向滚动」：胶囊 `flex: none` + `nowrap`，
+ * 且不再渲染目标副标题（那是轮次 section 头的信息）。旧实现用 `flex: 1` 平分宽度，
+ * 轮数一多必然把「第 N 轮」和「当前」压成多行，所以这里锁住不会再回到平分。
+ */
+test('round navigator never squeezes round chips', () => {
+  const tab = block(STYLES, '.dshc-d-round-tab')
+  assert.match(tab, /flex:\s*none;/u)
+  assert.match(tab, /white-space:\s*nowrap;/u)
+  assert.doesNotMatch(tab, /flex:\s*1(?:;|\s)/u)
+
+  // 轨道负责吸收多余宽度并横向滚动；两侧渐隐只在有溢出时由 data-overflow 打开。
+  const track = block(STYLES, '.dshc-d-rounds-track')
+  assert.match(track, /overflow-x:\s*auto;/u)
+  assert.match(track, /min-width:\s*0;/u)
+  const both = block(STYLES, ".dshc-d-rounds-track[data-overflow='both']")
+  assert.match(both, /mask-image:\s*linear-gradient/u)
+
+  const rounds = block(STYLES, '.dshc-d-rounds')
+  assert.match(rounds, /min-width:\s*0;/u)
+
+  // 副标题随旧卡片一起退役，避免又被加回来挤压高度。
+  assert.equal(STYLES.includes('.dshc-d-round-tab-sub'), false)
+})

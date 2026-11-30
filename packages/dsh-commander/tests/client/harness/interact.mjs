@@ -160,6 +160,27 @@ function baseView() {
   }
 }
 
+// 九轮任务：用户截图里「第 1…9 轮」把每个轮次 tab 挤成三行；这里给出足够多轮次供导航断言。
+const multiRoundTask = {
+  id: 'task_multi', title: '九轮任务', status: 'running', workspaceId: 'ws_1',
+  priority: 'normal', round: 9, updatedAt: 10, primarySessionId: 'sess_1',
+}
+function multiRoundDetail() {
+  return {
+    task: multiRoundTask,
+    acceptance: [],
+    dispatches: Array.from({ length: 9 }, (_, index) => ({
+      id: `dec_multi_${index + 1}`,
+      outcome: 'confirmed',
+      round: index + 1,
+      createdAt: 1_760_000_000_000 + index * 60_000,
+      finalTarget: { workspaceId: 'ws_1', mode: 'new' },
+    })),
+    timeline: [],
+    sessions: [],
+  }
+}
+
 function makeStore() {
   let view = baseView()
   const listeners = new Set()
@@ -218,7 +239,9 @@ function makeStore() {
         months: [{ key: new Date(tasks[0].updatedAt).toISOString().slice(0, 7), count: 2 }],
       } }
     },
-    getTaskDetail: async (taskId) => ({ ok: true, data: {
+    getTaskDetail: async (taskId) => (taskId === 'task_multi'
+      ? { ok: true, data: multiRoundDetail() }
+      : { ok: true, data: {
       task: { ...(view.tasks ?? []).find(row => row.id === taskId) ?? { id: taskId }, primarySessionId: 'sess_1', priority: 'normal' },
       acceptance: [{ id: 'acc_1', text: '导出按钮可见', state: 'evidence_present', evidence: '截图' }],
       reportSummary: { text: '本轮完成导出修复，测试通过；边界用例待补。平台 changelog 最新月份条目为 2026 年 10 月，无 11 月条目；在架模型仅 kimi-k3.1-pro、kimi-k3.1-pro-highspeed、kimi-k3 三个；HF moonshotai 20 个仓库最新 Kimi-K3.1-Pro（createdAt 11-02，lastModified 11-05）。', at: 2 },
@@ -967,6 +990,40 @@ check('drawer session card shows 工作区 · 会话标题（不是裸 sessionId
   String(drawerSession?.textContent))
 await act(async () => { boardContainer.querySelector('.dshc-board-mask').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 check('drawer closes via the mask', boardContainer.querySelector('.dshc-board-drawer') === null)
+
+// M5: 轮数多时的轮次导航（用户截图：9 轮把每个 tab 挤成「第1/轮/ds…」三行）。
+// 现在每个轮次是一枚只带编号的胶囊，横向滚动，当前轮额外标「当前」并附总数。
+const tasksBeforeMulti = boardStore.getSnapshot().tasks ?? []
+await act(async () => {
+  boardStore.notify({ tasks: [...tasksBeforeMulti, multiRoundTask], counts: { review: 1, done: 1 }, pendingDispatch: null })
+})
+await act(async () => { cardEl('task_multi')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
+const roundNav = boardContainer.querySelector('.dshc-board-drawer .dshc-d-rounds')
+const roundChips = [...(roundNav?.querySelectorAll('.dshc-d-round-tab') ?? [])]
+check('nine-round task renders one round chip per round', roundChips.length === 9, String(roundChips.length))
+check('round chips are number-only (plus 当前 on the current one)',
+  roundChips.every((chip, index) => chip.querySelector('b')?.textContent === String(index + 1))
+    && roundChips.slice(0, 8).every(chip => chip.querySelector('em') === null)
+    && roundChips[8]?.querySelector('em')?.textContent === 'board.drawer.currentRound',
+  JSON.stringify(roundChips.map(chip => chip.textContent)))
+check('only the current round chip is marked current',
+  roundChips.filter(chip => chip.getAttribute('data-current') === 'true').length === 1
+    && roundChips[8]?.getAttribute('data-current') === 'true'
+    && roundChips[8]?.getAttribute('aria-current') === 'true',
+  JSON.stringify(roundChips.map(chip => chip.getAttribute('data-current'))))
+check('round chips carry the round target in title/aria-label',
+  (roundChips[2]?.getAttribute('title') ?? '').includes('HtDot')
+    && roundChips[2]?.getAttribute('aria-label') === roundChips[2]?.getAttribute('title'),
+  String(roundChips[2]?.getAttribute('title')))
+check('round navigator shows the total round count',
+  roundNav?.querySelector('.dshc-d-rounds-total')?.textContent?.includes('board.drawer.roundsTotal') === true,
+  String(roundNav?.querySelector('.dshc-d-rounds-total')?.textContent))
+await act(async () => { boardContainer.querySelector('.dshc-board-mask')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+check('nine-round drawer closes', boardContainer.querySelector('.dshc-board-drawer') === null)
+await act(async () => {
+  boardStore.notify({ tasks: tasksBeforeMulti, counts: { review: 1, done: 1 }, pendingDispatch: null })
+})
 
 // M3: review drawer accept + rework (human-only routes).
 const reviewCard = [...boardContainer.querySelectorAll('.dshc-board-card')].find(card => card.textContent.includes('待验收任务'))

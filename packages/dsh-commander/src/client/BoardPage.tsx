@@ -770,9 +770,11 @@ function TaskDrawer({
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [expandedHistory, setExpandedHistory] = React.useState<Set<number>>(new Set())
   const [currentCollapsed, setCurrentCollapsed] = React.useState(false)
+  const [railOverflow, setRailOverflow] = React.useState<'none' | 'start' | 'end' | 'both'>('none')
   const bodyRef = React.useRef<HTMLDivElement | null>(null)
   const acceptanceRef = React.useRef<HTMLElement | null>(null)
   const menuRef = React.useRef<HTMLDivElement | null>(null)
+  const roundTrackRef = React.useRef<HTMLDivElement | null>(null)
 
   React.useEffect(() => {
     setConfirmAccept(false)
@@ -804,6 +806,29 @@ function TaskDrawer({
     [task, drawer],
   )
   const currentRound = rounds.find(round => round.isCurrent) ?? rounds[rounds.length - 1]
+
+  // 轮次导轨在轮数多时横向滚动；默认贴到最右（当前轮一侧），打开详情就能看到最新几轮。
+  // data-overflow 驱动两侧渐隐，提示「左边还有更早的轮次」，避免看起来像被裁掉。
+  React.useEffect(() => {
+    const track = roundTrackRef.current
+    if (track === null) return undefined
+    const sync = (): void => {
+      const max = track.scrollWidth - track.clientWidth
+      if (max <= 1) { setRailOverflow('none'); return }
+      const atStart = track.scrollLeft <= 1
+      const atEnd = track.scrollLeft >= max - 1
+      setRailOverflow(atStart ? 'end' : atEnd ? 'start' : 'both')
+    }
+    track.scrollLeft = track.scrollWidth
+    sync()
+    track.addEventListener('scroll', sync, { passive: true })
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null
+    observer?.observe(track)
+    return () => {
+      track.removeEventListener('scroll', sync)
+      observer?.disconnect()
+    }
+  }, [drawer.taskId, drawer.phase, rounds.length])
   const acceptance = currentRound?.acceptance ?? []
   const summary = acceptanceSummary(acceptance)
   const workspaceCount = task === undefined
@@ -1027,21 +1052,28 @@ function TaskDrawer({
 
           {rounds.length > 1 ? (
             <nav className="dshc-d-rounds" aria-label={t('board.drawer.rounds')}>
-              {rounds.map(round => (
-                <button
-                  key={round.round}
-                  type="button"
-                  className="dshc-d-round-tab"
-                  data-current={round.isCurrent ? 'true' : 'false'}
-                  onClick={() => { jumpToRound(round) }}
-                >
-                  <span className="dshc-d-round-tab-line">
-                    <b>{t('board.round.badge', { round: round.round })}</b>
-                    {round.isCurrent ? <em>{t('board.drawer.currentRound')}</em> : null}
-                  </span>
-                  <span className="dshc-d-round-tab-sub">{roundTargetLabel(round, state, t, task.workspaceId)}</span>
-                </button>
-              ))}
+              <span className="dshc-d-rounds-label" aria-hidden>{t('board.drawer.rounds')}</span>
+              <div className="dshc-d-rounds-track" ref={roundTrackRef} data-overflow={railOverflow}>
+                {rounds.map(round => {
+                  const label = `${t('board.round.badge', { round: round.round })} · ${roundTargetLabel(round, state, t, task.workspaceId)}`
+                  return (
+                    <button
+                      key={round.round}
+                      type="button"
+                      className="dshc-d-round-tab"
+                      data-current={round.isCurrent ? 'true' : 'false'}
+                      aria-current={round.isCurrent ? 'true' : undefined}
+                      aria-label={label}
+                      title={label}
+                      onClick={() => { jumpToRound(round) }}
+                    >
+                      <b>{round.round}</b>
+                      {round.isCurrent ? <em>{t('board.drawer.currentRound')}</em> : null}
+                    </button>
+                  )
+                })}
+              </div>
+              <span className="dshc-d-rounds-total">{t('board.drawer.roundsTotal', { count: rounds.length })}</span>
             </nav>
           ) : null}
         </header>
