@@ -1,0 +1,2 @@
+29e54dea5ad798ab92911213e6f3b1207b53413bc0646de4a8cdfe05d8e93d03  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+29e54dea5ad798ab92911213e6f3b1207b53413bc0646de4a8cdfe05d8e93d03  /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
