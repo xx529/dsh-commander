@@ -1273,29 +1273,31 @@ ${BOARD_COLOR_CSS_LIGHT}
    列名只在胶囊组左侧的单行标签里出现（不进入胶囊），胶囊本体尺寸固定。
    颜色全部走 board-colors.ts 的六色 token（看板卡片/列头同一套）。 */
 .dshcn-counts {
-  flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px;
-  padding-top: 6px; border-top: 1px solid rgba(155, 190, 225, .12);
-}
-@media (prefers-color-scheme: light) {
-  .dshcn-counts { border-top-color: rgba(70, 100, 135, .10); }
+  /* 自带的深色玻璃对比底：不依赖壁纸亮度；与输入框同宽 312 / 同左右内边距（10/8），
+     内容收缩后靠右对齐（align-self: flex-end），左侧留白。 */
+  flex: 0 0 auto; align-self: flex-end; width: max-content; max-width: 312px;
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 8px 4px 10px; border-radius: 12px;
+  border: 1px solid rgba(190, 220, 250, .28);
+  background: rgba(9, 15, 23, .80);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 4px 14px rgba(0, 0, 0, .22);
 }
 .dshcn-count-head {
   flex: none; width: 56px; min-width: 56px; display: flex; flex-direction: row; align-items: baseline; gap: 4px;
   padding: 0 7px 0 1px; line-height: 1.2; overflow: hidden;
-  border-right: 1px solid rgba(155, 190, 225, .14);
-}
-@media (prefers-color-scheme: light) {
-  .dshcn-count-head { border-right-color: rgba(70, 100, 135, .12); }
+  border-right: 1px solid rgba(200, 225, 250, .18);
 }
 .dshcn-count-head span {
-  min-width: 0; font-size: 9.5px; letter-spacing: .06em; color: var(--dshcn-bubble-muted);
+  min-width: 0; font-size: 9.5px; letter-spacing: .06em; color: #c9d7e8;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .dshcn-count-head b {
-  flex: none; font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums;
+  flex: none; font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; color: #f4f9ff;
 }
 .dshcn-caps {
-  flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; align-content: center;
+  flex: 0 1 auto; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; align-content: center;
 }
 .dshcn-cap {
   --dshc-col: var(--dshc-col-proposed);
@@ -1303,7 +1305,7 @@ ${BOARD_COLOR_CSS_LIGHT}
   display: inline-flex; align-items: center; gap: 5px;
   border-radius: 9px; border: 1px solid color-mix(in srgb, var(--dshc-col) 38%, transparent);
   background: linear-gradient(180deg, color-mix(in srgb, var(--dshc-col) 22%, transparent), color-mix(in srgb, var(--dshc-col) 10%, transparent));
-  color: var(--dshcn-bubble-ink); cursor: pointer;
+  color: #eef6ff; cursor: pointer;
   transition: transform .14s ease, border-color .14s ease, background .14s ease, box-shadow .14s ease;
 }
 .dshcn-cap::before {

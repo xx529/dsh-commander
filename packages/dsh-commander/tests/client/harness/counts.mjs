@@ -168,6 +168,21 @@ function createWorld(tasks) {
   check('five non-zero columns render as capsules', await waitFor(() => caps().length === 5), caps().map(node => node.dataset.column).join(','))
   check('zero column (blocked) is not rendered', doc.querySelector('.dshcn-cap[data-column="blocked"]') === null)
   check('head defaults to 任务 9', await waitFor(() => head() === '任务9'), head())
+  const group = doc.querySelector('.dshcn-counts')
+  check('count group is a direct child of the 312 stack',
+    group !== null && group.parentElement?.classList.contains('dshcn-quick-stack') === true)
+  check('label is inside the group (not floated to the far left)',
+    group?.querySelector('.dshcn-count-head') !== null && group?.firstElementChild?.classList.contains('dshcn-count-head') === true)
+  const groupStyle = group === null ? null : window.getComputedStyle(group)
+  check('group right-aligns against the input (align-self: flex-end)',
+    groupStyle?.alignSelf === 'flex-end', groupStyle?.alignSelf ?? 'missing')
+  check('group carries its own contrast background (not transparent)',
+    groupStyle !== null && groupStyle.background !== '' && groupStyle.background !== 'transparent'
+      && (groupStyle.background.includes('rgba') || groupStyle.background.includes('rgb')),
+    groupStyle?.background ?? 'missing')
+  check('group has a border + blur for bright wallpapers',
+    groupStyle !== null && groupStyle.borderTopWidth === '1px' && groupStyle.backdropFilter.includes('blur'),
+    `${groupStyle?.borderTopWidth ?? 'missing'} / ${groupStyle?.backdropFilter ?? 'missing'}`)
   check('empty-height helper sends 124 for non-empty counts', await waitFor(() => heights().includes(124)), heights().join(','))
 
   const running = doc.querySelector('.dshcn-cap[data-column="running"]')
