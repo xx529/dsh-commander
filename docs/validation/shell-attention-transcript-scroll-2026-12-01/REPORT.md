@@ -1,6 +1,6 @@
 # 打开会话窗默认滚到最新（第 19 轮）
 
-> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`本轮会话滚动提交`
+> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`daa1d85`
 > 不推远端、不做 P1。
 
 ## 1. 根因
@@ -37,13 +37,13 @@ transcript-scroll harness：
 ## 4. 安装/重启
 
 - 旧包备份：`/tmp/dsh-commander-before-round19-20261201-171547`
-- `window.js`：安装副本（见 installed-sha.txt）
+- `window.js`：安装副本
 - native shell：`5223985b1be07b95220f33893bf35ad5698c62435da3683fedef417284b8b865`（未改 Rust）
 - 重启作业：`com.dsh.commander.transcriptscroll.restart.20261201`，90s 后执行
 
 ## 5. 回滚
 
 ```bash
-git revert 本轮会话滚动提交
+git revert daa1d85
 # 或从 /tmp/dsh-commander-before-round19-20261201-171547/dsh-commander 重装并重启
 ```
