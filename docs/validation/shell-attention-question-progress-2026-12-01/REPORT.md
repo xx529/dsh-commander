@@ -1,6 +1,6 @@
 # 提问卡 m/n + 三色进度点恢复（第 23 轮）
 
-> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`e5f58a2`
+> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`08b07cc`
 > 不推远端、不做 P1。
 
 ## 1. 根因
@@ -47,6 +47,6 @@ harness 新增：
 ## 5. 回滚
 
 ```bash
-git revert e5f58a2
+git revert 08b07cc
 # 或从 /tmp/dsh-commander-before-round23-20261201-182851/dsh-commander 重装并重启
 ```
