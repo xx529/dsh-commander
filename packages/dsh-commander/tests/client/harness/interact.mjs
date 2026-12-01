@@ -468,6 +468,12 @@ function setTextareaValue(node, value) {
   node.dispatchEvent(new window.Event('input', { bubbles: true }))
 }
 
+function setNumberValue(node, value) {
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+  setter.call(node, String(value))
+  node.dispatchEvent(new window.Event('input', { bubbles: true }))
+}
+
 await act(async () => { setTextareaValue(textarea, '你好指挥官') })
 const sendButton = [...panel.querySelectorAll('button')].find(button => button.textContent === 'panel.send')
 check('send button enabled after typing', sendButton !== undefined && !sendButton.disabled)
@@ -686,6 +692,18 @@ check('appearance save sends entryEnabled=false', configPatches.some(patch => pa
 check('settings shows bound session id', settingsContainer.textContent.includes('sess_1') === true)
 check('settings shows workspace row', settingsContainer.textContent.includes('HtDot') === true)
 check('settings notes confirmation-only dispatch', settingsContainer.textContent.includes('settings.jev.note') === true)
+const timeoutLabel = [...settingsContainer.querySelectorAll('label.dshc-field')]
+  .find(label => label.textContent.includes('settings.jev.confirmTimeout'))
+const timeoutInput = timeoutLabel?.querySelector('input[type="number"]')
+check('settings exposes dispatch confirmation timeout (minutes)', timeoutInput !== undefined)
+check('settings dispatch timeout defaults to 30', timeoutInput?.value === '30', timeoutInput?.value)
+if (timeoutInput !== undefined) await act(async () => { setNumberValue(timeoutInput, 1) })
+const saveDispatch = findButton(settingsContainer, 'settings.jev.save')
+check('settings save-dispatch button exists', saveDispatch !== undefined)
+await act(async () => { saveDispatch?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
+check('dispatch settings save sends confirmTimeoutMinutes=1',
+  configPatches.some(patch => patch?.jev?.confirmTimeoutMinutes === 1), JSON.stringify(configPatches))
 const saveWorkspaces = [...settingsContainer.querySelectorAll('button')].find(button => button.textContent === 'settings.workspace.save')
 check('settings save-workspaces button exists', saveWorkspaces !== undefined)
 await act(async () => { saveWorkspaces.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })

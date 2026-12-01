@@ -600,6 +600,7 @@ ctx.webServer.register({ kind: 'prefix', path: '/commander', handler: dispatch }
 5. **确认卡消息协议**（补丁 §2）：卡片三动作只发普通用户消息（`POST /commander/message`），文本含 `[dispatch-confirm]`/`decisionId`/`taskId`/`target`；**不新增确认路由**；指挥官 prompt 约束见补丁 §2.2。
 6. **投递失败**：会话创建/`prompt` 失败 → task `blocked(code='session_create_failed'|'delivery_failed')`，不自动重试/不新建第二个会话（plan §5.5）。
 7. **自动派发（2026-11-19 用户决策）**：`ConfigRecord.jev.autoDispatch`（可选字段，默认 `false`，可 `PUT /commander/config`）。开启且 `evaluateGate` 通过（Jev 可用、无 conflict、`pWorkspace ≥ workspaceThreshold` 且 `pSession ≥ sessionThreshold`）→ 首次 `commander_task_dispatch` **直接派发**，`dispatches.outcome='auto'`，不创建 pending decision；未通过仍返回 `needs_confirmation`。UI 设置页「派发模式」开关与阈值一起保存。
+8. **派发确认超时可配置（2026-12-01，加法式）**：`ConfigRecord.jev.confirmTimeoutMinutes`（可选，整数分钟 `1..1440`，默认 `30`，可 `PUT /commander/config`；设置页「派发与 Jev」→「派发确认超时（分钟）」）。确认卡 `expiresAt = createdAt + confirmTimeoutMinutes`，第 9 轮的派发超时提醒使用同一 `expiresAt`；改值后**新确认卡**立即生效（无需重启），已弹出的卡保持原 `expiresAt`。超时语义不变：只向 commander 注入提醒，不自动派发、不硬失效（本条覆盖上文 9.0-1/9.0-3 写死的 30min 与「过期即 `decision_expired`」表述；非法值由 API 返回 `invalid_request` + `field=jev.confirmTimeoutMinutes`）。
 
 ### 9.1 工具入参/出参
 

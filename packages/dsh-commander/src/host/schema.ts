@@ -3,6 +3,9 @@
 import {
   DEFAULT_JEV,
   DEFAULT_UI,
+  DISPATCH_CONFIRM_TIMEOUT_MINUTES_DEFAULT,
+  DISPATCH_CONFIRM_TIMEOUT_MINUTES_MAX,
+  DISPATCH_CONFIRM_TIMEOUT_MINUTES_MIN,
   JEVA_THRESHOLD_MAX,
   JEVA_THRESHOLD_MIN,
   JEV_TIMEOUT_MAX,
@@ -104,6 +107,8 @@ export interface JevConfig {
   onTimeout: 'pause_and_ask' | 'use_model'
   /** 超过阈值自动派发；缺省视为关闭（旧配置没有该字段）。 */
   autoDispatch?: boolean
+  /** 派发确认卡超时（分钟，1..1440）；缺省 30。只影响提醒阈值，不自动派发。 */
+  confirmTimeoutMinutes?: number
 }
 
 export interface ConfigRecord {
@@ -442,7 +447,11 @@ export const isJevConfig: Validator<JevConfig> = (value) =>
   value.timeoutMs >= JEV_TIMEOUT_MIN &&
   value.timeoutMs <= JEV_TIMEOUT_MAX &&
   isEnum(['pause_and_ask', 'use_model'] as const)(value.onTimeout) &&
-  (value.autoDispatch === undefined || isBool(value.autoDispatch))
+  (value.autoDispatch === undefined || isBool(value.autoDispatch)) &&
+  (value.confirmTimeoutMinutes === undefined ||
+    (isInt(value.confirmTimeoutMinutes) &&
+      value.confirmTimeoutMinutes >= DISPATCH_CONFIRM_TIMEOUT_MINUTES_MIN &&
+      value.confirmTimeoutMinutes <= DISPATCH_CONFIRM_TIMEOUT_MINUTES_MAX))
 
 export const isConfigRecord: Validator<ConfigRecord> = (value) =>
   isObject(value) &&
@@ -680,7 +689,7 @@ export function defaultConfigRecord(now = Date.now()): ConfigRecord {
       model: { provider: '', model: '' },
       rotation: { enabled: false, periodDays: 1, includeUserTail: true, toolAudit: true, generation: 1, generationStartedAt: now },
     },
-    jev: { ...DEFAULT_JEV, keySource: 'env', envVar: DEFAULT_JEV.apiKeyEnv },
+    jev: { ...DEFAULT_JEV, keySource: 'env', envVar: DEFAULT_JEV.apiKeyEnv, confirmTimeoutMinutes: DISPATCH_CONFIRM_TIMEOUT_MINUTES_DEFAULT },
     board: { archiveAfterDays: 30, syncUserEdits: true },
     ui: { ...DEFAULT_UI, hotkey: '' },
     updatedAt: now,

@@ -54,6 +54,8 @@ interface JevForm {
   sessionThreshold: number
   timeoutMs: number
   autoDispatch: boolean
+  /** 派发确认超时（分钟）；只影响提醒阈值，不自动派发。 */
+  confirmTimeoutMinutes: number
 }
 
 interface UiForm {
@@ -100,6 +102,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
     sessionThreshold: defaults.sessionThreshold,
     timeoutMs: defaults.timeoutMs,
     autoDispatch: defaults.autoDispatch,
+    confirmTimeoutMinutes: defaults.confirmTimeoutMinutes,
   })
   const [uiForm, setUiForm] = React.useState<UiForm>({ theme: 'follow', entryEnabled: true, nativeShell: true })
   const [acceptPolicy, setAcceptPolicy] = React.useState(true)
@@ -138,6 +141,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
       sessionThreshold: typeof config?.jev?.sessionThreshold === 'number' ? config.jev.sessionThreshold : current.sessionThreshold,
       timeoutMs: typeof config?.jev?.timeoutMs === 'number' ? config.jev.timeoutMs : current.timeoutMs,
       autoDispatch: config?.jev?.autoDispatch === true,
+      confirmTimeoutMinutes: typeof config?.jev?.confirmTimeoutMinutes === 'number' ? config.jev.confirmTimeoutMinutes : current.confirmTimeoutMinutes,
     }))
     setUiForm(current => ({
       theme: mergeTheme(config?.ui, current.theme),
@@ -315,6 +319,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
         sessionThreshold: jevForm.sessionThreshold,
         timeoutMs: Math.round(jevForm.timeoutMs),
         autoDispatch: jevForm.autoDispatch,
+        confirmTimeoutMinutes: Math.round(jevForm.confirmTimeoutMinutes),
       },
     }))
   }
@@ -873,6 +878,19 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
               value={jevForm.timeoutMs}
               onChange={event => { setJevForm(current => ({ ...current, timeoutMs: Number(event.target.value) })) }}
             />
+          </label>
+          <label className="dshc-field">
+            <span>{t('settings.jev.confirmTimeout')}</span>
+            <input
+              type="number"
+              className="dshc-field-input"
+              min={1}
+              max={1440}
+              step={1}
+              value={jevForm.confirmTimeoutMinutes}
+              onChange={event => { setJevForm(current => ({ ...current, confirmTimeoutMinutes: Number(event.target.value) })) }}
+            />
+            <span className="dshc-field-hint">{t('settings.jev.confirmTimeoutHint')}</span>
           </label>
         </div>
         {testResult === null ? null : <TestResultLine result={testResult} t={t} />}

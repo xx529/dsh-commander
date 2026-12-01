@@ -1,5 +1,7 @@
 // /commander/* 请求体校验（手写，零依赖；严格拒绝未知字段；错误 → ApiError invalid_request + field）。
 import {
+  DISPATCH_CONFIRM_TIMEOUT_MINUTES_MAX,
+  DISPATCH_CONFIRM_TIMEOUT_MINUTES_MIN,
   JEVA_THRESHOLD_MAX,
   JEVA_THRESHOLD_MIN,
   JEV_TIMEOUT_MAX,
@@ -68,7 +70,7 @@ export interface ConfigPatch {
     allowCommanderAccept?: boolean
     rotation?: { enabled?: boolean; periodDays?: number; includeUserTail?: boolean; toolAudit?: boolean }
   }
-  jev?: { endpoint?: string; model?: string; apiKeyEnv?: string; threshold?: number; workspaceThreshold?: number; sessionThreshold?: number; timeoutMs?: number; autoDispatch?: boolean }
+  jev?: { endpoint?: string; model?: string; apiKeyEnv?: string; threshold?: number; workspaceThreshold?: number; sessionThreshold?: number; timeoutMs?: number; autoDispatch?: boolean; confirmTimeoutMinutes?: number }
   ui?: {
     theme?: 'follow' | 'light' | 'dark'
     entryPosition?: 'br' | 'bl'
@@ -146,7 +148,7 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
   }
   if (record.jev !== undefined) {
     const jev = requireObject(record.jev)
-    rejectUnknown(jev, ['endpoint', 'model', 'apiKeyEnv', 'threshold', 'workspaceThreshold', 'sessionThreshold', 'timeoutMs', 'autoDispatch'], 'jev')
+    rejectUnknown(jev, ['endpoint', 'model', 'apiKeyEnv', 'threshold', 'workspaceThreshold', 'sessionThreshold', 'timeoutMs', 'autoDispatch', 'confirmTimeoutMinutes'], 'jev')
     const out: NonNullable<ConfigPatch['jev']> = {}
     if (jev.endpoint !== undefined) {
       if (!isString(jev.endpoint, 1, 512) || !/^https?:\/\//.test(jev.endpoint)) throw invalid('endpoint must be an http(s) URL ≤512 chars', 'jev.endpoint')
@@ -179,6 +181,12 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
     if (jev.autoDispatch !== undefined) {
       if (typeof jev.autoDispatch !== 'boolean') throw invalid('autoDispatch must be a boolean', 'jev.autoDispatch')
       out.autoDispatch = jev.autoDispatch
+    }
+    if (jev.confirmTimeoutMinutes !== undefined) {
+      if (!isInt(jev.confirmTimeoutMinutes) || jev.confirmTimeoutMinutes < DISPATCH_CONFIRM_TIMEOUT_MINUTES_MIN || jev.confirmTimeoutMinutes > DISPATCH_CONFIRM_TIMEOUT_MINUTES_MAX) {
+        throw invalid(`confirmTimeoutMinutes must be an integer ${DISPATCH_CONFIRM_TIMEOUT_MINUTES_MIN}..${DISPATCH_CONFIRM_TIMEOUT_MINUTES_MAX}`, 'jev.confirmTimeoutMinutes')
+      }
+      out.confirmTimeoutMinutes = jev.confirmTimeoutMinutes
     }
     patch.jev = out
   }

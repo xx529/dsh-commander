@@ -11,7 +11,7 @@ import { DeliverError } from '../../session/deliver.ts'
 import { defaultWorkspaceRecord, type ConfigRecord, type WorkspaceRecord } from '../../schema.ts'
 import { resolveJevKey, callJev } from '../../jev/client.ts'
 import { capabilitySummary } from '../../dispatch/capability.ts'
-import { resolveJevThresholds } from '../../config.ts'
+import { resolveDispatchConfirmTimeoutMinutes, resolveJevThresholds } from '../../config.ts'
 import { resolveRotation, patchRotation } from '../../rotation/config.ts'
 import { RotationError } from '../../rotation/service.ts'
 import { migrateCommanderSchedules, scheduleMigrationFailure, type ScheduleMigrationResult } from '../../schedule/migration.ts'
@@ -403,6 +403,7 @@ export function configView(config: ConfigRecord): Record<string, unknown> {
       sessionThreshold: resolveJevThresholds(config.jev).session,
       timeoutMs: config.jev.timeoutMs,
       autoDispatch: config.jev.autoDispatch === true,
+      confirmTimeoutMinutes: resolveDispatchConfirmTimeoutMinutes(config.jev),
     },
     board: config.board,
     ui: config.ui,
@@ -450,6 +451,7 @@ export async function handleConfigPut(deps: ApiDeps, body: unknown): Promise<Jso
         ...(patch.jev.sessionThreshold !== undefined ? { sessionThreshold: patch.jev.sessionThreshold } : {}),
         ...(patch.jev.timeoutMs !== undefined ? { timeoutMs: patch.jev.timeoutMs } : {}),
         ...(patch.jev.autoDispatch !== undefined ? { autoDispatch: patch.jev.autoDispatch } : {}),
+        ...(patch.jev.confirmTimeoutMinutes !== undefined ? { confirmTimeoutMinutes: patch.jev.confirmTimeoutMinutes } : {}),
       }
     }
     if (patch.ui !== undefined) {

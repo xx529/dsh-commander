@@ -1,5 +1,5 @@
-// 未决确认决策：仅内存、TTL 30m、惰性清理；最多一条 pendingDispatch（新确认覆盖旧确认并作废旧决策）。
-// 契约：m1-contract-patch §1.2/§1.5。
+// 未决确认决策：仅内存、TTL 默认 30m（`jev.confirmTimeoutMinutes` 可配置）、惰性清理；最多一条 pendingDispatch（新确认覆盖旧确认并作废旧决策）。
+// 契约：m1-contract-patch §1.2/§1.5；超时只提醒、不硬失效（第 9 轮）。
 import { DECISION_TTL_MS } from '../config.ts'
 import type { ConfirmationCandidate } from './candidates.ts'
 import type { JevScores } from '../jev/parse.ts'
@@ -59,8 +59,10 @@ export interface DecisionStore {
   size(): number
 }
 
-export function createDecisionStore(options: { ttlMs?: number; now?: () => number } = {}): DecisionStore {
-  const ttlMs = options.ttlMs ?? DECISION_TTL_MS
+export function createDecisionStore(options: { ttlMs?: number | (() => number); now?: () => number } = {}): DecisionStore {
+  const baseTtlMs = options.ttlMs ?? DECISION_TTL_MS
+  // 可传函数：每次 create 时读取当前配置（改「派发确认超时」后新卡片立即生效）。
+  const ttlMs = (): number => (typeof baseTtlMs === 'function' ? baseTtlMs() : baseTtlMs)
   const now = options.now ?? (() => Date.now())
   const map = new Map<string, PendingDecision>()
   let currentId: string | null = null
@@ -78,7 +80,7 @@ export function createDecisionStore(options: { ttlMs?: number; now?: () => numbe
       // 新确认覆盖旧确认：旧决策作废（用户旧卡操作会得到 decision_expired）
       map.clear()
       currentId = null
-      const decision: PendingDecision = { ...input, createdAt: at, expiresAt: at + ttlMs, used: false }
+      const decision: PendingDecision = { ...input, createdAt: at, expiresAt: at + Math.max(0, ttlMs()), used: false }
       map.set(decision.decisionId, decision)
       currentId = decision.decisionId
       return decision

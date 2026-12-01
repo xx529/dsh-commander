@@ -941,7 +941,7 @@ export function mergeUiConfig(current: UiConfig, next: ConfigView | undefined): 
 }
 
 /** Default view of the Jev segment used to seed the settings form. */
-export function defaultJevConfig(): { endpoint: string; model: string; apiKeyEnv: string; workspaceThreshold: number; sessionThreshold: number; timeoutMs: number; autoDispatch: boolean } {
+export function defaultJevConfig(): { endpoint: string; model: string; apiKeyEnv: string; workspaceThreshold: number; sessionThreshold: number; timeoutMs: number; autoDispatch: boolean; confirmTimeoutMinutes: number } {
   return {
     endpoint: 'https://api.typesafe.ai/v1/systemone',
     model: 'jev-latest',
@@ -950,6 +950,7 @@ export function defaultJevConfig(): { endpoint: string; model: string; apiKeyEnv
     sessionThreshold: 0.8,
     timeoutMs: 1500,
     autoDispatch: false,
+    confirmTimeoutMinutes: 30,
   }
 }
 

@@ -610,6 +610,8 @@ export interface JevConfig {
   timeoutMs?: number
   /** 超过阈值自动派发；缺省视为关闭。 */
   autoDispatch?: boolean
+  /** 派发确认卡超时（分钟，1..1440）；缺省 30。只影响提醒阈值，不自动派发。 */
+  confirmTimeoutMinutes?: number
 }
 
 /** 浮窗中心点（视口归一化 0..1）。 */

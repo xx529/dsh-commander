@@ -141,6 +141,24 @@ test('first commander_task_dispatch call always returns needs_confirmation (å…¨ç
   assert.equal((pendingEvents[0] as { decisionId: string }).decisionId, result.decisionId)
 })
 
+test('dispatch confirmation timeout follows config (30m default, 1m after save)', async () => {
+  const { dispatch, stores } = await setup()
+  const first = await dispatchWith(dispatch, { taskId: 'task_1', requestId: 'req_timeout_default' })
+  assert.equal(first.status, 'needs_confirmation')
+  const initial = dispatch.decisions.current()
+  assert.ok(initial !== undefined)
+  assert.equal(initial.expiresAt - initial.createdAt, 30 * 60 * 1000)
+  if (first.status === 'needs_confirmation') assert.equal(first.expiresAt, initial.expiresAt)
+
+  await stores.config.update((current) => ({ ...current, jev: { ...current.jev, confirmTimeoutMinutes: 1 } }))
+  const second = await dispatchWith(dispatch, { taskId: 'task_1', requestId: 'req_timeout_1m' })
+  assert.equal(second.status, 'needs_confirmation')
+  const updated = dispatch.decisions.current()
+  assert.ok(updated !== undefined)
+  assert.equal(updated.expiresAt - updated.createdAt, 60 * 1000)
+  if (second.status === 'needs_confirmation') assert.equal(second.expiresAt, updated.expiresAt)
+})
+
 test('same requestId replays the same needs_confirmation decision', async () => {
   const { dispatch } = await setup()
   const first = await dispatchWith(dispatch, { taskId: 'task_1', requestId: 'req_replay_1' })

@@ -40,6 +40,15 @@ test('validateConfigPatch accepts floating-entry settings', () => {
   assert.equal(code(() => validateConfigPatch({ ui: { entryPos: { x: 0.1, y: 0.2, z: 1 } } })), 'invalid_request')
 })
 
+test('validateConfigPatch accepts dispatch confirmation timeout in minutes (1..1440)', () => {
+  assert.equal(validateConfigPatch({ jev: { confirmTimeoutMinutes: 1 } }).jev?.confirmTimeoutMinutes, 1)
+  assert.equal(validateConfigPatch({ jev: { confirmTimeoutMinutes: 1440 } }).jev?.confirmTimeoutMinutes, 1440)
+  assert.equal(code(() => validateConfigPatch({ jev: { confirmTimeoutMinutes: 0 } })), 'invalid_request')
+  assert.equal(code(() => validateConfigPatch({ jev: { confirmTimeoutMinutes: 1441 } })), 'invalid_request')
+  assert.equal(code(() => validateConfigPatch({ jev: { confirmTimeoutMinutes: 1.5 } })), 'invalid_request')
+  assert.equal(code(() => validateConfigPatch({ jev: { confirmTimeoutMinutes: '30' } })), 'invalid_request')
+})
+
 test('validateWorkspacesBody rejects duplicates/unknown policy', () => {
   assert.equal(code(() => validateWorkspacesBody({ workspaces: [{ id: 'a', allowed: true }, { id: 'a', allowed: false }] })), 'invalid_request')
   assert.equal(code(() => validateWorkspacesBody({ workspaces: [{ id: 'a', allowed: true, policy: 'auto2' }] })), 'invalid_request')

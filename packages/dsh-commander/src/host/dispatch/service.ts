@@ -1,7 +1,7 @@
 // commander_task_dispatch 服务（全确认模式）：候选 → Jev（计算不放行）→ needs_confirmation（内存决策 TTL30m）
 // → 二次确认 → spawn → dispatched。幂等：requestId 5min LRU；同一 decision 只提交一次（终态回放）。
 // 契约：m1-contract-patch §1（全确认）、ARCHITECTURE §4.1/§5、implementation-plan §9。
-import { AUTO_DISPATCH, DECISION_TTL_MS, DISPATCH_CANDIDATES_MAX, IDEMPOTENCY_MAX_ENTRIES, JEV_DEFAULT_KEY_ENV, JEV_SESSION_CANDIDATES_MAX, resolveJevThresholds } from '../config.ts'
+import { AUTO_DISPATCH, DISPATCH_CANDIDATES_MAX, IDEMPOTENCY_MAX_ENTRIES, JEV_DEFAULT_KEY_ENV, JEV_SESSION_CANDIDATES_MAX, dispatchConfirmTimeoutMs, resolveJevThresholds } from '../config.ts'
 import type { CordisContext } from '../dsh-types.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { AcceptanceItem, DispatchCandidate, DispatchRecord, TaskRecord, TaskStatus } from '../schema.ts'
@@ -226,9 +226,10 @@ const scoreOf = (answers: JevAnswers | undefined, mapped: MappedAnswers) => {
 
 export function createDispatchService(deps: DispatchServiceDeps): DispatchService {
   const now = deps.now ?? (() => Date.now())
-  const decisions = createDecisionStore({ ttlMs: DECISION_TTL_MS, now })
-  const cache = createResultCache({ now })
   const config = (): ReturnType<StoreSet['config']['get']> => deps.stores.config.get()
+  // 每次创建确认卡时读取当前配置：设置页改「派发确认超时（分钟）」后，新卡立即按新值计时（无需重启）。
+  const decisions = createDecisionStore({ ttlMs: () => dispatchConfirmTimeoutMs(config().jev), now })
+  const cache = createResultCache({ now })
 
   const notifyPending = (): void => {
     deps.onPendingDispatch?.(currentPending())
@@ -763,7 +764,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
             truncated: jev.sessionCapped,
           },
           createdAt: timestamp,
-          expiresAt: timestamp + DECISION_TTL_MS,
+          expiresAt: timestamp + dispatchConfirmTimeoutMs(config().jev),
           used: false,
           createdAtRequestId: requestId,
           kind: prior ? 'continue' : 'initial',

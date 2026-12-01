@@ -252,6 +252,7 @@ interface ConfigRecord {
     workspaceThreshold: number        // pWorkspace 阈值，默认 0.80
     sessionThreshold: number          // pSession 阈值，默认 0.80
     autoDispatch?: boolean            // 两段都过阈值时自动派发（默认 false）
+    confirmTimeoutMinutes?: number    // 派发确认卡超时（整数分钟 1..1440，默认 30；只提醒、不自动派发）
     timeoutMs: number                 // 默认 1500
     onTimeout: 'pause_and_ask' | 'use_model'
   }

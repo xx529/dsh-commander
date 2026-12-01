@@ -14,6 +14,18 @@ test('invalid config records are rejected', () => {
   assert.equal(isConfigRecord(badJev), false)
 })
 
+test('config record validates dispatch confirmation timeout bounds', () => {
+  const config = defaultConfigRecord(1) as unknown as { jev: Record<string, unknown> }
+  assert.equal(isConfigRecord(defaultConfigRecord(1)), true)
+  assert.equal(config.jev.confirmTimeoutMinutes, 30)
+  for (const value of [1, 1440]) {
+    assert.equal(isConfigRecord({ ...defaultConfigRecord(1), jev: { ...defaultConfigRecord(1).jev, confirmTimeoutMinutes: value } }), true)
+  }
+  for (const value of [0, -1, 1441, 1.5]) {
+    assert.equal(isConfigRecord({ ...defaultConfigRecord(1), jev: { ...defaultConfigRecord(1).jev, confirmTimeoutMinutes: value } }), false)
+  }
+})
+
 test('workspace record validator bounds summary and policy', () => {
   const record = { v: 1, id: 'ws', name: 'WS', path: '/tmp/ws', allowed: true, summary: 'x', summarySource: 'manual', capabilityPolicy: { mode: 'inherit' } }
   assert.equal(isWorkspaceRecord(record), true)

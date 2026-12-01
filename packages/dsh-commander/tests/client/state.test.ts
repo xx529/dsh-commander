@@ -420,6 +420,7 @@ test('defaultJevConfig matches the M0/M1 contract defaults', () => {
     sessionThreshold: 0.8,
     timeoutMs: 1500,
     autoDispatch: false,
+    confirmTimeoutMinutes: 30,
   })
 })
 

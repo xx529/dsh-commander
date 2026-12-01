@@ -9,6 +9,7 @@
 - **M0 / M1 / M1R / M2 / M3 已实现并通过验收**：M0 悬浮球+面板+绑定、M1 工具/全确认派发、M1R 自定义 attach、M2 看板（六列/详情抽屉/人工改动/取消/归档/恢复）、M3 闭环（turn/end 注入、`commander_task_report`、审批悬浮卡、accept/continue、播报）；**任务状态机定案 v1.0** 已实现：统一迁移入口、`commander_task_get`、`commander_task_update` action enum + expectedRevision、`dependsOn`/ready 依赖编排与 `[task-unblocked]`/`[task-dependency-blocked]` 提醒（契约 `docs/architecture/task-state-machine-final.md`）。
 - **M5 多轮追加派发已实现**：review 任务可继续派发（round+1、上一轮验收进历史、默认原会话/可换工作区）；看板「返工」统一为「继续派发请求」→ 通知指挥官再派发；详情按轮展示用户原话与派发 brief 原文，看板卡显示「第 N 轮」。契约见 `docs/architecture/m5-continue-dispatch.md`。
 - **报告材料（方案 A）已实现**：每轮「整理报告」的结论下新增「依据与材料」，支持外链、本地文档、本地/远程图片；`commander_task_report` 显式材料 + 工作会话 `present` 自动归并 + 最后回复中的 Markdown 链接/图片自动抓取，本地图片走签名资产路由。契约见 `docs/architecture/materials-contract-patch.md`。
+- **派发确认超时可配置**：设置 → 指挥官 →「派发与 Jev」可改「派发确认超时（分钟）」（默认 30，整数 1–1440；`PUT /commander/config` 的 `jev.confirmTimeoutMinutes`）。到点只向指挥官注入提醒、不自动派发、不硬失效；保存后新确认卡立即生效（已弹出的卡保持原超时），无需重启。
 - 测试：`pnpm --filter dsh-commander test` → **373/373 pass**；另有隔离真实 Host e2e（m1/m1r/m23）、client harness（smoke 51/51 + interact 182/182）。
 - **V5 自动派发门禁未通过（FAIL）**：用户决策为**忽略 V5 门禁、降级为「每次派发人工确认」**（`autoDispatch=false`，全确认模式）。**不得表述为 V5 PASS**；V5 报告与重开门条件见 `docs/validation/V0-GATE.md`。
 - **M4 P1 原生壳已实现**（macOS Tauri 2 壳：独立悬浮球 + 面板 + Option+Space + 位置持久化 + 看板/验收 + 条件审批 + 双球互斥，见 `docs/architecture/native-shell-contract.md`）；跨 Space/全屏、问答卡、Windows 与 V6–V8 尚未验证。

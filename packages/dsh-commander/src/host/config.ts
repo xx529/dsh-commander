@@ -83,8 +83,34 @@ export const UI_ENTRY_POSITIONS = ['br', 'bl'] as const
 // ---------------------------------------------------------------- M1 运行期常量（不写 ConfigRecord 冻结 schema；m1-contract-patch §1.1）
 /** 全确认模式：M1 恒为 false；commander_task_dispatch 首次永远 needs_confirmation。 */
 export const AUTO_DISPATCH = false
-/** 决策仅内存 TTL 30 分钟（惰性清理，不建定时器）。 */
-export const DECISION_TTL_MS = 30 * 60 * 1000
+
+// ---------------------------------------------------------------- 派发确认超时（可配置，单位分钟）
+/** 默认 30 分钟：到点只给 commander 注入提醒，不自动派发、不硬失效（第 9 轮语义）。 */
+export const DISPATCH_CONFIRM_TIMEOUT_MINUTES_DEFAULT = 30
+/** 合法范围 1..1440 分钟（24h）；API 越界/非整数直接 400，不做静默夹紧。 */
+export const DISPATCH_CONFIRM_TIMEOUT_MINUTES_MIN = 1
+export const DISPATCH_CONFIRM_TIMEOUT_MINUTES_MAX = 1_440
+
+/**
+ * 读取派发确认超时（分钟）：缺省/非法/越界回退默认 30（仅在读取旧数据时发生；写入侧已校验）。
+ * 放在 `jev` 段与 `autoDispatch` 同段（设置页「派发与 Jev」），避免为一个值新增顶级配置段。
+ */
+export function resolveDispatchConfirmTimeoutMinutes(jev: { confirmTimeoutMinutes?: number } | undefined): number {
+  const raw = jev?.confirmTimeoutMinutes
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return DISPATCH_CONFIRM_TIMEOUT_MINUTES_DEFAULT
+  const minutes = Math.round(raw)
+  if (minutes < DISPATCH_CONFIRM_TIMEOUT_MINUTES_MIN) return DISPATCH_CONFIRM_TIMEOUT_MINUTES_MIN
+  if (minutes > DISPATCH_CONFIRM_TIMEOUT_MINUTES_MAX) return DISPATCH_CONFIRM_TIMEOUT_MINUTES_MAX
+  return minutes
+}
+
+/** 派发确认超时（毫秒），用于确认卡 expiresAt 与超时提醒定时器。 */
+export function dispatchConfirmTimeoutMs(jev: { confirmTimeoutMinutes?: number } | undefined): number {
+  return resolveDispatchConfirmTimeoutMinutes(jev) * 60_000
+}
+
+/** 决策过期/提醒阈值的默认毫秒数（旧调用方兼容）；实际取值走 `dispatchConfirmTimeoutMs`。 */
+export const DECISION_TTL_MS = DISPATCH_CONFIRM_TIMEOUT_MINUTES_DEFAULT * 60 * 1000
 /** 确认卡候选上限（m1-contract-patch §1.3）。 */
 export const DISPATCH_CANDIDATES_MAX = 8
 /** Jev 单请求 token 预算（字符数/3 近似；两段式后仅作观测口径，不再切换请求模式）。 */
