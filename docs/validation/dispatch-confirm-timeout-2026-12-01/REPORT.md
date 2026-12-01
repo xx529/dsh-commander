@@ -72,11 +72,15 @@ client harness（DSH_COMMANDER_HARNESS_MODULES=/tmp/dshc-harness-modules/node_mo
 - 并发第 11 轮（悬停气泡计数）与本轮同时安装；安装是包目录快照，两个功能的产物均已包含。
 - 运行中 Host 已通过插件热重载加载新代码：重启前 `GET /commander/config` 已返回
   `jev.confirmTimeoutMinutes: 30`（见 `live-config-before-restart.json`），壳进程 PID 已更新。
-- 重启：并发轮次的独立 launchd 作业 `com.dsh.commander.counts.restart.20261201`（脚本在
-  `/tmp/dshcn-restart/`，规避 launchd/TCC 对仓库路径的拒绝）已加载并在最终消息后约 90s 重启 DSH；
-  本轮的 `client.js`/`window.js`/原生壳与 Host 改动随同一次重启生效。**本轮不再单独排第二个重启**，
-  避免双重重启。重启后的证据见该作业日志与本目录补记。
-- 客户端设置页新增的输入框需**硬刷新页面**（Cmd+R）后可见；Host 配置读写不需要重启。
+- 重启：本轮使用独立 launchd 作业 `com.dsh.commander.configtimeout.restart.20261201`
+  （脚本 `/tmp/dshc-round1/restart-and-smoke.sh`，最终消息后 sleep 120s 再执行；launchd 直接读仓库脚本会被
+  TCC 拒绝 `Operation not permitted`，因此脚本放 `/tmp`）。作业带**重启去重守卫**：执行时若发现 56509 的
+  监听 PID 已不是 `23864`（说明别的作业已重启过），只做验证、不重复退出/重开。
+  脚本会优雅退出（必要时 TERM/KILL）→ `open -a "DeepSeek Harness"` → 轮询所有 DeepSeek 端口
+  `/commander/health` → 等 `nativeShell:"running"` → `GET /commander/config` 断言
+  `jev.confirmTimeoutMinutes:30` → 记录新 PID/安装 SHA/SSE 数/截屏到 `/tmp/dshc-round1/restart-smoke.log`，
+  并尝试回填本目录（`config-after-restart.json`、`restart-smoke.log`；TCC 拒绝时仅留在 `/tmp`）。
+  客户端的设置页输入框需**硬刷新页面**（Cmd+R）后可见；Host 配置读写不需要重启。
 
 ## 5. 用户复测
 
