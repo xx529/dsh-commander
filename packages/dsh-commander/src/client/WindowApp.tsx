@@ -12,6 +12,7 @@ import { requestBoardColumnFocus } from './board-nav'
 import { CommanderSettingsSection } from './SettingsSection'
 import { createTranslate } from './locales'
 import { WindowMarkdown } from './window-markdown'
+import { WindowImageGallery } from './window-image'
 import { DispatchConfirmCard } from './DispatchCard'
 import { ApprovalFloatCard } from './ApprovalFloat'
 import { QuestionCard } from './QuestionCard'
@@ -455,7 +456,7 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
                     </div>
                     <div className="dshc-system-card-body">
                       {interpreted.kind === 'session-reply'
-                        ? <WindowMarkdown text={interpreted.body} />
+                        ? <WindowMarkdown text={interpreted.body} sessionId={sessionId} />
                         : interpreted.body}
                     </div>
                   </article>
@@ -464,7 +465,7 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
               return (
                 <article key={message.id} className={`dshcn-msg dshcn-msg-${message.role}`} data-pending={message.pending === true}>
                   {message.role === 'assistant'
-                    ? <WindowMarkdown text={message.text} />
+                    ? <WindowMarkdown text={message.text} sessionId={sessionId} />
                     : <div className="dshcn-msg-text">{message.text}</div>}
                 </article>
               )
@@ -618,10 +619,21 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
 
 
 
+interface TranscriptImage {
+  attachmentId: string
+  mediaType: string
+  bytes: number
+  width: number
+  height: number
+  name?: string
+  url?: string
+}
+
 interface TranscriptMessage {
   role: 'user' | 'assistant'
   text: string
   at?: number
+  images?: TranscriptImage[]
 }
 
 /** 会话窗是否仍应贴底：底部 24px 内算贴底；用户上滚后保持 false。 */
@@ -699,9 +711,20 @@ function SessionTranscriptApp({ sessionId }: { sessionId: string }) {
         {phase === 'ready' && messages.length === 0 ? <div className="dshcn-empty">这个会话还没有消息。</div> : null}
         {messages.map((message, index) => (
           <article key={index} className={`dshcn-msg dshcn-msg-${message.role}`}>
-            {message.role === 'assistant'
-              ? <WindowMarkdown text={message.text} />
-              : <div className="dshcn-msg-text">{message.text}</div>}
+            {message.images !== undefined && message.images.length > 0
+              ? (
+                <WindowImageGallery
+                  images={message.images.flatMap(image => image.url === undefined
+                    ? []
+                    : [{ url: image.url, ...(image.name === undefined ? {} : { name: image.name }) }])}
+                />
+              )
+              : null}
+            {message.text === ''
+              ? null
+              : message.role === 'assistant'
+                ? <WindowMarkdown text={message.text} sessionId={sessionId} />
+                : <div className="dshcn-msg-text">{message.text}</div>}
           </article>
         ))}
       </div>

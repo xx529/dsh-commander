@@ -17,6 +17,7 @@ import { RotationError } from '../../rotation/service.ts'
 import { migrateCommanderSchedules, scheduleMigrationFailure, type ScheduleMigrationResult } from '../../schedule/migration.ts'
 import { collectWorkspaceSessions } from '../../dispatch/candidates.ts'
 import { isSessionLive, readSessionsByIds } from '../../session/session-records.ts'
+import { imageRefOf } from '../session-images.ts'
 import { dependenciesMet, hasPendingDependents, isReady, waitingFor } from '../../tasks/dependencies.ts'
 
 export interface JsonResult { status: number; body: unknown }
@@ -605,35 +606,65 @@ export async function handleTaskContinue(deps: ApiDeps, taskId: string, body: un
 }
 
 
+/** 会话转录里的一张附件图：元数据 + Host 签名 URL；没有 sessionImages 服务时只有元数据。 */
+export interface TranscriptImage {
+  attachmentId: string
+  mediaType: string
+  bytes: number
+  width: number
+  height: number
+  name?: string
+  url?: string
+}
+
 /**
  * GET /commander/session-transcript?sessionId=&limit= —— 原生壳的只读会话窗口。
- * 从会话事件里取真实 user/assistant 文本（跳过注入/系统来源），最多 200 条。
+ * 从会话事件里取真实 user/assistant 文本（跳过注入/系统来源）与图片附件，最多 200 条。
+ * 图片块不参与 text；纯图片消息也会保留（`text` 为空串）。
  */
 export async function handleSessionTranscript(deps: ApiDeps, sessionId: string, limitRaw: string | null): Promise<{ status: number; body: unknown }> {
   if (sessionId.trim() === '') throw new ApiError('invalid_request', 'sessionId is required', { field: 'sessionId' })
   const parsed = Number(limitRaw ?? '80')
   const limit = Number.isFinite(parsed) ? Math.min(200, Math.max(1, Math.floor(parsed))) : 80
   const events: SessionEventLike[] = await readSessionEvents(deps.ctx, sessionId)
-  const messages: Array<{ role: 'user' | 'assistant'; text: string; at?: number }> = []
+  const messages: Array<{ role: 'user' | 'assistant'; text: string; at?: number; images?: TranscriptImage[] }> = []
   for (const event of events) {
     if (event.type !== 'user/message' && event.type !== 'assistant/message') continue
     const data = (event.data ?? {}) as Record<string, unknown>
     const message = (data.message ?? data) as Record<string, unknown>
     const content = message.content
     if (!Array.isArray(content)) continue
-    const text = content
-      .filter((block): block is { type?: string; text?: string } => typeof block === 'object' && block !== null)
-      .filter((block) => block.type === 'text' && typeof block.text === 'string')
-      .map((block) => block.text as string)
-      .join('')
-      .trim()
-    if (text.length === 0) continue
+    const texts: string[] = []
+    const images: TranscriptImage[] = []
+    for (const block of content) {
+      if (typeof block !== 'object' || block === null) continue
+      const record = block as { type?: string; text?: string; attachment?: unknown }
+      if (record.type === 'text' && typeof record.text === 'string') texts.push(record.text)
+      if (record.type === 'image') {
+        const ref = imageRefOf(record.attachment)
+        if (ref === undefined) continue
+        const url = deps.sessionImages?.attachmentUrl(sessionId, ref)
+        images.push({ ...ref, ...(url === undefined ? {} : { url }) })
+      }
+    }
+    const text = texts.join('').trim()
+    if (text.length === 0 && images.length === 0) continue
     if (event.type === 'user/message') {
       const source = (data as { source?: { kind?: string } }).source
       if (source?.kind !== undefined && source.kind !== 'user') continue
-      messages.push({ role: 'user', text, ...(typeof event.time === 'number' ? { at: event.time } : {}) })
+      messages.push({
+        role: 'user',
+        text,
+        ...(images.length > 0 ? { images } : {}),
+        ...(typeof event.time === 'number' ? { at: event.time } : {}),
+      })
     } else {
-      messages.push({ role: 'assistant', text, ...(typeof event.time === 'number' ? { at: event.time } : {}) })
+      messages.push({
+        role: 'assistant',
+        text,
+        ...(images.length > 0 ? { images } : {}),
+        ...(typeof event.time === 'number' ? { at: event.time } : {}),
+      })
     }
   }
   return { status: 200, body: { ok: true, sessionId, messages: messages.slice(-limit) } }

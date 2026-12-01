@@ -674,6 +674,60 @@ body {
 .dshcn-md-table th, .dshcn-md-table td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
 .dshcn-md-table th { background: var(--assist); font-weight: 650; }
 
+/* 消息图片：自适应面板宽度、限高、点击灯箱；失败不阻塞其它内容。 */
+.dshcn-image {
+  display: inline-block; max-width: 100%; margin: 3px 0; padding: 0;
+  border: 0; border-radius: 9px; background: transparent; cursor: zoom-in;
+  vertical-align: top; overflow: hidden;
+}
+.dshcn-image:hover, .dshcn-image:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.dshcn-image img {
+  display: block; max-width: 100%; max-height: 240px; width: auto; height: auto;
+  border-radius: 9px; background: #0b0c0e; object-fit: contain;
+}
+.dshcn-image[data-variant='gallery'] { margin: 0; }
+.dshcn-image[data-variant='gallery'] img {
+  width: 168px; height: 96px; max-width: 168px; max-height: 96px; object-fit: contain;
+}
+.dshcn-msg-images { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; max-width: 100%; }
+.dshcn-image-loading, .dshcn-image-fail {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-width: 120px; min-height: 72px; margin: 4px 0; padding: 10px 12px;
+  border: 1px dashed var(--line); border-radius: 9px; background: var(--assist);
+  color: var(--muted); font-size: 11px; line-height: 1.4; text-align: center;
+}
+.dshcn-image-fail { border-color: color-mix(in srgb, var(--muted) 55%, transparent); }
+.dshcn-image-fail-alt { max-width: 260px; color: var(--fg); font-size: 11.5px; overflow-wrap: anywhere; }
+.dshcn-image-fail-label { color: var(--muted); }
+.dshcn-image-spinner {
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid var(--line); border-top-color: var(--brand);
+  animation: dshcn-image-spin 0.9s linear infinite;
+}
+@keyframes dshcn-image-spin { to { transform: rotate(360deg); } }
+
+.dshcn-image-lightbox {
+  position: fixed; inset: 0; z-index: 2147483000;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(4, 6, 10, 0.82); backdrop-filter: blur(3px);
+  cursor: zoom-out;
+}
+.dshcn-image-lightbox-stage {
+  display: flex; align-items: center; justify-content: center;
+  max-width: 94vw; max-height: 90vh; cursor: default;
+}
+.dshcn-image-lightbox-stage img {
+  display: block; max-width: 94vw; max-height: 90vh; width: auto; height: auto;
+  border-radius: 10px; box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55); object-fit: contain;
+}
+.dshcn-image-lightbox-close {
+  position: absolute; top: 14px; right: 16px; width: 34px; height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 50%;
+  background: rgba(20, 24, 32, 0.72); color: #fff; font-size: 20px; line-height: 1;
+  cursor: pointer;
+}
+.dshcn-image-lightbox-close:hover { background: rgba(40, 48, 62, 0.9); }
+
 .dshcn-todo-fab {
   position: absolute; right: 12px; bottom: 62px; z-index: 15;
   border: 0; border-radius: 999px; padding: 8px 14px;

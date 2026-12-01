@@ -27,6 +27,7 @@ import { buildTaskView, countTaskStatuses } from './api/state.ts'
 import { resolvePanel } from './api/panel.ts'
 import { createCommanderApi, registerCommanderApi } from './api/server.ts'
 import { createMaterialAssets } from './api/material-assets.ts'
+import { createSessionImages } from './api/session-images.ts'
 import { createDispatchService } from './dispatch/service.ts'
 import { createDispatchTimeoutNotifier, type DispatchTimeoutNotifier } from './dispatch/timeout.ts'
 import { agentSessionIdOf, createCommanderTools } from './tools/index.ts'
@@ -308,6 +309,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   // 8) M4 原生壳：窗口页 token + 进程 supervisor（非 darwin/产物缺失/显式关闭时自动降级为页内浮窗）
   const packageRoot = fileURLToPath(new URL('../../', import.meta.url))
   const materialAssets = createMaterialAssets({ stores, origin: () => webOrigin })
+  const sessionImages = createSessionImages({ ctx })
   const nativeLocale: 'zh' | 'en' = (process.env.DSH_LOCALE ?? '').toLowerCase().startsWith('en') ? 'en' : 'zh'
   const windowPage = createWindowPage({ locale: nativeLocale })
   const nativeConfig = stores.config.get()
@@ -481,6 +483,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     boardService,
     taskActions,
     materialAssets,
+    sessionImages,
     onTaskSettled: invalidatePendingForTask,
     rotation,
     getRotation: () => rotation.view(),

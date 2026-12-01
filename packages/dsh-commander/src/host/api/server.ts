@@ -7,6 +7,7 @@ import {
 import type { CordisContext, HttpRequestLike, HttpResponseLike, WebServerService } from '../dsh-types.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { MaterialAssets } from './material-assets.ts'
+import type { SessionImageAsset, SessionImages } from './session-images.ts'
 import type { BindingService } from '../session/binding.ts'
 import type { Deliverer } from '../session/deliver.ts'
 import type { MessageRing } from '../session/messages.ts'
@@ -91,6 +92,8 @@ export interface ApiDeps {
   }
   /** 方案 A：报告材料本地图片签名 URL / 只读读取。 */
   materialAssets?: MaterialAssets
+  /** 壳内消息图片：本地路径 + DSH 附件的签名 URL / 只读读取。 */
+  sessionImages?: SessionImages
   /** R1：轮换服务（手动/强制换任）+ 快照只读视图。 */
   rotation?: RotationService
   getRotation?: () => RotationView
@@ -175,6 +178,18 @@ function sendJson(res: HttpResponseLike, status: number, body: unknown): void {
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
   res.setHeader('Cache-Control', 'no-store')
   res.end(text)
+}
+
+/** 只读图片响应：禁止嗅探/脚本执行，短缓存；与材料资产路由同一安全口径。 */
+function sendImage(res: HttpResponseLike, asset: SessionImageAsset): void {
+  res.statusCode = 200
+  res.setHeader('Content-Type', asset.mime)
+  res.setHeader('Content-Length', String(asset.bytes.byteLength))
+  res.setHeader('Cache-Control', 'private, max-age=300')
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'")
+  res.setHeader('Content-Disposition', `inline; filename="${asset.filename.replace(/[^\x20-\x7e]/g, '_')}"`)
+  res.end(asset.bytes)
 }
 
 function methodOf(req: HttpRequestLike): string {
@@ -358,6 +373,66 @@ export function createCommanderApi(deps: ApiDeps) {
         const apiError = toApiError(error)
         sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
       }
+      return
+    }
+    // 壳内消息图片：本地路径先换签名 URL（POST），再由下面两个只读路由出字节。
+    if (method === 'POST' && path === '/commander/image-url') {
+      if (deps.sessionImages === undefined) {
+        sendJson(res, 404, errorBody(new ApiError('not_found', 'session images are unavailable')))
+        return
+      }
+      try {
+        const body = await readOptionalJson(req)
+        const input = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {}
+        if (typeof input.sessionId !== 'string' || input.sessionId.trim() === '') {
+          throw new ApiError('invalid_request', 'sessionId is required', { field: 'sessionId' })
+        }
+        if (typeof input.path !== 'string' || input.path.trim() === '') {
+          throw new ApiError('invalid_request', 'path is required', { field: 'path' })
+        }
+        const info = await deps.sessionImages.pathUrl(input.sessionId, input.path)
+        if (info === undefined) {
+          sendJson(res, 404, errorBody(new ApiError('not_found', 'image is missing, not an image, or outside the session workspace')))
+          return
+        }
+        sendJson(res, 200, { ok: true, ...info })
+      } catch (error) {
+        const apiError = error instanceof ApiError ? error : toApiError(error)
+        sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
+      }
+      return
+    }
+    const sessionImageMatch = method === 'GET' ? path === '/commander/session-image' : false
+    if (sessionImageMatch) {
+      if (deps.sessionImages === undefined) {
+        sendJson(res, 404, errorBody(new ApiError('not_found', 'session images are unavailable')))
+        return
+      }
+      const raw = String(req.url ?? '')
+      const index = raw.indexOf('?')
+      const query = index >= 0 ? new URLSearchParams(raw.slice(index + 1)) : new URLSearchParams()
+      const asset = await deps.sessionImages.readPath(query.get('session') ?? '', query.get('path') ?? '', query.get('sig') ?? '')
+      if (asset === undefined) {
+        sendJson(res, 404, errorBody(new ApiError('not_found', 'image is missing or the signature is invalid')))
+        return
+      }
+      sendImage(res, asset)
+      return
+    }
+    if (method === 'GET' && path === '/commander/session-attachment') {
+      if (deps.sessionImages === undefined) {
+        sendJson(res, 404, errorBody(new ApiError('not_found', 'session images are unavailable')))
+        return
+      }
+      const raw = String(req.url ?? '')
+      const index = raw.indexOf('?')
+      const query = index >= 0 ? new URLSearchParams(raw.slice(index + 1)) : new URLSearchParams()
+      const asset = await deps.sessionImages.readAttachment(query.get('session') ?? '', query.get('id') ?? '', query.get('sig') ?? '')
+      if (asset === undefined) {
+        sendJson(res, 404, errorBody(new ApiError('not_found', 'attachment is missing or the signature is invalid')))
+        return
+      }
+      sendImage(res, asset)
       return
     }
     if (path === '/commander/state' && method === 'GET') {
