@@ -997,6 +997,7 @@ ${BOARD_COLOR_CSS_LIGHT}
 
 /* ---------- 方案 B：同一 bubble 窗的 attention peek / card ---------- */
 .dshcn-attn-window {
+  ${BOARD_COLOR_CSS_LIGHT}
   position: absolute;
   inset: 0;
   display: flex;
@@ -1141,6 +1142,78 @@ ${BOARD_COLOR_CSS_LIGHT}
 .dshcn-attn-qnav { display: flex; gap: 5px; margin-top: 7px; }
 .dshcn-attn-qnav button { border: 1px solid rgba(185, 215, 245, 0.2); background: transparent; color: #9fb3cf; border-radius: 6px; padding: 3px 7px; font-size: 9px; cursor: pointer; }
 .dshcn-attn-qnav button[disabled] { opacity: 0.35; cursor: not-allowed; }
+
+@media (prefers-color-scheme: dark) {
+  .dshcn-attn-window { ${BOARD_COLOR_CSS_DARK} }
+}
+
+/* ---------- B · Layered Focus（平铺卡落地） ---------- */
+.dshcn-attn-peek { --attn: var(--dshc-col-review, #F2C15C); }
+.dshcn-attn-peek[data-kind="question"] { --attn: var(--dshc-col-queued, #74A9FF); }
+.dshcn-attn-peek[data-kind="dispatch"] { --attn: #C3A6FF; }
+.dshcn-attn-stripe { background: var(--attn); }
+.dshcn-attn-kind { color: var(--attn); }
+.dshcn-attn-peek[data-style="b"] {
+  border-radius: 16px;
+  border-color: color-mix(in srgb, var(--attn) 24%, rgba(185, 215, 245, 0.20));
+  background: #17212c;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  color: #eef4fc;
+  overflow: hidden;
+}
+.dshcn-attn-peek[data-style="b"] .dshcn-attn-stripe {
+  left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 3px;
+  background: linear-gradient(90deg, var(--attn), transparent 86%);
+}
+.dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-main {
+  padding: 0; gap: 0; overflow: visible;
+}
+.dshcn-attn-b-head {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 11px 12px 9px 13px;
+  background: color-mix(in srgb, var(--attn) 7%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--attn) 12%, transparent);
+}
+.dshcn-attn-b-icon {
+  width: 24px; height: 24px; flex: 0 0 auto; display: grid; place-items: center;
+  border-radius: 8px; border: 1px solid color-mix(in srgb, var(--attn) 32%, transparent);
+  background: color-mix(in srgb, var(--attn) 15%, transparent);
+  color: var(--attn); font-size: 12px; font-weight: 850; line-height: 1;
+}
+.dshcn-attn-b-headtext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dshcn-attn-b-kicker { color: var(--attn); font-size: 9.5px; font-weight: 780; letter-spacing: .08em; text-transform: uppercase; }
+.dshcn-attn-b-context { color: #93a5ba; font-size: 10px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+.dshcn-attn-b-task { color: #93a5ba; font-size: 9.5px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+.dshcn-attn-b-time { flex: 0 0 auto; color: #93a5ba; font-size: 9px; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-title { margin: 10px 13px 0; color: #eef4fc; font-size: 13.5px; font-weight: 650; line-height: 1.5; white-space: normal; overflow: visible; text-overflow: clip; }
+.dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-full { white-space: normal; overflow-wrap: anywhere; }
+.dshcn-attn-b-command { margin: 9px 13px 0; border: 1px solid rgba(180, 210, 240, 0.14); border-radius: 10px; background: #0b131c; overflow: hidden; }
+.dshcn-attn-b-command-head { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; color: #93a5ba; font-size: 8.5px; letter-spacing: .08em; border-bottom: 1px solid rgba(180, 210, 240, 0.14); }
+.dshcn-attn-b-command pre { margin: 0; padding: 7px 8px; max-height: 94px; overflow: auto; white-space: pre-wrap; word-break: break-all; color: #cfdae8; font: 9px/1.5 ui-monospace, Menlo, monospace; }
+.dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-options { margin: 9px 13px 0; gap: 5px; max-height: 92px; }
+.dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-option { padding: 6px 8px; border-radius: 8px; border-color: rgba(180, 210, 240, 0.16); background: #111a23; color: #eef4fc; font-size: 10.5px; }
+.dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-option[data-selected="true"] { border-color: color-mix(in srgb, var(--attn) 52%, transparent); background: color-mix(in srgb, var(--attn) 10%, #111a23); }
+.dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-option > span:last-child { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-actions { margin: 10px 13px 0; padding-bottom: 11px; gap: 6px; }
+.dshcn-attn-peek[data-style="b"] .dshcn-attn-btn { border-radius: 99px; padding: 5px 11px; font-size: 10.5px; }
+.dshcn-attn-peek[data-style="b"] .dshcn-attn-btn[data-variant="primary"] { background: var(--attn); border-color: var(--attn); color: #10151b; font-weight: 750; box-shadow: 0 3px 12px color-mix(in srgb, var(--attn) 24%, transparent); }
+.dshcn-attn-peek[data-style="b"] .dshcn-attn-btn[data-variant="danger"] { color: color-mix(in srgb, var(--attn) 78%, #eef4fc); border-color: color-mix(in srgb, var(--attn) 30%, transparent); }
+.dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-status { margin: 8px 13px 10px; }
+.dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-error { overflow: visible; white-space: normal; }
+@media (prefers-color-scheme: light) {
+  .dshcn-attn-peek[data-style="b"] { background: #ffffff; color: #1a2634; border-color: color-mix(in srgb, var(--attn) 25%, rgba(20,35,55,.10)); box-shadow: 0 10px 28px rgba(25, 45, 70, 0.12); }
+  .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-main { color: #1a2634; }
+  .dshcn-attn-b-head { background: color-mix(in srgb, var(--attn) 7%, transparent); }
+  .dshcn-attn-b-context, .dshcn-attn-b-task, .dshcn-attn-b-time { color: #667a91; }
+  .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-title { color: #1a2634; }
+  .dshcn-attn-b-command { background: #eef4fa; border-color: rgba(20,35,55,.10); }
+  .dshcn-attn-b-command-head { color: #667a91; border-bottom-color: rgba(20,35,55,.10); }
+  .dshcn-attn-b-command pre { color: #33475e; }
+  .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-option { background: #f7fafd; color: #1a2634; border-color: rgba(20,35,55,.12); }
+  .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-option[data-selected="true"] { background: color-mix(in srgb, var(--attn) 9%, #f7fafd); }
+  .dshcn-attn-peek[data-style="b"] .dshcn-attn-btn { color: #1a2634; }
+  .dshcn-attn-peek[data-style="b"] .dshcn-attn-btn.dshcn-attn-ghost { color: #667a91; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .dshcn-attn-peek, .dshcn-attn-card { animation: none !important; transition: none !important; }

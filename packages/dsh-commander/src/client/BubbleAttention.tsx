@@ -272,6 +272,10 @@ function kindLabel(item: AttentionItem, copy: AttentionCopy): string {
  * 336×124 的常驻 peek：不再是“只负责展开”。审批/派发直接给动作，提问直接给
  * 当前题与选项（空间不够内部滚动）；右侧仍保留展开入口看完整信息。
  */
+function kindGlyph(kind: AttentionItem['kind']): string {
+  return kind === 'approval' ? '!' : kind === 'question' ? '?' : '→'
+}
+
 export function BubbleAttentionPeek({
   item, index, total, now, copy, drafts, page, newCount, unread, statusLine,
   sending, error, onExpand, onApproval, onQuestion, onDispatch, onDraftsChange, onPageChange,
@@ -349,9 +353,14 @@ export function BubbleAttentionPeek({
   }
 
   const shownError = error ?? localError
+  const dispatchTarget = item.dispatch?.recommendation === undefined
+    ? undefined
+    : `${item.dispatch.recommendation.workspaceName ?? item.dispatch.recommendation.workspaceId ?? '—'} / ${item.dispatch.recommendation.mode === 'attach' ? copy.modeAttach : copy.modeNew}`
   const title = item.kind === 'question' && view !== undefined
-    ? `${taskTitle(item) === undefined ? '' : `${taskTitle(item)} · `}${view.question}`
-    : peekTitle(item, copy)
+    ? (stacked === true ? view.question : `${taskTitle(item) === undefined ? '' : `${taskTitle(item)} · `}${view.question}`)
+    : item.kind === 'dispatch' && stacked === true && dispatchTarget !== undefined
+      ? dispatchTarget
+      : peekTitle(item, copy)
 
   return (
     <div
@@ -360,6 +369,7 @@ export function BubbleAttentionPeek({
       data-readonly={readOnly ? 'true' : undefined}
       data-unread={unread ? 'true' : undefined}
       data-stacked={stacked ? 'true' : undefined}
+      data-style={stacked ? 'b' : undefined}
       role={stacked ? undefined : 'button'}
       tabIndex={stacked ? undefined : 0}
       onClick={stacked ? undefined : onExpand}
@@ -371,27 +381,46 @@ export function BubbleAttentionPeek({
     >
       <span className="dshcn-attn-stripe" aria-hidden />
       <span className="dshcn-attn-peek-main">
-        <span className="dshcn-attn-peek-top">
-          <span className="dshcn-attn-kind">{kindLabel(item, copy)}</span>
-          {stacked === true ? null : <span className="dshcn-attn-count">{copy.pending} {total}</span>}
-          {item.kind === 'question' && item.question !== undefined
-            ? questionProgressDots(views, drafts, safePage, copy.questionProgress)
-            : null}
-          {newCount > 0 ? <span className="dshcn-attn-new">{newCount} {copy.newLabel}</span> : null}
-        </span>
-        <span className="dshcn-attn-peek-context" title={contextLine(item, copy)}>{contextLine(item, copy)}</span>
-        {stacked === true && item.kind === 'approval' && taskTitle(item) !== undefined ? <span className="dshcn-attn-peek-task">{copy.task} · {taskTitle(item)}</span> : null}
+        {stacked === true ? (
+          <div className="dshcn-attn-b-head">
+            <span className="dshcn-attn-b-icon" aria-hidden>{kindGlyph(item.kind)}</span>
+            <span className="dshcn-attn-b-headtext">
+              <span className="dshcn-attn-b-kicker">{kindLabel(item, copy)}</span>
+              <span className="dshcn-attn-b-context">{contextLine(item, copy)}</span>
+              {taskTitle(item) === undefined ? null : <span className="dshcn-attn-b-task">{copy.task} · {taskTitle(item)}</span>}
+            </span>
+            <span className="dshcn-attn-b-time">{elapsed(now, item.createdAt)}</span>
+          </div>
+        ) : (
+          <>
+            <span className="dshcn-attn-peek-top">
+              <span className="dshcn-attn-kind">{kindLabel(item, copy)}</span>
+              <span className="dshcn-attn-count">{copy.pending} {total}</span>
+              {item.kind === 'question' && item.question !== undefined
+                ? questionProgressDots(views, drafts, safePage, copy.questionProgress)
+                : null}
+              {newCount > 0 ? <span className="dshcn-attn-new">{newCount} {copy.newLabel}</span> : null}
+            </span>
+            <span className="dshcn-attn-peek-context" title={contextLine(item, copy)}>{contextLine(item, copy)}</span>
+            <span className="dshcn-attn-peek-title" title={title}>{title}</span>
+          </>
+        )}
         {stacked === true && item.kind === 'approval' ? (
           <>
             <span className="dshcn-attn-peek-title dshcn-attn-peek-full">{item.approval?.reason || copy.approvalTitle}</span>
-            <span className="dshcn-attn-peek-tool">{copy.tool} · {item.approval?.toolName || copy.approval}</span>
             {item.approval?.toolDetail === undefined || item.approval.toolDetail === ''
-              ? null
-              : <pre className="dshcn-attn-peek-command" aria-label={copy.command}>{item.approval.toolDetail}</pre>}
+              ? <span className="dshcn-attn-peek-tool">{copy.tool} · {item.approval?.toolName || copy.approval}</span>
+              : (
+                <div className="dshcn-attn-b-command">
+                  <div className="dshcn-attn-b-command-head"><span>{copy.tool} · {item.approval?.toolName || copy.approval}</span><span>{copy.command}</span></div>
+                  <pre aria-label={copy.command}>{item.approval.toolDetail}</pre>
+                </div>
+              )}
           </>
-        ) : (
-          <span className={stacked === true ? 'dshcn-attn-peek-title dshcn-attn-peek-full' : 'dshcn-attn-peek-title'} title={title}>{title}</span>
-        )}
+        ) : null}
+        {stacked === true && (item.kind === 'question' || item.kind === 'dispatch') ? (
+          <span className="dshcn-attn-peek-title dshcn-attn-peek-full">{title}</span>
+        ) : null}
         {item.kind === 'question' && view !== undefined ? (
           <>
             <span className="dshcn-attn-peek-options" onClick={stop}>
@@ -413,7 +442,7 @@ export function BubbleAttentionPeek({
                 )
               })}
             </span>
-            <span className="dshcn-attn-peek-actions" onClick={stop}>
+            <span className="dshcn-attn-peek-actions" data-b={stacked ? "true" : undefined} onClick={stop}>
               <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" disabled={sending} onClick={skipQuestion}>{copy.skip}</button>
               <span className="dshcn-attn-fill" />
               {safePage > 0 ? <button type="button" className="dshcn-attn-btn" disabled={sending} onClick={() => { onPageChange(safePage - 1) }}>{copy.prev}</button> : null}
@@ -423,7 +452,7 @@ export function BubbleAttentionPeek({
             </span>
           </>
         ) : item.kind === 'approval' ? (
-          <span className="dshcn-attn-peek-actions" onClick={stop}>
+          <span className="dshcn-attn-peek-actions" data-b={stacked ? "true" : undefined} onClick={stop}>
             {readOnly ? <button type="button" className="dshcn-attn-btn" onClick={onDismissStale}>{copy.know}</button> : (
               <>
                 <span className="dshcn-attn-fill" />
@@ -433,7 +462,7 @@ export function BubbleAttentionPeek({
             )}
           </span>
         ) : (
-          <span className="dshcn-attn-peek-actions" onClick={stop}>
+          <span className="dshcn-attn-peek-actions" data-b={stacked ? "true" : undefined} onClick={stop}>
             {readOnly ? <button type="button" className="dshcn-attn-btn" onClick={onDismissStale}>{copy.know}</button> : (
               <>
                 <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" onClick={onOpenPanel}>{copy.openPanel}</button>
@@ -446,7 +475,7 @@ export function BubbleAttentionPeek({
         )}
         <span className="dshcn-attn-peek-status" title={shownError ?? undefined}>
           {shownError !== null ? <span className="dshcn-attn-peek-error">{shownError}</span>
-            : statusLine ?? <><span className="dshcn-attn-dot" />{readOnly ? (item.expired ? copy.expired : copy.stale) : elapsed(now, item.createdAt)}</>}
+            : statusLine ?? (stacked === true && !readOnly ? null : <><span className="dshcn-attn-dot" />{readOnly ? (item.expired ? copy.expired : copy.stale) : elapsed(now, item.createdAt)}</>)}
         </span>
       </span>
       {stacked === true ? null : (
