@@ -1,6 +1,6 @@
 # 提问卡每题自由输入（第 17 轮）
 
-> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`本轮自由输入提交`
+> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`7782e0c`
 > 不推远端、不做 P1。
 
 ## 1. 根因
@@ -61,6 +61,6 @@ dock: 54
 ## 5. 回滚
 
 ```bash
-git revert 本轮自由输入提交
+git revert 7782e0c
 # 或从 /tmp/dsh-commander-before-round17-20261201-163214/dsh-commander 重装并重启
 ```
