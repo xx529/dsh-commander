@@ -998,6 +998,7 @@ ${BOARD_COLOR_CSS_LIGHT}
 /* ---------- 方案 B：同一 bubble 窗的 attention peek / card ---------- */
 .dshcn-attn-window {
   ${BOARD_COLOR_CSS_LIGHT}
+  --dshcn-attn-inset: 2px;
   position: absolute;
   inset: 0;
   display: flex;
@@ -1059,7 +1060,12 @@ ${BOARD_COLOR_CSS_LIGHT}
 .dshcn-attn-peek-task { color: #8fa3bd; font-size: 9.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dshcn-attn-peek-tool { color: #91a5bf; font-size: 9.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dshcn-attn-peek-command { margin: 2px 0 0; padding: 5px 6px; max-height: 92px; overflow: auto; resize: none; white-space: pre-wrap; word-break: break-all; border: 1px solid rgba(240, 198, 116, 0.18); border-radius: 6px; background: rgba(0, 0, 0, 0.2); color: #e8dcc4; font-family: var(--ds-font-family-code, ui-monospace, monospace); font-size: 9px; line-height: 1.4; }
-.dshcn-attn-stack { height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-content: flex-start; gap: 6px; padding: 0; scrollbar-width: thin; }
+.dshcn-attn-stack {
+  width: 100%; min-width: 0; height: 100%; box-sizing: border-box;
+  overflow-y: overlay; scrollbar-gutter: auto; scrollbar-width: thin;
+  display: flex; flex-direction: column; align-content: flex-start; gap: 6px;
+  padding: 0 var(--dshcn-attn-inset);
+}
 .dshcn-attn-window[data-phase="stack-quick"] { flex-direction: column; align-items: stretch; }
 .dshcn-attn-window[data-phase="stack-quick"] .dshcn-attn-stack { flex: 1 1 auto; min-height: 0; height: auto; }
 .dshcn-attn-quick-dock {
@@ -1070,7 +1076,7 @@ ${BOARD_COLOR_CSS_LIGHT}
   --dshcn-bubble-accent: #4e7fa8;
   --dshcn-bubble-shadow: 0 3px 8px rgba(15, 30, 45, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.6);
   --dshcn-quick-error: #b91c1c;
-  flex: 0 0 auto; width: 100%; padding: 6px 1px 0; pointer-events: auto; box-sizing: border-box;
+  flex: 0 0 auto; width: 100%; min-width: 0; padding: 6px var(--dshcn-attn-inset) 0; pointer-events: auto; box-sizing: border-box;
 }
 @media (prefers-color-scheme: dark) {
   .dshcn-attn-quick-dock {
@@ -1083,8 +1089,8 @@ ${BOARD_COLOR_CSS_LIGHT}
     --dshcn-quick-error: #ff9f9f;
   }
 }
-.dshcn-quick-inline { position: static; inset: auto; display: block; padding: 0; pointer-events: auto; }
-.dshcn-quick-inline .dshcn-quick-stack, .dshcn-quick-inline .dshcn-quick-bar { width: 100%; }
+.dshcn-quick-inline { position: static; inset: auto; display: block; width: 100%; min-width: 0; padding: 0; pointer-events: auto; box-sizing: border-box; }
+.dshcn-quick-inline .dshcn-quick-stack, .dshcn-quick-inline .dshcn-quick-bar { width: 100%; max-width: 100%; box-sizing: border-box; }
 .dshcn-attn-quick-dock .dshcn-quick-bar { height: 48px; }
 .dshcn-attn-peek[data-stacked="true"] .dshcn-attn-peek-main { overflow: visible; }
 .dshcn-attn-peek[data-stacked="true"] .dshcn-attn-peek-option > span:last-child { white-space: normal; overflow: visible; text-overflow: clip; }
