@@ -1092,6 +1092,21 @@ ${BOARD_COLOR_CSS_LIGHT}
 .dshcn-quick-inline { position: static; inset: auto; display: block; width: 100%; min-width: 0; padding: 0; pointer-events: auto; box-sizing: border-box; }
 .dshcn-quick-inline .dshcn-quick-stack, .dshcn-quick-inline .dshcn-quick-bar { width: 100%; max-width: 100%; box-sizing: border-box; }
 .dshcn-attn-quick-dock .dshcn-quick-bar { height: 48px; }
+/* 屏幕装不下“卡片 + dock”时只压缩留白/预览高度，不截断标题和正文；命令区/选项/自定义框仍可内部滚动。 */
+.dshcn-attn-window[data-compact="true"] .dshcn-attn-b-head { padding: 8px 10px 6px 11px; gap: 6px; }
+.dshcn-attn-window[data-compact="true"] .dshcn-attn-b-icon { width: 22px; height: 22px; border-radius: 7px; font-size: 11px; }
+.dshcn-attn-window[data-compact="true"] .dshcn-attn-b-context,
+.dshcn-attn-window[data-compact="true"] .dshcn-attn-b-task { font-size: 9px; line-height: 1.28; }
+.dshcn-attn-window[data-compact="true"] .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-title { margin: 6px 10px 0; font-size: 12.5px; line-height: 1.35; }
+.dshcn-attn-window[data-compact="true"] .dshcn-attn-b-command { margin: 6px 10px 0; }
+.dshcn-attn-window[data-compact="true"] .dshcn-attn-b-command pre { max-height: 54px; padding: 5px 7px; font-size: 8.5px; line-height: 1.4; }
+.dshcn-attn-window[data-compact="true"] .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-options { margin: 6px 10px 0; gap: 4px; max-height: 68px; }
+.dshcn-attn-window[data-compact="true"] .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-option { padding: 4px 7px; font-size: 10px; }
+.dshcn-attn-window[data-compact="true"] .dshcn-attn-peek-custom { margin: 5px 10px 0; min-height: 32px; max-height: 64px; padding: 5px 7px; font-size: 10px; }
+.dshcn-attn-window[data-compact="true"] .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-actions { margin: 7px 10px 0; padding-bottom: 7px; gap: 5px; }
+.dshcn-attn-window[data-compact="true"] .dshcn-attn-peek[data-style="b"] .dshcn-attn-btn { padding: 4px 9px; font-size: 10px; }
+.dshcn-attn-window[data-compact="true"] .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-status { margin: 5px 10px 6px; }
+.dshcn-attn-window[data-compact="true"] .dshcn-attn-stack { gap: 6px; }
 .dshcn-attn-peek[data-stacked="true"] .dshcn-attn-peek-main { overflow: visible; }
 .dshcn-attn-peek[data-stacked="true"] .dshcn-attn-peek-option > span:last-child { white-space: normal; overflow: visible; text-overflow: clip; }
 

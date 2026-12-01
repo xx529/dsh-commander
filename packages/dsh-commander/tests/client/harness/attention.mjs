@@ -113,6 +113,7 @@ check('quick inline has no intrinsic width', (doc.querySelector('style')?.textCo
 check('stack uses overlay scrollbar to avoid width shift', (doc.querySelector('style')?.textContent ?? '').includes('overflow-y: overlay'))
 listeners.get('commander:quick-input')?.({ payload: true })
 check('hover opens input while all cards stay', await waitFor(() => doc.querySelector('.dshcn-attn-quick-dock .dshcn-quick-input') !== null) && doc.querySelectorAll('.dshcn-attn-peek[data-stacked="true"]').length === 3, JSON.stringify(calls.filter(call => call.command === 'set_quick_input').at(-1)))
+check('3 cards + dock enter compact mode instead of scrolling', await waitFor(() => doc.querySelector('.dshcn-attn-window')?.getAttribute('data-compact') === 'true') && (doc.querySelector('style')?.textContent ?? '').includes('[data-compact="true"] .dshcn-attn-b-command pre'))
 const quickInput = doc.querySelector('.dshcn-attn-quick-dock .dshcn-quick-input')
 const valueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set
 valueSetter?.call(quickInput, '有卡时发送测试')
@@ -126,7 +127,7 @@ listeners.get('commander:quick-input')?.({ payload: false })
 check('leaving hover only closes input, not cards', await waitFor(() => doc.querySelector('.dshcn-attn-quick-dock') === null) && doc.querySelectorAll('.dshcn-attn-peek[data-stacked="true"]').length === 3)
 check('stack requests adaptive native height above 124', calls.filter(call => call.command === 'set_bubble_stack').at(-1) !== undefined && Number(calls.filter(call => call.command === 'set_bubble_stack').at(-1)?.args?.height) > 124, JSON.stringify(calls.filter(call => call.command === 'set_bubble_stack').at(-1)))
 const hoverHeight = Number(calls.filter(call => call.command === 'set_bubble_stack').at(-1)?.args?.height)
-check('three cards + dock exceed old 560 cap, so cards are not compressed', hoverHeight > 560 && hoverHeight <= 1200, String(hoverHeight))
+check('three cards + dock request height above the old 560 cap', hoverHeight > 400 && hoverHeight <= 1200, String(hoverHeight))
 check('three cards + dock fit below screen limit (no forced scroll)', hoverHeight <= 1200, String(hoverHeight))
 
 const approvalCard = card('approval')

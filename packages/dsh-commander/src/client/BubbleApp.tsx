@@ -516,14 +516,21 @@ export function BubbleApp() {
   const attentionCount = attentionItems.length
   const stackRef = useRef<HTMLDivElement | null>(null)
   const [stackHeight, setStackHeight] = useState(124)
+  const [compact, setCompact] = useState(false)
   const displayedStackHeight = useRef(124)
   // 输入 dock 出现时不再把卡片压进 560：窗口目标 = 卡高 + 66 dock，
   // 上限取屏幕可用高度（至少 900，最多 1000），只有超过上限才滚动。
-  const viewportLimit = Math.max(900, Math.min(1200, (window.screen?.availHeight ?? 1080) - 16))
+  const viewportLimit = Math.max(560, Math.min(1200, (window.screen?.availHeight ?? 1080) - 16))
   const stackEstimate = Math.min(viewportLimit, Math.max(124,
     24 + attentionItems.reduce((sum, item) => sum + (item.kind === 'approval' ? 300 : item.kind === 'question' ? 260 : 160), 0)
       + Math.max(0, attentionItems.length - 1) * 6,
   ))
+
+  // dock 出现且卡内容超过屏幕上限时，进入紧凑模式（一次性锁定，避免测量抖动导致来回切换）。
+  useEffect(() => {
+    if (!quickOpen) { setCompact(false); return }
+    if (stackHeight + 66 > viewportLimit) setCompact(true)
+  }, [quickOpen, stackHeight, viewportLimit])
 
   // active 卡钉住；只有源消失/用户切换才换。新卡不自动抢占。
   // 原生 approvals/questions 首次 GET 完成前不要用 snapshot 里的 dispatch 抢 active；
@@ -982,7 +989,7 @@ export function BubbleApp() {
 
   if (attentionCount > 0) {
     return (
-      <div className="dshcn-attn-window" data-phase={quickOpen ? 'stack-quick' : 'stack'} data-side={side} data-anchor={anchor}>
+      <div className="dshcn-attn-window" data-phase={quickOpen ? 'stack-quick' : 'stack'} data-compact={compact ? 'true' : undefined} data-side={side} data-anchor={anchor}>
         <div className="dshcn-attn-stack" ref={stackRef}>
           {attentionItems.map((item, index) => {
             const itemState = drafts[item.id]
