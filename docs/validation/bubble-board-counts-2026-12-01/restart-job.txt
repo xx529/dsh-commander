@@ -7,3 +7,4 @@ resumed_at=2026-12-01 13:45:02 +0800
 git_head=12cb2fe
 git_status=clean-except-untracked-docs-design-notes
 pre_restart_health={"ok":true,"version":"0.1.0","panel":"present","binding":"bound","nativeShell":"running","nativeShellPid":52551}
+coordination=another session's com.dsh.commander.configtimeout.restart.20261201 (BASE_PID=23864) is pending; this job uses the same dedupe guard: first one restarts, the later only verifies
