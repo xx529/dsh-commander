@@ -25,6 +25,7 @@ import {
   bubbleTextMotion,
   lastAssistantReply,
   quickBubbleHeight,
+  stackSurfaceHeight,
   BUBBLE_LINE_HEIGHT,
 } from './bubble'
 import type { BubblePhase } from './bubble'
@@ -516,7 +517,10 @@ export function BubbleApp() {
   const stackRef = useRef<HTMLDivElement | null>(null)
   const [stackHeight, setStackHeight] = useState(124)
   const displayedStackHeight = useRef(124)
-  const stackEstimate = Math.min(560, Math.max(124,
+  // 输入 dock 出现时不再把卡片压进 560：窗口目标 = 卡高 + 66 dock，
+  // 上限取屏幕可用高度（至少 900，最多 1000），只有超过上限才滚动。
+  const viewportLimit = Math.max(900, Math.min(1000, (window.screen?.availHeight ?? 900) - 16))
+  const stackEstimate = Math.min(viewportLimit, Math.max(124,
     24 + attentionItems.reduce((sum, item) => sum + (item.kind === 'approval' ? 300 : item.kind === 'question' ? 210 : 160), 0)
       + Math.max(0, attentionItems.length - 1) * 6,
   ))
@@ -583,7 +587,7 @@ export function BubbleApp() {
         const measured = heights.some(height => height > 0)
         const content = heights.reduce((sum, height) => sum + height, 0)
           + Math.max(0, cards.length - 1) * 6 + 2
-        const next = Math.min(560, Math.max(124, Math.ceil(measured ? content : stackEstimate)))
+        const next = Math.min(viewportLimit, Math.max(124, Math.ceil(measured ? content : stackEstimate)))
         setStackHeight(previous => Math.abs(previous - next) > 1 ? next : previous)
       })
     }
@@ -601,7 +605,7 @@ export function BubbleApp() {
   useEffect(() => {
     if (attentionCount === 0) return
     const from = displayedStackHeight.current
-    const to = Math.min(560, stackHeight + (quickOpen ? 66 : 0))
+    const to = stackSurfaceHeight(stackHeight, quickOpen, viewportLimit)
     if (Math.abs(from - to) <= 1) {
       // 即使目标仍是 124，也必须进入 stack 模式（否则窗口还停在 status 的 click-through 态）。
       void Promise.resolve(bridge.setBubbleStack?.(to)).catch(() => {})
@@ -621,7 +625,7 @@ export function BubbleApp() {
     }
     frame = window.requestAnimationFrame(step)
     return () => window.cancelAnimationFrame(frame)
-  }, [stackHeight, attentionCount, quickOpen, bridge])
+  }, [stackHeight, attentionCount, quickOpen, viewportLimit, bridge])
 
   // 卡态 Esc 回 peek；不取消请求、不关闭未处理。
   useEffect(() => {

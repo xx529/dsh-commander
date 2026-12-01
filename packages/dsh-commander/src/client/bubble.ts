@@ -114,6 +114,14 @@ export function quickBubbleHeight(
 }
 
 /**
+ * stack 窗目标高度：卡片内容 + 6px 间距 + 2px 边距，有 quick 时再 +66 dock。
+ * 只有超过 limit（屏幕可用高度）才进入滚动；1–3 张卡不应被 560 旧上限压扁。
+ */
+export function stackSurfaceHeight(contentHeight: number, quickOpen: boolean, limit: number): number {
+  return Math.min(limit, Math.max(124, Math.ceil(contentHeight) + (quickOpen ? 66 : 0)))
+}
+
+/**
  * 根据当前 busy / 连接态 / 上一轮是否忙，决定气泡阶段。
  * - offline/reconnecting：立即隐藏，避免留下过期的“正在思考”；
  * - busy：working；

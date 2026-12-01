@@ -12,6 +12,7 @@ import {
   bubbleTextMotion,
   lastAssistantReply,
   quickBubbleHeight,
+  stackSurfaceHeight,
   BUBBLE_QUICK_EMPTY_HEIGHT,
   BUBBLE_QUICK_BASE_HEIGHT,
   BUBBLE_QUICK_WRAP_HEIGHT,
@@ -111,4 +112,14 @@ test('quick bubble height: 76 empty, 124 base, 150 when all six columns hit 3 di
   // 只有一列 3 位数仍能一行放下；六列都到 3 位数才换行加高。
   assert.equal(quickBubbleHeight([{ count: 120 }, { count: 1 }]), 124)
   assert.equal(quickBubbleHeight([{ count: 120 }, { count: 100 }, { count: 100 }, { count: 100 }, { count: 100 }, { count: 100 }]), 150)
+})
+
+test('stackSurfaceHeight: 1/2/3 卡加 dock 不压扁，超上限才夹住', () => {
+  // content 含卡高 + 6px gap + 2px 边距
+  assert.equal(stackSurfaceHeight(302, false, 900), 302)
+  assert.equal(stackSurfaceHeight(302, true, 900), 368)
+  assert.equal(stackSurfaceHeight(526, true, 900), 592)
+  assert.equal(stackSurfaceHeight(698, true, 900), 764)
+  assert.equal(stackSurfaceHeight(900, true, 900), 900)
+  assert.equal(stackSurfaceHeight(1200, true, 900), 900)
 })
