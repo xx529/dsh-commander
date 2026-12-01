@@ -677,6 +677,7 @@ fn show_quick_input(app: &AppHandle) -> Result<(), String> {
     // card 态是可交互大卡，不能被 hover 的快捷输入抢走尺寸/焦点；先收起卡再输入。
     let mode = *state.bubble_mode.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     if mode == "card" {
+        write_bubble_state(app, "quick:blocked:card");
         return Ok(());
     }
     if !state.bubble_ready.load(Ordering::SeqCst) {
@@ -684,6 +685,7 @@ fn show_quick_input(app: &AppHandle) -> Result<(), String> {
     }
     let Some(window) = app.get_webview_window(BUBBLE_LABEL) else { return Ok(()) };
     state.quick_open.store(true, Ordering::SeqCst);
+    write_bubble_state(app, "quick:show");
     if let Err(error) = position_bubble(app) {
         state.quick_open.store(false, Ordering::SeqCst);
         return Err(error);
