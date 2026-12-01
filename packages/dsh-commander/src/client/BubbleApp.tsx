@@ -519,7 +519,7 @@ export function BubbleApp() {
   const displayedStackHeight = useRef(124)
   // 输入 dock 出现时不再把卡片压进 560：窗口目标 = 卡高 + 66 dock，
   // 上限取屏幕可用高度（至少 900，最多 1000），只有超过上限才滚动。
-  const viewportLimit = Math.max(900, Math.min(1000, (window.screen?.availHeight ?? 900) - 16))
+  const viewportLimit = Math.max(900, Math.min(1200, (window.screen?.availHeight ?? 1080) - 16))
   const stackEstimate = Math.min(viewportLimit, Math.max(124,
     24 + attentionItems.reduce((sum, item) => sum + (item.kind === 'approval' ? 300 : item.kind === 'question' ? 260 : 160), 0)
       + Math.max(0, attentionItems.length - 1) * 6,

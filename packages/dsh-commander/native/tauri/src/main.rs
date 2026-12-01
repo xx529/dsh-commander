@@ -48,7 +48,7 @@ const BUBBLE_CARD_HEIGHT: f64 = 520.0;
 /// 提问 peek 需要题干 + 选项 + 操作，124 不够；仅在 active 卡是提问时加高。
 const BUBBLE_QUESTION_HEIGHT: f64 = 190.0;
 /// 多卡平铺窗口的最大高度；超过后内部滚动，避免遮挡屏幕。
-const BUBBLE_STACK_MAX_HEIGHT: f64 = 1000.0;
+const BUBBLE_STACK_MAX_HEIGHT: f64 = 1200.0;
 /// 气泡窗相对球窗的垂直偏移：球心在球窗内是 38（76 高、球体 60），
 /// pill 1 行中心在气泡窗内是 34（12 内边距 + 44/2）→ 偏移 = 38 - 34 = 4。
 /// 顶锚定：气泡窗顶 = 球窗顶 + 4；底锚定：气泡窗底 = 球窗底 - 4。
