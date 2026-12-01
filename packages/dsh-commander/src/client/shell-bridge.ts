@@ -17,6 +17,8 @@ export interface NativeShellBridge {
   setBubble(visible: boolean): Promise<void>
   /** 同一气泡窗的显式模式：status/attention/card/quick；Rust 负责尺寸/click-through/焦点。 */
   setBubbleMode(mode: 'status' | 'attention' | 'question' | 'card' | 'quick'): Promise<void>
+  /** 多卡平铺：按卡数与高度请求原生窗高度（124..560），内部滚动兜底。 */
+  setBubbleStack(height: number): Promise<void>
   /** 收起 hover 唤起的快捷输入。 */
   setQuickInput(open: boolean): Promise<void>
   /** 设置浮球的「有信息待查看」呼吸灯（完成气泡收起后常驻，点击浮球清除）。 */
@@ -100,6 +102,10 @@ export function getShellBridge(): NativeShellBridge {
     async setBubbleMode(mode) {
       if (!available) return
       await tauri?.core?.invoke('set_bubble_mode', { mode })
+    },
+    async setBubbleStack(height) {
+      if (!available) return
+      await tauri?.core?.invoke('set_bubble_stack', { height })
     },
     async setQuickInput(open) {
       if (!available) return

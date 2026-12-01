@@ -45,6 +45,8 @@ const BUBBLE_CARD_WIDTH: f64 = 380.0;
 const BUBBLE_CARD_HEIGHT: f64 = 520.0;
 /// 提问 peek 需要题干 + 选项 + 操作，124 不够；仅在 active 卡是提问时加高。
 const BUBBLE_QUESTION_HEIGHT: f64 = 190.0;
+/// 多卡平铺窗口的最大高度；超过后内部滚动，避免遮挡屏幕。
+const BUBBLE_STACK_MAX_HEIGHT: f64 = 560.0;
 /// 气泡窗相对球窗的垂直偏移：球心在球窗内是 38（76 高、球体 60），
 /// pill 1 行中心在气泡窗内是 34（12 内边距 + 44/2）→ 偏移 = 38 - 34 = 4。
 /// 顶锚定：气泡窗顶 = 球窗顶 + 4；底锚定：气泡窗底 = 球窗底 - 4。
@@ -279,7 +281,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![set_mode, set_bubble, set_bubble_mode, set_quick_input, set_ball_unread, open_session_window, open_external, quit])
+        .invoke_handler(tauri::generate_handler![set_mode, set_bubble, set_bubble_mode, set_bubble_stack, set_quick_input, set_ball_unread, open_session_window, open_external, quit])
         .run(tauri::generate_context!());
     if let Err(error) = result {
         eprintln!("[commander-shell] fatal: {error}");
@@ -1108,6 +1110,22 @@ fn set_bubble(app: AppHandle, visible: bool) -> Result<(), String> {
 ///
 /// 这是“同一个 bubble 窗”的展开态，不创建新窗口；`.resizable(false)` 下
 /// 程序化 set_size 的行为需要真机验证（见设计文档 §9 风险与验证步骤）。
+#[tauri::command]
+fn set_bubble_stack(app: AppHandle, height: f64) -> Result<(), String> {
+    let normalized_height = height.clamp(BUBBLE_HEIGHT, BUBBLE_STACK_MAX_HEIGHT);
+    let state = app.state::<AppState>();
+    *state.bubble_mode.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = "stack";
+    let Some(window) = app.get_webview_window(BUBBLE_LABEL) else { return Ok(()) };
+    window
+        .set_size(LogicalSize::new(BUBBLE_WIDTH, normalized_height))
+        .map_err(|error| error.to_string())?;
+    let _ = window.set_ignore_cursor_events(false);
+    state.bubble_active.store(true, Ordering::SeqCst);
+    show_bubble(&app)?;
+    write_bubble_state(&app, "set_bubble_stack");
+    Ok(())
+}
+
 #[tauri::command]
 fn set_bubble_mode(app: AppHandle, mode: String) -> Result<(), String> {
     let normalized: &'static str = match mode.as_str() {

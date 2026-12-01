@@ -4,7 +4,7 @@ import { createApprovalBridge } from '../../src/host/native/approval-bridge.ts'
 
 type Outcome = 'allowed-once' | 'rejected' | 'cancelled'
 
-function setup(options: { timeoutMs?: number; resolveContext?: () => Promise<{ sessionId: string; sessionTitle: string }> } = {}) {
+function setup(options: { timeoutMs?: number; resolveContext?: () => Promise<{ sessionId: string; sessionTitle: string }>; resolveToolDetail?: (sessionId: string, callId: string) => Promise<{ toolName?: string; detail?: string }> } = {}) {
   let listener: ((request: unknown, next: () => unknown) => unknown) | null = null
   let disposed = false
   const events: Array<{ event: string; payload: unknown }> = []
@@ -18,6 +18,7 @@ function setup(options: { timeoutMs?: number; resolveContext?: () => Promise<{ s
     },
     emit: (event, payload) => events.push({ event, payload }),
     resolveContext: options.resolveContext ?? (() => ({ sessionId: 'session-1', taskId: 'task-1', workspaceId: 'ws-1', workspaceName: 'Workspace', taskTitle: 'Task' })),
+    ...(options.resolveToolDetail === undefined ? {} : { resolveToolDetail: options.resolveToolDetail }),
     isShellFocused: () => true,
     now: () => now,
     timeoutMs: options.timeoutMs ?? 10_000,
@@ -137,6 +138,23 @@ test('approval bridge enriches an async context with sessionTitle without blocki
   await new Promise(resolve => setTimeout(resolve, 0))
   const latest = harness.events.filter(entry => entry.event === 'native.approval').at(-1)?.payload as Record<string, unknown>
   assert.equal(latest.sessionTitle, '会话标题')
+  dsh.resolve('rejected')
+  await pending
+})
+
+test('approval bridge resolves localized reason and full tool command', async () => {
+  const harness = setup({ resolveToolDetail: async () => ({ toolName: 'bash', detail: 'echo hello\nls -la' }) })
+  const dsh = dshDeferred()
+  const pending = harness.request({
+    toolName: 'bash', agent: { id: 'session-1' }, callId: 'call-1',
+    displayReason: { en: 'English reason', zh: '中文原因' },
+  }, () => dsh.promise)
+  await new Promise(resolve => setTimeout(resolve, 0))
+  const latest = harness.events.filter(entry => entry.event === 'native.approval').at(-1)?.payload as Record<string, unknown>
+  assert.equal(latest.reason, '中文原因')
+  assert.equal(latest.toolName, 'bash')
+  assert.equal(latest.toolDetail, 'echo hello\nls -la')
+  harness.bridge.resolve(String(latest.id), 'allowed-once')
   dsh.resolve('rejected')
   await pending
 })

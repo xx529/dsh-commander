@@ -24,6 +24,8 @@ export interface ApprovalView {
   id: string
   toolName: string
   reason: string
+  /** Tool call input/command (full text; bash command or pretty-printed args). */
+  toolDetail?: string
   at: number
   /** false = 已交给 DSH 页内应答者（当前实现保持 true，TTL 不再置灰）。 */
   canAnswer: boolean
@@ -62,6 +64,11 @@ export interface ApprovalBridgeOptions {
   isShellFocused: () => boolean
   /** 可选：sessionId → task/workspace/title 归属（Host 注入）。 */
   resolveContext?: ResolveSessionContext
+  /** 可选：sessionId + callId → full tool call input（Host 注入）。 */
+  resolveToolDetail?: (
+    sessionId: string,
+    callId: string,
+  ) => Promise<{ toolName?: string; detail?: string } | undefined> | { toolName?: string; detail?: string } | undefined
   log?: (level: 'info' | 'warn' | 'error', message: string) => void
   now?: () => number
   timeoutMs?: number
@@ -72,7 +79,14 @@ export interface ApprovalBridgeOptions {
 const DEFAULT_TIMEOUT_MS = 10 * 60 * 1000
 
 function text(value: unknown): string {
-  return typeof value === 'string' ? value : ''
+  if (typeof value === 'string') return value
+  if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+    const record = value as Record<string, unknown>
+    for (const key of ['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt']) {
+      if (typeof record[key] === 'string' && (record[key] as string).trim() !== '') return record[key] as string
+    }
+  }
+  return ''
 }
 
 /**
@@ -138,6 +152,27 @@ export function createApprovalBridge(options: ApprovalBridgeOptions): ApprovalBr
       void Promise.resolve(context).then(applyContext).catch((error: unknown) => {
         log('warn', `approval context lookup failed: ${String(error)}`)
       })
+    }
+    const callId = text(request.callId)
+    if (sessionId !== '' && callId !== '' && options.resolveToolDetail !== undefined) {
+      try {
+        const detail = options.resolveToolDetail(sessionId, callId)
+        void Promise.resolve(detail).then((resolved) => {
+          if (resolved === undefined) return
+          const entry = pending.get(id)
+          if (entry === undefined) return
+          entry.view = {
+            ...entry.view,
+            ...(resolved.toolName === undefined || resolved.toolName === '' ? {} : { toolName: resolved.toolName }),
+            ...(resolved.detail === undefined || resolved.detail === '' ? {} : { toolDetail: resolved.detail }),
+          }
+          options.emit('native.approval', entry.view)
+        }).catch((error: unknown) => {
+          log('warn', `approval tool detail lookup failed: ${String(error)}`)
+        })
+      } catch (error) {
+        log('warn', `approval tool detail lookup failed: ${String(error)}`)
+      }
     }
     let dshAnswer: Promise<ApprovalOutcome>
     try {

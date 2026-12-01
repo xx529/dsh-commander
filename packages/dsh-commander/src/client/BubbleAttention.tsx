@@ -58,6 +58,7 @@ export interface AttentionCopy {
   newLabel: string
   unreadLabel: string
   tool: string
+  command: string
   owner: string
   answerable: string
   task: string
@@ -117,6 +118,7 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     newLabel: '新',
     unreadLabel: '未读',
     tool: '工具',
+    command: '命令',
     owner: '归属',
     answerable: '可回答',
     task: '任务',
@@ -174,6 +176,7 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     newLabel: 'new',
     unreadLabel: 'unread',
     tool: 'Tool',
+    command: 'Command',
     owner: 'Context',
     answerable: 'Answerable',
     task: 'Task',
@@ -272,7 +275,7 @@ function kindLabel(item: AttentionItem, copy: AttentionCopy): string {
 export function BubbleAttentionPeek({
   item, index, total, now, copy, drafts, page, newCount, unread, statusLine,
   sending, error, onExpand, onApproval, onQuestion, onDispatch, onDraftsChange, onPageChange,
-  onDismissStale, onOpenPanel,
+  onDismissStale, onOpenPanel, stacked,
 }: {
   item: AttentionItem
   index: number
@@ -294,6 +297,7 @@ export function BubbleAttentionPeek({
   onPageChange: (page: number) => void
   onDismissStale: () => void
   onOpenPanel: () => void
+  stacked?: boolean
 }): ReactNode {
   const [localError, setLocalError] = React.useState<string | null>(null)
   const readOnly = item.stale || (item.kind !== 'dispatch' && item.expired)
@@ -355,10 +359,11 @@ export function BubbleAttentionPeek({
       data-kind={item.kind}
       data-readonly={readOnly ? 'true' : undefined}
       data-unread={unread ? 'true' : undefined}
-      role="button"
-      tabIndex={0}
-      onClick={onExpand}
-      onKeyDown={(event) => {
+      data-stacked={stacked ? 'true' : undefined}
+      role={stacked ? undefined : 'button'}
+      tabIndex={stacked ? undefined : 0}
+      onClick={stacked ? undefined : onExpand}
+      onKeyDown={stacked ? undefined : (event) => {
         if (event.target !== event.currentTarget) return
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onExpand() }
       }}
@@ -368,14 +373,25 @@ export function BubbleAttentionPeek({
       <span className="dshcn-attn-peek-main">
         <span className="dshcn-attn-peek-top">
           <span className="dshcn-attn-kind">{kindLabel(item, copy)}</span>
-          <span className="dshcn-attn-count">{copy.pending} {total}</span>
+          {stacked === true ? null : <span className="dshcn-attn-count">{copy.pending} {total}</span>}
           {item.kind === 'question' && item.question !== undefined
             ? questionProgressDots(views, drafts, safePage, copy.questionProgress)
             : null}
           {newCount > 0 ? <span className="dshcn-attn-new">{newCount} {copy.newLabel}</span> : null}
         </span>
         <span className="dshcn-attn-peek-context" title={contextLine(item, copy)}>{contextLine(item, copy)}</span>
-        <span className="dshcn-attn-peek-title" title={title}>{title}</span>
+        {stacked === true && item.kind === 'approval' && taskTitle(item) !== undefined ? <span className="dshcn-attn-peek-task">{copy.task} · {taskTitle(item)}</span> : null}
+        {stacked === true && item.kind === 'approval' ? (
+          <>
+            <span className="dshcn-attn-peek-title dshcn-attn-peek-full">{item.approval?.reason || copy.approvalTitle}</span>
+            <span className="dshcn-attn-peek-tool">{copy.tool} · {item.approval?.toolName || copy.approval}</span>
+            {item.approval?.toolDetail === undefined || item.approval.toolDetail === ''
+              ? null
+              : <pre className="dshcn-attn-peek-command" aria-label={copy.command}>{item.approval.toolDetail}</pre>}
+          </>
+        ) : (
+          <span className={stacked === true ? 'dshcn-attn-peek-title dshcn-attn-peek-full' : 'dshcn-attn-peek-title'} title={title}>{title}</span>
+        )}
         {item.kind === 'question' && view !== undefined ? (
           <>
             <span className="dshcn-attn-peek-options" onClick={stop}>
@@ -433,10 +449,12 @@ export function BubbleAttentionPeek({
             : statusLine ?? <><span className="dshcn-attn-dot" />{readOnly ? (item.expired ? copy.expired : copy.stale) : elapsed(now, item.createdAt)}</>}
         </span>
       </span>
-      <span className="dshcn-attn-peek-side">
-        <span className="dshcn-attn-chev" aria-hidden>⌃</span>
-        <span>{copy.expand}</span>
-      </span>
+      {stacked === true ? null : (
+        <span className="dshcn-attn-peek-side">
+          <span className="dshcn-attn-chev" aria-hidden>⌃</span>
+          <span>{copy.expand}</span>
+        </span>
+      )}
     </div>
   )
 }

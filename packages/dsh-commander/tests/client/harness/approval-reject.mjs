@@ -72,11 +72,11 @@ function check(name, condition, detail) {
 }
 check('approval peek appears', await waitFor(() => doc.querySelector('.dshcn-attn-peek') !== null))
 doc.querySelector('.dshcn-attn-peek')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-check('approval card appears', await waitFor(() => doc.querySelector('.dshcn-attn-card') !== null))
+check('approval stack card appears without expand', await waitFor(() => doc.querySelector('.dshcn-attn-peek[data-stacked="true"]') !== null) && doc.querySelector('.dshcn-attn-card') === null)
 check('reject has no confirmation UI', button('确认拒绝') === undefined && button('确认允许') === undefined)
 button('拒绝')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('reject POST is sent once on the first click', await waitFor(() => posts.filter(post => post.path.includes('/native/approval/reject-1') && post.body?.outcome === 'rejected').length === 1), JSON.stringify(posts))
-check('card closes after reject', await waitFor(() => doc.querySelector('.dshcn-attn-peek') === null && doc.querySelector('.dshcn-attn-card') === null))
+check('stack closes after reject', await waitFor(() => doc.querySelector('.dshcn-attn-peek') === null && doc.querySelector('.dshcn-attn-card') === null))
 window.close()
 const failed = results.filter(ok => !ok).length
 console.log(`\n${results.length - failed}/${results.length} checks passed`)

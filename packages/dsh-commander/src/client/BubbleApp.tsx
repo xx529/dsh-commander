@@ -359,8 +359,16 @@ export function BubbleApp() {
   const [seenIds, setSeenIds] = useState<string[]>([])
   const [drafts, setDrafts] = useState<Record<string, { page: number; values: Record<string, QuestionDraft> }>>({})
   const [newCount, setNewCount] = useState(0)
-  const [sendingKey, setSendingKey] = useState<string | null>(null)
+  const [sendingKeys, setSendingKeys] = useState<Record<string, true>>({})
   const [actionError, setActionError] = useState<{ key: string; message: string } | null>(null)
+  const markSending = (id: string, active: boolean): void => {
+    setSendingKeys(previous => {
+      const next = { ...previous }
+      if (active) next[id] = true
+      else delete next[id]
+      return next
+    })
+  }
   const [now, setNow] = useState(() => Date.now())
   const [hydrated, setHydrated] = useState(() => !bridge.available)
   const knownIds = useRef<Set<string> | null>(null)
@@ -450,6 +458,10 @@ export function BubbleApp() {
   const activeDrafts = active === undefined ? {} : drafts[active.id]?.values ?? {}
   const activeUnread = active !== undefined && !seenIds.includes(active.id)
   const attentionCount = attentionItems.length
+  const stackHeight = Math.min(560, Math.max(124,
+    28 + attentionItems.reduce((sum, item) => sum + (item.kind === 'approval' ? 300 : item.kind === 'question' ? 210 : 160), 0)
+      + Math.max(0, attentionItems.length - 1) * 8,
+  ))
 
   // active 卡钉住；只有源消失/用户切换才换。新卡不自动抢占。
   // 原生 approvals/questions 首次 GET 完成前不要用 snapshot 里的 dispatch 抢 active；
@@ -492,16 +504,15 @@ export function BubbleApp() {
     setSeenIds(previous => previous.includes(active.id) ? previous : [...previous, active.id])
   }, [expanded, active?.id])
 
-  // 同一窗口切模式：pending 时 peek/card；清空后回 status。
+  // 同一窗口：pending 时按卡片数量请求平铺高度；清空后回 status。
   useEffect(() => {
     if (quickOpen) return
     if (attentionCount > 0) {
-      const peekMode = active?.kind === 'question' ? 'question' : 'attention'
-      void Promise.resolve(bridge.setBubbleMode?.(expanded ? 'card' : peekMode)).catch(() => {})
+      void Promise.resolve(bridge.setBubbleStack?.(stackHeight)).catch(() => {})
       return
     }
     void Promise.resolve(bridge.setBubbleMode?.('status')).catch(() => {})
-  }, [attentionCount, expanded, quickOpen, bridge, active?.kind])
+  }, [attentionCount, quickOpen, bridge, stackHeight])
 
   // 卡态 Esc 回 peek；不取消请求、不关闭未处理。
   useEffect(() => {
@@ -630,8 +641,8 @@ export function BubbleApp() {
 
   const answerApproval = async (item: AttentionItem, outcome: 'allowed-once' | 'rejected'): Promise<void> => {
     const approval = item.approval
-    if (approval === undefined || sendingKey !== null) return
-    setSendingKey(item.id)
+    if (approval === undefined || sendingKeys[item.id] === true) return
+    markSending(item.id, true)
     setActionError(null)
     try {
       const response = await fetchWithTimeout(`/commander/native/approval/${encodeURIComponent(approval.id)}`, {
@@ -645,14 +656,14 @@ export function BubbleApp() {
     } catch {
       setActionError({ key: item.id, message: attentionCopy.expiredRequest })
     } finally {
-      setSendingKey(null)
+      markSending(item.id, false)
     }
   }
 
   const answerQuestion = async (item: AttentionItem, answer: { answers: Array<{ id: string; selected: string[]; custom?: string }> }): Promise<void> => {
     const question = item.question
-    if (question === undefined || sendingKey !== null) return
-    setSendingKey(item.id)
+    if (question === undefined || sendingKeys[item.id] === true) return
+    markSending(item.id, true)
     setActionError(null)
     try {
       const response = await fetchWithTimeout(`/commander/native/question/${encodeURIComponent(question.id)}`, {
@@ -666,23 +677,23 @@ export function BubbleApp() {
     } catch {
       setActionError({ key: item.id, message: attentionCopy.expiredRequest })
     } finally {
-      setSendingKey(null)
+      markSending(item.id, false)
     }
   }
 
   const answerDispatch = (item: AttentionItem, kind: 'adopt' | 'cancel'): void => {
     const pending = item.dispatch
-    if (pending === undefined || sendingKey !== null) return
-    setSendingKey(item.id)
+    if (pending === undefined || sendingKeys[item.id] === true) return
+    markSending(item.id, true)
     setActionError(null)
     void store.send(buildDispatchActionMessage(kind, pending)).then(result => {
-      setSendingKey(null)
+      markSending(item.id, false)
       if (result.ok) { removeAttention(item); return }
       const current = store.getSnapshot().pendingDispatch
       if (current === null || (current.decisionId ?? current.taskId) !== (pending.decisionId ?? pending.taskId)) removeAttention(item)
       else setActionError({ key: item.id, message: result.failure.message || attentionCopy.failed })
     }).catch(() => {
-      setSendingKey(null)
+      markSending(item.id, false)
       setActionError({ key: item.id, message: attentionCopy.failed })
     })
   }
@@ -854,84 +865,49 @@ export function BubbleApp() {
       ? <span className="dshcn-attn-chip">{attentionCopy.completed}</span>
       : undefined
 
-  if (active !== undefined && expanded) {
+  if (attentionCount > 0) {
     return (
-      <div className="dshcn-attn-window" data-phase="card" data-side={side} data-anchor={anchor}>
-        <BubbleAttentionCard
-          item={active}
-          index={activeIndex}
-          total={attentionItems.length}
-          now={now}
-          copy={attentionCopy}
-          drafts={activeDrafts}
-          page={activePage}
-          unread={activeUnread}
-          sending={sendingKey === active.id}
-          error={actionError !== null && actionError.key === active.id ? actionError.message : null}
-          newCount={newCount}
-          onSwitchNew={switchToNew}
-          onDraftsChange={(values) => {
-            setDrafts(previous => ({
-              ...previous,
-              [active.id]: { page: previous[active.id]?.page ?? 0, values },
-            }))
-          }}
-          onPageChange={(page) => {
-            setDrafts(previous => ({
-              ...previous,
-              [active.id]: { page, values: previous[active.id]?.values ?? {} },
-            }))
-          }}
-          onApproval={(outcome) => { void answerApproval(active, outcome) }}
-          onQuestion={(answer) => { void answerQuestion(active, answer) }}
-          onDispatch={(kind) => { answerDispatch(active, kind) }}
-          onDismissStale={() => { void dismissStale(active) }}
-          onOpenSession={() => { openSession(active) }}
-          onOpenPanel={openPanel}
-          onCollapse={() => { setExpanded(false) }}
-          onPrev={() => { switchTo(activeIndex - 1) }}
-          onNext={() => { switchTo(activeIndex + 1) }}
-          onSelect={switchTo}
-        />
-      </div>
-    )
-  }
-
-  if (active !== undefined) {
-    return (
-      <div className="dshcn-attn-window" data-phase="attention" data-side={side} data-anchor={anchor}>
-        <BubbleAttentionPeek
-          item={active}
-          index={activeIndex}
-          total={attentionItems.length}
-          now={now}
-          copy={attentionCopy}
-          drafts={activeDrafts}
-          page={activePage}
-          newCount={newCount}
-          unread={activeUnread}
-          statusLine={statusLine}
-          sending={sendingKey === active.id}
-          error={actionError !== null && actionError.key === active.id ? actionError.message : null}
-          onExpand={() => { setExpanded(true); setNewCount(0) }}
-          onApproval={(outcome) => { void answerApproval(active, outcome) }}
-          onQuestion={(answer) => { void answerQuestion(active, answer) }}
-          onDispatch={(kind) => { answerDispatch(active, kind) }}
-          onDraftsChange={(values) => {
-            setDrafts(previous => ({
-              ...previous,
-              [active.id]: { page: previous[active.id]?.page ?? 0, values },
-            }))
-          }}
-          onPageChange={(page) => {
-            setDrafts(previous => ({
-              ...previous,
-              [active.id]: { page, values: previous[active.id]?.values ?? {} },
-            }))
-          }}
-          onDismissStale={() => { void dismissStale(active) }}
-          onOpenPanel={openPanel}
-        />
+      <div className="dshcn-attn-window" data-phase="stack" data-side={side} data-anchor={anchor}>
+        <div className="dshcn-attn-stack">
+          {attentionItems.map((item, index) => {
+            const itemState = drafts[item.id]
+            return (
+              <BubbleAttentionPeek
+                key={item.id}
+                item={item}
+                index={index}
+                total={attentionItems.length}
+                now={now}
+                copy={attentionCopy}
+                drafts={itemState?.values ?? {}}
+                page={itemState?.page ?? 0}
+                newCount={0}
+                unread={false}
+                stacked
+                sending={sendingKeys[item.id] === true}
+                error={actionError !== null && actionError.key === item.id ? actionError.message : null}
+                onExpand={() => {}}
+                onApproval={(outcome) => { void answerApproval(item, outcome) }}
+                onQuestion={(answer) => { void answerQuestion(item, answer) }}
+                onDispatch={(kind) => { answerDispatch(item, kind) }}
+                onDraftsChange={(values) => {
+                  setDrafts(previous => ({
+                    ...previous,
+                    [item.id]: { page: previous[item.id]?.page ?? 0, values },
+                  }))
+                }}
+                onPageChange={(page) => {
+                  setDrafts(previous => ({
+                    ...previous,
+                    [item.id]: { page, values: previous[item.id]?.values ?? {} },
+                  }))
+                }}
+                onDismissStale={() => { void dismissStale(item) }}
+                onOpenPanel={openPanel}
+              />
+            )
+          })}
+        </div>
       </div>
     )
   }

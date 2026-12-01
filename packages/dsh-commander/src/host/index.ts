@@ -406,10 +406,38 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       ...(sessionTitle === '' ? {} : { sessionTitle }),
     }
   }
+  const resolveApprovalToolDetail = async (sessionId: string, callId: string): Promise<{ toolName?: string; detail?: string } | undefined> => {
+    try {
+      const events = await readSessionEvents(ctx, sessionId)
+      const event = [...events].reverse().find((entry) => entry.type === 'tool/call' && (entry.data as { callId?: unknown } | undefined)?.callId === callId)
+      if (event === undefined) return undefined
+      const data = event.data as { name?: unknown; arguments?: unknown } | undefined
+      const name = typeof data?.name === 'string' ? data.name : undefined
+      let parsed: unknown = data?.arguments
+      if (typeof parsed === 'string') {
+        try { parsed = JSON.parse(parsed) } catch { /* keep raw string */ }
+      }
+      let detail = ''
+      if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+        const command = (parsed as { command?: unknown }).command
+        if (typeof command === 'string' && command !== '') detail = command
+        else detail = JSON.stringify(parsed, null, 2)
+      } else if (typeof parsed === 'string') {
+        detail = parsed
+      }
+      return {
+        ...(name === undefined ? {} : { toolName: name }),
+        ...(detail === '' ? {} : { detail }),
+      }
+    } catch {
+      return undefined
+    }
+  }
   approvalBridge = createApprovalBridge({
     onRequest: (listener) => ctx.on('approval/request', listener as never, { prepend: true }) as unknown as () => void,
     emit: (event, payload) => sse.broadcast(event, payload),
     resolveContext: resolveSessionContext,
+    resolveToolDetail: resolveApprovalToolDetail,
     isShellFocused: () => {
       const status = shellSupervisor.status()
       return status.phase === 'running' && status.visible && status.focused

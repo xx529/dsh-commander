@@ -10,6 +10,7 @@ export interface NativeApprovalView {
   id: string
   toolName?: string
   reason?: string
+  toolDetail?: string
   at: number
   canAnswer?: boolean
   stale?: boolean
