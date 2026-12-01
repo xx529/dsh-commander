@@ -1049,13 +1049,13 @@ body {
 .dshcn-attn-peek-side { width: 54px; border-left: 1px solid rgba(255, 255, 255, 0.07); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #9fc2ff; font-size: 9px; }
 .dshcn-attn-chev { font-size: 14px; line-height: 1; }
 .dshcn-attn-peek:hover { border-color: rgba(120, 169, 255, 0.5); }
-.dshcn-attn-peek[data-stacked="true"] { height: auto; min-height: 124px; cursor: default; flex: 0 0 auto; }
+.dshcn-attn-peek[data-stacked="true"] { height: auto; min-height: 0; cursor: default; flex: 0 0 auto; }
 .dshcn-attn-peek[data-stacked="true"]:hover { border-color: rgba(185, 215, 245, 0.28); }
 .dshcn-attn-peek-full { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
 .dshcn-attn-peek-task { color: #8fa3bd; font-size: 9.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dshcn-attn-peek-tool { color: #91a5bf; font-size: 9.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dshcn-attn-peek-command { margin: 2px 0 0; padding: 5px 6px; max-height: 92px; overflow: auto; resize: none; white-space: pre-wrap; word-break: break-all; border: 1px solid rgba(240, 198, 116, 0.18); border-radius: 6px; background: rgba(0, 0, 0, 0.2); color: #e8dcc4; font-family: var(--ds-font-family-code, ui-monospace, monospace); font-size: 9px; line-height: 1.4; }
-.dshcn-attn-stack { height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 1px 2px 2px 1px; scrollbar-width: thin; }
+.dshcn-attn-stack { height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-content: flex-start; gap: 6px; padding: 0; scrollbar-width: thin; }
 .dshcn-attn-peek[data-stacked="true"] .dshcn-attn-peek-main { overflow: visible; }
 .dshcn-attn-peek[data-stacked="true"] .dshcn-attn-peek-option > span:last-child { white-space: normal; overflow: visible; text-overflow: clip; }
 

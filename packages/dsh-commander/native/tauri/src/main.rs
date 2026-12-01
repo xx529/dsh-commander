@@ -665,7 +665,8 @@ fn show_quick_input(app: &AppHandle) -> Result<(), String> {
         return Ok(());
     }
     // card 态是可交互大卡，不能被 hover 的快捷输入抢走尺寸/焦点；先收起卡再输入。
-    if *state.bubble_mode.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) == "card" {
+    let mode = *state.bubble_mode.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if mode == "card" || mode == "stack" {
         return Ok(());
     }
     if !state.bubble_ready.load(Ordering::SeqCst) {

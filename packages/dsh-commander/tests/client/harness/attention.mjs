@@ -73,7 +73,8 @@ class FakeEventSource {
   close() {}
 }
 window.EventSource = FakeEventSource
-window.__TAURI__ = { core: { invoke: async (command, args) => { calls.push({ command, args }); return null } }, window: { getCurrentWindow: () => ({ startDragging: async () => {} }) }, event: { listen: async () => () => {} } }
+const listeners = new Map()
+window.__TAURI__ = { core: { invoke: async (command, args) => { calls.push({ command, args }); return null } }, window: { getCurrentWindow: () => ({ startDragging: async () => {} }) }, event: { listen: async (name, callback) => { listeners.set(name, callback); return () => {} } } }
 window.eval(source)
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 async function waitFor(predicate) { for (let i = 0; i < 100; i += 1) { if (predicate()) return true; await sleep(20) } return false }
@@ -89,10 +90,14 @@ check('all three pending cards are tiled at once', await waitFor(() => doc.query
 check('cards are ordered approval -> question -> dispatch', [...doc.querySelectorAll('.dshcn-attn-peek[data-stacked="true"]')].map(node => node.getAttribute('data-kind')).join(',') === 'approval,question,dispatch')
 check('no expand side entry or card view exists', !text().includes('展开') && doc.querySelector('.dshcn-attn-peek-side') === null && doc.querySelector('.dshcn-attn-card') === null)
 check('no 1/N queue switch text exists', !/卡\s*\d+\s*\//.test(text()), text().slice(0, 200))
+check('stack uses tight uniform spacing', (doc.querySelector('style')?.textContent ?? '').includes('gap: 6px') && (doc.querySelector('style')?.textContent ?? '').includes('min-height: 0'))
 check('question full text is rendered (not truncated)', (card('question')?.textContent ?? '').includes(longQuestion), (card('question')?.textContent ?? '').slice(0, 160))
 check('approval full reason is rendered', (card('approval')?.textContent ?? '').includes(longReason), (card('approval')?.textContent ?? '').slice(0, 160))
 check('approval shows tool and full command', (card('approval')?.textContent ?? '').includes('bash') && (card('approval')?.textContent ?? '').includes('bun run test -- --runInBand') && (card('approval')?.textContent ?? '').includes('完整命令第二行'))
 check('approval uses DSH warning yellow', (doc.querySelector('style')?.textContent ?? '').includes('#f0c674'))
+listeners.get('commander:quick-input')?.({ payload: true })
+await sleep(100)
+check('hover quick cannot replace pending cards', doc.querySelectorAll('.dshcn-attn-peek[data-stacked="true"]').length === 3 && doc.querySelector('.dshcn-quick') === null && calls.some(call => call.command === 'set_quick_input' && call.args?.open === false), JSON.stringify(calls.filter(call => call.command === 'set_quick_input').at(-1)))
 check('stack requests adaptive native height above 124', calls.filter(call => call.command === 'set_bubble_stack').at(-1) !== undefined && Number(calls.filter(call => call.command === 'set_bubble_stack').at(-1)?.args?.height) > 124, JSON.stringify(calls.filter(call => call.command === 'set_bubble_stack').at(-1)))
 
 const approvalCard = card('approval')

@@ -506,9 +506,12 @@ export function BubbleApp() {
   const activeDrafts = active === undefined ? {} : drafts[active.id]?.values ?? {}
   const activeUnread = active !== undefined && !seenIds.includes(active.id)
   const attentionCount = attentionItems.length
-  const stackHeight = Math.min(560, Math.max(124,
-    28 + attentionItems.reduce((sum, item) => sum + (item.kind === 'approval' ? 300 : item.kind === 'question' ? 210 : 160), 0)
-      + Math.max(0, attentionItems.length - 1) * 8,
+  const stackRef = useRef<HTMLDivElement | null>(null)
+  const [stackHeight, setStackHeight] = useState(124)
+  const displayedStackHeight = useRef(124)
+  const stackEstimate = Math.min(560, Math.max(124,
+    24 + attentionItems.reduce((sum, item) => sum + (item.kind === 'approval' ? 300 : item.kind === 'question' ? 210 : 160), 0)
+      + Math.max(0, attentionItems.length - 1) * 6,
   ))
 
   // active 卡钉住；只有源消失/用户切换才换。新卡不自动抢占。
@@ -555,12 +558,68 @@ export function BubbleApp() {
   // 同一窗口：pending 时按卡片数量请求平铺高度；清空后回 status。
   useEffect(() => {
     if (quickOpen) return
-    if (attentionCount > 0) {
-      void Promise.resolve(bridge.setBubbleStack?.(stackHeight)).catch(() => {})
+    if (attentionCount > 0) return
+    void Promise.resolve(bridge.setBubbleMode?.('status')).catch(() => {})
+  }, [attentionCount, quickOpen, bridge])
+
+  // 按真实卡高 + 统一 6px 间距请求窗口高度；ResizeObserver 跟随命令/题干变化。
+  useLayoutEffect(() => {
+    if (attentionCount === 0) return
+    const stack = stackRef.current
+    if (stack === null) return
+    let frame = 0
+    const measure = (): void => {
+      window.cancelAnimationFrame(frame)
+      frame = window.requestAnimationFrame(() => {
+        const cards = [...stack.children] as HTMLElement[]
+        const heights = cards.map(card => card.getBoundingClientRect().height)
+        const measured = heights.some(height => height > 0)
+        const content = heights.reduce((sum, height) => sum + height, 0)
+          + Math.max(0, cards.length - 1) * 6 + 2
+        const next = Math.min(560, Math.max(124, Math.ceil(measured ? content : stackEstimate)))
+        setStackHeight(previous => Math.abs(previous - next) > 1 ? next : previous)
+      })
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return () => window.cancelAnimationFrame(frame)
+    const observer = new ResizeObserver(measure)
+    for (const card of stack.children) observer.observe(card)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [attentionCount, attentionItems, drafts, actionError, stackEstimate])
+
+  // quick 打开时窗口是 336×124，关闭后从 124 重新量到 stack 目标，避免先跳回旧高度。
+  useEffect(() => {
+    if (quickOpen) displayedStackHeight.current = 124
+  }, [quickOpen])
+
+  // 窗口高度按帧缓动到实测目标；原生 set_size 没有动画，这里避免新增卡时硬跳。
+  useEffect(() => {
+    if (quickOpen || attentionCount === 0) return
+    const from = displayedStackHeight.current
+    const to = stackHeight
+    if (Math.abs(from - to) <= 1) {
+      // 即使目标仍是 124，也必须进入 stack 模式（否则窗口还停在 status 的 click-through 态）。
+      void Promise.resolve(bridge.setBubbleStack?.(to)).catch(() => {})
       return
     }
-    void Promise.resolve(bridge.setBubbleMode?.('status')).catch(() => {})
-  }, [attentionCount, quickOpen, bridge, stackHeight])
+    let frame = 0
+    const started = performance.now()
+    const step = (at: number): void => {
+      const progress = Math.min(1, (at - started) / 140)
+      const eased = 1 - (1 - progress) ** 3
+      const height = Math.round(from + (to - from) * eased)
+      if (height !== displayedStackHeight.current) {
+        displayedStackHeight.current = height
+        void Promise.resolve(bridge.setBubbleStack?.(height)).catch(() => {})
+      }
+      if (progress < 1) frame = window.requestAnimationFrame(step)
+    }
+    frame = window.requestAnimationFrame(step)
+    return () => window.cancelAnimationFrame(frame)
+  }, [stackHeight, attentionCount, quickOpen, bridge])
 
   // 卡态 Esc 回 peek；不取消请求、不关闭未处理。
   useEffect(() => {
@@ -599,9 +658,20 @@ export function BubbleApp() {
   useEffect(() => bridge.onModeChange(setPanelOpen), [bridge])
   useEffect(() => bridge.onBallHover(setBallHovered), [bridge])
   useEffect(() => bridge.onQuickInput((open) => {
+    // 有待处理卡时悬停只做轻量反馈，绝不能把卡片 surface 换成 quick。
+    if (open && attentionCount > 0) {
+      void bridge.setQuickInput(false).catch(() => {})
+      return
+    }
     setQuickOpen(open)
     if (open) setBallHovered(true)
-  }), [bridge])
+  }), [bridge, attentionCount])
+  useEffect(() => {
+    if (attentionCount > 0 && quickOpen) {
+      setQuickOpen(false)
+      void bridge.setQuickInput(false).catch(() => {})
+    }
+  }, [attentionCount, quickOpen, bridge])
 
   // 窗口显隐：进场先让 Rust 显示窗口，退场演完 150ms 再隐藏。
   const showShell = (): void => {
@@ -884,7 +954,7 @@ export function BubbleApp() {
   // 输入框打开/交接中必须渲染，哪怕气泡阶段已经 hidden（悬停唤起就是这种情况）。
   if (!quickOpen && shown !== 'quick' && phase === 'hidden' && !shellVisible && attentionCount === 0) return null
 
-  const isQuick = quickOpen || shown === 'quick'
+  const isQuick = attentionCount === 0 && (quickOpen || shown === 'quick')
   if (isQuick) {
     return (
       <div
@@ -917,7 +987,7 @@ export function BubbleApp() {
   if (attentionCount > 0) {
     return (
       <div className="dshcn-attn-window" data-phase="stack" data-side={side} data-anchor={anchor}>
-        <div className="dshcn-attn-stack">
+        <div className="dshcn-attn-stack" ref={stackRef}>
           {attentionItems.map((item, index) => {
             const itemState = drafts[item.id]
             return (

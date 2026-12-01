@@ -80,7 +80,7 @@ button('允许本次')?.dispatchEvent(new window.MouseEvent('click', { bubbles: 
 check('approval allow works on peek without expand', await waitFor(() => posts.some(post => post.path.includes('/native/approval/a1') && post.body?.outcome === 'allowed-once')) && doc.querySelector('.dshcn-attn-card') === null)
 check('question peek appears directly', await waitFor(() => doc.querySelector('.dshcn-attn-peek[data-kind="question"]') !== null))
 check('question peek shows options without expand', doc.querySelectorAll('.dshcn-attn-peek-option').length === 2 && doc.querySelector('.dshcn-attn-card') === null)
-check('multi-card stack requests adaptive native height', calls.some(call => call.command === 'set_bubble_stack' && Number(call.args?.height) > 124), JSON.stringify(calls.find(call => call.command === 'set_bubble_stack')))
+check('multi-card stack enters native stack sizing', calls.some(call => call.command === 'set_bubble_stack'), JSON.stringify(calls.find(call => call.command === 'set_bubble_stack')))
 doc.querySelector('.dshcn-attn-peek-option')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 await sleep(100)
 check('question peek stays on 1/1 with submit', button('提交') !== undefined && doc.querySelector('.dshcn-attn-card') === null)
