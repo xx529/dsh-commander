@@ -20,6 +20,7 @@ import {
   type QuestionView,
 } from './questions'
 import { shortSessionId } from './session-display'
+import { candidateProbability, formatPercent, pendingPMax, type DispatchTarget } from './dispatch'
 
 export interface AttentionCopy {
   approval: string
@@ -79,6 +80,16 @@ export interface AttentionCopy {
   unknownWorkspace: string
   expiredRequest: string
   dispatchTimedOut: string
+  candidates: string
+  chooseTarget: string
+  customTarget: string
+  workspace: string
+  session: string
+  confidence: string
+  reason: string
+  applyTarget: string
+  workspacePlaceholder: string
+  sessionPlaceholder: string
 }
 
 export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
@@ -139,7 +150,17 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     questionProgress: '题目进度',
     unknownWorkspace: '未识别工作区',
     expiredRequest: '请求已过期或已处理，无法再从这里回答；请查看对话',
-    dispatchTimedOut: '等待确认超时，已提醒 commander；仍可操作，由 commander 决定是否继续派发。',
+    dispatchTimedOut: '等待确认超时，已提醒 commander；已置为只读。',
+    candidates: '候选目标',
+    chooseTarget: '选其他目标',
+    customTarget: '自定义目标',
+    workspace: '工作区',
+    session: '会话',
+    confidence: '置信度',
+    reason: '原因',
+    applyTarget: '按此目标确认',
+    workspacePlaceholder: '工作区名 / ID / 路径',
+    sessionPlaceholder: '会话 ID / 标题（attach 时必填）',
   },
   en: {
     approval: 'Approval',
@@ -198,7 +219,17 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     questionProgress: 'Question progress',
     unknownWorkspace: 'Unknown workspace',
     expiredRequest: 'Request expired or already handled; check the conversation',
-    dispatchTimedOut: 'Confirmation timed out; commander was reminded. The card stays actionable; commander decides whether to continue.',
+    dispatchTimedOut: 'Confirmation timed out; commander was reminded. This card is now read-only.',
+    candidates: 'Candidates',
+    chooseTarget: 'Choose another target',
+    customTarget: 'Custom target',
+    workspace: 'Workspace',
+    session: 'Session',
+    confidence: 'Confidence',
+    reason: 'Reason',
+    applyTarget: 'Confirm this target',
+    workspacePlaceholder: 'Workspace name / ID / path',
+    sessionPlaceholder: 'Session ID / title (required for attach)',
   },
 }
 
@@ -283,7 +314,7 @@ function kindGlyph(kind: AttentionItem['kind']): string {
 export function BubbleAttentionPeek({
   item, index, total, now, copy, drafts, page, newCount, unread, statusLine,
   sending, error, onExpand, onApproval, onQuestion, onDispatch, onDraftsChange, onPageChange,
-  onDismissStale, onOpenPanel, onOpenSession, stacked,
+  onDismissStale, onOpenPanel, onOpenSession, onDispatchTarget, stacked,
 }: {
   item: AttentionItem
   index: number
@@ -306,10 +337,11 @@ export function BubbleAttentionPeek({
   onDismissStale: () => void
   onOpenPanel: () => void
   onOpenSession?: () => Promise<void> | void
+  onDispatchTarget?: (target: DispatchTarget) => void
   stacked?: boolean
 }): ReactNode {
   const [localError, setLocalError] = React.useState<string | null>(null)
-  const readOnly = item.stale || (item.kind !== 'dispatch' && item.expired)
+  const readOnly = item.stale || item.expired
     || (item.kind === 'approval' && item.approval?.canAnswer === false)
     || (item.kind === 'question' && item.question?.canAnswer === false)
   const views = React.useMemo(() => questionViews(questionLike(item)), [item])
@@ -318,6 +350,16 @@ export function BubbleAttentionPeek({
   const draft = view === undefined ? undefined : (drafts[view.id] ?? emptyDraft())
   const last = safePage >= views.length - 1
   const stop = (event: React.MouseEvent): void => { event.stopPropagation() }
+  const [targetPicker, setTargetPicker] = React.useState(false)
+  const [customWorkspace, setCustomWorkspace] = React.useState('')
+  const [customMode, setCustomMode] = React.useState<'new' | 'attach'>('new')
+  const [customSession, setCustomSession] = React.useState('')
+  const pendingDispatch = item.kind === 'dispatch' ? item.dispatch : undefined
+  const dispatchRecommendation = pendingDispatch?.recommendation
+  const dispatchLabel = dispatchRecommendation === undefined
+    ? '—'
+    : `${dispatchRecommendation.workspaceName ?? dispatchRecommendation.workspaceId ?? copy.unknownWorkspace} · ${dispatchRecommendation.mode === 'attach' ? copy.modeAttach : copy.modeNew} · ${dispatchRecommendation.mode === 'attach' ? (dispatchRecommendation.sessionTitle ?? dispatchRecommendation.sessionId ?? '—') : copy.modeNew}`
+  const dispatchCandidates = pendingDispatch?.candidates ?? []
   const openCardSession = async (): Promise<void> => {
     if (item.sessionId === undefined || item.sessionId === '' || onOpenSession === undefined) {
       setLocalError(copy.openSessionFailed)
@@ -384,7 +426,7 @@ export function BubbleAttentionPeek({
   const title = item.kind === 'question' && view !== undefined
     ? (stacked === true ? view.question : `${taskTitle(item) === undefined ? '' : `${taskTitle(item)} · `}${view.question}`)
     : item.kind === 'dispatch' && stacked === true && dispatchTarget !== undefined
-      ? dispatchTarget
+      ? dispatchLabel
       : peekTitle(item, copy)
 
   return (
@@ -462,6 +504,72 @@ export function BubbleAttentionPeek({
         ) : null}
         {stacked === true && (item.kind === 'question' || item.kind === 'dispatch') ? (
           <span className="dshcn-attn-peek-title dshcn-attn-peek-full">{title}</span>
+        ) : null}
+        {stacked === true && item.kind === 'dispatch' ? (
+          <div className="dshcn-attn-b-dispatch" onClick={stop}>
+            <div className="dshcn-attn-b-target-line">
+              <span>{copy.target}</span>
+              <b title={dispatchLabel}>{dispatchLabel}</b>
+            </div>
+            <div className="dshcn-attn-b-meta">
+              {copy.confidence} {formatPercent(pendingPMax(pendingDispatch ?? {}))} · {copy.reason} {pendingDispatch?.reason ?? '—'}
+            </div>
+            {dispatchCandidates.length === 0 ? null : (
+              <div className="dshcn-attn-b-candidates">
+                <span>{copy.candidates}</span>
+                {dispatchCandidates.map((candidate, index) => {
+                  const label = `${candidate.workspaceName ?? candidate.workspaceId ?? '—'} · ${candidate.mode === 'attach' ? copy.modeAttach : copy.modeNew} · ${candidate.mode === 'attach' ? (candidate.sessionTitle ?? candidate.sessionId ?? '—') : copy.modeNew}`
+                  return (
+                    <button
+                      key={`${candidate.workspaceId ?? 'ws'}-${candidate.sessionId ?? 'new'}-${String(index)}`}
+                      type="button"
+                      className="dshcn-attn-b-candidate"
+                      title={label}
+                      disabled={readOnly || sending || onDispatchTarget === undefined}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        const workspaceId = candidate.workspaceId
+                        if (workspaceId === undefined || workspaceId === '') return
+                        onDispatchTarget?.({
+                          workspaceId,
+                          mode: candidate.mode === 'attach' && candidate.sessionId !== undefined ? 'attach' : 'new',
+                          ...(candidate.sessionId === undefined ? {} : { sessionId: candidate.sessionId }),
+                        })
+                      }}
+                    >
+                      <span>{label}</span>
+                      <span>{formatPercent(candidateProbability(candidate))}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+            {readOnly ? (
+              <div className="dshcn-attn-b-timeout">{copy.dispatchTimedOut}</div>
+            ) : (
+              <>
+                <button type="button" className="dshcn-attn-b-choose" onClick={() => setTargetPicker(value => !value)}>
+                  {targetPicker ? copy.collapse : copy.chooseTarget}
+                </button>
+                {targetPicker ? (
+                  <div className="dshcn-attn-b-picker">
+                    <label>{copy.workspace}<input value={customWorkspace} placeholder={copy.workspacePlaceholder} onChange={event => setCustomWorkspace(event.target.value)} /></label>
+                    <label>{copy.session}<input value={customSession} placeholder={copy.sessionPlaceholder} onChange={event => setCustomSession(event.target.value)} /></label>
+                    <label>{copy.customTarget}<select value={customMode} onChange={event => setCustomMode(event.target.value === 'attach' ? 'attach' : 'new')}><option value="new">{copy.modeNew}</option><option value="attach">{copy.modeAttach}</option></select></label>
+                    <button
+                      type="button"
+                      className="dshcn-attn-btn"
+                      data-variant="primary"
+                      disabled={sending || customWorkspace.trim() === '' || (customMode === 'attach' && customSession.trim() === '')}
+                      onClick={() => {
+                        onDispatchTarget?.({ workspaceId: customWorkspace.trim(), mode: customMode, ...(customMode === 'attach' ? { sessionId: customSession.trim() } : {}) })
+                      }}
+                    >{copy.applyTarget}</button>
+                  </div>
+                ) : null}
+              </>
+            )}
+          </div>
         ) : null}
         {item.kind === 'question' && view !== undefined ? (
           <>
@@ -596,7 +704,7 @@ export function BubbleAttentionCard({
   const [localError, setLocalError] = React.useState<string | null>(null)
   const views = React.useMemo(() => questionViews(questionLike(item)), [item])
   const safePage = Math.min(Math.max(page, 0), Math.max(0, views.length - 1))
-  const readOnly = item.stale || (item.kind !== 'dispatch' && item.expired)
+  const readOnly = item.stale || item.expired
     || (item.kind === 'approval' && item.approval?.canAnswer === false)
     || (item.kind === 'question' && item.question?.canAnswer === false)
   const typeLabel = kindLabel(item, copy)

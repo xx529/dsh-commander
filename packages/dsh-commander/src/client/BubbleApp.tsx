@@ -37,7 +37,7 @@ import {
 import {
   buildAttentionItems, type AttentionItem, type NativeApprovalView, type NativeQuestionView,
 } from './attention'
-import { buildDispatchActionMessage } from './dispatch'
+import { buildDispatchActionMessage, type DispatchTarget } from './dispatch'
 import { BoardCounts } from './BoardCounts'
 import { boardColumnCounts } from './board'
 import type { BoardColumnId } from './board'
@@ -508,6 +508,16 @@ export function BubbleApp() {
     dismissed,
     now,
   }), [approvals, questions, view.pendingDispatch, dismissed, now])
+  // 超时注入提醒后不再让派发卡挂着像仍在等待确认：客户端移除本地卡（Host pending 仍由 commander 决定）。
+  useEffect(() => {
+    const expired = attentionItems.filter(item => item.kind === 'dispatch' && item.expired).map(item => item.id)
+    if (expired.length === 0) return
+    setDismissed(previous => {
+      const missing = expired.filter(id => !previous.includes(id))
+      return missing.length === 0 ? previous : [...previous, ...missing]
+    })
+  }, [attentionItems])
+
   const active = attentionItems.find(item => item.id === activeId) ?? attentionItems[0]
   const activeIndex = active === undefined ? -1 : attentionItems.findIndex(item => item.id === active.id)
   const activePage = active === undefined ? 0 : drafts[active.id]?.page ?? 0
@@ -535,8 +545,12 @@ export function BubbleApp() {
     if (rawHeight + 66 > viewportLimit) setCompact(true)
   }, [quickOpen, rawHeight, viewportLimit])
   useEffect(() => {
-    if (!quickOpen) { setUltra(false); return }
-    if (compact && rawHeight + 66 > viewportLimit) setUltra(true)
+    if (!quickOpen || !compact) { setUltra(false); return }
+    // 等 compact 的 ResizeObserver 量完再判断；否则会拿 compact 前的高度误进 ultra。
+    const timer = window.setTimeout(() => {
+      if (rawHeight + 66 > viewportLimit) setUltra(true)
+    }, 120)
+    return () => window.clearTimeout(timer)
   }, [quickOpen, compact, rawHeight, viewportLimit])
 
   // active 卡钉住；只有源消失/用户切换才换。新卡不自动抢占。
@@ -827,6 +841,21 @@ export function BubbleApp() {
     })
   }
 
+  const answerDispatchCustom = (item: AttentionItem, target: DispatchTarget): void => {
+    const pending = item.dispatch
+    if (pending === undefined || sendingKeys[item.id] === true) return
+    markSending(item.id, true)
+    setActionError(null)
+    void store.send(buildDispatchActionMessage('custom', pending, target)).then(result => {
+      markSending(item.id, false)
+      if (result.ok) { removeAttention(item); return }
+      setActionError({ key: item.id, message: result.failure.message || attentionCopy.failed })
+    }).catch(() => {
+      markSending(item.id, false)
+      setActionError({ key: item.id, message: attentionCopy.failed })
+    })
+  }
+
   const dismissStale = async (item: AttentionItem): Promise<void> => {
     const kind = item.kind
     if (kind === 'dispatch') { removeAttention(item); return }
@@ -1021,6 +1050,7 @@ export function BubbleApp() {
                 onApproval={(outcome) => { void answerApproval(item, outcome) }}
                 onQuestion={(answer) => { void answerQuestion(item, answer) }}
                 onDispatch={(kind) => { answerDispatch(item, kind) }}
+                onDispatchTarget={(target) => { answerDispatchCustom(item, target) }}
                 onDraftsChange={(values) => {
                   setDrafts(previous => ({
                     ...previous,

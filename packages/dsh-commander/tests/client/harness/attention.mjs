@@ -48,7 +48,7 @@ const questions = [{
 const dispatch = {
   decisionId: 'd1', taskId: 't2', taskTitle: '接入审批气泡', createdAt: now - 30_000,
   expiresAt: now + 1_800_000,
-  recommendation: { workspaceId: 'w2', workspaceName: 'dsh-commander', sessionId: 'session-9876543210', sessionTitle: '派发目标会话', mode: 'attach' },
+  recommendation: { workspaceId: 'w2', workspaceName: 'dsh-commander', sessionId: 'session-9876543210', sessionTitle: '派发目标会话', mode: 'attach' }, candidates: [{ workspaceId: 'w2', workspaceName: 'dsh-commander', sessionId: 'session-9876543210', sessionTitle: '派发目标会话', mode: 'attach', pWorkspace: 0.82, pSession: 0.71 }, { workspaceId: 'w3', workspaceName: '支付服务', mode: 'new', pWorkspace: 0.45 }],
 }
 const snapshot = {
   ok: true, rev: 1, binding: { sessionId: 'sess_1', workspaceId: 'w1' }, commanderStatus: 'bound',
@@ -175,6 +175,12 @@ check('single custom-only answer overrides option', qPost?.body?.answers?.[0]?.s
 check('multi custom merges with selected option', qPost?.body?.answers?.[1]?.selected?.[0] === '一起改' && qPost?.body?.answers?.[1]?.custom === '多选补充文本', JSON.stringify(qPost?.body?.answers?.[1]))
 
 const dispatchCard = card('dispatch')
+check('dispatch shows workspace/mode/session', (dispatchCard?.textContent ?? '').includes('dsh-commander') && (dispatchCard?.textContent ?? '').includes('附加会话') && (dispatchCard?.textContent ?? '').includes('派发目标会话'))
+check('dispatch lists candidates and choose-target', (dispatchCard?.textContent ?? '').includes('支付服务') && (dispatchCard?.textContent ?? '').includes('选其他目标'))
+const chooseTarget = [...(dispatchCard?.querySelectorAll('button') ?? [])].find(button => button.textContent?.includes('选其他目标'))
+chooseTarget?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+await sleep(60)
+check('dispatch opens custom target picker', dispatchCard?.querySelector('.dshcn-attn-b-picker input') !== null)
 check('dispatch card still present after approval/question', dispatchCard !== null)
 buttonIn(dispatchCard, '取消')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('dispatch cancel operates independently', await waitFor(() => card('dispatch') === null) && posts.some(post => String(post.body?.text ?? '').includes('[dispatch-confirm] 取消')), JSON.stringify(posts))

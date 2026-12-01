@@ -52,6 +52,7 @@ const scripts = [
   { name: 'peek-actions.mjs', args: [] },
   { name: 'expired-click.mjs', args: [] },
   { name: 'transcript-scroll.mjs', args: [] },
+  { name: 'dispatch-timeout.mjs', args: [] },
 ]
 let failed = 0
 for (const script of scripts) {
@@ -60,5 +61,5 @@ for (const script of scripts) {
   if (result.status !== 0) failed += 1
 }
 
-console.log(failed === 0 ? '\n[harness] PASS (smoke + interact + bubble + quick + counts + board-panel + attention + approval-reject + peek-actions + expired-click + transcript-scroll)' : `\n[harness] FAIL (${failed} script(s))`)
+console.log(failed === 0 ? '\n[harness] PASS (smoke + interact + bubble + quick + counts + board-panel + attention + approval-reject + peek-actions + expired-click + transcript-scroll + dispatch-timeout)' : `\n[harness] FAIL (${failed} script(s))`)
 process.exit(failed === 0 ? 0 : 1)
