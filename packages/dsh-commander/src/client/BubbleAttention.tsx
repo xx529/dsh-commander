@@ -34,7 +34,6 @@ export interface AttentionCopy {
   expired: string
   readOnly: string
   allow: string
-  allowConfirm: string
   reject: string
   openSession: string
   openPanel: string
@@ -92,7 +91,6 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     expired: '已过期，需重新发起；不会自动消失',
     readOnly: '只读',
     allow: '允许本次',
-    allowConfirm: '确认允许',
     reject: '拒绝',
     openSession: '打开会话',
     openPanel: '在面板中处理',
@@ -148,7 +146,6 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     expired: 'Expired; start a new request. The card stays until acknowledged.',
     readOnly: 'Read only',
     allow: 'Allow once',
-    allowConfirm: 'Confirm allow',
     reject: 'Reject',
     openSession: 'Open session',
     openPanel: 'Handle in panel',
@@ -348,7 +345,6 @@ export function BubbleAttentionCard({
   onNext: () => void
   onSelect: (index: number) => void
 }): ReactNode {
-  const [confirmAllow, setConfirmAllow] = React.useState(false)
   const [confirmAdopt, setConfirmAdopt] = React.useState(false)
   const [localError, setLocalError] = React.useState<string | null>(null)
   const views = React.useMemo(() => questionViews(questionLike(item)), [item])
@@ -359,7 +355,6 @@ export function BubbleAttentionCard({
   const typeLabel = kindLabel(item, copy)
 
   React.useEffect(() => {
-    setConfirmAllow(false)
     setConfirmAdopt(false)
     setLocalError(null)
   }, [item.id])
@@ -374,8 +369,8 @@ export function BubbleAttentionCard({
       : dispatchBody(item, copy)
 
   const footer = renderFooter({
-    item, copy, readOnly, sending, views, drafts, safePage, confirmAllow, confirmAdopt,
-    setConfirmAllow, setConfirmAdopt, onApproval, onQuestion, onDispatch, onDismissStale,
+    item, copy, readOnly, sending, views, drafts, safePage, confirmAdopt,
+    setConfirmAdopt, onApproval, onQuestion, onDispatch, onDismissStale,
     onOpenSession, onOpenPanel, onPageChange, setLocalError, localError,
     onSkip: () => {
       const view = views[safePage]
@@ -577,9 +572,7 @@ function renderFooter(input: {
   views: readonly QuestionView[]
   drafts: Record<string, QuestionDraft>
   safePage: number
-  confirmAllow: boolean
   confirmAdopt: boolean
-  setConfirmAllow: (value: boolean) => void
   setConfirmAdopt: (value: boolean) => void
   onApproval: (outcome: 'allowed-once' | 'rejected') => void
   onQuestion: (answer: QuestionAnswerPayload) => void
@@ -607,19 +600,15 @@ function renderFooter(input: {
       <>
         {item.sessionId === undefined ? null : <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" onClick={input.onOpenSession}>{copy.openSession}</button>}
         <span className="dshcn-attn-fill" />
-        <button type="button" className="dshcn-attn-btn" data-variant="danger" disabled={sending} onClick={() => { input.setConfirmAllow(false); input.onApproval('rejected') }}>{copy.reject}</button>
+        <button type="button" className="dshcn-attn-btn" data-variant="danger" disabled={sending} onClick={() => { input.onApproval('rejected') }}>{copy.reject}</button>
         <button
           type="button"
           className="dshcn-attn-btn"
           data-variant="primary"
           disabled={sending}
-          onClick={() => {
-            if (!input.confirmAllow) { input.setConfirmAllow(true); return }
-            input.setConfirmAllow(false)
-            input.onApproval('allowed-once')
-          }}
+          onClick={() => { input.onApproval('allowed-once') }}
         >
-          {sending ? copy.sending : input.confirmAllow ? copy.allowConfirm : copy.allow}
+          {sending ? copy.sending : copy.allow}
         </button>
       </>
     )

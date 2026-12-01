@@ -123,9 +123,8 @@ check('card header does not fall back to short session id', !text().includes('..
 
 const allow = button('允许本次')
 allow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-check('approval allow uses a second confirmation', await waitFor(() => button('确认允许') !== undefined), text().slice(-80))
-button('确认允许')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-check('approval POST is sent once', await waitFor(() => posts.some(post => post.path.includes('/native/approval/a1') && post.body?.outcome === 'allowed-once')), JSON.stringify(posts))
+check('approval allow has no second confirmation UI', button('确认允许') === undefined, text().slice(-120))
+check('approval POST is sent once on the first click', await waitFor(() => posts.filter(post => post.path.includes('/native/approval/a1') && post.body?.outcome === 'allowed-once').length === 1), JSON.stringify(posts))
 check('next card after approval is the question', await waitFor(() => window.document.querySelector('.dshcn-attn-card[data-kind="question"]') !== null), text().slice(0, 160))
 
 const options = [...window.document.querySelectorAll('.dshcn-attn-option')]
