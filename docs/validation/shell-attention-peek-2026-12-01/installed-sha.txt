@@ -1,0 +1,2 @@
+00b145e20ea2ebbc5507eb60f3c2d1bf1f183b2c70099be72984804fe1b9ee54  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+b9ef5aca188125afee0895298a94af2f99f378ef8a184ad332fa2610ece54a7a  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
