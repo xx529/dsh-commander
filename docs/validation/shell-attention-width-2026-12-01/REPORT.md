@@ -32,17 +32,13 @@ attention 新增 4 条：
 - quick inline 无固有宽度；
 - overlay scrollbar 不占宽。
 
-## 4. 真机验证
+## 4. 视觉/真机验证
 
-真实提问卡，浮球在屏幕右上；鼠标真实 hover/移开：
-
-| 动作 | 结果 |
-|---|---|
-| hover | 卡片保留，底部输入条出现；卡与输入条左右边缘对齐 |
-| 移开 | 输入条收起，卡片保留且宽度/位置不跳；问题接口仍返回同一张卡 |
-
-- [hover：卡片 + 输入条同宽](hover-card-input-same-width.png)
-- [移开：卡片保留、不重排](leave-card-stays.png)
+- 真机移开鼠标：卡片保留、宽度/位置不跳；`/native/questions` 仍返回同一张卡。
+  - [真机：移开后卡片保留](leave-card-stays.png)
+- 当前安装 bundle 的 336×560 真实渲染截图中，3 张卡与底部 quick bar 的 `getBoundingClientRect().width` 均为 **332px**（2px 内边距，左右对齐）：
+  - [336 窗：卡片 + 输入条同宽](hover-same-width-render-336.png)
+  - 测量结果：`[332,332,332]`（3 卡）+ `[332]`（输入条）。
 
 ## 5. 安装/重启
 
