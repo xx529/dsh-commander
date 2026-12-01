@@ -1,7 +1,7 @@
 # 六列计数 · 方案 A 落地 + 壳内任务面板（第 3 轮）
 
 > 任务：浮球悬停气泡展示 6 列任务计数，点击数字打开壳内看板 · 日期：2026-12-01
-> 代码提交：待填（本轮 commit 见 `git log`）· 不推远端、不做 P1
+> 代码提交：`2ae69bf`（feat）+ `06a8274`（docs）· 不推远端、不做 P1
 > 用户选型：**A 玉衡胶囊** + **看板六色同步** + **空态 76**；点击落点为**应用外壳的 `panel` 窗口**，不是 DSH 页面。
 
 ## 1. 实现内容
@@ -81,9 +81,9 @@ native IPC 探针                             PASS（ball 常驻 76×76；panel/
 
 ## 4. 重启
 
-- 作业：`com.dsh.commander.counts.r3.restart.20261201`（`~/Library/LaunchAgents/*.plist`）
+- 作业：`com.dsh.commander.counts.r3.restart.20261201`（`~/Library/LaunchAgents/*.plist`，副本见本目录）
 - 脚本：`/tmp/dshcn-r3-restart/restart-and-smoke.sh`（launchd 直接读仓库脚本会被 TCC 拒绝，故放 `/tmp`；结束后尝试回填本目录）
-- 延迟：加载后 sleep 90s（等最终消息）；**去重**：执行时若 53548 的监听 PID 不是 `56567`，说明别的作业已重启，只验证不重复退出/重开
+- 延迟：加载后 sleep 120s（等最终消息）；**去重**：执行时若 53548 的监听 PID 不是 `56567`，说明别的作业已重启，只验证不重复退出/重开
 - 动作：优雅退出（必要时 TERM/KILL）→ `open -a "DeepSeek Harness"` → 轮询所有 DeepSeek 端口的 `/commander/health`，等 `nativeShell:"running"` → 记录新端口/健康/安装 SHA/壳 PID/SSE/截屏
 - 证据：`/tmp/dshcn-r3-restart/restart-smoke.log`、`health-after-restart.json`、`after-restart.png`；脚本会尝试复制回本目录
 
