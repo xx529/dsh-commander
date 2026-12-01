@@ -516,7 +516,9 @@ export function BubbleApp() {
   const attentionCount = attentionItems.length
   const stackRef = useRef<HTMLDivElement | null>(null)
   const [stackHeight, setStackHeight] = useState(124)
+  const [rawHeight, setRawHeight] = useState(124)
   const [compact, setCompact] = useState(false)
+  const [ultra, setUltra] = useState(false)
   const displayedStackHeight = useRef(124)
   // 输入 dock 出现时不再把卡片压进 560：窗口目标 = 卡高 + 66 dock，
   // 上限取屏幕可用高度（至少 900，最多 1000），只有超过上限才滚动。
@@ -526,11 +528,16 @@ export function BubbleApp() {
       + Math.max(0, attentionItems.length - 1) * 6,
   ))
 
-  // dock 出现且卡内容超过屏幕上限时，进入紧凑模式（一次性锁定，避免测量抖动导致来回切换）。
+  // dock 出现且卡内容超过屏幕上限时进入紧凑；紧凑后仍超则再进一档超紧凑。
+  // rawHeight 用未夹紧的实际内容高度，避免被 viewportLimit 截断后误判“刚好装下”。
   useEffect(() => {
-    if (!quickOpen) { setCompact(false); return }
-    if (stackHeight + 66 > viewportLimit) setCompact(true)
-  }, [quickOpen, stackHeight, viewportLimit])
+    if (!quickOpen) { setCompact(false); setUltra(false); return }
+    if (rawHeight + 66 > viewportLimit) setCompact(true)
+  }, [quickOpen, rawHeight, viewportLimit])
+  useEffect(() => {
+    if (!quickOpen) { setUltra(false); return }
+    if (compact && rawHeight + 66 > viewportLimit) setUltra(true)
+  }, [quickOpen, compact, rawHeight, viewportLimit])
 
   // active 卡钉住；只有源消失/用户切换才换。新卡不自动抢占。
   // 原生 approvals/questions 首次 GET 完成前不要用 snapshot 里的 dispatch 抢 active；
@@ -594,7 +601,9 @@ export function BubbleApp() {
         const measured = heights.some(height => height > 0)
         const content = heights.reduce((sum, height) => sum + height, 0)
           + Math.max(0, cards.length - 1) * 6 + 2
-        const next = Math.min(viewportLimit, Math.max(124, Math.ceil(measured ? content : stackEstimate)))
+        const raw = Math.max(124, Math.ceil(measured ? content : stackEstimate))
+        setRawHeight(previous => Math.abs(previous - raw) > 1 ? raw : previous)
+        const next = Math.min(viewportLimit, raw)
         setStackHeight(previous => Math.abs(previous - next) > 1 ? next : previous)
       })
     }
@@ -989,7 +998,7 @@ export function BubbleApp() {
 
   if (attentionCount > 0) {
     return (
-      <div className="dshcn-attn-window" data-phase={quickOpen ? 'stack-quick' : 'stack'} data-compact={compact ? 'true' : undefined} data-side={side} data-anchor={anchor}>
+      <div className="dshcn-attn-window" data-phase={quickOpen ? 'stack-quick' : 'stack'} data-compact={compact ? 'true' : undefined} data-ultra={ultra ? 'true' : undefined} data-side={side} data-anchor={anchor}>
         <div className="dshcn-attn-stack" ref={stackRef}>
           {attentionItems.map((item, index) => {
             const itemState = drafts[item.id]
