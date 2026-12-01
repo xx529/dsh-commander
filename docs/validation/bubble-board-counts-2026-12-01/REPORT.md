@@ -93,7 +93,10 @@ harness                                    run-harness 全套 PASS
 - **并存工作说明**：工作树当时还有**他人未提交的第 11 轮 Host 改动**（派发确认超时等，22 个文件）。
   本轮 commit `01c517b` 只含本任务文件；安装是包目录快照，因此 `lib/` 里也带上了对方已构建的改动。
   本报告只对悬浮计数链路负责。
-- 重启作业：`com.dsh.commander.counts.restart.20261201`（`~/Library/LaunchAgents/*.plist`），
+- 重启作业：`com.dsh.commander.counts.restart.20261201`（`~/Library/LaunchAgents/*.plist`）；
+  首版直接指向仓库内脚本会被 launchd/TCC 拒绝（`Operation not permitted`, exit 126），
+  已改为 `/tmp/dshcn-restart/restart-and-smoke.sh`（`DIR=/tmp/dshcn-restart`，结束后尝试回填本目录）。
+
   脚本 `docs/validation/bubble-board-counts-2026-12-01/restart-and-smoke.sh`：启动后 sleep 90s
   （等最终消息）→ 优雅退出/必要时 TERM/KILL → `open -a "DeepSeek Harness"` → 轮询
   `/commander/health`（要求 `ok:true` 且 `nativeShell:"running"`）→ POST 新路由 → 记录安装 SHA/

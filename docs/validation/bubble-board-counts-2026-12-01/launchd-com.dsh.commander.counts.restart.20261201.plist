@@ -6,7 +6,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>/Users/lzx/Documents/GitHub/dsh-commander/docs/validation/bubble-board-counts-2026-12-01/restart-and-smoke.sh</string>
+    <string>/tmp/dshcn-restart/restart-and-smoke.sh</string>
     <string>56509</string>
   </array>
   <key>RunAtLoad</key><true/>
