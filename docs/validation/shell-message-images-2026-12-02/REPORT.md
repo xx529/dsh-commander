@@ -94,4 +94,4 @@ harness run-harness.mjs                    PASS（新增 message-images 15/15）
   - `lib/client.js`：`4535927f60435a30c1843a44b6d297c26d833a13989eb3522b0e1e3ef5b9cf45`（本轮未改 DSH 页内半）
   - native shell：`35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88`
 - 旧安装备份：`/tmp/dsh-commander-before-release-20261202-004605/dsh-commander`（0.2.7）。
-- 重启：`launchctl submit -l com.dsh.commander.messageimages.restart.20261202`，90s 后执行 `restart-and-smoke.sh`；日志见 `restart-smoke.log` / `health-after-restart.json` / `after-port.txt`。重启会短暂关闭当前 DSH 窗口。
+- 重启：`launchctl submit -l com.dsh.commander.messageimages.restart.20261202`，90s 后执行（脚本从 `/tmp/dshc-restart-messageimages.sh` 运行，避开 launchd 对 Documents 的 TCC 限制）；日志/健康快照在 `/tmp/dshc-restart-messageimages/`（`restart-smoke.log`、`health-after-restart.json`、`after-port.txt`）。重启会短暂关闭当前 DSH 窗口。
