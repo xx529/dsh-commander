@@ -1,6 +1,6 @@
 # 卡片与底部输入条同宽（第 15 轮）
 
-> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`本轮宽度提交`
+> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`850d3ef`
 > 不推远端、不做 P1。
 
 ## 1. 根因
@@ -62,6 +62,6 @@ attention 新增 4 条：
 ## 7. 回滚
 
 ```bash
-git revert 本轮宽度提交
+git revert 850d3ef
 # 或从 /tmp/dsh-commander-before-round15-20261201-160917/dsh-commander 重装并重启
 ```
