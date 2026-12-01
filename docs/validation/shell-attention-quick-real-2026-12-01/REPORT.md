@@ -1,6 +1,6 @@
 # 有卡悬停真机不出输入框：根因与真机复测（第 14 轮）
 
-> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`本轮日志提交`
+> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`2e32ff8`
 > 不推远端、不做 P1。
 
 ## 1. 版本核对结论
@@ -73,7 +73,7 @@ harness 不能替代真机；本轮以第 4 节真实 hover/leave 为准。
 ## 8. 回滚
 
 ```bash
-git revert 本轮日志提交
+git revert 2e32ff8
 # 或从备份重装：
 # file:/tmp/dsh-commander-before-round13-20261201-154658/dsh-commander
 # 重启 DSH
