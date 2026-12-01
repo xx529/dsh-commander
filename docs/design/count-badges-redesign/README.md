@@ -1,6 +1,7 @@
 # 悬停气泡 · 六列任务计数视觉重设计（第 2 轮，原型）
 
-> 日期：2026-12-01 · 状态：**只做设计原型，未改 src / 原生代码，未安装、未重启**
+> 日期：2026-12-01 · 状态：**设计原型（第 2 轮）**；第 3 轮用户已选 **A 玉衡胶囊** 并落地（壳内 panel + 看板六色 + 空态 76）
+> 实现记录：`docs/validation/bubble-board-counts-round3-2026-12-01/REPORT.md`
 > 目录：`docs/design/count-badges-redesign/` · 入口：[`index.html`](index.html)
 > 用户原话：「6 列标识太难看了，让他用 prototype 好好设计一下，点击数字应该是弹出应用外壳的任务面板，不是 dsh 程序内的」
 
