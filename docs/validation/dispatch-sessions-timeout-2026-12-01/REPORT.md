@@ -1,6 +1,6 @@
 # 派发会话列表加载修复（第 4 轮）
 
-> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`本轮会话加载提交`
+> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`6763203`
 > 不推远端、不做 P1。
 
 ## 1. 实测耗时（真实 Host）
@@ -58,6 +58,6 @@ cargo check PASS
 ## 5. 回滚
 
 ```bash
-git revert 本轮会话加载提交
+git revert 6763203
 # 或从 /tmp/dsh-commander-before-dispatch-select-20261201-220916/dsh-commander 重装并重启
 ```
