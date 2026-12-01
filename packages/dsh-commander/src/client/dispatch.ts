@@ -286,7 +286,19 @@ export function capabilityTotal(summary: { enabledCount: number; disabledCount: 
   return summary.enabledCount + summary.disabledCount
 }
 
-export function capabilitySummary(task: TaskView): { status: string; enabledCount: number; disabledCount: number; durationMs?: number } | undefined {
+export function capabilitySummary(task: TaskView): {
+  status: string
+  enabledCount: number
+  disabledCount: number
+  durationMs?: number
+  degraded?: boolean
+  reason?: string
+  failedStage?: 'rank' | 'apply'
+  attempts?: number
+  errorCode?: string
+  errorSummary?: string
+  unclosableCount?: number
+} | undefined {
   const capability = task.capability
   if (capability === null || typeof capability !== 'object') return undefined
   return {
@@ -294,5 +306,12 @@ export function capabilitySummary(task: TaskView): { status: string; enabledCoun
     enabledCount: typeof capability.enabledCount === 'number' ? capability.enabledCount : 0,
     disabledCount: typeof capability.disabledCount === 'number' ? capability.disabledCount : 0,
     ...(typeof capability.durationMs === 'number' ? { durationMs: capability.durationMs } : {}),
+    ...(capability.degraded === true ? { degraded: true } : {}),
+    ...(typeof capability.reason === 'string' ? { reason: capability.reason } : {}),
+    ...(capability.failedStage === 'rank' || capability.failedStage === 'apply' ? { failedStage: capability.failedStage } : {}),
+    ...(typeof capability.attempts === 'number' ? { attempts: capability.attempts } : {}),
+    ...(typeof capability.errorCode === 'string' ? { errorCode: capability.errorCode } : {}),
+    ...(typeof capability.errorSummary === 'string' ? { errorSummary: capability.errorSummary } : {}),
+    ...(typeof capability.unclosableCount === 'number' ? { unclosableCount: capability.unclosableCount } : {}),
   }
 }

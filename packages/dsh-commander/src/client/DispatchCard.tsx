@@ -427,9 +427,13 @@ export function TaskSummaryBar({
               <div className="dshc-task-row" key={task.id}>
                 <span className="dshc-task-name">{task.title ?? task.id}</span>
                 <span className="dshc-task-ws">{workspaceName(state.workspaces, task.workspaceId)}</span>
-                {capability === undefined || capability.status === 'none' || capabilityTotal(capability) === 0 ? null : (
+                {capability === undefined || capability.status === 'none' ? null : capability.degraded === true ? (
+                  <span className="dshc-task-cap dshc-cap-degraded" title={t('task.capabilityDegradedHint')}>
+                    {`${t('task.capabilityDegraded')}：${capability.reason ?? 'unknown'}`}
+                  </span>
+                ) : capabilityTotal(capability) === 0 && capability.reason !== 'no_capability_selected' ? null : (
                   <span className="dshc-task-cap" title={t('task.capabilityHint')}>
-                    {`${t('task.capability')} (${capability.disabledCount > 0 ? `${capability.enabledCount}/${capabilityTotal(capability)}` : String(capability.enabledCount)})`}
+                    {`${capability.reason === 'no_capability_selected' ? t('task.capabilityNoSelection') : t('task.capability')} (${capability.enabledCount}/${capabilityTotal(capability)})`}
                   </span>
                 )}
                 <span className="dshc-task-status" data-status={task.status ?? ''}>

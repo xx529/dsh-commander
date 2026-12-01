@@ -358,13 +358,27 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                       <span>{formatBoardTime(task.lastActivityAt ?? task.updatedAt)}</span>
                       {(() => {
                         const capability = capabilitySummary(task)
-                        // 没有实际能力（继承 / 空 fallback）时不显示「能力 0/0」——数量为 0 没有信息量。
-                        if (capability === undefined || capability.status === 'none' || capabilityTotal(capability) === 0) return null
-                        const enabled = capability.enabledCount
+                        if (capability === undefined || capability.status === 'none') return null
+                        // 降级必须可见，即使 0/0；正常空集显示「未选中能力」，不再隐藏。
+                        if (capability.degraded === true) {
+                          const detail = [
+                            capability.errorCode ?? '',
+                            capability.attempts !== undefined ? `attempts=${capability.attempts}` : '',
+                          ].filter(item => item !== '').join(' · ')
+                          return (
+                            <span className="dshc-cap-degraded" title={t('task.capabilityDegradedHint')}>
+                              {`${t('task.capabilityDegraded')}：${capability.reason ?? 'unknown'}${detail === '' ? '' : ` (${detail})`}`}
+                            </span>
+                          )
+                        }
                         const total = capabilityTotal(capability)
-                        // 没有未启用项时不显示 `N/N`（Host 目前 disabled 恒为空，分母没有信息量）。
-                        const count = capability.disabledCount > 0 ? `${enabled}/${total}` : String(enabled)
-                        return <span title={t('task.capabilityHint')}>{`${t('task.capability')} (${count})`}</span>
+                        if (total === 0 && capability.reason !== 'no_capability_selected') return null
+                        const count = `${capability.enabledCount}/${total}`
+                        const label = capability.reason === 'no_capability_selected' ? t('task.capabilityNoSelection') : t('task.capability')
+                        const skipped = capability.unclosableCount !== undefined && capability.unclosableCount > 0
+                          ? ` · ${t('task.capabilitySkipped', { count: String(capability.unclosableCount) })}`
+                          : ''
+                        return <span title={`${t('task.capabilityHint')}${skipped}`}>{`${label} (${count})`}</span>
                       })()}
                     </div>
                     <div className="dshc-board-card-actions">
@@ -1038,6 +1052,34 @@ function TaskDrawer({
               </button>
             )}
           </div>
+
+          {detail.capabilities === null || detail.capabilities === undefined ? null : (
+            <div className="dshc-d-capability" data-degraded={detail.capabilities.degraded === true ? 'true' : 'false'}>
+              <b>{t('task.capability')}</b>
+              {detail.capabilities.degraded === true ? (
+                <>
+                  <span className="dshc-cap-degraded">{t('task.capabilityDegraded')}</span>
+                  <span>{`${detail.capabilities.reason ?? 'unknown'}${detail.capabilities.errorCode !== undefined ? ` · ${detail.capabilities.errorCode}` : ''}${detail.capabilities.attempts !== undefined ? ` · attempts=${String(detail.capabilities.attempts)}` : ''}`}</span>
+                  <span className="dshc-d-capability-hint">{t('task.capabilityDegradedHint')}</span>
+                </>
+              ) : detail.capabilities.reason === 'no_capability_selected' ? (
+                <>
+                  <span>{t('task.capabilityNoSelection')}</span>
+                  <span>{t('task.capabilityNoSelectionHint')}</span>
+                </>
+              ) : (
+                <span>
+                  {t('task.capabilityCount', {
+                    enabled: String((detail.capabilities.enabled ?? []).length),
+                    disabled: String(detail.capabilities.disabledCount ?? (detail.capabilities.disabled ?? []).length),
+                  })}
+                </span>
+              )}
+              {detail.capabilities.unclosableCount !== undefined && detail.capabilities.unclosableCount > 0 ? (
+                <span className="dshc-d-capability-hint">{t('task.capabilitySkipped', { count: String(detail.capabilities.unclosableCount) })}</span>
+              ) : null}
+            </div>
+          )}
 
           <ol className="dshc-d-steps" aria-label={t('board.drawer.progress')}>
             {TASK_STAGES.map((stage, index) => {

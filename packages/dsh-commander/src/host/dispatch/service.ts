@@ -15,6 +15,7 @@ import { buildDispatchCandidates, collectDispatchContext, collectWorkspaceDirect
 import { evaluateGate, needsConfirmationReason } from './gate.ts'
 import { createDecisionStore, type DecisionStore, type PendingDecision } from './decisions.ts'
 import { spawnDispatch } from './spawn.ts'
+import { normalizeCapabilityNeeds } from './capability.ts'
 import { attachSessionQuestions } from './session-questions.ts'
 import { deriveDecisionId } from '../store/base.ts'
 import { dependenciesMet, waitingFor } from '../tasks/dependencies.ts'
@@ -99,6 +100,8 @@ export interface DispatchServiceDeps {
   jevCall?: (config: JevClientConfig, body: unknown) => Promise<JevCallResult>
   controllerOverride?: unknown
   panelOverride?: unknown
+  /** 测试注入：能力重试退避，避免真实等待。 */
+  capabilitySleep?: (ms: number) => Promise<void>
   onPendingDispatch?: (pending: PendingDispatchView | null) => void
   onTaskUpdated?: (taskId: string, status: TaskStatus) => void
   /** H4：spawn 写 task queued + sessions link 之后调用，用于补偿先到的 turn/start。 */
@@ -272,6 +275,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
       now,
       ...(deps.controllerOverride !== undefined ? { controllerOverride: deps.controllerOverride as never } : {}),
       ...(deps.panelOverride !== undefined ? { panelOverride: deps.panelOverride } : {}),
+      ...(deps.capabilitySleep !== undefined ? { capabilitySleep: deps.capabilitySleep } : {}),
     })
     if (!spawn.ok) {
       await transitionTask(
@@ -368,6 +372,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
       ...(acceptanceHistory !== undefined ? { acceptanceHistory } : {}),
       reportSummary: prior ? undefined : current.reportSummary,
       reportMaterials: prior ? undefined : current.reportMaterials,
+      ...(input.capabilityNeeds !== undefined ? { capabilityNeeds: input.capabilityNeeds } : {}),
       workspaceId: input.target.workspaceId, // 当前轮目标工作区（commander_task_create 可能未挂工作区）
       workspaceIds,
       dispatchId: dispatchRecord.id,
@@ -591,6 +596,11 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
     if (existingPending !== undefined && !existingPending.used && existingPending.taskId !== task.id) {
       return rejected('pending_dispatch_exists', `task '${existingPending.taskId}' already has a pending dispatch confirmation; resolve it before dispatching another task`)
     }
+    // 能力需求：draft 阶段可先落库；派发时以「本次入参 > 任务落库值」为准。
+    // 注意空数组是显式清空（不是“没传”），draft 只剩标题+目标。
+    const needsProvided = Array.isArray(args.capabilityNeeds)
+    const normalizedNeeds = needsProvided ? normalizeCapabilityNeeds(args.capabilityNeeds) : undefined
+    const effectiveNeeds = needsProvided ? normalizedNeeds : task.capabilityNeeds
     // 工作会话的消息全文只能由指挥官给：Host 不生成任何内容（2026-11-26 口径）。
     const prompt = promptOf(args.prompt)
     if (prompt === undefined) {
@@ -659,11 +669,13 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
             kind: prior ? 'continue' : 'initial',
             round: targetRound,
             prompt,
+            ...(effectiveNeeds !== undefined ? { capabilityNeeds: effectiveNeeds } : {}),
             ...(stringOrUndefined(args.userRequest) !== undefined ? { userRequest: stringOrUndefined(args.userRequest) as string } : {}),
           })
           if (prior) {
             const updated = await deps.stores.tasks.update(task.id, (current) => ({
               ...current,
+              ...(needsProvided ? { capabilityNeeds: effectiveNeeds ?? [] } : {}),
               timeline: [...current.timeline, { at: timestamp, type: 'dispatch' as const, round: targetRound, text: `needs_confirmation ${decision.decisionId}（工作区名称/路径歧义，候选 ${ambiguousCandidates.length}）` }].slice(-100),
               updatedAt: timestamp,
               lastActivityAt: timestamp,
@@ -678,6 +690,9 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
                 actor: 'host_dispatch',
                 round: targetRound,
                 timelineText: `needs_confirmation ${decision.decisionId}（工作区名称/路径歧义，候选 ${ambiguousCandidates.length}）`,
+                ...(needsProvided
+                  ? { mutate: () => ({ capabilityNeeds: effectiveNeeds ?? [] }) }
+                  : {}),
               },
             )
             if (!transition.ok) {
@@ -770,6 +785,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           kind: prior ? 'continue' : 'initial',
           round: targetRound,
           prompt,
+          ...(effectiveNeeds !== undefined ? { capabilityNeeds: effectiveNeeds } : {}),
           ...(stringOrUndefined(args.userRequest) !== undefined ? { userRequest: stringOrUndefined(args.userRequest) as string } : {}),
         }
         const autoUserRequest = pickUserRequest(task, undefined, stringOrUndefined(args.userRequest), timestamp)
@@ -780,6 +796,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           requestId,
           auto: true,
           prompt,
+          ...(effectiveNeeds !== undefined ? { capabilityNeeds: effectiveNeeds } : {}),
           ...(autoUserRequest !== undefined ? { userRequest: autoUserRequest } : {}),
         })
       }
@@ -816,12 +833,14 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
       kind: prior ? 'continue' : 'initial',
       round: targetRound,
       prompt,
+      ...(effectiveNeeds !== undefined ? { capabilityNeeds: effectiveNeeds } : {}),
       ...(stringOrUndefined(args.userRequest) !== undefined ? { userRequest: stringOrUndefined(args.userRequest) as string } : {}),
     })
     const timestamp = now()
     if (prior) {
       const updated = await deps.stores.tasks.update(task.id, (current) => ({
         ...current,
+        ...(needsProvided ? { capabilityNeeds: effectiveNeeds ?? [] } : {}),
         timeline: [...current.timeline, { at: timestamp, type: 'dispatch' as const, round: targetRound, text: `needs_confirmation ${decision.decisionId}（候选 ${computed.candidates.length}，reason=${reason}）` }].slice(-100),
         updatedAt: timestamp,
         lastActivityAt: timestamp,
@@ -836,6 +855,9 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           actor: 'host_dispatch',
           round: targetRound,
           timelineText: `needs_confirmation ${decision.decisionId}（候选 ${computed.candidates.length}，reason=${reason}）`,
+          ...(needsProvided
+            ? { mutate: () => ({ capabilityNeeds: effectiveNeeds ?? [] }) }
+            : {}),
         },
       )
       if (!transition.ok) {
@@ -938,7 +960,11 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           const conflict = findTargetConflict(context, { workspaceId: target.workspaceId, sessionId, mode: 'attach' })
           if (conflict !== null) return rejected('invalid_target', conflict.message)
         }
-        const capabilityNeeds = Array.isArray(args.capabilityNeeds) ? args.capabilityNeeds.filter((item): item is string => typeof item === 'string').slice(0, 10) : undefined
+        // 确认调用省略 capabilityNeeds 时复用首次落库值；再传则以最新值为准。
+        const needsProvided = Array.isArray(args.capabilityNeeds)
+        const capabilityNeeds = needsProvided
+          ? normalizeCapabilityNeeds(args.capabilityNeeds)
+          : (decision.capabilityNeeds ?? task.capabilityNeeds)
         // 确认调用可省略 prompt：复用确认卡里那一份（避免模型重抄长文本、也避免两轮文本漂移）。
         const prompt = promptOf(args.prompt) ?? decision.prompt
         if (prompt === undefined) {

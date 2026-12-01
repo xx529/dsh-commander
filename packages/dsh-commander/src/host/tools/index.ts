@@ -9,8 +9,9 @@ import { REPORT_SUMMARY_MAX, REWORK_COMMENT_MAX, WORKSPACE_SUMMARY_MAX } from '.
 import type { CordisContext } from '../dsh-types.ts'
 import type { StoreSet } from '../store/index.ts'
 import { appendTimeline, createId } from '../store/base.ts'
-import { defaultWorkspaceRecord, type AcceptanceItem, type Priority, type ReportSummary, type TaskRecord, type TaskStatus, type WorkspaceRecord } from '../schema.ts'
+import { defaultWorkspaceRecord, type AcceptanceItem, type CapabilityPlan, type Priority, type ReportSummary, type TaskRecord, type TaskStatus, type WorkspaceRecord } from '../schema.ts'
 import type { DispatchService } from '../dispatch/service.ts'
+import { normalizeCapabilityNeeds } from '../dispatch/capability.ts'
 import { collectWorkspaceDirectory, resolveWorkspaceReference } from '../dispatch/candidates.ts'
 import { buildTaskRow, parseTaskQueryArgs, queryTasks, TASK_BLOCK_REASON_CHARS, TASK_TITLE_CHARS } from '../query/tasks.ts'
 import { parseSessionQueryArgs, querySessions } from '../query/sessions.ts'
@@ -173,6 +174,25 @@ const summaryView = (summary: ReportSummary) => ({
   text: summary.text,
   at: summary.at,
   ...(summary.round !== undefined ? { round: summary.round } : {}),
+})
+
+/** commander_task_get 的能力计划投影：degraded/reason/attempts 必须让指挥官读得到。 */
+const capabilityPlanView = (plan: CapabilityPlan) => ({
+  status: plan.status,
+  policy: plan.policy,
+  executor: plan.executor,
+  enabled: plan.enabled,
+  disabled: plan.disabled,
+  ...(plan.disabledCount !== undefined ? { disabledCount: plan.disabledCount } : {}),
+  ...(plan.unclosableCount !== undefined ? { unclosableCount: plan.unclosableCount } : {}),
+  ...(plan.durationMs !== undefined ? { durationMs: plan.durationMs } : {}),
+  ...(plan.reason !== undefined ? { reason: plan.reason } : {}),
+  ...(plan.degraded === true ? { degraded: true } : {}),
+  ...(plan.failedStage !== undefined ? { failedStage: plan.failedStage } : {}),
+  ...(plan.attempts !== undefined ? { attempts: plan.attempts } : {}),
+  ...(plan.errorCode !== undefined ? { errorCode: plan.errorCode } : {}),
+  ...(plan.errorSummary !== undefined ? { errorSummary: plan.errorSummary } : {}),
+  at: plan.at,
 })
 
 export function createCommanderTools(deps: CommanderToolsDeps) {
@@ -385,6 +405,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         priority: { type: 'string', enum: ['low', 'normal', 'high', 'urgent'], description: 'Priority (default normal)' },
         commandId: { type: 'string', description: 'Related command record id (optional)' },
         dependsOn: { type: 'array', items: { type: 'string' }, description: 'Prerequisite task ids (≤5; no self/duplicates/cycles)' },
+        capabilityNeeds: { type: 'array', items: { type: 'string' }, description: 'Draft-stage capability hints (≤10 items/120 chars each); stored only, rank/apply runs at dispatch' },
       },
       output: {
         schema: {
@@ -419,6 +440,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         if (title === undefined || goal === undefined) return failure('invalid_request', 'title and goal are required')
         const priorityRaw = asString(args.priority)
         const priority: Priority = priorityRaw === 'low' || priorityRaw === 'high' || priorityRaw === 'urgent' ? priorityRaw : 'normal'
+        const capabilityNeeds = normalizeCapabilityNeeds(args.capabilityNeeds)
         const timestamp = now()
         const taskId = createId('task', timestamp)
         const lookup = (id: string): TaskRecord | undefined => deps.stores.tasks.get(id)
@@ -436,6 +458,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           assignments: [],
           acceptance: [],
           ...(depends.dependsOn.length > 0 ? { dependsOn: depends.dependsOn } : {}),
+          ...(capabilityNeeds !== undefined && capabilityNeeds.length > 0 ? { capabilityNeeds } : {}),
           timeline: [{ at: timestamp, type: 'created' as const, text: '任务已创建（draft）' }],
           version: 1,
           createdAt: timestamp,
@@ -559,6 +582,28 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
                 pendingDispatch: { type: 'boolean', required: true },
                 acceptanceCount: { type: 'number', required: true },
                 evidenceInsufficientCount: { type: 'number', required: true },
+                capabilityNeeds: { type: 'array', items: { type: 'string' }, required: true },
+                capabilities: {
+                  type: 'object',
+                  additionalProperties: false,
+                  properties: {
+                    status: { type: 'string', required: true },
+                    policy: { type: 'string' },
+                    executor: { type: 'string' },
+                    enabled: { type: 'array', items: { type: 'string' }, required: true },
+                    disabled: { type: 'array', items: { type: 'string' }, required: true },
+                    disabledCount: { type: 'number' },
+                    unclosableCount: { type: 'number' },
+                    durationMs: { type: 'number' },
+                    reason: { type: 'string' },
+                    degraded: { type: 'boolean' },
+                    failedStage: { type: 'string', enum: ['rank', 'apply'] },
+                    attempts: { type: 'number' },
+                    errorCode: { type: 'string' },
+                    errorSummary: { type: 'string' },
+                    at: { type: 'number', required: true },
+                  },
+                },
                 updatedAt: { type: 'number', required: true },
               },
             },
@@ -588,6 +633,8 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             pendingDispatch: record.pendingDispatch,
             acceptanceCount: record.acceptanceCount,
             evidenceInsufficientCount: record.evidenceInsufficientCount,
+            capabilityNeeds: record.capabilityNeeds ?? [],
+            ...(record.capabilities !== undefined ? { capabilities: record.capabilities } : {}),
             updatedAt: record.updatedAt,
           }
           return JSON.stringify(view)
@@ -640,6 +687,8 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           pendingDispatch: deps.hasPendingDispatch?.(taskId) === true,
           acceptanceCount: task.acceptance.length,
           evidenceInsufficientCount: task.acceptance.filter((item) => item.state === 'insufficient').length,
+          capabilityNeeds: task.capabilityNeeds ?? [],
+          ...(task.capabilities !== undefined ? { capabilities: capabilityPlanView(task.capabilities) } : {}),
           updatedAt: task.updatedAt,
         }
       },
@@ -654,6 +703,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         title: { type: 'string', description: 'edit only' },
         priority: { type: 'string', enum: ['low', 'normal', 'high', 'urgent'], description: 'edit only' },
         progress: { type: 'object', additionalProperties: true, description: 'edit only: {label, pct?}' },
+        capabilityNeeds: { type: 'array', items: { type: 'string' }, description: 'edit only: replace draft capability hints (≤10/120 chars each); [] clears' },
         dependsOn: { type: 'array', items: { type: 'string' }, description: 'set_dependencies only: ≤5 task ids, no cycles' },
         reason: { type: 'string', description: 'block only: non-empty reason' },
         recoverTo: { type: 'string', enum: ['proposed', 'review', 'running'], description: 'recover only' },
@@ -694,7 +744,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           return failure('invalid_request', 'action must be edit|set_dependencies|block|cancel|recover')
         }
         const allowedFields: Record<string, readonly string[]> = {
-          edit: ['title', 'priority', 'progress'],
+          edit: ['title', 'priority', 'progress', 'capabilityNeeds'],
           set_dependencies: ['dependsOn'],
           block: ['reason'],
           cancel: [],
@@ -723,6 +773,8 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           if (args.title !== undefined && typeof args.title !== 'string') return failure('invalid_request', 'title must be a string')
           if (args.priority !== undefined && typeof args.priority !== 'string') return failure('invalid_request', 'priority must be a string')
           if (args.progress !== undefined && !isRecord(args.progress)) return failure('invalid_request', 'progress must be an object')
+          if (args.capabilityNeeds !== undefined && !Array.isArray(args.capabilityNeeds)) return failure('invalid_request', 'capabilityNeeds must be an array of strings')
+          const capabilityNeeds = args.capabilityNeeds === undefined ? undefined : normalizeCapabilityNeeds(args.capabilityNeeds)
           const title = asString(args.title)
           const priorityRaw = asString(args.priority)
           if (priorityRaw !== undefined && !['low', 'normal', 'high', 'urgent'].includes(priorityRaw)) {
@@ -733,15 +785,20 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             return failure('invalid_request', 'progress must be {label: string, pct?: 0..1}')
           }
           try {
-            const updated = await deps.stores.tasks.update(taskId, (current) => ({
-              ...current,
-              ...(title !== undefined ? { title } : {}),
-              ...(priorityRaw !== undefined ? { priority: priorityRaw as Priority } : {}),
-              ...(progress !== undefined ? { progress: { label: progress.label as string, ...(typeof progress.pct === 'number' ? { pct: progress.pct } : {}), at: timestamp } } : {}),
-              updatedAt: timestamp,
-              lastActivityAt: timestamp,
-              timeline: appendTimeline(current.timeline, { at: timestamp, type: 'user_edit', text: `指挥官编辑任务元数据（action=edit）` }),
-            }), expectedRevision)
+            const updated = await deps.stores.tasks.update(taskId, (current) => {
+              const { capabilityNeeds: _oldNeeds, ...rest } = current
+              void _oldNeeds
+              return {
+                ...rest,
+                ...(title !== undefined ? { title } : {}),
+                ...(priorityRaw !== undefined ? { priority: priorityRaw as Priority } : {}),
+                ...(progress !== undefined ? { progress: { label: progress.label as string, ...(typeof progress.pct === 'number' ? { pct: progress.pct } : {}), at: timestamp } } : {}),
+                ...(capabilityNeeds !== undefined && capabilityNeeds.length > 0 ? { capabilityNeeds } : {}),
+                updatedAt: timestamp,
+                lastActivityAt: timestamp,
+                timeline: appendTimeline(current.timeline, { at: timestamp, type: 'user_edit', text: `指挥官编辑任务元数据（action=edit）` }),
+              }
+            }, expectedRevision)
             deps.onTaskChanged?.(updated)
             return { taskId: updated.id, status: updated.status, version: updated.version }
           } catch {
@@ -882,7 +939,13 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             return lines.join('\n')
           }
           if (record.status === 'dispatched') {
-            return `Dispatched task ${record.taskId ?? '?'} (round ${record.round ?? '?'}) to workspaceId=${record.target?.workspaceId ?? '?'} mode=${record.target?.mode ?? '?'} sessionId=${record.target?.sessionId ?? record.sessionId ?? '?'}`
+            const capability = (value as { capabilities?: { status?: string; reason?: string; degraded?: boolean; attempts?: number; errorCode?: string } } | null)?.capabilities
+            const capabilityText = capability === undefined
+              ? ''
+              : capability.degraded === true
+                ? ` capabilities=degraded(${capability.reason ?? '?'}${capability.errorCode !== undefined ? `/${capability.errorCode}` : ''}${capability.attempts !== undefined ? `,attempts=${capability.attempts}` : ''})`
+                : ` capabilities=${capability.status ?? '?'}${capability.reason !== undefined ? `(${capability.reason})` : ''}`
+            return `Dispatched task ${record.taskId ?? '?'} (round ${record.round ?? '?'}) to workspaceId=${record.target?.workspaceId ?? '?'} mode=${record.target?.mode ?? '?'} sessionId=${record.target?.sessionId ?? record.sessionId ?? '?'}${capabilityText}`
           }
           return `Rejected: ${record.code ?? '?'}${record.message !== undefined ? ` — ${record.message}` : ''}`
         }),

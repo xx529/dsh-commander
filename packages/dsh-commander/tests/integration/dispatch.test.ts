@@ -29,6 +29,7 @@ interface SetupOptions {
   panel?: unknown
   jevCall?: (config: { endpoint: string; model: string; envVar: string; timeoutMs: number }, body: unknown) => Promise<JevCallResult>
   autoDispatch?: boolean
+  capabilitySleep?: (ms: number) => Promise<void>
   taskStatus?: TaskRecord['status']
   registryWorkspaces?: Array<{ id: string; name: string; path: string }>
 }
@@ -119,6 +120,7 @@ async function setup(options: SetupOptions = {}) {
     jevCall: options.jevCall ?? (async () => (options.jevOk === false ? { ok: false, latencyMs: 3, error: { code: 'no_key', message: 'Jev API key is not configured' } } : okJev())),
     controllerOverride: controller,
     ...(options.panel !== undefined ? { panelOverride: options.panel } : {}),
+    capabilitySleep: options.capabilitySleep ?? (async () => {}),
     onPendingDispatch: (pending) => pendingEvents.push(pending),
   })
   return { storage, domain, stores, ctx, controller, dispatch, pendingEvents, queryStats, taskId: 'task_1' }
@@ -308,6 +310,115 @@ test('capability auto applies panel result; failure falls back and still dispatc
   if (dispatchedFallback.status !== 'dispatched') return
   assert.equal((dispatchedFallback.capabilities as { status: string }).status, 'fallback')
   assert.equal(fallback.controller.prompts.length, 1) // 能力失败不阻塞派发
+})
+
+test('capability 0 selected applies an empty plan (no all-on fallback)', async () => {
+  const applyPayloads: Array<{ sessionId?: string; plan?: unknown }> = []
+  const panel = {
+    jev: {
+      getConfig: () => ({ threshold: 0.7 }),
+      rank: () => ({ ok: true, items: [{ id: 'cap_1', name: 'a', score: 0.1 }, { id: 'cap_2', name: 'b', score: 0.2 }] }),
+      apply: (args: { sessionId?: string; plan?: unknown }) => { applyPayloads.push(args); return { ok: true, elapsedMs: 3, disabled: 4 } },
+    },
+  }
+  const { dispatch } = await setup({ allowed: [{ id: 'ws-a', policy: 'auto' }], panel })
+  const first = await dispatchWith(dispatch, { taskId: 'task_1', requestId: 'req_cap_empty_1' })
+  if (first.status !== 'needs_confirmation') return assert.fail('expected needs_confirmation')
+  const dispatched = await dispatchWith(dispatch, { taskId: 'task_1', decisionId: first.decisionId, confirmTarget: first.recommendation, requestId: 'req_cap_empty_2' })
+  assert.equal(dispatched.status, 'dispatched')
+  if (dispatched.status !== 'dispatched') return
+  const plan = dispatched.capabilities as { status: string; reason?: string; enabled: string[]; disabledCount?: number }
+  assert.equal(plan.status, 'applied')
+  assert.equal(plan.reason, 'no_capability_selected')
+  assert.deepEqual(plan.enabled, [])
+  assert.equal(plan.disabledCount, 4)
+  assert.equal(applyPayloads.length, 1)
+  assert.deepEqual(applyPayloads[0]?.plan, [])
+})
+
+test('capability rank timeout/5xx retries 3 times, then dispatches degraded with attempts/errorCode', async () => {
+  for (const code of ['timeout', 'network']) {
+    let rankCalls = 0
+    const panel = {
+      jev: {
+        getConfig: () => ({ threshold: 0.5 }),
+        rank: () => { rankCalls += 1; return { ok: false, code, errors: [code === 'timeout' ? 'request timed out' : 'HTTP 502'] } },
+        apply: () => ({ ok: true }),
+      },
+    }
+    const { dispatch, controller } = await setup({ allowed: [{ id: 'ws-a', policy: 'auto' }], panel })
+    const first = await dispatchWith(dispatch, { taskId: 'task_1', requestId: `req_cap_${code}_1` })
+    if (first.status !== 'needs_confirmation') return assert.fail('expected needs_confirmation')
+    const dispatched = await dispatchWith(dispatch, { taskId: 'task_1', decisionId: first.decisionId, confirmTarget: first.recommendation, requestId: `req_cap_${code}_2` })
+    assert.equal(dispatched.status, 'dispatched')
+    if (dispatched.status !== 'dispatched') return
+    const plan = dispatched.capabilities as { status: string; degraded?: boolean; reason?: string; failedStage?: string; attempts?: number; errorCode?: string }
+    assert.equal(rankCalls, 3)
+    assert.equal(plan.status, 'fallback')
+    assert.equal(plan.degraded, true)
+    assert.equal(plan.reason, 'rank_failed')
+    assert.equal(plan.failedStage, 'rank')
+    assert.equal(plan.attempts, 3)
+    assert.equal(plan.errorCode, code)
+    assert.equal(controller.prompts.length, 1)
+  }
+})
+
+test('auto dispatch passes capabilityNeeds into the rank draft', async () => {
+  const drafts: string[] = []
+  const panel = {
+    jev: {
+      getConfig: () => ({ threshold: 0.5 }),
+      rank: (args: { draft?: string }) => { drafts.push(String(args.draft)); return { ok: true, items: [{ id: 'cap_1', name: 'browser', score: 0.9 }] } },
+      apply: () => ({ ok: true, elapsedMs: 2 }),
+    },
+  }
+  const { dispatch } = await setup({ allowed: [{ id: 'ws-a', policy: 'auto' }], panel, autoDispatch: true })
+  const result = await dispatchWith(dispatch, { taskId: 'task_1', requestId: 'req_needs_auto_1', capabilityNeeds: ['外壳消息渲染', '插件构建'] })
+  assert.equal(result.status, 'dispatched')
+  assert.equal(drafts.length, 1)
+  assert.match(drafts[0] ?? '', /外壳消息渲染/)
+  assert.match(drafts[0] ?? '', /插件构建/)
+})
+
+test('confirm call without capabilityNeeds reuses the first-call draft needs', async () => {
+  const drafts: string[] = []
+  const panel = {
+    jev: {
+      getConfig: () => ({ threshold: 0.5 }),
+      rank: (args: { draft?: string }) => { drafts.push(String(args.draft)); return { ok: true, items: [{ id: 'cap_1', name: 'browser', score: 0.9 }] } },
+      apply: () => ({ ok: true, elapsedMs: 2 }),
+    },
+  }
+  const { dispatch, stores } = await setup({ allowed: [{ id: 'ws-a', policy: 'auto' }], panel })
+  const first = await dispatchWith(dispatch, { taskId: 'task_1', requestId: 'req_needs_confirm_1', capabilityNeeds: ['保留需求'] })
+  if (first.status !== 'needs_confirmation') return assert.fail('expected needs_confirmation')
+  assert.deepEqual(stores.tasks.get('task_1')?.capabilityNeeds, ['保留需求'])
+  const dispatched = await dispatchWith(dispatch, { taskId: 'task_1', decisionId: first.decisionId, confirmTarget: first.recommendation, requestId: 'req_needs_confirm_2' })
+  assert.equal(dispatched.status, 'dispatched')
+  assert.equal(drafts.length, 1)
+  assert.match(drafts[0] ?? '', /保留需求/)
+  assert.deepEqual(stores.tasks.get('task_1')?.capabilityNeeds, ['保留需求'])
+})
+
+test('attach dispatch does not run capability rank/apply', async () => {
+  let rankCalls = 0
+  let applyCalls = 0
+  const panel = {
+    jev: {
+      getConfig: () => ({ threshold: 0.5 }),
+      rank: () => { rankCalls += 1; return { ok: true, items: [] } },
+      apply: () => { applyCalls += 1; return { ok: true } },
+    },
+  }
+  const { dispatch, controller } = await setup({ allowed: [{ id: 'ws-a', policy: 'auto' }], panel })
+  const first = await dispatchWith(dispatch, { taskId: 'task_1', requestId: 'req_attach_cap_1' })
+  if (first.status !== 'needs_confirmation') return assert.fail('expected needs_confirmation')
+  const result = await dispatchWith(dispatch, { taskId: 'task_1', decisionId: first.decisionId, confirmTarget: { workspaceId: 'ws-a', mode: 'attach', sessionId: 's-1' }, requestId: 'req_attach_cap_2' })
+  assert.equal(result.status, 'dispatched')
+  assert.equal(rankCalls, 0)
+  assert.equal(applyCalls, 0)
+  assert.equal(controller.created.length, 0)
 })
 
 test('compat path: candidate without decisionId is a first-call hint; with unique pending it confirms', async () => {

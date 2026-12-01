@@ -43,6 +43,8 @@ export interface PendingDecision {
   prompt?: string
   /** 指挥官传的用户原话（仅展示/审计）。 */
   userRequest?: string
+  /** 首次调用落库的能力需求建议；确认调用省略时复用它。 */
+  capabilityNeeds?: string[]
 }
 
 export interface DecisionStore {

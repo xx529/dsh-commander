@@ -225,8 +225,21 @@ export interface CapabilityPlan {
   status: 'inherited' | 'applied' | 'fallback' | 'failed'
   enabled: string[]
   disabled: string[]
+  /** apply 实际关闭的可应用能力数量（apply 只回计数，不回名称）。 */
+  disabledCount?: number
+  /** rank 里 applicable=false 的数量（基础/安全/宿主注入，不可关闭）。 */
+  unclosableCount?: number
   durationMs?: number
   reason?: string
+  /** true = 判定/应用失败后回退工作区默认能力（不增不减），看板/工具必须可见。 */
+  degraded?: boolean
+  /** 失败发生在哪一跳；仅 degraded 时有意义。 */
+  failedStage?: 'rank' | 'apply'
+  /** 失败那一跳的总尝试次数（含首次；最多 3）。 */
+  attempts?: number
+  errorCode?: string
+  /** 脱敏/截断后的错误摘要（≤300 字）。 */
+  errorSummary?: string
   at: number
 }
 
@@ -276,6 +289,8 @@ export interface TaskRecord {
   reportSummary?: ReportSummary
   /** 当前轮最近一次 commander_task_report 的材料（方案 A：报告级统一材料区）。 */
   reportMaterials?: ReportMaterial[]
+  /** 指挥官在 draft/派发前落库的能力需求建议；spawn 一律以最新值为准。 */
+  capabilityNeeds?: string[]
   capabilities?: CapabilityPlan
   progress?: { label: string; pct?: number; at: number }
   block?: { reason: string; code?: string; since: number }
@@ -525,8 +540,15 @@ export const isCapabilityPlan: Validator<CapabilityPlan> = (value) =>
   isEnum(['inherited', 'applied', 'fallback', 'failed'] as const)(value.status) &&
   isArrayOf(isString)(value.enabled) &&
   isArrayOf(isString)(value.disabled) &&
+  isOptional(isInt)(value.disabledCount) &&
+  isOptional(isInt)(value.unclosableCount) &&
   isOptional(isNumber)(value.durationMs) &&
   isOptional(isString)(value.reason) &&
+  isOptional(isBool)(value.degraded) &&
+  isOptional(isEnum(['rank', 'apply'] as const))(value.failedStage) &&
+  isOptional(isInt)(value.attempts) &&
+  isOptional(isString)(value.errorCode) &&
+  isOptional(isString)(value.errorSummary) &&
   isNumber(value.at)
 
 export const isReportSummary: Validator<ReportSummary> = (value) =>
@@ -623,6 +645,7 @@ export const isTaskRecord: Validator<TaskRecord> = (value) =>
   isOptional(isArrayOf(isString))(value.workspaceIds) &&
   isOptional(isReportSummary)(value.reportSummary) &&
   isOptional(isArrayOf(isReportMaterial))(value.reportMaterials) &&
+  (value.capabilityNeeds === undefined || (isArrayOf(isString)(value.capabilityNeeds) && value.capabilityNeeds.length <= 10)) &&
   isOptional(isCapabilityPlan)(value.capabilities) &&
   isOptional(isObject)(value.progress) &&
   isOptional(isObject)(value.block) &&

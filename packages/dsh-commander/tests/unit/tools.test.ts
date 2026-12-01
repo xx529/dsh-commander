@@ -38,6 +38,36 @@ test('install registers ten global tools; when() admits only the commander sessi
   assert.equal(toolsService.registered.length, 0, 'dispose 应注销全部注册')
 })
 
+test('draft create/edit stores capabilityNeeds without calling the capability panel', async () => {
+  const domain = await createFakeStorageDomain().open(commanderDomainSpec)
+  const stores = createStores(domain)
+  await stores.config.update((current) => ({ ...current, commander: { ...current.commander, sessionId: 'session-commander', workspaceId: 'ws' } }), 1)
+  const calls = { rank: 0, apply: 0 }
+  const panel = {
+    jev: {
+      rank: () => { calls.rank += 1; return { ok: true, items: [] } },
+      apply: () => { calls.apply += 1; return { ok: true } },
+    },
+  }
+  const dispatchService = { dispatchTask: async () => ({ status: 'needs_confirmation' as const, taskId: 't', decisionId: 'd', candidates: [], recommendation: { workspaceId: 'ws', mode: 'new' as const }, scores: { pWorkspace: 0, pSession: 0, pMax: 0, concentration: 0 }, reason: 'user_confirm_required' as const, expiresAt: 1 }), currentPending: () => null, prune: () => 0, decisions: {} as never }
+  const toolsService = createFakeTools()
+  const ctx = { get: (name: string) => (name === 'tools' ? toolsService : name === 'capabilityPanel' ? panel : undefined) }
+  const tools = createCommanderTools({ ctx: ctx as never, stores, dispatchService, commanderSessionId: () => 'session-commander', now: () => 1000 })
+  await tools.prepare()
+  const specs = tools.specs()
+  const exec = { agent: createFakeAgent({ sessionId: 'session-commander' }), signal: { throwIfAborted: () => undefined } }
+  const created = (await (specs.commander_task_create as { execute: (args: unknown, exec: unknown) => Promise<unknown> }).execute({ title: 'T', goal: 'G', capabilityNeeds: ['shell'] }, exec)) as { taskId: string; version: number }
+  assert.deepEqual(stores.tasks.get(created.taskId)?.capabilityNeeds, ['shell'])
+  const got = (await (specs.commander_task_get as { execute: (args: unknown, exec: unknown) => Promise<unknown> }).execute({ taskId: created.taskId }, exec)) as { capabilityNeeds: string[]; version: number }
+  assert.deepEqual(got.capabilityNeeds, ['shell'])
+  const updated = (await (specs.commander_task_update as { execute: (args: unknown, exec: unknown) => Promise<unknown> }).execute({ taskId: created.taskId, expectedRevision: got.version, action: 'edit', capabilityNeeds: ['browser'] }, exec)) as { version: number }
+  assert.deepEqual(stores.tasks.get(created.taskId)?.capabilityNeeds, ['browser'])
+  await (specs.commander_task_update as { execute: (args: unknown, exec: unknown) => Promise<unknown> }).execute({ taskId: created.taskId, expectedRevision: updated.version, action: 'edit', capabilityNeeds: [] }, exec)
+  assert.equal(stores.tasks.get(created.taskId)?.capabilityNeeds, undefined)
+  assert.deepEqual(calls, { rank: 0, apply: 0 })
+  tools.dispose()
+})
+
 test('commander_task_dispatch 参数面：prompt 存在、instruction 已移除', async () => {
   const { tools } = await setup()
   const parameters = (tools.specs()?.commander_task_dispatch as { parameters?: Record<string, unknown> }).parameters ?? {}

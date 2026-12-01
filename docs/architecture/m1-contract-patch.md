@@ -271,15 +271,19 @@ decisionId=dec_<24hex> taskId=task_<…>
 
 ## 4. 能力 auto 结果口径（M1）
 
-1. **触发条件**：只在 `target.mode='new'` 且该 workspace `capabilityPolicy.mode='auto'` 时调用；`attach` 不调用；`confirm` 路径与首次派发路径一致（确认后才创建会话）。`inherit`（默认）/ attach 一律 `status:'inherit'`、不调 panel；工作区策略在「指挥官设置 → 工作区 → 能力策略」切换（2026-11-18 用户反馈：默认 inherit 导致看板能力为 0）。
-2. **调用顺序**（固定）：`create 会话 → resolvePanel（形状校验：`jev.rank`/`jev.apply` 均为 function，thunk 兼容）→ getConfig.threshold → rank → plan → apply → prompt brief`。
-3. **CapabilityPlan 映射**（D1 裁定：只写提交给 apply 的 plan 项 name；不新增字段）：
-   - `status`：`applied`（apply ok）/ `fallback`（面板缺失、形状不符、rank 失败、apply 失败、空 plan）/ `inherit`（policy=inherit，不写 plan 也可写 `status:'inherit'` 于派发摘要）/ M1 不产生 `failed`（D9：失败回退 continue）。
-   - `enabled` = 提交的 plan 项 `name`（去重、排序）；`disabled=[]`（plan 只提交 enabled:true）；`durationMs=apply.elapsedMs`；`reason`：`panel_unavailable|panel_shape_mismatch|rank_failed|apply_failed|empty_plan|pending_replay_on_agent_created|threshold_defaulted`。
-   - 冷会话 `pending:true`：`status='applied'` + `reason='pending_replay_on_agent_created'`；`agent/created` 后以 `rank.items[].enabledInSession` 复核并更新 `WorkspaceRecord.capabilityPolicy.lastSelection`。
-4. **摘要展示**：确认卡/任务详情只显示 `启用 N 项 / 未启用 M 项 · 耗时 Xms`（fallback 显示 reason）；不展开目录、不回传 panel rank 全量 items（仅名/数量）。**N+M=0（inherit / 空 fallback）时不显示数量**（避免看板出现「能力 0/0」误导，2026-11-18 用户反馈）。
-5. **结果不可变**：派发提交后 `TaskRecord.capabilities` 不再改（只允许 `lastSelection` 摘要更新）。
-6. **失败不阻塞**：任何能力失败 → `fallback + reason`，派发继续（M1-4 验收）。
+1. **触发条件（v0.2.9）**：所有 `target.mode='new'` 的派发都调用，**没有例外**；`attach` 不调用（沿用已有会话配置，后续升级卡处理）。`capabilityPolicy.mode` 不再作为 new 会话开关；`inherit` 仅作为失败兜底时的“工作区默认能力”语义。
+2. **调用顺序**（固定）：`draft 只落 needs → create 会话 → resolvePanel → getConfig.threshold → rank（3 次尝试）→ plan（0 项也提交 []）→ apply（3 次尝试）→ prompt`。
+3. **CapabilityPlan 映射（v0.2.9）**：
+   - `status`：`applied`（rank+apply ok，含 0 项空 plan）/ `fallback`（3 次重试后仍失败，或面板不可用）/ `inherit`（仅旧记录/兼容；新派发不再产生）。
+   - 0 项：`status='applied'`、`reason='no_capability_selected'`、`enabled=[]`、`disabledCount=apply.disabled`；不再产生 `empty_plan` fallback。
+   - 失败：`status='fallback'`、`degraded:true`、`reason='rank_failed'|'apply_failed'`、`failedStage='rank'|'apply'`、`attempts`（≤3）、`errorCode`、`errorSummary`；`errorSummary` ≤300 字且已脱敏。
+   - `enabled` = 提交的 plan 项 `name`（去重）；`disabled=[]`；additive：`disabledCount`/`unclosableCount`/`durationMs`/`degraded`/`failedStage`/`attempts`/`errorCode`/`errorSummary`。
+   - 冷会话 `pending:true`：`status='applied'` + `reason='pending_replay_on_agent_created'`；面板重放结果 commander 暂不消费（残留风险）。
+4. **retry**：rank/apply 对 `timeout`/`network`/5xx/`write-failed`/异常退避重试，总尝试 3 次（含首次），间隔 500ms → 1500ms；429/529 由面板自己重试，commander 不叠加。
+5. **失败可见**：`degraded` + `reason` 进 `TaskRecord.capabilitySummary`、看板/任务详情、`commander_task_get` 与 `commander_task_dispatch` 渲染文本；每次重试/最终降级写 `logger.warn`（含 code/attempt/elapsedMs/摘要）。
+6. **draft needs**：`commander_task_create` 与 `commander_task_update(action=edit)` 只落 `TaskRecord.capabilityNeeds`，不触发 rank/apply；派发时以「本次入参 > 任务落库值」为准。
+7. **结果不可变**：派发提交后 `TaskRecord.capabilities` 不再改（只允许 `lastSelection` 摘要更新）。
+8. **失败不阻塞**：3 次仍失败 → 回退工作区默认能力（不增不减）+ `degraded`，派发继续。
 
 ---
 

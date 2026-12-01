@@ -1,4 +1,4 @@
-// 提交（确认后执行）：create/attach 会话 → capability auto（仅 new+policy=auto）→ prompt。
+// 提交（确认后执行）：create/attach 会话 → capability auto（new 一律筛选）→ prompt。
 // 契约：m1-contract-patch §1.6；session.create 二选一（M0-H1 合同）；prompt 保留 receiver + AbortSignal（M0 教训）。
 // 2026-11-26 起：工作会话首条消息 = 指挥官给的 prompt，Host 原样透传（零拼接、零截断，见 dispatch-prompt-passthrough.md）。
 import type { CordisContext, SessionControllerService } from '../dsh-types.ts'
@@ -23,6 +23,8 @@ export interface SpawnInput {
   /** 测试注入：会话创建/prompt。 */
   controllerOverride?: SessionControllerService
   panelOverride?: unknown
+  /** 测试注入：能力重试退避，避免真实等待。 */
+  capabilitySleep?: (ms: number) => Promise<void>
 }
 
 export interface SpawnResult {
@@ -57,8 +59,6 @@ export async function spawnDispatch(input: SpawnInput): Promise<SpawnResult | Sp
     return { ok: false, code: 'session_create_failed', message: 'sessionController is unavailable' }
   }
   const now = input.now ?? (() => Date.now())
-  const workspaceRecord = input.stores.workspaces.get(input.target.workspaceId)
-  const policy = workspaceRecord?.capabilityPolicy.mode ?? 'inherit'
   let sessionId = input.target.sessionId ?? ''
   let sessionCreated = false
   let capabilities: CapabilityPlan | undefined
@@ -74,20 +74,19 @@ export async function spawnDispatch(input: SpawnInput): Promise<SpawnResult | Sp
     } catch (error) {
       return { ok: false, code: 'session_create_failed', message: String((error as Error)?.message ?? error).slice(0, 300) }
     }
-    if (policy === 'auto') {
-      const capability = await runAutoCapability({
-        ctx: input.ctx,
-        sessionId,
-        draft: capabilityDraft(input.task, input.capabilityNeeds),
-        ...(input.target.workspacePath !== '' ? { cwd: input.target.workspacePath } : {}),
-        policy,
-        now,
-        ...(input.panelOverride !== undefined ? { panelOverride: input.panelOverride } : {}),
-      })
-      capabilities = capability.plan
-    } else {
-      capabilities = { policy: 'inherit', executor: 'capability-panel', status: 'inherited', enabled: [], disabled: [], at: now() }
-    }
+    // v0.2.9：所有新会话派发都必须走能力筛选（workspace capabilityPolicy 不再作为开关；
+    // 失败 3 次才回退该工作区默认能力，见 capability.ts）。
+    const capability = await runAutoCapability({
+      ctx: input.ctx,
+      sessionId,
+      draft: capabilityDraft(input.task, input.capabilityNeeds ?? input.task.capabilityNeeds),
+      ...(input.target.workspacePath !== '' ? { cwd: input.target.workspacePath } : {}),
+      policy: 'auto',
+      now,
+      ...(input.panelOverride !== undefined ? { panelOverride: input.panelOverride } : {}),
+      ...(input.capabilitySleep !== undefined ? { sleep: input.capabilitySleep } : {}),
+    })
+    capabilities = capability.plan
   } else if (sessionId === '') {
     return { ok: false, code: 'invalid_target', message: 'attach target requires sessionId' }
   }

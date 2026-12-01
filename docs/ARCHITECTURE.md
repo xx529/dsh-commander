@@ -597,7 +597,7 @@ interface BoardEditRecord {
 
 - `draft` 里包含指挥官润色后的能力需求（例如「需要浏览器自动化、单测」）与任务目标。
 - 面板自己决定启用哪些、阈值、分片、工具/技能/MCP 的口径；指挥官不解读 plan。
-- `apply` 失败或面板不可用：**回退 inherit**（继续派发），记录 `status=fallback` 与原因；不阻塞任务。
+- `apply` 失败或面板不可用（v0.2.9）：先退避重试总 3 次；仍失败 → **回退工作区默认能力（不增不减）**并继续派发，记录 `status=fallback`、`degraded=true`、`reason`/`failedStage`/`attempts`/`errorCode`；看板/`commander_task_get` 可见。
 - 派发到已有会话不使用策略（不调用面板），沿用该会话已有配置。
 - 结果写入 `CapabilityPlan` 与 `WorkspaceRecord.capabilityPolicy.lastSelection`，确认卡/任务详情只展示摘要（启用/禁用数、耗时、fallback 原因）。
 
@@ -878,6 +878,6 @@ stateDiagram-v2
 2. 会话等待审批/提问时是否会触发 `turn/end`；若会，必须用 `pendingInteraction` 过滤。
 3. 回复注入后 commander 是否总能在同一回合调用工具更新看板（prompt 约束效果）。
 4. 能全量覆盖的 token 估算准确度；800 会话的实际字符数与 Jev 延迟。
-5. 能力选择：能力面板 `jev.rank/apply` 的集成测试（auto 成功、面板不可用回退 inherit、已有会话不应用、apply 失败回退）。
+5. 能力选择：能力面板 `jev.rank/apply` 的集成测试（new 一律筛选、0 项 apply 空 plan、rank/apply 失败重试 3 次后 degraded 回退、attach 不应用、draft 只落 needs）。
 6. 会话级能力应用接口（dsh-capability-settings 是否可由 Host 调用）。
 7. 单 Host 进程假设；多 Host 写域需要跨进程锁。

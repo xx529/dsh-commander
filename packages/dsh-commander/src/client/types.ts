@@ -162,6 +162,13 @@ export interface TaskCapabilitySummary {
   enabledCount?: number
   disabledCount?: number
   durationMs?: number
+  degraded?: boolean
+  reason?: string
+  failedStage?: 'rank' | 'apply'
+  attempts?: number
+  errorCode?: string
+  errorSummary?: string
+  unclosableCount?: number
 }
 
 export interface TaskView {
@@ -441,7 +448,15 @@ export interface TaskCapabilityDetailView {
   status?: string
   enabled?: string[]
   disabled?: string[]
+  disabledCount?: number
+  unclosableCount?: number
   durationMs?: number
+  reason?: string
+  degraded?: boolean
+  failedStage?: 'rank' | 'apply'
+  attempts?: number
+  errorCode?: string
+  errorSummary?: string
   at?: number
 }
 

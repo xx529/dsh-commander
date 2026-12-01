@@ -165,6 +165,17 @@ export const INJECTION_REASONS = ['completed', 'error', 'blocked', 'max-tokens']
 /** M3：commander_task_report summary 上限。 */
 export const REPORT_SUMMARY_MAX = 800
 
+// ---------------------------------------------------------------- 能力筛选（v0.2.9）
+/** capabilityNeeds 上限：最多 10 条，单条 120 字（工具 schema 建议 40 字，不强制）。 */
+export const CAPABILITY_NEEDS_MAX = 10
+export const CAPABILITY_NEEDS_ITEM_MAX = 120
+/**
+ * 能力 rank/apply 的失败重试：总尝试 3 次（含首次），退避 500ms → 1500ms。
+ * 只对 timeout/network/异常/apply write-failed 重试；429/529 由面板自己重试，commander 不叠加。
+ */
+export const CAPABILITY_RETRY_MAX_ATTEMPTS = 3
+export const CAPABILITY_RETRY_DELAYS_MS = [500, 1500] as const
+
 /** 报告材料（方案 A：报告级链接/文档/图片）上限与字段长度。 */
 export const REPORT_MATERIALS_MAX = 24
 /** 从工作会话最后回复自动抓取的链接/图片上限（避免长报告把材料区刷爆）。 */

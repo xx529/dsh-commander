@@ -365,37 +365,36 @@ return panel
 ```
 
 - **每次调用重新解析**（不缓存），因为面板可能后加载/热重载。
-- 面板缺失、形状不符、解析抛错：记录 `reason`（`panel_unavailable` / `panel_shape_mismatch` / `panel_threw`），策略回退 `inherit`，**不阻塞派发**。
+- 面板缺失、形状不符、解析抛错：记录 `reason`（`panel_unavailable` / `panel_shape_mismatch` / `panel_threw`），回退**工作区默认能力**并标 `degraded`（v0.2.9；不再静默 inherit），**不阻塞派发**。
 - 不读也不写面板的配置文件；只用 `panel.jev.getConfig()` 的**返回视图**取阈值（§6.3）。
 
-### 6.2 触发条件
+### 6.2 触发条件（v0.2.9）
 
-只有**新建会话**且该工作区 `capabilityPolicy.mode === 'auto'` 时调用；`attach` 到已有会话不调用（沿用会话自身配置）。策略默认 `inherit`。
+**所有 `target.mode='new'` 的派发都必须调用能力筛选，没有例外**；`attach` 到已有会话不调用（沿用会话自身配置，后续升级卡再处理）。工作区 `capabilityPolicy.mode` 不再作为 new 会话的开关（`inherit` 不再跳过滤）；它只在失败兜底/历史兼容中作为「工作区默认能力」语义使用。
 
 ### 6.3 auto 调用顺序（固定）
 
 ```text
+0. draft 阶段（commander_task_create/task_update）只落 capabilityNeeds，不调用 rank/apply
 1. sessionController.create({ workspaceId | cwd, agentPreset })   → sessionId
 2. threshold = (await panel.jev.getConfig()).decisionThreshold ?? 0.5   // 面板所有，默认 0.5
-3. rank = await panel.jev.rank({ sessionId, draft, cwd })
-4. plan = rank.items.filter(i => i.applicable && i.score >= threshold)
-                 .map(i => ({ id, kind, name, enabled: true }))
-5. apply = await panel.jev.apply({ sessionId, plan, cwd })
+3. rank = await panel.jev.rank({ sessionId, draft, cwd })          // 失败重试，总尝试 3 次
+4. plan = rank.items.filter(i => i.applicable && i.score >= threshold).map(i => ({ id, name, enabled: true }))
+   // 0 项也提交 plan: []（空数组合法 = 关闭全部可应用能力），不得回退全开
+5. apply = await panel.jev.apply({ sessionId, plan, cwd })         // 失败重试，总尝试 3 次
 6. sessionController.prompt({ requestId, sessionId, mode:'queue', content: briefText })
 ```
 
-规则：
+规则（v0.2.9）：
 
-- **`draft` 内容**：`任务标题 + 目标 + capabilityNeeds`（指挥官润色后的能力需求，≤40 字/项），不超过 8000 字符（面板入参上限）。
+- **`draft` 内容**：`任务标题 + 目标 + capabilityNeeds`；needs 可在 `commander_task_create`/`commander_task_update(action=edit)` 落库，派发时以「本次入参 > 任务落库值」为准；空数组是显式清空。
 - **阈值不落本插件配置**：来自面板 `decisionThreshold`；读不到时用 0.5 并在 `CapabilityPlan.reason` 注明 `threshold_defaulted`。
-- **rank 的失败码**分两类：`bad-request/empty-capabilities` → 记 `status='fallback'`（面板无可用能力，等价 inherit）；`no-config/network/auth/timeout` → `status='fallback'` + 原因。两者都继续派发。
-- **apply 的结果映射**（面板返回计数而非名称列表，已裁定见 §15.1-D1）：记录里**只写提交给 `apply` 的 plan 项 name**，不写计数、不新增字段。
-  - 成功：`status:'applied'`，`enabled` = 第 4 步提交的 plan 项 `name`（去重排序）；`disabled` = 同一次提交中显式 `enabled:false` 的 name（M1 的 plan 只提交 `enabled:true`，故 `disabled` 为 `[]`）；`durationMs` = `apply.elapsedMs`；
-  - 展示摘要（`启用 N 项 / 未启用 M 项`）由 rank 结果**另行派生**，只进确认卡/详情/SSE 摘要，不写入 `CapabilityPlan`；
-  - 冷会话 `pending:true`：仍记 `status:'applied'`，`reason:'pending_replay_on_agent_created'`；后续 `agent/created` 后以 `rank` 的 `enabledInSession` 复核一次并更新 `WorkspaceRecord.capabilityPolicy.lastSelection`；
-  - `failed` 非空或 `ok:false`：已裁定（§15.1-D9）—— **能力面板不可用 / rank / apply 失败一律回退 inherit 并继续派发**，记 `status:'fallback'`、`reason:'apply_failed'`，**不 blocked、不中止会话创建**；M1 不产生 `CapabilityPlan.status='failed'`；ARCHITECTURE §7 的 `capability_apply_failed → blocked` 属旧口径，以冻结决策 7 + §4.3 为准。
-- 结果写两处：`TaskRecord.capabilities`（派发提交后不可变）与 `WorkspaceRecord.capabilityPolicy.lastSelection`（摘要）。
-- 确认卡/任务详情只展示摘要：`启用 N 项 · 禁用 M 项 · 耗时 Xms`（`reason` 时显示 fallback 原因），不展开目录。
+- **重试**：rank/apply 对 `timeout`/`network`/5xx/`write-failed`/异常做退避重试，**总尝试 3 次（含首次）**，退避 500ms → 1500ms；`429/529` 沿用面板自身重试语义，commander 不叠加。错误码、耗时、摘要写日志 + `CapabilityPlan`。
+- **0 项结果**：`status:'applied'`，`reason:'no_capability_selected'`，`enabled:[]`，`disabledCount` = apply 实际关闭数量；`unclosableCount` = rank 里 `applicable=false` 的数量（基础/安全/宿主注入，面板不会关闭）。
+- **3 次仍失败**：`status:'fallback'`、`degraded:true`、`reason:'rank_failed'|'apply_failed'`、`failedStage`、`attempts:3`、`errorCode`、`errorSummary`；**回退该工作区默认能力，不增不减**，任务仍继续派发，但看板/`commander_task_get` 必须显示降级。
+- **面板缺失/形状不符/解析抛错**：直接 `fallback + degraded`（`attempts:0`），回退工作区默认能力；不阻塞派发。
+- **冷会话 `pending:true`**：记 `status:'applied'`，`reason:'pending_replay_on_agent_created'`；面板在 `agent/created` 后重放，commander 目前不消费重放结果（残留风险）。
+- **结果落库**：`TaskRecord.capabilityNeeds`（draft/派发后最新值）与 `TaskRecord.capabilities`（派发提交后不可变）；`capabilitySummary` 透出 `degraded/reason/failedStage/attempts/errorCode/unclosableCount/disabledCount`。
 
 ### 6.4 与 Jev 的边界
 
@@ -928,8 +927,8 @@ dsh --profile desktop --dump-config | grep -A3 'dsh-commander'   # 确认 layer 
 | # | 裁定 | 理由/依据 | 落到本文档 |
 |---|---|---|---|
 | **D2** | **通过**：`needs_confirmation` 的未决决策只存内存 + TTL 30 分钟；重启或 TTL 过期后 confirm 返回 `decision_expired`；不扩展冻结的 `DispatchRecord` schema、不新增 pending 状态。 | 冻结决策 5「任务记录就是唯一真相」要求记录可解释，而 `DispatchRecord.outcome` 是封闭集合、无 pending 变体；M1 验收不含"重启后继续确认"。已提交决策用 `dispatches` 终态做幂等回放；未决决策丢失的代价只是重新判定一次。 | §9.2（确认路径 / TTL 惰性清理时机 / 用户可见行为）、§9.3 |
-| **D9** | **按冻结决策 7 + ARCHITECTURE §4.3 执行**：能力面板不可用 / `rank` / `apply` 失败 → 回退 inherit 并**继续派发**，写 `CapabilityPlan.status='fallback'` + `reason`，**不 blocked、不中止会话创建**。 | 冻结决策 7 明确"面板不可用/失败 → 回退 inherit，不阻塞派发"；§4.3 同款。ARCHITECTURE §7 表"能力应用失败 → 不启动会话 blocked(capability_apply_failed)"属旧口径，本阶段以冻结决策为准；不回改 ARCHITECTURE，本文档标注该冲突已裁定。 | §6.3、§15.2 表 D9 行（历史条目） |
-| **D1** | **通过**：`CapabilityPlan.enabled/disabled` 只写"提交给 `apply` 的 plan 项 `name` 列表"；不用面板计数、不新增字段；计数只作为展示摘要另行派生。 | 保持冻结 schema 的 `string[]` 语义；面板 `apply` 返回计数与 `skipped`，无法反推名称，因此以"提交了什么"为记录真相，展示需求（启用/未启用数）由 `rank` 结果派生，只进界面/SSE 摘要。 | §6.3 |
+| **D9（v0.2.9 更新）** | 能力面板不可用 / `rank` / `apply` 失败：先退避重试总 3 次；仍失败 → 回退**工作区默认能力（不增不减）**并**继续派发**，写 `CapabilityPlan.status='fallback'` + `degraded:true` + `reason`/`failedStage`/`attempts`/`errorCode`，**不 blocked、不中止会话创建**；看板/`commander_task_get` 必须可见。 | v0.2.9 用户新原则覆盖冻结决策 7 的“失败静默 inherit”：0 项必须 apply 空 plan；失败重试 3 次后回退工作区默认能力并标 degraded，不得静默全开。ARCHITECTURE §7 的 blocked(capability_apply_failed) 仍属旧口径。 | §6.3、§15.2 表 D9 行（历史条目） |
+| **D1（v0.2.9 增补）** | **通过**：`CapabilityPlan.enabled/disabled` 仍只写"提交给 `apply` 的 plan 项 `name` 列表"；v0.2.9 additive 增加 `disabledCount`/`unclosableCount`/`degraded`/`failedStage`/`attempts`/`errorCode`/`errorSummary`，不改变既有 `enabled/disabled` 语义。 | 面板 `apply` 返回计数与 `skipped`，无法反推名称；以"提交了什么"为记录真相，计数用于看板/审计。新增字段均为可选，旧记录兼容。 | §6.3 |
 
 裁定后不再"默认处理"，实现不得偏离；若后续要改，必须先改 `docs/ARCHITECTURE.md` / `DispatchRecord` schema 并由 lead 批准。
 

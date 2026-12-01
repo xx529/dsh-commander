@@ -460,3 +460,16 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **不再兜底**：漏写任务定义或漏抄看板批注，工作会话就收不到（用户明确取舍）。
 - **验证（本地，2026-11-26）**：`typecheck` PASS；`test` **463/463**；`build` PASS；`m1-e2e.mjs` 见 §13.1。
 - **部署**：Host 改动（含删除 `lib/host/dispatch/brief.js`）→ `build` 后**重装插件 + 重启 DSH**；Client 只删了一个未使用字段，重装后硬刷新即可。
+
+---
+
+## 14. 能力筛选修复 v0.2.9（2026-12-02）
+
+**用户原则**：new 会话派发一律走 dsh-capability-settings；0 项 = 没有合适能力，不能全开；timeout/失败退避重试总 3 次；仍失败才回退工作区默认能力（不增不减）并标 degraded；draft 只落 needs；attach 本轮不重筛。
+
+- **根因**：rank 成功但 0 项过阈值 → commander 直接 `fallback/empty_plan`、未调 apply → 会话无覆盖 = 全开；auto 路径还丢弃了 `capabilityNeeds`。
+- **Host**：`capability.ts` 重写（空 plan apply、3 次/500ms→1500ms 重试、错误码/耗时/摘要日志、degraded）；`spawn.ts` new 一律筛选、draft 用落库 needs；`service.ts` 首次调用落 `PendingDecision.capabilityNeeds` + `TaskRecord.capabilityNeeds`，auto/confirm 都传递；`commander_task_create/update/get` 支持并透出 needs 与 capabilities。
+- **契约**：`implementation-plan.md` §6.2/§6.3、`m1-contract-patch.md` §4、`ARCHITECTURE.md` §4.3 已同步：0 项 apply 空 plan；失败 3 次后 degraded 回退；`capabilityPolicy.mode` 不再作为 new 会话开关；attach 不重筛。
+- **UI**：看板卡片、任务列表、任务抽屉、`commander_task_dispatch` 文本显示 `degraded + reason + attempts/errorCode`；`capabilitySummary` 新增 `degraded/reason/failedStage/attempts/errorCode/errorSummary/unclosableCount/disabledCount`。
+- **测试**：`capability.test.ts` 10 条；`dispatch.test.ts` 新增 5 条（0 项空 plan、timeout/5xx 3 次重试 degraded、auto needs、confirm 复用 needs、attach 不判定）；`tools.test.ts` 新增 draft needs 不触发 panel。
+- **部署**：Host + Client 都改 → `build` + `build:native` 后**重装插件 + 重启 DSH**；重启会短暂关闭窗口。
