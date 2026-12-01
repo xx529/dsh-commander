@@ -1,7 +1,9 @@
 label=com.dsh.commander.counts.restart.20261201
 plist=/Users/lzx/Library/LaunchAgents/com.dsh.commander.counts.restart.20261201.plist
-script=/Users/lzx/Documents/GitHub/dsh-commander/docs/validation/bubble-board-counts-2026-12-01/restart-and-smoke.sh
+script=/tmp/dshcn-restart/restart-and-smoke.sh
 old_port=56509
 delay_seconds=90
-loaded_at=2026-12-01 13:42:12 +0800
-pre_restart_health={"ok":true,"version":"0.1.0","panel":"present","binding":"bound","nativeShell":"running","nativeShellPid":50940}
+resumed_at=2026-12-01 13:45:02 +0800
+git_head=12cb2fe
+git_status=clean-except-untracked-docs-design-notes
+pre_restart_health={"ok":true,"version":"0.1.0","panel":"present","binding":"bound","nativeShell":"running","nativeShellPid":52551}
