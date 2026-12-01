@@ -922,6 +922,8 @@ export function BubbleApp() {
           total={attentionItems.length}
           now={now}
           copy={attentionCopy}
+          drafts={activeDrafts}
+          page={activePage}
           newCount={newCount}
           unread={activeUnread}
           statusLine={statusLine}

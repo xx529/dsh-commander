@@ -72,6 +72,8 @@ export interface AttentionCopy {
   modeAttach: string
   approvalTitle: string
   dispatchTitle: string
+  card: string
+  questionProgress: string
 }
 
 export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
@@ -127,6 +129,8 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     modeAttach: '附加会话',
     approvalTitle: '需要审批',
     dispatchTitle: '派发确认',
+    card: '卡',
+    questionProgress: '题目进度',
   },
   en: {
     approval: 'Approval',
@@ -180,6 +184,8 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     modeAttach: 'Attach',
     approvalTitle: 'Approval required',
     dispatchTitle: 'Confirm dispatch',
+    card: 'Card',
+    questionProgress: 'Question progress',
   },
 }
 
@@ -191,11 +197,62 @@ function elapsed(now: number, at: number): string {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 }
 
-function metaLine(item: AttentionItem): string {
-  const workspace = item.workspaceName ?? item.workspaceId ?? '—'
-  const task = item.taskTitle ?? item.taskId ?? '—'
-  const session = item.sessionId === undefined || item.sessionId === '' ? '—' : shortSessionId(item.sessionId)
-  return `${workspace} · ${task} · ${session}`
+function workspaceLabel(item: AttentionItem): string {
+  return item.workspaceName?.trim() || item.workspaceId?.trim() || '—'
+}
+
+/** 优先会话标题；只有标题缺失时才退回短 id，避免卡头只剩短 id。 */
+function sessionLabel(item: AttentionItem, copy: AttentionCopy): string {
+  const title = item.sessionTitle?.trim()
+  if (title !== undefined && title !== '') return title
+  if (item.sessionId !== undefined && item.sessionId !== '') return shortSessionId(item.sessionId)
+  if (item.kind === 'dispatch') {
+    return item.dispatch?.recommendation?.mode === 'attach' ? copy.modeAttach : copy.modeNew
+  }
+  return '—'
+}
+
+function contextLine(item: AttentionItem, copy: AttentionCopy): string {
+  return `${workspaceLabel(item)} · ${sessionLabel(item, copy)}`
+}
+
+function taskTitle(item: AttentionItem): string | undefined {
+  return item.taskTitle?.trim() || undefined
+}
+
+/** peek 的主标题：有任务标题时优先显示，同时保留卡片自身的一句话摘要。 */
+function peekTitle(item: AttentionItem, copy: AttentionCopy): string {
+  const task = taskTitle(item)
+  if (item.kind === 'approval') {
+    const base = item.approval?.reason || (item.approval?.toolName === undefined ? copy.approvalTitle : `${copy.approvalTitle} · ${item.approval.toolName}`)
+    return task === undefined || task === base ? base : `${task} · ${base}`
+  }
+  if (item.kind === 'question') {
+    const first = item.question?.questions?.[0]
+    const question = first !== undefined && typeof first.question === 'string' ? first.question : ''
+    const base = question === '' ? copy.question : question
+    return task === undefined || task === base ? base : `${task} · ${base}`
+  }
+  return task ?? item.dispatch?.taskTitle ?? copy.dispatchTitle
+}
+
+/** 三色点：蓝=当前题，绿=已答，灰=跳过；不输出重复计数文本。 */
+function questionProgressDots(
+  views: readonly QuestionView[],
+  drafts: Record<string, QuestionDraft>,
+  page: number,
+  label: string,
+): ReactNode {
+  return (
+    <span className="dshcn-attn-progress" role="group" aria-label={label}>
+      {views.map((entry, i) => {
+        const draft = drafts[entry.id] ?? emptyDraft()
+        const done = draft.selected.length > 0 || draft.custom.trim() !== ''
+        const state = i === page ? 'current' : draft.skipped ? 'skip' : done ? 'done' : 'idle'
+        return <i key={entry.id} data-state={state} data-skipped={draft.skipped ? 'true' : undefined} />
+      })}
+    </span>
+  )
 }
 
 function kindLabel(item: AttentionItem, copy: AttentionCopy): string {
@@ -204,13 +261,15 @@ function kindLabel(item: AttentionItem, copy: AttentionCopy): string {
 
 /** 336×124 的常驻 peek；整块可点，只负责展开，不带操作。 */
 export function BubbleAttentionPeek({
-  item, index, total, now, copy, newCount, unread, statusLine, onExpand,
+  item, index, total, now, copy, drafts, page, newCount, unread, statusLine, onExpand,
 }: {
   item: AttentionItem
   index: number
   total: number
   now: number
   copy: AttentionCopy
+  drafts: Record<string, QuestionDraft>
+  page: number
   newCount: number
   unread: boolean
   statusLine?: ReactNode
@@ -223,22 +282,24 @@ export function BubbleAttentionPeek({
       className="dshcn-attn-peek"
       data-kind={item.kind}
       data-readonly={readOnly ? 'true' : undefined}
+      data-unread={unread ? 'true' : undefined}
       onClick={onExpand}
-      aria-label={`${kindLabel(item, copy)}，${copy.pending} ${total}，${copy.expand}`}
+      aria-label={`${kindLabel(item, copy)}，${copy.pending} ${total}，${contextLine(item, copy)}，${copy.expand}`}
     >
       <span className="dshcn-attn-stripe" aria-hidden />
       <span className="dshcn-attn-peek-main">
         <span className="dshcn-attn-peek-top">
           <span className="dshcn-attn-kind">{kindLabel(item, copy)}</span>
           <span className="dshcn-attn-count">{copy.pending} {total}</span>
-          <span className="dshcn-attn-pos">{index + 1}/{total}</span>
-          {unread ? <span className="dshcn-attn-unread" title={copy.unreadLabel} /> : null}
+          {item.kind === 'question' && item.question !== undefined
+            ? questionProgressDots(questionViews(questionLike(item)), drafts, page, copy.questionProgress)
+            : null}
           {newCount > 0 ? <span className="dshcn-attn-new">{newCount} {copy.newLabel}</span> : null}
         </span>
-        <span className="dshcn-attn-peek-title">{peekTitle(item, copy)}</span>
-        <span className="dshcn-attn-peek-meta">{metaLine(item)}</span>
+        <span className="dshcn-attn-peek-context" title={contextLine(item, copy)}>{contextLine(item, copy)}</span>
+        <span className="dshcn-attn-peek-title" title={peekTitle(item, copy)}>{peekTitle(item, copy)}</span>
         <span className="dshcn-attn-peek-status">
-          {statusLine ?? <><span className="dshcn-attn-dot" />{readOnly ? (item.expired ? copy.expired : copy.stale) : `${copy.pending} · ${elapsed(now, item.createdAt)}`}</>}
+          {statusLine ?? <><span className="dshcn-attn-dot" />{readOnly ? (item.expired ? copy.expired : copy.stale) : elapsed(now, item.createdAt)}</>}
         </span>
       </span>
       <span className="dshcn-attn-peek-side">
@@ -247,18 +308,6 @@ export function BubbleAttentionPeek({
       </span>
     </button>
   )
-}
-
-function peekTitle(item: AttentionItem, copy: AttentionCopy): string {
-  if (item.kind === 'approval') {
-    return item.approval?.reason || (item.approval?.toolName === undefined ? copy.approvalTitle : `${copy.approvalTitle} · ${item.approval.toolName}`)
-  }
-  if (item.kind === 'question') {
-    const first = item.question?.questions?.[0]
-    const question = first !== undefined && typeof first.question === 'string' ? first.question : ''
-    return question === '' ? copy.question : question
-  }
-  return item.dispatch?.taskTitle ?? item.taskTitle ?? copy.dispatchTitle
 }
 
 function questionLike(item: AttentionItem): PendingQuestionLike {
@@ -352,13 +401,14 @@ export function BubbleAttentionCard({
     <section className="dshcn-attn-card" data-kind={item.kind} data-readonly={readOnly ? 'true' : undefined} role="dialog" aria-label={`${typeLabel} ${copy.pending} ${index + 1}/${total}`}>
       <header className="dshcn-attn-head">
         <span className="dshcn-attn-kind">{typeLabel}</span>
-        <span className="dshcn-attn-count">{copy.pending} {total}</span>
-        <span className="dshcn-attn-pos">{index + 1}/{total}</span>
         {unread ? <span className="dshcn-attn-unread" title={copy.unreadLabel} /> : null}
         <span className="dshcn-attn-elapsed">{elapsed(now, item.createdAt)}</span>
         <button type="button" className="dshcn-attn-collapse" onClick={onCollapse}>{copy.collapse}</button>
       </header>
-      <div className="dshcn-attn-meta" title={metaLine(item)}>{metaLine(item)}</div>
+      <div className="dshcn-attn-context" title={contextLine(item, copy)}>{contextLine(item, copy)}</div>
+      {taskTitle(item) === undefined ? null : (
+        <div className="dshcn-attn-taskline" title={taskTitle(item)}>{copy.task} · {taskTitle(item)}</div>
+      )}
       {newCount > 0 ? (
         <div className="dshcn-attn-banner" role="status">
           <span>{copy.newQueued}</span>
@@ -375,7 +425,7 @@ export function BubbleAttentionCard({
       <footer className="dshcn-attn-foot">{footer}</footer>
       <div className="dshcn-attn-queuebar">
         <span className="dshcn-attn-dots">{dots}</span>
-        <span className="dshcn-attn-queue-pos">{index + 1}/{total}</span>
+        <span className="dshcn-attn-queue-pos">{copy.card} {index + 1}/{total}</span>
         <span className="dshcn-attn-queue-fill" />
         <button type="button" onClick={onPrev} disabled={total <= 1 || index <= 0}>{`‹ ${copy.prevCard}`}</button>
         <button type="button" onClick={onNext} disabled={total <= 1 || index >= total - 1}>{`${copy.nextCard} ›`}</button>
@@ -393,7 +443,7 @@ function approvalBody(item: AttentionItem, copy: AttentionCopy): ReactNode {
       <div className="dshcn-attn-sub">{approval?.toolName === undefined ? copy.approval : `${copy.approval} · ${approval.toolName}`}</div>
       <div className="dshcn-attn-kv">
         <span>{copy.tool}</span><b>{approval?.toolName ?? '—'}</b>
-        <span>{copy.owner}</span><b>{metaLine(item)}</b>
+        <span>{copy.owner}</span><b>{contextLine(item, copy)}</b>
         <span>{copy.answerable}</span><b>{readOnlyLabel(item, copy)}</b>
       </div>
       <div className="dshcn-attn-hint">{copy.openPanel}</div>
@@ -420,32 +470,33 @@ function questionBody(
   if (views.length === 0) return <div className="dshcn-attn-hint">{copy.question}</div>
   const view = views[page] as QuestionView
   const draft = drafts[view.id] ?? emptyDraft()
-  const counts = { answered: 0, skipped: 0, unanswered: 0 }
-  for (const entry of views) {
-    const d = drafts[entry.id] ?? emptyDraft()
-    if (d.skipped) counts.skipped += 1
-    else if (d.selected.length > 0 || d.custom.trim() !== '') counts.answered += 1
-    else counts.unanswered += 1
-  }
+  const last = page >= views.length - 1
   const updateOne = (next: QuestionDraft): void => {
     update({ [view.id]: next })
     setLocalError(null)
   }
+  const advance = (): void => {
+    if (page < views.length - 1) onPageChange(page + 1)
+  }
+  const select = (label: string): void => {
+    const next = toggleOption(view, draft, label)
+    updateOne(next)
+    // 单选立即进下一题；多选保持在本页，等用户确认（与原生多选一致）。
+    if (!view.multiSelect && next.selected.length > 0 && !last) {
+      window.setTimeout(advance, 80)
+    }
+  }
   return (
     <>
-      <div className="dshcn-attn-progress">
-        {views.map((entry, i) => {
-          const d = drafts[entry.id] ?? emptyDraft()
-          const done = d.skipped || d.selected.length > 0 || d.custom.trim() !== ''
-          return <i key={entry.id} data-state={d.skipped ? 'skip' : done ? 'done' : i === page ? 'current' : 'idle'} />
-        })}
-        <span>{copy.answered} {counts.answered} · {copy.skipped} {counts.skipped} · {copy.unanswered} {counts.unanswered}</span>
-      </div>
-      <div className="dshcn-attn-step">{copy.question} {page + 1}/{views.length}</div>
+      {questionProgressDots(views, drafts, page, copy.questionProgress)}
       {view.header === undefined ? null : <div className="dshcn-attn-qhead">{view.header}</div>}
       <div className="dshcn-attn-title">{view.question}</div>
       {view.detail === undefined ? null : <div className="dshcn-attn-detail">{view.detail}</div>}
-      <div className="dshcn-attn-options" role="group" aria-label={view.question}>
+      <div
+        className="dshcn-attn-options"
+        role={view.multiSelect ? 'group' : 'radiogroup'}
+        aria-label={view.question}
+      >
         {view.options.map((option) => {
           const selected = draft.selected.includes(option.label)
           return (
@@ -454,11 +505,20 @@ function questionBody(
               type="button"
               className="dshcn-attn-option"
               data-selected={selected ? 'true' : undefined}
-              aria-pressed={selected}
-              onClick={() => { updateOne(toggleOption(view, draft, option.label)) }}
+              role={view.multiSelect ? 'checkbox' : 'radio'}
+              aria-checked={selected}
+              onClick={() => { select(option.label) }}
             >
-              <span>{option.label}</span>
-              {option.description === undefined ? null : <small>{option.description}</small>}
+              <span
+                className="dshcn-attn-choice"
+                data-multi={view.multiSelect ? 'true' : undefined}
+                data-checked={selected ? 'true' : undefined}
+                aria-hidden
+              />
+              <span className="dshcn-attn-option-text">
+                <span>{option.label}</span>
+                {option.description === undefined ? null : <small>{option.description}</small>}
+              </span>
             </button>
           )
         })}
@@ -473,14 +533,14 @@ function questionBody(
           const custom = event.target.value
           updateOne({ ...draft, custom, skipped: false })
         }}
+        onBlur={(event) => {
+          // 自定义回答的“完成”按失焦处理；点到选项时不抢在选项点击前跳题。
+          const related = event.relatedTarget
+          if (related instanceof window.Element && related.closest('.dshcn-attn-options') !== null) return
+          if (draft.custom.trim() !== '' && !last) advance()
+        }}
       />
       {draft.skipped ? <div className="dshcn-attn-hint">{copy.skippedHint}</div> : null}
-      {views.length > 1 ? (
-        <div className="dshcn-attn-qnav">
-          <button type="button" onClick={() => { onPageChange(Math.max(0, page - 1)) }} disabled={page <= 0}>{copy.prev}</button>
-          <button type="button" onClick={() => { onPageChange(Math.min(views.length - 1, page + 1)) }} disabled={page >= views.length - 1}>{copy.next}</button>
-        </div>
-      ) : null}
     </>
   )
 }
@@ -584,21 +644,25 @@ function renderFooter(input: {
     )
   }
   const views = input.views
+  const last = input.safePage >= views.length - 1
   return (
     <>
       <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" disabled={sending} onClick={input.onSkip}>{copy.skip}</button>
       <span className="dshcn-attn-fill" />
       <button type="button" className="dshcn-attn-btn" disabled={sending || input.safePage <= 0} onClick={() => { input.onPageChange(Math.max(0, input.safePage - 1)) }}>{copy.prev}</button>
-      <button type="button" className="dshcn-attn-btn" disabled={sending} onClick={() => {
-        const missing = views.findIndex(view => !(input.drafts[view.id]?.skipped || (input.drafts[view.id]?.selected.length ?? 0) > 0 || (input.drafts[view.id]?.custom.trim() ?? '') !== ''))
-        if (missing >= 0) {
-          input.setLocalError(copy.missing(views.filter(view => !(input.drafts[view.id]?.skipped || (input.drafts[view.id]?.selected.length ?? 0) > 0 || (input.drafts[view.id]?.custom.trim() ?? '') !== '')).length))
-          input.onPageChange(missing)
-          return
-        }
-        input.onQuestion(buildAnswerPayload(views, input.drafts))
-      }}>{copy.submit}</button>
-      <button type="button" className="dshcn-attn-btn" data-variant="primary" disabled={sending || input.safePage >= views.length - 1} onClick={() => { input.onPageChange(Math.min(views.length - 1, input.safePage + 1)) }}>{copy.next}</button>
+      {last ? (
+        <button type="button" className="dshcn-attn-btn" data-variant="primary" disabled={sending} onClick={() => {
+          const missing = views.findIndex(view => !(input.drafts[view.id]?.skipped || (input.drafts[view.id]?.selected.length ?? 0) > 0 || (input.drafts[view.id]?.custom.trim() ?? '') !== ''))
+          if (missing >= 0) {
+            input.setLocalError(copy.missing(views.filter(view => !(input.drafts[view.id]?.skipped || (input.drafts[view.id]?.selected.length ?? 0) > 0 || (input.drafts[view.id]?.custom.trim() ?? '') !== '')).length))
+            input.onPageChange(missing)
+            return
+          }
+          input.onQuestion(buildAnswerPayload(views, input.drafts))
+        }}>{copy.submit}</button>
+      ) : (
+        <button type="button" className="dshcn-attn-btn" data-variant="primary" disabled={sending} onClick={() => { input.onPageChange(input.safePage + 1) }}>{copy.next}</button>
+      )}
     </>
   )
 }

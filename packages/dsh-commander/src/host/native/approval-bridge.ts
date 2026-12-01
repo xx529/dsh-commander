@@ -7,7 +7,7 @@
 // - 壳回答走窗口页 HTTP：POST /commander/native/approval/:id。
 import { randomUUID } from 'node:crypto'
 import type { ShellStatus } from './supervisor.ts'
-import type { ResolveSessionContext } from './session-context.ts'
+import type { ResolveSessionContext, SessionContextView } from './session-context.ts'
 
 export type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled'
 
@@ -104,6 +104,7 @@ export function createApprovalBridge(options: ApprovalBridgeOptions): ApprovalBr
     const at = now()
     const sessionId = text(request.agent?.id)
     const context = sessionId === '' ? undefined : options.resolveContext?.(sessionId)
+    const isAsyncContext = context !== undefined && typeof (context as Promise<unknown>).then === 'function'
     const view: ApprovalView = {
       id,
       toolName: text(request.toolName),
@@ -114,7 +115,14 @@ export function createApprovalBridge(options: ApprovalBridgeOptions): ApprovalBr
       staleAt: at + timeoutMs,
       ...(sessionId === '' ? {} : { sessionId }),
       ...(text(request.callId) === '' ? {} : { callId: text(request.callId) }),
-      ...(context === undefined ? {} : context),
+      ...(context === undefined || isAsyncContext ? {} : context),
+    }
+    const applyContext = (nextContext: SessionContextView | undefined): void => {
+      if (nextContext === undefined) return
+      const entry = pending.get(id)
+      if (entry === undefined) return
+      entry.view = { ...entry.view, ...nextContext }
+      options.emit('native.approval', entry.view)
     }
     // 双处操作：同时把请求推给浮窗、并让 DSH 页内应答者继续等待；谁先回答用谁。
     const floatAnswer = new Promise<ApprovalOutcome>((resolve) => {
@@ -130,6 +138,11 @@ export function createApprovalBridge(options: ApprovalBridgeOptions): ApprovalBr
       pending.set(id, { view, resolve, timer })
       options.emit('native.approval', view)
     })
+    if (isAsyncContext) {
+      void Promise.resolve(context).then(applyContext).catch((error: unknown) => {
+        log('warn', `approval context lookup failed: ${String(error)}`)
+      })
+    }
     let dshAnswer: Promise<ApprovalOutcome>
     try {
       dshAnswer = Promise.resolve(next())

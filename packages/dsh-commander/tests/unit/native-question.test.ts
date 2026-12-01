@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createQuestionBridge } from '../../src/host/native/question-bridge.ts'
 
-function setup(options: { timeoutMs?: number } = {}) {
+function setup(options: { timeoutMs?: number; resolveContext?: () => Promise<{ sessionId: string; sessionTitle: string }> } = {}) {
   let listener: ((request: unknown, next: () => unknown) => unknown) | null = null
   let disposed = false
   const events: Array<{ event: string; payload: unknown }> = []
@@ -15,7 +15,7 @@ function setup(options: { timeoutMs?: number } = {}) {
       return () => { disposed = true }
     },
     emit: (event, payload) => events.push({ event, payload }),
-    resolveContext: () => ({ sessionId: 'session-1', taskId: 'task-1', workspaceId: 'ws-1', workspaceName: 'Workspace', taskTitle: 'Task' }),
+    resolveContext: options.resolveContext ?? (() => ({ sessionId: 'session-1', taskId: 'task-1', workspaceId: 'ws-1', workspaceName: 'Workspace', taskTitle: 'Task' })),
     isShellFocused: () => true,
     now: () => now,
     timeoutMs: options.timeoutMs ?? 10_000,
@@ -136,4 +136,15 @@ test('question bridge keeps the view but marks it stale on timeout / dispose sti
   assert.equal(second.bridge.list().length, 0)
   dsh2.resolve({ answers: [] })
   assert.deepEqual(await pending2, { answers: [] })
+})
+
+test('question bridge enriches an async context with sessionTitle without blocking the first event', async () => {
+  const harness = setup({ resolveContext: async () => ({ sessionId: 'session-1', sessionTitle: '会话标题' }) })
+  const pending = harness.request({ agent: { id: 'session-1' }, questions: [{ id: 'q1', question: 'Q?', options: [{ label: 'A' }] }] }, () => new Promise(() => {}))
+  await new Promise(resolve => setTimeout(resolve, 0))
+  const latest = harness.events.filter(entry => entry.event === 'native.question').at(-1)?.payload as Record<string, unknown>
+  assert.equal(latest.sessionTitle, '会话标题')
+  const view = latest as { id: string }
+  assert.ok(harness.bridge.resolve(view.id, { answers: [{ id: 'q1', selected: ['A'] }] }) !== null)
+  await pending
 })

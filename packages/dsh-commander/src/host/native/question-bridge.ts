@@ -3,7 +3,7 @@
 // 壳退出/超时 → 返回"全部跳过"的合法答案，让工具继续而不是卡死。
 import { randomUUID } from 'node:crypto'
 import type { ShellStatus } from './supervisor.ts'
-import type { ResolveSessionContext } from './session-context.ts'
+import type { ResolveSessionContext, SessionContextView } from './session-context.ts'
 
 export interface QuestionOptionView {
   label: string
@@ -181,6 +181,7 @@ export function createQuestionBridge(options: QuestionBridgeOptions): QuestionBr
     const at = now()
     const sessionId = text(request.agent?.id)
     const context = sessionId === '' ? undefined : options.resolveContext?.(sessionId)
+    const isAsyncContext = context !== undefined && typeof (context as Promise<unknown>).then === 'function'
     const callId = text(request.wait?.callId)
     const view: QuestionBatchView = {
       id,
@@ -191,7 +192,14 @@ export function createQuestionBridge(options: QuestionBridgeOptions): QuestionBr
       staleAt: at + timeoutMs,
       ...(sessionId === '' ? {} : { sessionId }),
       ...(callId === '' ? {} : { callId }),
-      ...(context === undefined ? {} : context),
+      ...(context === undefined || isAsyncContext ? {} : context),
+    }
+    const applyContext = (nextContext: SessionContextView | undefined): void => {
+      if (nextContext === undefined) return
+      const entry = pending.get(id)
+      if (entry === undefined) return
+      entry.view = { ...entry.view, ...nextContext }
+      options.emit('native.question', entry.view)
     }
     // 双处操作：浮窗与 DSH 页内同时展示，先回答的结果生效。
     const floatAnswer = new Promise<QuestionAnswer>((resolve) => {
@@ -207,6 +215,11 @@ export function createQuestionBridge(options: QuestionBridgeOptions): QuestionBr
       pending.set(id, { view, resolve, timer })
       options.emit('native.question', view)
     })
+    if (isAsyncContext) {
+      void Promise.resolve(context).then(applyContext).catch((error: unknown) => {
+        log('warn', `question context lookup failed: ${String(error)}`)
+      })
+    }
     let dshAnswer: Promise<QuestionAnswer>
     try {
       dshAnswer = Promise.resolve(next())

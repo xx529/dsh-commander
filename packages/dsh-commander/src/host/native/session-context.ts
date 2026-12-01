@@ -14,4 +14,6 @@ export interface SessionContextView {
 }
 
 /** Map a session id to the commander task/workspace context, when known. */
-export type ResolveSessionContext = (sessionId: string) => SessionContextView | undefined
+export type ResolveSessionContext = (
+  sessionId: string,
+) => SessionContextView | undefined | Promise<SessionContextView | undefined>

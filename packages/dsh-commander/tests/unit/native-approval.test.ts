@@ -4,7 +4,7 @@ import { createApprovalBridge } from '../../src/host/native/approval-bridge.ts'
 
 type Outcome = 'allowed-once' | 'rejected' | 'cancelled'
 
-function setup(options: { timeoutMs?: number } = {}) {
+function setup(options: { timeoutMs?: number; resolveContext?: () => Promise<{ sessionId: string; sessionTitle: string }> } = {}) {
   let listener: ((request: unknown, next: () => unknown) => unknown) | null = null
   let disposed = false
   const events: Array<{ event: string; payload: unknown }> = []
@@ -17,7 +17,7 @@ function setup(options: { timeoutMs?: number } = {}) {
       return () => { disposed = true }
     },
     emit: (event, payload) => events.push({ event, payload }),
-    resolveContext: () => ({ sessionId: 'session-1', taskId: 'task-1', workspaceId: 'ws-1', workspaceName: 'Workspace', taskTitle: 'Task' }),
+    resolveContext: options.resolveContext ?? (() => ({ sessionId: 'session-1', taskId: 'task-1', workspaceId: 'ws-1', workspaceName: 'Workspace', taskTitle: 'Task' })),
     isShellFocused: () => true,
     now: () => now,
     timeoutMs: options.timeoutMs ?? 10_000,
@@ -129,4 +129,15 @@ test('approval bridge rejects unknown outcomes and disposes cleanly', async () =
   assert.equal(harness.isDisposed(), true)
   dsh.resolve('rejected')
   assert.equal(await pending, 'rejected')
+})
+
+test('approval bridge enriches an async context with sessionTitle without blocking the first event', async () => {
+  const harness = setup({ resolveContext: async () => ({ sessionId: 'session-1', sessionTitle: '会话标题' }) })
+  const dsh = dshDeferred()
+  const pending = harness.request({ toolName: 'bash', agent: { id: 'session-1' } }, () => dsh.promise)
+  await new Promise(resolve => setTimeout(resolve, 0))
+  const latest = harness.events.filter(entry => entry.event === 'native.approval').at(-1)?.payload as Record<string, unknown>
+  assert.equal(latest.sessionTitle, '会话标题')
+  dsh.resolve('rejected')
+  await pending
 })

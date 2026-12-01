@@ -23,7 +23,7 @@ test('attention queue filters dismissed and derives stale/expired, keeps attribu
     approvals: [{
       id: 'a1', at: 1_000, toolName: 'bash', staleAt: 10_000,
       sessionId: 's1', taskId: 't1', workspaceId: 'w1', workspaceName: 'Workspace',
-      taskTitle: 'Task', callId: 'c1',
+      sessionTitle: 'Session title', taskTitle: 'Task', callId: 'c1',
     }],
     questions: [{ id: 'q1', at: 2_000, stale: true, sessionId: 's2' }],
     dispatch: { decisionId: 'd1', taskId: 't2', createdAt: 1_000, expiresAt: 5_000, taskTitle: 'Dispatch task' },
@@ -36,6 +36,7 @@ test('attention queue filters dismissed and derives stale/expired, keeps attribu
   assert.equal(approval?.sessionId, 's1')
   assert.equal(approval?.taskId, 't1')
   assert.equal(approval?.workspaceName, 'Workspace')
+  assert.equal(approval?.sessionTitle, 'Session title')
   assert.equal(approval?.taskTitle, 'Task')
   assert.equal(approval?.callId, 'c1')
   assert.equal(items[1]?.expired, true)

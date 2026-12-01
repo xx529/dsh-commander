@@ -21,7 +21,7 @@ import { createTaskActions } from './tasks/actions.ts'
 import { createDependencyNotifier } from './tasks/notifications.ts'
 import { createMessageRing } from './session/messages.ts'
 import { backfillCommanderMessages, subscribeCommanderEvents, type CommanderStatusState } from './session/commander-events.ts'
-import { readSessionEvents } from './session/session-records.ts'
+import { readSessionEvents, readSessionTitles } from './session/session-records.ts'
 import { createSseHub } from './api/sse.ts'
 import { buildTaskView, countTaskStatuses } from './api/state.ts'
 import { resolvePanel } from './api/panel.ts'
@@ -327,13 +327,14 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   })
   // 原生 attention 卡的归属：waterfall 请求只带 agent.id/callId，Host 用 store
   // 把它映射成 task/workspace，避免窗口页自己猜（见 docs/design/shell-attention/b）。
-  const resolveSessionContext = (sessionId: string): {
+  const resolveSessionContext = async (sessionId: string): Promise<{
     sessionId: string
     taskId?: string
     workspaceId?: string
     workspaceName?: string
     taskTitle?: string
-  } => {
+    sessionTitle?: string
+  }> => {
     const commander = stores.config.get().commander
     const link = stores.sessions.list().find((item) => item.sessionId === sessionId)
     const taskId = link?.taskId ?? ''
@@ -342,12 +343,20 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       ?? task?.workspaceId
       ?? (sessionId === commander.sessionId ? commander.workspaceId : '')
     const workspace = workspaceId === '' ? undefined : stores.workspaces.get(workspaceId)
+    let sessionTitle = ''
+    try {
+      const titles = await readSessionTitles(ctx, [sessionId])
+      sessionTitle = titles.get(sessionId)?.title ?? ''
+    } catch {
+      // 标题读取失败只降级为短 id；不阻塞审批/提问。
+    }
     return {
       sessionId,
       ...(taskId === '' ? {} : { taskId }),
       ...(task === undefined ? {} : { taskTitle: task.title }),
       ...(workspaceId === '' ? {} : { workspaceId }),
       ...(workspace === undefined ? {} : { workspaceName: workspace.name }),
+      ...(sessionTitle === '' ? {} : { sessionTitle }),
     }
   }
   approvalBridge = createApprovalBridge({
