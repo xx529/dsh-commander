@@ -1,6 +1,6 @@
 # 末题隐藏「跳过」，空答提交按跳过（第 24 轮）
 
-> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`本轮末题提交`
+> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`06f7723`
 > 不推远端、不做 P1。
 
 ## 1. 语义选择
@@ -41,6 +41,6 @@ cargo check PASS（未改 Rust；native 35d1ef9f）
 ## 5. 回滚
 
 ```bash
-git revert 本轮末题提交
+git revert 06f7723
 # 或从 /tmp/dsh-commander-before-round24-20261201-183536/dsh-commander 重装并重启
 ```
