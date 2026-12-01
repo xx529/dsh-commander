@@ -138,8 +138,10 @@ check('approval POST sent once', posts.filter(post => post.path.includes('/nativ
 const questionCard = card('question')
 const qOptions = [...(questionCard?.querySelectorAll('.dshcn-attn-peek-option') ?? [])]
 check('single question uses radio', qOptions[0]?.getAttribute('role') === 'radio')
+check('question card shows m/n and three-state dots', (card('question')?.querySelector('.dshcn-attn-b-step')?.textContent ?? '') === '1/2' && card('question')?.querySelectorAll('.dshcn-attn-progress i').length === 2 && card('question')?.querySelector('.dshcn-attn-progress i')?.getAttribute('data-state') === 'current')
 qOptions[0]?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('single choice auto-advances to question 2', await waitFor(() => (card('question')?.textContent ?? '').includes('要不要一起改订单服务？')))
+check('m/n and dots follow the current question', (card('question')?.querySelector('.dshcn-attn-b-step')?.textContent ?? '') === '2/2' && card('question')?.querySelector('.dshcn-attn-progress i[data-state="current"]') !== null && card('question')?.querySelector('.dshcn-attn-progress i[data-state="done"]') !== null)
 check('each question renders a free-text textarea', card('question')?.querySelector('textarea.dshcn-attn-peek-custom') !== null && (card('question')?.querySelector('textarea')?.getAttribute('placeholder') ?? '').includes('自定义回答'))
 const q2Options = [...(card('question')?.querySelectorAll('.dshcn-attn-peek-option') ?? [])]
 check('multi question uses checkbox', q2Options[0]?.getAttribute('role') === 'checkbox')

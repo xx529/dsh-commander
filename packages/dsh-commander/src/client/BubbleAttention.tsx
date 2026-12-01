@@ -412,7 +412,15 @@ export function BubbleAttentionPeek({
           <div className="dshcn-attn-b-head">
             <span className="dshcn-attn-b-icon" aria-hidden>{kindGlyph(item.kind)}</span>
             <span className="dshcn-attn-b-headtext">
-              <span className="dshcn-attn-b-kicker">{kindLabel(item, copy)}</span>
+              <span className="dshcn-attn-b-kicker-row">
+                <span className="dshcn-attn-b-kicker">{kindLabel(item, copy)}</span>
+                {item.kind === 'question' && view !== undefined ? (
+                  <span className="dshcn-attn-b-progress">
+                    <span className="dshcn-attn-b-step">{safePage + 1}/{views.length}</span>
+                    {questionProgressDots(views, drafts, safePage, copy.questionProgress)}
+                  </span>
+                ) : null}
+              </span>
               <span className="dshcn-attn-b-context">{contextLine(item, copy)}</span>
               {taskTitle(item) === undefined ? null : <span className="dshcn-attn-b-task">{copy.task} · {taskTitle(item)}</span>}
             </span>
