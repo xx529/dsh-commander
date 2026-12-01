@@ -136,6 +136,12 @@ bash tools/dev/install-live-m0.sh
 dsh plugin --profile desktop add /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander
 dsh --profile desktop --dump-config | grep -n -A3 "dsh-commander"   # 应出现 commander host 行
 
+# 发布安装约定（2026-12-01 起，以根目录 AGENTS.md「发布与安装」为准）：
+#  dsh-commander 一律通过 GitHub Release 预构建 tarball 安装：
+#  https://github.com/xx529/dsh-commander/releases/download/v<版本>/dsh-commander-<版本>-release.tgz
+#  不再使用 github:<repo>#<tag>（git spec/prepare 易 600s 超时，且需放行构建脚本）。
+#  下面的本地路径安装只用于开发/紧急回滚，不是正式发布路径。
+
 # 升级规则（重要，见 §5 坑 1）：
 #  - 仅"已存在文件"的改动（重建同名文件）会经 hardlink 更新 → 用户硬刷新页面即可（client）
 #  - 新增 lib 文件 / Host 代码变更 / dsh.client.inject 变更 → 必须重装 + 重启 DSH：

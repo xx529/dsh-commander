@@ -16,6 +16,68 @@
 
 `README.md` 里的「未开始编码」已过期：M0–M3 已实现并验收，以 HANDOVER 为准。任务状态机/工具/看板以 `docs/architecture/task-state-machine-final.md` v1.0 为唯一契约。
 
+## 发布与安装（Release 预构建，强制）
+
+`dsh-commander` 的安装**一律使用 GitHub Release 预构建 tarball**，不要再用 `github:<repo>#<tag>`（git spec / pnpm prepare）。
+
+原因：原生壳必须预编译；用户机不一定有 Rust 工具链；git 依赖的 `prepare` 容易 600s 无输出超时、需要 `allowBuilds` 放行构建脚本，且产物不确定（v0.2.7 实测两次超时，并出现 `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED`）。
+
+### 安装模板
+
+```bash
+# 1) 备份旧包（时间戳自取）
+mkdir -p /tmp/dsh-commander-before-release-<时间>
+cp -a ~/.dsh/profiles/desktop/node_modules/dsh-commander /tmp/dsh-commander-before-release-<时间>/dsh-commander
+
+# 2) 只允许 Release 预构建 tarball
+plugin_manager remove_bundle dsh-commander
+plugin_manager install_bundle \
+  https://github.com/xx529/dsh-commander/releases/download/v<版本>/dsh-commander-<版本>-release.tgz
+
+# 3) 安装后核对（版本 + 三个产物 SHA）
+python3 -c "import json;d=json.load(open('$HOME/.dsh/profiles/desktop/node_modules/dsh-commander/package.json'));print(d['name'],d['version'])"
+shasum -a 256 \
+  ~/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js \
+  ~/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js \
+  ~/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+# 与仓库构建（packages/dsh-commander/ 下同名文件）的 SHA 逐项比对
+
+# 4) restart-required 时，用 launchd 延迟重启并做健康检查（不要直接杀当前会话）
+```
+
+### 发布步骤
+
+1. 只改 `packages/dsh-commander/package.json` 的 `version`，提交 `chore: release v<版本>`。
+2. `typecheck` / `test` / `build` / `build:native` 全绿；记录三个产物 SHA。
+3. 构建 Release tarball：`npm pack --ignore-scripts` → 解包后从 `package.json` 删除 `scripts.prepare` → 重新打包；否则安装端会再次执行 prepare。
+4. `git tag -a v<版本> -m "..."`，`git push origin master`、`git push origin v<版本>`。
+5. 创建 GitHub Release，上传：
+   - `dsh-commander-shell-darwin-arm64`
+   - `dsh-commander-shell-darwin-arm64.sha256`
+   - `dsh-commander-<版本>-release.tgz`
+6. 校验：
+
+```bash
+git ls-remote --tags origin 'refs/tags/v<版本>*'
+git ls-remote origin refs/heads/master
+shasum -a 256 /path/to/dsh-commander-<版本>-release.tgz
+gh release view v<版本> --json assets --jq '.assets[].name'
+```
+
+### v0.2.7 实际示例
+
+```bash
+plugin_manager remove_bundle dsh-commander
+plugin_manager install_bundle \
+  https://github.com/xx529/dsh-commander/releases/download/v0.2.7/dsh-commander-0.2.7-release.tgz
+shasum -a 256 /tmp/dsh-commander-0.2.7-release.tgz
+# c616e0b74131f868b04e4ae4d54ba8e44b1d8beff200c192c4de1b9d737dc8c2
+```
+
+安装成功 25.8s；安装版本 `0.2.7`；`window.js` / `client.js` / native shell SHA 与仓库构建一致。完整记录见 `docs/validation/release-v0.2.7-2026-12-01/REPORT.md`。
+
+**禁止**：用 `github:xx529/dsh-commander#v<版本>&path:packages/dsh-commander` 直接安装；用 `dsh plugin add file:` 替代正式发布；跳过 Release 资产校验。
+
 ## 工作循环
 
 1. 定位改动属于 Host、Client 还是两者，读对应源码与契约章节。
