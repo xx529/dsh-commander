@@ -1,6 +1,6 @@
 # 审批/提问卡「打开会话」（第 18 轮）
 
-> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`本轮打开会话提交`
+> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`6c5d670`
 > 不推远端、不做 P1。
 
 ## 1. 根因
@@ -48,6 +48,6 @@ attention 新增：
 ## 6. 回滚
 
 ```bash
-git revert 本轮打开会话提交
+git revert 6c5d670
 # 或从 /tmp/dsh-commander-before-round18-20261201-164340/dsh-commander 重装并重启
 ```
