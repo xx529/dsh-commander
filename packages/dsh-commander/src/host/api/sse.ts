@@ -3,17 +3,22 @@
 import { SSE_HEARTBEAT_MS } from '../config.ts'
 import type { HttpResponseLike } from '../dsh-types.ts'
 
+export type SseClientRole = 'main' | 'window'
+
 export interface SseClient {
   res: HttpResponseLike
   closed: boolean
+  role: SseClientRole
 }
 
 export interface SseHub {
   readonly rev: number
   nextRev(): number
-  attach(res: HttpResponseLike, snapshot: unknown): SseClient
+  attach(res: HttpResponseLike, snapshot: unknown, options?: { role?: SseClientRole }): SseClient
   broadcast(event: string, data: unknown): void
   clientCount(): number
+  /** 以 `?client=main` 连上来的 DSH 主窗口 Client 数（跨窗口打开会话用）。 */
+  mainClientCount(): number
   dispose(): void
 }
 
@@ -60,7 +65,7 @@ export function createSseHub(options: SseHubOptions = {}): SseHub {
       rev += 1
       return rev
     },
-    attach(res, snapshot) {
+    attach(res, snapshot, options) {
       // 契约：首帧 id 应等于快照 rev（快照由调用方在 attach 前构建）；后续事件从 rev+1 开始。
       res.statusCode = 200
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
@@ -68,7 +73,7 @@ export function createSseHub(options: SseHubOptions = {}): SseHub {
       res.setHeader('Connection', 'keep-alive')
       res.setHeader('X-Accel-Buffering', 'no')
       res.flushHeaders?.()
-      const client: SseClient = { res, closed: false }
+      const client: SseClient = { res, closed: false, role: options?.role === 'main' ? 'main' : 'window' }
       clients.add(client)
       writeEvent(client, 'snapshot', snapshot, rev)
       res.on('close', () => {
@@ -87,6 +92,13 @@ export function createSseHub(options: SseHubOptions = {}): SseHub {
     },
     clientCount() {
       return clients.size
+    },
+    mainClientCount() {
+      let count = 0
+      for (const client of clients) {
+        if (!client.closed && client.role === 'main') count += 1
+      }
+      return count
     },
     dispose() {
       if (disposed) return

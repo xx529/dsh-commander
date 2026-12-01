@@ -90,6 +90,11 @@ export interface ApiDeps {
     resolve(id: string, answers: unknown): unknown | null
     dismiss?(id: string): boolean
   }
+  /** 跨窗口「打开会话」：壳窗请求 → 唤起主窗口 → SSE 转交 → ack。 */
+  nativeOpenSession?: {
+    handleRequest(input: { token: string | undefined; body: unknown }): Promise<{ status: number; body: unknown }>
+    handleAck(input: { body: unknown }): { status: number; body: unknown }
+  }
   /** 方案 A：报告材料本地图片签名 URL / 只读读取。 */
   materialAssets?: MaterialAssets
   /** 壳内消息图片：本地路径 + DSH 附件的签名 URL / 只读读取。 */
@@ -202,6 +207,12 @@ function pathOf(req: HttpRequestLike): string {
   return query >= 0 ? url.slice(0, query) : url
 }
 
+function headerOf(req: HttpRequestLike, name: string): string | undefined {
+  const raw = req.headers[name] ?? req.headers[name.toLowerCase()]
+  if (Array.isArray(raw)) return raw[0]
+  return raw
+}
+
 function requestIdOf(body: unknown): string | null {
   if (typeof body !== 'object' || body === null) return null
   const candidate = (body as Record<string, unknown>).requestId
@@ -226,9 +237,13 @@ export function createCommanderApi(deps: ApiDeps) {
   routes.set('POST /commander/message', async (body) => handleMessagePost(deps, body))
   routes.set('POST /commander/rotation', async (body) => handleRotation(deps, body))
 
-  const handleSse = async (res: HttpResponseLike): Promise<void> => {
+  const handleSse = async (req: HttpRequestLike, res: HttpResponseLike): Promise<void> => {
     const snapshot = await snapshotOf(deps)
-    deps.sse.attach(res, snapshot)
+    const raw = String(req.url ?? '')
+    const index = raw.indexOf('?')
+    const query = index >= 0 ? new URLSearchParams(raw.slice(index + 1)) : new URLSearchParams()
+    // 只有主窗口 Client 带 `?client=main`；壳窗/球窗默认按 window 计。
+    deps.sse.attach(res, snapshot, { role: query.get('client') === 'main' ? 'main' : 'window' })
   }
 
   const handler = async (req: HttpRequestLike, res: HttpResponseLike): Promise<void> => {
@@ -327,6 +342,40 @@ export function createCommanderApi(deps: ApiDeps) {
           return
         }
         sendJson(res, 200, { ok: true })
+      } catch (error) {
+        const apiError = toApiError(error)
+        sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
+      }
+      return
+    }
+    // 跨窗口「打开会话」：壳窗 → Host 鉴权/唤起/SSE 转交；主窗口 → ack。
+    if (method === 'POST' && path === '/commander/native/open-session') {
+      if (deps.nativeOpenSession === undefined) {
+        sendJson(res, 503, errorBody(new ApiError('panel_unavailable', 'open-session channel is unavailable')))
+        return
+      }
+      try {
+        const body = await readOptionalJson(req)
+        const result = await deps.nativeOpenSession.handleRequest({
+          token: headerOf(req, 'x-commander-window-token'),
+          body,
+        })
+        sendJson(res, result.status, result.body)
+      } catch (error) {
+        const apiError = toApiError(error)
+        sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
+      }
+      return
+    }
+    if (method === 'POST' && path === '/commander/native/open-session/ack') {
+      if (deps.nativeOpenSession === undefined) {
+        sendJson(res, 503, errorBody(new ApiError('panel_unavailable', 'open-session channel is unavailable')))
+        return
+      }
+      try {
+        const body = await readOptionalJson(req)
+        const result = deps.nativeOpenSession.handleAck({ body })
+        sendJson(res, result.status, result.body)
       } catch (error) {
         const apiError = toApiError(error)
         sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
@@ -439,7 +488,7 @@ export function createCommanderApi(deps: ApiDeps) {
       const accept = String(req.headers.accept ?? '')
       if (accept.includes('text/event-stream')) {
         try {
-          await handleSse(res)
+          await handleSse(req, res)
         } catch (error) {
           const apiError = toApiError(error)
           sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))

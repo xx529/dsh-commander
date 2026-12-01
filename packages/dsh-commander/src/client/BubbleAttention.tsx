@@ -39,6 +39,12 @@ export interface AttentionCopy {
   reject: string
   openSession: string
   openSessionFailed: string
+  openMain: string
+  openMainTimeout: string
+  openMainUnavailable: string
+  openMainFailed: string
+  sessionGone: string
+  pendingGone: string
   openPanel: string
   adopt: string
   adoptConfirm: string
@@ -118,6 +124,12 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     reject: '拒绝',
     openSession: '打开会话',
     openSessionFailed: '无法打开会话，请确认会话仍存在后重试',
+    openMain: '去主窗口',
+    openMainTimeout: '主窗口未响应，已在壳内打开',
+    openMainUnavailable: '主窗口通道不可用，已在壳内打开',
+    openMainFailed: '无法切到主窗口，请稍后再试',
+    sessionGone: '会话已不存在或已结束，无法打开',
+    pendingGone: '该待处理已结束或已处理，无法打开',
     openPanel: '在面板中处理',
     adopt: '采用建议',
     adoptConfirm: '确认派发',
@@ -195,6 +207,12 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     reject: 'Reject',
     openSession: 'Open session',
     openSessionFailed: 'Could not open the session; check that it still exists',
+    openMain: 'Open in main window',
+    openMainTimeout: 'Main window did not respond; opened in the shell',
+    openMainUnavailable: 'Main window channel unavailable; opened in the shell',
+    openMainFailed: 'Could not switch to the main window; try again',
+    sessionGone: 'The session no longer exists or has ended',
+    pendingGone: 'This item is no longer pending',
     openPanel: 'Handle in panel',
     adopt: 'Use suggestion',
     adoptConfirm: 'Confirm dispatch',
@@ -335,7 +353,7 @@ function kindGlyph(kind: AttentionItem['kind']): string {
 export function BubbleAttentionPeek({
   item, index, total, now, copy, drafts, page, newCount, unread, statusLine,
   sending, error, onExpand, onApproval, onQuestion, onDispatch, onDraftsChange, onPageChange,
-  onDismissStale, onOpenPanel, onOpenSession, onDispatchTarget, dispatchWorkspaces, dispatchListSessions, stacked,
+  onDismissStale, onOpenPanel, onOpenSession, onOpenMain, onDispatchTarget, dispatchWorkspaces, dispatchListSessions, stacked,
 }: {
   item: AttentionItem
   index: number
@@ -358,6 +376,7 @@ export function BubbleAttentionPeek({
   onDismissStale: () => void
   onOpenPanel: () => void
   onOpenSession?: () => Promise<void> | void
+  onOpenMain?: () => void
   onDispatchTarget?: (target: DispatchTarget) => void
   dispatchWorkspaces?: readonly WorkspaceView[]
   dispatchListSessions?: (workspaceId: string, signal?: AbortSignal) => Promise<WriteResult<SessionListResult>>
@@ -731,6 +750,9 @@ export function BubbleAttentionPeek({
             />
             <span className="dshcn-attn-peek-actions" data-b={stacked ? "true" : undefined} onClick={stop}>
               {last ? null : <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" disabled={sending} onClick={skipQuestion}>{copy.skip}</button>}
+              {item.sessionId === undefined || onOpenMain === undefined ? null : (
+                <button type="button" className="dshcn-attn-btn dshcn-attn-ghost dshcn-attn-b-main" disabled={sending} onClick={onOpenMain}>{copy.openMain}</button>
+              )}
               <span className="dshcn-attn-fill" />
               {safePage > 0 ? <button type="button" className="dshcn-attn-btn" disabled={sending} onClick={() => { onPageChange(safePage - 1) }}>{copy.prev}</button> : null}
               {last
@@ -742,6 +764,9 @@ export function BubbleAttentionPeek({
           <span className="dshcn-attn-peek-actions" data-b={stacked ? "true" : undefined} onClick={stop}>
             {readOnly ? <button type="button" className="dshcn-attn-btn" onClick={onDismissStale}>{copy.know}</button> : (
               <>
+                {item.sessionId === undefined || onOpenMain === undefined ? null : (
+                  <button type="button" className="dshcn-attn-btn dshcn-attn-ghost dshcn-attn-b-main" disabled={sending} onClick={onOpenMain}>{copy.openMain}</button>
+                )}
                 <span className="dshcn-attn-fill" />
                 <button type="button" className="dshcn-attn-btn" data-variant="danger" disabled={sending} onClick={() => { onApproval('rejected') }}>{copy.reject}</button>
                 <button type="button" className="dshcn-attn-btn" data-variant="primary" disabled={sending} onClick={() => { onApproval('allowed-once') }}>{sending ? copy.sending : copy.allow}</button>
@@ -783,7 +808,7 @@ function questionLike(item: AttentionItem): PendingQuestionLike {
 export function BubbleAttentionCard({
   item, index, total, now, copy, drafts, page, onDraftsChange, onPageChange,
   sending, error, newCount, unread, onSwitchNew, onApproval, onQuestion, onDispatch,
-  onDismissStale, onOpenSession, onOpenPanel, onCollapse, onPrev, onNext, onSelect,
+  onDismissStale, onOpenSession, onOpenMain, onOpenPanel, onCollapse, onPrev, onNext, onSelect,
 }: {
   item: AttentionItem
   index: number
@@ -804,6 +829,7 @@ export function BubbleAttentionCard({
   onDispatch: (kind: 'adopt' | 'cancel') => void
   onDismissStale: () => void
   onOpenSession: () => void
+  onOpenMain: () => void
   onOpenPanel: () => void
   onCollapse: () => void
   onPrev: () => void
@@ -836,7 +862,7 @@ export function BubbleAttentionCard({
   const footer = renderFooter({
     item, copy, readOnly, sending, views, drafts, safePage, confirmAdopt,
     setConfirmAdopt, onApproval, onQuestion, onDispatch, onDismissStale,
-    onOpenSession, onOpenPanel, onPageChange, setLocalError, localError,
+    onOpenSession, onOpenMain, onOpenPanel, onPageChange, setLocalError, localError,
     onSkip: () => {
       const view = views[safePage]
       if (view === undefined) return
@@ -1047,6 +1073,7 @@ function renderFooter(input: {
   onDispatch: (kind: 'adopt' | 'cancel') => void
   onDismissStale: () => void
   onOpenSession: () => void
+  onOpenMain: () => void
   onOpenPanel: () => void
   onPageChange: (page: number) => void
   setLocalError: (message: string | null) => void
@@ -1067,6 +1094,7 @@ function renderFooter(input: {
     return (
       <>
         {item.sessionId === undefined ? null : <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" onClick={input.onOpenSession}>{copy.openSession}</button>}
+        {item.sessionId === undefined ? null : <button type="button" className="dshcn-attn-btn dshcn-attn-ghost dshcn-attn-b-main" onClick={input.onOpenMain}>{copy.openMain}</button>}
         <span className="dshcn-attn-fill" />
         <button type="button" className="dshcn-attn-btn" data-variant="danger" disabled={sending} onClick={() => { input.onApproval('rejected') }}>{copy.reject}</button>
         <button
@@ -1108,6 +1136,7 @@ function renderFooter(input: {
   return (
     <>
       <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" disabled={sending} onClick={input.onSkip}>{copy.skip}</button>
+      {item.sessionId === undefined ? null : <button type="button" className="dshcn-attn-btn dshcn-attn-ghost dshcn-attn-b-main" disabled={sending} onClick={input.onOpenMain}>{copy.openMain}</button>}
       <span className="dshcn-attn-fill" />
       <button type="button" className="dshcn-attn-btn" disabled={sending || input.safePage <= 0} onClick={() => { input.onPageChange(Math.max(0, input.safePage - 1)) }}>{copy.prev}</button>
       {last ? (

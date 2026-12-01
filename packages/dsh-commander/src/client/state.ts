@@ -355,6 +355,14 @@ export function apiUrl(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/u, '')}${path}`
 }
 
+/**
+ * /commander/state 的 SSE 地址。窗口角色是 Host 判断「主窗口是否在线」的唯一依据：
+ * 跨窗口打开会话在主窗口 Client 未连上时直接 503，而不是盲等 ack 超时。
+ */
+export function commanderStreamUrl(baseUrl: string, role: 'main' | 'window'): string {
+  return apiUrl(baseUrl, `/commander/state?client=${role}`)
+}
+
 /** `fetch` JSON with the contract error envelope; network errors become `internal`. */
 export async function requestJson<T>(
   url: string,

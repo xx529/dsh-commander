@@ -47,6 +47,20 @@ test('sse hub sends snapshot first with id == snapshot rev, broadcasts from rev+
   assert.equal(hub.clientCount(), 0)
 })
 
+test('sse hub counts only main-window clients separately', () => {
+  const hub = createSseHub({ setIntervalFn: () => 0, clearIntervalFn: () => {} })
+  const main = fakeRes()
+  const window = fakeRes()
+  hub.attach(main.res, { rev: 0 }, { role: 'main' })
+  hub.attach(window.res, { rev: 0 }, { role: 'window' })
+  assert.equal(hub.clientCount(), 2)
+  assert.equal(hub.mainClientCount(), 1)
+  main.res.end()
+  assert.equal(hub.mainClientCount(), 0)
+  assert.equal(hub.clientCount(), 1)
+  hub.dispose()
+})
+
 test('sse heartbeat uses injected interval and broadcasts heartbeat', () => {
   let tick: (() => void) | undefined
   const hub = createSseHub({ setIntervalFn: (fn) => { tick = fn; return 1 }, clearIntervalFn: () => {} })

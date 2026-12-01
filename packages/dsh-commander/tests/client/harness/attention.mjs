@@ -58,9 +58,15 @@ const snapshot = {
 }
 const calls = []
 const posts = []
+let openMainReply = { status: 200, body: { ok: true, status: 'switched' } }
 window.fetch = async (url, init) => {
   const path = String(url)
-  if (init?.method === 'POST') posts.push({ path, body: init.body === undefined ? null : JSON.parse(String(init.body)) })
+  if (init?.method === 'POST') posts.push({ path, body: init.body === undefined ? null : JSON.parse(String(init.body)), headers: init.headers ?? {} })
+  if (path.includes('/commander/native/open-session')) {
+    // 快照当前回复：避免后续用例改 openMainReply 影响仍在途的请求。
+    const reply = openMainReply
+    return { ok: reply.status < 400, status: reply.status, json: async () => reply.body }
+  }
   if (path.includes('/commander/sessions')) return { ok: true, status: 200, json: async () => ({ sessions: [{ sessionId: 'session-9876543210', title: '派发目标会话', lastActiveAt: 3 }, { sessionId: 'session-other', title: '', lastActiveAt: 1 }] }) }
   if (path.includes('/commander/native/approvals')) return { ok: true, status: 200, json: async () => ({ ok: true, approvals }) }
   if (path.includes('/commander/native/questions')) return { ok: true, status: 200, json: async () => ({ ok: true, questions }) }
@@ -69,7 +75,7 @@ window.fetch = async (url, init) => {
 }
 class FakeEventSource {
   static all = []
-  constructor() { this.listeners = new Map(); FakeEventSource.all.push(this) }
+  constructor(url) { this.url = String(url); this.listeners = new Map(); FakeEventSource.all.push(this) }
   addEventListener(n, l) { this.listeners.set(n, l) }
   close() {}
 }
@@ -88,6 +94,7 @@ function card(kind) { return doc.querySelector(`.dshcn-attn-peek[data-stacked="t
 function buttonIn(root, label) { return [...(root?.querySelectorAll('button') ?? [])].find(node => (node.textContent ?? '').trim() === label) }
 
 check('bubble page opens exactly one EventSource', await waitFor(() => FakeEventSource.all.length === 1), String(FakeEventSource.all.length))
+check('bubble SSE is tagged as a window client', (FakeEventSource.all[0]?.url ?? '').includes('?client=window'), FakeEventSource.all[0]?.url)
 check('all three pending cards are tiled at once', await waitFor(() => doc.querySelectorAll('.dshcn-attn-peek[data-stacked="true"]').length === 3), String(doc.querySelectorAll('.dshcn-attn-peek[data-stacked="true"]').length))
 check('cards are ordered approval -> question -> dispatch', [...doc.querySelectorAll('.dshcn-attn-peek[data-stacked="true"]')].map(node => node.getAttribute('data-kind')).join(',') === 'approval,question,dispatch')
 check('no expand side entry or card view exists', !text().includes('展开') && doc.querySelector('.dshcn-attn-peek-side') === null && doc.querySelector('.dshcn-attn-card') === null)
@@ -108,6 +115,23 @@ openSessionFailure = true
 doc.querySelector('[data-kind="question"] .dshcn-attn-b-open')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('open-session failure stays in card', await waitFor(() => (card('question')?.textContent ?? '').includes('无法打开会话')), (card('question')?.textContent ?? '').slice(-120))
 openSessionFailure = false
+const shellWindowCalls = () => calls.filter(call => call.command === 'open_session_window').length
+const mainButton = root => root?.querySelector('.dshcn-attn-b-main') ?? null
+check('main-window button exists on approval/question, not dispatch', mainButton(card('approval')) !== null && mainButton(card('question')) !== null && mainButton(card('dispatch')) === null)
+const beforeMain = shellWindowCalls()
+const beforePosts = posts.length
+mainButton(card('approval'))?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('main-window click posts session/workspace with the window token', await waitFor(() => posts.slice(beforePosts).some(post => post.path.includes('/commander/native/open-session') && post.body?.sessionId === 'session-1234567890' && post.body?.workspaceId === 'w1' && post.headers?.['X-Commander-Window-Token'] === 'harness')), JSON.stringify(posts.slice(beforePosts).at(-1)))
+check('main-window success does not open the shell session window', shellWindowCalls() === beforeMain, String(shellWindowCalls() - beforeMain))
+openMainReply = { status: 503, body: { ok: false, code: 'channel_unavailable', message: 'no main window' } }
+const beforeFallback = shellWindowCalls()
+mainButton(card('question'))?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('main-window channel failure falls back to the shell window with a visible notice', await waitFor(() => shellWindowCalls() === beforeFallback + 1 && (card('question')?.textContent ?? '').includes('主窗口通道不可用')), (card('question')?.textContent ?? '').slice(-120))
+openMainReply = { status: 403, body: { ok: false, code: 'not_pending', message: 'session gone' } }
+const beforeGone = shellWindowCalls()
+mainButton(card('approval'))?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('not-pending rejection shows a prompt and does not open an empty shell window', await waitFor(() => (card('approval')?.textContent ?? '').includes('该待处理已结束')) && shellWindowCalls() === beforeGone, `${shellWindowCalls() - beforeGone} / ${(card('approval')?.textContent ?? '').slice(-120)}`)
+openMainReply = { status: 200, body: { ok: true, status: 'switched' } }
 check('stack and quick dock share one content inset', (doc.querySelector('style')?.textContent ?? '').includes('--dshcn-attn-inset: 2px') && (doc.querySelector('style')?.textContent ?? '').includes('padding: 0 var(--dshcn-attn-inset)') && (doc.querySelector('style')?.textContent ?? '').includes('padding: 6px var(--dshcn-attn-inset) 0'))
 check('stack width is stable 100% regardless of quick', (doc.querySelector('style')?.textContent ?? '').includes('width: 100%; min-width: 0; height: 100%; box-sizing: border-box'))
 check('quick inline has no intrinsic width', (doc.querySelector('style')?.textContent ?? '').includes('.dshcn-quick-inline') && (doc.querySelector('style')?.textContent ?? '').includes('display: block; width: 100%; min-width: 0'))

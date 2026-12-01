@@ -41,6 +41,7 @@ import { createApprovalBridge, type ApprovalBridge } from './native/approval-bri
 import { resolveWorkspaceContext, type WorkspaceCandidate } from './native/session-context.ts'
 import { createQuestionBridge, type QuestionBridge } from './native/question-bridge.ts'
 import { createWindowPage } from './native/window-page.ts'
+import { createOpenSessionChannel, focusDshMainWindow } from './native/open-session-channel.ts'
 import type { CordisContext, StorageDomainService, WebServerService, WorkspaceRegistryService } from './dsh-types.ts'
 import type { TaskRecord } from './schema.ts'
 
@@ -467,6 +468,15 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     },
   })
   ctx.effect(() => () => questionBridge?.dispose())
+  // 8.5) 跨窗口「打开会话」：壳窗 → Host → 主窗口 Client（uiWorkspace.openSession）。
+  const openSessionChannel = createOpenSessionChannel({
+    windowToken: () => windowPage.token,
+    mainClientCount: () => sse.mainClientCount(),
+    pendingCards: () => [...(approvalBridge?.list() ?? []), ...(questionBridge?.list() ?? [])],
+    broadcast: (event, payload) => sse.broadcast(event, payload),
+    focusMainWindow: () => { focusDshMainWindow((message) => logger.warn?.(message)) },
+  })
+  ctx.effect(() => () => openSessionChannel.dispose())
   // 9) /commander/* 路由 + SSE
   const api = createCommanderApi({
     ctx,
@@ -495,6 +505,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     nativeShellPid: () => shellSupervisor.status().pid,
     ...(approvalBridge === undefined ? {} : { nativeApprovals: approvalBridge }),
     ...(questionBridge === undefined ? {} : { nativeQuestions: questionBridge }),
+    nativeOpenSession: openSessionChannel,
   })
   broadcastWorkspaceSnapshot = async () => {
     try {

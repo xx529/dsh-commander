@@ -23,6 +23,7 @@ import type {
   ClientContext, ClientLocaleService, LayoutService, SlotComponent,
 } from './types'
 import { createLazySessionStatus, createOpenSession } from './lazy-services'
+import { installOpenSessionChannel } from './open-session-channel'
 
 /**
  * Required services. `locale` is a hard requirement, not an optional one:
@@ -63,7 +64,7 @@ export function apply(ctx: ClientContext): void {
 function applyClient(ctx: ClientContext): void {
   console.info('[dsh-commander] client apply begin')
 
-  const store = createCommanderStore({ baseUrl: '' })
+  const store = createCommanderStore({ baseUrl: '', clientRole: 'main' })
   const locale = readLocale(ctx)
   const t = bindTranslate(locale)
   const layout = readLayout(ctx)
@@ -77,6 +78,13 @@ function applyClient(ctx: ClientContext): void {
     ctx.inject?.(['uiSession'], () => { sessionStatus.refresh() })
   } catch {
     // 宿主/测试 fake 没有动态 inject：首次渲染时仍会惰性解析。
+  }
+
+  // 跨窗口「打开会话」：壳窗经 Host SSE 转交过来，由本窗口的 uiWorkspace 执行并 ack。
+  try {
+    ctx.effect(() => installOpenSessionChannel(store, ctx), 'commander: open-session channel')
+  } catch (error) {
+    console.error('[dsh-commander] open-session channel installation failed', error)
   }
 
   // Slots first: they are the product surface. Locale dictionaries and the

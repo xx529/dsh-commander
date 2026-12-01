@@ -15,22 +15,28 @@ export interface LazySessionStatusSource extends SessionStatusSource {
   refresh(): void
 }
 
+/** 惰性解析 `uiWorkspace`：provider 可能晚于本插件激活，调用时再看。 */
+export function resolveUiWorkspace(ctx: ClientContext): UiWorkspaceService | undefined {
+  let service: UiWorkspaceService | undefined
+  try {
+    service = ctx.get?.<UiWorkspaceService>('uiWorkspace', false)
+  } catch {
+    service = undefined
+  }
+  try {
+    service ??= ctx.uiWorkspace
+  } catch {
+    service = undefined
+  }
+  return service
+}
+
 /** `uiWorkspace` 的惰性入口：点击时才解析；服务缺失时只告警一次，不抛断 UI。 */
 export function createOpenSession(ctx: ClientContext): (sessionId: string) => void {
   let warned = false
   return (sessionId: string): void => {
     if (sessionId === '') return
-    let service: UiWorkspaceService | undefined
-    try {
-      service = ctx.get?.<UiWorkspaceService>('uiWorkspace', false)
-    } catch {
-      service = undefined
-    }
-    try {
-      service ??= ctx.uiWorkspace
-    } catch {
-      service = undefined
-    }
+    const service = resolveUiWorkspace(ctx)
     if (service?.openSession === undefined) {
       if (!warned) {
         warned = true
