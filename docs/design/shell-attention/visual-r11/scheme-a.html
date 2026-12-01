@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Scheme A · Signal Cards</title>
+<style>
+:root{
+  --bg:#0d1117;--fg:#e8f0fa;--muted:#8fa3bd;--line:rgba(185,215,245,.16);
+  --card:#151e28;--card2:#111923;--cmd:#090d13;--chip:#203044;
+  --approve:#f0c674;--question:#78a9ff;--dispatch:#c3a6ff;
+}
+body.light{
+  --bg:#eef2f6;--fg:#182331;--muted:#62758c;--line:rgba(24,35,49,.12);
+  --card:#ffffff;--card2:#f7f9fc;--cmd:#f0f4f8;--chip:#e8eef6;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:12px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC",sans-serif;padding:14px;width:336px}
+.top{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px;color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.stack{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,.18);overflow:hidden;position:relative}
+.card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.approval{--accent:var(--approve)}
+.question{--accent:var(--question)}
+.dispatch{--accent:var(--dispatch)}
+.head{display:flex;align-items:center;gap:7px;padding:11px 13px 0 14px}
+.badge{font-size:9px;font-weight:750;letter-spacing:.08em;padding:2px 7px;border-radius:99px;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.ctx{color:var(--muted);font-size:10px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.time{margin-left:auto;color:var(--muted);font-size:9.5px;font-variant-numeric:tabular-nums}
+.task{color:var(--muted);font-size:10px;padding:3px 13px 0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.body{padding:8px 13px 0 14px}
+.title{font-size:13px;font-weight:680;line-height:1.42;white-space:normal}
+.desc{color:var(--muted);font-size:10.5px;line-height:1.45;margin-top:3px}
+.toolrow{display:flex;align-items:center;gap:6px;margin-top:7px;color:var(--muted);font-size:9.5px}
+.tool{color:var(--accent);font-weight:650}
+pre{white-space:pre-wrap;word-break:break-all;background:var(--cmd);border:1px solid var(--line);border-radius:7px;padding:7px 8px;margin:5px 0 0;color:color-mix(in srgb,var(--fg) 82%,var(--muted));font:9px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:76px;overflow:auto}
+.opts{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.opt{display:flex;align-items:flex-start;gap:7px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--card2);font-size:10.5px;color:var(--fg)}
+.opt.on{border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 11%,var(--card2))}
+.radio{width:11px;height:11px;border:1.5px solid var(--muted);border-radius:50%;flex:none;margin-top:1px}
+.opt.on .radio{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 2px var(--card)}
+.dots{display:flex;gap:4px;margin-top:5px}
+.dot{width:6px;height:6px;border-radius:50%;background:#3c4b5e}
+.dot.cur{background:var(--question);box-shadow:0 0 0 2px color-mix(in srgb,var(--question) 25%,transparent)}
+.dot.done{background:#7ee2a8}
+.actions{display:flex;align-items:center;gap:6px;padding:10px 13px 11px 14px}
+.grow{flex:1}
+.btn{border:1px solid var(--line);background:transparent;color:var(--fg);border-radius:7px;padding:5px 10px;font:10.5px/1.2 inherit;cursor:pointer}
+.btn.ghost{border-color:transparent;color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#10151b;font-weight:750}
+.btn.danger{background:color-mix(in srgb,var(--approve) 8%,transparent);border-color:color-mix(in srgb,var(--approve) 35%,transparent);color:color-mix(in srgb,var(--approve) 85%,var(--fg))}
+.target{color:var(--muted);font-size:10px;margin-top:4px}
+</style></head><body>
+<div class="top"><span>shell attention · scheme A</span><span>signal cards</span></div>
+<div class="stack">
+  <section class="card approval"><div class="head"><span class="badge">APPROVAL</span><span class="ctx">htdot-project · 查看项目接口与钉钉联系人</span><span class="time">01:35</span></div><div class="task">任务 · 接口联调</div><div class="body"><div class="title">escalate sandbox to danger-full-access 以执行完整测试命令；该操作会读取工作区外的文件。</div><div class="toolrow"><span>TOOL</span><span class="tool">bash</span></div><pre>bun run test -- --runInBand
+# 完整命令第二行</pre><div class="dots"><i class="dot cur"></i></div></div><div class="actions"><button class="btn ghost">打开会话</button><span class="grow"></span><button class="btn danger">拒绝</button><button class="btn primary">允许本次</button></div></section>
+  <section class="card question"><div class="head"><span class="badge">QUESTION</span><span class="ctx">dsh-commander · 接入审批气泡会话</span><span class="time">00:58</span></div><div class="task">任务 · 接入审批气泡</div><div class="body"><div class="title">这次提问 peek 应该完整显示题干，不应该出现省略号或截断，这样用户才有足够信息判断。</div><div class="dots"><i class="dot cur"></i><i class="dot"></i><i class="dot"></i></div><div class="opts"><div class="opt on"><i class="radio"></i><span>支付服务</span></div><div class="opt"><i class="radio"></i><span>订单服务</span></div></div></div><div class="actions"><button class="btn ghost">跳过</button><span class="grow"></span><button class="btn">上一题</button><button class="btn primary">下一题</button></div></section>
+  <section class="card dispatch"><div class="head"><span class="badge">DISPATCH</span><span class="ctx">dsh-commander · 派发目标会话</span><span class="time">00:31</span></div><div class="task">任务 · 接入审批气泡</div><div class="body"><div class="title">接入审批气泡</div><div class="target">目标 · htdot-project / 附加会话</div></div><div class="actions"><button class="btn ghost">在面板中处理</button><span class="grow"></span><button class="btn">取消</button><button class="btn primary">采用建议</button></div></section>
+</div>
+<script>if(location.hash==='#light')document.body.classList.add('light')</script></body></html>
