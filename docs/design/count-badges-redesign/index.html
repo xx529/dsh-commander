@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>dsh-commander · 六列任务计数悬停气泡 · 视觉重设计</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0b0f15; color: #e8eef8; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(900px 600px at 78% 0%, #17253a 0%, transparent 60%),
+      radial-gradient(700px 500px at 8% 100%, #131c2a 0%, transparent 55%),
+      #0b0f15;
+    line-height: 1.6;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 56px 40px 80px; }
+  header.top { display: flex; align-items: flex-start; gap: 24px; padding-bottom: 30px; border-bottom: 1px solid rgba(150, 180, 215, .14); }
+  .kicker { font-size: 11px; letter-spacing: .18em; color: #7e93ad; text-transform: uppercase; }
+  h1 { margin: 8px 0 10px; font-size: 30px; letter-spacing: -.02em; line-height: 1.2; }
+  .lede { margin: 0; max-width: 760px; color: #a9bacd; font-size: 14px; }
+  .status { margin-left: auto; flex: none; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; font-size: 11px; color: #8ea3bb; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(116, 169, 255, .35); background: rgba(116, 169, 255, .12); color: #a9c9ff; font-size: 11px; }
+  .pill i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .quote { margin: 26px 0 0; padding: 16px 18px; border-left: 2px solid #4f7fe8; background: rgba(79, 127, 232, .08); border-radius: 0 10px 10px 0; color: #b9c9dc; font-size: 13px; }
+  .quote b { color: #e8eef8; font-weight: 650; }
+
+  h2 { margin: 46px 0 16px; font-size: 18px; letter-spacing: -.01em; }
+  h2 span { color: #7e93ad; font-size: 12px; font-weight: 400; margin-left: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { display: flex; flex-direction: column; border: 1px solid rgba(150, 180, 215, .16); border-radius: 14px; background: rgba(16, 22, 31, .72); overflow: hidden; transition: border-color .16s ease, transform .16s ease; }
+  .card:hover { border-color: rgba(116, 169, 255, .42); transform: translateY(-2px); }
+  .card .shot { display: block; position: relative; aspect-ratio: 16 / 10; background: #0a0e14; overflow: hidden; }
+  .card .shot img { width: 100%; height: 100%; object-fit: cover; object-position: center 62%; display: block; }
+  .card .shot::after { content: "点开原型"; position: absolute; right: 10px; bottom: 10px; padding: 4px 8px; border-radius: 6px; background: rgba(8, 12, 18, .78); border: 1px solid rgba(150, 180, 215, .25); font-size: 10px; color: #cfe0f5; opacity: 0; transition: opacity .16s ease; }
+  .card:hover .shot::after { opacity: 1; }
+  .body { padding: 14px 16px 16px; display: flex; flex-direction: column; flex: 1; }
+  .body h3 { margin: 0 0 4px; font-size: 15px; }
+  .body .desc { margin: 0 0 10px; font-size: 12px; color: #9fb1c6; min-height: 54px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+  .tag { font-size: 10px; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(150, 180, 215, .18); color: #9fb1c6; }
+  .tag.good { border-color: rgba(87, 217, 163, .28); color: #8fe0bb; }
+  .tag.warn { border-color: rgba(242, 193, 92, .28); color: #eac77c; }
+  .actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+  .btn { display: inline-flex; align-items: center; height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid rgba(150, 180, 215, .22); background: rgba(120, 160, 205, .08); color: #d8e6f7; font-size: 11.5px; text-decoration: none; }
+  .btn:hover { border-color: rgba(116, 169, 255, .5); background: rgba(116, 169, 255, .14); }
+  .btn.primary { background: rgba(116, 169, 255, .18); border-color: rgba(116, 169, 255, .45); color: #dcebff; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(150, 180, 215, .12); vertical-align: top; }
+  th { color: #7e93ad; font-weight: 600; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; }
+  td:first-child { color: #dce6f3; font-weight: 600; }
+  .rec { margin-top: 18px; padding: 18px 20px; border-radius: 12px; border: 1px solid rgba(87, 217, 163, .22); background: rgba(87, 217, 163, .06); }
+  .rec h3 { margin: 0 0 6px; font-size: 14px; color: #a9f0cf; }
+  .rec p { margin: 0; font-size: 12.5px; color: #b9c9dc; }
+  .flow { display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr; align-items: stretch; gap: 0; margin-top: 14px; }
+  .step { padding: 12px 14px; border: 1px solid rgba(150, 180, 215, .14); border-radius: 10px; background: rgba(16, 22, 31, .6); font-size: 11.5px; color: #a9bacd; }
+  .step b { display: block; color: #e8eef8; font-size: 12px; margin-bottom: 3px; }
+  .arrow { display: grid; place-items: center; color: #5c718a; }
+  pre { margin: 12px 0 0; padding: 14px 16px; border-radius: 10px; border: 1px solid rgba(150, 180, 215, .14); background: #080c12; overflow: auto; font-size: 11px; line-height: 1.6; color: #b9cfe8; }
+  .muted { color: #7e93ad; font-size: 11.5px; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .panel-box { border: 1px solid rgba(150, 180, 215, .14); border-radius: 12px; background: rgba(16, 22, 31, .55); padding: 16px 18px; }
+  .panel-box h3 { margin: 0 0 8px; font-size: 13.5px; }
+  .panel-box ul { margin: 0; padding-left: 18px; color: #a9bacd; font-size: 12px; }
+  .panel-box li { margin: 4px 0; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  .shots figure { margin: 0; border: 1px solid rgba(150, 180, 215, .12); border-radius: 10px; overflow: hidden; background: #080c12; }
+  .shots img { width: 100%; display: block; }
+  .shots figcaption { padding: 7px 9px; font-size: 10px; color: #7e93ad; }
+  footer { margin-top: 52px; padding-top: 18px; border-top: 1px solid rgba(150, 180, 215, .12); color: #7e93ad; font-size: 11px; display: flex; gap: 16px; flex-wrap: wrap; }
+  @media (max-width: 980px) {
+    .grid, .shots { grid-template-columns: 1fr; }
+    .split { grid-template-columns: 1fr; }
+    .flow { grid-template-columns: 1fr; gap: 8px; }
+    .arrow { display: none; }
+    .wrap { padding: 32px 20px 60px; }
+    header.top { flex-direction: column; }
+    .status { align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div>
+      <div class="kicker">dsh-commander · design exploration · 2026-12-01</div>
+      <h1>六列任务计数 · 悬停气泡视觉重设计</h1>
+      <p class="lede">三个可交互原型：把现在「灰/橙/绿圆点数字」换成一套与壳的金属气泡、看板列语义一致的计数语言。点数字不再打开 DSH 页面，而是从应用外壳弹出自己的任务面板并定位到列。</p>
+    </div>
+    <div class="status">
+      <span class="pill"><i></i>原型 · 待选型</span>
+      <span>只做设计，不改实现</span>
+    </div>
+  </header>
+
+  <div class="quote">
+    用户原话：<b>「6 列标识太难看了，让他用 prototype 好好设计一下，点击数字应该是弹出应用外壳的任务面板，不是 dsh 程序内的」</b>
+  </div>
+
+  <h2>三个方向 <span>每个都可以直接打开、切换深色/浅色、点数字开壳内面板</span></h2>
+  <div class="grid">
+    <article class="card">
+      <a class="shot" href="variant-a-capsules.html?theme=dark&state=hover" target="_blank" rel="noopener"><img src="shots/a-preview-dark.png" alt="方案 A 玉衡胶囊暗色悬停态" /></a>
+      <div class="body">
+        <h3>A · 玉衡胶囊</h3>
+        <p class="desc">六枚低饱和玻璃胶囊：一道色脊 + 数字，左侧标题随悬停切换成列名。最接近现有壳材质，识别与点击都稳。</p>
+        <div class="tags"><span class="tag good">最稳</span><span class="tag">124 高</span><span class="tag">松手即开</span></div>
+        <div class="actions">
+          <a class="btn primary" href="variant-a-capsules.html?theme=dark&state=hover" target="_blank" rel="noopener">打开原型 →</a>
+          <a class="btn" href="variant-a-capsules.html?theme=light&state=hover" target="_blank" rel="noopener">浅色</a>
+          <a class="btn" href="variant-a-capsules.html?theme=dark&state=panel&column=running" target="_blank" rel="noopener">面板演示</a>
+        </div>
+      </div>
+    </article>
+    <article class="card">
+      <a class="shot" href="variant-b-spectrum.html?theme=dark&state=hover" target="_blank" rel="noopener"><img src="shots/b-preview-dark.png" alt="方案 B 光谱分段条暗色悬停态" /></a>
+      <div class="body">
+        <h3>B · 光谱分段条</h3>
+        <p class="desc">一条按数量加权的六色分段条：段宽 = 占比，数字压在段内，悬停把标题切成列名。最紧凑、最有数据感。</p>
+        <div class="tags"><span class="tag good">视觉最强</span><span class="tag">124 高</span><span class="tag warn">小段点击面</span></div>
+        <div class="actions">
+          <a class="btn primary" href="variant-b-spectrum.html?theme=dark&state=hover" target="_blank" rel="noopener">打开原型 →</a>
+          <a class="btn" href="variant-b-spectrum.html?theme=light&state=hover" target="_blank" rel="noopener">浅色</a>
+          <a class="btn" href="variant-b-spectrum.html?theme=dark&state=panel&column=running" target="_blank" rel="noopener">面板演示</a>
+        </div>
+      </div>
+    </article>
+    <article class="card">
+      <a class="shot" href="variant-c-folded-dock.html?theme=dark&state=hover" target="_blank" rel="noopener"><img src="shots/c-preview-dark.png" alt="方案 C 折叠坞暗色展开态" /></a>
+      <div class="body">
+        <h3>C · 折叠坞</h3>
+        <p class="desc">默认只露「任务 9 + 迷你分布条」，悬停/点击展开成 2×3 带列名的坞。信息最全，气泡要长高到 190。</p>
+        <div class="tags"><span class="tag good">最易读</span><span class="tag warn">190 高 / 原生 resize</span></div>
+        <div class="actions">
+          <a class="btn primary" href="variant-c-folded-dock.html?theme=dark&state=hover" target="_blank" rel="noopener">打开原型 →</a>
+          <a class="btn" href="variant-c-folded-dock.html?theme=light&state=hover" target="_blank" rel="noopener">浅色</a>
+          <a class="btn" href="variant-c-folded-dock.html?theme=dark&state=panel&column=done" target="_blank" rel="noopener">面板演示</a>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <h2>对比与推荐 <span>成本按「改壳 + 窗口页 + 测试 + 安装」粗估</span></h2>
+  <table>
+    <thead>
+      <tr><th>方案</th><th>视觉密度</th><th>可读性</th><th>0 隐藏</th><th>点击目标</th><th>气泡高度</th><th>实现成本</th><th>主要风险</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>A 玉衡胶囊</td><td>中</td><td>高（列名在左侧标题切换）</td><td>不渲染</td><td>约 28×26 px，五/六枚一行</td><td>124（偶发换行需 150）</td><td>1.5–2.5 人日</td><td>低：胶囊仍偏「徽标」，需要列名提示避免只背颜色</td></tr>
+      <tr><td>B 光谱分段条</td><td>高</td><td>中（数字在段内，列名靠悬停）</td><td>不占位</td><td>最小段约 20–30 px</td><td>124</td><td>1.5–2.5 人日</td><td>中：小段点击面、数字对比度、长尾数量会挤压</td></tr>
+      <tr><td>C 折叠坞</td><td>低→高</td><td>高（标签+数字）</td><td>不渲染</td><td>整块 tile，约 80×30 px</td><td>124 → 190</td><td>2.5–3.5 人日</td><td>中高：原生窗口 resize、展开/收起与悬停收起时序</td></tr>
+    </tbody>
+  </table>
+  <div class="rec">
+    <h3>推荐：B 光谱分段条；A 作为稳妥备选，C 作为「列名常显」的第三选择</h3>
+    <p>B 最直接回应「太难看」：一条六色分段条把分布、总量和悬停列名放在同一行，124 高不动原生窗口，0 不占位，深浅主题都稳。代价是最小段点击面——实现时用透明扩大命中区（≥24px）+ 悬停左侧列名兜底。A 更保守、六次点击都很大；C 的列名最清楚但要 190 高与原生 resize。三个方向本轮只选一个，按下面「壳内面板」路径实现；若选 B，建议把看板卡片左边框也同步成同一套六色语义。</p>
+  </div>
+
+  <h2>点数字之后 <span>壳内任务面板，不是 DSH 页面</span></h2>
+  <div class="flow">
+    <div class="step"><b>1 · 悬停</b>浮球旁气泡出现六列计数；数字为 0 的列不渲染。</div>
+    <div class="arrow">→</div>
+    <div class="step"><b>2 · 点数字</b>气泡内 loading/按压 → <code>invoke('set_mode', {mode:'board'})</code> + 列信号。</div>
+    <div class="arrow">→</div>
+    <div class="step"><b>3 · 壳面板</b>Tauri <code>panel</code> 窗口以 board 模式弹出，滚动/高亮对应列；DSH 窗口保持后台。</div>
+  </div>
+  <div class="split" style="margin-top:14px">
+    <div class="panel-box">
+      <h3>壳内已有能力（可直接复用）</h3>
+      <ul>
+        <li><code>panel</code> 窗口：Tauri 独立窗，默认 <code>visible:false</code>，可聚焦、可 resize。</li>
+        <li><code>set_mode('panel'|'board'|'ball')</code>：board 模式约 90%×82% 屏幕，复用 <code>WindowApp</code> 内的 <code>BoardPage</code>。</li>
+        <li>窗口页已有 store/SSE、六列看板、任务抽屉、依赖连线、打开会话。</li>
+        <li><code>commander:mode</code> / Tauri event 通道已存在，可加一条 <code>commander:board-focus</code>。</li>
+      </ul>
+    </div>
+    <div class="panel-box">
+      <h3>两种实现路径</h3>
+      <ul>
+        <li><b>路径 1（推荐）复用 panel 窗：</b>新增 <code>open_board(column)</code>（或扩展 set_mode）；Rust 切 board + <code>emit_to('panel','commander:board-focus',column)</code>；窗口页复用已有 board 列定位信号。成本 1.5–2.5 人日。</li>
+        <li><b>路径 2 新开专用 board 窗：</b>独立 label / role，不打扰聊天面板；但要新增窗口生命周期、位置/多屏/关闭/ACL，3–5 人日。</li>
+      </ul>
+    </div>
+  </div>
+  <p class="muted" style="margin-top:10px">边界：新交互不调用 <code>focus_dsh</code>、不走 DSH 的 <code>layout.selectPanel</code>、不广播 <code>native.board</code>；DSH 只作为背景应用。第 1 轮已实现的 DSH 看板路径在本轮选型后应替换/下线。</p>
+
+  <h2>深浅主题与截图 <span>全部为 1440×900 真实渲染</span></h2>
+  <div class="shots">
+    <figure><img src="shots/a-preview-light.png" alt="方案 A 浅色" /><figcaption>A · 玉衡胶囊 · 浅色</figcaption></figure>
+    <figure><img src="shots/b-preview-light.png" alt="方案 B 浅色" /><figcaption>B · 光谱分段条 · 浅色</figcaption></figure>
+    <figure><img src="shots/c-preview-light.png" alt="方案 C 浅色" /><figcaption>C · 折叠坞 · 浅色</figcaption></figure>
+    <figure><img src="shots/a-panel-dark.png" alt="壳内任务面板" /><figcaption>点数字 → 壳内任务面板 · 运行中列高亮</figcaption></figure>
+    <figure><img src="shots/a-many-dark.png" alt="A 多数据" /><figcaption>A · 多数据（六枚一行，0 隐藏）</figcaption></figure>
+    <figure><img src="shots/c-empty-dark.png" alt="C 空数据" /><figcaption>C · 空数据：整行计数不渲染，气泡收回到输入条</figcaption></figure>
+  </div>
+
+  <footer>
+    <span>原型目录：<code>docs/design/count-badges-redesign/</code></span>
+    <span>说明与成本/风险：<a href="README.md">README.md</a></span>
+    <span>假数据；未改 src / 原生代码；未安装、未重启</span>
+  </footer>
+</main>
+</body>
+</html>

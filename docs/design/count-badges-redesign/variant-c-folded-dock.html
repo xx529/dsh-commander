@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>dsh-commander · 方案 C · 折叠坞（原型）</title>
+<link rel="stylesheet" href="proto.css" />
+</head>
+<body data-theme="dark" data-state="hover" data-variant="c">
+  <div class="macbar">
+    <span class="apple">●</span>
+    <span>Finder</span><span>文件</span><span>编辑</span><span>显示</span><span>前往</span><span>窗口</span><span>帮助</span>
+    <span class="fill"></span>
+    <span class="right"><span class="mono">14:12</span><span>12月1日 周二</span></span>
+  </div>
+
+  <div class="proto-ui" role="toolbar" aria-label="原型控制">
+    <span class="tag">原型控制 · 假数据</span>
+    <span class="seg" role="group" aria-label="主题">
+      <button type="button" data-set-theme="dark">深色</button>
+      <button type="button" data-set-theme="light">浅色</button>
+    </span>
+    <span class="seg" role="group" aria-label="状态">
+      <button type="button" data-set-state="idle">待机</button>
+      <button type="button" data-set-state="hover">悬停</button>
+      <button type="button" data-set-state="panel">面板</button>
+    </span>
+    <span class="seg" role="group" aria-label="数据">
+      <button type="button" data-set-data="default">默认</button>
+      <button type="button" data-set-data="empty">空</button>
+      <button type="button" data-set-data="many">多</button>
+    </span>
+  </div>
+
+  <!-- 背景：DSH 主窗口（假数据，仅作边界参照；点击数字不会打开这个窗口） -->
+  <main class="dsh-mock" aria-hidden="true">
+    <aside class="dsh-side">
+      <div class="dsh-brand"><i></i>DeepSeek Harness</div>
+      <div class="dsh-new">＋ 新会话</div>
+      <div class="dsh-row is-active"><i></i>现在插件项目中用 Jev 来判断</div>
+      <div class="dsh-row"><i></i>槽位与入口的作用域</div>
+      <div class="dsh-row"><i></i>原生壳气泡叠层</div>
+      <div class="dsh-row"><i></i>看板列宽持久化</div>
+      <div class="dsh-row"><i></i>SSE 连接池复盘</div>
+      <div class="dsh-row"><i></i>派发确认超时</div>
+      <div class="dsh-row"><i></i>会话轮换交接简报</div>
+    </aside>
+    <section class="dsh-main">
+      <header class="dsh-head"><b>现在插件项目中用 Jev 来判断</b><span>· 指挥官</span></header>
+      <div class="dsh-body">
+        <h3>现在插件项目中用 Jev 来判断用户的请求应该在哪一个工作区</h3>
+        <div class="dsh-line w85"></div>
+        <div class="dsh-line w70"></div>
+        <div class="dsh-line w55"></div>
+        <div class="dsh-card">
+          <div class="dsh-line w40"></div>
+          <div class="dsh-line w85"></div>
+          <div class="dsh-line w70"></div>
+          <div class="dsh-line w55"></div>
+        </div>
+        <div class="dsh-line w70" style="margin-top:16px"></div>
+        <div class="dsh-line w40"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 浮球：橙色 3 = 现有可操作待处理数，与任务列计数是两回事 -->
+  <button type="button" class="ball" aria-label="指挥官浮球（悬停查看任务计数）">
+    <span class="orb" aria-hidden="true"></span>
+    <span class="ball-badge" aria-hidden="true">3</span>
+  </button>
+
+  <!-- 悬停气泡：快捷输入 + 六列计数 -->
+  <aside class="bubble" data-variant="c" data-expanded="true" aria-label="任务计数气泡">
+    <div class="quick">
+      <span class="mark" aria-hidden="true">&gt;</span>
+      <input type="text" placeholder="给指挥官下命令…" aria-label="快捷输入" />
+      <button type="button" class="send" aria-label="发送">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="stats-slot"></div>
+  </aside>
+
+  <!-- 壳内任务面板：Tauri panel 窗口的 board 模式（假数据） -->
+  <section class="shell-panel" aria-label="壳内任务面板">
+    <header class="panel-head">
+      <span class="panel-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="panel-title"><b>任务看板</b><span>应用外壳 · 面板窗口（不是 DSH 页面）</span></span>
+      <span class="panel-fill"></span>
+      <span class="panel-locate"><i></i>已定位 · 运行中 3</span>
+      <button type="button" class="panel-close" aria-label="关闭面板">✕</button>
+    </header>
+    <div class="panel-body">
+      <div class="board" role="list" aria-label="六列任务看板"></div>
+    </div>
+    <footer class="panel-foot"><span>ESC 关闭</span><span>·</span><span>点数字定位到列</span><span class="fill"></span><span>面板由壳的 panel 窗口承载，DSH 窗口保持后台</span></footer>
+  </section>
+
+  <div class="toast" role="status" aria-live="polite"></div>
+
+  <script src="proto.js"></script>
+  <script>Proto.init('c')</script>
+</body>
+</html>
