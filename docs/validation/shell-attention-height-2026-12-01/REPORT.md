@@ -1,6 +1,6 @@
 # 输入条出现时不再压缩卡片（第 16 轮）
 
-> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`本轮高度提交`
+> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`66bc01d`
 > 不推远端、不做 P1。
 
 ## 1. 根因
@@ -54,6 +54,6 @@ dock: 54
 ## 6. 回滚
 
 ```bash
-git revert 本轮高度提交
+git revert 66bc01d
 # 或从 /tmp/dsh-commander-before-round16-20261201-162319/dsh-commander 重装并重启
 ```
