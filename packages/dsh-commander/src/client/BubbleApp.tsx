@@ -40,7 +40,7 @@ import { buildDispatchActionMessage } from './dispatch'
 import { BoardCounts } from './BoardCounts'
 import { boardColumnCounts } from './board'
 import type { BoardColumnId } from './board'
-import { DICTIONARIES, fallbackTranslate } from './locales'
+import { createTranslate } from './locales'
 import type { QuestionDraft } from './questions'
 
 const ATTENTION_MS = 5_000
@@ -388,11 +388,8 @@ function QuickInput(props: {
 export function BubbleApp() {
   const bridge = useMemo(() => getShellBridge(), [])
   const copy = COPY[bridge.locale]
-  // 窗口页字典只读；缺失 key 回退 zh（与 WindowApp 同口径）。
-  const t = useMemo(() => {
-    const dictionary = (DICTIONARIES[bridge.locale] ?? DICTIONARIES.zh ?? {}) as Record<string, string>
-    return (key: string): string => dictionary[key] ?? fallbackTranslate(key)
-  }, [bridge.locale])
+  // 窗口页字典只读；缺失 key 回退 zh（与 WindowApp 同口径），插值由 createTranslate 负责。
+  const t = useMemo(() => createTranslate(bridge.locale), [bridge.locale])
   const [store] = useState(() => createCommanderStore({ baseUrl: '' }))
   const view = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [phase, setPhase] = useState<BubblePhase>('hidden')

@@ -18,7 +18,7 @@ import { BoardPage } from './BoardPage'
 import { BoardNavIcon } from './BoardNavIcon'
 import { BOARD_NAV_ORDER, BOARD_PANEL_ID as BOARD_KEY, registerBoardNav } from './board-nav'
 import { createCommanderStore } from './store'
-import { DICTIONARIES, NS, fallbackTranslate } from './locales'
+import { DICTIONARIES, NS, fallbackTranslate, wrapTranslate } from './locales'
 import type {
   ClientContext, ClientLocaleService, LayoutService, SlotComponent,
 } from './types'
@@ -190,13 +190,15 @@ function applyClient(ctx: ClientContext): void {
  * Resolve the translate function. With `locale` declared in `inject` the
  * service is present in the Web GUI; the optional `ctx.get` probe and the
  * fallback keep an older/headless client from turning this into a fatal error.
+ * The wrapper supplies `{name}` interpolation itself: whether the locale
+ * service interpolates or not, no template placeholder can reach the DOM.
  * @param locale - resolved locale service, if any.
  * @returns a translate function (zh fallback when the service is absent).
  */
-function bindTranslate(locale: ClientLocaleService | undefined): (key: string) => string {
+function bindTranslate(locale: ClientLocaleService | undefined): (key: string, vars?: Record<string, string | number>) => string {
   if (locale === undefined) return fallbackTranslate
   try {
-    return locale.bind(NS)
+    return wrapTranslate(locale.bind(NS))
   } catch {
     return fallbackTranslate
   }

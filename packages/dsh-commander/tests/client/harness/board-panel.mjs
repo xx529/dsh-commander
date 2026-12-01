@@ -60,12 +60,13 @@ const snapshot = {
   panel: 'absent',
   counts: {},
   workspaces: [{ id: 'ws_1', name: 'HtDot', path: '/tmp/htdot', allowed: true, summary: '', policy: 'inherit' }],
+  // 轮次文案回归：t_r/t_v 带真实轮次，t_q 故意不带（旧代码会显示「第 {round} 轮」）。
   tasks: [
     { id: 't_p', status: 'draft', title: '待派发任务', workspaceId: 'ws_1', updatedAt: 1 },
     { id: 't_q', status: 'queued', title: '待运行任务', workspaceId: 'ws_1', updatedAt: 1 },
-    { id: 't_r', status: 'running', title: '运行中任务', workspaceId: 'ws_1', updatedAt: 1 },
+    { id: 't_r', status: 'running', title: '运行中任务', workspaceId: 'ws_1', updatedAt: 1, round: 2 },
     { id: 't_b', status: 'blocked', title: '受阻任务', workspaceId: 'ws_1', updatedAt: 1 },
-    { id: 't_v', status: 'review', title: '待验收任务', workspaceId: 'ws_1', updatedAt: 1 },
+    { id: 't_v', status: 'review', title: '待验收任务', workspaceId: 'ws_1', updatedAt: 1, round: 3 },
     { id: 't_d', status: 'done', title: '已验收任务', workspaceId: 'ws_1', updatedAt: 1 },
   ],
   pendingDispatch: null,
@@ -80,9 +81,30 @@ const snapshot = {
   formerCommanders: [],
 }
 const requests = []
+// 详情抽屉：t_v 有第 2/3 轮派发记录，用于验证轮次时间线。
+const detailOf = {
+  t_v: {
+    ok: true,
+    rev: 1,
+    task: snapshot.tasks.find(row => row.id === 't_v'),
+    dispatches: [
+      { id: 'd_2', round: 2, createdAt: 2_000, finalTarget: { mode: 'attach', sessionId: 'sess_2' } },
+      { id: 'd_3', round: 3, createdAt: 3_000, finalTarget: { mode: 'attach', sessionId: 'sess_3' } },
+    ],
+    timeline: [
+      { type: 'created', at: 1_000, text: '创建任务' },
+      { type: 'report', at: 3_500, round: 3, text: '本轮汇报' },
+    ],
+    acceptance: [],
+    sessions: [],
+    boardEdits: [],
+  },
+}
 window.fetch = async (url, init = {}) => {
   requests.push({ url: String(url), method: init.method ?? 'GET', body: init.body ?? null })
   if (String(url).includes('/commander/config')) return { ok: true, status: 200, json: async () => ({ rev: 1, config: {} }) }
+  const detail = detailOf[String(url).split('/commander/tasks/')[1]]
+  if (detail !== undefined) return { ok: true, status: 200, json: async () => detail }
   return { ok: true, status: 200, json: async () => snapshot }
 }
 class FakeEventSource {
@@ -143,6 +165,20 @@ check('panel page never invokes open_board (Rust owns panel open)', invokes.ever
 check('panel page never invokes focus_dsh', invokes.every(row => row.command !== 'focus_dsh'))
 check('panel page never POSTs the old native board route', requests.every(row => !(row.method === 'POST' && row.url === '/commander/native/board')))
 check('still exactly one EventSource after board-open', FakeEventSource.all.length === 1, String(FakeEventSource.all.length))
+
+// ── 轮次文案回归（曾渲染成「第 {round} 轮」）──────────────────────────────
+const cardRound = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-board-round`)?.textContent ?? ''
+check('卡片轮次显示真实数字', await waitFor(() => cardRound('t_v') === '第 3 轮'), cardRound('t_v'))
+check('另一列的轮次也显示真实数字', await waitFor(() => cardRound('t_r') === '第 2 轮'), cardRound('t_r'))
+check('无轮次数据降级为「第 — 轮」而不是占位符', await waitFor(() => cardRound('t_q') === '第 — 轮'), cardRound('t_q'))
+check('看板不出现在任何 {round} 字面量', !doc.body.textContent.includes('{round}'))
+
+doc.querySelector('.dshc-board-card[data-task-id="t_v"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('点击卡片打开详情抽屉', await waitFor(() => doc.querySelector('.dshc-d-round-chip') !== null))
+check('详情面板轮次 chip 显示真实数字', await waitFor(() => doc.querySelector('.dshc-d-round-chip')?.textContent === '第 3 轮'), doc.querySelector('.dshc-d-round-chip')?.textContent ?? 'missing')
+const roundTabLabels = [...doc.querySelectorAll('.dshc-d-round-tab')].map(tab => tab.getAttribute('aria-label') ?? tab.getAttribute('title') ?? '')
+check('轮次时间线渲染多轮且都是真实数字', roundTabLabels.some(text => text.includes('第 2 轮')) && roundTabLabels.some(text => text.includes('第 3 轮')), roundTabLabels.join(' | '))
+check('轮次时间线不出现在任何 {round} 字面量', !doc.body.textContent.includes('{round}'))
 
 window.close()
 const failed = results.filter(result => !result.ok)

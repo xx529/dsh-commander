@@ -10,7 +10,7 @@ import { showsPanel } from './window-role'
 import { BoardPage } from './BoardPage'
 import { requestBoardColumnFocus } from './board-nav'
 import { CommanderSettingsSection } from './SettingsSection'
-import { DICTIONARIES, fallbackTranslate } from './locales'
+import { createTranslate } from './locales'
 import { WindowMarkdown } from './window-markdown'
 import { DispatchConfirmCard } from './DispatchCard'
 import { ApprovalFloatCard } from './ApprovalFloat'
@@ -111,10 +111,8 @@ interface QuestionBatchView {
 function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
   const bridge = useMemo(() => getShellBridge(), [])
   const copy: Copy = COPY[bridge.locale]
-  const t = useMemo(() => {
-    const dictionary = (DICTIONARIES[bridge.locale] ?? DICTIONARIES.zh ?? {}) as Record<string, string>
-    return (key: string): string => dictionary[key] ?? fallbackTranslate(key)
-  }, [bridge.locale])
+  // 壳内无 DSH locale 服务：本地字典 + zh 回退 + 自插值（否则「第 {round} 轮」会漏进壳）。
+  const t = useMemo(() => createTranslate(bridge.locale), [bridge.locale])
   const [store] = useState(() => createCommanderStore({ baseUrl: '' }))
   const view = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const role = boot.role

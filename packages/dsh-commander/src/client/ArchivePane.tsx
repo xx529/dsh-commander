@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 import type { CommanderStore } from './store'
 import type { ArchiveMonthCount, ArchiveQuery, ArchiveSummary, TaskView } from './types'
 import { archiveMonthBounds, canRestoreTask, formatBoardTime, groupArchiveByMonthDay, statusLabelKey } from './board'
+import { formatRound } from './locales'
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string
 
@@ -299,7 +300,7 @@ export function ArchivePane({ store, t, workspaces, workspaceName, allTotal, onR
                           <h4>{task.title ?? task.id}</h4>
                           <div className="dshc-archive-card-foot">
                             <span>{workspaceName(task.workspaceId) || task.workspaceId}</span>
-                            <span>{t('board.round.badge', { round: task.round ?? 1 })}</span>
+                            <span>{formatRound(t, task.round)}</span>
                             {restoreAllowed(task) ? (
                               <button
                                 type="button"

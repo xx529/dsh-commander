@@ -19,6 +19,7 @@ import {
 } from './dispatch'
 import type { DispatchActionKind, DispatchTarget } from './dispatch'
 import { isUnnamedSession, sessionDisplayTitle, shortSessionId } from './session-display'
+import { roundNumber } from './locales'
 
 /** Locale translate function handed in through the slot inject face. */
 export type Translate = (key: string, vars?: Record<string, string | number>) => string
@@ -154,7 +155,7 @@ export function DispatchConfirmCard({
           <span className="dshc-dispatch-title-text">{t('dispatch.title')}</span>
         </span>
         <span className="dshc-tag">{t('dispatch.onlyConfirm')}</span>
-        {pending.kind === 'continue' ? <span className="dshc-tag">{t('board.drawer.continueRound', { round: pending.round ?? 1 })}</span> : null}
+        {pending.kind === 'continue' ? <span className="dshc-tag">{t('board.drawer.continueRound', { round: roundNumber(pending.round) })}</span> : null}
         {remaining === '' ? null : <span className="dshc-dispatch-countdown">{`${t('dispatch.expires')} ${remaining}`}</span>}
       </div>
       {pendingTaskTitle(state, pending) === undefined ? null : (

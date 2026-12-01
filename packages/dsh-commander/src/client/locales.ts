@@ -1011,7 +1011,73 @@ const en: LocaleDict = {
 /** Dictionaries handed to `ctx.locale.register`. */
 export const DICTIONARIES: Record<string, LocaleDict> = { zh, en }
 
+/** Interpolation values passed as the second argument to `t`. */
+export type LocaleVars = Record<string, string | number>
+
+/** Translate signature shared by the Client components (key + optional vars). */
+export type TranslateFn = (key: string, vars?: LocaleVars) => string
+
+/**
+ * Replace `{name}` placeholders with the supplied values. Unknown names stay
+ * verbatim so a missing var shows up in tests instead of turning into
+ * `undefined` in the UI.
+ * @param template - dictionary value, possibly containing `{name}` slots.
+ * @param vars - values for the slots; omitted keeps the template as-is.
+ * @returns the template with known placeholders filled in.
+ */
+export function interpolate(template: string, vars?: LocaleVars): string {
+  if (vars === undefined) return template
+  return template.replace(/\{(\w+)\}/gu, (match, name: string) => {
+    const value = vars[name]
+    return value === undefined ? match : String(value)
+  })
+}
+
+/**
+ * Wrap a translate function that ignores interpolation args (the shell windows
+ * used to hand `t` straight to `BoardPage`, which is how 「第 {round} 轮」 leaked
+ * into the native shell). Values already interpolated pass through unchanged.
+ * @param base - translate function to wrap.
+ * @returns a translate function that fills `{name}` slots itself.
+ */
+export function wrapTranslate(base: TranslateFn): TranslateFn {
+  return (key, vars) => interpolate(base(key), vars)
+}
+
+/**
+ * Build a self-contained translate function for the shell windows, where the
+ * DSH locale service is not available: the bundled dictionary wins, the zh
+ * dictionary is the fallback, and the key itself is the last resort.
+ * @param locale - shell locale id (`zh` / `en`).
+ * @returns a translate function that interpolates on its own.
+ */
+export function createTranslate(locale: string | undefined): TranslateFn {
+  const dictionary = (locale === undefined ? undefined : DICTIONARIES[locale]) ?? zh
+  return (key, vars) => interpolate(dictionary[key] ?? fallbackTranslate(key), vars)
+}
+
+/**
+ * Display value for a round number. A missing or malformed round degrades to an
+ * em dash so the copy stays 「第 — 轮」 and never falls back to `{round}`.
+ * @param round - round number as carried by the wire view.
+ * @returns the round as digits, or `—` when unknown.
+ */
+export function roundNumber(round: unknown): string {
+  if (typeof round !== 'number' || !Number.isFinite(round) || round < 1) return '—'
+  return String(Math.trunc(round))
+}
+
+/**
+ * Localised round badge used by the card, the drawer chip and the round rail.
+ * @param t - translate function (with interpolation).
+ * @param round - round number, possibly missing on legacy rows.
+ * @returns 「第 N 轮」, or 「第 — 轮」 when the round is unknown.
+ */
+export function formatRound(t: TranslateFn, round: unknown): string {
+  return t('board.round.badge', { round: roundNumber(round) })
+}
+
 /** Fallback translate used when the locale service is unavailable (headless tests). */
-export function fallbackTranslate(key: string): string {
-  return zh[key] ?? key
+export function fallbackTranslate(key: string, vars?: LocaleVars): string {
+  return interpolate(zh[key] ?? key, vars)
 }

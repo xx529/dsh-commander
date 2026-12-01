@@ -20,6 +20,7 @@ import {
 import type { BoardColumnId, TaskRoundView } from './board'
 import { subscribeBoardColumnFocus } from './board-nav'
 import { candidateProbability, capabilitySummary, capabilityTotal, formatPercent, normalizeProbability } from './dispatch'
+import { formatRound, roundNumber } from './locales'
 import { STYLES } from './styles'
 import { isUnnamedSession, sessionDisplayTitle, shortSessionId } from './session-display'
 import { AcceptanceMaterialChips, MaterialFileSheet, MaterialLightbox, MaterialsSection, isPreviewableImage, openMaterialLink } from './Materials'
@@ -330,7 +331,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     </div>
                     <div className="dshc-board-card-meta">
                       <span className="dshc-board-card-workspace">{workspaceName(task.workspaceId)}</span>
-                      <span className="dshc-board-round" data-current={(task.round ?? 1) > 1 ? 'true' : 'false'}>{t('board.round.badge', { round: task.round ?? 1 })}</span>
+                      <span className="dshc-board-round" data-current={(task.round ?? 1) > 1 ? 'true' : 'false'}>{formatRound(t, task.round)}</span>
                       <span className="dshc-board-priority" data-priority={task.priority ?? 'normal'}>{t(priorityLabelKey(task.priority))}</span>
                       {(downstream.get(task.id) ?? 0) > 0 ? <span className="dshc-board-downstream">{t('board.card.downstream', { n: downstream.get(task.id) ?? 0 })}</span> : null}
                     </div>
@@ -636,7 +637,7 @@ function RoundSection({ round, task, state, t, openSession, acceptanceRef, expan
     <section className="dshc-d-round" data-current={round.isCurrent ? 'true' : 'false'} id={`dshc-round-${String(round.round)}`}>
       <header className="dshc-d-round-head">
         <div className="dshc-d-round-head-main">
-          <span className="dshc-d-round-index">{t('board.round.badge', { round: round.round })}</span>
+          <span className="dshc-d-round-index">{formatRound(t, round.round)}</span>
           <span className="dshc-d-round-target">{target}</span>
           {round.isCurrent ? <span className="dshc-d-round-current">{t('board.drawer.currentRound')}</span> : null}
         </div>
@@ -1013,7 +1014,7 @@ function TaskDrawer({
 
           <div className="dshc-d-meta">
             <span className="dshc-d-status" data-status={task.status ?? 'other'}><i aria-hidden />{t(statusLabelKey(task.status))}</span>
-            <span className="dshc-d-round-chip">{t('board.round.badge', { round: task.round ?? 1 })}</span>
+            <span className="dshc-d-round-chip">{formatRound(t, task.round)}</span>
             <span className="dshc-d-sep">·</span>
             <span className="dshc-d-workspace">{workspaceNameOf(state, task.workspaceId)} <em>{t('board.drawer.currentWorkspace')}</em></span>
             <span className="dshc-d-sep">·</span>
@@ -1033,7 +1034,7 @@ function TaskDrawer({
             <span>{`${t('board.drawer.updated')} ${formatBoardTime(task.updatedAt)}`}</span>
             {acceptance.length === 0 ? null : (
               <button type="button" className="dshc-d-jump" onClick={jumpToAcceptance}>
-                {`${t('board.drawer.roundAcceptance', { round: task.round ?? 1 })} ${String(summary.evidence)}/${String(summary.total)} ↓`}
+                {`${t('board.drawer.roundAcceptance', { round: roundNumber(task.round) })} ${String(summary.evidence)}/${String(summary.total)} ↓`}
               </button>
             )}
           </div>
@@ -1084,7 +1085,7 @@ function TaskDrawer({
               <span className="dshc-d-rounds-label" aria-hidden>{t('board.drawer.rounds')}</span>
               <div className="dshc-d-rounds-track" ref={roundTrackRef} data-overflow={railOverflow}>
                 {rounds.map(round => {
-                  const label = `${t('board.round.badge', { round: round.round })} · ${roundTargetLabel(round, state, t, task.workspaceId)}`
+                  const label = `${formatRound(t, round.round)} · ${roundTargetLabel(round, state, t, task.workspaceId)}`
                   return (
                     <button
                       key={round.round}
@@ -1149,7 +1150,7 @@ function TaskDrawer({
             {showRework ? (
               <div className="dshc-d-rework">
                 <div className="dshc-d-rework-head">
-                  <b>{t('board.drawer.continueRound', { round: (task.round ?? 1) + 1 })}</b>
+                  <b>{t('board.drawer.continueRound', { round: task.round === undefined ? roundNumber(undefined) : task.round + 1 })}</b>
                   <span>{t('board.drawer.continueHint')}</span>
                 </div>
                 <textarea
