@@ -457,10 +457,12 @@ export async function postMessage(
   baseUrl: string,
   text: string,
   requestId: string,
+  signal?: AbortSignal,
 ): Promise<HttpResult<{ messageId?: string; sessionId?: string; accepted?: boolean; queued?: boolean; busy?: boolean; rev?: number }>> {
   return requestJson(apiUrl(baseUrl, '/commander/message'), {
     method: 'POST',
     body: { text, requestId, clientTs: Date.now() },
+    ...(signal === undefined ? {} : { signal }),
   })
 }
 

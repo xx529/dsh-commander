@@ -1,6 +1,7 @@
 #!/bin/bash
 # Detached restart + smoke for desktop profile. Runs outside the Electron process.
 set -uo pipefail
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin"
 DIR="/Users/lzx/Documents/GitHub/dsh-commander/docs/validation/install-2026-12-01"
 LOG="$DIR/restart-smoke.log"
 PORT_FILE="$DIR/after-port.txt"

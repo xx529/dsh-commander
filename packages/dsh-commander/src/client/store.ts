@@ -13,7 +13,7 @@ import type {
   WorkspaceView, WriteResult,
 } from './types'
 import {
-  MESSAGE_MAX_CHARS, POLL_INTERVAL_MS, apiUrl, applyEvent, applySnapshot, createInitialState, fetchSnapshot,
+  MESSAGE_MAX_CHARS, POLL_INTERVAL_MS, apiUrl, applyEvent, applySnapshot, createInitialState, fetchSnapshot, parseFrameData,
   acceptTask as requestAcceptTask, archiveTask as requestArchiveTask, cancelTask as requestCancelTask, fetchArchive, fetchSessions, fetchTaskDetail,
   mergeMessages, mergeUiConfig,
   newRequestId, normalizeFailure, patchBoardTask as requestBoardPatch, postBinding, postJevTest, postMessage, postRotation, putConfig,
@@ -36,6 +36,8 @@ const POLL_FAILURES_BEFORE_OFFLINE = 3
 
 /** Minimum time between two SSE re-attempts from the polling loop. */
 const SSE_RETRY_INTERVAL_MS = 30_000
+/** `/commander/message` must not leave the shell/panel in `sending` forever. */
+const SEND_TIMEOUT_MS = 15_000
 
 /** Read a `scheduleMigration.failed` count from an SSE frame without trusting shape. */
 function scheduleMigrationFailureCount(raw: string): number {
@@ -82,6 +84,12 @@ export interface CommanderStoreOptions {
 export interface CommanderStore extends HostObservable<CommanderView> {
   start(): void
   dispose(): void
+  /**
+   * 订阅原始 SSE 事件（含 native.approval / native.question 等窗口页专用事件）。
+   * 每个窗口只应复用 store 的**唯一** EventSource，避免 3 个原生窗口各开 2 条 SSE
+   * 打满 WKWebView 的 per-origin 连接数，导致 POST 永远排队（2026-12-01 实机事故）。
+   */
+  onEvent(listener: (event: string, data: Record<string, unknown>) => void): () => void
   refresh(): Promise<void>
   send(text: string): Promise<SendResult>
   saveConfig(patch: ConfigPatch): Promise<WriteResult<ConfigView>>
@@ -122,6 +130,7 @@ type Extra = Pick<CommanderView, 'sending' | 'notice' | 'config' | 'configLoaded
 export function createCommanderStore(options: CommanderStoreOptions = {}): CommanderStore {
   const baseUrl = options.baseUrl ?? ''
   const listeners = new Set<() => void>()
+  const eventListeners = new Set<(event: string, data: Record<string, unknown>) => void>()
   let state = createInitialState()
   let extra: Extra = { sending: false, notice: null, config: null, configLoaded: false }
   let view: CommanderView = { ...state, ...extra }
@@ -216,6 +225,8 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     const names = [
       'snapshot', 'commander.message', 'commander.status', 'heartbeat', 'binding.updated',
       'task.updated', 'tasks.changed', 'dispatch.updated', 'capability.applied', 'rotation.updated', 'bye',
+      // 窗口页专用：复用这一条 SSE，避免每个 bubble/ball/panel 再开一条。
+      'native.approval', 'native.approval.resolved', 'native.question', 'native.question.resolved',
     ]
     const onFrame = (name: string) => (event: Event): void => {
       if (disposed || eventSource !== source) return
@@ -233,6 +244,14 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
       }
       const previousGeneration = state.rotation?.generation
       const next = applyEvent(state, frame)
+      if (eventListeners.size > 0) {
+        const payload = parseFrameData(frame.data)
+        if (payload !== undefined) {
+          for (const listener of [...eventListeners]) {
+            try { listener(name, payload) } catch { /* 一个订阅者异常不阻断状态机 */ }
+          }
+        }
+      }
       // R1：交接完成时给面板一条系统提示（不重复渲染简报）。
       if (
         name === 'rotation.updated' &&
@@ -368,7 +387,14 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
       { sending: true, notice: null },
     )
 
-    const result = await postMessage(baseUrl, trimmed, requestId)
+    const controller = new AbortController()
+    const timer = setTimeout(() => { controller.abort() }, SEND_TIMEOUT_MS)
+    let result: Awaited<ReturnType<typeof postMessage>>
+    try {
+      result = await postMessage(baseUrl, trimmed, requestId, controller.signal)
+    } finally {
+      clearTimeout(timer)
+    }
     if (disposed) return { ok: false, failure: { ok: false, code: 'internal', message: '面板已关闭' } }
     if (result.ok) {
       // The Host echoed it (SSE) or already holds it (snapshot); the optimistic
@@ -651,6 +677,7 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     refreshController?.abort()
     refreshController = undefined
     listeners.clear()
+    eventListeners.clear()
   }
 
   return {
@@ -658,6 +685,10 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     subscribe: (listener: () => void) => {
       listeners.add(listener)
       return () => { listeners.delete(listener) }
+    },
+    onEvent: (listener) => {
+      eventListeners.add(listener)
+      return () => { eventListeners.delete(listener) }
     },
     start,
     dispose,

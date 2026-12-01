@@ -99,10 +99,18 @@ function check(name, condition, detail) {
   console.log(`${condition ? 'PASS' : 'FAIL'} ${name}${detail === undefined ? '' : ` — ${detail}`}`)
 }
 const text = () => window.document.body.textContent ?? ''
+function emit(name, payload) {
+  const source = FakeEventSource.all[0]
+  const listener = source?.listeners.get(name)
+  if (listener === undefined) throw new Error(`missing SSE listener ${name}`)
+  listener({ data: JSON.stringify(payload), lastEventId: '1' })
+}
 function button(label) {
   return [...window.document.querySelectorAll('button')].find(node => (node.textContent ?? '').trim() === label)
 }
 
+check('bubble page opens exactly one EventSource (store SSE)', await waitFor(() => FakeEventSource.all.length === 1), String(FakeEventSource.all.length))
+check('store SSE carries native.question.resolved', await waitFor(() => FakeEventSource.all[0]?.listeners.has('native.question.resolved') === true))
 check('attention peek renders approval and total 3', await waitFor(() => {
   const peek = window.document.querySelector('.dshcn-attn-peek')
   return peek !== null && (peek.textContent ?? '').includes('待处理 3') && (peek.textContent ?? '').includes('需要执行测试命令')
@@ -134,6 +142,16 @@ await waitFor(() => (window.document.body.textContent ?? '').includes('已答 2'
 button('提交')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('question batch POST covers both questions', await waitFor(() => posts.some(post => post.path.includes('/native/question/q1') && Array.isArray(post.body?.answers) && post.body.answers.length === 2)), JSON.stringify(posts.filter(post => post.path.includes('/native/question'))))
 check('after handling, dispatch card is next', await waitFor(() => window.document.querySelector('.dshcn-attn-card[data-kind="dispatch"]') !== null), text().slice(0, 160))
+
+// resolved 事件也必须能单独收卡：不依赖 POST 的 promise 结算。
+emit('native.question', {
+  id: 'q2', at: Date.now(), canAnswer: true, stale: false, staleAt: Date.now() + 600_000,
+  sessionId: 'session-2', workspaceName: 'dsh-commander', taskTitle: 'resolved-event test',
+  questions: [{ id: 'q2', question: 'resolved event check?', options: [{ label: 'OK' }] }],
+})
+check('native.question event adds a card without switching active', await waitFor(() => (window.document.body.textContent ?? '').includes('待处理 2')), text().slice(0, 160))
+emit('native.question.resolved', { id: 'q2' })
+check('native.question.resolved removes the card without a POST', await waitFor(() => (window.document.body.textContent ?? '').includes('待处理 1')), text().slice(0, 160))
 
 window.close()
 const failed = results.filter(r => !r.ok).length

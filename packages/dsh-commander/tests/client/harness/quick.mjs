@@ -69,7 +69,8 @@ const snapshot = {
 window.fetch = async () => ({ ok: true, status: 200, json: async () => snapshot })
 
 class FakeEventSource {
-  constructor() { this.readyState = 0; this.listeners = new Map(); window.__eventSource = this }
+  static all = []
+  constructor() { this.readyState = 0; this.listeners = new Map(); FakeEventSource.all.push(this); window.__eventSource = this }
   addEventListener(name, listener) { this.listeners.set(name, listener) }
   close() { this.readyState = 2 }
 }
@@ -79,7 +80,15 @@ window.EventSource = FakeEventSource
 const listeners = new Map()
 const invokes = []
 window.__TAURI__ = {
-  core: { invoke: async (command, args) => { invokes.push({ command, args }) } },
+  core: {
+    invoke: async (command, args) => {
+      invokes.push({ command, args })
+      if (command === 'set_quick_input' && args?.open === false) {
+        const listener = listeners.get('commander:quick-input')
+        listener?.({ payload: false })
+      }
+    },
+  },
   window: { getCurrentWindow: () => ({ startDragging: async () => {} }) },
   event: {
     listen: async (name, callback) => { listeners.set(name, callback); return () => {} },
@@ -117,6 +126,7 @@ function emitQuick(open) {
   listener({ payload: open })
 }
 
+check('bubble page opens exactly one EventSource', await waitFor(() => FakeEventSource.all.length === 1), String(FakeEventSource.all.length))
 check('idle bubble page renders nothing before hover', await waitFor(() => root() === null), root()?.className ?? 'null')
 check('quick-input listener is wired', await waitFor(() => listeners.has('commander:quick-input')), String(listeners.size))
 
@@ -124,6 +134,15 @@ emitQuick(true)
 check('hover opens the quick input while the bubble is idle', await waitFor(() => bar() !== null), root()?.className ?? 'null')
 check('quick input takes focus', await waitFor(() => doc.activeElement?.className === 'dshcn-quick-input'), doc.activeElement?.className ?? 'none')
 check('bubble content is not rendered beside the quick input', doc.querySelector('.dshcn-bubble-pill') === null)
+
+// 回车发送：假 Host 返回成功；输入框必须关闭，不能停在 sending。
+const input = doc.querySelector('.dshcn-quick-input')
+const valueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set
+valueSetter?.call(input, '你好')
+input.dispatchEvent(new window.Event('input', { bubbles: true }))
+await sleep(50)
+input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+check('Enter sends and closes the quick input', await waitFor(() => bar() === null), root()?.className ?? 'null')
 
 emitQuick(false)
 check('closing the quick input removes it', await waitFor(() => bar() === null), root()?.className ?? 'null')

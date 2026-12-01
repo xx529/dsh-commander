@@ -200,50 +200,35 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
         if (Array.isArray(list)) setQuestions(list)
       })
       .catch(() => {})
-    const source = new EventSource('/commander/state')
-    const onAsked = (event: MessageEvent): void => {
-      try {
-        const next = JSON.parse(event.data) as ApprovalView
-        if (typeof next?.id !== 'string') return
-        setApprovals((previous) => [...previous.filter((item) => item.id !== next.id), next])
-      } catch {
-        // ignore malformed frames
-      }
-    }
-    const onResolved = (event: MessageEvent): void => {
-      try {
-        const payload = JSON.parse(event.data) as { id?: string }
-        if (typeof payload?.id === 'string') setApprovals((previous) => previous.filter((item) => item.id !== payload.id))
-      } catch {
-        // ignore malformed frames
-      }
-    }
-    const onQuestion = (event: MessageEvent): void => {
-      try {
-        const next = JSON.parse(event.data) as QuestionBatchView
-        if (typeof next?.id !== 'string' || !Array.isArray(next.questions)) return
-        setQuestions((previous) => [...previous.filter((item) => item.id !== next.id), next])
-      } catch {
-        // ignore malformed frames
-      }
-    }
-    const onQuestionResolved = (event: MessageEvent): void => {
-      try {
-        const payload = JSON.parse(event.data) as { id?: string }
-        if (typeof payload?.id === 'string') setQuestions((previous) => previous.filter((item) => item.id !== payload.id))
-      } catch {
-        // ignore malformed frames
-      }
-    }
-    source.addEventListener('native.approval', onAsked)
-    source.addEventListener('native.approval.resolved', onResolved)
-    source.addEventListener('native.question', onQuestion)
-    source.addEventListener('native.question.resolved', onQuestionResolved)
-    return () => {
-      closed = true
-      source.close()
-    }
   }, [])
+  // 复用 store 的唯一 SSE：ball/panel 不再各开一条，避免 3 个窗口 ×2 条 SSE
+  // 打满 WKWebView per-origin 连接池，导致提交 POST 永久排队。
+  useEffect(() => {
+    return store.onEvent((event, payload) => {
+      if (event === 'native.approval') {
+        const next = payload as unknown as ApprovalView
+        if (typeof next?.id !== 'string') return
+        setApprovals(previous => [...previous.filter(item => item.id !== next.id), next])
+        return
+      }
+      if (event === 'native.approval.resolved') {
+        const id = typeof payload.id === 'string' ? payload.id : ''
+        if (id !== '') setApprovals(previous => previous.filter(item => item.id !== id))
+        return
+      }
+      if (event === 'native.question') {
+        const next = payload as unknown as QuestionBatchView
+        if (typeof next?.id !== 'string' || !Array.isArray(next.questions)) return
+        setQuestions(previous => [...previous.filter(item => item.id !== next.id), next])
+        return
+      }
+      if (event === 'native.question.resolved') {
+        const id = typeof payload.id === 'string' ? payload.id : ''
+        if (id !== '') setQuestions(previous => previous.filter(item => item.id !== id))
+      }
+    })
+  }, [store])
+
 
   useEffect(() => {
     if (expanded && mode === 'chat') messagesEnd.current?.scrollIntoView({ block: 'end' })

@@ -405,44 +405,36 @@ export function BubbleApp() {
       }
     }
     void load()
-    const source = new EventSource('/commander/state')
-    const onApproval = (event: MessageEvent): void => {
-      try {
-        const next = JSON.parse(event.data) as NativeApprovalView
+    return () => { closed = true }
+  }, [bridge.available])
+
+  // 复用 store 的唯一 SSE；窗口页不再各开一条，避免打满 WKWebView 连接池让 POST 永久排队。
+  useEffect(() => {
+    if (!bridge.available) return undefined
+    return store.onEvent((event, payload) => {
+      if (event === 'native.approval') {
+        const next = payload as unknown as NativeApprovalView
         if (typeof next?.id !== 'string') return
         setApprovals(previous => [...previous.filter(item => item.id !== next.id), next])
-      } catch { /* ignore malformed frames */ }
-    }
-    const onApprovalResolved = (event: MessageEvent): void => {
-      try {
-        const payload = JSON.parse(event.data) as { id?: string }
-        if (typeof payload?.id !== 'string') return
-        setApprovals(previous => previous.filter(item => item.id !== payload.id))
-      } catch { /* ignore malformed frames */ }
-    }
-    const onQuestion = (event: MessageEvent): void => {
-      try {
-        const next = JSON.parse(event.data) as NativeQuestionView
+        return
+      }
+      if (event === 'native.approval.resolved') {
+        const id = typeof payload.id === 'string' ? payload.id : ''
+        if (id !== '') setApprovals(previous => previous.filter(item => item.id !== id))
+        return
+      }
+      if (event === 'native.question') {
+        const next = payload as unknown as NativeQuestionView
         if (typeof next?.id !== 'string' || !Array.isArray(next.questions)) return
         setQuestions(previous => [...previous.filter(item => item.id !== next.id), next])
-      } catch { /* ignore malformed frames */ }
-    }
-    const onQuestionResolved = (event: MessageEvent): void => {
-      try {
-        const payload = JSON.parse(event.data) as { id?: string }
-        if (typeof payload?.id !== 'string') return
-        setQuestions(previous => previous.filter(item => item.id !== payload.id))
-      } catch { /* ignore malformed frames */ }
-    }
-    source.addEventListener('native.approval', onApproval)
-    source.addEventListener('native.approval.resolved', onApprovalResolved)
-    source.addEventListener('native.question', onQuestion)
-    source.addEventListener('native.question.resolved', onQuestionResolved)
-    return () => {
-      closed = true
-      source.close()
-    }
-  }, [bridge.available])
+        return
+      }
+      if (event === 'native.question.resolved') {
+        const id = typeof payload.id === 'string' ? payload.id : ''
+        if (id !== '') setQuestions(previous => previous.filter(item => item.id !== id))
+      }
+    })
+  }, [store, bridge.available])
 
   const attentionCopy = ATTENTION_COPY[bridge.locale]
   const attentionItems = useMemo(() => buildAttentionItems({
@@ -596,15 +588,23 @@ export function BubbleApp() {
   // 关输入框：先演 100ms 退场再让 Rust 隐藏窗口，和气泡共用一套。
   const closeQuick = (): void => {
     const token = ++quickCloseToken.current
-    const el = document.querySelector<HTMLElement>('.dshcn-quick')
-    if (el === null || prefersReducedMotion()) {
-      void bridge.setQuickInput(false)
-      return
-    }
-    void playExit(el, HANDOFF_MS).then(() => {
+    let finished = false
+    const finish = (): void => {
+      if (finished) return
+      finished = true
+      window.clearTimeout(fallback)
       if (quickCloseToken.current !== token) return
       void bridge.setQuickInput(false)
-    })
+    }
+    // 不把关闭依赖在 WAAPI finished 上：窗口失焦/节流时动画可能永不结算，
+    // 输入框就会一直挂在壳上（2026-12-01 实机“回车卡死”）。
+    const fallback = window.setTimeout(finish, 350)
+    const el = document.querySelector<HTMLElement>('.dshcn-quick')
+    if (el === null || prefersReducedMotion()) {
+      finish()
+      return
+    }
+    void playExit(el, HANDOFF_MS).then(finish)
   }
 
   const removeAttention = (item: AttentionItem): void => {
@@ -617,6 +617,29 @@ export function BubbleApp() {
     }
   }
 
+  const fetchWithTimeout = async (url: string, init: RequestInit = {}, timeoutMs = 8_000): Promise<Response> => {
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => { controller.abort() }, timeoutMs)
+    try {
+      return await fetch(url, { ...init, signal: controller.signal })
+    } finally {
+      window.clearTimeout(timer)
+    }
+  }
+
+  /** POST 超时/断网后对齐一次：源列表里没有这张卡，说明另一路已经处理，直接收卡。 */
+  const reconcileGone = async (kind: 'approval' | 'question', id: string): Promise<boolean> => {
+    try {
+      const response = await fetchWithTimeout(`/commander/native/${kind}s`, {}, 4_000)
+      if (!response.ok) return false
+      const body = await response.json() as { approvals?: Array<{ id?: string }>; questions?: Array<{ id?: string }> }
+      const list = kind === 'approval' ? body.approvals : body.questions
+      return Array.isArray(list) && !list.some(row => row.id === id)
+    } catch {
+      return false
+    }
+  }
+
   const answerApproval = async (item: AttentionItem, outcome: 'allowed-once' | 'rejected'): Promise<void> => {
     const approval = item.approval
     if (approval === undefined || sendingKey !== null) return
@@ -624,7 +647,7 @@ export function BubbleApp() {
     setSendingKey(item.id)
     setActionError(null)
     try {
-      const response = await fetch(`/commander/native/approval/${encodeURIComponent(approval.id)}`, {
+      const response = await fetchWithTimeout(`/commander/native/approval/${encodeURIComponent(approval.id)}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ outcome }),
@@ -632,7 +655,9 @@ export function BubbleApp() {
       if (response.ok || response.status === 404) removeAttention(item)
       else setActionError({ key: item.id, message: `${attentionCopy.failed} (${String(response.status)})` })
     } catch {
-      setActionError({ key: item.id, message: attentionCopy.failed })
+      const gone = await reconcileGone('approval', approval.id)
+      if (gone) removeAttention(item)
+      else setActionError({ key: item.id, message: attentionCopy.failed })
     } finally {
       setSendingKey(null)
     }
@@ -645,7 +670,7 @@ export function BubbleApp() {
     setSendingKey(item.id)
     setActionError(null)
     try {
-      const response = await fetch(`/commander/native/question/${encodeURIComponent(question.id)}`, {
+      const response = await fetchWithTimeout(`/commander/native/question/${encodeURIComponent(question.id)}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(answer),
@@ -653,7 +678,9 @@ export function BubbleApp() {
       if (response.ok || response.status === 404) removeAttention(item)
       else setActionError({ key: item.id, message: `${attentionCopy.failed} (${String(response.status)})` })
     } catch {
-      setActionError({ key: item.id, message: attentionCopy.failed })
+      const gone = await reconcileGone('question', question.id)
+      if (gone) removeAttention(item)
+      else setActionError({ key: item.id, message: attentionCopy.failed })
     } finally {
       setSendingKey(null)
     }
@@ -666,8 +693,13 @@ export function BubbleApp() {
     setActionError(null)
     void store.send(buildDispatchActionMessage(kind, pending)).then(result => {
       setSendingKey(null)
-      if (result.ok) removeAttention(item)
+      if (result.ok) { removeAttention(item); return }
+      const current = store.getSnapshot().pendingDispatch
+      if (current === null || (current.decisionId ?? current.taskId) !== (pending.decisionId ?? pending.taskId)) removeAttention(item)
       else setActionError({ key: item.id, message: result.failure.message || attentionCopy.failed })
+    }).catch(() => {
+      setSendingKey(null)
+      setActionError({ key: item.id, message: attentionCopy.failed })
     })
   }
 
@@ -677,7 +709,7 @@ export function BubbleApp() {
     const id = kind === 'approval' ? item.approval?.id : item.question?.id
     if (id !== undefined) {
       try {
-        await fetch(`/commander/native/${kind === 'approval' ? 'approval' : 'question'}/${encodeURIComponent(id)}/dismiss`, { method: 'POST' })
+        await fetchWithTimeout(`/commander/native/${kind === 'approval' ? 'approval' : 'question'}/${encodeURIComponent(id)}/dismiss`, { method: 'POST' }, 5_000)
       } catch { /* best-effort: remove locally even if offline */ }
     }
     removeAttention(item)
