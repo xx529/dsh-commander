@@ -74,6 +74,7 @@ export interface AttentionCopy {
   dispatchTitle: string
   card: string
   questionProgress: string
+  unknownWorkspace: string
 }
 
 export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
@@ -98,7 +99,7 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     adopt: '采用建议',
     adoptConfirm: '确认派发',
     cancel: '取消',
-    skip: '跳过本题',
+    skip: '跳过',
     prev: '上一题',
     next: '下一题',
     prevCard: '上一张',
@@ -131,6 +132,7 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     dispatchTitle: '派发确认',
     card: '卡',
     questionProgress: '题目进度',
+    unknownWorkspace: '未识别工作区',
   },
   en: {
     approval: 'Approval',
@@ -186,6 +188,7 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     dispatchTitle: 'Confirm dispatch',
     card: 'Card',
     questionProgress: 'Question progress',
+    unknownWorkspace: 'Unknown workspace',
   },
 }
 
@@ -197,8 +200,8 @@ function elapsed(now: number, at: number): string {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 }
 
-function workspaceLabel(item: AttentionItem): string {
-  return item.workspaceName?.trim() || item.workspaceId?.trim() || '—'
+function workspaceLabel(item: AttentionItem, copy: AttentionCopy): string {
+  return item.workspaceName?.trim() || item.workspaceId?.trim() || copy.unknownWorkspace
 }
 
 /** 优先会话标题；只有标题缺失时才退回短 id，避免卡头只剩短 id。 */
@@ -213,7 +216,7 @@ function sessionLabel(item: AttentionItem, copy: AttentionCopy): string {
 }
 
 function contextLine(item: AttentionItem, copy: AttentionCopy): string {
-  return `${workspaceLabel(item)} · ${sessionLabel(item, copy)}`
+  return `${workspaceLabel(item, copy)} · ${sessionLabel(item, copy)}`
 }
 
 function taskTitle(item: AttentionItem): string | undefined {

@@ -156,6 +156,19 @@ check('native.question event adds a card without switching active', await waitFo
 emit('native.question.resolved', { id: 'q2' })
 check('native.question.resolved removes the card without a POST', await waitFor(() => (window.document.body.textContent ?? '').includes('卡 1/1')), text().slice(0, 160))
 
+// 1/1 单题：点选后明确停在本题，出现提交；不自动跳/不自动提交。
+emit('native.question', {
+  id: 'single', at: Date.now(), canAnswer: true, stale: false, staleAt: Date.now() + 600_000,
+  sessionId: 'session-htdot', workspaceName: 'htdot-project', sessionTitle: '查看项目接口与钉钉联系人', taskTitle: '接口联调',
+  questions: [{ id: 'single-q', question: '下一轮你想让我做什么？', header: '下一步', options: [{ label: '接口联调' }], multiSelect: false }],
+})
+await waitFor(() => button('切换') !== undefined)
+button('切换')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('single 1/1 card shows Submit without Next', await waitFor(() => button('提交') !== undefined && button('下一题') === undefined), text().slice(-160))
+window.document.querySelector('.dshcn-attn-option')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+await sleep(120)
+check('single 1/1 choice stays on the question with Submit', button('提交') !== undefined && (window.document.body.textContent ?? '').includes('下一轮你想让我做什么？'), text().slice(-160))
+
 window.close()
 const failed = results.filter(r => !r.ok).length
 console.log(`\n${results.length - failed}/${results.length} checks passed`)

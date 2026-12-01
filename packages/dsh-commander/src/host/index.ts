@@ -21,7 +21,7 @@ import { createTaskActions } from './tasks/actions.ts'
 import { createDependencyNotifier } from './tasks/notifications.ts'
 import { createMessageRing } from './session/messages.ts'
 import { backfillCommanderMessages, subscribeCommanderEvents, type CommanderStatusState } from './session/commander-events.ts'
-import { readSessionEvents, readSessionTitles } from './session/session-records.ts'
+import { readSessionEvents, readSessionHeaders, readSessionTitles, readSessionsByIds } from './session/session-records.ts'
 import { createSseHub } from './api/sse.ts'
 import { buildTaskView, countTaskStatuses } from './api/state.ts'
 import { resolvePanel } from './api/panel.ts'
@@ -36,9 +36,10 @@ import { migrateCommanderSchedules } from './schedule/migration.ts'
 import { registerCommanderPromptSection } from './session/prompt.ts'
 import { createShellSupervisor, resolveShellBinary } from './native/supervisor.ts'
 import { createApprovalBridge, type ApprovalBridge } from './native/approval-bridge.ts'
+import { resolveWorkspaceContext, type WorkspaceCandidate } from './native/session-context.ts'
 import { createQuestionBridge, type QuestionBridge } from './native/question-bridge.ts'
 import { createWindowPage } from './native/window-page.ts'
-import type { CordisContext, StorageDomainService, WebServerService } from './dsh-types.ts'
+import type { CordisContext, StorageDomainService, WebServerService, WorkspaceRegistryService } from './dsh-types.ts'
 import type { TaskRecord } from './schema.ts'
 
 export const name = 'commander'
@@ -339,23 +340,56 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     const link = stores.sessions.list().find((item) => item.sessionId === sessionId)
     const taskId = link?.taskId ?? ''
     const task = taskId === '' ? undefined : stores.tasks.get(taskId)
-    const workspaceId = link?.workspaceId
+    const preferredId = link?.workspaceId
       ?? task?.workspaceId
       ?? (sessionId === commander.sessionId ? commander.workspaceId : '')
-    const workspace = workspaceId === '' ? undefined : stores.workspaces.get(workspaceId)
+    const stored = stores.workspaces.list()
+    const preferredName = (preferredId === '' ? undefined : stored.find(item => item.id === preferredId)?.name)
+    let cwd: string | undefined
     let sessionTitle = ''
     try {
-      const titles = await readSessionTitles(ctx, [sessionId])
-      sessionTitle = titles.get(sessionId)?.title ?? ''
+      const sessions = await readSessionsByIds(ctx, [sessionId])
+      const session = sessions.get(sessionId)
+      cwd = session?.cwd
+      sessionTitle = session?.title ?? ''
+      if (cwd === undefined) {
+        const headers = await readSessionHeaders(ctx, [sessionId])
+        cwd = headers.get(sessionId)?.cwd
+      }
+      if (sessionTitle === '') {
+        const titles = await readSessionTitles(ctx, [sessionId])
+        sessionTitle = titles.get(sessionId)?.title ?? ''
+      }
     } catch {
-      // 标题读取失败只降级为短 id；不阻塞审批/提问。
+      // 标题/工作区读取失败只降级，不阻塞审批/提问。
     }
+    let registered: WorkspaceCandidate[] = []
+    try {
+      const registry = ctx.get('workspaceRegistry') as WorkspaceRegistryService | undefined
+      const list = await Promise.resolve(registry?.list?.() ?? [])
+      registered = list.map(item => ({
+        id: item.id,
+        ...(item.name === undefined ? {} : { name: item.name }),
+        path: item.path,
+        ...(item.sessionIds === undefined ? {} : { sessionIds: item.sessionIds }),
+      }))
+    } catch {
+      // registry 不可用：stored workspaces 仍可兜底。
+    }
+    const workspace = resolveWorkspaceContext({
+      sessionId,
+      ...(cwd === undefined ? {} : { cwd }),
+      ...(preferredId === '' ? {} : { preferredId }),
+      ...(preferredName === undefined ? {} : { preferredName }),
+      registered,
+      stored: stored.map(item => ({ id: item.id, name: item.name, path: item.path })),
+    })
     return {
       sessionId,
       ...(taskId === '' ? {} : { taskId }),
       ...(task === undefined ? {} : { taskTitle: task.title }),
-      ...(workspaceId === '' ? {} : { workspaceId }),
-      ...(workspace === undefined ? {} : { workspaceName: workspace.name }),
+      ...(workspace.workspaceId === undefined ? {} : { workspaceId: workspace.workspaceId }),
+      ...(workspace.workspaceName === '' ? {} : { workspaceName: workspace.workspaceName }),
       ...(sessionTitle === '' ? {} : { sessionTitle }),
     }
   }
