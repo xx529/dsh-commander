@@ -1217,6 +1217,13 @@ ${BOARD_COLOR_CSS_LIGHT}
 .dshcn-attn-b-context { color: #93a5ba; font-size: 10px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
 .dshcn-attn-b-task { color: #93a5ba; font-size: 9.5px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
 .dshcn-attn-b-time { flex: 0 0 auto; color: #93a5ba; font-size: 9px; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.dshcn-attn-b-open {
+  flex: 0 0 auto; width: 24px; height: 24px; display: grid; place-items: center;
+  padding: 0; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--attn) 30%, transparent);
+  background: color-mix(in srgb, var(--attn) 10%, transparent); color: var(--attn);
+  font: 700 13px/1 inherit; cursor: pointer;
+}
+.dshcn-attn-b-open:hover { background: color-mix(in srgb, var(--attn) 20%, transparent); border-color: color-mix(in srgb, var(--attn) 55%, transparent); }
 .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-title { margin: 10px 13px 0; color: #eef4fc; font-size: 13.5px; font-weight: 650; line-height: 1.5; white-space: normal; overflow: visible; text-overflow: clip; }
 .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-full { white-space: normal; overflow-wrap: anywhere; }
 .dshcn-attn-b-command { margin: 9px 13px 0; border: 1px solid rgba(180, 210, 240, 0.14); border-radius: 10px; background: #0b131c; overflow: hidden; }

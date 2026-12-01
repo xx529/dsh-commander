@@ -19,7 +19,7 @@ export interface NativeShellBridge {
   /** 用系统浏览器打开 loopback DSH 页面。 */
   openExternal(url: string): Promise<void>
   /** 在壳内打开一个只读会话窗口。 */
-  openSessionWindow(sessionId: string): Promise<void>
+  openSessionWindow(sessionId: string, workspaceId?: string): Promise<void>
   /** 显示/隐藏独立的气泡窗（Rust 端负责定位与 click-through）。 */
   setBubble(visible: boolean): Promise<void>
   /** 同一气泡窗的显式模式：status/attention/card/quick；Rust 负责尺寸/click-through/焦点。 */
@@ -106,9 +106,9 @@ export function getShellBridge(): NativeShellBridge {
       }
       await tauri?.core?.invoke('open_external', { url })
     },
-    async openSessionWindow(sessionId) {
+    async openSessionWindow(sessionId, workspaceId) {
       if (!available) return
-      await tauri?.core?.invoke('open_session_window', { sessionId })
+      await tauri?.core?.invoke('open_session_window', { sessionId, ...(workspaceId === undefined ? {} : { workspaceId }) })
     },
     async setBubble(visible) {
       if (!available) return

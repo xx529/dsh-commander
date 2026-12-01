@@ -1237,7 +1237,7 @@ fn url_encode(value: &str) -> String {
 
 /// 打开一个只读会话窗口（同一个壳进程内，不是跳转 DSH）。
 #[tauri::command]
-fn open_session_window(app: AppHandle, session_id: String) -> Result<(), String> {
+fn open_session_window(app: AppHandle, session_id: String, workspace_id: Option<String>) -> Result<(), String> {
     let trimmed = session_id.trim();
     if trimmed.is_empty() {
         return Err("sessionId is required".into());
@@ -1253,7 +1253,11 @@ fn open_session_window(app: AppHandle, session_id: String) -> Result<(), String>
     }
     let base = app.state::<AppState>().config.window_url.clone();
     let separator = if base.contains('?') { '&' } else { '?' };
-    let url = format!("{base}{separator}session={}", url_encode(trimmed));
+    let workspace = workspace_id.unwrap_or_default();
+    let mut url = format!("{base}{separator}session={}", url_encode(trimmed));
+    if !workspace.trim().is_empty() {
+        url.push_str(&format!("&workspace={}", url_encode(workspace.trim())));
+    }
     let parsed = url.parse().map_err(|error| format!("invalid session window url: {error}"))?;
     let window = WebviewWindowBuilder::new(&app, label, WebviewUrl::External(parsed))
         .title(format!("会话 {trimmed}"))

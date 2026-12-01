@@ -844,9 +844,9 @@ export function BubbleApp() {
     void bridge.setMode('panel')
   }
 
-  const openSession = (item: AttentionItem): void => {
-    if (item.sessionId === undefined || item.sessionId === '') return
-    void bridge.openSessionWindow(item.sessionId)
+  const openSession = (item: AttentionItem): Promise<void> => {
+    if (item.sessionId === undefined || item.sessionId === '') return Promise.reject(new Error('missing sessionId'))
+    return bridge.openSessionWindow(item.sessionId, item.workspaceId)
   }
 
   // 输入框优先：打开时气泡先退 100ms，输入框再入场；收起反过来。
@@ -1019,6 +1019,7 @@ export function BubbleApp() {
                 }}
                 onDismissStale={() => { void dismissStale(item) }}
                 onOpenPanel={openPanel}
+                onOpenSession={() => openSession(item)}
               />
             )
           })}

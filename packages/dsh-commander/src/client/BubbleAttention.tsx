@@ -36,6 +36,7 @@ export interface AttentionCopy {
   allow: string
   reject: string
   openSession: string
+  openSessionFailed: string
   openPanel: string
   adopt: string
   adoptConfirm: string
@@ -96,6 +97,7 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     allow: '允许本次',
     reject: '拒绝',
     openSession: '打开会话',
+    openSessionFailed: '无法打开会话，请确认会话仍存在后重试',
     openPanel: '在面板中处理',
     adopt: '采用建议',
     adoptConfirm: '确认派发',
@@ -154,6 +156,7 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     allow: 'Allow once',
     reject: 'Reject',
     openSession: 'Open session',
+    openSessionFailed: 'Could not open the session; check that it still exists',
     openPanel: 'Handle in panel',
     adopt: 'Use suggestion',
     adoptConfirm: 'Confirm dispatch',
@@ -279,7 +282,7 @@ function kindGlyph(kind: AttentionItem['kind']): string {
 export function BubbleAttentionPeek({
   item, index, total, now, copy, drafts, page, newCount, unread, statusLine,
   sending, error, onExpand, onApproval, onQuestion, onDispatch, onDraftsChange, onPageChange,
-  onDismissStale, onOpenPanel, stacked,
+  onDismissStale, onOpenPanel, onOpenSession, stacked,
 }: {
   item: AttentionItem
   index: number
@@ -301,6 +304,7 @@ export function BubbleAttentionPeek({
   onPageChange: (page: number) => void
   onDismissStale: () => void
   onOpenPanel: () => void
+  onOpenSession?: () => Promise<void> | void
   stacked?: boolean
 }): ReactNode {
   const [localError, setLocalError] = React.useState<string | null>(null)
@@ -313,6 +317,18 @@ export function BubbleAttentionPeek({
   const draft = view === undefined ? undefined : (drafts[view.id] ?? emptyDraft())
   const last = safePage >= views.length - 1
   const stop = (event: React.MouseEvent): void => { event.stopPropagation() }
+  const openCardSession = async (): Promise<void> => {
+    if (item.sessionId === undefined || item.sessionId === '' || onOpenSession === undefined) {
+      setLocalError(copy.openSessionFailed)
+      return
+    }
+    setLocalError(null)
+    try {
+      await onOpenSession()
+    } catch {
+      setLocalError(copy.openSessionFailed)
+    }
+  }
 
   const updateQuestion = (next: QuestionDraft): void => {
     if (view === undefined) return
@@ -400,6 +416,15 @@ export function BubbleAttentionPeek({
               <span className="dshcn-attn-b-context">{contextLine(item, copy)}</span>
               {taskTitle(item) === undefined ? null : <span className="dshcn-attn-b-task">{copy.task} · {taskTitle(item)}</span>}
             </span>
+            {item.kind !== 'dispatch' && onOpenSession !== undefined ? (
+              <button
+                type="button"
+                className="dshcn-attn-b-open"
+                title={copy.openSession}
+                aria-label={copy.openSession}
+                onClick={(event) => { event.stopPropagation(); void openCardSession() }}
+              >↗</button>
+            ) : null}
             <span className="dshcn-attn-b-time">{elapsed(now, item.createdAt)}</span>
           </div>
         ) : (

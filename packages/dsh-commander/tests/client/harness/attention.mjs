@@ -74,7 +74,8 @@ class FakeEventSource {
 }
 window.EventSource = FakeEventSource
 const listeners = new Map()
-window.__TAURI__ = { core: { invoke: async (command, args) => { calls.push({ command, args }); if (command === 'set_quick_input' && args?.open === false) listeners.get('commander:quick-input')?.({ payload: false }); return null } }, window: { getCurrentWindow: () => ({ startDragging: async () => {} }) }, event: { listen: async (name, callback) => { listeners.set(name, callback); return () => {} } } }
+let openSessionFailure = false
+window.__TAURI__ = { core: { invoke: async (command, args) => { calls.push({ command, args }); if (command === 'open_session_window' && openSessionFailure) throw new Error('session missing'); if (command === 'set_quick_input' && args?.open === false) listeners.get('commander:quick-input')?.({ payload: false }); return null } }, window: { getCurrentWindow: () => ({ startDragging: async () => {} }) }, event: { listen: async (name, callback) => { listeners.set(name, callback); return () => {} } } }
 window.eval(source)
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 async function waitFor(predicate) { for (let i = 0; i < 100; i += 1) { if (predicate()) return true; await sleep(20) } return false }
@@ -98,6 +99,14 @@ check('approval uses DSH warning yellow token', (doc.querySelector('style')?.tex
 check('B header band/icon/command label are rendered', doc.querySelector('.dshcn-attn-b-head') !== null && doc.querySelector('.dshcn-attn-b-icon') !== null && doc.querySelector('.dshcn-attn-b-command-head') !== null)
 check('B full context/task use wrapping, not ellipsis', (doc.querySelector('style')?.textContent ?? '').includes('.dshcn-attn-b-context') && (doc.querySelector('style')?.textContent ?? '').includes('white-space: normal'))
 check('B primary buttons use pill hierarchy', (doc.querySelector('style')?.textContent ?? '').includes('border-radius: 99px'))
+check('approval and question cards have open-session, dispatch does not', doc.querySelector('[data-kind="approval"] .dshcn-attn-b-open') !== null && doc.querySelector('[data-kind="question"] .dshcn-attn-b-open') !== null && doc.querySelector('[data-kind="dispatch"] .dshcn-attn-b-open') === null)
+doc.querySelector('[data-kind="approval"] .dshcn-attn-b-open')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+await sleep(80)
+check('open-session passes workspace/session ids', calls.some(call => call.command === 'open_session_window' && call.args?.sessionId === 'session-1234567890' && call.args?.workspaceId === 'w1'), JSON.stringify(calls.filter(call => call.command === 'open_session_window').at(-1)))
+openSessionFailure = true
+doc.querySelector('[data-kind="question"] .dshcn-attn-b-open')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('open-session failure stays in card', await waitFor(() => (card('question')?.textContent ?? '').includes('无法打开会话')), (card('question')?.textContent ?? '').slice(-120))
+openSessionFailure = false
 check('stack and quick dock share one content inset', (doc.querySelector('style')?.textContent ?? '').includes('--dshcn-attn-inset: 2px') && (doc.querySelector('style')?.textContent ?? '').includes('padding: 0 var(--dshcn-attn-inset)') && (doc.querySelector('style')?.textContent ?? '').includes('padding: 6px var(--dshcn-attn-inset) 0'))
 check('stack width is stable 100% regardless of quick', (doc.querySelector('style')?.textContent ?? '').includes('width: 100%; min-width: 0; height: 100%; box-sizing: border-box'))
 check('quick inline has no intrinsic width', (doc.querySelector('style')?.textContent ?? '').includes('.dshcn-quick-inline') && (doc.querySelector('style')?.textContent ?? '').includes('display: block; width: 100%; min-width: 0'))
