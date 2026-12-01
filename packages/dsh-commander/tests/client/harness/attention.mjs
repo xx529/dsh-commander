@@ -74,7 +74,7 @@ class FakeEventSource {
 }
 window.EventSource = FakeEventSource
 const listeners = new Map()
-window.__TAURI__ = { core: { invoke: async (command, args) => { calls.push({ command, args }); return null } }, window: { getCurrentWindow: () => ({ startDragging: async () => {} }) }, event: { listen: async (name, callback) => { listeners.set(name, callback); return () => {} } } }
+window.__TAURI__ = { core: { invoke: async (command, args) => { calls.push({ command, args }); if (command === 'set_quick_input' && args?.open === false) listeners.get('commander:quick-input')?.({ payload: false }); return null } }, window: { getCurrentWindow: () => ({ startDragging: async () => {} }) }, event: { listen: async (name, callback) => { listeners.set(name, callback); return () => {} } } }
 window.eval(source)
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 async function waitFor(predicate) { for (let i = 0; i < 100; i += 1) { if (predicate()) return true; await sleep(20) } return false }
@@ -99,8 +99,18 @@ check('B header band/icon/command label are rendered', doc.querySelector('.dshcn
 check('B full context/task use wrapping, not ellipsis', (doc.querySelector('style')?.textContent ?? '').includes('.dshcn-attn-b-context') && (doc.querySelector('style')?.textContent ?? '').includes('white-space: normal'))
 check('B primary buttons use pill hierarchy', (doc.querySelector('style')?.textContent ?? '').includes('border-radius: 99px'))
 listeners.get('commander:quick-input')?.({ payload: true })
-await sleep(100)
-check('hover quick cannot replace pending cards', doc.querySelectorAll('.dshcn-attn-peek[data-stacked="true"]').length === 3 && doc.querySelector('.dshcn-quick') === null && calls.some(call => call.command === 'set_quick_input' && call.args?.open === false), JSON.stringify(calls.filter(call => call.command === 'set_quick_input').at(-1)))
+check('hover opens input while all cards stay', await waitFor(() => doc.querySelector('.dshcn-attn-quick-dock .dshcn-quick-input') !== null) && doc.querySelectorAll('.dshcn-attn-peek[data-stacked="true"]').length === 3, JSON.stringify(calls.filter(call => call.command === 'set_quick_input').at(-1)))
+const quickInput = doc.querySelector('.dshcn-attn-quick-dock .dshcn-quick-input')
+const valueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set
+valueSetter?.call(quickInput, '有卡时发送测试')
+quickInput?.dispatchEvent(new window.Event('input', { bubbles: true }))
+await sleep(50)
+quickInput?.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+check('quick submit sends and closes while cards remain', await waitFor(() => posts.some(post => String(post.body?.text ?? '') === '有卡时发送测试')) && await waitFor(() => doc.querySelector('.dshcn-attn-quick-dock') === null) && doc.querySelectorAll('.dshcn-attn-peek[data-stacked="true"]').length === 3)
+listeners.get('commander:quick-input')?.({ payload: true })
+await waitFor(() => doc.querySelector('.dshcn-attn-quick-dock') !== null)
+listeners.get('commander:quick-input')?.({ payload: false })
+check('leaving hover only closes input, not cards', await waitFor(() => doc.querySelector('.dshcn-attn-quick-dock') === null) && doc.querySelectorAll('.dshcn-attn-peek[data-stacked="true"]').length === 3)
 check('stack requests adaptive native height above 124', calls.filter(call => call.command === 'set_bubble_stack').at(-1) !== undefined && Number(calls.filter(call => call.command === 'set_bubble_stack').at(-1)?.args?.height) > 124, JSON.stringify(calls.filter(call => call.command === 'set_bubble_stack').at(-1)))
 
 const approvalCard = card('approval')

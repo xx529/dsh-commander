@@ -260,11 +260,15 @@ function QuickInput(props: {
   ballHovered: boolean
   /** 当前是否有待处理卡（有卡时不把空计数气泡收到 76，避免和卡态抢高度）。 */
   hasAttention: boolean
+  /** 有卡平铺时由 stack 统一管理窗口高度，输入条不再 set_bubble_height。 */
+  manageHeight?: boolean
+  /** 有卡平铺时只显示输入条，不重复六列计数。 */
+  showCounts?: boolean
   /** 列名（`board.column.*`），六列计数徽标用。 */
   t: (key: string) => string
   onClose: () => void
 }) {
-  const { bridge, copy, store, view, ballHovered, hasAttention, t, onClose } = props
+  const { bridge, copy, store, view, ballHovered, hasAttention, manageHeight = true, showCounts = true, t, onClose } = props
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [boardError, setBoardError] = useState<string | null>(null)
@@ -278,9 +282,9 @@ function QuickInput(props: {
 
   // 空态 76 / 常规 124 / 六列 3 位数两行 150；原生窗随之 resize（不截断数字）。
   useEffect(() => {
-    if (!bridge.available) return
+    if (!bridge.available || !manageHeight) return
     void Promise.resolve(bridge.setBubbleHeight(bubbleHeight)).catch(() => {})
-  }, [bridge, bubbleHeight])
+  }, [bridge, bubbleHeight, manageHeight])
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -593,16 +597,11 @@ export function BubbleApp() {
     }
   }, [attentionCount, attentionItems, drafts, actionError, stackEstimate])
 
-  // quick 打开时窗口是 336×124，关闭后从 124 重新量到 stack 目标，避免先跳回旧高度。
-  useEffect(() => {
-    if (quickOpen) displayedStackHeight.current = 124
-  }, [quickOpen])
-
   // 窗口高度按帧缓动到实测目标；原生 set_size 没有动画，这里避免新增卡时硬跳。
   useEffect(() => {
-    if (quickOpen || attentionCount === 0) return
+    if (attentionCount === 0) return
     const from = displayedStackHeight.current
-    const to = stackHeight
+    const to = Math.min(560, stackHeight + (quickOpen ? 66 : 0))
     if (Math.abs(from - to) <= 1) {
       // 即使目标仍是 124，也必须进入 stack 模式（否则窗口还停在 status 的 click-through 态）。
       void Promise.resolve(bridge.setBubbleStack?.(to)).catch(() => {})
@@ -661,20 +660,9 @@ export function BubbleApp() {
   useEffect(() => bridge.onModeChange(setPanelOpen), [bridge])
   useEffect(() => bridge.onBallHover(setBallHovered), [bridge])
   useEffect(() => bridge.onQuickInput((open) => {
-    // 有待处理卡时悬停只做轻量反馈，绝不能把卡片 surface 换成 quick。
-    if (open && attentionCount > 0) {
-      void bridge.setQuickInput(false).catch(() => {})
-      return
-    }
     setQuickOpen(open)
     if (open) setBallHovered(true)
-  }), [bridge, attentionCount])
-  useEffect(() => {
-    if (attentionCount > 0 && quickOpen) {
-      setQuickOpen(false)
-      void bridge.setQuickInput(false).catch(() => {})
-    }
-  }, [attentionCount, quickOpen, bridge])
+  }), [bridge])
 
   // 窗口显隐：进场先让 Rust 显示窗口，退场演完 150ms 再隐藏。
   const showShell = (): void => {
@@ -990,7 +978,7 @@ export function BubbleApp() {
 
   if (attentionCount > 0) {
     return (
-      <div className="dshcn-attn-window" data-phase="stack" data-side={side} data-anchor={anchor}>
+      <div className="dshcn-attn-window" data-phase={quickOpen ? 'stack-quick' : 'stack'} data-side={side} data-anchor={anchor}>
         <div className="dshcn-attn-stack" ref={stackRef}>
           {attentionItems.map((item, index) => {
             const itemState = drafts[item.id]
@@ -1031,6 +1019,24 @@ export function BubbleApp() {
             )
           })}
         </div>
+        {quickOpen ? (
+          <div className="dshcn-attn-quick-dock" data-side={side}>
+            <div className="dshcn-quick dshcn-quick-inline">
+              <QuickInput
+              bridge={bridge}
+              copy={copy}
+              store={store}
+              view={view}
+              ballHovered={ballHovered}
+              hasAttention
+              manageHeight={false}
+              showCounts={false}
+              t={t}
+                onClose={closeQuick}
+              />
+            </div>
+          </div>
+        ) : null}
       </div>
     )
   }

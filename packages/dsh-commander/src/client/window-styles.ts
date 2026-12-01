@@ -1060,6 +1060,32 @@ ${BOARD_COLOR_CSS_LIGHT}
 .dshcn-attn-peek-tool { color: #91a5bf; font-size: 9.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dshcn-attn-peek-command { margin: 2px 0 0; padding: 5px 6px; max-height: 92px; overflow: auto; resize: none; white-space: pre-wrap; word-break: break-all; border: 1px solid rgba(240, 198, 116, 0.18); border-radius: 6px; background: rgba(0, 0, 0, 0.2); color: #e8dcc4; font-family: var(--ds-font-family-code, ui-monospace, monospace); font-size: 9px; line-height: 1.4; }
 .dshcn-attn-stack { height: 100%; overflow-y: auto; display: flex; flex-direction: column; align-content: flex-start; gap: 6px; padding: 0; scrollbar-width: thin; }
+.dshcn-attn-window[data-phase="stack-quick"] { flex-direction: column; align-items: stretch; }
+.dshcn-attn-window[data-phase="stack-quick"] .dshcn-attn-stack { flex: 1 1 auto; min-height: 0; height: auto; }
+.dshcn-attn-quick-dock {
+  --dshcn-bubble-bg: rgba(232, 240, 248, 0.92);
+  --dshcn-bubble-ink: #15202b;
+  --dshcn-bubble-line: rgba(110, 140, 170, 0.35);
+  --dshcn-bubble-muted: #5e7286;
+  --dshcn-bubble-accent: #4e7fa8;
+  --dshcn-bubble-shadow: 0 3px 8px rgba(15, 30, 45, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --dshcn-quick-error: #b91c1c;
+  flex: 0 0 auto; width: 100%; padding: 6px 1px 0; pointer-events: auto; box-sizing: border-box;
+}
+@media (prefers-color-scheme: dark) {
+  .dshcn-attn-quick-dock {
+    --dshcn-bubble-bg: rgba(31, 41, 54, 0.96);
+    --dshcn-bubble-ink: #e8f0fa;
+    --dshcn-bubble-line: rgba(150, 185, 225, 0.28);
+    --dshcn-bubble-muted: #93a5ba;
+    --dshcn-bubble-accent: #9fc2ff;
+    --dshcn-bubble-shadow: 0 3px 8px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --dshcn-quick-error: #ff9f9f;
+  }
+}
+.dshcn-quick-inline { position: static; inset: auto; display: block; padding: 0; pointer-events: auto; }
+.dshcn-quick-inline .dshcn-quick-stack, .dshcn-quick-inline .dshcn-quick-bar { width: 100%; }
+.dshcn-attn-quick-dock .dshcn-quick-bar { height: 48px; }
 .dshcn-attn-peek[data-stacked="true"] .dshcn-attn-peek-main { overflow: visible; }
 .dshcn-attn-peek[data-stacked="true"] .dshcn-attn-peek-option > span:last-child { white-space: normal; overflow: visible; text-overflow: clip; }
 
