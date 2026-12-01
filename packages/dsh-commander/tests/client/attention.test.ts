@@ -32,7 +32,7 @@ test('attention queue filters dismissed and derives stale/expired, keeps attribu
   })
   assert.deepEqual(items.map(item => item.id), ['approval:a1', 'dispatch:d1'])
   const approval = items[0]
-  assert.equal(approval?.stale, true)
+  assert.equal(approval?.stale, false, 'staleAt alone must not disable the card')
   assert.equal(approval?.sessionId, 's1')
   assert.equal(approval?.taskId, 't1')
   assert.equal(approval?.workspaceName, 'Workspace')

@@ -114,19 +114,18 @@ test('question bridge rejects malformed answers but keeps the batch pending', as
   assert.deepEqual(await pending, { answers: [{ id: 'q1', selected: [] }, { id: 'q2', selected: [] }] })
 })
 
-test('question bridge keeps the view but marks it stale on timeout / dispose still clears', async () => {
+test('question bridge keeps the view actionable after the reminder TTL / dispose still clears', async () => {
   const harness = setup({ timeoutMs: 1_000 })
   const dsh = dshDeferred()
   const pending = harness.request(batch, () => dsh.promise)
   harness.tick(1_001)
   const [view] = harness.bridge.list() as Array<{ id: string; stale: boolean; canAnswer: boolean }>
-  assert.equal(view?.stale, true)
-  assert.equal(view?.canAnswer, false)
-  assert.equal(harness.bridge.resolve(view.id, { answers: [] }), null)
-  assert.equal(harness.bridge.dismiss(view.id), true)
+  assert.equal(view?.stale, false)
+  assert.equal(view?.canAnswer, true)
+  assert.ok(harness.bridge.resolve(view.id, { answers: [{ id: 'q1', selected: [] }, { id: 'q2', selected: [] }] }) !== null)
   assert.equal(harness.bridge.list().length, 0)
-  dsh.resolve({ answers: [{ id: 'q1', selected: [] }, { id: 'q2', selected: [] }] })
   assert.deepEqual(await pending, { answers: [{ id: 'q1', selected: [] }, { id: 'q2', selected: [] }] })
+  dsh.resolve({ answers: [{ id: 'q1', selected: [] }, { id: 'q2', selected: [] }] })
 
   const second = setup()
   const dsh2 = dshDeferred()

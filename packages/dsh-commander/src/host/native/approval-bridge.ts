@@ -25,9 +25,9 @@ export interface ApprovalView {
   toolName: string
   reason: string
   at: number
-  /** false = 已交给 DSH 页内应答者，或已 stale，浮窗只读展示。 */
+  /** false = 已交给 DSH 页内应答者（当前实现保持 true，TTL 不再置灰）。 */
   canAnswer: boolean
-  /** 视图在 10 分钟后变灰；可见生命周期 ≠ 可回答生命周期。 */
+  /** 保留字段兼容旧视图；TTL 不再把它置 true。 */
   stale: boolean
   /** at + timeout；客户端可据此本地计时，不依赖额外事件。 */
   staleAt: number
@@ -126,14 +126,10 @@ export function createApprovalBridge(options: ApprovalBridgeOptions): ApprovalBr
     }
     // 双处操作：同时把请求推给浮窗、并让 DSH 页内应答者继续等待；谁先回答用谁。
     const floatAnswer = new Promise<ApprovalOutcome>((resolve) => {
+      // TTL 不再禁用卡片：到点只记日志，保持 canAnswer=true/stale=false。
+      // 真正失效由源请求 resolve/abort 决定；用户点击后若源已失效，窗口页显示明确错误。
       const timer = setTimeoutFn(() => {
-        const entry = pending.get(id)
-        if (entry === undefined || entry.view.stale) return
-        // TTL 只把视图标 stale，不删 pending、不结算请求：
-        // 用户仍可在对话里回答；壳上保留灰卡直到“知道了”或源 resolved。
-        entry.view = { ...entry.view, stale: true, canAnswer: false }
-        log('warn', `approval ${id} is stale; keep the card and let DSH answer`)
-        options.emit('native.approval', entry.view)
+        if (pending.has(id)) log('info', `approval ${id} exceeded its reminder TTL; card stays actionable`)
       }, timeoutMs)
       pending.set(id, { view, resolve, timer })
       options.emit('native.approval', view)

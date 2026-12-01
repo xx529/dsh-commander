@@ -43,6 +43,8 @@ const BUBBLE_HEIGHT: f64 = 124.0;
 /// 展开卡态：同一 bubble 窗放大到 380×520；不是新窗口。
 const BUBBLE_CARD_WIDTH: f64 = 380.0;
 const BUBBLE_CARD_HEIGHT: f64 = 520.0;
+/// 提问 peek 需要题干 + 选项 + 操作，124 不够；仅在 active 卡是提问时加高。
+const BUBBLE_QUESTION_HEIGHT: f64 = 190.0;
 /// 气泡窗相对球窗的垂直偏移：球心在球窗内是 38（76 高、球体 60），
 /// pill 1 行中心在气泡窗内是 34（12 内边距 + 44/2）→ 偏移 = 38 - 34 = 4。
 /// 顶锚定：气泡窗顶 = 球窗顶 + 4；底锚定：气泡窗底 = 球窗底 - 4。
@@ -1101,7 +1103,8 @@ fn set_bubble(app: AppHandle, visible: bool) -> Result<(), String> {
 }
 
 /// 切换气泡窗的显式模式。status = 336×124 click-through；attention = 336×124
-/// 可点击但不主动聚焦；card = 380×520 可交互/聚焦；quick 由 set_quick_input 复用。
+/// 可点击但不主动聚焦；question = 336×220 可点击（题干+选项+操作）；card = 380×520
+/// 可交互/聚焦；quick 由 set_quick_input 复用。
 ///
 /// 这是“同一个 bubble 窗”的展开态，不创建新窗口；`.resizable(false)` 下
 /// 程序化 set_size 的行为需要真机验证（见设计文档 §9 风险与验证步骤）。
@@ -1110,6 +1113,7 @@ fn set_bubble_mode(app: AppHandle, mode: String) -> Result<(), String> {
     let normalized: &'static str = match mode.as_str() {
         "status" => "status",
         "attention" => "attention",
+        "question" => "question",
         "card" => "card",
         "quick" => "quick",
         other => return Err(format!("unknown bubble mode: {other}")),
@@ -1119,13 +1123,15 @@ fn set_bubble_mode(app: AppHandle, mode: String) -> Result<(), String> {
     let Some(window) = app.get_webview_window(BUBBLE_LABEL) else { return Ok(()) };
     let size = if normalized == "card" {
         LogicalSize::new(BUBBLE_CARD_WIDTH, BUBBLE_CARD_HEIGHT)
+    } else if normalized == "question" {
+        LogicalSize::new(BUBBLE_WIDTH, BUBBLE_QUESTION_HEIGHT)
     } else {
         LogicalSize::new(BUBBLE_WIDTH, BUBBLE_HEIGHT)
     };
     window.set_size(size).map_err(|error| error.to_string())?;
     let interactive = normalized != "status";
     let _ = window.set_ignore_cursor_events(!interactive);
-    if normalized == "attention" || normalized == "card" {
+    if normalized == "attention" || normalized == "question" || normalized == "card" {
         state.bubble_active.store(true, Ordering::SeqCst);
         show_bubble(&app)?;
     }

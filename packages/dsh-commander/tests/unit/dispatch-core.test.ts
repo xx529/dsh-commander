@@ -24,7 +24,7 @@ test('needsConfirmationReason always confirms and surfaces most specific reason'
   assert.equal(needsConfirmationReason({ jevOk: false, scores, ...thresholds }), 'jev_unavailable')
 })
 
-test('decision store: create/get/expire/used/supersede', () => {
+test('decision store: create/get/reminder-TTL/used/supersede', () => {
   let nowValue = 1000
   const store = createDecisionStore({ ttlMs: 1000, now: () => nowValue })
   const candidate = { workspaceId: 'ws', workspaceName: 'WS', workspacePath: '/tmp/ws', mode: 'new' as const, pWorkspace: 0.5, pSession: 0.5, score: 0.25 }
@@ -38,8 +38,8 @@ test('decision store: create/get/expire/used/supersede', () => {
   assert.equal(decision.expiresAt, 2000)
   assert.equal(store.get('dec_1')?.decisionId, 'dec_1')
   nowValue = 2001
-  assert.equal(store.get('dec_1'), undefined)
-  assert.deepEqual(store.getUsable('dec_1', 'task_1'), { error: 'decision_expired' })
+  assert.equal(store.get('dec_1')?.decisionId, 'dec_1', 'TTL is a reminder threshold, not hard expiry')
+  assert.equal(store.getUsable('dec_1', 'task_1').decision?.decisionId, 'dec_1')
   nowValue = 1000
   const second = store.create({
     decisionId: 'dec_2', taskId: 'task_1', taskTitle: 't', candidates: [candidate], recommendation: candidate, scores,

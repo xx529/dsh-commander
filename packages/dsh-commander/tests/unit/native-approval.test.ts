@@ -86,20 +86,19 @@ test('approval bridge hides the float when the shell stops but keeps waiting for
   assert.equal(await pending, 'rejected')
 })
 
-test('approval bridge keeps the view but marks it stale on timeout', async () => {
+test('approval bridge keeps the view actionable after the reminder TTL', async () => {
   const harness = setup({ timeoutMs: 1_000 })
   const dsh = dshDeferred()
   const pending = harness.request({ toolName: 'bash' }, () => dsh.promise)
   harness.tick(1_001)
   const [view] = harness.bridge.list() as Array<{ id: string; stale: boolean; canAnswer: boolean }>
-  assert.equal(view?.stale, true)
-  assert.equal(view?.canAnswer, false)
-  assert.equal(harness.bridge.resolve(view.id, 'allowed-once'), false)
-  assert.equal(harness.bridge.dismiss(view.id), true)
+  assert.equal(view?.stale, false)
+  assert.equal(view?.canAnswer, true)
+  assert.equal(harness.bridge.resolve(view.id, 'allowed-once'), true)
   assert.equal(harness.bridge.list().length, 0)
   assert.ok(harness.events.some((entry) => entry.event === 'native.approval.resolved'))
+  assert.equal(await pending, 'allowed-once')
   dsh.resolve('rejected')
-  assert.equal(await pending, 'rejected')
 })
 
 test('approval bridge carries session/task/workspace/callId attribution', async () => {

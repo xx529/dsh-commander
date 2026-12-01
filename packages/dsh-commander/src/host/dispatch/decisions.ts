@@ -65,16 +65,10 @@ export function createDecisionStore(options: { ttlMs?: number; now?: () => numbe
   const map = new Map<string, PendingDecision>()
   let currentId: string | null = null
 
-  const prune = (at = now()): number => {
-    let removed = 0
-    for (const [id, decision] of map) {
-      if (at >= decision.expiresAt) {
-        map.delete(id)
-        if (currentId === id) currentId = null
-        removed += 1
-      }
-    }
-    return removed
+  const prune = (_at = now()): number => {
+    // 30m TTL 是超时提醒阈值，不是硬失效：确认卡保留，点击/等待由 commander
+    // 决定；只有被新决策覆盖或任务 invalidate 时才删除。
+    return 0
   }
 
   return {
@@ -93,11 +87,10 @@ export function createDecisionStore(options: { ttlMs?: number; now?: () => numbe
       prune()
       return map.get(decisionId)
     },
-    getUsable(decisionId, taskId, at = now()) {
-      prune(at)
+    getUsable(decisionId, taskId) {
+      // 超时不硬失效；仅未知/不匹配/被覆盖的决策不可用。
       const decision = map.get(decisionId)
       if (decision === undefined || decision.taskId !== taskId) return { error: 'decision_expired' }
-      if (at >= decision.expiresAt) return { error: 'decision_expired' }
       return { decision }
     },
     pendingForTask(taskId, at = now()) {

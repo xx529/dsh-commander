@@ -496,11 +496,12 @@ export function BubbleApp() {
   useEffect(() => {
     if (quickOpen) return
     if (attentionCount > 0) {
-      void Promise.resolve(bridge.setBubbleMode?.(expanded ? 'card' : 'attention')).catch(() => {})
+      const peekMode = active?.kind === 'question' ? 'question' : 'attention'
+      void Promise.resolve(bridge.setBubbleMode?.(expanded ? 'card' : peekMode)).catch(() => {})
       return
     }
     void Promise.resolve(bridge.setBubbleMode?.('status')).catch(() => {})
-  }, [attentionCount, expanded, quickOpen, bridge])
+  }, [attentionCount, expanded, quickOpen, bridge, active?.kind])
 
   // 卡态 Esc 回 peek；不取消请求、不关闭未处理。
   useEffect(() => {
@@ -627,23 +628,9 @@ export function BubbleApp() {
     }
   }
 
-  /** POST 超时/断网后对齐一次：源列表里没有这张卡，说明另一路已经处理，直接收卡。 */
-  const reconcileGone = async (kind: 'approval' | 'question', id: string): Promise<boolean> => {
-    try {
-      const response = await fetchWithTimeout(`/commander/native/${kind}s`, {}, 4_000)
-      if (!response.ok) return false
-      const body = await response.json() as { approvals?: Array<{ id?: string }>; questions?: Array<{ id?: string }> }
-      const list = kind === 'approval' ? body.approvals : body.questions
-      return Array.isArray(list) && !list.some(row => row.id === id)
-    } catch {
-      return false
-    }
-  }
-
   const answerApproval = async (item: AttentionItem, outcome: 'allowed-once' | 'rejected'): Promise<void> => {
     const approval = item.approval
     if (approval === undefined || sendingKey !== null) return
-    if (item.stale || approval.canAnswer === false) { void dismissStale(item); return }
     setSendingKey(item.id)
     setActionError(null)
     try {
@@ -652,12 +639,11 @@ export function BubbleApp() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ outcome }),
       })
-      if (response.ok || response.status === 404) removeAttention(item)
+      if (response.ok) removeAttention(item)
+      else if (response.status === 404) setActionError({ key: item.id, message: attentionCopy.expiredRequest })
       else setActionError({ key: item.id, message: `${attentionCopy.failed} (${String(response.status)})` })
     } catch {
-      const gone = await reconcileGone('approval', approval.id)
-      if (gone) removeAttention(item)
-      else setActionError({ key: item.id, message: attentionCopy.failed })
+      setActionError({ key: item.id, message: attentionCopy.expiredRequest })
     } finally {
       setSendingKey(null)
     }
@@ -666,7 +652,6 @@ export function BubbleApp() {
   const answerQuestion = async (item: AttentionItem, answer: { answers: Array<{ id: string; selected: string[]; custom?: string }> }): Promise<void> => {
     const question = item.question
     if (question === undefined || sendingKey !== null) return
-    if (item.stale || question.canAnswer === false) { void dismissStale(item); return }
     setSendingKey(item.id)
     setActionError(null)
     try {
@@ -675,12 +660,11 @@ export function BubbleApp() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(answer),
       })
-      if (response.ok || response.status === 404) removeAttention(item)
+      if (response.ok) removeAttention(item)
+      else if (response.status === 404) setActionError({ key: item.id, message: attentionCopy.expiredRequest })
       else setActionError({ key: item.id, message: `${attentionCopy.failed} (${String(response.status)})` })
     } catch {
-      const gone = await reconcileGone('question', question.id)
-      if (gone) removeAttention(item)
-      else setActionError({ key: item.id, message: attentionCopy.failed })
+      setActionError({ key: item.id, message: attentionCopy.expiredRequest })
     } finally {
       setSendingKey(null)
     }
@@ -688,7 +672,7 @@ export function BubbleApp() {
 
   const answerDispatch = (item: AttentionItem, kind: 'adopt' | 'cancel'): void => {
     const pending = item.dispatch
-    if (pending === undefined || sendingKey !== null || item.expired) return
+    if (pending === undefined || sendingKey !== null) return
     setSendingKey(item.id)
     setActionError(null)
     void store.send(buildDispatchActionMessage(kind, pending)).then(result => {
@@ -927,7 +911,26 @@ export function BubbleApp() {
           newCount={newCount}
           unread={activeUnread}
           statusLine={statusLine}
+          sending={sendingKey === active.id}
+          error={actionError !== null && actionError.key === active.id ? actionError.message : null}
           onExpand={() => { setExpanded(true); setNewCount(0) }}
+          onApproval={(outcome) => { void answerApproval(active, outcome) }}
+          onQuestion={(answer) => { void answerQuestion(active, answer) }}
+          onDispatch={(kind) => { answerDispatch(active, kind) }}
+          onDraftsChange={(values) => {
+            setDrafts(previous => ({
+              ...previous,
+              [active.id]: { page: previous[active.id]?.page ?? 0, values },
+            }))
+          }}
+          onPageChange={(page) => {
+            setDrafts(previous => ({
+              ...previous,
+              [active.id]: { page, values: previous[active.id]?.values ?? {} },
+            }))
+          }}
+          onDismissStale={() => { void dismissStale(active) }}
+          onOpenPanel={openPanel}
         />
       </div>
     )

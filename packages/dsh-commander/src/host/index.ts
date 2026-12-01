@@ -28,6 +28,7 @@ import { resolvePanel } from './api/panel.ts'
 import { createCommanderApi, registerCommanderApi } from './api/server.ts'
 import { createMaterialAssets } from './api/material-assets.ts'
 import { createDispatchService } from './dispatch/service.ts'
+import { createDispatchTimeoutNotifier, type DispatchTimeoutNotifier } from './dispatch/timeout.ts'
 import { agentSessionIdOf, createCommanderTools } from './tools/index.ts'
 import { createWorkStatusTracker } from './trigger/status.ts'
 import { createRotationService } from './rotation/service.ts'
@@ -104,10 +105,14 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     const task = stores.tasks.get(taskId)
     if (task !== undefined) broadcastTaskChange(task)
   }
+  let dispatchTimeoutNotifier: DispatchTimeoutNotifier | undefined
   const dispatchService = createDispatchService({
     ctx,
     stores,
-    onPendingDispatch: (pending) => sse.broadcast('dispatch.updated', { pendingDispatch: pending, rev: sse.rev, at: Date.now() }),
+    onPendingDispatch: (pending) => {
+      sse.broadcast('dispatch.updated', { pendingDispatch: pending, rev: sse.rev, at: Date.now() })
+      dispatchTimeoutNotifier?.onPending(pending)
+    },
     onTaskUpdated: (taskId) => broadcastTaskRow(taskId),
     // H4：spawn 写 task/link 后补偿先到的 turn/start（queued→running）
     reconcileSessionStatus: async (taskId, sessionId) => {
@@ -142,6 +147,14 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
 
   // 5) 投递器（懒 resume 由 sessionController.prompt 完成；失败 markBroken）
   const deliverer = createDeliverer({ ctx, binding, isBusy: () => status.busy, logger })
+  // 5a0) 派发确认超时提醒：只注入 commander 上下文，不自动派发/不改任务状态。
+  dispatchTimeoutNotifier = createDispatchTimeoutNotifier({
+    currentPending: () => dispatchService.currentPending(),
+    deliverer,
+    logger,
+  })
+  dispatchTimeoutNotifier.onPending(dispatchService.currentPending())
+  ctx.effect(() => () => dispatchTimeoutNotifier?.dispose())
   // 5a) 依赖提醒服务（只提醒 commander，不自动派发）：accept/restore/改依赖后入队，dispatch 结算后 pump 下一条。
   const dependencyNotifier = createDependencyNotifier({
     stores,

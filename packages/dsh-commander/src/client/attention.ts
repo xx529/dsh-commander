@@ -75,7 +75,8 @@ export function buildAttentionItems(input: {
   for (const approval of input.approvals) {
     const id = `approval:${approval.id}`
     if (dismissed.has(id)) continue
-    const stale = approval.stale === true || (approval.staleAt !== undefined && input.now >= approval.staleAt)
+    // 10m TTL 只由 Host 做提醒；客户端不再按 staleAt 提前置灰。
+    const stale = approval.stale === true
     items.push({
       id, kind: 'approval', createdAt: approval.at, stale, expired: false,
       ...(approval.staleAt === undefined ? {} : { staleAt: approval.staleAt }),
@@ -92,7 +93,8 @@ export function buildAttentionItems(input: {
   for (const question of input.questions) {
     const id = `question:${question.id}`
     if (dismissed.has(id)) continue
-    const stale = question.stale === true || (question.staleAt !== undefined && input.now >= question.staleAt)
+    // 10m TTL 只由 Host 做提醒；客户端不再按 staleAt 提前置灰。
+    const stale = question.stale === true
     items.push({
       id, kind: 'question', createdAt: question.at, stale, expired: false,
       ...(question.staleAt === undefined ? {} : { staleAt: question.staleAt }),

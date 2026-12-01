@@ -74,6 +74,8 @@ export interface AttentionCopy {
   card: string
   questionProgress: string
   unknownWorkspace: string
+  expiredRequest: string
+  dispatchTimedOut: string
 }
 
 export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
@@ -131,6 +133,8 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     card: '卡',
     questionProgress: '题目进度',
     unknownWorkspace: '未识别工作区',
+    expiredRequest: '请求已过期或已处理，无法再从这里回答；请查看对话',
+    dispatchTimedOut: '等待确认超时，已提醒 commander；仍可操作，由 commander 决定是否继续派发。',
   },
   en: {
     approval: 'Approval',
@@ -186,6 +190,8 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     card: 'Card',
     questionProgress: 'Question progress',
     unknownWorkspace: 'Unknown workspace',
+    expiredRequest: 'Request expired or already handled; check the conversation',
+    dispatchTimedOut: 'Confirmation timed out; commander was reminded. The card stays actionable; commander decides whether to continue.',
   },
 }
 
@@ -259,9 +265,14 @@ function kindLabel(item: AttentionItem, copy: AttentionCopy): string {
   return item.kind === 'approval' ? copy.approval : item.kind === 'question' ? copy.question : copy.dispatch
 }
 
-/** 336×124 的常驻 peek；整块可点，只负责展开，不带操作。 */
+/**
+ * 336×124 的常驻 peek：不再是“只负责展开”。审批/派发直接给动作，提问直接给
+ * 当前题与选项（空间不够内部滚动）；右侧仍保留展开入口看完整信息。
+ */
 export function BubbleAttentionPeek({
-  item, index, total, now, copy, drafts, page, newCount, unread, statusLine, onExpand,
+  item, index, total, now, copy, drafts, page, newCount, unread, statusLine,
+  sending, error, onExpand, onApproval, onQuestion, onDispatch, onDraftsChange, onPageChange,
+  onDismissStale, onOpenPanel,
 }: {
   item: AttentionItem
   index: number
@@ -273,17 +284,84 @@ export function BubbleAttentionPeek({
   newCount: number
   unread: boolean
   statusLine?: ReactNode
+  sending: boolean
+  error: string | null
   onExpand: () => void
+  onApproval: (outcome: 'allowed-once' | 'rejected') => void
+  onQuestion: (answer: QuestionAnswerPayload) => void
+  onDispatch: (kind: 'adopt' | 'cancel') => void
+  onDraftsChange: (drafts: Record<string, QuestionDraft>) => void
+  onPageChange: (page: number) => void
+  onDismissStale: () => void
+  onOpenPanel: () => void
 }): ReactNode {
-  const readOnly = item.stale || item.expired
+  const [localError, setLocalError] = React.useState<string | null>(null)
+  const readOnly = item.stale || (item.kind !== 'dispatch' && item.expired)
+    || (item.kind === 'approval' && item.approval?.canAnswer === false)
+    || (item.kind === 'question' && item.question?.canAnswer === false)
+  const views = React.useMemo(() => questionViews(questionLike(item)), [item])
+  const safePage = Math.min(Math.max(page, 0), Math.max(0, views.length - 1))
+  const view = views[safePage]
+  const draft = view === undefined ? undefined : (drafts[view.id] ?? emptyDraft())
+  const last = safePage >= views.length - 1
+  const stop = (event: React.MouseEvent): void => { event.stopPropagation() }
+
+  const updateQuestion = (next: QuestionDraft): void => {
+    if (view === undefined) return
+    onDraftsChange({ ...drafts, [view.id]: next })
+    setLocalError(null)
+  }
+  const advance = (): void => {
+    if (!last) onPageChange(safePage + 1)
+  }
+  const selectOption = (label: string): void => {
+    if (view === undefined || draft === undefined || sending) return
+    const next = toggleOption(view, draft, label)
+    updateQuestion(next)
+    if (!view.multiSelect && next.selected.length > 0 && !last) window.setTimeout(advance, 80)
+  }
+  const skipQuestion = (): void => {
+    if (view === undefined || draft === undefined || sending) return
+    updateQuestion({ ...draft, skipped: true, selected: [], custom: '' })
+    if (!last) window.setTimeout(advance, 80)
+  }
+  const submitQuestion = (): void => {
+    if (views.length === 0 || sending) return
+    const missing = views.findIndex(entry => {
+      const current = drafts[entry.id] ?? emptyDraft()
+      return !(current.skipped || current.selected.length > 0 || current.custom.trim() !== '')
+    })
+    if (missing >= 0) {
+      const count = views.filter(entry => {
+        const current = drafts[entry.id] ?? emptyDraft()
+        return !(current.skipped || current.selected.length > 0 || current.custom.trim() !== '')
+      }).length
+      setLocalError(copy.missing(count))
+      onPageChange(missing)
+      return
+    }
+    setLocalError(null)
+    onQuestion(buildAnswerPayload(views, drafts))
+  }
+
+  const shownError = error ?? localError
+  const title = item.kind === 'question' && view !== undefined
+    ? `${taskTitle(item) === undefined ? '' : `${taskTitle(item)} · `}${view.question}`
+    : peekTitle(item, copy)
+
   return (
-    <button
-      type="button"
+    <div
       className="dshcn-attn-peek"
       data-kind={item.kind}
       data-readonly={readOnly ? 'true' : undefined}
       data-unread={unread ? 'true' : undefined}
+      role="button"
+      tabIndex={0}
       onClick={onExpand}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onExpand() }
+      }}
       aria-label={`${kindLabel(item, copy)}，${copy.pending} ${total}，${contextLine(item, copy)}，${copy.expand}`}
     >
       <span className="dshcn-attn-stripe" aria-hidden />
@@ -292,21 +370,74 @@ export function BubbleAttentionPeek({
           <span className="dshcn-attn-kind">{kindLabel(item, copy)}</span>
           <span className="dshcn-attn-count">{copy.pending} {total}</span>
           {item.kind === 'question' && item.question !== undefined
-            ? questionProgressDots(questionViews(questionLike(item)), drafts, page, copy.questionProgress)
+            ? questionProgressDots(views, drafts, safePage, copy.questionProgress)
             : null}
           {newCount > 0 ? <span className="dshcn-attn-new">{newCount} {copy.newLabel}</span> : null}
         </span>
         <span className="dshcn-attn-peek-context" title={contextLine(item, copy)}>{contextLine(item, copy)}</span>
-        <span className="dshcn-attn-peek-title" title={peekTitle(item, copy)}>{peekTitle(item, copy)}</span>
-        <span className="dshcn-attn-peek-status">
-          {statusLine ?? <><span className="dshcn-attn-dot" />{readOnly ? (item.expired ? copy.expired : copy.stale) : elapsed(now, item.createdAt)}</>}
+        <span className="dshcn-attn-peek-title" title={title}>{title}</span>
+        {item.kind === 'question' && view !== undefined ? (
+          <>
+            <span className="dshcn-attn-peek-options" onClick={stop}>
+              {view.options.map(option => {
+                const selected = draft?.selected.includes(option.label) === true
+                return (
+                  <button
+                    key={option.label}
+                    type="button"
+                    className="dshcn-attn-peek-option"
+                    data-selected={selected ? 'true' : undefined}
+                    role={view.multiSelect ? 'checkbox' : 'radio'}
+                    aria-checked={selected}
+                    onClick={() => { selectOption(option.label) }}
+                  >
+                    <span className="dshcn-attn-choice" data-multi={view.multiSelect ? 'true' : undefined} data-checked={selected ? 'true' : undefined} aria-hidden />
+                    <span>{option.label}</span>
+                  </button>
+                )
+              })}
+            </span>
+            <span className="dshcn-attn-peek-actions" onClick={stop}>
+              <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" disabled={sending} onClick={skipQuestion}>{copy.skip}</button>
+              <span className="dshcn-attn-fill" />
+              {safePage > 0 ? <button type="button" className="dshcn-attn-btn" disabled={sending} onClick={() => { onPageChange(safePage - 1) }}>{copy.prev}</button> : null}
+              {last
+                ? <button type="button" className="dshcn-attn-btn" data-variant="primary" disabled={sending} onClick={submitQuestion}>{sending ? copy.sending : copy.submit}</button>
+                : <button type="button" className="dshcn-attn-btn" data-variant="primary" disabled={sending} onClick={advance}>{copy.next}</button>}
+            </span>
+          </>
+        ) : item.kind === 'approval' ? (
+          <span className="dshcn-attn-peek-actions" onClick={stop}>
+            {readOnly ? <button type="button" className="dshcn-attn-btn" onClick={onDismissStale}>{copy.know}</button> : (
+              <>
+                <span className="dshcn-attn-fill" />
+                <button type="button" className="dshcn-attn-btn" data-variant="danger" disabled={sending} onClick={() => { onApproval('rejected') }}>{copy.reject}</button>
+                <button type="button" className="dshcn-attn-btn" data-variant="primary" disabled={sending} onClick={() => { onApproval('allowed-once') }}>{sending ? copy.sending : copy.allow}</button>
+              </>
+            )}
+          </span>
+        ) : (
+          <span className="dshcn-attn-peek-actions" onClick={stop}>
+            {readOnly ? <button type="button" className="dshcn-attn-btn" onClick={onDismissStale}>{copy.know}</button> : (
+              <>
+                <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" onClick={onOpenPanel}>{copy.openPanel}</button>
+                <span className="dshcn-attn-fill" />
+                <button type="button" className="dshcn-attn-btn" disabled={sending} onClick={() => { onDispatch('cancel') }}>{copy.cancel}</button>
+                <button type="button" className="dshcn-attn-btn" data-variant="primary" disabled={sending} onClick={() => { onDispatch('adopt') }}>{sending ? copy.sending : copy.adopt}</button>
+              </>
+            )}
+          </span>
+        )}
+        <span className="dshcn-attn-peek-status" title={shownError ?? undefined}>
+          {shownError !== null ? <span className="dshcn-attn-peek-error">{shownError}</span>
+            : statusLine ?? <><span className="dshcn-attn-dot" />{readOnly ? (item.expired ? copy.expired : copy.stale) : elapsed(now, item.createdAt)}</>}
         </span>
       </span>
       <span className="dshcn-attn-peek-side">
         <span className="dshcn-attn-chev" aria-hidden>⌃</span>
         <span>{copy.expand}</span>
       </span>
-    </button>
+    </div>
   )
 }
 
@@ -349,7 +480,7 @@ export function BubbleAttentionCard({
   const [localError, setLocalError] = React.useState<string | null>(null)
   const views = React.useMemo(() => questionViews(questionLike(item)), [item])
   const safePage = Math.min(Math.max(page, 0), Math.max(0, views.length - 1))
-  const readOnly = item.stale || item.expired
+  const readOnly = item.stale || (item.kind !== 'dispatch' && item.expired)
     || (item.kind === 'approval' && item.approval?.canAnswer === false)
     || (item.kind === 'question' && item.question?.canAnswer === false)
   const typeLabel = kindLabel(item, copy)
@@ -417,6 +548,9 @@ export function BubbleAttentionCard({
         <div className="dshcn-attn-banner" data-tone="warn" role="status">
           {item.expired ? copy.expired : item.stale ? copy.stale : copy.readOnly}
         </div>
+      ) : null}
+      {item.kind === 'dispatch' && item.expired ? (
+        <div className="dshcn-attn-banner" data-tone="warn" role="status">{copy.dispatchTimedOut}</div>
       ) : null}
       <div className="dshcn-attn-body">{body}</div>
       {localError ?? error ? <div className="dshcn-attn-error" role="alert">{localError ?? error}</div> : null}
