@@ -49,7 +49,7 @@ export function BoardCounts({ counts, label, totalLabel, groupLabel, onOpen }: B
     <span className="dshcn-counts" role="group" aria-label={groupLabel}>
       <span className="dshcn-count-head" aria-hidden="true">
         <span>{active === null ? totalLabel : label(active.id)}</span>
-        <b>{active === null ? total : active.count}</b>
+        {active === null ? <b>{total}</b> : null}
       </span>
       <span className="dshcn-caps">
         {visible.map(item => (

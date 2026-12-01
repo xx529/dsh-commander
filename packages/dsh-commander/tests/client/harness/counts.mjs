@@ -172,7 +172,15 @@ function createWorld(tasks) {
 
   const running = doc.querySelector('.dshcn-cap[data-column="running"]')
   running?.focus()
-  check('hover/focus switches the head to 运行中 3', await waitFor(() => head() === '运行中3'), head())
+  check('hover/focus switches the head to the column label only', await waitFor(() => head() === '运行中'), head())
+  check('column label is outside the capsule (no label node inside the hovered cap)',
+    running?.querySelectorAll('span').length === 0 && running?.textContent === '3',
+    running?.innerHTML ?? 'missing')
+  check('head is a sibling of the capsule row, not inside it',
+    doc.querySelector('.dshcn-caps .dshcn-count-head') === null
+      && doc.querySelector('.dshcn-count-head + .dshcn-caps') !== null)
+  check('hovered head no longer repeats the count as a second line',
+    doc.querySelector('.dshcn-count-head b') === null)
   check('capsule keeps the three-digit design anatomy', running?.querySelector('b')?.textContent === '3')
 
   // SSE 更新：新增受阻 → 出现第 6 枚；再 archived → 消失（0 不占位）。

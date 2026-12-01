@@ -262,8 +262,14 @@ test('quick capsule colors reuse the board six-color tokens', () => {
   assert.match(cap, /height:\s*26px;/u)
   assert.match(cap, /display:\s*inline-flex;/u)
   assert.match(block(WINDOW_STYLES, '.dshcn-cap::before'), /width:\s*3px;/u)
-  assert.match(block(WINDOW_STYLES, '.dshcn-count-head'), /width:\s*46px;/u)
+  const head = block(WINDOW_STYLES, '.dshcn-count-head')
+  assert.match(head, /width:\s*56px;/u)
+  assert.match(head, /flex-direction:\s*row;/u)
+  assert.match(head, /border-right:\s*1px solid/u)
+  assert.doesNotMatch(head, /flex-direction:\s*column;/u, 'label must not stack above the count')
   assert.match(block(WINDOW_STYLES, '.dshcn-caps'), /flex-wrap:\s*wrap;/u)
+  // 胶囊本体只随 hover 改变颜色/位移，不能因为列名改变宽高。
+  assert.doesNotMatch(cap, /transition:[^;]*(width|height)/u, 'capsule must not animate width/height')
   assert.match(block(WINDOW_STYLES, '.dshcn-cap.is-loading::after'), /dshcn-cap-spin/u)
 })
 

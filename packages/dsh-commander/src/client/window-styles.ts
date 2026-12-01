@@ -1269,7 +1269,8 @@ ${BOARD_COLOR_CSS_LIGHT}
 @media (prefers-reduced-motion: reduce) {
   .dshcn-attn-peek, .dshcn-attn-card { animation: none !important; transition: none !important; }
 }
-/* 方案 A 玉衡胶囊：3px 色脊 + 数字；左侧标题随悬停切列名；0 的列不渲染。
+/* 方案 A 玉衡胶囊：3px 色脊 + 数字；0 的列不渲染。
+   列名只在胶囊组左侧的单行标签里出现（不进入胶囊），胶囊本体尺寸固定。
    颜色全部走 board-colors.ts 的六色 token（看板卡片/列头同一套）。 */
 .dshcn-counts {
   flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px;
@@ -1279,15 +1280,19 @@ ${BOARD_COLOR_CSS_LIGHT}
   .dshcn-counts { border-top-color: rgba(70, 100, 135, .10); }
 }
 .dshcn-count-head {
-  flex: none; width: 46px; display: flex; flex-direction: column; gap: 1px;
-  padding-left: 1px; line-height: 1.15;
+  flex: none; width: 56px; min-width: 56px; display: flex; flex-direction: row; align-items: baseline; gap: 4px;
+  padding: 0 7px 0 1px; line-height: 1.2; overflow: hidden;
+  border-right: 1px solid rgba(155, 190, 225, .14);
+}
+@media (prefers-color-scheme: light) {
+  .dshcn-count-head { border-right-color: rgba(70, 100, 135, .12); }
 }
 .dshcn-count-head span {
-  font-size: 9px; letter-spacing: .12em; color: var(--dshcn-bubble-muted);
+  min-width: 0; font-size: 9.5px; letter-spacing: .06em; color: var(--dshcn-bubble-muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .dshcn-count-head b {
-  font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums;
+  flex: none; font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums;
 }
 .dshcn-caps {
   flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; align-content: center;
