@@ -118,14 +118,76 @@ ASN:0x0-0x31e41e1:
 ```text
 lib/client.js  SHA-256 768c4202f5a8282fdcee106e3da504868a0a99a8f313baff980b509297a4f299 (519,681 B)
 lib/window.js  SHA-256 7ec6adfe87279e245b76e8bc62f8820a3b427624bf95cd3fb7e71277d189ec66 (674,497 B)
-native shell   SHA-256 8e0eaea15fed25132220da4359b4c3f5759a60a56b7808ea4dab837e15c1b048 (未改 Rust，工作树 prepare 重建)
+native shell   SHA-256 35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88 (5,799,664 B；原生壳 Rust 未改)
 ```
 
-## 6. 未完成（必须发布轮做）
+## 6. 发布轮执行（2026-12-02 第 2 轮）
 
-1. **live 端到端未验证**：主窗口 client 监听、Host 路由、focus 需要新包安装 + 重启 DSH；本轮按协作约束未做。
-2. 合并 `feature/open-session-main-window` 到 master（本轮不动 master，避免打断另一会话）。
-3. 版本号 + release + 重装 + 重启 + live 走查（见 §7）。
+> 上一轮（实现）的约束是「不发布、不重装、不重启」；本节记录本轮实际执行的发布/安装/重启前验证。live 端到端 UI 仍以 §9 的待用户验证为准。
+
+### 6.1 合并、版本、tag、Release
+
+- 合并：`21e0a92 merge: 壳内审批/提问卡去主窗口（跨窗口 openSession 通道）`（父 `ea4996c` + `9bb08b4`；能力筛选 v0.2.9 的 `bdf47c5/18d275d/9bb08b4` 全部保留，无语义冲突）。
+- 版本：`packages/dsh-commander/package.json` `0.2.9` → `0.2.10`；提交 `250f866 chore: release v0.2.10`。
+- tag：`v0.2.10`（annotated object `d206f6c`，deref `250f866`）。
+- 远端：`origin/master` = `250f866`；`refs/tags/v0.2.10^{}` = `250f866`。
+- GitHub Release：<https://github.com/xx529/dsh-commander/releases/tag/v0.2.10>
+  - `dsh-commander-0.2.10-release.tgz`：SHA-256 `50f6a3191f830d1f9e0f8e56880b33b3dfd99433c1c4dafe96d6a05b1da899ea`
+  - `dsh-commander-shell-darwin-arm64`：SHA-256 `35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88`
+  - `dsh-commander-shell-darwin-arm64.sha256`：SHA-256 `30a580951271163690b0838c2bbb8a25917b6940973ee4912c4e8f3246fef36b`
+
+### 6.2 发布前自动验证
+
+```text
+pnpm --filter dsh-commander typecheck   exit 0
+pnpm --filter dsh-commander test        612/612 PASS
+pnpm --filter dsh-commander build       exit 0
+pnpm --filter dsh-commander build:native exit 0（cargo 5 个既有 warning，无新增）
+client harness（无构建负载复跑）          PASS
+  attention.mjs                         58/58
+  open-session-main.mjs                 10/10
+  message-images.mjs                    15/15
+```
+
+> 说明：`build:native` 与 harness 并行时，`message-images.mjs` 在负载下出现过 2 次 transcript 图片时序 flake；单独复跑 15/15、构建结束后全量复跑 PASS。未改图片渲染代码。
+
+### 6.3 安装与 SHA
+
+- 旧包备份：`/tmp/dsh-commander-before-v0.2.10-20261202-020016/dsh-commander`（v0.2.9）。
+- `plugin_manager remove_bundle dsh-commander` → `install_bundle <v0.2.10 Release URL>`：成功，版本 `0.2.10`；`application: restart-required`（`unmanaged-plugin`）。
+- 安装副本（`~/.dsh/profiles/desktop/node_modules/dsh-commander`）与仓库构建逐项一致：
+  - `lib/window.js` `7ec6adfe87279e245b76e8bc62f8820a3b427624bf95cd3fb7e71277d189ec66`
+  - `lib/client.js` `768c4202f5a8282fdcee106e3da504868a0a99a8f313baff980b509297a4f299`
+  - native shell `35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88`
+- 安装副本 `package.json` 无 `scripts.prepare`（Release tarball 已移除）。
+
+### 6.4 重启前 live 路由探测（install 后新 Host 已热生效）
+
+**意外但已核实的现状**：安装后未重启，live Host 已经返回新路由（`/commander/native/open-session` + 新窗口页 bundle）。这不是“只有硬刷新才生效”的 client-only 场景，而是 Host 热应用；为避免 main window client 仍处于旧 bundle 状态，仍按计划重启。
+
+证据文件：`docs/validation/open-session-main-window-2026-12-02/live-probes-before-restart.txt`（token 已脱敏）。
+
+```text
+no-token          403 forbidden
+bad-token         403 forbidden
+stale-token       408 stale_request
+not-pending       403 not_pending
+malformed         400 invalid_request
+ack-no-pending    404 not_pending
+window-with-token 200（HTML 676,447 B，含 __COMMANDER_SHELL__）
+window-no-token   404 not_found
+health            200 {"ok":true,"nativeShell":"running","nativeShellPid":80667}
+```
+
+- `409 replayed`、`503 channel_unavailable`、`ack timeout`、成功切换需要一张 live 审批/提问卡或关闭主窗口；当前没有可安全构造的 live 卡（避免打断用户），由 Host 单元/HTTP 集成 + 壳窗 harness 覆盖（§5.1）。**未写成 live 已验证**。
+- 健康接口的 `version` 是插件内部常量 `0.1.0`（既有行为），不是包版本；包版本用安装副本 `package.json` 核对为 `0.2.10`。
+
+### 6.5 重启前检查与安排
+
+- 指挥官看板：`commanderBusy=false`；`running` 任务只有本卡 `task_mx4gjf5y514e3b`；无其它 `queued/running` 任务；`pendingDispatch=null`。
+- 重启脚本：`docs/validation/open-session-main-window-2026-12-02/restart-and-smoke.sh`；launchd label `com.dsh.commander.opensession.v0210.restart.20261202`；延迟 300s；日志 `restart-smoke.log`。
+- 重启会短暂关闭 DSH 窗口（约 5–15s），随后自动重开；脚本在重启后自动追加 §11（健康、版本、路由、SHA、壳窗口）。
+- 5 步 UI 走查（§7）由用户在重启后点击验证；未点击前不得写成已验证。
 
 ## 7. 发布轮手动验证步骤
 
@@ -168,3 +230,22 @@ native shell   SHA-256 8e0eaea15fed25132220da4359b4c3f5759a60a56b7808ea4dab837e1
 - 多主窗口（当前 Desktop 单主窗口）会先到先得；将来多窗口需定向。
 - 面板「待处理」sheet 里的卡片仍是旧 no-op（不在本轮气泡卡范围）。
 - 壳窗 token 在 `__COMMANDER_SHELL__` 可读；当前壳窗只渲染本插件内容。未来若壳窗渲染不可信 HTML，需改为 HttpOnly cookie 同源自动携带。
+
+## 9. 待用户验证（重启后，5 步；未验证不得写成已验证）
+
+- [ ] 1. **主窗口唤起并切换**：把 DSH 最小化/切后台 → 触发一张审批/提问卡 → 点「去主窗口」→ 主窗口恢复并切到对应 session。
+- [ ] 2. **主窗口未打开**：点 DSH 红色关闭按钮（app 不退出）→ 点「去主窗口」→ 主窗口被重建并切换；若 5s 未连上则提示「主窗口通道不可用，已在壳内打开」并回退。
+- [ ] 3. **Cmd+M 最小化**：最小化 → 点「去主窗口」→ 恢复/聚焦并切换。
+- [ ] 4. **workspace 已删**：`mv <workspace> <workspace>.bak` → 点「去主窗口」→ 仍能切换（session 仍在）；恢复目录。若要验证提示：归档/删除 session 或让待处理结束 → 点按钮 → 提示「该待处理已结束或已处理」/「会话已不存在或已结束」，且不打开空壳窗。
+- [ ] 5. **旧入口不回归**：点卡头 `↗` 或展开卡「打开会话」→ 仍打开壳内只读会话窗。
+
+## 10. 回滚
+
+- 旧安装包备份：`/tmp/dsh-commander-before-v0.2.10-20261202-020016/dsh-commander`（v0.2.9）。
+- 回滚：`plugin_manager remove_bundle dsh-commander` → `install_bundle file:<备份绝对路径>` → 重启 DSH。
+- 或安装旧 Release：`https://github.com/xx529/dsh-commander/releases/download/v0.2.9/dsh-commander-0.2.9-release.tgz` → 重启。
+- `commander` 存储域数据保留在 `~/.dsh/storages`，回滚不丢任务/配置。
+
+## 11. 重启后自动验证（脚本回填）
+
+（由 `restart-and-smoke.sh` 在重启后自动追加；若本节为空，表示脚本未执行或 DSH 未成功重开，见 `restart-smoke.log`。）
