@@ -1109,6 +1109,7 @@ ${BOARD_COLOR_CSS_LIGHT}
 .dshcn-attn-b-picker label { display: flex; flex-direction: column; gap: 2px; color: #93a5ba; font-size: 8.5px; }
 .dshcn-attn-b-picker input, .dshcn-attn-b-picker select { width: 100%; box-sizing: border-box; border: 1px solid rgba(180,210,240,.16); border-radius: 6px; background: #111a23; color: #eef4fc; padding: 4px 6px; font: inherit; font-size: 9.5px; }
 .dshcn-attn-b-picker button { align-self: flex-end; }
+.dshcn-attn-b-retry { border: 1px solid rgba(180,210,240,.2); border-radius: 6px; background: transparent; color: var(--attn); padding: 2px 6px; font: inherit; font-size: 9px; cursor: pointer; align-self: flex-start; }
 .dshcn-attn-window[data-compact="true"] .dshcn-attn-b-dispatch { margin: 5px 10px 0; gap: 4px; }
 .dshcn-attn-window[data-compact="true"] .dshcn-attn-b-candidates { max-height: 78px; }
 .dshcn-attn-window[data-ultra="true"] .dshcn-attn-b-dispatch { margin: 4px 9px 0; gap: 3px; }

@@ -19,8 +19,7 @@ import {
   type QuestionDraft,
   type QuestionView,
 } from './questions'
-import { shortSessionId } from './session-display'
-import { candidateProbability, formatPercent, pendingPMax, type DispatchTarget } from './dispatch'
+import { candidateProbability, formatPercent, pendingPMax, recommendationCandidate, type DispatchTarget } from './dispatch'
 import type { SessionListResult, SessionOptionView, WorkspaceView, WriteResult } from './types'
 
 export interface AttentionCopy {
@@ -94,6 +93,8 @@ export interface AttentionCopy {
   unnamedSession: string
   sessionLoadFailed: string
   noWorkspaces: string
+  retry: string
+  loadingSessions: string
 }
 
 export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
@@ -168,6 +169,8 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     unnamedSession: '未命名会话',
     sessionLoadFailed: '会话列表加载失败，可改用新会话',
     noWorkspaces: '无可用工作区',
+    retry: '重试',
+    loadingSessions: '加载中…',
   },
   en: {
     approval: 'Approval',
@@ -240,6 +243,8 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     unnamedSession: 'Unnamed session',
     sessionLoadFailed: 'Could not load sessions; use a new session',
     noWorkspaces: 'No available workspace',
+    retry: 'Retry',
+    loadingSessions: 'Loading…',
   },
 }
 
@@ -252,18 +257,15 @@ function elapsed(now: number, at: number): string {
 }
 
 function workspaceLabel(item: AttentionItem, copy: AttentionCopy): string {
-  return item.workspaceName?.trim() || item.workspaceId?.trim() || copy.unknownWorkspace
+  return item.workspaceName?.trim() || copy.unknownWorkspace
 }
 
-/** 优先会话标题；只有标题缺失时才退回短 id，避免卡头只剩短 id。 */
+/** 只显示标题；没有标题时用降级文案，绝不把 session id 放到主信息。 */
 function sessionLabel(item: AttentionItem, copy: AttentionCopy): string {
   const title = item.sessionTitle?.trim()
   if (title !== undefined && title !== '') return title
-  if (item.sessionId !== undefined && item.sessionId !== '') return shortSessionId(item.sessionId)
-  if (item.kind === 'dispatch') {
-    return item.dispatch?.recommendation?.mode === 'attach' ? copy.modeAttach : copy.modeNew
-  }
-  return '—'
+  if (item.kind === 'dispatch' && item.dispatch?.recommendation?.mode === 'new') return copy.modeNew
+  return copy.unnamedSession
 }
 
 function contextLine(item: AttentionItem, copy: AttentionCopy): string {
@@ -349,7 +351,7 @@ export function BubbleAttentionPeek({
   onOpenSession?: () => Promise<void> | void
   onDispatchTarget?: (target: DispatchTarget) => void
   dispatchWorkspaces?: readonly WorkspaceView[]
-  dispatchListSessions?: (workspaceId: string) => Promise<WriteResult<SessionListResult>>
+  dispatchListSessions?: (workspaceId: string, signal?: AbortSignal) => Promise<WriteResult<SessionListResult>>
   stacked?: boolean
 }): ReactNode {
   const [localError, setLocalError] = React.useState<string | null>(null)
@@ -368,6 +370,7 @@ export function BubbleAttentionPeek({
   const [customSessionId, setCustomSessionId] = React.useState('')
   const [sessionOptions, setSessionOptions] = React.useState<SessionOptionView[]>([])
   const [sessionPhase, setSessionPhase] = React.useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
+  const [sessionRetry, setSessionRetry] = React.useState(0)
   const pendingDispatch = item.kind === 'dispatch' ? item.dispatch : undefined
   const dispatchRecommendation = pendingDispatch?.recommendation
   const workspaceRows = (dispatchWorkspaces ?? []).filter(row => row.allowed !== false)
@@ -375,9 +378,12 @@ export function BubbleAttentionPeek({
   const selectedWorkspaceId = customWorkspaceId !== ''
     ? customWorkspaceId
     : (dispatchRecommendation?.workspaceId ?? workspaceChoices[0]?.id ?? '')
-  const dispatchWorkspaceName = dispatchRecommendation?.workspaceName?.trim() || copy.unknownWorkspace
+  const recommendedCandidate = pendingDispatch === undefined ? undefined : recommendationCandidate(pendingDispatch)
+  const dispatchWorkspaceName = dispatchRecommendation?.workspaceName?.trim()
+    || recommendedCandidate?.workspaceName?.trim()
+    || copy.unknownWorkspace
   const dispatchSessionLabel = dispatchRecommendation?.mode === 'attach'
-    ? (dispatchRecommendation.sessionTitle?.trim() || copy.unnamedSession)
+    ? (dispatchRecommendation.sessionTitle?.trim() || recommendedCandidate?.sessionTitle?.trim() || copy.unnamedSession)
     : copy.modeNew
   const dispatchLabel = dispatchRecommendation === undefined
     ? '—'
@@ -391,17 +397,34 @@ export function BubbleAttentionPeek({
       return
     }
     let cancelled = false
+    let timedOut = false
+    const controller = new AbortController()
     setSessionPhase('loading')
     setSessionOptions([])
     setCustomSessionId('')
-    void dispatchListSessions(selectedWorkspaceId).then(result => {
+    const timer = window.setTimeout(() => {
       if (cancelled) return
+      timedOut = true
+      controller.abort()
+      setSessionPhase('error')
+    }, 2500)
+    void dispatchListSessions(selectedWorkspaceId, controller.signal).then(result => {
+      if (cancelled || timedOut) return
+      window.clearTimeout(timer)
       if (!result.ok) { setSessionPhase('error'); return }
       setSessionOptions([...result.data.sessions].sort((a, b) => (b.lastActiveAt ?? b.createdAt ?? 0) - (a.lastActiveAt ?? a.createdAt ?? 0)))
       setSessionPhase('ready')
-    }).catch(() => { if (!cancelled) setSessionPhase('error') })
-    return () => { cancelled = true }
-  }, [targetPicker, customMode, selectedWorkspaceId, dispatchListSessions])
+    }).catch(() => {
+      if (cancelled || timedOut) return
+      window.clearTimeout(timer)
+      setSessionPhase('error')
+    })
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [targetPicker, customMode, selectedWorkspaceId, dispatchListSessions, sessionRetry])
 
   const openCardSession = async (): Promise<void> => {
     if (item.sessionId === undefined || item.sessionId === '' || onOpenSession === undefined) {
@@ -613,11 +636,12 @@ export function BubbleAttentionPeek({
                     {customMode === 'attach' ? (
                       <label>{copy.session}
                         <select value={customSessionId} onChange={event => setCustomSessionId(event.target.value)} disabled={sessionPhase !== 'ready' || sessionOptions.length === 0}>
-                          {sessionPhase === 'loading' ? <option value="">加载中…</option> : null}
+                          {sessionPhase === 'loading' ? <option value="">{copy.loadingSessions}</option> : null}
                           {sessionPhase === 'error' ? <option value="">{copy.sessionLoadFailed}</option> : null}
                           {sessionPhase === 'ready' && sessionOptions.length === 0 ? <option value="">{copy.unnamedSession}</option> : null}
                           {sessionOptions.map(row => <option key={row.sessionId} value={row.sessionId}>{row.title?.trim() || copy.unnamedSession}</option>)}
                         </select>
+                        {sessionPhase === 'error' ? <button type="button" className="dshcn-attn-b-retry" onClick={() => setSessionRetry(value => value + 1)}>{copy.retry}</button> : null}
                       </label>
                     ) : null}
                     <button

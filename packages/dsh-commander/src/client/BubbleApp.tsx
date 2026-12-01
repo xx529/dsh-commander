@@ -12,7 +12,7 @@
  *  - 输入框优先：输入框打开时气泡先退场，两者不叠加；
  *  - 顶边锚定向下长；球贴屏幕下方时由 Rust 发 anchor=bottom，改底边锚定向上长。
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createCommanderStore } from './store'
 import { getShellBridge } from './shell-bridge'
 import {
@@ -889,6 +889,11 @@ export function BubbleApp() {
     void bridge.setMode('panel')
   }
 
+  const listDispatchSessions = useCallback(
+    (workspaceId: string, signal?: AbortSignal) => store.listSessions(workspaceId, signal),
+    [store],
+  )
+
   const openSession = (item: AttentionItem): Promise<void> => {
     if (item.sessionId === undefined || item.sessionId === '') return Promise.reject(new Error('missing sessionId'))
     return bridge.openSessionWindow(item.sessionId, item.workspaceId)
@@ -1052,7 +1057,7 @@ export function BubbleApp() {
                 onDispatch={(kind) => { answerDispatch(item, kind) }}
                 onDispatchTarget={(target) => { answerDispatchCustom(item, target) }}
                 dispatchWorkspaces={view.workspaces ?? []}
-                dispatchListSessions={(workspaceId) => store.listSessions(workspaceId)}
+                dispatchListSessions={listDispatchSessions}
                 onDraftsChange={(values) => {
                   setDrafts(previous => ({
                     ...previous,

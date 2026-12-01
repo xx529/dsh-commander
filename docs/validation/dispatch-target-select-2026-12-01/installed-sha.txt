@@ -1,2 +1,2 @@
-a7df3f81e9b642c169bff5f5232275d5b31fc32980642e8339e567fac7c456c4  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+fed02993581481a4c573334ad6a9bc751b7c18f4e94af51397c6a5ea460f0b7b  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
 35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell

@@ -115,14 +115,23 @@ export function buildAttentionItems(input: {
     if (!dismissed.has(id)) {
       const createdAt = typeof dispatch.createdAt === 'number' ? dispatch.createdAt : input.now
       const expired = typeof dispatch.expiresAt === 'number' && input.now >= dispatch.expiresAt
+      const recommendation = dispatch.recommendation
+      // 推荐目标偶尔只有 id；名称/标题优先从同一目标的候选行补齐，避免卡头显示 uuid。
+      const candidate = (dispatch.candidates ?? []).find(entry =>
+        (recommendation?.sessionId !== undefined && entry.sessionId === recommendation.sessionId)
+        || (recommendation?.workspaceId !== undefined && entry.workspaceId === recommendation.workspaceId
+          && (recommendation.mode === undefined || entry.mode === undefined || entry.mode === recommendation.mode))
+      ) ?? (dispatch.candidates ?? [])[0]
+      const workspaceName = recommendation?.workspaceName?.trim() || candidate?.workspaceName?.trim()
+      const sessionTitle = recommendation?.sessionTitle?.trim() || candidate?.sessionTitle?.trim()
       items.push({
         id, kind: 'dispatch', createdAt, stale: false, expired, dispatch,
-        ...(dispatch.recommendation?.workspaceId === undefined ? {} : { workspaceId: dispatch.recommendation.workspaceId }),
-        ...(dispatch.recommendation?.workspaceName === undefined ? {} : { workspaceName: dispatch.recommendation.workspaceName }),
+        ...(recommendation?.workspaceId === undefined ? {} : { workspaceId: recommendation.workspaceId }),
+        ...(workspaceName === undefined || workspaceName === '' ? {} : { workspaceName }),
         ...(dispatch.taskTitle === undefined ? {} : { taskTitle: dispatch.taskTitle }),
         ...(dispatch.taskId === undefined ? {} : { taskId: dispatch.taskId }),
-        ...(dispatch.recommendation?.sessionId === undefined ? {} : { sessionId: dispatch.recommendation.sessionId }),
-        ...(dispatch.recommendation?.sessionTitle === undefined ? {} : { sessionTitle: dispatch.recommendation.sessionTitle }),
+        ...(recommendation?.sessionId === undefined ? {} : { sessionId: recommendation.sessionId }),
+        ...(sessionTitle === undefined || sessionTitle === '' ? {} : { sessionTitle }),
       })
     }
   }

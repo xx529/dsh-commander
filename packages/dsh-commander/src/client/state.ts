@@ -535,12 +535,12 @@ export async function postJevTest(baseUrl: string, options: JevTestOptions = {})
 export const BINDING_SESSION_LIMIT = 20
 
 /** `GET /commander/sessions?workspaceId=…&limit=20` — sessions for a binding/attach target. */
-export async function fetchSessions(baseUrl: string, workspaceId: string): Promise<HttpResult<SessionListResult>> {
+export async function fetchSessions(baseUrl: string, workspaceId: string, signal?: AbortSignal): Promise<HttpResult<SessionListResult>> {
   const url = apiUrl(
     baseUrl,
     `/commander/sessions?workspaceId=${encodeURIComponent(workspaceId)}&limit=${String(BINDING_SESSION_LIMIT)}`,
   )
-  const result = await requestJson<Record<string, unknown>>(url)
+  const result = await requestJson<Record<string, unknown>>(url, signal === undefined ? {} : { signal })
   if (!result.ok) return result
   return { ok: true, status: result.status, data: normalizeSessionList(result.data) }
 }

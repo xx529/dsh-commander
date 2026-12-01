@@ -4,7 +4,7 @@ export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin"
 DIR="/Users/lzx/Documents/GitHub/dsh-commander/docs/validation/dispatch-target-select-2026-12-01"
 exec >>"$DIR/restart-smoke.log" 2>&1
 echo "============================================================"; echo "[restart-smoke] start $(date '+%Y-%m-%d %H:%M:%S %z')"; sleep 90
-OLD_PORT="${1:-51762}"; OLD_PID=$(lsof -tiTCP:"$OLD_PORT" -sTCP:LISTEN 2>/dev/null | head -1); echo "[restart-smoke] old port=$OLD_PORT pid=$OLD_PID"
+OLD_PORT="${1:-54657}"; OLD_PID=$(lsof -tiTCP:"$OLD_PORT" -sTCP:LISTEN 2>/dev/null | head -1); echo "[restart-smoke] old port=$OLD_PORT pid=$OLD_PID"
 osascript -e 'tell application "DeepSeek Harness" to quit' >/dev/null 2>&1 || true
 for i in $(seq 1 20); do if [ -z "$OLD_PID" ] || ! kill -0 "$OLD_PID" 2>/dev/null; then break; fi; sleep 1; done
 if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then kill -TERM "$OLD_PID" 2>/dev/null || true; sleep 3; fi
@@ -22,5 +22,5 @@ for i in $(seq 1 60); do if printf '%s' "$BODY" | grep -q '"nativeShell":"runnin
 echo "[restart-smoke] final health=$BODY"; echo "[restart-smoke] shells:"; pgrep -fl 'dsh-commander-shell' || true
 echo "[restart-smoke] connections:"; lsof -nP -iTCP:"$PORT" 2>/dev/null | awk '/com.apple/ {print $1,$2,$9}'; echo "[restart-smoke] count:"; lsof -nP -iTCP:"$PORT" 2>/dev/null | awk '/com.apple/ {print $1,$2,$9}' | wc -l
 if screencapture -x "$DIR/after-restart.png" >/dev/null 2>&1; then echo "[restart-smoke] screenshot=$DIR/after-restart.png"; fi
-echo "[restart-smoke] USER RETEST: dispatch target names only; workspace/session select; candidate click; timeout removed."
+echo "[restart-smoke] USER RETEST: target names only; workspace/session dropdowns; 2.5s failure/retry; timeout removed."
 echo "[restart-smoke] done $(date '+%Y-%m-%d %H:%M:%S %z')"

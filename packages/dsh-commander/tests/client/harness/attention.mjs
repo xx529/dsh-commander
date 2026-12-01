@@ -48,7 +48,7 @@ const questions = [{
 const dispatch = {
   decisionId: 'd1', taskId: 't2', taskTitle: '接入审批气泡', createdAt: now - 30_000,
   expiresAt: now + 1_800_000,
-  recommendation: { workspaceId: 'w2', workspaceName: 'dsh-commander', sessionId: 'session-9876543210', sessionTitle: '派发目标会话', mode: 'attach' }, candidates: [{ workspaceId: 'w2', workspaceName: 'dsh-commander', sessionId: 'session-9876543210', sessionTitle: '派发目标会话', mode: 'attach', pWorkspace: 0.82, pSession: 0.71 }, { workspaceId: 'w3', workspaceName: '支付服务', mode: 'new', pWorkspace: 0.45 }],
+  recommendation: { workspaceId: 'w2', sessionId: 'session-9876543210', mode: 'attach' }, candidates: [{ workspaceId: 'w2', workspaceName: 'dsh-commander', sessionId: 'session-9876543210', sessionTitle: '派发目标会话', mode: 'attach', pWorkspace: 0.82, pSession: 0.71 }, { workspaceId: 'w3', workspaceName: '支付服务', mode: 'new', pWorkspace: 0.45 }],
 }
 const snapshot = {
   ok: true, rev: 1, binding: { sessionId: 'sess_1', workspaceId: 'w1' }, commanderStatus: 'bound',

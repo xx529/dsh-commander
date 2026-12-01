@@ -99,7 +99,7 @@ export interface CommanderStore extends HostObservable<CommanderView> {
   /** `POST /commander/jev/test` — server-side probe; never carries the key. */
   testJev(options?: JevTestOptions): Promise<WriteResult<JevTestResult>>
   /** Existing sessions of one workspace for the custom attach picker. */
-  listSessions(workspaceId: string): Promise<WriteResult<SessionListResult>>
+  listSessions(workspaceId: string, signal?: AbortSignal): Promise<WriteResult<SessionListResult>>
   /** `GET /commander/tasks/:id` — M2 board card detail drawer. */
   getTaskDetail(taskId: string): Promise<WriteResult<TaskDetailView>>
   /** `PATCH /commander/board/tasks/:id` — optimistic, rolls back on failure. */
@@ -505,8 +505,8 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     return result
   }
 
-  async function listSessions(workspaceId: string): Promise<WriteResult<SessionListResult>> {
-    return fetchSessions(baseUrl, workspaceId)
+  async function listSessions(workspaceId: string, signal?: AbortSignal): Promise<WriteResult<SessionListResult>> {
+    return fetchSessions(baseUrl, workspaceId, signal)
   }
 
   async function getTaskDetail(taskId: string): Promise<WriteResult<TaskDetailView>> {
