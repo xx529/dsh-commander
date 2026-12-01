@@ -1,6 +1,6 @@
 # 派发卡超时清理、目标信息与自定义目标（第 1 轮）
 
-> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`本轮派发提交`
+> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`e576cbb`
 > 不推远端、不做 P1。
 
 ## 1. 根因
@@ -48,6 +48,6 @@ cargo check PASS
 ## 5. 回滚
 
 ```bash
-git revert 本轮派发提交
+git revert e576cbb
 # 或从 /tmp/dsh-commander-before-dispatch-fix-20261201-184151/dsh-commander 重装并重启
 ```
