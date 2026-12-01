@@ -79,3 +79,19 @@ harness run-harness.mjs                    PASS（新增 message-images 15/15）
 - 本地路径含空格只支持 markdown `<...>` 写法；裸路径按空白切分。
 - 失败结果在客户端进程内缓存，文件后来生成需重开窗口/刷新；未做自动重试。
 - 会话窗附件图使用固定 168×96 缩略图（contain），高长图会留黑边。
+
+## 6. 发布与重装（v0.2.8）
+
+- 修复提交：`59b234b`；发布提交：`4033064`（`chore: release v0.2.8`）。
+- tag：`v0.2.8` → `403306446e889a6ee9b82dad7c8db8e787bdffcb`。
+- GitHub Release：`https://github.com/xx529/dsh-commander/releases/tag/v0.2.8`
+  - `dsh-commander-0.2.8-release.tgz`（2669993 B，SHA `0eb7f9fabe014781af099fda7b36a7d3b027dcce0586d9ff935dadba5835c3ee`；已从 package.json 移除 `scripts.prepare`）
+  - `dsh-commander-shell-darwin-arm64`（SHA `35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88`，与 v0.2.7 相同，本轮未改 Rust）
+  - `.sha256`
+- 安装：`plugin_manager remove_bundle dsh-commander` → `install_bundle <Release tarball>`；安装版本 `0.2.8`，结果 `restart-required`（unmanaged-plugin）。
+- 安装副本与仓库构建逐项一致：
+  - `lib/window.js`：`4c3dc85453f66d737e3bb362545ae2909c4d97939451cf5b84f1f39aa6c47f98`
+  - `lib/client.js`：`4535927f60435a30c1843a44b6d297c26d833a13989eb3522b0e1e3ef5b9cf45`（本轮未改 DSH 页内半）
+  - native shell：`35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88`
+- 旧安装备份：`/tmp/dsh-commander-before-release-20261202-004605/dsh-commander`（0.2.7）。
+- 重启：`launchctl submit -l com.dsh.commander.messageimages.restart.20261202`，90s 后执行 `restart-and-smoke.sh`；日志见 `restart-smoke.log` / `health-after-restart.json` / `after-port.txt`。重启会短暂关闭当前 DSH 窗口。
