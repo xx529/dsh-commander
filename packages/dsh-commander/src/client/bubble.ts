@@ -95,6 +95,25 @@ export function bubbleActivityText(text: string | null | undefined): string {
 }
 
 /**
+ * 悬停气泡的高度：优先复用现有 124 高；六列都到 3 位数时两行胶囊，加高到 150；
+ * 无计数且无待处理卡时收到 76（只剩输入条）。原生端由 `set_bubble_height` 应用。
+ */
+export const BUBBLE_QUICK_EMPTY_HEIGHT = 76
+export const BUBBLE_QUICK_BASE_HEIGHT = 124
+export const BUBBLE_QUICK_WRAP_HEIGHT = 150
+
+export function quickBubbleHeight(
+  counts: ReadonlyArray<{ count: number }>,
+  hasAttention = false,
+): 76 | 124 | 150 {
+  const visible = counts.filter(item => item.count > 0)
+  if (visible.length === 0) return hasAttention ? BUBBLE_QUICK_BASE_HEIGHT : BUBBLE_QUICK_EMPTY_HEIGHT
+  // 六列全是 3 位数时一行放不下（胶囊变宽），按设计换行并加高到 150，不截断数字。
+  if (visible.length >= 6 && visible.every(item => item.count >= 100)) return BUBBLE_QUICK_WRAP_HEIGHT
+  return BUBBLE_QUICK_BASE_HEIGHT
+}
+
+/**
  * 根据当前 busy / 连接态 / 上一轮是否忙，决定气泡阶段。
  * - offline/reconnecting：立即隐藏，避免留下过期的“正在思考”；
  * - busy：working；

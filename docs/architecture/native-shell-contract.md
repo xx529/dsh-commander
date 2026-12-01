@@ -148,6 +148,8 @@ Host → 壳：
 | 方向 | 名称 | 语义 |
 |---|---|---|
 | 气泡页 → 壳 | `invoke('set_bubble', { visible: boolean })` | 状态气泡显隐；working/success 由页面驱动；快捷输入打开时忽略，关闭后由页面重新驱动 |
+| 气泡页 → 壳 | `invoke('set_bubble_height', { height: number })` | 快捷输入气泡高度：76 空态 / 124 常规 / 150 两行胶囊；只改尺寸并贴球重定位 |
+| 气泡页 → 壳 | `invoke('open_board', { column: BoardColumnId })` | 打开壳内任务面板（board 模式）并广播 `commander:board-open`；不触碰 DSH |
 | 气泡页 → 壳 | `invoke('set_quick_input', { open: boolean })` | 收起/打开快捷输入；打开时气泡窗变为可交互、可聚焦 |
 | 气泡页 → 壳 | `invoke('set_ball_unread', { unread: boolean })` | 5s 文案收起后打开浮球未读绿色脉冲；点击浮球/打开面板时清除 |
 | 壳 → 气泡页 | `emit_to('bubble', 'commander:bubble-side', 'left'\|'right')` | 气泡在球左/右侧翻转；页面据此改尾巴方向 |
@@ -155,9 +157,10 @@ Host → 壳：
 | 壳 → 球页/气泡页 | `emit_to('main'/'bubble', 'commander:ball-hover', boolean)` | 原生轮询到的球悬停状态；球页 `is-hover`，气泡页空输入离开时收起 |
 | 壳 → 气泡页 | `emit_to('bubble', 'commander:quick-input', boolean)` | 0.8s 停留后切到快捷输入；收起时切回状态气泡。输入框打开期间气泡不渲染（优先级高于状态气泡） |
 | 壳 → 球页 | `emit_to('main', 'commander:ball-unread', boolean)` | 完成提示收起后的未读脉冲状态 |
+| 壳 → 面板页 | `emit_to('panel', 'commander:board-open', column)` | 气泡计数点击后切 board 并定位列；panel 页 `WindowApp` 切 board，`BoardPage` 滚动/高亮 |
 | 壳内部 | `show_bubble` / `position_bubble` / `spawn_hover_watcher` / `show_quick_input` / `close_quick_input` | 贴球定位、翻转、面板打开时隐藏、球移动时跟随、悬停/停留检测、快捷输入聚焦/收起 |
 
-ACL：`build.rs` 的 `app_manifest.commands` 加入 `set_bubble`、`set_quick_input`、`set_ball_unread`；`capabilities/default.json` 加入 `bubble` 窗口、`allow-set-bubble`、`allow-set-quick-input`、`allow-set-ball-unread`。
+ACL：`build.rs` 的 `app_manifest.commands` 加入 `set_bubble`、`set_bubble_height`、`set_quick_input`、`set_ball_unread`、`open_board`；`capabilities/default.json` 加入 `bubble`/`panel` 窗口与对应 `allow-*`。
 
 ---
 
@@ -170,24 +173,23 @@ ACL：`build.rs` 的 `app_manifest.commands` 加入 `set_bubble`、`set_quick_in
 - 超时 10 分钟 → `cancelled`；壳退出/心跳失败 → 所有未决 `cancelled`。
 - 已知取舍：一旦接管，DSH 主窗的官方审批卡不再显示该请求；壳崩溃只能拒绝，不能回落给 DSH（waterfall 已越过其他应答者）。这是 P1 的显式边界。
 
-### 5.3 浮球悬停气泡六列计数（本轮增量，2026-12-01）
+### 5.3 浮球悬停气泡六列计数（方案 A「玉衡胶囊」+ 壳内任务面板，2026-12-01 第 3 轮）
 
-入口沿用现有「悬停 0.8s 唤起快捷输入」气泡，不新增窗口/事件源：
+入口沿用现有「悬停 0.8s 唤起快捷输入」气泡，不新增窗口、不新增 SSE 连接：
 
 | 项 | 契约 |
 |---|---|
-| 数据 | 窗口页从快照 `tasks` 聚合六列（`draft+proposed` 合并为待派发；`cancelled/archived` 不计），随既有 `task.updated`/`tasks.changed` SSE 实时刷新；不新增 EventSource |
-| 渲染 | 计数 > 0 才渲染「颜色背景 + 数字」徽标；颜色与看板卡片左边框一致（待派发中性、待运行/运行中品牌蓝、受阻红、待验收琥珀、已验收绿）；0 的列不占位，换行自适应 |
-| 壳 → Host | `POST /commander/native/board` `{column: 'proposed'\|'queued'\|'running'\|'blocked'\|'review'\|'done'}`；非法值 400 `invalid_request` |
-| Host → 页内 | 同一条 `/commander/state` SSE 广播 `native.board {column, rev, at}`；页内 client 收到后 `layout.selectPanel('commander-board')` 并让 BoardPage 滚动/高亮该列（约 2.6s） |
-| 壳 → 系统 | `invoke('focus_dsh')`：macOS 用 LaunchServices 激活已运行的 DSH app（bundle id `com.deepseek.dsh`，回退应用名 `DeepSeek Harness`），把 DSH 窗口带到前台；失败不阻塞看板切换 |
-| 退化 | 板路由不可用/非 2xx：壳内打开看板并在输入条下说明「无法唤起 DSH 看板，已在壳内打开」 |
+| 数据 | 窗口页从快照 `tasks` 聚合六列（`draft+proposed` 合并为待派发；`cancelled/archived` 不计），随既有 `task.updated`/`tasks.changed` SSE 实时刷新 |
+| 渲染 | 六枚低饱和玻璃胶囊（约 36×26，3px 色脊 + 数字）；只渲染 `count > 0`，0 不占位；左侧标题默认「任务 N」，悬停/聚焦某列切成「运行中 3」这类列名 |
+| 颜色 | `src/client/board-colors.ts` 单一来源的六色 token（深/浅两套）；气泡胶囊、看板列头色点/计数、卡片左边框、状态胶囊、依赖点共用；运行中用青蓝、已验收用成功绿，避免撞色 |
+| 高度 | `invoke('set_bubble_height', { height })`：76（无待处理卡且无计数）/ 124（常规）/ 150（六列都到 3 位数，两行胶囊，不截断）；Rust 只改尺寸并按球重定位，不改 quick 的交互/焦点语义 |
+| 点击 | 气泡页 `invoke('open_board', { column })`；Rust 校验六列 id → `set_window_mode('board')` 显示/聚焦壳 `panel` 窗口 → 向 panel 页 `emit_to('commander:board-open', column)`；panel 页 `WindowApp` 切 board 并复用列定位信号滚动/高亮（约 2.6s） |
+| 首开/多屏 | 面板页未加载完时列定位存 `pending_board`，`on_page_load` 后补发；450ms 再补发一次覆盖监听刚挂载。面板首次 frame 以**球所在显示器**为锚点（`ball_window.current_monitor`）；用户本次运行内移动过面板则沿用内存 frame |
+| 失败/边界 | `open_board` 失败只在气泡里提示「无法打开任务面板，请重试」，不回退 DSH；不调用 `focus_dsh`、不走 DSH `selectPanel`、不广播 `native.board` |
 | 悬停保持 | 快捷输入打开期间，原生轮询把光标在**气泡窗**或球窗 8px 透明边内也视为「未离开」，否则页面按「离开球 + 空输入」自动收起，数字点不到；0.8s 自动唤起仍只看球圆 |
-| ACL | `build.rs` 的 `app_manifest.commands` 与 `capabilities/default.json` 加入 `focus_dsh` / `allow-focus-dsh` |
+| ACL | `build.rs` 与 `capabilities/default.json` 加入 `open_board` / `allow-open-board`、`set_bubble_height` / `allow-set-bubble-height`；旧的 `focus_dsh` / `allow-focus-dsh` 移除 |
 
-不改变原有状态气泡文案、peek/card 操作、快捷输入发送（仍走 `POST /commander/message`）与 click-through 模式；计数为纯展示，不写任何状态。
-
----
+不改变原有状态气泡文案、peek/平铺卡操作、快捷输入发送（仍走 `POST /commander/message`）与三态 click-through；计数为纯展示，不写任何状态。第 1 轮的 DSH 路径（`native.board` + `focus_dsh`）已下线。
 
 ## 6. 配置
 

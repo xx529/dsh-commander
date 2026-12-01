@@ -40,6 +40,8 @@ const PANEL_HEIGHT: f64 = 660.0;
 const BUBBLE_LABEL: &str = "bubble";
 const BUBBLE_WIDTH: f64 = 336.0;
 const BUBBLE_HEIGHT: f64 = 124.0;
+/// 空态快捷气泡高度：无待处理卡且无计数时只保留输入条（由 set_bubble_height 应用）。
+const BUBBLE_QUICK_MIN_HEIGHT: f64 = 76.0;
 /// 展开卡态：同一 bubble 窗放大到 380×520；不是新窗口。
 const BUBBLE_CARD_WIDTH: f64 = 380.0;
 const BUBBLE_CARD_HEIGHT: f64 = 520.0;
@@ -110,6 +112,8 @@ struct AppState {
     panel_open: AtomicBool,
     /// 面板窗口页面是否加载完成；未完成时 set_mode 不 show（由 on_page_load 补显示）。
     panel_ready: AtomicBool,
+    /// 打开看板时面板页还没加载完的列定位，on_page_load 后补发。
+    pending_board: Mutex<Option<String>>,
     /// 气泡窗口页面是否加载完成、当前是否有活动、是否正在被展示。
     bubble_ready: AtomicBool,
     bubble_active: AtomicBool,
@@ -240,6 +244,7 @@ fn main() {
         config: config.clone(),
         panel_open: AtomicBool::new(false),
         panel_ready: AtomicBool::new(false),
+        pending_board: Mutex::new(None),
         bubble_ready: AtomicBool::new(false),
         bubble_active: AtomicBool::new(false),
         ball_hover: AtomicBool::new(false),
@@ -281,7 +286,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![set_mode, set_bubble, set_bubble_mode, set_bubble_stack, set_quick_input, set_ball_unread, open_session_window, open_external, focus_dsh, quit])
+        .invoke_handler(tauri::generate_handler![set_mode, set_bubble, set_bubble_mode, set_bubble_stack, set_quick_input, set_ball_unread, open_session_window, open_external, open_board, set_bubble_height, quit])
         .run(tauri::generate_context!());
     if let Err(error) = result {
         eprintln!("[commander-shell] fatal: {error}");
@@ -443,6 +448,11 @@ fn create_panel_window(app: &tauri::App, config: &Config) -> tauri::Result<()> {
                         let _ = win.show();
                         let _ = win.set_focus();
                     }
+                }
+                // 首开：气泡在页面加载完成前请求了 board；这里补发列定位事件。
+                let pending = ready.pending_board.lock().ok().and_then(|mut guard| guard.take());
+                if let Some(column) = pending {
+                    let _ = load_app.emit_to(PANEL_LABEL, "commander:board-open", column);
                 }
                 load_app.state::<AppState>().config.log("panel page loaded");
             }
@@ -837,8 +847,9 @@ fn monitor_logical_rect(window: &WebviewWindow, scale: f64) -> Option<(f64, f64,
     ))
 }
 
-fn default_expanded_frame(window: &WebviewWindow, scale: f64, mode: &str) -> (f64, f64, f64, f64) {
-    let (mx, my, mw, mh) = monitor_logical_rect(window, scale).unwrap_or((0.0, 0.0, 1280.0, 800.0));
+fn default_expanded_frame(anchor: &WebviewWindow, scale: f64, mode: &str) -> (f64, f64, f64, f64) {
+    // 以球所在显示器为锚（多显示器时面板跟着球走，而不是跟着面板窗自己的旧位置）。
+    let (mx, my, mw, mh) = monitor_logical_rect(anchor, scale).unwrap_or((0.0, 0.0, 1280.0, 800.0));
     let (width_ratio, height_ratio) = if mode == "board" {
         (0.90, 0.82)
     } else {
@@ -883,6 +894,10 @@ fn set_window_mode(app: &AppHandle, mode: &str) -> Result<(), String> {
     };
     let expanded = mode_key != "ball";
     let state = app.state::<AppState>();
+    if !expanded {
+        // 收起面板：丢弃还没补发的列定位，避免下次 on_page_load 又打开看板。
+        if let Ok(mut pending) = state.pending_board.lock() { *pending = None; }
+    }
     if expanded {
         let _ = close_quick_input(app);
         if let Some(bubble) = app.get_webview_window(BUBBLE_LABEL) {
@@ -890,6 +905,7 @@ fn set_window_mode(app: &AppHandle, mode: &str) -> Result<(), String> {
         }
         let window = panel_window(app)?;
         let scale = window.scale_factor().map_err(|error| error.to_string())?;
+        let anchor = ball_window(app).unwrap_or_else(|_| window.clone());
         // 面板位置与球无关：默认屏幕居中；用户本次运行内调整过则沿用内存中的 frame。
         let saved = state
             .expanded_frames
@@ -898,7 +914,7 @@ fn set_window_mode(app: &AppHandle, mode: &str) -> Result<(), String> {
             .and_then(|frames| frames.get(mode_key).copied());
         let (x, y, width, height) = match saved {
             Some((fx, fy, fw, fh)) => (fx, fy, fw, fh),
-            None => default_expanded_frame(&window, scale, mode_key),
+            None => default_expanded_frame(&anchor, scale, mode_key),
         };
         let _ = window.set_resizable(true);
         window
@@ -1263,28 +1279,65 @@ fn open_external(url: String) -> Result<(), String> {
     status.map_err(|error| error.to_string()).map(|_| ())
 }
 
-/// 把 DSH 主窗口带到前台（浮球计数点开看板后由页面调用）。
+/// 六列任务 id（与 Host/client 的 board columns 对齐）。
+const BOARD_COLUMNS: [&str; 6] = ["proposed", "queued", "running", "blocked", "review", "done"];
+
+fn is_board_column(column: &str) -> bool {
+    BOARD_COLUMNS.contains(&column)
+}
+
+fn emit_board_open(app: &AppHandle, column: &str) {
+    let _ = app.emit_to(PANEL_LABEL, "commander:board-open", column);
+}
+
+/// 气泡计数 → 壳内任务面板：切 board、显示/聚焦面板，并把列定位发给面板页。
 ///
-/// 壳是独立进程，只切壳内面板不满足「打开 DSH 看板」；这里用 LaunchServices
-/// 激活已运行的 DSH app（按 bundle id，回退应用名）。bundle id 变化时仍可用。
+/// 不触碰 DSH：不激活 DSH 窗口、不走 DSH 的 selectPanel/SSE。面板页可能尚未加载完，
+/// 先把列存到 pending_board，由 panel 的 on_page_load 补发；之后再延迟补发一次，覆盖
+/// 「页面监听刚挂载」的时序（重复事件对 React 端是幂等的）。
 #[tauri::command]
-fn focus_dsh() -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    {
-        let mut last = String::from("no launch services candidate");
-        for args in [["-b", "com.deepseek.dsh"], ["-a", "DeepSeek Harness"]] {
-            match Command::new("open").args(args).status() {
-                Ok(status) if status.success() => return Ok(()),
-                Ok(status) => last = format!("open {args:?} exited with {status}"),
-                Err(error) => last = error.to_string(),
-            }
+fn open_board(app: AppHandle, column: String) -> Result<(), String> {
+    if !is_board_column(&column) {
+        return Err(format!("unknown board column: {column}"));
+    }
+    let state = app.state::<AppState>();
+    if let Ok(mut pending) = state.pending_board.lock() {
+        *pending = Some(column.clone());
+    }
+    set_window_mode(&app, "board")?;
+    if state.panel_ready.load(Ordering::SeqCst) {
+        emit_board_open(&app, &column);
+        if let Ok(mut pending) = state.pending_board.lock() {
+            *pending = None;
         }
-        return Err(last);
     }
-    #[cfg(not(target_os = "macos"))]
-    {
-        Ok(())
-    }
+    let delayed_app = app.clone();
+    let delayed_column = column.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(450));
+        if delayed_app.state::<AppState>().panel_open.load(Ordering::SeqCst) {
+            emit_board_open(&delayed_app, &delayed_column);
+        }
+    });
+    Ok(())
+}
+
+/// 快捷输入气泡高度：76（空态）/124（常规）/150（六列 3 位数两行）。
+/// 只调整窗口尺寸并贴球重定位；不改 click-through/焦点语义（quick 仍是可交互态）。
+#[tauri::command]
+fn set_bubble_height(app: AppHandle, height: f64) -> Result<(), String> {
+    let normalized = height.clamp(BUBBLE_QUICK_MIN_HEIGHT, BUBBLE_STACK_MAX_HEIGHT);
+    let Some(window) = app.get_webview_window(BUBBLE_LABEL) else { return Ok(()) };
+    window
+        .set_size(LogicalSize::new(BUBBLE_WIDTH, normalized))
+        .map_err(|error| error.to_string())?;
+    let state = app.state::<AppState>();
+    state.bubble_active.store(true, Ordering::SeqCst);
+    position_bubble(&app)?;
+    let _ = window.set_ignore_cursor_events(false);
+    window.show().map_err(|error| error.to_string())?;
+    write_bubble_state(&app, "set_bubble_height");
+    Ok(())
 }
 
 #[tauri::command]

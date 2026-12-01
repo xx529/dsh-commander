@@ -1,4 +1,6 @@
 // 原生壳窗口页样式（与 DSH 页内浮窗视觉同口径，但不依赖宿主 CSS 变量）。
+import { BOARD_COLOR_CSS_DARK, BOARD_COLOR_CSS_LIGHT } from './board-colors.ts'
+
 export const WINDOW_STYLES = `
 :root {
   --dsw-alias-bg-base: #ffffff;
@@ -719,6 +721,7 @@ body {
   --dshcn-bubble-accent: #4e7fa8;
   --dshcn-bubble-shadow: 0 3px 8px rgba(15, 30, 45, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.6);
   --dshcn-quick-error: #b91c1c;
+${BOARD_COLOR_CSS_LIGHT}
   position: absolute;
   inset: 0;
   display: flex;
@@ -1142,38 +1145,73 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .dshcn-attn-peek, .dshcn-attn-card { animation: none !important; transition: none !important; }
 }
-/* 悬停气泡的六列计数：颜色与看板卡片左边框一致；0 的列不渲染。 */
+/* 方案 A 玉衡胶囊：3px 色脊 + 数字；左侧标题随悬停切列名；0 的列不渲染。
+   颜色全部走 board-colors.ts 的六色 token（看板卡片/列头同一套）。 */
 .dshcn-counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 0 2px;
+  flex: 1; min-height: 0; display: flex; align-items: center; gap: 8px;
+  padding-top: 6px; border-top: 1px solid rgba(155, 190, 225, .12);
 }
-.dshcn-count-badge {
-  min-width: 22px;
-  height: 20px;
-  padding: 0 6px;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  color: #ffffff;
-  cursor: pointer;
+@media (prefers-color-scheme: light) {
+  .dshcn-counts { border-top-color: rgba(70, 100, 135, .10); }
 }
-.dshcn-count-badge:hover { filter: brightness(1.12); }
-.dshcn-count-badge:focus-visible { outline: 2px solid rgba(190, 225, 255, 0.8); outline-offset: 1px; }
-.dshcn-count-badge[data-column="proposed"] {
-  background: rgba(148, 163, 184, 0.9);
-  color: #111827;
+.dshcn-count-head {
+  flex: none; width: 46px; display: flex; flex-direction: column; gap: 1px;
+  padding-left: 1px; line-height: 1.15;
 }
-.dshcn-count-badge[data-column="queued"] { background: var(--dsw-alias-brand-primary); }
-.dshcn-count-badge[data-column="running"] { background: #4f8bff; }
-.dshcn-count-badge[data-column="blocked"] { background: var(--dsw-alias-state-error-primary); }
-.dshcn-count-badge[data-column="review"] { background: var(--dsw-alias-state-warn-primary); color: #2b1600; }
-.dshcn-count-badge[data-column="done"] { background: var(--dsw-alias-state-success-primary); color: #052e16; }
+.dshcn-count-head span {
+  font-size: 9px; letter-spacing: .12em; color: var(--dshcn-bubble-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dshcn-count-head b {
+  font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums;
+}
+.dshcn-caps {
+  flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px; align-content: center;
+}
+.dshcn-cap {
+  --dshc-col: var(--dshc-col-proposed);
+  position: relative; height: 26px; padding: 0 7px 0 6px;
+  display: inline-flex; align-items: center; gap: 5px;
+  border-radius: 9px; border: 1px solid color-mix(in srgb, var(--dshc-col) 38%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dshc-col) 22%, transparent), color-mix(in srgb, var(--dshc-col) 10%, transparent));
+  color: var(--dshcn-bubble-ink); cursor: pointer;
+  transition: transform .14s ease, border-color .14s ease, background .14s ease, box-shadow .14s ease;
+}
+.dshcn-cap::before {
+  content: ""; flex: none; width: 3px; height: 13px; border-radius: 2px;
+  background: var(--dshc-col);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--dshc-col) 70%, transparent);
+}
+.dshcn-cap b {
+  font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .01em;
+}
+.dshcn-cap:hover,
+.dshcn-cap.is-hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--dshc-col) 65%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dshc-col) 34%, transparent), color-mix(in srgb, var(--dshc-col) 16%, transparent));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--dshc-col) 20%, transparent);
+}
+.dshcn-cap:active { transform: translateY(0) scale(.97); }
+.dshcn-cap:focus-visible { outline: 2px solid color-mix(in srgb, var(--dshc-col) 70%, transparent); outline-offset: 1px; }
+.dshcn-cap.is-active { border-color: var(--dshc-col); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dshc-col) 22%, transparent); }
+.dshcn-cap.is-loading b { opacity: .25; }
+.dshcn-cap.is-loading::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px;
+  border-radius: 50%; border: 1.6px solid color-mix(in srgb, var(--dshc-col) 70%, transparent);
+  border-top-color: transparent; animation: dshcn-cap-spin .7s linear infinite;
+}
+@keyframes dshcn-cap-spin { to { transform: rotate(360deg); } }
+.dshcn-cap[data-column="proposed"] { --dshc-col: var(--dshc-col-proposed); }
+.dshcn-cap[data-column="queued"] { --dshc-col: var(--dshc-col-queued); }
+.dshcn-cap[data-column="running"] { --dshc-col: var(--dshc-col-running); }
+.dshcn-cap[data-column="blocked"] { --dshc-col: var(--dshc-col-blocked); }
+.dshcn-cap[data-column="review"] { --dshc-col: var(--dshc-col-review); }
+.dshcn-cap[data-column="done"] { --dshc-col: var(--dshc-col-done); }
+@media (prefers-color-scheme: dark) {
+  .dshcn-bubble,
+  .dshcn-quick {
+${BOARD_COLOR_CSS_DARK}
+  }
+}
 `

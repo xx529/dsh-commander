@@ -1,6 +1,7 @@
 // 窗口页与 Tauri 壳的桥（无 DSH 依赖）。在普通浏览器打开 /commander/window 时自动降级为纯页面。
 import { resolveWindowRole } from './window-role'
 import type { WindowRole } from './window-role'
+import type { BoardColumnId } from './board'
 
 export interface NativeShellBridge {
   available: boolean
@@ -9,8 +10,12 @@ export interface NativeShellBridge {
   setMode(mode: 'ball' | 'panel' | 'board'): Promise<void>
   /** 原生窗口拖动（Tauri startDragging）。 */
   startDragging(): Promise<void>
-  /** 把 DSH 主窗口带到前台（macOS：按 app 激活；其它平台 no-op）。 */
-  focusDsh(): Promise<void>
+  /** 打开壳内任务面板（board 模式）并定位到该列；Rust 负责 show/focus + 事件。 */
+  openBoard(column: BoardColumnId): Promise<void>
+  /** 快捷输入气泡的窗口高度（76 空态 / 124 常规 / 150 两行胶囊）。 */
+  setBubbleHeight(height: number): Promise<void>
+  /** 壳 → 面板页：打开 board 并定位列（跨 WebView，经 Tauri event）。 */
+  onBoardOpen(listener: (column: BoardColumnId) => void): () => void
   /** 用系统浏览器打开 loopback DSH 页面。 */
   openExternal(url: string): Promise<void>
   /** 在壳内打开一个只读会话窗口。 */
@@ -86,9 +91,13 @@ export function getShellBridge(): NativeShellBridge {
       if (!available) return
       await tauri?.window?.getCurrentWindow().startDragging()
     },
-    async focusDsh() {
+    async openBoard(column) {
       if (!available) return
-      await tauri?.core?.invoke('focus_dsh')
+      await tauri?.core?.invoke('open_board', { column })
+    },
+    async setBubbleHeight(height) {
+      if (!available) return
+      await tauri?.core?.invoke('set_bubble_height', { height })
     },
     async openExternal(url) {
       if (!available) {
@@ -120,6 +129,27 @@ export function getShellBridge(): NativeShellBridge {
     async setBallUnread(unread) {
       if (!available) return
       await tauri?.core?.invoke('set_ball_unread', { unread })
+    },
+    onBoardOpen(listener) {
+      if (!available || tauri?.event === undefined) return () => {}
+      let unlisten: (() => void) | undefined
+      let disposed = false
+      void tauri.event
+        .listen<string>('commander:board-open', (event) => {
+          const column = event.payload
+          if (column === 'proposed' || column === 'queued' || column === 'running' || column === 'blocked' || column === 'review' || column === 'done') {
+            listener(column)
+          }
+        })
+        .then((fn) => {
+          if (disposed) fn()
+          else unlisten = fn
+        })
+        .catch(() => {})
+      return () => {
+        disposed = true
+        unlisten?.()
+      }
     },
     onModeChange(listener) {
       if (!available || tauri?.event === undefined) return () => {}

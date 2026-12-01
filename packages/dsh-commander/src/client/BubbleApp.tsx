@@ -24,6 +24,7 @@ import {
   bubbleRowsFromHeight,
   bubbleTextMotion,
   lastAssistantReply,
+  quickBubbleHeight,
   BUBBLE_LINE_HEIGHT,
 } from './bubble'
 import type { BubblePhase } from './bubble'
@@ -67,7 +68,8 @@ const COPY = {
     quickAria: '快捷输入',
     quickError: '发送失败',
     boardCountsAria: '任务看板状态计数',
-    boardFallback: '无法唤起 DSH 看板，已在壳内打开',
+    countTotal: '任务',
+    openBoardError: '无法打开任务面板，请重试',
   },
   en: {
     working: 'Thinking',
@@ -79,7 +81,8 @@ const COPY = {
     quickAria: 'Quick input',
     quickError: 'Send failed',
     boardCountsAria: 'Task board status counts',
-    boardFallback: 'Could not bring up the DSH board; opened it inside the shell',
+    countTotal: 'Tasks',
+    openBoardError: "Couldn't open the task panel; try again",
   },
 } as const
 
@@ -255,11 +258,13 @@ function QuickInput(props: {
   store: CommanderStore
   view: CommanderView
   ballHovered: boolean
+  /** 当前是否有待处理卡（有卡时不把空计数气泡收到 76，避免和卡态抢高度）。 */
+  hasAttention: boolean
   /** 列名（`board.column.*`），六列计数徽标用。 */
   t: (key: string) => string
   onClose: () => void
 }) {
-  const { bridge, copy, store, view, ballHovered, t, onClose } = props
+  const { bridge, copy, store, view, ballHovered, hasAttention, t, onClose } = props
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [boardError, setBoardError] = useState<string | null>(null)
@@ -269,6 +274,13 @@ function QuickInput(props: {
   const sending = view.sending
   // 与看板同一口径：draft+proposed 合并，cancelled/archived 不计；SSE 改 tasks 即刷新。
   const counts = useMemo(() => boardColumnCounts(view.tasks), [view.tasks])
+  const bubbleHeight = quickBubbleHeight(counts, hasAttention)
+
+  // 空态 76 / 常规 124 / 六列 3 位数两行 150；原生窗随之 resize（不截断数字）。
+  useEffect(() => {
+    if (!bridge.available) return
+    void Promise.resolve(bridge.setBubbleHeight(bubbleHeight)).catch(() => {})
+  }, [bridge, bubbleHeight])
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -299,24 +311,17 @@ function QuickInput(props: {
   const hint = boardError ?? (!bound ? copy.quickUnbound : error ?? '')
   const hasError = error !== null || boardError !== null
 
-  /** 点数字：让 Host 经同一条 SSE 通知 DSH 页切看板并定位列，再把 DSH 提到前台。 */
-  const openBoard = async (column: BoardColumnId): Promise<void> => {
+  /** 点数字：打开壳自己的任务面板并定位列；失败留在气泡里提示，不回退 DSH。 */
+  const openBoard = async (column: BoardColumnId): Promise<boolean> => {
     setBoardError(null)
     try {
-      const response = await fetch('/commander/native/board', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ column }),
-      })
-      if (!response.ok) throw new Error(`HTTP ${String(response.status)}`)
+      await bridge.openBoard(column)
+      onClose()
+      return true
     } catch {
-      // 退化：DSH 页没接住请求时至少打开壳内看板，并说明无法自动定位。
-      setBoardError(copy.boardFallback)
-      void bridge.setMode('board')
-      return
+      setBoardError(copy.openBoardError)
+      return false
     }
-    void Promise.resolve(bridge.focusDsh()).catch(() => {})
-    onClose()
   }
 
   return (
@@ -372,8 +377,9 @@ function QuickInput(props: {
       <BoardCounts
         counts={counts}
         label={(column) => t(`board.column.${column}`)}
+        totalLabel={copy.countTotal}
         groupLabel={copy.boardCountsAria}
-        onOpen={(column) => { void openBoard(column) }}
+        onOpen={openBoard}
       />
     </span>
   )
@@ -971,6 +977,7 @@ export function BubbleApp() {
           store={store}
           view={view}
           ballHovered={ballHovered}
+          hasAttention={attentionCount > 0}
           t={t}
           onClose={closeQuick}
         />

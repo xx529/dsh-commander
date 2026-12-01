@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * 悬停气泡六列计数 harness（针对构建产物 `lib/window.js`）。
+ * 悬停气泡六列计数 harness（方案 A 玉衡胶囊 + 壳内任务面板）。
  *
- * 锁本轮的验收点：
- *   - 悬停唤起的快捷输入气泡里出现 6 列颜色徽标；0 的列不渲染（无任务时整行不显示）；
- *   - 快照 tasks 为空 → SSE `task.updated` 增量到达后计数实时更新（复用唯一 SSE）；
- *   - 点数字 POST `/commander/native/board { column }` 并 `invoke('focus_dsh')`，
- *     然后收起气泡（不是只改壳内状态）；
- *   - 颜色映射：六列选择器都在窗口样式里。
+ * 锁本轮验收：
+ *   - 六枚胶囊（3px 色脊 + 数字），0 的列不渲染；左侧标题默认「任务 N」、悬停切列名；
+ *   - 气泡高度：空 76 / 常规 124 / 六列 3 位数 150；
+ *   - 点胶囊 → invoke('open_board', {column})，不 POST /commander/native/board、不 invoke('focus_dsh')；
+ *   - SSE `task.updated` 实时更新计数、0 列消失；
+ *   - 全程每窗 1 条 EventSource。
  *
  * Requires react/react-dom/jsdom via `DSH_COMMANDER_HARNESS_MODULES` (see README).
  * Usage: node counts.mjs
@@ -33,157 +33,193 @@ try {
   console.error(`[counts] missing optional dependency "jsdom": ${error.message}`)
   process.exit(2)
 }
+const source = readFileSync(windowPath, 'utf8')
 
 const results = []
 function check(name, condition, detail) {
   results.push({ name, ok: Boolean(condition) })
   console.log(`${condition ? 'PASS' : 'FAIL'} ${name}${detail === undefined ? '' : ` — ${detail}`}`)
 }
-
-const source = readFileSync(windowPath, 'utf8')
-const dom = new JSDOM('<!doctype html><html><head></head><body><div id="root"></div></body></html>', {
-  runScripts: 'dangerously',
-  url: 'http://127.0.0.1:55113/',
-  pretendToBeVisual: true,
-})
-const { window } = dom
-window.__COMMANDER_SHELL__ = { token: 'harness', locale: 'zh', role: 'bubble' }
-
-const snapshot = {
-  ok: true,
-  rev: 1,
-  binding: { sessionId: 'sess_1', workspaceId: 'ws_1' },
-  commanderStatus: 'bound',
-  panel: 'absent',
-  counts: {},
-  workspaces: [],
-  tasks: [],
-  pendingDispatch: null,
-  workSessions: [],
-  messages: [],
-  commanderBusy: false,
-  commanderActivity: null,
-  lastTurnId: 2,
-  lastEventAt: 0,
-  nativeShell: 'running',
-  rotation: null,
-  formerCommanders: [],
-}
-const requests = []
-window.fetch = async (url, init = {}) => {
-  requests.push({ url: String(url), method: init.method ?? 'GET', body: init.body ?? null })
-  if (String(url).includes('/commander/config')) return { ok: true, status: 200, json: async () => ({ rev: 1, config: {} }) }
-  if (String(url).includes('/commander/native/approvals')) return { ok: true, status: 200, json: async () => ({ approvals: [] }) }
-  if (String(url).includes('/commander/native/questions')) return { ok: true, status: 200, json: async () => ({ questions: [] }) }
-  return { ok: true, status: 200, json: async () => snapshot }
-}
-
-class FakeEventSource {
-  static all = []
-  constructor() {
-    this.readyState = 0
-    this.listeners = new Map()
-    FakeEventSource.all.push(this)
-    window.__eventSource = this
-  }
-  addEventListener(name, listener) { this.listeners.set(name, listener) }
-  close() { this.readyState = 2 }
-}
-window.EventSource = FakeEventSource
-
-const listeners = new Map()
-const invokes = []
-window.__TAURI__ = {
-  core: {
-    invoke: async (command, args) => {
-      invokes.push({ command, args })
-      if (command === 'set_quick_input' && args?.open === false) {
-        listeners.get('commander:quick-input')?.({ payload: false })
-      }
-    },
-  },
-  window: { getCurrentWindow: () => ({ startDragging: async () => {} }) },
-  event: {
-    listen: async (name, callback) => { listeners.set(name, callback); return () => {} },
-  },
-}
-window.Element.prototype.animate = function animate() {
-  return {
-    playState: 'running',
-    finished: Promise.resolve(),
-    cancel() { this.playState = 'cancelled' },
-  }
-}
-
-window.eval(source)
-
-const sleep = ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms))
-async function waitFor(predicate) {
-  for (let attempt = 0; attempt < 80; attempt += 1) {
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+async function waitFor(predicate, attempts = 100) {
+  for (let i = 0; i < attempts; i += 1) {
     if (predicate()) return true
     await sleep(20)
   }
   return false
 }
-const doc = window.document
-const bar = () => doc.querySelector('.dshcn-quick-bar')
-const badges = () => [...doc.querySelectorAll('.dshcn-count-badge')]
-const badgeOf = column => badges().find(node => node.getAttribute('data-column') === column)
 
-function emitQuick(open) {
-  const listener = listeners.get('commander:quick-input')
-  if (listener === undefined) throw new Error('commander:quick-input listener missing')
-  listener({ payload: open })
+const BASE_TASKS = [
+  { id: 't_prop', status: 'draft' },
+  { id: 't_q1', status: 'queued' },
+  { id: 't_q2', status: 'queued' },
+  { id: 't_r1', status: 'running' },
+  { id: 't_r2', status: 'running' },
+  { id: 't_r3', status: 'running' },
+  { id: 't_v1', status: 'review' },
+  { id: 't_d1', status: 'done' },
+  { id: 't_d2', status: 'done' },
+]
+
+function snapshotWith(tasks) {
+  return {
+    ok: true,
+    rev: 1,
+    binding: { sessionId: 'sess_1', workspaceId: 'ws_1' },
+    commanderStatus: 'bound',
+    panel: 'absent',
+    counts: {},
+    workspaces: [],
+    tasks,
+    pendingDispatch: null,
+    workSessions: [],
+    messages: [],
+    commanderBusy: false,
+    commanderActivity: null,
+    lastTurnId: 2,
+    lastEventAt: 0,
+    nativeShell: 'running',
+    rotation: null,
+    formerCommanders: [],
+  }
 }
-let rev = 1
-function pushTask(task) {
-  rev += 1
-  const listener = window.__eventSource?.listeners.get('task.updated')
-  if (listener === undefined) throw new Error('task.updated listener missing')
-  listener({ data: JSON.stringify({ task, rev }), lastEventId: String(rev) })
+
+function createWorld(tasks) {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="root"></div></body></html>', {
+    runScripts: 'dangerously',
+    url: 'http://127.0.0.1:55113/',
+    pretendToBeVisual: true,
+  })
+  const { window } = dom
+  window.__COMMANDER_SHELL__ = { token: 'harness', locale: 'zh', role: 'bubble' }
+  const snapshot = snapshotWith(tasks)
+  const requests = []
+  window.fetch = async (url, init = {}) => {
+    requests.push({ url: String(url), method: init.method ?? 'GET', body: init.body ?? null })
+    if (String(url).includes('/commander/config')) return { ok: true, status: 200, json: async () => ({ rev: 1, config: {} }) }
+    if (String(url).includes('/commander/native/approvals')) return { ok: true, status: 200, json: async () => ({ approvals: [] }) }
+    if (String(url).includes('/commander/native/questions')) return { ok: true, status: 200, json: async () => ({ questions: [] }) }
+    return { ok: true, status: 200, json: async () => snapshot }
+  }
+
+  class FakeEventSource {
+    static all = []
+    constructor() {
+      this.readyState = 0
+      this.listeners = new Map()
+      FakeEventSource.all.push(this)
+      window.__eventSource = this
+    }
+    addEventListener(name, listener) { this.listeners.set(name, listener) }
+    close() { this.readyState = 2 }
+  }
+  window.EventSource = FakeEventSource
+
+  const listeners = new Map()
+  const invokes = []
+  window.__TAURI__ = {
+    core: {
+      invoke: async (command, args) => {
+        invokes.push({ command, args })
+        if (command === 'set_quick_input' && args?.open === false) {
+          listeners.get('commander:quick-input')?.({ payload: false })
+        }
+      },
+    },
+    window: { getCurrentWindow: () => ({ startDragging: async () => {} }) },
+    event: {
+      listen: async (name, callback) => { listeners.set(name, callback); return () => {} },
+    },
+  }
+  window.Element.prototype.animate = function animate() {
+    return { playState: 'running', finished: Promise.resolve(), cancel() { this.playState = 'cancelled' } }
+  }
+
+  window.eval(source)
+  const doc = window.document
+  const emitQuick = (open) => {
+    const listener = listeners.get('commander:quick-input')
+    if (listener === undefined) throw new Error('commander:quick-input listener missing')
+    listener({ payload: open })
+  }
+  let rev = 1
+  const pushTask = (task) => {
+    rev += 1
+    const listener = window.__eventSource?.listeners.get('task.updated')
+    if (listener === undefined) throw new Error('task.updated listener missing')
+    listener({ data: JSON.stringify({ task, rev }), lastEventId: String(rev) })
+  }
+  const heights = () => invokes.filter(row => row.command === 'set_bubble_height').map(row => row.args?.height)
+  return { window, doc, requests, invokes, listeners, FakeEventSource, emitQuick, pushTask, heights }
 }
 
-check('bubble page opens exactly one EventSource', await waitFor(() => FakeEventSource.all.length === 1), String(FakeEventSource.all.length))
-check('quick-input listener is wired', await waitFor(() => listeners.has('commander:quick-input')), String(listeners.size))
+// ---- 常规数据 --------------------------------------------------------------
+{
+  const world = createWorld(BASE_TASKS)
+  const { window, doc, requests, invokes, FakeEventSource, emitQuick, pushTask, heights } = world
+  const caps = () => [...doc.querySelectorAll('.dshcn-cap')]
+  const head = () => doc.querySelector('.dshcn-count-head')?.textContent ?? ''
 
-emitQuick(true)
-check('hover opens the quick input', await waitFor(() => bar() !== null), bar()?.className ?? 'null')
-check('no task → no empty count badges', badges().length === 0, String(badges().length))
+  check('bubble page opens exactly one EventSource', await waitFor(() => FakeEventSource.all.length === 1), String(FakeEventSource.all.length))
+  check('quick-input listener is wired', await waitFor(() => world.listeners.has('commander:quick-input')), String(world.listeners.size))
 
-const styleText = doc.querySelector('style')?.textContent ?? ''
-const mapped = ['proposed', 'queued', 'running', 'blocked', 'review', 'done']
-  .filter(column => styleText.includes(`.dshcn-count-badge[data-column="${column}"]`))
-check('six column colors are mapped in the window styles', mapped.length === 6, mapped.join(','))
+  emitQuick(true)
+  check('hover opens the quick input', await waitFor(() => doc.querySelector('.dshcn-quick-bar') !== null))
+  check('five non-zero columns render as capsules', await waitFor(() => caps().length === 5), caps().map(node => node.dataset.column).join(','))
+  check('zero column (blocked) is not rendered', doc.querySelector('.dshcn-cap[data-column="blocked"]') === null)
+  check('head defaults to 任务 9', await waitFor(() => head() === '任务9'), head())
+  check('empty-height helper sends 124 for non-empty counts', await waitFor(() => heights().includes(124)), heights().join(','))
 
-pushTask({ id: 't_draft', status: 'draft' })
-pushTask({ id: 't_proposed', status: 'proposed' })
-pushTask({ id: 't_queued', status: 'queued' })
-pushTask({ id: 't_running', status: 'running' })
-pushTask({ id: 't_blocked', status: 'blocked' })
-pushTask({ id: 't_review', status: 'review' })
-pushTask({ id: 't_done', status: 'done' })
-pushTask({ id: 't_cancelled', status: 'cancelled' })
-check('SSE tasks render 6 column badges', await waitFor(() => badges().length === 6), badges().map(node => node.getAttribute('data-column')).join(','))
-check('draft+proposed merge into 待派发 = 2', badgeOf('proposed')?.textContent === '2', badgeOf('proposed')?.textContent ?? 'missing')
-check('cancelled never gets a badge', badgeOf('cancelled') === undefined)
+  const running = doc.querySelector('.dshcn-cap[data-column="running"]')
+  running?.focus()
+  check('hover/focus switches the head to 运行中 3', await waitFor(() => head() === '运行中3'), head())
+  check('capsule keeps the three-digit design anatomy', running?.querySelector('b')?.textContent === '3')
 
-pushTask({ id: 't_running', status: 'done' })
-check('a column that drops to 0 disappears', await waitFor(() => badgeOf('running') === undefined), badges().map(node => node.getAttribute('data-column')).join(','))
-check('done count follows the same SSE update', await waitFor(() => badgeOf('done')?.textContent === '2'), badgeOf('done')?.textContent ?? 'missing')
+  // SSE 更新：新增受阻 → 出现第 6 枚；再 archived → 消失（0 不占位）。
+  pushTask({ id: 't_blocked', status: 'blocked' })
+  check('SSE task.updated adds the blocked capsule', await waitFor(() => caps().length === 6), caps().map(node => node.dataset.column).join(','))
+  pushTask({ id: 't_blocked', status: 'archived' })
+  check('SSE archive removes it again (0 hidden)', await waitFor(() => caps().length === 5), caps().map(node => node.dataset.column).join(','))
 
-badgeOf('done')?.click()
-check(
-  'clicking a number POSTs the column to the Host board route',
-  await waitFor(() => requests.some(row => row.method === 'POST' && row.url === '/commander/native/board')),
-  requests.filter(row => row.method === 'POST').map(row => row.url).join(','),
-)
-const post = requests.find(row => row.method === 'POST' && row.url === '/commander/native/board')
-check('board request body carries the clicked column', post?.body === JSON.stringify({ column: 'done' }), post?.body ?? 'missing')
-check('clicking also brings the DSH window to the front', await waitFor(() => invokes.some(row => row.command === 'focus_dsh')), invokes.map(row => row.command).join(','))
-check('quick input closes after opening the board', await waitFor(() => bar() === null), bar()?.className ?? 'null')
-check('still exactly one EventSource after the click', FakeEventSource.all.length === 1, String(FakeEventSource.all.length))
+  running?.click()
+  check('click shows the loading spinner before opening', await waitFor(() => doc.querySelector('.dshcn-cap.is-loading') !== null))
+  check('click invokes open_board with {column}', await waitFor(() => invokes.some(row => row.command === 'open_board')), invokes.map(row => row.command).join(','))
+  const open = invokes.find(row => row.command === 'open_board')
+  check('open_board carries the clicked column', open?.args?.column === 'running', JSON.stringify(open?.args))
+  check('old focus_dsh is never invoked', invokes.every(row => row.command !== 'focus_dsh'))
+  check('old Host POST /commander/native/board is never used', requests.every(row => !(row.method === 'POST' && row.url === '/commander/native/board')))
+  check('quick input closes after opening the shell panel', await waitFor(() => doc.querySelector('.dshcn-quick-bar') === null), doc.querySelector('.dshcn-quick-bar')?.className ?? 'null')
+  check('still exactly one EventSource', FakeEventSource.all.length === 1, String(FakeEventSource.all.length))
+  window.close()
+}
 
-window.close()
+// ---- 空态 ------------------------------------------------------------------
+{
+  const world = createWorld([])
+  const { window, doc, FakeEventSource, emitQuick, heights } = world
+  check('empty: still one EventSource', await waitFor(() => FakeEventSource.all.length === 1))
+  emitQuick(true)
+  check('empty: quick input still opens', await waitFor(() => doc.querySelector('.dshcn-quick-bar') !== null))
+  check('empty: no empty count capsules', doc.querySelectorAll('.dshcn-cap').length === 0)
+  check('empty: bubble height request is 76', await waitFor(() => heights().includes(76)), heights().join(','))
+  window.close()
+}
+
+// ---- 六列都是 3 位数：换行加高到 150 ---------------------------------------
+{
+  const tasks = []
+  for (const status of ['draft', 'queued', 'running', 'blocked', 'review', 'done']) {
+    for (let i = 0; i < 100; i += 1) tasks.push({ id: `${status}-${i}`, status })
+  }
+  const world = createWorld(tasks)
+  const { window, doc, FakeEventSource, emitQuick, heights } = world
+  check('many: one EventSource', await waitFor(() => FakeEventSource.all.length === 1))
+  emitQuick(true)
+  check('many: six capsules render', await waitFor(() => doc.querySelectorAll('.dshcn-cap').length === 6), String(doc.querySelectorAll('.dshcn-cap').length))
+  check('many: bubble height request is 150 (wrap, no truncation)', await waitFor(() => heights().includes(150)), heights().join(','))
+  window.close()
+}
+
 const failed = results.filter(result => !result.ok)
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`)
 process.exit(failed.length === 0 ? 0 : 1)

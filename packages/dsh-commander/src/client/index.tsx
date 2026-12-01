@@ -16,7 +16,7 @@ import { CommanderOverlay } from './Overlay'
 import { CommanderSettingsSection } from './SettingsSection'
 import { BoardPage } from './BoardPage'
 import { BoardNavIcon } from './BoardNavIcon'
-import { BOARD_NAV_ORDER, BOARD_PANEL_ID as BOARD_KEY, focusBoardFromNative, registerBoardNav } from './board-nav'
+import { BOARD_NAV_ORDER, BOARD_PANEL_ID as BOARD_KEY, registerBoardNav } from './board-nav'
 import { createCommanderStore } from './store'
 import { DICTIONARIES, NS, fallbackTranslate } from './locales'
 import type {
@@ -165,23 +165,6 @@ function applyClient(ctx: ClientContext): void {
 
   // Transport last: it owns timers/EventSource, so a failure here must not
   // affect the already-registered slots.
-  // 原生壳计数徽标点击：壳 POST /commander/native/board，Host 经同一条 SSE
-  // 广播 `native.board`；这里切到看板面板并让 BoardPage 定位/高亮该列。
-  // 不新建 EventSource——复用 store 的唯一连接。
-  try {
-    ctx.effect(() => store.onEvent((event, payload) => {
-      if (event !== 'native.board') return
-      focusBoardFromNative(payload, (panelId) => {
-        try {
-          layout?.selectPanel(panelId)
-        } catch (error) {
-          console.warn('[dsh-commander] board panel select failed', error)
-        }
-      })
-    }), 'commander: native board focus')
-  } catch (error) {
-    console.error('[dsh-commander] native board focus listener failed', error)
-  }
   try {
     ctx.effect(() => {
       store.start()

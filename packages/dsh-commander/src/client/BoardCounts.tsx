@@ -1,11 +1,11 @@
 /**
- * 浮球悬停气泡里的六列任务计数徽标（原生壳窗口页）。
+ * 浮球悬停气泡里的六列任务计数 · 方案 A「玉衡胶囊」。
  *
- * 只渲染数量 > 0 的列（为 0 不占位）；颜色由 `data-column` 与
- * `window-styles.ts` 决定，和看板卡片的左边框色一致：
- * 待派发中性、待运行/运行中品牌蓝、受阻红、待验收琥珀、已验收绿。
- * 点击徽标交给调用方打开 DSH 看板并定位该列。
+ * 六枚低饱和玻璃胶囊：3px 色脊 + 数字；左侧标题默认「任务 N」，悬停/聚焦某列时
+ * 切成「运行中 3」这类列名。0 的列不渲染；点击胶囊先显示 300ms spinner，成功后才收起气泡。
+ * 颜色与看板共用 `board-colors.ts` 的六色 token（深/浅主题由 CSS 变量切换）。
  */
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { BoardColumnCount, BoardColumnId } from './board'
 
@@ -13,31 +13,63 @@ export interface BoardCountsProps {
   counts: readonly BoardColumnCount[]
   /** 列名（zh/en 字典的 `board.column.*`）。 */
   label: (column: BoardColumnId) => string
-  /** 徽标组的无障碍名称（中/英来自窗口页 COPY）。 */
+  /** 左侧默认标题（「任务」/「Tasks」）。 */
+  totalLabel: string
+  /** 徽标组的无障碍名称。 */
   groupLabel: string
-  /** 点击数字：打开看板并定位到该列。 */
-  onOpen: (column: BoardColumnId) => void
+  /** 点击数字：打开壳内任务面板；成功返回 true（气泡随后收起）。 */
+  onOpen: (column: BoardColumnId) => Promise<boolean> | boolean
 }
 
-/** 六列计数徽标；全部为 0 时返回 null（不显示空徽标）。 */
-export function BoardCounts({ counts, label, groupLabel, onOpen }: BoardCountsProps): ReactNode {
+const delay = (ms: number): Promise<void> => new Promise(resolve => { window.setTimeout(resolve, ms) })
+
+/** 六列计数胶囊；全部为 0 时返回 null（不显示空徽标）。 */
+export function BoardCounts({ counts, label, totalLabel, groupLabel, onOpen }: BoardCountsProps): ReactNode {
+  const [hovered, setHovered] = useState<BoardColumnId | null>(null)
+  const [opening, setOpening] = useState<BoardColumnId | null>(null)
   const visible = counts.filter(item => item.count > 0)
   if (visible.length === 0) return null
+
+  const active = visible.find(item => item.id === (opening ?? hovered)) ?? null
+  const total = visible.reduce((sum, item) => sum + item.count, 0)
+
+  const open = async (column: BoardColumnId): Promise<void> => {
+    if (opening !== null) return
+    setOpening(column)
+    try {
+      // 至少展示 300ms，避免原生 invoke 太快时胶囊"闪一下"就没了。
+      const [ok] = await Promise.all([Promise.resolve(onOpen(column)), delay(300)])
+      if (!ok) setOpening(null)
+    } catch {
+      setOpening(null)
+    }
+  }
+
   return (
     <span className="dshcn-counts" role="group" aria-label={groupLabel}>
-      {visible.map(item => (
-        <button
-          key={item.id}
-          type="button"
-          className="dshcn-count-badge"
-          data-column={item.id}
-          title={`${label(item.id)} ${String(item.count)}`}
-          aria-label={`${label(item.id)} ${String(item.count)}`}
-          onClick={() => { onOpen(item.id) }}
-        >
-          {item.count}
-        </button>
-      ))}
+      <span className="dshcn-count-head" aria-hidden="true">
+        <span>{active === null ? totalLabel : label(active.id)}</span>
+        <b>{active === null ? total : active.count}</b>
+      </span>
+      <span className="dshcn-caps">
+        {visible.map(item => (
+          <button
+            key={item.id}
+            type="button"
+            className={`dshcn-cap${hovered === item.id ? ' is-hover' : ''}${opening === item.id ? ' is-loading is-active' : ''}`}
+            data-column={item.id}
+            title={`${label(item.id)} ${String(item.count)}`}
+            aria-label={`${label(item.id)} ${String(item.count)}`}
+            onMouseEnter={() => { setHovered(item.id) }}
+            onMouseLeave={() => { setHovered(current => (current === item.id ? null : current)) }}
+            onFocus={() => { setHovered(item.id) }}
+            onBlur={() => { setHovered(current => (current === item.id ? null : current)) }}
+            onClick={() => { void open(item.id) }}
+          >
+            <b>{item.count}</b>
+          </button>
+        ))}
+      </span>
     </span>
   )
 }

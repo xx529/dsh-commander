@@ -13,6 +13,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { WINDOW_STYLES } from '../../src/client/window-styles.ts'
+import { BOARD_COLUMN_COLORS } from '../../src/client/board-colors.ts'
 
 /** 取一个选择器的声明块（选择器按 `选择器 {` 精确匹配，避免命中 `:hover`）。 */
 function block(css: string, selector: string): string {
@@ -248,4 +249,34 @@ test('bubble window anchors to the top by default and flips to the bottom near t
   assert.match(flipped, /align-items:\s*flex-end;/u)
   const quick = block(WINDOW_STYLES, '.dshcn-quick')
   assert.match(quick, /padding-top:\s*8px;/u)
+})
+
+
+test('quick capsule colors reuse the board six-color tokens', () => {
+  for (const [id, pair] of Object.entries(BOARD_COLUMN_COLORS)) {
+    assert.ok(WINDOW_STYLES.includes(`--dshc-col-${id}: ${pair.light};`), `missing light token ${id}`)
+    assert.ok(WINDOW_STYLES.includes(`--dshc-col-${id}: ${pair.dark};`), `missing dark token ${id}`)
+    assert.match(block(WINDOW_STYLES, `.dshcn-cap[data-column="${id}"]`), new RegExp(`var\\(--dshc-col-${id}\\)`))
+  }
+  const cap = block(WINDOW_STYLES, '.dshcn-cap')
+  assert.match(cap, /height:\s*26px;/u)
+  assert.match(cap, /display:\s*inline-flex;/u)
+  assert.match(block(WINDOW_STYLES, '.dshcn-cap::before'), /width:\s*3px;/u)
+  assert.match(block(WINDOW_STYLES, '.dshcn-count-head'), /width:\s*46px;/u)
+  assert.match(block(WINDOW_STYLES, '.dshcn-caps'), /flex-wrap:\s*wrap;/u)
+  assert.match(block(WINDOW_STYLES, '.dshcn-cap.is-loading::after'), /dshcn-cap-spin/u)
+})
+
+test('native shell exposes open_board + 76px empty quick height; old DSH path is gone', () => {
+  const source = readFileSync(new URL('../../native/tauri/src/main.rs', import.meta.url), 'utf8')
+  assert.match(source, /const BUBBLE_QUICK_MIN_HEIGHT: f64 = 76\.0;/u)
+  assert.match(source, /fn open_board\(/u)
+  assert.match(source, /commander:board-open/u)
+  assert.match(source, /pending_board/u)
+  assert.match(source, /fn set_bubble_height\(/u)
+  assert.equal(source.includes('focus_dsh'), false, 'focus_dsh must be gone')
+  const build = readFileSync(new URL('../../native/tauri/build.rs', import.meta.url), 'utf8')
+  assert.match(build, /"open_board"/u)
+  assert.match(build, /"set_bubble_height"/u)
+  assert.equal(build.includes('focus_dsh'), false)
 })

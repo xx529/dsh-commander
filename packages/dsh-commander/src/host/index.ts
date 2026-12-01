@@ -492,9 +492,6 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     nativeShellPid: () => shellSupervisor.status().pid,
     ...(approvalBridge === undefined ? {} : { nativeApprovals: approvalBridge }),
     ...(questionBridge === undefined ? {} : { nativeQuestions: questionBridge }),
-    onBoardFocus: (column: string) => {
-      sse.broadcast('native.board', { column, rev: sse.rev, at: Date.now() })
-    },
   })
   broadcastWorkspaceSnapshot = async () => {
     try {

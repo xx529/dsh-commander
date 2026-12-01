@@ -208,7 +208,7 @@ DSH_WEB_URL=http://127.0.0.1:<PORT> DSH_WEB_TOKEN=… node tools/dev/verify-live
 | M3 | `POST /commander/tasks/:id/accept` | 唯一验收入口（review→done，仅人） |
 | M3 | `POST /commander/tasks/:id/rework` | 返工：先投递续做 brief，成功才 review→running；失败 502 不改状态 |
 
-SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.status`、`dispatch.updated`、`task.updated`、`tasks.changed`、`binding.updated`、`capability.applied`、`native.approval`、`native.question`、`native.board`、`native-shell.status`、`bye`（插件卸载）。快照：`binding/commanderStatus/commanderBusy/panel/counts/tasks/messages(≤200)/workspaces/pendingDispatch/metrics/rev`；M2 增 `tasks[].sessionCount/acceptanceCount/evidenceInsufficientCount` + 顶层 `archiveSummary`（`tasks[].stale` 已于 2026-11-24 移除，见 §12）；M3 增 `workSessions`（≤200，审批卡用）。
+SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.status`、`dispatch.updated`、`task.updated`、`tasks.changed`、`binding.updated`、`capability.applied`、`native.approval`、`native.question`、`native-shell.status`、`bye`（插件卸载）。快照：`binding/commanderStatus/commanderBusy/panel/counts/tasks/messages(≤200)/workspaces/pendingDispatch/metrics/rev`；M2 增 `tasks[].sessionCount/acceptanceCount/evidenceInsufficientCount` + 顶层 `archiveSummary`（`tasks[].stale` 已于 2026-11-24 移除，见 §12）；M3 增 `workSessions`（≤200，审批卡用）。
 错误码：`invalid_request/not_found/conflict/panel_unavailable/storage_error/internal/binding_required/binding_broken/prompt_failed/workspace_conflict/preset_unknown/create_failed/decision_expired/decision_required`。
 
 ### 4.4 面板消息唯一通道（禁止改回 client 直连）

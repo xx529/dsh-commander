@@ -501,24 +501,3 @@ test('domain spec declares 7 required tables incl board_edits', () => {
   assert.equal(commanderDomainSpec.layout, 'per-record') // ARCHITECTURE §3.1/plan §4.1：缺省会被按 single 打开
 })
 
-test('POST /commander/native/board broadcasts native.board on the existing SSE', async () => {
-  const host = await createHost()
-  const sse = await invoke(host, 'GET', '/commander/state', undefined, { accept: 'text/event-stream' })
-  const before = sse.events.length
-  const ok = await invoke(host, 'POST', '/commander/native/board', { column: 'running' })
-  assert.equal(ok.status, 200)
-  assert.deepEqual(ok.body, { ok: true })
-  assert.ok(sse.events.length > before, '同一条 SSE 上必须收到 native.board')
-  const frame = sse.events.at(-1) ?? ''
-  assert.match(frame, /event: native\.board/)
-  assert.match(frame, /"column":"running"/)
-  // 只接受六列 id；非法值 400 且不广播。
-  const invalid = await invoke(host, 'POST', '/commander/native/board', { column: 'review ' })
-  assert.equal(invalid.status, 400)
-  assert.equal((invalid.body as { code: string }).code, 'invalid_request')
-  const count = sse.events.length
-  const missing = await invoke(host, 'POST', '/commander/native/board', {})
-  assert.equal(missing.status, 400)
-  assert.equal(sse.events.length, count)
-  disposeAll(host.ctx)
-})

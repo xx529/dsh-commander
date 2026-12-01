@@ -8,6 +8,7 @@ import { deriveCommanderBadge } from './approval'
 import { getShellBridge, shellBoot } from './shell-bridge'
 import { showsPanel } from './window-role'
 import { BoardPage } from './BoardPage'
+import { requestBoardColumnFocus } from './board-nav'
 import { CommanderSettingsSection } from './SettingsSection'
 import { DICTIONARIES, fallbackTranslate } from './locales'
 import { WindowMarkdown } from './window-markdown'
@@ -144,6 +145,12 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
   }, [store])
 
   useEffect(() => bridge.onModeChange(setExpanded), [bridge])
+  // 气泡计数 → 壳面板：Rust 已切到 board 并 show/focus，这里把窗口页 React 模式切过去并定位列。
+  useEffect(() => bridge.onBoardOpen((column) => {
+    setMode('board')
+    setExpanded(true)
+    requestBoardColumnFocus(column)
+  }), [bridge])
   useEffect(() => bridge.onBallHover(setHovered), [bridge])
   useEffect(() => bridge.onBallUnread(setUnread), [bridge])
 

@@ -37,7 +37,6 @@ import {
   handleWorkspacesPut,
   snapshotOf,
 } from './routes/handlers.ts'
-import { HOST_BOARD_COLUMNS } from '../query/board-columns.ts'
 
 export const API_PREFIX = '/commander'
 
@@ -90,8 +89,6 @@ export interface ApiDeps {
     resolve(id: string, answers: unknown): unknown | null
     dismiss?(id: string): boolean
   }
-  /** 浮球计数徽标：壳请求 DSH 页切到看板并定位列（Host 经同一条 SSE 广播 native.board）。 */
-  onBoardFocus?: (column: string) => void
   /** 方案 A：报告材料本地图片签名 URL / 只读读取。 */
   materialAssets?: MaterialAssets
   /** R1：轮换服务（手动/强制换任）+ 快照只读视图。 */
@@ -314,22 +311,6 @@ export function createCommanderApi(deps: ApiDeps) {
           sendJson(res, 404, errorBody(new ApiError('not_found', 'approval is not pending')))
           return
         }
-        sendJson(res, 200, { ok: true })
-      } catch (error) {
-        const apiError = toApiError(error)
-        sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
-      }
-      return
-    }
-    // 浮球计数徽标：壳 → Host → 同一条 SSE 广播 `native.board`，DSH 页切看板并定位列。
-    if (method === 'POST' && path === '/commander/native/board') {
-      try {
-        const body = await readOptionalJson(req)
-        const column = (body as { column?: unknown }).column
-        if (typeof column !== 'string' || !HOST_BOARD_COLUMNS.some(item => item.id === column)) {
-          throw new ApiError('invalid_request', 'column must be one of proposed/queued/running/blocked/review/done', { field: 'column' })
-        }
-        deps.onBoardFocus?.(column)
         sendJson(res, 200, { ok: true })
       } catch (error) {
         const apiError = toApiError(error)

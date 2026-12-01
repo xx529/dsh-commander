@@ -13,7 +13,6 @@
  * Kept free of JSX so `tests/client/nav.test.ts` can exercise the registration
  * contract under Node's type stripper (importing `index.tsx` would pull TSX in).
  */
-import type { BoardColumnId } from './board'
 import type { Disposer, SlotsService, SlotComponent } from './types'
 // Explicit `.ts` extension: this module is also imported directly by
 // `tests/client/nav.test.ts` under Node's ESM resolver.
@@ -63,10 +62,12 @@ export function registerBoardNav({ slots, t, component }: BoardNavDeps): Dispose
 /**
  * 看板列定位信号（浮球计数徽标 → 看板页）。
  *
- * 计数点击来自原生壳（经 Host SSE `native.board`）或页内其它入口；看板页
+ * 计数点击来自壳内气泡的 `commander:board-open` 事件；看板页
  * 可能尚未挂载（`main` 面板按需选择），所以没有订阅者时先把目标列存为
  * pending，页面首次订阅时立即消费。模块级状态，同一 client bundle 内共享。
  */
+type BoardColumnId = 'proposed' | 'queued' | 'running' | 'blocked' | 'review' | 'done'
+
 let pendingColumn: BoardColumnId | null = null
 const columnFocusListeners = new Set<(column: BoardColumnId) => void>()
 
@@ -91,23 +92,4 @@ export function subscribeBoardColumnFocus(listener: (column: BoardColumnId) => v
   return () => { columnFocusListeners.delete(listener) }
 }
 
-/** 对齐 `BOARD_COLUMNS` 的合法列 id（外部输入先校验再定位）。 */
-export const BOARD_COLUMN_IDS: readonly BoardColumnId[] = ['proposed', 'queued', 'running', 'blocked', 'review', 'done']
 
-/**
- * 处理 Host SSE `native.board`（原生壳点计数徽标）：
- * 切到看板面板并排队定位列。字段缺失/非法列返回 false，不产生任何副作用。
- * @param payload - SSE 数据面 `{ column }`。
- * @param selectPanel - `layout.selectPanel`；layout 缺失时传 no-op。
- */
-export function focusBoardFromNative(payload: unknown, selectPanel: (panelId: string) => void): boolean {
-  const column = (payload as { column?: unknown } | null | undefined)?.column
-  if (typeof column !== 'string' || !(BOARD_COLUMN_IDS as readonly string[]).includes(column)) return false
-  try {
-    selectPanel(BOARD_PANEL_ID)
-  } catch {
-    // layout 暂不可用：看板页若已挂载，仍然能收到下面的定位信号。
-  }
-  requestBoardColumnFocus(column as BoardColumnId)
-  return true
-}

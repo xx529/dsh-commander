@@ -11,6 +11,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { STYLES } from '../../src/client/styles.ts'
+import { BOARD_COLUMN_COLORS } from '../../src/client/board-colors.ts'
 
 /** 取一个选择器的声明块（选择器按 `选择器 {` 精确匹配）。 */
 function block(css: string, selector: string): string {
@@ -95,4 +96,22 @@ test('round navigator never squeezes round chips', () => {
 
   // 副标题随旧卡片一起退役，避免又被加回来挤压高度。
   assert.equal(STYLES.includes('.dshc-d-round-tab-sub'), false)
+})
+
+
+test('six board columns share the capsule color tokens', () => {
+  // 同一套 token 同时供气泡胶囊、列头、卡片、状态胶囊使用。
+  for (const [id, pair] of Object.entries(BOARD_COLUMN_COLORS)) {
+    assert.ok(STYLES.includes(`--dshc-col-${id}: ${pair.light};`), `missing light token ${id}`)
+    assert.ok(STYLES.includes(`--dshc-col-${id}: ${pair.dark};`), `missing dark token ${id}`)
+  }
+  assert.match(block(STYLES, '.dshc-board-column-title::before'), /var\(--dshc-col,/)
+  assert.match(block(STYLES, '.dshc-board-count'), /var\(--dshc-col,/)
+  assert.match(block(STYLES, ".dshc-board-card[data-status='running']"), /var\(--dshc-col-running\)/)
+  assert.match(block(STYLES, ".dshc-board-card[data-status='queued']"), /var\(--dshc-col-queued\)/)
+  assert.match(block(STYLES, ".dshc-board-card[data-status='done']"), /var\(--dshc-col-done\)/)
+  assert.match(block(STYLES, ".dshc-chip[data-status='review']"), /var\(--dshc-col-review\)/)
+  assert.match(block(STYLES, ".dshc-dep-dot[data-status='blocked']"), /var\(--dshc-col-blocked\)/)
+  // 列头/卡片不再回退到旧的 brand/state 语义色。
+  assert.doesNotMatch(block(STYLES, ".dshc-board-card[data-status='running']"), /dsw-alias-state-success/u)
 })

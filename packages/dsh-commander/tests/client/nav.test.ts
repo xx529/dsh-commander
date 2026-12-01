@@ -10,7 +10,7 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BOARD_NAV_ORDER, BOARD_PANEL_ID, focusBoardFromNative, registerBoardNav, requestBoardColumnFocus, subscribeBoardColumnFocus } from '../../src/client/board-nav.ts'
+import { BOARD_NAV_ORDER, BOARD_PANEL_ID, registerBoardNav, requestBoardColumnFocus, subscribeBoardColumnFocus } from '../../src/client/board-nav.ts'
 import { DICTIONARIES } from '../../src/client/locales.ts'
 
 /** Fake `SlotsService` that records the inject name, options and component. */
@@ -85,16 +85,3 @@ test('board column focus queues while the board page is unmounted', () => {
 })
 
 
-test('native.board focuses the board panel and queues the clicked column', () => {
-  const panels: string[] = []
-  const seen: string[] = []
-  const dispose = subscribeBoardColumnFocus((column) => { seen.push(column) })
-  assert.equal(focusBoardFromNative({ column: 'blocked' }, (panelId) => { panels.push(panelId) }), true)
-  assert.deepEqual(panels, [BOARD_PANEL_ID])
-  assert.deepEqual(seen, ['blocked'])
-  // 非法列/缺字段：不切面板、不定位。
-  assert.equal(focusBoardFromNative({ column: 'nope' }, (panelId) => { panels.push(panelId) }), false)
-  assert.equal(focusBoardFromNative({}, (panelId) => { panels.push(panelId) }), false)
-  assert.deepEqual(panels, [BOARD_PANEL_ID])
-  dispose()
-})
