@@ -1,0 +1,24 @@
+(node:87303) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS panel page loads
+PASS panel opens exactly one EventSource — 1
+PASS commander:board-open listener is wired — 4
+PASS panel starts in chat mode (no board)
+PASS board-open renders the board
+PASS board-open focuses the requested column
+PASS focused column is 运行中 — 运行中
+PASS a second board-open re-focuses the new column
+PASS panel page never invokes open_board (Rust owns panel open) — 
+PASS panel page never invokes focus_dsh
+PASS panel page never POSTs the old native board route
+PASS still exactly one EventSource after board-open — 1
+PASS 卡片轮次显示真实数字 — 第 3 轮
+PASS 另一列的轮次也显示真实数字 — 第 2 轮
+PASS 无轮次数据降级为「第 — 轮」而不是占位符 — 第 — 轮
+PASS 看板不出现在任何 {round} 字面量
+PASS 点击卡片打开详情抽屉
+PASS 详情面板轮次 chip 显示真实数字 — 第 3 轮
+PASS 轮次时间线渲染多轮且都是真实数字 — 第 1 轮 · HtDot | 第 2 轮 · HtDot · 已有会话 | 第 3 轮 · HtDot · 已有会话
+PASS 轮次时间线不出现在任何 {round} 字面量
+
+20/20 checks passed

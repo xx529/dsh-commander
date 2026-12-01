@@ -1,0 +1,15 @@
+== repo vs installed sha256 ==
+92fc4539d1f82af180d78baf83017ca525f37b9e8c5ebd553d6b8dede57486d7  packages/dsh-commander/lib/client.js
+92fc4539d1f82af180d78baf83017ca525f37b9e8c5ebd553d6b8dede57486d7  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+028015d1543915cb89d4147514dd040bcea6cca6c66ea955423fc46f47b1e95d  packages/dsh-commander/lib/window.js
+028015d1543915cb89d4147514dd040bcea6cca6c66ea955423fc46f47b1e95d  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+57aa70e8dd0bb5b6703e3426c766a45343e5ab208ba64d4475d74c0d9e23b13a  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+57aa70e8dd0bb5b6703e3426c766a45343e5ab208ba64d4475d74c0d9e23b13a  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+
+== installed package.json ==
+{"name": "dsh-commander", "version": "0.2.6"}
+
+== installed window.js features ==
+1
+function Yn(e){let t=(e===void 0?void 0:qn[e])??Kn;return(e,n)=>Jn(t[e]??Qn(e),n)}
+function Xn(e){return typeof e!=`number`||!Number.isFinite(e)||e<1?`—`:String(Math.trunc(e))}

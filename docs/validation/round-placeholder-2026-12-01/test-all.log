@@ -1,0 +1,3547 @@
+(node:87177) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$ node --test tests/unit/*.test.ts tests/integration/*.test.ts tests/client/*.test.ts
+(node:87192) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:87193) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: isApprovalLike only accepts approval-kind values with answer()
+ok 1 - isApprovalLike only accepts approval-kind values with answer()
+  ---
+  duration_ms: 0.420125
+  type: 'test'
+  ...
+# Subtest: selectPendingApprovals reads task-linked work sessions and dedupes by key
+ok 2 - selectPendingApprovals reads task-linked work sessions and dedupes by key
+  ---
+  duration_ms: 0.444625
+  type: 'test'
+  ...
+# Subtest: answerPendingApproval guards answerable and swallows already-settled
+ok 3 - answerPendingApproval guards answerable and swallows already-settled
+  ---
+  duration_ms: 0.276
+  type: 'test'
+  ...
+# Subtest: approvalSummary prefers reason, then display copy
+ok 4 - approvalSummary prefers reason, then display copy
+  ---
+  duration_ms: 0.143667
+  type: 'test'
+  ...
+# Subtest: deriveCommanderBadge follows the frozen priority order
+ok 5 - deriveCommanderBadge follows the frozen priority order
+  ---
+  duration_ms: 0.264542
+  type: 'test'
+  ...
+# Subtest: deriveBadgeHints lists every non-zero source with its click target
+ok 6 - deriveBadgeHints lists every non-zero source with its click target
+  ---
+  duration_ms: 0.184792
+  type: 'test'
+  ...
+# (node:87194) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: attention queue sorts approval > question > dispatch, FIFO within a kind
+ok 7 - attention queue sorts approval > question > dispatch, FIFO within a kind
+  ---
+  duration_ms: 0.806875
+  type: 'test'
+  ...
+# Subtest: attention queue filters dismissed and derives stale/expired, keeps attribution
+ok 8 - attention queue filters dismissed and derives stale/expired, keeps attribution
+  ---
+  duration_ms: 0.1415
+  type: 'test'
+  ...
+# Subtest: dispatch without decisionId falls back to taskId and recommendation attribution
+ok 9 - dispatch without decisionId falls back to taskId and recommendation attribution
+  ---
+  duration_ms: 0.077084
+  type: 'test'
+  ...
+# (node:87195) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: binding select posts workspaceId+sessionId with a requestId
+ok 10 - binding select posts workspaceId+sessionId with a requestId
+  ---
+  duration_ms: 1.157125
+  type: 'test'
+  ...
+# Subtest: binding new keeps the agentPreset field when provided
+ok 11 - binding new keeps the agentPreset field when provided
+  ---
+  duration_ms: 0.136542
+  type: 'test'
+  ...
+# Subtest: binding select surfaces the contract failure envelope
+ok 12 - binding select surfaces the contract failure envelope
+  ---
+  duration_ms: 0.200083
+  type: 'test'
+  ...
+# (node:87196) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ready dependency edges stay visible on the board background
+ok 13 - ready dependency edges stay visible on the board background
+  ---
+  duration_ms: 0.723291
+  type: 'test'
+  ...
+# Subtest: board card meta badges never wrap their label
+ok 14 - board card meta badges never wrap their label
+  ---
+  duration_ms: 1.352916
+  type: 'test'
+  ...
+# Subtest: waiting dependency edges keep the amber dashed + casing treatment
+ok 15 - waiting dependency edges keep the amber dashed + casing treatment
+  ---
+  duration_ms: 0.14925
+  type: 'test'
+  ...
+# Subtest: round navigator never squeezes round chips
+ok 16 - round navigator never squeezes round chips
+  ---
+  duration_ms: 0.323625
+  type: 'test'
+  ...
+# Subtest: six board columns share the capsule color tokens
+ok 17 - six board columns share the capsule color tokens
+  ---
+  duration_ms: 0.312334
+  type: 'test'
+  ...
+# (node:87197) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: six columns map the frozen statuses and trash is separate
+ok 18 - six columns map the frozen statuses and trash is separate
+  ---
+  duration_ms: 0.989791
+  type: 'test'
+  ...
+# Subtest: cancel is available for non-terminal tasks only; dependency badges derive from Host fields
+ok 19 - cancel is available for non-terminal tasks only; dependency badges derive from Host fields
+  ---
+  duration_ms: 0.135292
+  type: 'test'
+  ...
+# Subtest: groupBoardTasks sorts each column by the frozen rule
+ok 20 - groupBoardTasks sorts each column by the frozen rule
+  ---
+  duration_ms: 0.266583
+  type: 'test'
+  ...
+# Subtest: trash listing keeps archived/cancelled sorted by updatedAt
+ok 21 - trash listing keeps archived/cancelled sorted by updatedAt
+  ---
+  duration_ms: 0.173709
+  type: 'test'
+  ...
+# Subtest: buildBoardPatch only emits metadata fields (never status)
+ok 22 - buildBoardPatch only emits metadata fields (never status)
+  ---
+  duration_ms: 0.765958
+  type: 'test'
+  ...
+# Subtest: label helpers and priorities cover the contract enums
+ok 23 - label helpers and priorities cover the contract enums
+  ---
+  duration_ms: 22.526167
+  type: 'test'
+  ...
+# Subtest: sortColumnTasks is stable for review/done by updatedAt desc
+ok 24 - sortColumnTasks is stable for review/done by updatedAt desc
+  ---
+  duration_ms: 0.120375
+  type: 'test'
+  ...
+# Subtest: taskStage maps the frozen status machine onto the five drawer steps
+ok 25 - taskStage maps the frozen status machine onto the five drawer steps
+  ---
+  duration_ms: 0.108583
+  type: 'test'
+  ...
+# Subtest: acceptanceSummary counts evidence_present rows only
+ok 26 - acceptanceSummary counts evidence_present rows only
+  ---
+  duration_ms: 0.298542
+  type: 'test'
+  ...
+# Subtest: shouldCollapseSummary only folds long conclusions (140-char fallback)
+ok 27 - shouldCollapseSummary only folds long conclusions (140-char fallback)
+  ---
+  duration_ms: 0.354292
+  type: 'test'
+  ...
+# Subtest: feed keeps the timeline ascending and attaches dispatch, report, sessions by their rows
+ok 28 - feed keeps the timeline ascending and attaches dispatch, report, sessions by their rows
+  ---
+  duration_ms: 0.381917
+  type: 'test'
+  ...
+# Subtest: feed attaches the commander_task_report summary to the same row as acceptance
+ok 29 - feed attaches the commander_task_report summary to the same row as acceptance
+  ---
+  duration_ms: 0.078625
+  type: 'test'
+  ...
+# Subtest: feed keeps a summary-only report (blocked/no_progress) as its own report row and ignores empty text
+ok 30 - feed keeps a summary-only report (blocked/no_progress) as its own report row and ignores empty text
+  ---
+  duration_ms: 0.078709
+  type: 'test'
+  ...
+# Subtest: feed attaches the latest dispatch record to the last dispatch row
+ok 31 - feed attaches the latest dispatch record to the last dispatch row
+  ---
+  duration_ms: 0.059208
+  type: 'test'
+  ...
+# Subtest: feed falls back to the end for acceptance and for an orphan dispatch record
+ok 32 - feed falls back to the end for acceptance and for an orphan dispatch record
+  ---
+  duration_ms: 0.161667
+  type: 'test'
+  ...
+# Subtest: feed keeps unused sessions as one trailing block and leaves timed rows sorted
+ok 33 - feed keeps unused sessions as one trailing block and leaves timed rows sorted
+  ---
+  duration_ms: 0.081666
+  type: 'test'
+  ...
+# Subtest: board edits merge into the matching user_edit row or become their own event
+ok 34 - board edits merge into the matching user_edit row or become their own event
+  ---
+  duration_ms: 0.08725
+  type: 'test'
+  ...
+# Subtest: feed does not invent timestamps and keeps untimed blocks after timed rows
+ok 35 - feed does not invent timestamps and keeps untimed blocks after timed rows
+  ---
+  duration_ms: 0.051583
+  type: 'test'
+  ...
+# Subtest: clock/day helpers produce stable display strings
+ok 36 - clock/day helpers produce stable display strings
+  ---
+  duration_ms: 0.303
+  type: 'test'
+  ...
+# Subtest: feed drops internal needs_confirmation dispatch rows
+ok 37 - feed drops internal needs_confirmation dispatch rows
+  ---
+  duration_ms: 0.066875
+  type: 'test'
+  ...
+# Subtest: buildTaskRounds folds dispatches/history/sessions into per-round sections
+ok 38 - buildTaskRounds folds dispatches/history/sessions into per-round sections
+  ---
+  duration_ms: 2.239959
+  type: 'test'
+  ...
+# Subtest: buildTaskRounds keeps legacy single-dispatch payload as round 1
+ok 39 - buildTaskRounds keeps legacy single-dispatch payload as round 1
+  ---
+  duration_ms: 0.248167
+  type: 'test'
+  ...
+# Subtest: dependencyClosure walks both directions for hover highlighting
+ok 40 - dependencyClosure walks both directions for hover highlighting
+  ---
+  duration_ms: 0.804334
+  type: 'test'
+  ...
+# Subtest: dependencyClosure returns the whole graph, including sibling prerequisites
+ok 41 - dependencyClosure returns the whole graph, including sibling prerequisites
+  ---
+  duration_ms: 0.621958
+  type: 'test'
+  ...
+# Subtest: archive helpers group by local month/day and build month bounds
+ok 42 - archive helpers group by local month/day and build month bounds
+  ---
+  duration_ms: 1.057916
+  type: 'test'
+  ...
+# Subtest: archiveCount does not double-count cancelled tasks present in both counts and tasks
+ok 43 - archiveCount does not double-count cancelled tasks present in both counts and tasks
+  ---
+  duration_ms: 0.234708
+  type: 'test'
+  ...
+# Subtest: dependencyHighlightChain only activates for visible dependency relations
+ok 44 - dependencyHighlightChain only activates for visible dependency relations
+  ---
+  duration_ms: 1.795042
+  type: 'test'
+  ...
+# Subtest: dependencyEdgePath connects the nearest pair of edges instead of the left-mid edge
+ok 45 - dependencyEdgePath connects the nearest pair of edges instead of the left-mid edge
+  ---
+  duration_ms: 0.178125
+  type: 'test'
+  ...
+# Subtest: dependencyEdgePath anchors every edge on its own side midpoint (fan-in converges)
+ok 46 - dependencyEdgePath anchors every edge on its own side midpoint (fan-in converges)
+  ---
+  duration_ms: 0.279959
+  type: 'test'
+  ...
+# Subtest: dependencyEdgePath never anchors on a card corner and never emits NaN
+ok 47 - dependencyEdgePath never anchors on a card corner and never emits NaN
+  ---
+  duration_ms: 0.083667
+  type: 'test'
+  ...
+# Subtest: board columns default to six equal tracks and resize keeps the sum
+ok 48 - board columns default to six equal tracks and resize keeps the sum
+  ---
+  duration_ms: 0.1245
+  type: 'test'
+  ...
+# Subtest: normalizeBoardColumnFr accepts only six positive numbers
+ok 49 - normalizeBoardColumnFr accepts only six positive numbers
+  ---
+  duration_ms: 0.06975
+  type: 'test'
+  ...
+# Subtest: hover bubble counts merge draft+proposed and exclude trash/unknown
+ok 50 - hover bubble counts merge draft+proposed and exclude trash/unknown
+  ---
+  duration_ms: 0.120667
+  type: 'test'
+  ...
+# (node:87198) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: lite bubble: busy shows working, idle before first turn stays hidden
+ok 51 - lite bubble: busy shows working, idle before first turn stays hidden
+  ---
+  duration_ms: 0.496916
+  type: 'test'
+  ...
+# Subtest: lite bubble: busy → idle shows success exactly once
+ok 52 - lite bubble: busy → idle shows success exactly once
+  ---
+  duration_ms: 0.118709
+  type: 'test'
+  ...
+# Subtest: lite bubble: offline/reconnecting hides a stale working bubble
+ok 53 - lite bubble: offline/reconnecting hides a stale working bubble
+  ---
+  duration_ms: 0.058125
+  type: 'test'
+  ...
+# Subtest: lite bubble: polling keeps the existing busy/success semantics
+ok 54 - lite bubble: polling keeps the existing busy/success semantics
+  ---
+  duration_ms: 0.051125
+  type: 'test'
+  ...
+# Subtest: bubble activity text: folds whitespace, caps at 120 chars for the 5-row pill
+ok 55 - bubble activity text: folds whitespace, caps at 120 chars for the 5-row pill
+  ---
+  duration_ms: 0.22675
+  type: 'test'
+  ...
+# Subtest: last assistant reply: newest assistant text, ignores user/system and blanks
+ok 56 - last assistant reply: newest assistant text, ignores user/system and blanks
+  ---
+  duration_ms: 0.075084
+  type: 'test'
+  ...
+# Subtest: bubble pill width: shrinks to content, caps at 312, reserves the icon block
+ok 57 - bubble pill width: shrinks to content, caps at 312, reserves the icon block
+  ---
+  duration_ms: 0.1235
+  type: 'test'
+  ...
+# Subtest: bubble rows and height: 16.2 per row, 5 rows cap, 44 minimum
+ok 58 - bubble rows and height: 16.2 per row, 5 rows cap, 44 minimum
+  ---
+  duration_ms: 0.080083
+  type: 'test'
+  ...
+# Subtest: bubble text motion: single-line crossfades, multi-row goes sequential
+ok 59 - bubble text motion: single-line crossfades, multi-row goes sequential
+  ---
+  duration_ms: 0.262375
+  type: 'test'
+  ...
+# Subtest: quick bubble height: 76 empty, 124 base, 150 when all six columns hit 3 digits
+ok 60 - quick bubble height: 76 empty, 124 base, 150 when all six columns hit 3 digits
+  ---
+  duration_ms: 0.367375
+  type: 'test'
+  ...
+# (node:87199) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: adopt template matches the M1 contract text
+ok 61 - adopt template matches the M1 contract text
+  ---
+  duration_ms: 7.318625
+  type: 'test'
+  ...
+# Subtest: custom template carries the picked attach target
+ok 62 - custom template carries the picked attach target
+  ---
+  duration_ms: 0.158459
+  type: 'test'
+  ...
+# Subtest: custom attach card action matches the M1R contract text
+ok 63 - custom attach card action matches the M1R contract text
+  ---
+  duration_ms: 0.086
+  type: 'test'
+  ...
+# Subtest: cancel template has no target line
+ok 64 - cancel template has no target line
+  ---
+  duration_ms: 0.065667
+  type: 'test'
+  ...
+# Subtest: templates omit missing ids without inventing values
+ok 65 - templates omit missing ids without inventing values
+  ---
+  duration_ms: 0.140125
+  type: 'test'
+  ...
+# Subtest: target token renders workspace + mode and optional session
+ok 66 - target token renders workspace + mode and optional session
+  ---
+  duration_ms: 0.05775
+  type: 'test'
+  ...
+# Subtest: probabilities/percentages normalize 0..1 and 0..100
+ok 67 - probabilities/percentages normalize 0..1 and 0..100
+  ---
+  duration_ms: 0.209625
+  type: 'test'
+  ...
+# Subtest: candidate list and counts respect the card limits
+ok 68 - candidate list and counts respect the card limits
+  ---
+  duration_ms: 0.081417
+  type: 'test'
+  ...
+# Subtest: reason and task status map to locale keys
+ok 69 - reason and task status map to locale keys
+  ---
+  duration_ms: 0.282792
+  type: 'test'
+  ...
+# Subtest: countdown / expiry derive from expiresAt
+ok 70 - countdown / expiry derive from expiresAt
+  ---
+  duration_ms: 0.363417
+  type: 'test'
+  ...
+# Subtest: pending task title prefers the Host field, then the snapshot tasks
+ok 71 - pending task title prefers the Host field, then the snapshot tasks
+  ---
+  duration_ms: 0.171375
+  type: 'test'
+  ...
+# Subtest: custom picker shows allowed workspaces first
+ok 72 - custom picker shows allowed workspaces first
+  ---
+  duration_ms: 0.3955
+  type: 'test'
+  ...
+# Subtest: capability summary degrades safely
+ok 73 - capability summary degrades safely
+  ---
+  duration_ms: 0.085208
+  type: 'test'
+  ...
+# (node:87200) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# [dsh-commander] uiWorkspace is unavailable; cannot open the session from the board
+# [dsh-commander] uiWorkspace is unavailable; cannot open the session from the board
+# Subtest: openSession 在点击时解析 uiWorkspace（provider 晚到也能用）
+ok 74 - openSession 在点击时解析 uiWorkspace（provider 晚到也能用）
+  ---
+  duration_ms: 17.489792
+  type: 'test'
+  ...
+# Subtest: openSession 服务缺失时不抛（只告警一次），空 sessionId 直接忽略
+ok 75 - openSession 服务缺失时不抛（只告警一次），空 sessionId 直接忽略
+  ---
+  duration_ms: 0.177667
+  type: 'test'
+  ...
+# Subtest: lazy sessionStatus：uiSession 晚到时挂上观察源并唤醒订阅者
+ok 76 - lazy sessionStatus：uiSession 晚到时挂上观察源并唤醒订阅者
+  ---
+  duration_ms: 0.224458
+  type: 'test'
+  ...
+# (node:87201) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: every referenced i18n key exists in both production dictionaries
+ok 77 - every referenced i18n key exists in both production dictionaries
+  ---
+  duration_ms: 16.849459
+  type: 'test'
+  ...
+# Subtest: zh and en define exactly the same key set
+ok 78 - zh and en define exactly the same key set
+  ---
+  duration_ms: 0.544208
+  type: 'test'
+  ...
+# Subtest: no dictionary entry is a placeholder that equals its own key
+ok 79 - no dictionary entry is a placeholder that equals its own key
+  ---
+  duration_ms: 0.281667
+  type: 'test'
+  ...
+# Subtest: production fallback never returns a key for referenced copy
+ok 80 - production fallback never returns a key for referenced copy
+  ---
+  duration_ms: 4.324208
+  type: 'test'
+  ...
+# Subtest: board/approval/system copy is actually localized (spot checks)
+ok 81 - board/approval/system copy is actually localized (spot checks)
+  ---
+  duration_ms: 0.109458
+  type: 'test'
+  ...
+# (node:87202) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: board sidebar row registers one sidebar.panellist entry for the main board key
+ok 82 - board sidebar row registers one sidebar.panellist entry for the main board key
+  ---
+  duration_ms: 0.864709
+  type: 'test'
+  ...
+# Subtest: board sidebar label exists in both shipped dictionaries
+ok 83 - board sidebar label exists in both shipped dictionaries
+  ---
+  duration_ms: 0.10925
+  type: 'test'
+  ...
+# Subtest: board column focus queues while the board page is unmounted
+ok 84 - board column focus queues while the board page is unmounted
+  ---
+  duration_ms: 0.104541
+  type: 'test'
+  ...
+# (node:87203) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: isQuestionLike only accepts answerable question projections
+ok 85 - isQuestionLike only accepts answerable question projections
+  ---
+  duration_ms: 0.4545
+  type: 'test'
+  ...
+# Subtest: selectPendingQuestions puts the commander session first and dedupes keys
+ok 86 - selectPendingQuestions puts the commander session first and dedupes keys
+  ---
+  duration_ms: 0.474084
+  type: 'test'
+  ...
+# Subtest: questionViews normalizes options and drops malformed questions
+ok 87 - questionViews normalizes options and drops malformed questions
+  ---
+  duration_ms: 0.202917
+  type: 'test'
+  ...
+# Subtest: toggleOption enforces single-select and supports multi-select
+ok 88 - toggleOption enforces single-select and supports multi-select
+  ---
+  duration_ms: 0.176042
+  type: 'test'
+  ...
+# Subtest: buildAnswerPayload encodes skip, single-select custom, and multi-select custom
+ok 89 - buildAnswerPayload encodes skip, single-select custom, and multi-select custom
+  ---
+  duration_ms: 0.230875
+  type: 'test'
+  ...
+# (node:87204) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: normalizeRotation: 非法输入返回 null，字段防御性回退
+ok 90 - normalizeRotation: 非法输入返回 null，字段防御性回退
+  ---
+  duration_ms: 0.76375
+  type: 'test'
+  ...
+# Subtest: normalizeFormerCommanders: 丢弃畸形行、上限 10
+ok 91 - normalizeFormerCommanders: 丢弃畸形行、上限 10
+  ---
+  duration_ms: 0.1995
+  type: 'test'
+  ...
+# Subtest: applySnapshot 带上 rotation / formerCommanders；缺省时为空
+ok 92 - applySnapshot 带上 rotation / formerCommanders；缺省时为空
+  ---
+  duration_ms: 0.235792
+  type: 'test'
+  ...
+# Subtest: rotation.updated 事件更新状态；陈旧 rev 被丢弃
+ok 93 - rotation.updated 事件更新状态；陈旧 rev 被丢弃
+  ---
+  duration_ms: 0.215875
+  type: 'test'
+  ...
+# Subtest: rotation.updated: rotating 相位不改变 due/generation 语义
+ok 94 - rotation.updated: rotating 相位不改变 due/generation 语义
+  ---
+  duration_ms: 0.145041
+  type: 'test'
+  ...
+# (node:87205) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: createTranslate 插值 {round}，不再把占位符当字面量
+ok 95 - createTranslate 插值 {round}，不再把占位符当字面量
+  ---
+  duration_ms: 1.766
+  type: 'test'
+  ...
+# Subtest: formatRound 有轮次显示真实数字，无轮次降级为「第 — 轮」
+ok 96 - formatRound 有轮次显示真实数字，无轮次降级为「第 — 轮」
+  ---
+  duration_ms: 0.229709
+  type: 'test'
+  ...
+# Subtest: roundNumber 未知轮次统一降级，不做隐式默认 1
+ok 97 - roundNumber 未知轮次统一降级，不做隐式默认 1
+  ---
+  duration_ms: 0.074208
+  type: 'test'
+  ...
+# Subtest: wrapTranslate 让忽略 vars 的壳内 t 也能插值（壳内根因）
+ok 98 - wrapTranslate 让忽略 vars 的壳内 t 也能插值（壳内根因）
+  ---
+  duration_ms: 0.082791
+  type: 'test'
+  ...
+# Subtest: fallbackTranslate 支持插值，headless 路径也不会漏占位符
+ok 99 - fallbackTranslate 支持插值，headless 路径也不会漏占位符
+  ---
+  duration_ms: 0.147458
+  type: 'test'
+  ...
+# Subtest: interpolate 只替换已知变量，缺失变量保留原样供测试发现
+ok 100 - interpolate 只替换已知变量，缺失变量保留原样供测试发现
+  ---
+  duration_ms: 0.064667
+  type: 'test'
+  ...
+# Subtest: 看板组件统一经 formatRound/roundNumber，不再把轮次直接丢给裸 t
+ok 101 - 看板组件统一经 formatRound/roundNumber，不再把轮次直接丢给裸 t
+  ---
+  duration_ms: 1.65975
+  type: 'test'
+  ...
+# (node:87206) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: shortSessionId keeps the tail with an ellipsis
+ok 102 - shortSessionId keeps the tail with an ellipsis
+  ---
+  duration_ms: 0.412584
+  type: 'test'
+  ...
+# Subtest: relative activity buckets seconds/minutes/hours/days/months/years
+ok 103 - relative activity buckets seconds/minutes/hours/days/months/years
+  ---
+  duration_ms: 0.109541
+  type: 'test'
+  ...
+# Subtest: formatSessionCreatedAt renders MM/DD HH:mm and skips invalid values
+ok 104 - formatSessionCreatedAt renders MM/DD HH:mm and skips invalid values
+  ---
+  duration_ms: 36.90325
+  type: 'test'
+  ...
+# Subtest: unnamed sessions fall back to the labelled title
+ok 105 - unnamed sessions fall back to the labelled title
+  ---
+  duration_ms: 0.471333
+  type: 'test'
+  ...
+# Subtest: binding failure codes map to readable copy and keep the code
+ok 106 - binding failure codes map to readable copy and keep the code
+  ---
+  duration_ms: 0.320459
+  type: 'test'
+  ...
+# (node:87207) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: session pickers request limit=20 explicitly
+ok 107 - session pickers request limit=20 explicitly
+  ---
+  duration_ms: 0.433834
+  type: 'test'
+  ...
+# Subtest: fetchSessions sends workspaceId and limit=20 and keeps truncated
+ok 108 - fetchSessions sends workspaceId and limit=20 and keeps truncated
+  ---
+  duration_ms: 0.486292
+  type: 'test'
+  ...
+# Subtest: fetchSessions leaves truncated undefined when the Host did not cap
+ok 109 - fetchSessions leaves truncated undefined when the Host did not cap
+  ---
+  duration_ms: 0.222166
+  type: 'test'
+  ...
+# Subtest: fetchSessions surfaces the contract failure envelope
+ok 110 - fetchSessions surfaces the contract failure envelope
+  ---
+  duration_ms: 0.142458
+  type: 'test'
+  ...
+# Subtest: normalizeSessionList keeps the payload-level truncated flag
+ok 111 - normalizeSessionList keeps the payload-level truncated flag
+  ---
+  duration_ms: 0.141833
+  type: 'test'
+  ...
+# (node:87208) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: parseSSEBlock parses named events, ids and multi-line data
+ok 112 - parseSSEBlock parses named events, ids and multi-line data
+  ---
+  duration_ms: 0.695292
+  type: 'test'
+  ...
+# Subtest: parseSSEBlock ignores comments and data-less blocks
+ok 113 - parseSSEBlock ignores comments and data-less blocks
+  ---
+  duration_ms: 0.127666
+  type: 'test'
+  ...
+# Subtest: createSSEParser reassembles frames split across chunks
+ok 114 - createSSEParser reassembles frames split across chunks
+  ---
+  duration_ms: 0.490167
+  type: 'test'
+  ...
+# Subtest: applySnapshot is authoritative and normalizes rows
+ok 115 - applySnapshot is authoritative and normalizes rows
+  ---
+  duration_ms: 10.533084
+  type: 'test'
+  ...
+# Subtest: applySnapshot never regresses rev and replaces messages
+ok 116 - applySnapshot never regresses rev and replaces messages
+  ---
+  duration_ms: 0.207125
+  type: 'test'
+  ...
+# Subtest: applyEvent drops frames older than the highest applied rev
+ok 117 - applyEvent drops frames older than the highest applied rev
+  ---
+  duration_ms: 0.214417
+  type: 'test'
+  ...
+# Subtest: applyEvent appends and dedupes commander.message by messageId
+ok 118 - applyEvent appends and dedupes commander.message by messageId
+  ---
+  duration_ms: 0.208
+  type: 'test'
+  ...
+# Subtest: applyEvent applies commander.status and heartbeat without inventing rows
+ok 119 - applyEvent applies commander.status and heartbeat without inventing rows
+  ---
+  duration_ms: 0.117292
+  type: 'test'
+  ...
+# Subtest: commander.status without activity preserves the last value (older Host)
+ok 120 - commander.status without activity preserves the last value (older Host)
+  ---
+  duration_ms: 0.361166
+  type: 'test'
+  ...
+# Subtest: applyEvent updates binding and workspace counts
+ok 121 - applyEvent updates binding and workspace counts
+  ---
+  duration_ms: 0.349792
+  type: 'test'
+  ...
+# Subtest: applyEvent ignores unknown events without advancing rev
+ok 122 - applyEvent ignores unknown events without advancing rev
+  ---
+  duration_ms: 0.17225
+  type: 'test'
+  ...
+# Subtest: mergeMessages replaces by id, sorts by order, and caps the ring
+ok 123 - mergeMessages replaces by id, sorts by order, and caps the ring
+  ---
+  duration_ms: 0.225417
+  type: 'test'
+  ...
+# Subtest: compareMessages orders by order then timestamp then id
+ok 124 - compareMessages orders by order then timestamp then id
+  ---
+  duration_ms: 0.052542
+  type: 'test'
+  ...
+# Subtest: newRequestId matches the contract charset and length
+ok 125 - newRequestId matches the contract charset and length
+  ---
+  duration_ms: 0.608625
+  type: 'test'
+  ...
+# Subtest: normalizeStatus maps host strings onto the pill states
+ok 126 - normalizeStatus maps host strings onto the pill states
+  ---
+  duration_ms: 0.0465
+  type: 'test'
+  ...
+# Subtest: normalizeFailure keeps contract codes and fills messages
+ok 127 - normalizeFailure keeps contract codes and fills messages
+  ---
+  duration_ms: 0.089916
+  type: 'test'
+  ...
+# Subtest: mergeUiConfig only accepts known enum values
+ok 128 - mergeUiConfig only accepts known enum values
+  ---
+  duration_ms: 0.114458
+  type: 'test'
+  ...
+# Subtest: dispatch.updated carries the full pending decision (M1)
+ok 129 - dispatch.updated carries the full pending decision (M1)
+  ---
+  duration_ms: 0.09725
+  type: 'test'
+  ...
+# Subtest: task.updated upserts and tasks.changed refreshes counts
+ok 130 - task.updated upserts and tasks.changed refreshes counts
+  ---
+  duration_ms: 0.22475
+  type: 'test'
+  ...
+# Subtest: normalizeSessions tolerates contract/legacy field spellings
+ok 131 - normalizeSessions tolerates contract/legacy field spellings
+  ---
+  duration_ms: 0.189917
+  type: 'test'
+  ...
+# Subtest: normalizeSessions reads the frozen contract fields (contextUsage/model/truncated)
+ok 132 - normalizeSessions reads the frozen contract fields (contextUsage/model/truncated)
+  ---
+  duration_ms: 0.068583
+  type: 'test'
+  ...
+# Subtest: normalizeSessionList keeps the payload-level truncated flag
+ok 133 - normalizeSessionList keeps the payload-level truncated flag
+  ---
+  duration_ms: 0.117292
+  type: 'test'
+  ...
+# Subtest: normalizeSessions accepts a bare array and rejects garbage
+ok 134 - normalizeSessions accepts a bare array and rejects garbage
+  ---
+  duration_ms: 0.059834
+  type: 'test'
+  ...
+# Subtest: normalizeTaskDetail defaults optional sections safely
+ok 135 - normalizeTaskDetail defaults optional sections safely
+  ---
+  duration_ms: 0.13575
+  type: 'test'
+  ...
+# Subtest: defaultJevConfig matches the M0/M1 contract defaults
+ok 136 - defaultJevConfig matches the M0/M1 contract defaults
+  ---
+  duration_ms: 0.047333
+  type: 'test'
+  ...
+# Subtest: normalizeSessions tolerates a missing title/createdAt (task-66)
+ok 137 - normalizeSessions tolerates a missing title/createdAt (task-66)
+  ---
+  duration_ms: 0.066708
+  type: 'test'
+  ...
+# (node:87209) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: plain messages stay plain
+ok 138 - plain messages stay plain
+  ---
+  duration_ms: 3.484125
+  type: 'test'
+  ...
+# Subtest: session-reply body and metadata are split on the --- trailer
+ok 139 - session-reply body and metadata are split on the --- trailer
+  ---
+  duration_ms: 0.555083
+  type: 'test'
+  ...
+# Subtest: session-reply without trailer keeps the whole body
+ok 140 - session-reply without trailer keeps the whole body
+  ---
+  duration_ms: 0.254333
+  type: 'test'
+  ...
+# Subtest: board-edit messages are recognized and trimmed
+ok 141 - board-edit messages are recognized and trimmed
+  ---
+  duration_ms: 0.220333
+  type: 'test'
+  ...
+# Subtest: parseMetadata keeps the first value and skips malformed lines
+ok 142 - parseMetadata keeps the first value and skips malformed lines
+  ---
+  duration_ms: 0.219959
+  type: 'test'
+  ...
+# (node:87210) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: resolveWindowRole only accepts ball/panel/bubble and falls back to the single-window mode
+ok 143 - resolveWindowRole only accepts ball/panel/bubble and falls back to the single-window mode
+  ---
+  duration_ms: 0.394333
+  type: 'test'
+  ...
+# Subtest: the panel window always renders the panel; the ball window never does
+ok 144 - the panel window always renders the panel; the ball window never does
+  ---
+  duration_ms: 0.071333
+  type: 'test'
+  ...
+# Subtest: without a role the legacy single-window behaviour is unchanged
+ok 145 - without a role the legacy single-window behaviour is unchanged
+  ---
+  duration_ms: 0.054667
+  type: 'test'
+  ...
+# (node:87211) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ball window leaves 8px around the ball for highlight and hover
+ok 146 - ball window leaves 8px around the ball for highlight and hover
+  ---
+  duration_ms: 2.282292
+  type: 'test'
+  ...
+# Subtest: ball paints no outward shadow; the pulse surface keeps its inset volume
+ok 147 - ball paints no outward shadow; the pulse surface keeps its inset volume
+  ---
+  duration_ms: 0.422041
+  type: 'test'
+  ...
+# Subtest: pulse surface feathers its edge instead of painting a hard ring
+ok 148 - pulse surface feathers its edge instead of painting a hard ring
+  ---
+  duration_ms: 0.133958
+  type: 'test'
+  ...
+# Subtest: working uses the orbiting satellite; unread uses the pulse core + sonar
+ok 149 - working uses the orbiting satellite; unread uses the pulse core + sonar
+  ---
+  duration_ms: 5.8485
+  type: 'test'
+  ...
+# Subtest: panel shadow fits the 6px window margin
+ok 150 - panel shadow fits the 6px window margin
+  ---
+  duration_ms: 0.605083
+  type: 'test'
+  ...
+# Subtest: ball drops the flag and the status dot; B uses core + sonar
+ok 151 - ball drops the flag and the status dot; B uses core + sonar
+  ---
+  duration_ms: 0.645458
+  type: 'test'
+  ...
+# Subtest: unread ball pulses green and the working satellite stays cyan
+ok 152 - unread ball pulses green and the working satellite stays cyan
+  ---
+  duration_ms: 0.358792
+  type: 'test'
+  ...
+# Subtest: ball uses a liquid metal shell with specular and directional rim
+ok 153 - ball uses a liquid metal shell with specular and directional rim
+  ---
+  duration_ms: 0.323833
+  type: 'test'
+  ...
+# Subtest: quick input reuses the bubble window and receives pointer events
+ok 154 - quick input reuses the bubble window and receives pointer events
+  ---
+  duration_ms: 0.993666
+  type: 'test'
+  ...
+# Subtest: bubble window fits 336×124 (5 rows) with a 12px shadow/tail margin
+ok 155 - bubble window fits 336×124 (5 rows) with a 12px shadow/tail margin
+  ---
+  duration_ms: 2.01175
+  type: 'test'
+  ...
+# Subtest: bubble text wraps into at most 5 rows inside the 312px pill
+ok 156 - bubble text wraps into at most 5 rows inside the 312px pill
+  ---
+  duration_ms: 0.690209
+  type: 'test'
+  ...
+# Subtest: bubble tail stays on the ball axis instead of following the height
+ok 157 - bubble tail stays on the ball axis instead of following the height
+  ---
+  duration_ms: 0.294959
+  type: 'test'
+  ...
+# Subtest: bubble window anchors to the top by default and flips to the bottom near the screen edge
+ok 158 - bubble window anchors to the top by default and flips to the bottom near the screen edge
+  ---
+  duration_ms: 0.235583
+  type: 'test'
+  ...
+# Subtest: quick capsule colors reuse the board six-color tokens
+ok 159 - quick capsule colors reuse the board six-color tokens
+  ---
+  duration_ms: 0.813208
+  type: 'test'
+  ...
+# Subtest: native shell exposes open_board + 76px empty quick height; old DSH path is gone
+ok 160 - native shell exposes open_board + 76px empty quick height; old DSH path is gone
+  ---
+  duration_ms: 0.785791
+  type: 'test'
+  ...
+# (node:87212) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: accepts a review task that has an unfinished dependent and writes the handoff note
+ok 161 - accepts a review task that has an unfinished dependent and writes the handoff note
+  ---
+  duration_ms: 33.982458
+  type: 'test'
+  ...
+# Subtest: rejects when the task has no unfinished dependents (chain tail stays human-only)
+ok 162 - rejects when the task has no unfinished dependents (chain tail stays human-only)
+  ---
+  duration_ms: 82.057542
+  type: 'test'
+  ...
+# Subtest: cancelled/archived dependents do not count as downstream
+ok 163 - cancelled/archived dependents do not count as downstream
+  ---
+  duration_ms: 20.59175
+  type: 'test'
+  ...
+# Subtest: respects commander.allowCommanderAccept=false
+ok 164 - respects commander.allowCommanderAccept=false
+  ---
+  duration_ms: 61.692416
+  type: 'test'
+  ...
+# Subtest: is idempotent on done tasks and does not overwrite the note
+ok 165 - is idempotent on done tasks and does not overwrite the note
+  ---
+  duration_ms: 12.859625
+  type: 'test'
+  ...
+# Subtest: rejects non-review tasks and non-commander callers
+ok 166 - rejects non-review tasks and non-commander callers
+  ---
+  duration_ms: 2.029667
+  type: 'test'
+  ...
+# (node:87213) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: first commander_task_dispatch call always returns needs_confirmation (全确认)
+ok 167 - first commander_task_dispatch call always returns needs_confirmation (全确认)
+  ---
+  duration_ms: 8.951959
+  type: 'test'
+  ...
+# Subtest: dispatch confirmation timeout follows config (30m default, 1m after save)
+ok 168 - dispatch confirmation timeout follows config (30m default, 1m after save)
+  ---
+  duration_ms: 1.131459
+  type: 'test'
+  ...
+# Subtest: same requestId replays the same needs_confirmation decision
+ok 169 - same requestId replays the same needs_confirmation decision
+  ---
+  duration_ms: 0.498041
+  type: 'test'
+  ...
+# Subtest: confirm path dispatches: task queued, dispatch record confirmed, session link + prompt verbatim
+ok 170 - confirm path dispatches: task queued, dispatch record confirmed, session link + prompt verbatim
+  ---
+  duration_ms: 8.321209
+  type: 'test'
+  ...
+# Subtest: first call without prompt is rejected (invalid_prompt) and creates no card
+ok 171 - first call without prompt is rejected (invalid_prompt) and creates no card
+  ---
+  duration_ms: 0.418208
+  type: 'test'
+  ...
+# Subtest: prompt is passed verbatim with no clipping (>8KB kept intact)
+ok 172 - prompt is passed verbatim with no clipping (>8KB kept intact)
+  ---
+  duration_ms: 1.273625
+  type: 'test'
+  ...
+# Subtest: confirm call may replace the prompt stored on the card
+ok 173 - confirm call may replace the prompt stored on the card
+  ---
+  duration_ms: 5.589542
+  type: 'test'
+  ...
+# Subtest: same decision second confirm replays dispatched without creating a second session
+ok 174 - same decision second confirm replays dispatched without creating a second session
+  ---
+  duration_ms: 1.249167
+  type: 'test'
+  ...
+# Subtest: expired/unknown decision returns decision_expired
+ok 175 - expired/unknown decision returns decision_expired
+  ---
+  duration_ms: 0.706875
+  type: 'test'
+  ...
+# Subtest: jev unavailable still returns needs_confirmation with reason jev_unavailable
+ok 176 - jev unavailable still returns needs_confirmation with reason jev_unavailable
+  ---
+  duration_ms: 0.830834
+  type: 'test'
+  ...
+# Subtest: no allowed workspace → rejected no_workspace
+ok 177 - no allowed workspace → rejected no_workspace
+  ---
+  duration_ms: 0.513667
+  type: 'test'
+  ...
+# Subtest: capability auto applies panel result; failure falls back and still dispatches
+ok 178 - capability auto applies panel result; failure falls back and still dispatches
+  ---
+  duration_ms: 8.435167
+  type: 'test'
+  ...
+# Subtest: compat path: candidate without decisionId is a first-call hint; with unique pending it confirms
+ok 179 - compat path: candidate without decisionId is a first-call hint; with unique pending it confirms
+  ---
+  duration_ms: 15.952292
+  type: 'test'
+  ...
+# Subtest: attach target dispatches to existing session without creating one
+ok 180 - attach target dispatches to existing session without creating one
+  ---
+  duration_ms: 0.872583
+  type: 'test'
+  ...
+# Subtest: task not in draft/proposed state is rejected with task_state
+ok 181 - task not in draft/proposed state is rejected with task_state
+  ---
+  duration_ms: 0.173666
+  type: 'test'
+  ...
+# Subtest: turn/start mechanically moves queued task to running (M1, no injection)
+ok 182 - turn/start mechanically moves queued task to running (M1, no injection)
+  ---
+  duration_ms: 1.178875
+  type: 'test'
+  ...
+# Subtest: H3: confirm success clears pendingDispatch immediately (used decision is not exposed)
+ok 183 - H3: confirm success clears pendingDispatch immediately (used decision is not exposed)
+  ---
+  duration_ms: 0.5835
+  type: 'test'
+  ...
+# Subtest: H4: orphan turn/start arriving before task/link write is reconciled to running after spawn
+ok 184 - H4: orphan turn/start arriving before task/link write is reconciled to running after spawn
+  ---
+  duration_ms: 0.995125
+  type: 'test'
+  ...
+# Subtest: re-attach 到旧任务的会话：turn/start 落在旧 link 上时新任务仍补 running（不污染旧任务）
+ok 185 - re-attach 到旧任务的会话：turn/start 落在旧 link 上时新任务仍补 running（不污染旧任务）
+  ---
+  duration_ms: 0.350458
+  type: 'test'
+  ...
+# Subtest: reconcile 在没有近期 turn/start 时保持 queued（attach 到忙碌会话不误报 running）
+ok 186 - reconcile 在没有近期 turn/start 时保持 queued（attach 到忙碌会话不误报 running）
+  ---
+  duration_ms: 0.212458
+  type: 'test'
+  ...
+# Subtest: 启动回填：queued 任务且会话回合仍在进行 → 补 running；回合已结束则保持 queued
+ok 187 - 启动回填：queued 任务且会话回合仍在进行 → 补 running；回合已结束则保持 queued
+  ---
+  duration_ms: 0.390916
+  type: 'test'
+  ...
+# Subtest: H5: every commander_task_dispatch tool path result passes the real DSH output schema (8 paths)
+ok 188 - H5: every commander_task_dispatch tool path result passes the real DSH output schema (8 paths)
+  ---
+  duration_ms: 84.37975
+  type: 'test'
+  ...
+# Subtest: candidate.workspaceId resolves by id / name / path (live M1 fix)
+ok 189 - candidate.workspaceId resolves by id / name / path (live M1 fix)
+  ---
+  duration_ms: 2.168292
+  type: 'test'
+  ...
+# Subtest: ambiguous workspace name returns needs_confirmation(reason=ambiguous_workspace) instead of no_workspace
+ok 190 - ambiguous workspace name returns needs_confirmation(reason=ambiguous_workspace) instead of no_workspace
+  ---
+  duration_ms: 0.795917
+  type: 'test'
+  ...
+# Subtest: unknown workspace reference returns no_workspace with commander_workspace_list hint
+ok 191 - unknown workspace reference returns no_workspace with commander_workspace_list hint
+  ---
+  duration_ms: 0.343709
+  type: 'test'
+  ...
+# Subtest: task.workspaceId (设置过) 作为首次派发提示，确认后回写规范化 workspaceId
+ok 192 - task.workspaceId (设置过) 作为首次派发提示，确认后回写规范化 workspaceId
+  ---
+  duration_ms: 0.766625
+  type: 'test'
+  ...
+# Subtest: no allowed workspace 时 no_workspace message 提示 commander_task_create/commander_workspace_list
+ok 193 - no allowed workspace 时 no_workspace message 提示 commander_task_create/commander_workspace_list
+  ---
+  duration_ms: 0.231792
+  type: 'test'
+  ...
+# Subtest: two-stage: workspace request keeps state to the request and puts workspace info in criteria
+ok 194 - two-stage: workspace request keeps state to the request and puts workspace info in criteria
+  ---
+  duration_ms: 0.507583
+  type: 'test'
+  ...
+# Subtest: two-stage: session options are scoped to the chosen workspace
+ok 195 - two-stage: session options are scoped to the chosen workspace
+  ---
+  duration_ms: 0.272333
+  type: 'test'
+  ...
+# Subtest: autoDispatch on: gate pass dispatches without confirmation and records outcome=auto
+ok 196 - autoDispatch on: gate pass dispatches without confirmation and records outcome=auto
+  ---
+  duration_ms: 1.221792
+  type: 'test'
+  ...
+# Subtest: autoDispatch on: low confidence still returns needs_confirmation
+ok 197 - autoDispatch on: low confidence still returns needs_confirmation
+  ---
+  duration_ms: 1.308791
+  type: 'test'
+  ...
+# Subtest: I3: explicit mode=new skips session-stage Jev/attachSessionQuestions and log title reads
+ok 198 - I3: explicit mode=new skips session-stage Jev/attachSessionQuestions and log title reads
+  ---
+  duration_ms: 13.446167
+  type: 'test'
+  ...
+# Subtest: I3: explicit new + autoDispatch still gates on pWorkspace and records workspaceOnly
+ok 199 - I3: explicit new + autoDispatch still gates on pWorkspace and records workspaceOnly
+  ---
+  duration_ms: 0.598083
+  type: 'test'
+  ...
+# Subtest: I3: explicit attach keeps two-stage Jev + question extraction (no behavior change)
+ok 200 - I3: explicit attach keeps two-stage Jev + question extraction (no behavior change)
+  ---
+  duration_ms: 0.390792
+  type: 'test'
+  ...
+# Subtest: I3: task.workspaceId hint (not explicit candidate) keeps two-stage Jev
+ok 201 - I3: task.workspaceId hint (not explicit candidate) keeps two-stage Jev
+  ---
+  duration_ms: 4.382833
+  type: 'test'
+  ...
+# Subtest: I3: explicit new with Jev workspace failure stays needs_confirmation and never reads sessions
+ok 202 - I3: explicit new with Jev workspace failure stays needs_confirmation and never reads sessions
+  ---
+  duration_ms: 1.490042
+  type: 'test'
+  ...
+# (node:87214) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: apply registers one prefix route and boots with panel absent
+ok 203 - apply registers one prefix route and boots with panel absent
+  ---
+  duration_ms: 136.428792
+  type: 'test'
+  ...
+# Subtest: panel with wrong shape (jev.rank/apply not functions) degrades to panel:absent at integration level (M7)
+ok 204 - panel with wrong shape (jev.rank/apply not functions) degrades to panel:absent at integration level (M7)
+  ---
+  duration_ms: 5.171875
+  type: 'test'
+  ...
+# Subtest: health reports panel present when capabilityPanel exists
+ok 205 - health reports panel present when capabilityPanel exists
+  ---
+  duration_ms: 1.381375
+  type: 'test'
+  ...
+# Subtest: snapshot contains M0 fields (binding/commanderStatus/panel/counts/tasks/workspaces/messages/busy)
+ok 206 - snapshot contains M0 fields (binding/commanderStatus/panel/counts/tasks/workspaces/messages/busy)
+  ---
+  duration_ms: 16.046167
+  type: 'test'
+  ...
+# Subtest: PUT /commander/config merges partial patch and rejects invalid fields
+ok 207 - PUT /commander/config merges partial patch and rejects invalid fields
+  ---
+  duration_ms: 2.33975
+  type: 'test'
+  ...
+# Subtest: PUT /commander/config persists autoDispatch and GET exposes it
+ok 208 - PUT /commander/config persists autoDispatch and GET exposes it
+  ---
+  duration_ms: 4.658542
+  type: 'test'
+  ...
+# Subtest: PUT /commander/config persists dispatch confirm timeout and GET exposes it (default 30)
+ok 209 - PUT /commander/config persists dispatch confirm timeout and GET exposes it (default 30)
+  ---
+  duration_ms: 1.451167
+  type: 'test'
+  ...
+# Subtest: GET /commander/config returns display view and reflects PUT (client settings bootstrap)
+ok 210 - GET /commander/config returns display view and reflects PUT (client settings bootstrap)
+  ---
+  duration_ms: 1.159167
+  type: 'test'
+  ...
+# Subtest: 浮窗设置：entryEnabled 默认开启，entryPos 保存/清除且越界被拒
+ok 211 - 浮窗设置：entryEnabled 默认开启，entryPos 保存/清除且越界被拒
+  ---
+  duration_ms: 2.749083
+  type: 'test'
+  ...
+# Subtest: PUT /commander/workspaces replaces allowlist and rejects unknown workspace
+ok 212 - PUT /commander/workspaces replaces allowlist and rejects unknown workspace
+  ---
+  duration_ms: 7.326209
+  type: 'test'
+  ...
+# Subtest: POST /commander/message requires binding; binding=new persists after host restart
+ok 213 - POST /commander/message requires binding; binding=new persists after host restart
+  ---
+  duration_ms: 3.021292
+  type: 'test'
+  ...
+# Subtest: bindNew passes workspaceId OR cwd to session.create, never both (DSH contract)
+ok 214 - bindNew passes workspaceId OR cwd to session.create, never both (DSH contract)
+  ---
+  duration_ms: 1.531666
+  type: 'test'
+  ...
+# Subtest: binding new accepts cwd-only when workspace is not registered yet (isolated first-run)
+ok 215 - binding new accepts cwd-only when workspace is not registered yet (isolated first-run)
+  ---
+  duration_ms: 0.680375
+  type: 'test'
+  ...
+# Subtest: binding select validates existing session and workspace conflict
+ok 216 - binding select validates existing session and workspace conflict
+  ---
+  duration_ms: 1.231334
+  type: 'test'
+  ...
+# Subtest: message channel: prompt accepted, user echo in snapshot, idempotent requestId
+ok 217 - message channel: prompt accepted, user echo in snapshot, idempotent requestId
+  ---
+  duration_ms: 1.074125
+  type: 'test'
+  ...
+# Subtest: user echo order is assigned before awaiting prompt (M5: assistant arriving during prompt must not invert order)
+ok 218 - user echo order is assigned before awaiting prompt (M5: assistant arriving during prompt must not invert order)
+  ---
+  duration_ms: 14.789958
+  type: 'test'
+  ...
+# Subtest: session/event subscription: assistant text → message ring; turn events → commanderBusy
+ok 219 - session/event subscription: assistant text → message ring; turn events → commanderBusy
+  ---
+  duration_ms: 3.809041
+  type: 'test'
+  ...
+# Subtest: commander.status SSE carries tool description activity
+ok 220 - commander.status SSE carries tool description activity
+  ---
+  duration_ms: 1.453417
+  type: 'test'
+  ...
+# Subtest: generic prompt failure keeps binding bound (credential/param errors are retryable)
+ok 221 - generic prompt failure keeps binding bound (credential/param errors are retryable)
+  ---
+  duration_ms: 13.281708
+  type: 'test'
+  ...
+# Subtest: prompt failure with session/writer-held marks binding broken and later sends return binding_broken
+ok 222 - prompt failure with session/writer-held marks binding broken and later sends return binding_broken
+  ---
+  duration_ms: 3.557417
+  type: 'test'
+  ...
+# Subtest: GET /commander/state with Accept: text/event-stream returns SSE snapshot frame
+ok 223 - GET /commander/state with Accept: text/event-stream returns SSE snapshot frame
+  ---
+  duration_ms: 1.510667
+  type: 'test'
+  ...
+# Subtest: unknown route → 404, unknown method → 405, invalid JSON → 400
+ok 224 - unknown route → 404, unknown method → 405, invalid JSON → 400
+  ---
+  duration_ms: 0.830375
+  type: 'test'
+  ...
+# Subtest: domain spec declares 7 required tables incl board_edits
+ok 225 - domain spec declares 7 required tables incl board_edits
+  ---
+  duration_ms: 0.075
+  type: 'test'
+  ...
+# (node:87215) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: GET /commander/tasks/:id returns task detail and 404 for unknown
+ok 226 - GET /commander/tasks/:id returns task detail and 404 for unknown
+  ---
+  duration_ms: 24.794208
+  type: 'test'
+  ...
+# Subtest: GET /commander/tasks/:id projects report materials and signs local image URLs
+ok 227 - GET /commander/tasks/:id projects report materials and signs local image URLs
+  ---
+  duration_ms: 28.118833
+  type: 'test'
+  ...
+# Subtest: GET material asset route serves a signed local image
+ok 228 - GET material asset route serves a signed local image
+  ---
+  duration_ms: 31.88825
+  type: 'test'
+  ...
+# Subtest: POST /commander/jev/test without configured key returns ok:false and never echoes a key
+ok 229 - POST /commander/jev/test without configured key returns ok:false and never echoes a key
+  ---
+  duration_ms: 2.595042
+  type: 'test'
+  ...
+# Subtest: snapshot exposes pendingDispatch:null before any dispatch (M1 field present)
+ok 230 - snapshot exposes pendingDispatch:null before any dispatch (M1 field present)
+  ---
+  duration_ms: 1.826667
+  type: 'test'
+  ...
+# (node:87216) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: apply 在插件上下文全局注册 10 个工具（来源=插件，不再注册到 agent scope）
+ok 231 - apply 在插件上下文全局注册 10 个工具（来源=插件，不再注册到 agent scope）
+  ---
+  duration_ms: 74.848083
+  type: 'test'
+  ...
+# Subtest: when 只放行当前指挥官会话（绑定后动态生效）
+ok 232 - when 只放行当前指挥官会话（绑定后动态生效）
+  ---
+  duration_ms: 112.609625
+  type: 'test'
+  ...
+# Subtest: 注册经 inject 的 scoped tools 访问器（保住插件归属，不落裸实例）
+ok 233 - 注册经 inject 的 scoped tools 访问器（保住插件归属，不落裸实例）
+  ---
+  duration_ms: 6.53875
+  type: 'test'
+  ...
+# Subtest: tools 服务缺失时不阻塞插件装配（降级为无工具）
+ok 234 - tools 服务缺失时不阻塞插件装配（降级为无工具）
+  ---
+  duration_ms: 5.5155
+  type: 'test'
+  ...
+# (node:87217) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: M1R sessions route: lists non-archived sessions for workspace, no content fields
+ok 235 - M1R sessions route: lists non-archived sessions for workspace, no content fields
+  ---
+  duration_ms: 35.726125
+  type: 'test'
+  ...
+# Subtest: M1R sessions route: empty workspace returns empty array (200)
+ok 236 - M1R sessions route: empty workspace returns empty array (200)
+  ---
+  duration_ms: 10.911584
+  type: 'test'
+  ...
+# Subtest: M1R sessions route: limit 校验与 subagent 子会话过滤（契约 §1.1）
+ok 237 - M1R sessions route: limit 校验与 subagent 子会话过滤（契约 §1.1）
+  ---
+  duration_ms: 6.469708
+  type: 'test'
+  ...
+# Subtest: M1R attach confirm dispatches to existing session without capability panel and writes link/assignment
+ok 238 - M1R attach confirm dispatches to existing session without capability panel and writes link/assignment
+  ---
+  duration_ms: 19.994
+  type: 'test'
+  ...
+# Subtest: M1R attach validation: missing session / cross workspace / archived are rejected
+ok 239 - M1R attach validation: missing session / cross workspace / archived are rejected
+  ---
+  duration_ms: 1.830541
+  type: 'test'
+  ...
+# Subtest: M1R attach: same session may be attached by multiple tasks (contract §1.2.4, no lock)
+ok 240 - M1R attach: same session may be attached by multiple tasks (contract §1.2.4, no lock)
+  ---
+  duration_ms: 1.145541
+  type: 'test'
+  ...
+# Subtest: M1R attach: decision replay idempotent and expired decision rejected
+ok 241 - M1R attach: decision replay idempotent and expired decision rejected
+  ---
+  duration_ms: 1.315291
+  type: 'test'
+  ...
+# Subtest: M1R attach to session in second workspace succeeds (no capability panel on attach)
+ok 242 - M1R attach to session in second workspace succeeds (no capability panel on attach)
+  ---
+  duration_ms: 1.038791
+  type: 'test'
+  ...
+# (node:87220) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sessions 路由：header 记录 + readTitleSnapshots 标题/createdAt/lastActiveAt、子会话过滤
+ok 243 - sessions 路由：header 记录 + readTitleSnapshots 标题/createdAt/lastActiveAt、子会话过滤
+  ---
+  duration_ms: 71.225292
+  type: 'test'
+  ...
+# Subtest: bindSelect 冷会话可绑定（sessions.get undefined），workspace 从 cwd 推断
+ok 244 - bindSelect 冷会话可绑定（sessions.get undefined），workspace 从 cwd 推断
+  ---
+  duration_ms: 94.882584
+  type: 'test'
+  ...
+# Subtest: bindSelect 未知 id → not_found（消息含可用会话数）；workspace 不匹配 → conflict
+ok 245 - bindSelect 未知 id → not_found（消息含可用会话数）；workspace 不匹配 → conflict
+  ---
+  duration_ms: 1.816792
+  type: 'test'
+  ...
+# Subtest: readTitleSnapshots 整批失败 → 标题降级为空，不阻塞列表与绑定
+ok 246 - readTitleSnapshots 整批失败 → 标题降级为空，不阻塞列表与绑定
+  ---
+  duration_ms: 1.381375
+  type: 'test'
+  ...
+# (node:87221) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sessions 路由：大 corpus（5000 无关）不调用 listSessions，只按 registry ids 读标题且 <2s
+ok 247 - sessions 路由：大 corpus（5000 无关）不调用 listSessions，只按 registry ids 读标题且 <2s
+  ---
+  duration_ms: 112.105542
+  type: 'test'
+  ...
+# Subtest: dispatch 候选：大 corpus 不调用 listSessions，只读 allowed workspace 的会话 ids
+ok 248 - dispatch 候选：大 corpus 不调用 listSessions，只读 allowed workspace 的会话 ids
+  ---
+  duration_ms: 27.340375
+  type: 'test'
+  ...
+# Subtest: 无 registry ids 的回退：metadata listSessions 一次，标题只读 cwd 匹配 ids（不读全 corpus）
+ok 249 - 无 registry ids 的回退：metadata listSessions 一次，标题只读 cwd 匹配 ids（不读全 corpus）
+  ---
+  duration_ms: 51.44575
+  type: 'test'
+  ...
+# Subtest: 标题成本按 ids 线性：大 corpus 下只付匹配会话成本（模型化 before/after）
+ok 250 - 标题成本按 ids 线性：大 corpus 下只付匹配会话成本（模型化 before/after）
+  ---
+  duration_ms: 21.489459
+  type: 'test'
+  ...
+# Subtest: 大列表标题读取分块并行：20 ids 会拆成多次 readTitleSnapshots（无重复）
+ok 251 - 大列表标题读取分块并行：20 ids 会拆成多次 readTitleSnapshots（无重复）
+  ---
+  duration_ms: 5.988458
+  type: 'test'
+  ...
+# Subtest: I2 header-only context: one listSessions, zero readTitleSnapshots, title empty / lastActive=createdAt
+ok 252 - I2 header-only context: one listSessions, zero readTitleSnapshots, title empty / lastActive=createdAt
+  ---
+  duration_ms: 0.509875
+  type: 'test'
+  ...
+# Subtest: I2 header-only new candidates keep workspace-level fields identical to full context
+ok 253 - I2 header-only new candidates keep workspace-level fields identical to full context
+  ---
+  duration_ms: 1.010792
+  type: 'test'
+  ...
+# (node:87223) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: PATCH board: status is rejected (no drag); priority/title still write task + board_edits
+ok 254 - PATCH board: status is rejected (no drag); priority/title still write task + board_edits
+  ---
+  duration_ms: 88.572958
+  type: 'test'
+  ...
+# Subtest: PATCH board: any status target is 400 invalid_request; illegal field 400; unknown task 409
+ok 255 - PATCH board: any status target is 400 invalid_request; illegal field 400; unknown task 409
+  ---
+  duration_ms: 10.64875
+  type: 'test'
+  ...
+# Subtest: PATCH board: same editId is idempotent (no duplicate edit/injection)
+ok 256 - PATCH board: same editId is idempotent (no duplicate edit/injection)
+  ---
+  duration_ms: 63.186708
+  type: 'test'
+  ...
+# Subtest: PATCH board: 30s 合并窗口内多条 edit 合并为一条 [board-edit] 注入（最终态）
+ok 257 - PATCH board: 30s 合并窗口内多条 edit 合并为一条 [board-edit] 注入（最终态）
+  ---
+  duration_ms: 127.514333
+  type: 'test'
+  ...
+# Subtest: task detail adds boardEdits/archivedAt; state excludes archived + archiveSummary; no stale field
+ok 258 - task detail adds boardEdits/archivedAt; state excludes archived + archiveSummary; no stale field
+  ---
+  duration_ms: 7.09525
+  type: 'test'
+  ...
+# Subtest: archive/restore: review→archived、回收站列表、restore→draft；非法源状态 conflict
+ok 259 - archive/restore: review→archived、回收站列表、restore→draft；非法源状态 conflict
+  ---
+  duration_ms: 5.667416
+  type: 'test'
+  ...
+# Subtest: 注入以 DSH 上下文消息投递到 live 指挥官（system-reminder + 非 user source，不再发用户消息）
+ok 260 - 注入以 DSH 上下文消息投递到 live 指挥官（system-reminder + 非 user source，不再发用户消息）
+  ---
+  duration_ms: 145.745583
+  type: 'test'
+  ...
+# Subtest: 工作会话 turn/end 推整行 task.updated + 链接置 idle（看板/详情无需重启）
+ok 261 - 工作会话 turn/end 推整行 task.updated + 链接置 idle（看板/详情无需重启）
+  ---
+  duration_ms: 35.892542
+  type: 'test'
+  ...
+# Subtest: 详情关联会话补 工作区名 + 会话标题（抽屉不再只显示裸 sessionId）
+ok 262 - 详情关联会话补 工作区名 + 会话标题（抽屉不再只显示裸 sessionId）
+  ---
+  duration_ms: 3.348709
+  type: 'test'
+  ...
+# Subtest: 详情里会话已不在内存 → running 派生为 idle（历史残留记录）
+ok 263 - 详情里会话已不在内存 → running 派生为 idle（历史残留记录）
+  ---
+  duration_ms: 1.540542
+  type: 'test'
+  ...
+# Subtest: archive list: q/status/workspace/range filters, total/summary/months, cursor, row fields, invalid params
+ok 264 - archive list: q/status/workspace/range filters, total/summary/months, cursor, row fields, invalid params
+  ---
+  duration_ms: 16.244375
+  type: 'test'
+  ...
+# (node:87224) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: POST accept: review→done（timeline accept），重复幂等；非 review 409
+ok 265 - POST accept: review→done（timeline accept），重复幂等；非 review 409
+  ---
+  duration_ms: 23.03425
+  type: 'test'
+  ...
+# Subtest: POST accept: review 无 acceptance（历史脏数据）→ 仍可验收，timeline 注明无验收项
+ok 266 - POST accept: review 无 acceptance（历史脏数据）→ 仍可验收，timeline 注明无验收项
+  ---
+  duration_ms: 8.969625
+  type: 'test'
+  ...
+# Subtest: POST continue: 写批注+timeline，状态保持 review，通知指挥官（不直接 prompt 工作会话）
+ok 267 - POST continue: 写批注+timeline，状态保持 review，通知指挥官（不直接 prompt 工作会话）
+  ---
+  duration_ms: 14.331459
+  type: 'test'
+  ...
+# Subtest: POST continue: 指挥官不可投递 → 502 delivery_failed，状态保持 review 且批注保留
+ok 268 - POST continue: 指挥官不可投递 → 502 delivery_failed，状态保持 review 且批注保留
+  ---
+  duration_ms: 41.106666
+  type: 'test'
+  ...
+# Subtest: state: workSessions + metrics 字段存在（M3 快照增补）
+ok 269 - state: workSessions + metrics 字段存在（M3 快照增补）
+  ---
+  duration_ms: 14.569875
+  type: 'test'
+  ...
+# Subtest: session/event turn/end 经 apply 装配的 injector 注入 [session-reply] 给指挥官（去重一次）
+ok 270 - session/event turn/end 经 apply 装配的 injector 注入 [session-reply] 给指挥官（去重一次）
+  ---
+  duration_ms: 101.153875
+  type: 'test'
+  ...
+# Subtest: POST accept with note: writes acceptNote/acceptedBy=user and keeps the note on duplicate accept
+ok 271 - POST accept with note: writes acceptNote/acceptedBy=user and keeps the note on duplicate accept
+  ---
+  duration_ms: 2.1355
+  type: 'test'
+  ...
+# Subtest: POST accept note validation: non-string 400, over-long 400
+ok 272 - POST accept note validation: non-string 400, over-long 400
+  ---
+  duration_ms: 1.116
+  type: 'test'
+  ...
+# Subtest: GET task detail exposes acceptNote/acceptedBy/hasPendingDependents
+ok 273 - GET task detail exposes acceptNote/acceptedBy/hasPendingDependents
+  ---
+  duration_ms: 3.1065
+  type: 'test'
+  ...
+# (node:87225) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: review 可以续派：needs_confirmation 保持 review，默认原会话，round=N+1
+ok 274 - review 可以续派：needs_confirmation 保持 review，默认原会话，round=N+1
+  ---
+  duration_ms: 49.489333
+  type: 'test'
+  ...
+# Subtest: 续派确认：round+1、上轮验收归档、brief/userRequest 落库、link round 更新
+ok 275 - 续派确认：round+1、上轮验收归档、brief/userRequest 落库、link round 更新
+  ---
+  duration_ms: 2.858166
+  type: 'test'
+  ...
+# Subtest: 续派可换新工作区/新会话，workspaceIds 累积
+ok 276 - 续派可换新工作区/新会话，workspaceIds 累积
+  ---
+  duration_ms: 23.24925
+  type: 'test'
+  ...
+# Subtest: 续派复用 autoDispatch：开关打开且门控通过时自动开新一轮
+ok 277 - 续派复用 autoDispatch：开关打开且门控通过时自动开新一轮
+  ---
+  duration_ms: 1.212916
+  type: 'test'
+  ...
+# Subtest: 运行中的任务拒绝续派；draft 首派仍然正常
+ok 278 - 运行中的任务拒绝续派；draft 首派仍然正常
+  ---
+  duration_ms: 0.918209
+  type: 'test'
+  ...
+# Subtest: prompt 已发出后 task version 被 turn/start 顶掉：重试写入，不重复派发
+ok 279 - prompt 已发出后 task version 被 turn/start 顶掉：重试写入，不重复派发
+  ---
+  duration_ms: 1.050542
+  type: 'test'
+  ...
+# (node:87226) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: rotation: 关闭态 → 409 rotation_disabled，快照 due=false
+ok 280 - rotation: 关闭态 → 409 rotation_disabled，快照 due=false
+  ---
+  duration_ms: 32.143041
+  type: 'test'
+  ...
+# Subtest: rotation: force 成功 → create→inject→config→旧 retired/新 link，简报为 commander-handoff
+ok 281 - rotation: force 成功 → create→inject→config→旧 retired/新 link，简报为 commander-handoff
+  ---
+  duration_ms: 40.922666
+  type: 'test'
+  ...
+# Subtest: rotation: create 失败 → 502 rotation_failed，旧绑定不变、不退役、不 markBroken
+ok 282 - rotation: create 失败 → 502 rotation_failed，旧绑定不变、不退役、不 markBroken
+  ---
+  duration_ms: 1.98225
+  type: 'test'
+  ...
+# Subtest: rotation: 标题改名失败只记 warn，交接照常提交（标题非提交条件）
+ok 283 - rotation: 标题改名失败只记 warn，交接照常提交（标题非提交条件）
+  ---
+  duration_ms: 2.967917
+  type: 'test'
+  ...
+# Subtest: rotation: 换代默认给新会话预置工具审计（dsh-trace-inspect）
+ok 284 - rotation: 换代默认给新会话预置工具审计（dsh-trace-inspect）
+  ---
+  duration_ms: 13.264042
+  type: 'test'
+  ...
+# Subtest: rotation: 关闭 toolAudit（或审计路由 404）都不影响换代
+ok 285 - rotation: 关闭 toolAudit（或审计路由 404）都不影响换代
+  ---
+  duration_ms: 14.088708
+  type: 'test'
+  ...
+# Subtest: rotation: 新会话没有 live agent → 502，不写 config（简报未注入时不提交）
+ok 286 - rotation: 新会话没有 live agent → 502，不写 config（简报未注入时不提交）
+  ---
+  duration_ms: 103.944125
+  type: 'test'
+  ...
+# Subtest: rotation: busy / pendingDispatch 时 409 rotation_busy
+ok 287 - rotation: busy / pendingDispatch 时 409 rotation_busy
+  ---
+  duration_ms: 4.00475
+  type: 'test'
+  ...
+# Subtest: rotation: 未到点返回 rotated=false/not_due；到点但无活动返回 no_activity
+ok 288 - rotation: 未到点返回 rotated=false/not_due；到点但无活动返回 no_activity
+  ---
+  duration_ms: 2.654458
+  type: 'test'
+  ...
+# Subtest: rotation: turn/end 一级触发（异步、只认指挥官会话）
+ok 289 - rotation: turn/end 一级触发（异步、只认指挥官会话）
+  ---
+  duration_ms: 119.472292
+  type: 'test'
+  ...
+# Subtest: rotation: 投递前兜底 → 消息落到新会话（并保留用户 echo）
+ok 290 - rotation: 投递前兜底 → 消息落到新会话（并保留用户 echo）
+  ---
+  duration_ms: 3.252875
+  type: 'test'
+  ...
+# Subtest: rotation: 手动「绑定到新会话」不生成简报（D1），但按换代应用标题与工具审计
+ok 291 - rotation: 手动「绑定到新会话」不生成简报（D1），但按换代应用标题与工具审计
+  ---
+  duration_ms: 3.941916
+  type: 'test'
+  ...
+# Subtest: rotation: 轮换关闭时，手动「绑定到新会话」保持现状（不设标题、不预置审计）
+ok 292 - rotation: 轮换关闭时，手动「绑定到新会话」保持现状（不设标题、不预置审计）
+  ---
+  duration_ms: 0.970583
+  type: 'test'
+  ...
+# Subtest: rotation: 手动「绑定到新会话」首次绑定写「第 1 任」标题并预置审计
+ok 293 - rotation: 手动「绑定到新会话」首次绑定写「第 1 任」标题并预置审计
+  ---
+  duration_ms: 1.79875
+  type: 'test'
+  ...
+# Subtest: rotation: 手动绑定尊重 toolAudit=false（不发审计、照写标题、写回不丢字段）
+ok 294 - rotation: 手动绑定尊重 toolAudit=false（不发审计、照写标题、写回不丢字段）
+  ---
+  duration_ms: 28.17225
+  type: 'test'
+  ...
+# Subtest: rotation: 手动绑定审计失败不阻断，标题照写
+ok 295 - rotation: 手动绑定审计失败不阻断，标题照写
+  ---
+  duration_ms: 3.332083
+  type: 'test'
+  ...
+# Subtest: rotation: 手动绑定 rename 失败不阻断，审计照发
+ok 296 - rotation: 手动绑定 rename 失败不阻断，审计照发
+  ---
+  duration_ms: 1.768209
+  type: 'test'
+  ...
+# Subtest: rotation: 「选择已有会话」不设标题、不预置审计
+ok 297 - rotation: 「选择已有会话」不设标题、不预置审计
+  ---
+  duration_ms: 1.329542
+  type: 'test'
+  ...
+# Subtest: rotation: 配置校验（periodDays 1..7；generation 由 Host 管理；config 视图回显）
+ok 298 - rotation: 配置校验（periodDays 1..7；generation 由 Host 管理；config 视图回显）
+  ---
+  duration_ms: 2.058167
+  type: 'test'
+  ...
+# Subtest: rotation: 并发触发只换一次（一个 200、一个 409 rotation_busy）
+ok 299 - rotation: 并发触发只换一次（一个 200、一个 409 rotation_busy）
+  ---
+  duration_ms: 5.274458
+  type: 'test'
+  ...
+# Subtest: rotation: 简报窗口至少覆盖一个周期（刚启用/刚换任也不会丢掉当天任务）
+ok 300 - rotation: 简报窗口至少覆盖一个周期（刚启用/刚换任也不会丢掉当天任务）
+  ---
+  duration_ms: 1.659667
+  type: 'test'
+  ...
+# Subtest: rotation: 手动换代迁移旧 commander 名下 active/paused/ended，其他会话完全不变
+ok 301 - rotation: 手动换代迁移旧 commander 名下 active/paused/ended，其他会话完全不变
+  ---
+  duration_ms: 8.51575
+  type: 'test'
+  ...
+# Subtest: rotation: turn/end 自动换代也迁移旧 commander 的定时任务
+ok 302 - rotation: turn/end 自动换代也迁移旧 commander 的定时任务
+  ---
+  duration_ms: 86.538042
+  type: 'test'
+  ...
+# Subtest: rotation: 投递前兜底换代也迁移旧 commander 的定时任务
+ok 303 - rotation: 投递前兜底换代也迁移旧 commander 的定时任务
+  ---
+  duration_ms: 1.815834
+  type: 'test'
+  ...
+# Subtest: rotation: bindNew 手动绑定到新会话也迁移旧 commander 的定时任务
+ok 304 - rotation: bindNew 手动绑定到新会话也迁移旧 commander 的定时任务
+  ---
+  duration_ms: 1.44975
+  type: 'test'
+  ...
+# Subtest: rotation: bindSelect 手动重绑定也迁移旧 commander 的定时任务
+ok 305 - rotation: bindSelect 手动重绑定也迁移旧 commander 的定时任务
+  ---
+  duration_ms: 0.888667
+  type: 'test'
+  ...
+# Subtest: rotation: 定时任务迁移失败不阻断换代；旧 target 保持、失败计数可见
+ok 306 - rotation: 定时任务迁移失败不阻断换代；旧 target 保持、失败计数可见
+  ---
+  duration_ms: 1.428375
+  type: 'test'
+  ...
+# (node:87227) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dispatch: unmet dependency is rejected without creating a confirmation card
+ok 307 - dispatch: unmet dependency is rejected without creating a confirmation card
+  ---
+  duration_ms: 43.097666
+  type: 'test'
+  ...
+# Subtest: dispatch: another task with a pending card returns pending_dispatch_exists; same-task retry still allowed
+ok 308 - dispatch: another task with a pending card returns pending_dispatch_exists; same-task retry still allowed
+  ---
+  duration_ms: 34.213292
+  type: 'test'
+  ...
+# Subtest: accept first success injects one [task-unblocked] and marks dependencyNotifiedAt; duplicate accept does not repeat
+ok 309 - accept first success injects one [task-unblocked] and marks dependencyNotifiedAt; duplicate accept does not repeat
+  ---
+  duration_ms: 16.471625
+  type: 'test'
+  ...
+# Subtest: confirmed dispatch clears the card and pumps the next ready task only
+ok 310 - confirmed dispatch clears the card and pumps the next ready task only
+  ---
+  duration_ms: 14.880084
+  type: 'test'
+  ...
+# Subtest: cancel notifies draft/proposed dependents with [task-dependency-blocked] and leaves their status unchanged
+ok 311 - cancel notifies draft/proposed dependents with [task-dependency-blocked] and leaves their status unchanged
+  ---
+  duration_ms: 6.549125
+  type: 'test'
+  ...
+# Subtest: archive from review notifies dependents; restore returns to archivedFrom
+ok 312 - archive from review notifies dependents; restore returns to archivedFrom
+  ---
+  duration_ms: 5.208542
+  type: 'test'
+  ...
+# (node:87228) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: commander_task_get returns latest version/status/dependsOn/waitingFor/ready/pendingDispatch/acceptanceCount
+ok 313 - commander_task_get returns latest version/status/dependsOn/waitingFor/ready/pendingDispatch/acceptanceCount
+  ---
+  duration_ms: 30.310209
+  type: 'test'
+  ...
+# Subtest: commander_task_get 暴露写 prompt 所需的任务定义与上一轮信息
+ok 314 - commander_task_get 暴露写 prompt 所需的任务定义与上一轮信息
+  ---
+  duration_ms: 9.212209
+  type: 'test'
+  ...
+# Subtest: commander_task_update rejects stale revision and raw status without writing
+ok 315 - commander_task_update rejects stale revision and raw status without writing
+  ---
+  duration_ms: 18.41025
+  type: 'test'
+  ...
+# Subtest: edit updates metadata and version; set_dependencies validates DAG; block/recover go through state machine
+ok 316 - edit updates metadata and version; set_dependencies validates DAG; block/recover go through state machine
+  ---
+  duration_ms: 6.619667
+  type: 'test'
+  ...
+# Subtest: pending_dispatch blocks edit/block/recover but cancel is allowed and notifies dependents
+ok 317 - pending_dispatch blocks edit/block/recover but cancel is allowed and notifies dependents
+  ---
+  duration_ms: 3.500792
+  type: 'test'
+  ...
+# Subtest: set_dependencies rejects cycles/self/missing and clears dependencyNotifiedAt
+ok 318 - set_dependencies rejects cycles/self/missing and clears dependencyNotifiedAt
+  ---
+  duration_ms: 7.142167
+  type: 'test'
+  ...
+# (node:87229) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 指挥官工具与设置页写同一个工作区摘要字段，最后一次写入生效
+ok 319 - 指挥官工具与设置页写同一个工作区摘要字段，最后一次写入生效
+  ---
+  duration_ms: 69.098375
+  type: 'test'
+  ...
+# Subtest: 指挥官工具写摘要后向已连接的设置页广播整帧 snapshot
+ok 320 - 指挥官工具写摘要后向已连接的设置页广播整帧 snapshot
+  ---
+  duration_ms: 6.160541
+  type: 'test'
+  ...
+# (node:87230) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: host board columns match the client board columns (id + statuses + order)
+ok 321 - host board columns match the client board columns (id + statuses + order)
+  ---
+  duration_ms: 0.937833
+  type: 'test'
+  ...
+# Subtest: trash statuses match in content
+ok 322 - trash statuses match in content
+  ---
+  duration_ms: 0.069667
+  type: 'test'
+  ...
+# Subtest: hostBoardColumnOf agrees with client boardColumnOf for every task status
+ok 323 - hostBoardColumnOf agrees with client boardColumnOf for every task status
+  ---
+  duration_ms: 0.162833
+  type: 'test'
+  ...
+# (node:87233) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: runAutoCapability applies high-score items and records names
+ok 324 - runAutoCapability applies high-score items and records names
+  ---
+  duration_ms: 0.9255
+  type: 'test'
+  ...
+# Subtest: runAutoCapability falls back on missing/throwing panel, failed rank/apply, empty plan
+ok 325 - runAutoCapability falls back on missing/throwing panel, failed rank/apply, empty plan
+  ---
+  duration_ms: 0.25625
+  type: 'test'
+  ...
+# Subtest: runAutoCapability marks pending replay and threshold default
+ok 326 - runAutoCapability marks pending replay and threshold default
+  ---
+  duration_ms: 0.127167
+  type: 'test'
+  ...
+# Subtest: capabilitySummary maps plan to task summary status
+ok 327 - capabilitySummary maps plan to task summary status
+  ---
+  duration_ms: 0.107875
+  type: 'test'
+  ...
+# (node:87234) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: tool/call description is read from the JSON arguments string
+ok 328 - tool/call description is read from the JSON arguments string
+  ---
+  duration_ms: 0.482083
+  type: 'test'
+  ...
+# Subtest: tool/call without a usable description is skipped
+ok 329 - tool/call without a usable description is skipped
+  ---
+  duration_ms: 0.107625
+  type: 'test'
+  ...
+# Subtest: activity text collapses whitespace and truncates with three dots
+ok 330 - activity text collapses whitespace and truncates with three dots
+  ---
+  duration_ms: 0.067958
+  type: 'test'
+  ...
+# (node:87235) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dependencyMet accepts done and done→archived only
+ok 331 - dependencyMet accepts done and done→archived only
+  ---
+  duration_ms: 0.465375
+  type: 'test'
+  ...
+# Subtest: ready/waitingFor derive only for draft/proposed
+ok 332 - ready/waitingFor derive only for draft/proposed
+  ---
+  duration_ms: 0.481459
+  type: 'test'
+  ...
+# Subtest: dependents and ready queue helpers
+ok 333 - dependents and ready queue helpers
+  ---
+  duration_ms: 0.181833
+  type: 'test'
+  ...
+# Subtest: validateDependsOn enforces max/self/duplicate/missing/terminal/cycle
+ok 334 - validateDependsOn enforces max/self/duplicate/missing/terminal/cycle
+  ---
+  duration_ms: 0.455208
+  type: 'test'
+  ...
+# Subtest: hasPendingDependents: any unfinished dependent counts; done/cancelled/archived do not
+ok 335 - hasPendingDependents: any unfinished dependent counts; done/cancelled/archived do not
+  ---
+  duration_ms: 0.103875
+  type: 'test'
+  ...
+# (node:87236) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dispatch confirm timeout defaults to 30 minutes
+ok 336 - dispatch confirm timeout defaults to 30 minutes
+  ---
+  duration_ms: 0.517083
+  type: 'test'
+  ...
+# Subtest: dispatch confirm timeout accepts 1..1440 minutes
+ok 337 - dispatch confirm timeout accepts 1..1440 minutes
+  ---
+  duration_ms: 0.086959
+  type: 'test'
+  ...
+# Subtest: corrupt stored values fall back to default or clamp (API rejects them on write)
+ok 338 - corrupt stored values fall back to default or clamp (API rejects them on write)
+  ---
+  duration_ms: 0.071541
+  type: 'test'
+  ...
+# Subtest: decision store re-reads the configured timeout for every new confirmation card
+ok 339 - decision store re-reads the configured timeout for every new confirmation card
+  ---
+  duration_ms: 0.198833
+  type: 'test'
+  ...
+# Subtest: timeout reminder text shows the configured expiresAt
+ok 340 - timeout reminder text shows the configured expiresAt
+  ---
+  duration_ms: 2.029708
+  type: 'test'
+  ...
+# (node:87237) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: evaluateGate covers pass/low/conflict/unavailable branches
+ok 341 - evaluateGate covers pass/low/conflict/unavailable branches
+  ---
+  duration_ms: 0.803209
+  type: 'test'
+  ...
+# Subtest: needsConfirmationReason always confirms and surfaces most specific reason
+ok 342 - needsConfirmationReason always confirms and surfaces most specific reason
+  ---
+  duration_ms: 0.085667
+  type: 'test'
+  ...
+# Subtest: decision store: create/get/reminder-TTL/used/supersede
+ok 343 - decision store: create/get/reminder-TTL/used/supersede
+  ---
+  duration_ms: 0.227333
+  type: 'test'
+  ...
+# Subtest: buildDispatchCandidates puts recommendation first and caps candidates
+ok 344 - buildDispatchCandidates puts recommendation first and caps candidates
+  ---
+  duration_ms: 0.3295
+  type: 'test'
+  ...
+# Subtest: findTargetConflict validates attach session ownership/existence
+ok 345 - findTargetConflict validates attach session ownership/existence
+  ---
+  duration_ms: 0.139833
+  type: 'test'
+  ...
+# Subtest: task state machine allows only declared transitions (done human-only path)
+ok 346 - task state machine allows only declared transitions (done human-only path)
+  ---
+  duration_ms: 0.061042
+  type: 'test'
+  ...
+# Subtest: resolveWorkspaceReference: id/name/path/basename 归一解析
+ok 347 - resolveWorkspaceReference: id/name/path/basename 归一解析
+  ---
+  duration_ms: 0.333042
+  type: 'test'
+  ...
+# Subtest: resolveWorkspaceReference: not_found 给 allowed 提示，空引用 not_found
+ok 348 - resolveWorkspaceReference: not_found 给 allowed 提示，空引用 not_found
+  ---
+  duration_ms: 0.077083
+  type: 'test'
+  ...
+# (node:87238) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dispatch timeout text contains task, target, timeout and no-auto-dispatch instruction
+ok 349 - dispatch timeout text contains task, target, timeout and no-auto-dispatch instruction
+  ---
+  duration_ms: 15.93675
+  type: 'test'
+  ...
+# Subtest: dispatch timeout injects once when pending times out, without dispatching
+ok 350 - dispatch timeout injects once when pending times out, without dispatching
+  ---
+  duration_ms: 1.716042
+  type: 'test'
+  ...
+# Subtest: superseded pending cancels the old reminder
+ok 351 - superseded pending cancels the old reminder
+  ---
+  duration_ms: 0.565084
+  type: 'test'
+  ...
+# (node:87239) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: turn/end injects last assistant text with contract format and writes lastInjected
+ok 352 - turn/end injects last assistant text with contract format and writes lastInjected
+  ---
+  duration_ms: 2.16625
+  type: 'test'
+  ...
+# Subtest: 只监控 running/review 任务：其它状态与缺失任务都不注入
+ok 353 - 只监控 running/review 任务：其它状态与缺失任务都不注入
+  ---
+  duration_ms: 2.142459
+  type: 'test'
+  ...
+# Subtest: non-allowed reason / no work link / commander session are skipped
+ok 354 - non-allowed reason / no work link / commander session are skipped
+  ---
+  duration_ms: 0.180417
+  type: 'test'
+  ...
+# Subtest: pending approval / active user questions skip injection and count pendingSkipped
+ok 355 - pending approval / active user questions skip injection and count pendingSkipped
+  ---
+  duration_ms: 0.374708
+  type: 'test'
+  ...
+# Subtest: empty reply injects constant; long reply truncated to 8KB head6/tail2
+ok 356 - empty reply injects constant; long reply truncated to 8KB head6/tail2
+  ---
+  duration_ms: 1.773459
+  type: 'test'
+  ...
+# Subtest: delivery retries once; second failure records injectFailures and still writes lastInjected
+ok 357 - delivery retries once; second failure records injectFailures and still writes lastInjected
+  ---
+  duration_ms: 1.636791
+  type: 'test'
+  ...
+# Subtest: busy commander merges same-session stops: pending context flushes once
+ok 358 - busy commander merges same-session stops: pending context flushes once
+  ---
+  duration_ms: 0.805292
+  type: 'test'
+  ...
+# Subtest: buildInjectionText keeps short text verbatim and marks truncated flag
+ok 359 - buildInjectionText keeps short text verbatim and marks truncated flag
+  ---
+  duration_ms: 0.487333
+  type: 'test'
+  ...
+# (node:87240) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: resolveJevKey reads configured env then TYPESAFE_API_KEY fallback
+ok 360 - resolveJevKey reads configured env then TYPESAFE_API_KEY fallback
+  ---
+  duration_ms: 0.856
+  type: 'test'
+  ...
+# Subtest: callJev returns no_key without issuing a request
+ok 361 - callJev returns no_key without issuing a request
+  ---
+  duration_ms: 0.256875
+  type: 'test'
+  ...
+# Subtest: callJev parses a successful response
+ok 362 - callJev parses a successful response
+  ---
+  duration_ms: 0.410792
+  type: 'test'
+  ...
+# Subtest: callJev retries 429 once and then succeeds; 429 twice surfaces rate_limit
+ok 363 - callJev retries 429 once and then succeeds; 429 twice surfaces rate_limit
+  ---
+  duration_ms: 0.305167
+  type: 'test'
+  ...
+# Subtest: callJev does not retry 4xx and classifies auth
+ok 364 - callJev does not retry 4xx and classifies auth
+  ---
+  duration_ms: 0.131875
+  type: 'test'
+  ...
+# Subtest: callJev classifies timeout and malformed responses
+ok 365 - callJev classifies timeout and malformed responses
+  ---
+  duration_ms: 0.2055
+  type: 'test'
+  ...
+# (node:87241) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: parseJevResponse normalizes answers/probabilities/confidence
+ok 366 - parseJevResponse normalizes answers/probabilities/confidence
+  ---
+  duration_ms: 1.011042
+  type: 'test'
+  ...
+# Subtest: parseJevResponse accepts result.answers / data.answers variants
+ok 367 - parseJevResponse accepts result.answers / data.answers variants
+  ---
+  duration_ms: 0.102916
+  type: 'test'
+  ...
+# Subtest: parseJevResponse rejects responses without answers
+ok 368 - parseJevResponse rejects responses without answers
+  ---
+  duration_ms: 0.119917
+  type: 'test'
+  ...
+# Subtest: topProbability returns 0 for missing choice/probability
+ok 369 - topProbability returns 0 for missing choice/probability
+  ---
+  duration_ms: 0.07125
+  type: 'test'
+  ...
+# Subtest: computeJevScores takes min of probabilities and confidences
+ok 370 - computeJevScores takes min of probabilities and confidences
+  ---
+  duration_ms: 0.097584
+  type: 'test'
+  ...
+# (node:87242) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: estimateTokens uses JSON chars / 3
+ok 371 - estimateTokens uses JSON chars / 3
+  ---
+  duration_ms: 0.422541
+  type: 'test'
+  ...
+# Subtest: buildWorkspaceRequest keeps state to the request and puts workspace info in criteria
+ok 372 - buildWorkspaceRequest keeps state to the request and puts workspace info in criteria
+  ---
+  duration_ms: 0.524042
+  type: 'test'
+  ...
+# Subtest: buildWorkspaceRequest caps recent session titles at 10
+ok 373 - buildWorkspaceRequest caps recent session titles at 10
+  ---
+  duration_ms: 0.15875
+  type: 'test'
+  ...
+# Subtest: buildSessionRequest scopes to the chosen workspace and carries title/time in criteria
+ok 374 - buildSessionRequest scopes to the chosen workspace and carries title/time in criteria
+  ---
+  duration_ms: 1.925708
+  type: 'test'
+  ...
+# Subtest: buildSessionRequest adds user questions to the option description
+ok 375 - buildSessionRequest adds user questions to the option description
+  ---
+  duration_ms: 0.353666
+  type: 'test'
+  ...
+# Subtest: mapChoice maps synthetic ids back and passes new through
+ok 376 - mapChoice maps synthetic ids back and passes new through
+  ---
+  duration_ms: 0.251041
+  type: 'test'
+  ...
+# Subtest: mapJevAnswers merges the two stages into workspace/session/mode
+ok 377 - mapJevAnswers merges the two stages into workspace/session/mode
+  ---
+  duration_ms: 0.414459
+  type: 'test'
+  ...
+# (node:87243) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sanitizeKey keeps legal keys unchanged
+ok 378 - sanitizeKey keeps legal keys unchanged
+  ---
+  duration_ms: 0.44775
+  type: 'test'
+  ...
+# Subtest: sanitizeKey replaces illegal chars and appends sha1 suffix
+ok 379 - sanitizeKey replaces illegal chars and appends sha1 suffix
+  ---
+  duration_ms: 0.305708
+  type: 'test'
+  ...
+# Subtest: sessionLinkKey is <ws>__<session> with both segments sanitized
+ok 380 - sessionLinkKey is <ws>__<session> with both segments sanitized
+  ---
+  duration_ms: 0.137542
+  type: 'test'
+  ...
+# Subtest: deriveDecisionId is deterministic and stable
+ok 381 - deriveDecisionId is deterministic and stable
+  ---
+  duration_ms: 0.153916
+  type: 'test'
+  ...
+# Subtest: createId carries prefix and timestamp base36
+ok 382 - createId carries prefix and timestamp base36
+  ---
+  duration_ms: 0.299542
+  type: 'test'
+  ...
+# (node:87244) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: buildReportMaterials accepts links/files/local images, maps acceptanceIndex and dedupes present
+ok 383 - buildReportMaterials accepts links/files/local images, maps acceptanceIndex and dedupes present
+  ---
+  duration_ms: 27.595875
+  type: 'test'
+  ...
+# Subtest: buildReportMaterials merges present files outside the workspace and rejects fake images
+ok 384 - buildReportMaterials merges present files outside the workspace and rejects fake images
+  ---
+  duration_ms: 12.145042
+  type: 'test'
+  ...
+# Subtest: createMaterialAssets signs local image URLs, serves bytes and rejects bad signatures
+ok 385 - createMaterialAssets signs local image URLs, serves bytes and rejects bad signatures
+  ---
+  duration_ms: 11.220458
+  type: 'test'
+  ...
+# Subtest: buildReportMaterials extracts links and images from the last assistant reply
+ok 386 - buildReportMaterials extracts links and images from the last assistant reply
+  ---
+  duration_ms: 42.507125
+  type: 'test'
+  ...
+# Subtest: extracted bare URLs trim trailing Chinese/ASCII punctuation before normalization
+ok 387 - extracted bare URLs trim trailing Chinese/ASCII punctuation before normalization
+  ---
+  duration_ms: 0.87675
+  type: 'test'
+  ...
+# Subtest: extracted Markdown link lists separated by Chinese punctuation do not leak into bare URLs
+ok 388 - extracted Markdown link lists separated by Chinese punctuation do not leak into bare URLs
+  ---
+  duration_ms: 0.751625
+  type: 'test'
+  ...
+# (node:87245) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: truncateMessageText leaves short text untouched
+ok 389 - truncateMessageText leaves short text untouched
+  ---
+  duration_ms: 0.723958
+  type: 'test'
+  ...
+# Subtest: truncateMessageText keeps head 6144 + tail 2048 with marker
+ok 390 - truncateMessageText keeps head 6144 + tail 2048 with marker
+  ---
+  duration_ms: 0.272791
+  type: 'test'
+  ...
+# Subtest: message ring dedupes messageId and evicts beyond ring max
+ok 391 - message ring dedupes messageId and evicts beyond ring max
+  ---
+  duration_ms: 0.183167
+  type: 'test'
+  ...
+# Subtest: message ring reserve assigns order then remove rolls back (M5 ordering)
+ok 392 - message ring reserve assigns order then remove rolls back (M5 ordering)
+  ---
+  duration_ms: 0.187709
+  type: 'test'
+  ...
+# Subtest: message ring snapshot capped at 200 by default
+ok 393 - message ring snapshot capped at 200 by default
+  ---
+  duration_ms: 0.344833
+  type: 'test'
+  ...
+# (node:87246) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: approval bridge shows the request in the float and lets either side answer (float first)
+ok 394 - approval bridge shows the request in the float and lets either side answer (float first)
+  ---
+  duration_ms: 1.023959
+  type: 'test'
+  ...
+# Subtest: approval bridge lets the DSH side win the race and hides the float card
+ok 395 - approval bridge lets the DSH side win the race and hides the float card
+  ---
+  duration_ms: 0.144291
+  type: 'test'
+  ...
+# Subtest: approval bridge hides the float when the shell stops but keeps waiting for DSH
+ok 396 - approval bridge hides the float when the shell stops but keeps waiting for DSH
+  ---
+  duration_ms: 0.173375
+  type: 'test'
+  ...
+# Subtest: approval bridge keeps the view actionable after the reminder TTL
+ok 397 - approval bridge keeps the view actionable after the reminder TTL
+  ---
+  duration_ms: 0.135917
+  type: 'test'
+  ...
+# Subtest: approval bridge carries session/task/workspace/callId attribution
+ok 398 - approval bridge carries session/task/workspace/callId attribution
+  ---
+  duration_ms: 0.122667
+  type: 'test'
+  ...
+# Subtest: approval bridge rejects unknown outcomes and disposes cleanly
+ok 399 - approval bridge rejects unknown outcomes and disposes cleanly
+  ---
+  duration_ms: 0.115
+  type: 'test'
+  ...
+# Subtest: approval bridge enriches an async context with sessionTitle without blocking the first event
+ok 400 - approval bridge enriches an async context with sessionTitle without blocking the first event
+  ---
+  duration_ms: 2.567458
+  type: 'test'
+  ...
+# Subtest: approval bridge resolves localized reason and full tool command
+ok 401 - approval bridge resolves localized reason and full tool command
+  ---
+  duration_ms: 0.466708
+  type: 'test'
+  ...
+# (node:87247) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: parseShellFrame accepts the four shell frame types
+ok 402 - parseShellFrame accepts the four shell frame types
+  ---
+  duration_ms: 5.144167
+  type: 'test'
+  ...
+# Subtest: parseShellFrame rejects malformed, unknown, and oversized frames
+ok 403 - parseShellFrame rejects malformed, unknown, and oversized frames
+  ---
+  duration_ms: 4.275667
+  type: 'test'
+  ...
+# Subtest: encodeHostFrame emits one JSON line
+ok 404 - encodeHostFrame emits one JSON line
+  ---
+  duration_ms: 0.238959
+  type: 'test'
+  ...
+# (node:87248) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: question bridge shows the batch in the float and lets the float answer first
+ok 405 - question bridge shows the batch in the float and lets the float answer first
+  ---
+  duration_ms: 1.415292
+  type: 'test'
+  ...
+# Subtest: question bridge lets the DSH side win and hides the float card
+ok 406 - question bridge lets the DSH side win and hides the float card
+  ---
+  duration_ms: 0.169667
+  type: 'test'
+  ...
+# Subtest: question bridge carries session/task/workspace/callId attribution
+ok 407 - question bridge carries session/task/workspace/callId attribution
+  ---
+  duration_ms: 0.223209
+  type: 'test'
+  ...
+# Subtest: question bridge rejects malformed answers but keeps the batch pending
+ok 408 - question bridge rejects malformed answers but keeps the batch pending
+  ---
+  duration_ms: 0.221541
+  type: 'test'
+  ...
+# Subtest: question bridge keeps the view actionable after the reminder TTL / dispose still clears
+ok 409 - question bridge keeps the view actionable after the reminder TTL / dispose still clears
+  ---
+  duration_ms: 0.2755
+  type: 'test'
+  ...
+# Subtest: question bridge enriches an async context with sessionTitle without blocking the first event
+ok 410 - question bridge enriches an async context with sessionTitle without blocking the first event
+  ---
+  duration_ms: 8.442209
+  type: 'test'
+  ...
+# (node:87249) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: supervisor handshakes, emits ready and reports running
+ok 411 - supervisor handshakes, emits ready and reports running
+  ---
+  duration_ms: 1.753167
+  type: 'test'
+  ...
+# Subtest: supervisor sends ping and restarts after a pong timeout
+ok 412 - supervisor sends ping and restarts after a pong timeout
+  ---
+  duration_ms: 0.47025
+  type: 'test'
+  ...
+# Subtest: supervisor ignores pong and stays running
+ok 413 - supervisor ignores pong and stays running
+  ---
+  duration_ms: 0.272875
+  type: 'test'
+  ...
+# Subtest: supervisor restarts after an unexpected exit with backoff
+ok 414 - supervisor restarts after an unexpected exit with backoff
+  ---
+  duration_ms: 0.289541
+  type: 'test'
+  ...
+# Subtest: supervisor stops the shell with a shutdown frame and does not restart
+ok 415 - supervisor stops the shell with a shutdown frame and does not restart
+  ---
+  duration_ms: 0.406833
+  type: 'test'
+  ...
+# Subtest: supervisor rejects a protocol mismatch and does not restart
+ok 416 - supervisor rejects a protocol mismatch and does not restart
+  ---
+  duration_ms: 0.261
+  type: 'test'
+  ...
+# Subtest: supervisor reports disabled when no binary is present
+ok 417 - supervisor reports disabled when no binary is present
+  ---
+  duration_ms: 0.073791
+  type: 'test'
+  ...
+# Subtest: resolveShellBinary prefers the platform-arch directory
+ok 418 - resolveShellBinary prefers the platform-arch directory
+  ---
+  duration_ms: 0.181167
+  type: 'test'
+  ...
+# (node:87250) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: window page requires the exact token
+ok 419 - window page requires the exact token
+  ---
+  duration_ms: 0.65575
+  type: 'test'
+  ...
+# Subtest: window page escapes closing script tags in the bundle
+ok 420 - window page escapes closing script tags in the bundle
+  ---
+  duration_ms: 0.181417
+  type: 'test'
+  ...
+# Subtest: window page caches the rendered html and defaults locale to zh
+ok 421 - window page caches the rendered html and defaults locale to zh
+  ---
+  duration_ms: 0.092292
+  type: 'test'
+  ...
+# Subtest: window page passes a valid role through to the boot payload
+ok 422 - window page passes a valid role through to the boot payload
+  ---
+  duration_ms: 0.197125
+  type: 'test'
+  ...
+# Subtest: window page ignores an unknown role and falls back to the single-window mode
+ok 423 - window page ignores an unknown role and falls back to the single-window mode
+  ---
+  duration_ms: 0.077709
+  type: 'test'
+  ...
+# Subtest: window page caches per role so the ball and panel windows get distinct pages
+ok 424 - window page caches per role so the ball and panel windows get distinct pages
+  ---
+  duration_ms: 0.096292
+  type: 'test'
+  ...
+# (node:87251) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: backfill does not notify plain tasks without dependencies; ready dependent gets one notice and a timestamp
+ok 425 - backfill does not notify plain tasks without dependencies; ready dependent gets one notice and a timestamp
+  ---
+  duration_ms: 1.427
+  type: 'test'
+  ...
+# Subtest: buildUnblockedText includes the accepted task handoff note verbatim
+ok 426 - buildUnblockedText includes the accepted task handoff note verbatim
+  ---
+  duration_ms: 0.110292
+  type: 'test'
+  ...
+# Subtest: afterAccepted pump carries acceptNote from the accepted task into [task-unblocked]
+ok 427 - afterAccepted pump carries acceptNote from the accepted task into [task-unblocked]
+  ---
+  duration_ms: 0.458666
+  type: 'test'
+  ...
+# (node:87252) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: resolvePanel accepts object panel with jev.rank/apply functions
+ok 428 - resolvePanel accepts object panel with jev.rank/apply functions
+  ---
+  duration_ms: 0.476417
+  type: 'test'
+  ...
+# Subtest: resolvePanel accepts thunk form
+ok 429 - resolvePanel accepts thunk form
+  ---
+  duration_ms: 0.089666
+  type: 'test'
+  ...
+# Subtest: resolvePanel rejects missing panel / wrong shape / missing rank-apply / throwing thunk
+ok 430 - resolvePanel rejects missing panel / wrong shape / missing rank-apply / throwing thunk
+  ---
+  duration_ms: 0.9475
+  type: 'test'
+  ...
+# (node:87253) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: absent bounds return undefined (no filter)
+ok 431 - absent bounds return undefined (no filter)
+  ---
+  duration_ms: 0.523792
+  type: 'test'
+  ...
+# Subtest: date-only since = local midnight; date-only until = next local midnight
+ok 432 - date-only since = local midnight; date-only until = next local midnight
+  ---
+  duration_ms: 4.352042
+  type: 'test'
+  ...
+# Subtest: minute / second / millisecond precision in local time
+ok 433 - minute / second / millisecond precision in local time
+  ---
+  duration_ms: 0.181292
+  type: 'test'
+  ...
+# Subtest: T separator is accepted
+ok 434 - T separator is accepted
+  ---
+  duration_ms: 0.152875
+  type: 'test'
+  ...
+# Subtest: explicit timezone suffix wins over local timezone
+ok 435 - explicit timezone suffix wins over local timezone
+  ---
+  duration_ms: 0.225791
+  type: 'test'
+  ...
+# Subtest: rejects impossible calendar dates and out-of-range components
+ok 436 - rejects impossible calendar dates and out-of-range components
+  ---
+  duration_ms: 0.193625
+  type: 'test'
+  ...
+# Subtest: rejects time-only, epoch numbers and free text with actionable message
+ok 437 - rejects time-only, epoch numbers and free text with actionable message
+  ---
+  duration_ms: 0.190375
+  type: 'test'
+  ...
+# Subtest: formatLocalDateTime renders YYYY-MM-DD HH:mm
+ok 438 - formatLocalDateTime renders YYYY-MM-DD HH:mm
+  ---
+  duration_ms: 0.077959
+  type: 'test'
+  ...
+# (node:87254) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: commander_workspace_list exposes only enabled workspaces
+ok 439 - commander_workspace_list exposes only enabled workspaces
+  ---
+  duration_ms: 110.60325
+  type: 'test'
+  ...
+# Subtest: commander_workspace_list reports an empty enabled set without failing
+ok 440 - commander_workspace_list reports an empty enabled set without failing
+  ---
+  duration_ms: 25.737541
+  type: 'test'
+  ...
+# Subtest: commander_task_list hides recycle bin by default and exposes pagination + counts
+ok 441 - commander_task_list hides recycle bin by default and exposes pagination + counts
+  ---
+  duration_ms: 20.374083
+  type: 'test'
+  ...
+# Subtest: commander_task_list includeArchived adds trash to scope, counts and columns
+ok 442 - commander_task_list includeArchived adds trash to scope, counts and columns
+  ---
+  duration_ms: 22.317167
+  type: 'test'
+  ...
+# Subtest: commander_task_list filters by time, title text and reports pending dispatch
+ok 443 - commander_task_list filters by time, title text and reports pending dispatch
+  ---
+  duration_ms: 17.115583
+  type: 'test'
+  ...
+# Subtest: commander_task_list rejects legacy workspace shape and invalid filters
+ok 444 - commander_task_list rejects legacy workspace shape and invalid filters
+  ---
+  duration_ms: 19.453042
+  type: 'test'
+  ...
+# Subtest: commander_session_list requires a workspace and only returns root sessions
+ok 445 - commander_session_list requires a workspace and only returns root sessions
+  ---
+  duration_ms: 69.5515
+  type: 'test'
+  ...
+# Subtest: read tools enforce commander scope
+ok 446 - read tools enforce commander scope
+  ---
+  duration_ms: 26.791958
+  type: 'test'
+  ...
+# (node:87255) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: commander_task_report writes acceptance/timeline and sets review for delivered outcome
+ok 447 - commander_task_report writes acceptance/timeline and sets review for delivered outcome
+  ---
+  duration_ms: 32.621
+  type: 'test'
+  ...
+# Subtest: commander_task_report summary：空串不落库（保留旧摘要）；blocked 报告也写 summary
+ok 448 - commander_task_report summary：空串不落库（保留旧摘要）；blocked 报告也写 summary
+  ---
+  duration_ms: 16.447667
+  type: 'test'
+  ...
+# Subtest: commander_task_report blocked/no_progress outcome 状态迁移
+ok 449 - commander_task_report blocked/no_progress outcome 状态迁移
+  ---
+  duration_ms: 33.777792
+  type: 'test'
+  ...
+# Subtest: commander_task_report rejects seq 越界/未绑定会话/缺 derivedFromSeq/非法 outcome
+ok 450 - commander_task_report rejects seq 越界/未绑定会话/缺 derivedFromSeq/非法 outcome
+  ---
+  duration_ms: 13.257041
+  type: 'test'
+  ...
+# Subtest: commander_task_report: review 必须有 acceptance（delivered/partial 空 → invalid_request 不改任务）；blocked 允许空
+ok 451 - commander_task_report: review 必须有 acceptance（delivered/partial 空 → invalid_request 不改任务）；blocked 允许空
+  ---
+  duration_ms: 4.616166
+  type: 'test'
+  ...
+# Subtest: commander_task_report round>1：只接受当前轮主会话，报告 summary 带 round
+ok 452 - commander_task_report round>1：只接受当前轮主会话，报告 summary 带 round
+  ---
+  duration_ms: 6.906125
+  type: 'test'
+  ...
+# Subtest: commander_task_report 写入显式材料并自动归并 present 文件
+ok 453 - commander_task_report 写入显式材料并自动归并 present 文件
+  ---
+  duration_ms: 85.15875
+  type: 'test'
+  ...
+# (node:87256) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: brief: 窗口过滤 + updatedAt 倒序 + 状态标签
+ok 454 - brief: 窗口过滤 + updatedAt 倒序 + 状态标签
+  ---
+  duration_ms: 7.045042
+  type: 'test'
+  ...
+# Subtest: brief: 未完成按优先级 + 最近活动排序，blocked 带原因，永不裁剪
+ok 455 - brief: 未完成按优先级 + 最近活动排序，blocked 带原因，永不裁剪
+  ---
+  duration_ms: 0.259125
+  type: 'test'
+  ...
+# Subtest: brief: 用户原话默认带、按窗口取最后 10 条、单条 ≤120 字、总量 ≤800 字
+ok 456 - brief: 用户原话默认带、按窗口取最后 10 条、单条 ≤120 字、总量 ≤800 字
+  ---
+  duration_ms: 0.468125
+  type: 'test'
+  ...
+# Subtest: brief: includeUserTail=false 不输出该段
+ok 457 - brief: includeUserTail=false 不输出该段
+  ---
+  duration_ms: 0.089375
+  type: 'test'
+  ...
+# Subtest: brief: 确定性（同输入逐字相同）且不读系统时钟
+ok 458 - brief: 确定性（同输入逐字相同）且不读系统时钟
+  ---
+  duration_ms: 0.3205
+  type: 'test'
+  ...
+# Subtest: brief: 超长时先丢最旧用户原话、再丢最旧本周期任务，未完成段保留
+ok 459 - brief: 超长时先丢最旧用户原话、再丢最旧本周期任务，未完成段保留
+  ---
+  duration_ms: 2.750416
+  type: 'test'
+  ...
+# Subtest: brief: 空段省略标题；待确认派发有专门一行
+ok 460 - brief: 空段省略标题；待确认派发有专门一行
+  ---
+  duration_ms: 1.918
+  type: 'test'
+  ...
+# Subtest: briefWindowStart：至少覆盖一个周期（首次启用后立刻换任不空窗），但不早于上次换任
+ok 461 - briefWindowStart：至少覆盖一个周期（首次启用后立刻换任不空窗），但不早于上次换任
+  ---
+  duration_ms: 0.258584
+  type: 'test'
+  ...
+# Subtest: brief 工具函数：clipLine 折叠空白并按码点截断；相对时间粒度
+ok 462 - brief 工具函数：clipLine 折叠空白并按码点截断；相对时间粒度
+  ---
+  duration_ms: 7.322375
+  type: 'test'
+  ...
+# (node:87257) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: rotationDueAt: 本任开始日 + N 天的本地 00:00（不是 24h 后的同一时刻）
+ok 463 - rotationDueAt: 本任开始日 + N 天的本地 00:00（不是 24h 后的同一时刻）
+  ---
+  duration_ms: 0.839916
+  type: 'test'
+  ...
+# Subtest: rotationDue: 过 00:00 前 false、过 00:00 后 true
+ok 464 - rotationDue: 过 00:00 前 false、过 00:00 后 true
+  ---
+  duration_ms: 0.108959
+  type: 'test'
+  ...
+# Subtest: startOfLocalDay / addLocalDays：按日历日推进（不是固定毫秒）
+ok 465 - startOfLocalDay / addLocalDays：按日历日推进（不是固定毫秒）
+  ---
+  duration_ms: 0.064875
+  type: 'test'
+  ...
+# Subtest: briefWindowStart: 至少覆盖一个周期，本任更久则从本任起点
+ok 466 - briefWindowStart: 至少覆盖一个周期，本任更久则从本任起点
+  ---
+  duration_ms: 0.076125
+  type: 'test'
+  ...
+# Subtest: clampPeriodDays / resolveRotation: 1..7 夹紧，旧配置读取归一化
+ok 467 - clampPeriodDays / resolveRotation: 1..7 夹紧，旧配置读取归一化
+  ---
+  duration_ms: 0.14475
+  type: 'test'
+  ...
+# Subtest: resolveRotation: toolAudit 显式 false 生效；默认 true
+ok 468 - resolveRotation: toolAudit 显式 false 生效；默认 true
+  ---
+  duration_ms: 0.063375
+  type: 'test'
+  ...
+# (node:87258) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: rotationTitle: `第 N 任 · YYYY-MM-DD`，月/日补零
+ok 469 - rotationTitle: `第 N 任 · YYYY-MM-DD`，月/日补零
+  ---
+  duration_ms: 1.093084
+  type: 'test'
+  ...
+# Subtest: rotationTitle: 同一天任意时刻标题相同（只取本地日期）
+ok 470 - rotationTitle: 同一天任意时刻标题相同（只取本地日期）
+  ---
+  duration_ms: 0.069709
+  type: 'test'
+  ...
+# Subtest: rotationTitle: 跨本地自然日才变化
+ok 471 - rotationTitle: 跨本地自然日才变化
+  ---
+  duration_ms: 0.072667
+  type: 'test'
+  ...
+# (node:87259) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: scope 守卫：旧 id 不是 commander link → 不枚举、不改写
+ok 472 - scope 守卫：旧 id 不是 commander link → 不枚举、不改写
+  ---
+  duration_ms: 0.973709
+  type: 'test'
+  ...
+# Subtest: 反例：指向其他会话的 active 任务完全不变（target/status/updatedAt）
+ok 473 - 反例：指向其他会话的 active 任务完全不变（target/status/updatedAt）
+  ---
+  duration_ms: 0.8075
+  type: 'test'
+  ...
+# Subtest: 正例：旧 commander 下 active+paused+ended 三类都迁移，状态保持
+ok 474 - 正例：旧 commander 下 active+paused+ended 三类都迁移，状态保持
+  ---
+  duration_ms: 0.868791
+  type: 'test'
+  ...
+# Subtest: includeEnded=false：ended 只跳过、不改写；active/paused 照迁
+ok 475 - includeEnded=false：ended 只跳过、不改写；active/paused 照迁
+  ---
+  duration_ms: 1.0465
+  type: 'test'
+  ...
+# Subtest: 幂等：第二次触发不再改写，edits 不增加
+ok 476 - 幂等：第二次触发不再改写，edits 不增加
+  ---
+  duration_ms: 0.760666
+  type: 'test'
+  ...
+# Subtest: CAS 冲突：重读最新 revision 后重试一次成功
+ok 477 - CAS 冲突：重读最新 revision 后重试一次成功
+  ---
+  duration_ms: 1.001834
+  type: 'test'
+  ...
+# Subtest: CAS 冲突但用户已改走 target：skip changed，不再重试
+ok 478 - CAS 冲突但用户已改走 target：skip changed，不再重试
+  ---
+  duration_ms: 0.616208
+  type: 'test'
+  ...
+# Subtest: 并发的 schedule_not_found：按 gone 跳过，不报错
+ok 479 - 并发的 schedule_not_found：按 gone 跳过，不报错
+  ---
+  duration_ms: 0.583709
+  type: 'test'
+  ...
+# Subtest: 单条 edit 抛错：记 failed，后续任务继续迁移（partial）
+ok 480 - 单条 edit 抛错：记 failed，后续任务继续迁移（partial）
+  ---
+  duration_ms: 1.698541
+  type: 'test'
+  ...
+# Subtest: catalog 抛错：整次 failed，不阻断调用方
+ok 481 - catalog 抛错：整次 failed，不阻断调用方
+  ---
+  duration_ms: 1.732541
+  type: 'test'
+  ...
+# Subtest: schedule 服务缺失：unavailable，不抛错
+ok 482 - schedule 服务缺失：unavailable，不抛错
+  ---
+  duration_ms: 0.181125
+  type: 'test'
+  ...
+# Subtest: from 为空/相同：skipped，不访问 schedule 服务
+ok 483 - from 为空/相同：skipped，不访问 schedule 服务
+  ---
+  duration_ms: 0.079458
+  type: 'test'
+  ...
+# Subtest: 并发绑定守卫：迁移时当前绑定已不是 to → skipped.staleBinding
+ok 484 - 并发绑定守卫：迁移时当前绑定已不是 to → skipped.staleBinding
+  ---
+  duration_ms: 0.097542
+  type: 'test'
+  ...
+# Subtest: debug 日志：未匹配任务与 scope 跳过都可排查
+ok 485 - debug 日志：未匹配任务与 scope 跳过都可排查
+  ---
+  duration_ms: 0.30775
+  type: 'test'
+  ...
+# Subtest: 总超时：catalog 不返回 → timeout，不挂起调用方
+ok 486 - 总超时：catalog 不返回 → timeout，不挂起调用方
+  ---
+  duration_ms: 11.99425
+  type: 'test'
+  ...
+# (node:87260) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: default config record validates
+ok 487 - default config record validates
+  ---
+  duration_ms: 0.587834
+  type: 'test'
+  ...
+# Subtest: invalid config records are rejected
+ok 488 - invalid config records are rejected
+  ---
+  duration_ms: 0.220458
+  type: 'test'
+  ...
+# Subtest: config record validates dispatch confirmation timeout bounds
+ok 489 - config record validates dispatch confirmation timeout bounds
+  ---
+  duration_ms: 0.320667
+  type: 'test'
+  ...
+# Subtest: workspace record validator bounds summary and policy
+ok 490 - workspace record validator bounds summary and policy
+  ---
+  duration_ms: 0.106917
+  type: 'test'
+  ...
+# Subtest: task record validator checks status enum and timeline
+ok 491 - task record validator checks status enum and timeline
+  ---
+  duration_ms: 0.472834
+  type: 'test'
+  ...
+# Subtest: report material validator enforces kind/url/path/state
+ok 492 - report material validator enforces kind/url/path/state
+  ---
+  duration_ms: 0.160041
+  type: 'test'
+  ...
+# Subtest: value schema parse throws invalid-record on bad data
+ok 493 - value schema parse throws invalid-record on bad data
+  ---
+  duration_ms: 0.25425
+  type: 'test'
+  ...
+# (node:87261) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: non-commander session resolves workspaceName from registry sessionIds
+ok 494 - non-commander session resolves workspaceName from registry sessionIds
+  ---
+  duration_ms: 0.637542
+  type: 'test'
+  ...
+# Subtest: non-commander session resolves workspaceName from cwd when sessionIds is empty
+ok 495 - non-commander session resolves workspaceName from cwd when sessionIds is empty
+  ---
+  duration_ms: 0.162
+  type: 'test'
+  ...
+# Subtest: preferred commander task workspace wins over cwd lookup
+ok 496 - preferred commander task workspace wins over cwd lookup
+  ---
+  duration_ms: 0.066916
+  type: 'test'
+  ...
+# Subtest: mapping failure degrades to cwd basename, never a dash
+ok 497 - mapping failure degrades to cwd basename, never a dash
+  ---
+  duration_ms: 0.068083
+  type: 'test'
+  ...
+# Subtest: no cwd/id degrades to empty name (client renders unknown workspace), not a dash
+ok 498 - no cwd/id degrades to empty name (client renders unknown workspace), not a dash
+  ---
+  duration_ms: 0.129584
+  type: 'test'
+  ...
+# (node:87262) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: readSessionUserQuestions keeps real user prompts and drops injected notices
+ok 499 - readSessionUserQuestions keeps real user prompts and drops injected notices
+  ---
+  duration_ms: 1.557791
+  type: 'test'
+  ...
+# Subtest: readSessionUserQuestions returns [] for unreadable sessions
+ok 500 - readSessionUserQuestions returns [] for unreadable sessions
+  ---
+  duration_ms: 0.159875
+  type: 'test'
+  ...
+# Subtest: readSessionUserQuestions over 20 keeps first, last and the 18 longest middle questions
+ok 501 - readSessionUserQuestions over 20 keeps first, last and the 18 longest middle questions
+  ---
+  duration_ms: 0.898708
+  type: 'test'
+  ...
+# Subtest: readSessionUserQuestions keeps chronological order when at most 20 questions
+ok 502 - readSessionUserQuestions keeps chronological order when at most 20 questions
+  ---
+  duration_ms: 0.329791
+  type: 'test'
+  ...
+# Subtest: attachSessionQuestions caps a session at 1200 chars of questions
+ok 503 - attachSessionQuestions caps a session at 1200 chars of questions
+  ---
+  duration_ms: 0.35975
+  type: 'test'
+  ...
+# Subtest: attachSessionQuestions keeps first and last questions even when the char cap trims
+ok 504 - attachSessionQuestions keeps first and last questions even when the char cap trims
+  ---
+  duration_ms: 0.143833
+  type: 'test'
+  ...
+# Subtest: attachSessionQuestions leaves candidates beyond the read cap title-only
+ok 505 - attachSessionQuestions leaves candidates beyond the read cap title-only
+  ---
+  duration_ms: 0.502125
+  type: 'test'
+  ...
+# (node:87263) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: live Session（只有 snapshotEvents，没有 events）也能读到事件
+ok 506 - live Session（只有 snapshotEvents，没有 events）也能读到事件
+  ---
+  duration_ms: 0.94975
+  type: 'test'
+  ...
+# Subtest: 优先走 sessionQuery.readSession（冷会话也能读），失败回退 live
+ok 507 - 优先走 sessionQuery.readSession（冷会话也能读），失败回退 live
+  ---
+  duration_ms: 0.183959
+  type: 'test'
+  ...
+# Subtest: 旧宿主/测试 fake 的 events 数组仍兼容；缺服务返回空数组
+ok 508 - 旧宿主/测试 fake 的 events 数组仍兼容；缺服务返回空数组
+  ---
+  duration_ms: 0.102125
+  type: 'test'
+  ...
+# Subtest: isRootSession：排除子代理、teammate（parentSession）与指挥官会话
+ok 509 - isRootSession：排除子代理、teammate（parentSession）与指挥官会话
+  ---
+  duration_ms: 0.196958
+  type: 'test'
+  ...
+# (node:87265) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: sse hub sends snapshot first with id == snapshot rev, broadcasts from rev+1, disposes with bye
+ok 510 - sse hub sends snapshot first with id == snapshot rev, broadcasts from rev+1, disposes with bye
+  ---
+  duration_ms: 0.711
+  type: 'test'
+  ...
+# Subtest: sse heartbeat uses injected interval and broadcasts heartbeat
+ok 511 - sse heartbeat uses injected interval and broadcasts heartbeat
+  ---
+  duration_ms: 0.123083
+  type: 'test'
+  ...
+# (node:87266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: allowed edges are actor-scoped; unlisted edges are rejected
+ok 512 - allowed edges are actor-scoped; unlisted edges are rejected
+  ---
+  duration_ms: 0.871833
+  type: 'test'
+  ...
+# Subtest: guards: review acceptance, queued session, blocked reason, blocked→proposed round 1
+ok 513 - guards: review acceptance, queued session, blocked reason, blocked→proposed round 1
+  ---
+  duration_ms: 0.257459
+  type: 'test'
+  ...
+# Subtest: effects: clear block/pending, stamp archivedFrom, restore target, summary
+ok 514 - effects: clear block/pending, stamp archivedFrom, restore target, summary
+  ---
+  duration_ms: 0.159167
+  type: 'test'
+  ...
+# Subtest: transitionTask applies effects/domain mutate and rejects stale expectedRevision without writing
+ok 515 - transitionTask applies effects/domain mutate and rejects stale expectedRevision without writing
+  ---
+  duration_ms: 0.887791
+  type: 'test'
+  ...
+# Subtest: review→done allows commander_accept alongside user_accept; other actors stay rejected
+ok 516 - review→done allows commander_accept alongside user_accept; other actors stay rejected
+  ---
+  duration_ms: 0.08275
+  type: 'test'
+  ...
+# (node:87268) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: config store seeds default once and persists across reopen
+ok 517 - config store seeds default once and persists across reopen
+  ---
+  duration_ms: 1.169792
+  type: 'test'
+  ...
+# Subtest: config store fills ui defaults for legacy records (entryEnabled/entryPos)
+ok 518 - config store fills ui defaults for legacy records (entryEnabled/entryPos)
+  ---
+  duration_ms: 0.219416
+  type: 'test'
+  ...
+# Subtest: workspace store replaceAll deletes stale records
+ok 519 - workspace store replaceAll deletes stale records
+  ---
+  duration_ms: 0.655208
+  type: 'test'
+  ...
+# Subtest: workspace store patch updates summary without clobbering allowlist/policy
+ok 520 - workspace store patch updates summary without clobbering allowlist/policy
+  ---
+  duration_ms: 0.197416
+  type: 'test'
+  ...
+# Subtest: task store appendTimeline increments version and enforces optimistic version
+ok 521 - task store appendTimeline increments version and enforces optimistic version
+  ---
+  duration_ms: 0.613333
+  type: 'test'
+  ...
+# Subtest: config default record schema is stable
+ok 522 - config default record schema is stable
+  ---
+  duration_ms: 0.117625
+  type: 'test'
+  ...
+# (node:87269) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: commander_task_update action=cancel：先取消 running 会话，再写 cancelled
+ok 523 - commander_task_update action=cancel：先取消 running 会话，再写 cancelled
+  ---
+  duration_ms: 27.340833
+  type: 'test'
+  ...
+# Subtest: commander_task_update action=cancel：会话取消失败则不取消任务，返回 delivery_failed
+ok 524 - commander_task_update action=cancel：会话取消失败则不取消任务，返回 delivery_failed
+  ---
+  duration_ms: 15.823584
+  type: 'test'
+  ...
+# (node:87270) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: default scope hides recycle bin and counts keys follow scope
+ok 525 - default scope hides recycle bin and counts keys follow scope
+  ---
+  duration_ms: 1.217625
+  type: 'test'
+  ...
+# Subtest: includeArchived widens scope to all nine statuses
+ok 526 - includeArchived widens scope to all nine statuses
+  ---
+  duration_ms: 30.437
+  type: 'test'
+  ...
+# Subtest: explicit statuses override includeArchived
+ok 527 - explicit statuses override includeArchived
+  ---
+  duration_ms: 0.146875
+  type: 'test'
+  ...
+# Subtest: empty statuses array is treated as omitted
+ok 528 - empty statuses array is treated as omitted
+  ---
+  duration_ms: 0.21775
+  type: 'test'
+  ...
+# Subtest: time window is half-open on the selected field
+ok 529 - time window is half-open on the selected field
+  ---
+  duration_ms: 1.31075
+  type: 'test'
+  ...
+# Subtest: timeField selects created/updated/activity
+ok 530 - timeField selects created/updated/activity
+  ---
+  duration_ms: 0.214583
+  type: 'test'
+  ...
+# Subtest: q searches title by default; searchIn opens goal/reportSummary; tokens are AND
+ok 531 - q searches title by default; searchIn opens goal/reportSummary; tokens are AND
+  ---
+  duration_ms: 0.641875
+  type: 'test'
+  ...
+# Subtest: sort is createdAt desc with id tie-break; pagination exposes total/hasMore/nextOffset
+ok 532 - sort is createdAt desc with id tie-break; pagination exposes total/hasMore/nextOffset
+  ---
+  duration_ms: 0.111667
+  type: 'test'
+  ...
+# Subtest: dispatchable mirrors the dispatch guard (draft/proposed/review + dependencies met)
+ok 533 - dispatchable mirrors the dispatch guard (draft/proposed/review + dependencies met)
+  ---
+  duration_ms: 0.462625
+  type: 'test'
+  ...
+# Subtest: rejects unknown fields, invalid enums and out-of-range pagination
+ok 534 - rejects unknown fields, invalid enums and out-of-range pagination
+  ---
+  duration_ms: 0.630209
+  type: 'test'
+  ...
+# Subtest: defaults are limit=20 offset=0
+ok 535 - defaults are limit=20 offset=0
+  ---
+  duration_ms: 0.118709
+  type: 'test'
+  ...
+# (node:87273) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: appendTimeline appends under limit
+ok 536 - appendTimeline appends under limit
+  ---
+  duration_ms: 11.332417
+  type: 'test'
+  ...
+# Subtest: appendTimeline folds oldest 20 when exceeding max and keeps first
+ok 537 - appendTimeline folds oldest 20 when exceeding max and keeps first
+  ---
+  duration_ms: 0.610875
+  type: 'test'
+  ...
+# (node:87275) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: setSessionToolAudit: POST 到本机路由，带 sessionId 与 enabled
+ok 538 - setSessionToolAudit: POST 到本机路由，带 sessionId 与 enabled
+  ---
+  duration_ms: 0.860542
+  type: 'test'
+  ...
+# Subtest: setSessionToolAudit: 404 = 插件未安装/未启用（静默不可用）；409 = 已封存
+ok 539 - setSessionToolAudit: 404 = 插件未安装/未启用（静默不可用）；409 = 已封存
+  ---
+  duration_ms: 0.127541
+  type: 'test'
+  ...
+# Subtest: setSessionToolAudit: 其它非 2xx / 网络错误 = failed（不抛错）
+ok 540 - setSessionToolAudit: 其它非 2xx / 网络错误 = failed（不抛错）
+  ---
+  duration_ms: 0.177625
+  type: 'test'
+  ...
+# Subtest: setSessionToolAudit: 响应缺少 enabled 时回显请求值
+ok 541 - setSessionToolAudit: 响应缺少 enabled 时回显请求值
+  ---
+  duration_ms: 0.084792
+  type: 'test'
+  ...
+# Subtest: setSessionToolAudit: 默认传输直连本机回环（node:http）
+ok 542 - setSessionToolAudit: 默认传输直连本机回环（node:http）
+  ---
+  duration_ms: 15.467375
+  type: 'test'
+  ...
+# (node:87276) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: install registers ten global tools; when() admits only the commander session
+ok 543 - install registers ten global tools; when() admits only the commander session
+  ---
+  duration_ms: 19.694208
+  type: 'test'
+  ...
+# Subtest: commander_task_dispatch 参数面：prompt 存在、instruction 已移除
+ok 544 - commander_task_dispatch 参数面：prompt 存在、instruction 已移除
+  ---
+  duration_ms: 4.206458
+  type: 'test'
+  ...
+# Subtest: tools execute enforces commander scope and creates task drafts
+ok 545 - tools execute enforces commander scope and creates task drafts
+  ---
+  duration_ms: 15.765625
+  type: 'test'
+  ...
+# Subtest: commander_task_update rejects raw status and requires action + expectedRevision
+ok 546 - commander_task_update rejects raw status and requires action + expectedRevision
+  ---
+  duration_ms: 4.924291
+  type: 'test'
+  ...
+# Subtest: commander_task_update recover is blocked-only (review/running are domain actions)
+ok 547 - commander_task_update recover is blocked-only (review/running are domain actions)
+  ---
+  duration_ms: 2.529625
+  type: 'test'
+  ...
+# Subtest: real @deepseek-ai/dsh-tools defineTool accepts all six specs (output.render contract)
+ok 548 - real @deepseek-ai/dsh-tools defineTool accepts all six specs (output.render contract)
+  ---
+  duration_ms: 11.318458
+  type: 'test'
+  ...
+# Subtest: root-style agent (only agent.id, no agent.session) is recognized as commander (tester M1 e2e root cause)
+ok 549 - root-style agent (only agent.id, no agent.session) is recognized as commander (tester M1 e2e root cause)
+  ---
+  duration_ms: 2.183583
+  type: 'test'
+  ...
+# Subtest: all tool registrations failing returns false and emits diagnostic (no silent success)
+ok 550 - all tool registrations failing returns false and emits diagnostic (no silent success)
+  ---
+  duration_ms: 9.249542
+  type: 'test'
+  ...
+# Subtest: install without a tools service degrades with a diagnostic (plugin still loads)
+ok 551 - install without a tools service degrades with a diagnostic (plugin still loads)
+  ---
+  duration_ms: 1.024167
+  type: 'test'
+  ...
+# Subtest: commander_task_dispatch output schema accepts every DispatchTaskResult variant (real DSH validator)
+ok 552 - commander_task_dispatch output schema accepts every DispatchTaskResult variant (real DSH validator)
+  ---
+  duration_ms: 27.472042
+  type: 'test'
+  ...
+# (node:87293) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: validateMessageBody enforces text/requestId constraints
+ok 553 - validateMessageBody enforces text/requestId constraints
+  ---
+  duration_ms: 0.672792
+  type: 'test'
+  ...
+# Subtest: validateConfigPatch rejects binding fields and out-of-range numbers
+ok 554 - validateConfigPatch rejects binding fields and out-of-range numbers
+  ---
+  duration_ms: 0.414917
+  type: 'test'
+  ...
+# Subtest: validateConfigPatch accepts floating-entry settings
+ok 555 - validateConfigPatch accepts floating-entry settings
+  ---
+  duration_ms: 0.473083
+  type: 'test'
+  ...
+# Subtest: validateConfigPatch accepts dispatch confirmation timeout in minutes (1..1440)
+ok 556 - validateConfigPatch accepts dispatch confirmation timeout in minutes (1..1440)
+  ---
+  duration_ms: 0.122833
+  type: 'test'
+  ...
+# Subtest: validateWorkspacesBody rejects duplicates/unknown policy
+ok 557 - validateWorkspacesBody rejects duplicates/unknown policy
+  ---
+  duration_ms: 0.16575
+  type: 'test'
+  ...
+# Subtest: validateBindingBody enforces oneOf arms
+ok 558 - validateBindingBody enforces oneOf arms
+  ---
+  duration_ms: 0.133625
+  type: 'test'
+  ...
+# Subtest: idempotency cache returns first entry within ttl and evicts
+ok 559 - idempotency cache returns first entry within ttl and evicts
+  ---
+  duration_ms: 0.286333
+  type: 'test'
+  ...
+# (node:87294) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: commander_workspace_update 写入与设置页相同的 summary 字段并保留白名单/策略
+ok 560 - commander_workspace_update 写入与设置页相同的 summary 字段并保留白名单/策略
+  ---
+  duration_ms: 25.342917
+  type: 'test'
+  ...
+# Subtest: commander_workspace_update 空串清空摘要并移除 updatedAt
+ok 561 - commander_workspace_update 空串清空摘要并移除 updatedAt
+  ---
+  duration_ms: 8.446208
+  type: 'test'
+  ...
+# Subtest: commander_workspace_update 为 registry-only 工作区创建默认记录
+ok 562 - commander_workspace_update 为 registry-only 工作区创建默认记录
+  ---
+  duration_ms: 9.241458
+  type: 'test'
+  ...
+# Subtest: commander_workspace_update 拒绝未知/歧义工作区、超长摘要与未知参数
+ok 563 - commander_workspace_update 拒绝未知/歧义工作区、超长摘要与未知参数
+  ---
+  duration_ms: 16.450625
+  type: 'test'
+  ...
+1..563
+# tests 563
+# suites 0
+# pass 563
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2842.170667

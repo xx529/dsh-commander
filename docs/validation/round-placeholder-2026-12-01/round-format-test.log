@@ -1,0 +1,56 @@
+(node:87162) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:87164) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: createTranslate 插值 {round}，不再把占位符当字面量
+ok 1 - createTranslate 插值 {round}，不再把占位符当字面量
+  ---
+  duration_ms: 0.512125
+  type: 'test'
+  ...
+# Subtest: formatRound 有轮次显示真实数字，无轮次降级为「第 — 轮」
+ok 2 - formatRound 有轮次显示真实数字，无轮次降级为「第 — 轮」
+  ---
+  duration_ms: 0.159208
+  type: 'test'
+  ...
+# Subtest: roundNumber 未知轮次统一降级，不做隐式默认 1
+ok 3 - roundNumber 未知轮次统一降级，不做隐式默认 1
+  ---
+  duration_ms: 0.059083
+  type: 'test'
+  ...
+# Subtest: wrapTranslate 让忽略 vars 的壳内 t 也能插值（壳内根因）
+ok 4 - wrapTranslate 让忽略 vars 的壳内 t 也能插值（壳内根因）
+  ---
+  duration_ms: 0.072125
+  type: 'test'
+  ...
+# Subtest: fallbackTranslate 支持插值，headless 路径也不会漏占位符
+ok 5 - fallbackTranslate 支持插值，headless 路径也不会漏占位符
+  ---
+  duration_ms: 0.119625
+  type: 'test'
+  ...
+# Subtest: interpolate 只替换已知变量，缺失变量保留原样供测试发现
+ok 6 - interpolate 只替换已知变量，缺失变量保留原样供测试发现
+  ---
+  duration_ms: 0.0525
+  type: 'test'
+  ...
+# Subtest: 看板组件统一经 formatRound/roundNumber，不再把轮次直接丢给裸 t
+ok 7 - 看板组件统一经 formatRound/roundNumber，不再把轮次直接丢给裸 t
+  ---
+  duration_ms: 2.34125
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 92.0855
