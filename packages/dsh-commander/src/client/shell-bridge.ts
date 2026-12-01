@@ -2,6 +2,7 @@
 import { resolveWindowRole } from './window-role'
 import type { WindowRole } from './window-role'
 import type { BoardColumnId } from './board'
+import { requestOpenInMainWindow, type OpenSessionMainResult } from './open-session'
 
 export interface NativeShellBridge {
   available: boolean
@@ -20,6 +21,8 @@ export interface NativeShellBridge {
   openExternal(url: string): Promise<void>
   /** 在壳内打开一个只读会话窗口。 */
   openSessionWindow(sessionId: string, workspaceId?: string): Promise<void>
+  /** 唤起 DSH 主窗口并切到该会话（Host 跨窗口通道；失败返回结构化结果）。 */
+  openSessionInMainWindow(sessionId: string, workspaceId?: string): Promise<OpenSessionMainResult>
   /** 显示/隐藏独立的气泡窗（Rust 端负责定位与 click-through）。 */
   setBubble(visible: boolean): Promise<void>
   /** 同一气泡窗的显式模式：status/attention/card/quick；Rust 负责尺寸/click-through/焦点。 */
@@ -109,6 +112,14 @@ export function getShellBridge(): NativeShellBridge {
     async openSessionWindow(sessionId, workspaceId) {
       if (!available) return
       await tauri?.core?.invoke('open_session_window', { sessionId, ...(workspaceId === undefined ? {} : { workspaceId }) })
+    },
+    async openSessionInMainWindow(sessionId, workspaceId) {
+      // 不依赖 Tauri：Host 的跨窗口通道只要页面带 token 就能用（浏览器调试页也可）。
+      return requestOpenInMainWindow({
+        sessionId,
+        token: boot.token,
+        ...(workspaceId === undefined ? {} : { workspaceId }),
+      })
     },
     async setBubble(visible) {
       if (!available) return

@@ -13,7 +13,7 @@ import type {
   WorkspaceView, WriteResult,
 } from './types'
 import {
-  MESSAGE_MAX_CHARS, POLL_INTERVAL_MS, apiUrl, applyEvent, applySnapshot, createInitialState, fetchSnapshot, parseFrameData,
+  MESSAGE_MAX_CHARS, POLL_INTERVAL_MS, apiUrl, applyEvent, applySnapshot, commanderStreamUrl, createInitialState, fetchSnapshot, parseFrameData,
   acceptTask as requestAcceptTask, archiveTask as requestArchiveTask, cancelTask as requestCancelTask, fetchArchive, fetchSessions, fetchTaskDetail,
   mergeMessages, mergeUiConfig,
   newRequestId, normalizeFailure, patchBoardTask as requestBoardPatch, postBinding, postJevTest, postMessage, postRotation, putConfig,
@@ -78,6 +78,12 @@ export interface CommanderView extends CommanderState {
 export interface CommanderStoreOptions {
   /** Same-origin prefix; empty means the document origin. */
   baseUrl?: string
+  /**
+   * 这条 SSE 属于哪个窗口：主窗口 DSH Client（main）还是原生壳窗口页（window）。
+   * Host 用 `?client=main` 统计主窗口是否在线，跨窗口「打开会话」据此快速失败/等待。
+   * 缺省按 main（只有 DSH Client 半会省略）。
+   */
+  clientRole?: 'main' | 'window'
 }
 
 /** Public face the Client bundle injects into both slot entries. */
@@ -129,6 +135,7 @@ type Extra = Pick<CommanderView, 'sending' | 'notice' | 'config' | 'configLoaded
 /** Create the commander store; call `start()` inside the plugin effect. */
 export function createCommanderStore(options: CommanderStoreOptions = {}): CommanderStore {
   const baseUrl = options.baseUrl ?? ''
+  const clientRole = options.clientRole ?? 'main'
   const listeners = new Set<() => void>()
   const eventListeners = new Set<(event: string, data: Record<string, unknown>) => void>()
   let state = createInitialState()
@@ -215,7 +222,7 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     patchState({ connection: 'connecting' })
     let source: EventSource
     try {
-      source = new EventSource(apiUrl(baseUrl, '/commander/state'))
+      source = new EventSource(commanderStreamUrl(baseUrl, clientRole))
     } catch {
       startPolling()
       return
@@ -227,6 +234,8 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
       'task.updated', 'tasks.changed', 'dispatch.updated', 'capability.applied', 'rotation.updated', 'bye',
       // 窗口页专用：复用这一条 SSE，避免每个 bubble/ball/panel 再开一条。
       'native.approval', 'native.approval.resolved', 'native.question', 'native.question.resolved',
+      // 跨窗口「打开会话」：主窗口 Client 收到后调用 uiWorkspace.openSession。
+      'native.open-session',
     ]
     const onFrame = (name: string) => (event: Event): void => {
       if (disposed || eventSource !== source) return

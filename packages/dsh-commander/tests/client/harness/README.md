@@ -11,7 +11,8 @@
 | `approval-reject.mjs` | 审批拒绝一次点击只发一次 POST 并收卡（平铺）；无「确认允许/确认拒绝」 | 5 |
 | `peek-actions.mjs` | 审批允许/提问选项+提交/派发采用都能在 336×124 peek 直接完成，全程不展开 card；多卡通过 set_bubble_stack 自适应高度 | 12 |
 | `expired-click.mjs` | staleAt 过期后按钮仍可点；Host 404 显示明确「请求已过期」且不静默收卡 | 4 |
-| `run-harness.mjs` | 依次跑上面四个并汇总退出码 | — |
+| `open-session-main.mjs` | 主窗口 bundle：SSE `?client=main`、`native.open-session` → `uiWorkspace.openSession` → ack switched；uiWorkspace 缺失 / 同步抛错 → ack failed；脏帧/重复 requestId 不重复执行 | 10 |
+| `run-harness.mjs` | 依次跑上面全部脚本并汇总退出码 | — |
 
 实测（2026-11-26，气泡活动 + 依赖连线箭头）：`52/52 checks passed`、`197/197 checks passed`、`6/6 checks passed`。
 

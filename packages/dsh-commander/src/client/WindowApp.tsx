@@ -114,7 +114,7 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
   const copy: Copy = COPY[bridge.locale]
   // 壳内无 DSH locale 服务：本地字典 + zh 回退 + 自插值（否则「第 {round} 轮」会漏进壳）。
   const t = useMemo(() => createTranslate(bridge.locale), [bridge.locale])
-  const [store] = useState(() => createCommanderStore({ baseUrl: '' }))
+  const [store] = useState(() => createCommanderStore({ baseUrl: '', clientRole: 'window' }))
   const view = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const role = boot.role
   const [expanded, setExpanded] = useState(() => boot.panel === true)
