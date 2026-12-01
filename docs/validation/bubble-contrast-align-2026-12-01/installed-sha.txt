@@ -1,0 +1,2 @@
+cd6cc3e494da8fb27efea5790e7aeef8f1fe1cb63a79bfb1fd29bab40542c5dc  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+3fb398723c60758d8a77b482d65ad04af5464e63da760be35f352cb1d96f8ec3  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
