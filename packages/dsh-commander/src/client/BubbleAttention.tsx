@@ -10,6 +10,7 @@ import type { ReactNode } from 'react'
 import type { AttentionItem } from './attention'
 import {
   buildAnswerPayload,
+  effectiveDraftsForSubmit,
   emptyDraft,
   questionViews,
   toggleOption,
@@ -362,21 +363,18 @@ export function BubbleAttentionPeek({
   }
   const submitQuestion = (): void => {
     if (views.length === 0 || sending) return
-    const missing = views.findIndex(entry => {
-      const current = drafts[entry.id] ?? emptyDraft()
-      return !(current.skipped || current.selected.length > 0 || current.custom.trim() !== '')
-    })
-    if (missing >= 0) {
+    const submitted = effectiveDraftsForSubmit(views, drafts)
+    if (submitted.missing >= 0) {
       const count = views.filter(entry => {
         const current = drafts[entry.id] ?? emptyDraft()
         return !(current.skipped || current.selected.length > 0 || current.custom.trim() !== '')
       }).length
       setLocalError(copy.missing(count))
-      onPageChange(missing)
+      onPageChange(submitted.missing)
       return
     }
     setLocalError(null)
-    onQuestion(buildAnswerPayload(views, drafts))
+    onQuestion(buildAnswerPayload(views, submitted.drafts))
   }
 
   const shownError = error ?? localError
@@ -514,7 +512,7 @@ export function BubbleAttentionPeek({
               }}
             />
             <span className="dshcn-attn-peek-actions" data-b={stacked ? "true" : undefined} onClick={stop}>
-              <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" disabled={sending} onClick={skipQuestion}>{copy.skip}</button>
+              {last ? null : <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" disabled={sending} onClick={skipQuestion}>{copy.skip}</button>}
               <span className="dshcn-attn-fill" />
               {safePage > 0 ? <button type="button" className="dshcn-attn-btn" disabled={sending} onClick={() => { onPageChange(safePage - 1) }}>{copy.prev}</button> : null}
               {last

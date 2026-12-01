@@ -201,6 +201,21 @@ export function buildAnswerPayload(
   }
 }
 
+/** 提交前补齐末题空答：末题未答视为显式跳过（selected:[]）；前面题未答仍报 missing。 */
+export function effectiveDraftsForSubmit(
+  views: readonly QuestionView[],
+  drafts: Readonly<Record<string, QuestionDraft>>,
+): { drafts: Record<string, QuestionDraft>; missing: number } {
+  const copy: Record<string, QuestionDraft> = { ...drafts }
+  const missing = views.findIndex(view => !draftComplete(copy[view.id]))
+  const lastView = views[views.length - 1]
+  if (missing >= 0 && missing === views.length - 1 && lastView !== undefined) {
+    copy[lastView.id] = { ...emptyDraft(), skipped: true }
+    return { drafts: copy, missing: -1 }
+  }
+  return { drafts: copy, missing }
+}
+
 /** Toggle one option inside a draft (single-select clears the previous pick). */
 export function toggleOption(view: QuestionView, draft: QuestionDraft, label: string): QuestionDraft {
   if (view.multiSelect) {

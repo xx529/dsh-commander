@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  buildAnswerPayload, emptyDraft, isQuestionLike, questionsComplete, questionViews, selectPendingQuestions, toggleOption,
+  buildAnswerPayload, effectiveDraftsForSubmit, emptyDraft, isQuestionLike, questionsComplete, questionViews, selectPendingQuestions, toggleOption,
 } from '../../src/client/questions.ts'
 
 const pendingQuestion = (overrides: Record<string, unknown> = {}) => ({
@@ -96,4 +96,28 @@ test('buildAnswerPayload encodes skip, single-select custom, and multi-select cu
   assert.equal(questionsComplete(views, drafts), true)
   assert.equal(questionsComplete(views, { ...drafts, q2: emptyDraft() }), false)
   assert.equal(questionsComplete(views, { ...drafts, q4: { selected: [], custom: '  ', skipped: false } }), false)
+})
+
+
+test('末题空答按跳过提交，前面未答仍报 missing', () => {
+  const views = questionViews(pendingQuestion({
+    questions: [
+      { id: 'q1', question: '第一题', options: [{ label: 'A' }] },
+      { id: 'q2', question: '最后一题', options: [{ label: 'B' }] },
+    ],
+  }))
+  const firstDone = { selected: ['A'], custom: '', skipped: false }
+  const result = effectiveDraftsForSubmit(views, {
+    q1: firstDone,
+    q2: emptyDraft(),
+  })
+  assert.equal(result.missing, -1)
+  assert.deepEqual(buildAnswerPayload(views, result.drafts), {
+    answers: [
+      { id: 'q1', selected: ['A'] },
+      { id: 'q2', selected: [] },
+    ],
+  })
+  const earlier = effectiveDraftsForSubmit(views, { q1: emptyDraft(), q2: emptyDraft() })
+  assert.equal(earlier.missing, 0)
 })
