@@ -1222,6 +1222,16 @@ ${BOARD_COLOR_CSS_LIGHT}
 .dshcn-attn-b-command { margin: 9px 13px 0; border: 1px solid rgba(180, 210, 240, 0.14); border-radius: 10px; background: #0b131c; overflow: hidden; }
 .dshcn-attn-b-command-head { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px; color: #93a5ba; font-size: 8.5px; letter-spacing: .08em; border-bottom: 1px solid rgba(180, 210, 240, 0.14); }
 .dshcn-attn-b-command pre { margin: 0; padding: 7px 8px; max-height: 94px; overflow: auto; white-space: pre-wrap; word-break: break-all; color: #cfdae8; font: 9px/1.5 ui-monospace, Menlo, monospace; }
+.dshcn-attn-peek-custom {
+  width: 100%; min-height: 38px; max-height: 92px; box-sizing: border-box;
+  margin: 7px 13px 0; padding: 7px 8px; resize: vertical;
+  border: 1px solid rgba(180, 210, 240, 0.16); border-radius: 8px;
+  background: #111a23; color: #eef4fc; font: inherit; font-size: 10.5px; line-height: 1.45;
+  outline: none; scrollbar-width: thin;
+}
+.dshcn-attn-peek-custom::placeholder { color: #7f92ab; }
+.dshcn-attn-peek-custom:focus { border-color: color-mix(in srgb, var(--attn) 52%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--attn) 12%, transparent); }
+.dshcn-attn-peek-custom:disabled { opacity: .6; }
 .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-options { margin: 9px 13px 0; gap: 5px; max-height: 92px; }
 .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-option { padding: 6px 8px; border-radius: 8px; border-color: rgba(180, 210, 240, 0.16); background: #111a23; color: #eef4fc; font-size: 10.5px; }
 .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-option[data-selected="true"] { border-color: color-mix(in srgb, var(--attn) 52%, transparent); background: color-mix(in srgb, var(--attn) 10%, #111a23); }
@@ -1243,6 +1253,8 @@ ${BOARD_COLOR_CSS_LIGHT}
   .dshcn-attn-b-command pre { color: #33475e; }
   .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-option { background: #f7fafd; color: #1a2634; border-color: rgba(20,35,55,.12); }
   .dshcn-attn-peek[data-style="b"] .dshcn-attn-peek-option[data-selected="true"] { background: color-mix(in srgb, var(--attn) 9%, #f7fafd); }
+  .dshcn-attn-peek-custom { background: #f7fafd; color: #1a2634; border-color: rgba(20,35,55,.12); }
+  .dshcn-attn-peek-custom::placeholder { color: #667a91; }
   .dshcn-attn-peek[data-style="b"] .dshcn-attn-btn { color: #1a2634; }
   .dshcn-attn-peek[data-style="b"] .dshcn-attn-btn.dshcn-attn-ghost { color: #667a91; }
 }

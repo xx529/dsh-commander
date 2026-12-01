@@ -324,9 +324,20 @@ export function BubbleAttentionPeek({
   }
   const selectOption = (label: string): void => {
     if (view === undefined || draft === undefined || sending) return
-    const next = toggleOption(view, draft, label)
+    const toggled = toggleOption(view, draft, label)
+    // 单选：点选项代表改选该选项，清掉已输入的自定义文本；多选保留并合并。
+    const next = view.multiSelect ? toggled : { ...toggled, custom: '' }
     updateQuestion(next)
     if (!view.multiSelect && next.selected.length > 0 && !last) window.setTimeout(advance, 80)
+  }
+  const updateCustom = (value: string): void => {
+    if (view === undefined || draft === undefined) return
+    // 单选填自定义即覆盖选项；多选保留已选并由 buildAnswerPayload 合并。
+    updateQuestion(view.multiSelect ? { ...draft, custom: value, skipped: false } : { ...draft, custom: value, selected: [], skipped: false })
+  }
+  const customAdvance = (): void => {
+    if (last) return
+    window.setTimeout(advance, 80)
   }
   const skipQuestion = (): void => {
     if (view === undefined || draft === undefined || sending) return
@@ -442,6 +453,33 @@ export function BubbleAttentionPeek({
                 )
               })}
             </span>
+            <textarea
+              className="dshcn-attn-peek-custom"
+              value={draft?.custom ?? ''}
+              placeholder={copy.customPlaceholder}
+              rows={2}
+              disabled={sending}
+              aria-label={copy.customPlaceholder}
+              onFocus={(event) => { event.stopPropagation() }}
+              onClick={stop}
+              onChange={(event) => { updateCustom(event.currentTarget.value) }}
+              onKeyDown={(event) => {
+                event.stopPropagation()
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault()
+                  customAdvance()
+                }
+              }}
+              onBlur={(event) => {
+                const value = event.currentTarget.value.trim()
+                if (value === '' || last) return
+                window.setTimeout(() => {
+                  const active = document.activeElement
+                  if (active !== null && active.closest('.dshcn-attn-peek') !== null) return
+                  advance()
+                }, 0)
+              }}
+            />
             <span className="dshcn-attn-peek-actions" data-b={stacked ? "true" : undefined} onClick={stop}>
               <button type="button" className="dshcn-attn-btn dshcn-attn-ghost" disabled={sending} onClick={skipQuestion}>{copy.skip}</button>
               <span className="dshcn-attn-fill" />
