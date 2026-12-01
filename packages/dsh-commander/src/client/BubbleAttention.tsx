@@ -95,6 +95,9 @@ export interface AttentionCopy {
   noWorkspaces: string
   retry: string
   loadingSessions: string
+  sessionTimeout: string
+  sessionError: string
+  sessionEmpty: string
 }
 
 export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
@@ -171,6 +174,9 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     noWorkspaces: '无可用工作区',
     retry: '重试',
     loadingSessions: '加载中…',
+    sessionTimeout: '会话列表加载超时，可重试或改用新会话',
+    sessionError: '会话列表加载失败，可重试或改用新会话',
+    sessionEmpty: '该工作区没有可附加的会话',
   },
   en: {
     approval: 'Approval',
@@ -245,6 +251,9 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     noWorkspaces: 'No available workspace',
     retry: 'Retry',
     loadingSessions: 'Loading…',
+    sessionTimeout: 'Session list timed out; retry or use a new session',
+    sessionError: 'Session list failed; retry or use a new session',
+    sessionEmpty: 'No attachable sessions in this workspace',
   },
 }
 
@@ -370,7 +379,9 @@ export function BubbleAttentionPeek({
   const [customSessionId, setCustomSessionId] = React.useState('')
   const [sessionOptions, setSessionOptions] = React.useState<SessionOptionView[]>([])
   const [sessionPhase, setSessionPhase] = React.useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
+  const [sessionErrorKind, setSessionErrorKind] = React.useState<'timeout' | 'error'>('error')
   const [sessionRetry, setSessionRetry] = React.useState(0)
+  const sessionCache = React.useRef(new Map<string, { at: number; sessions: SessionOptionView[] }>())
   const pendingDispatch = item.kind === 'dispatch' ? item.dispatch : undefined
   const dispatchRecommendation = pendingDispatch?.recommendation
   const workspaceRows = (dispatchWorkspaces ?? []).filter(row => row.allowed !== false)
@@ -396,6 +407,13 @@ export function BubbleAttentionPeek({
       setCustomSessionId('')
       return
     }
+    const cached = sessionCache.current.get(selectedWorkspaceId)
+    if (cached !== undefined && Date.now() - cached.at < 30_000) {
+      setSessionOptions(cached.sessions)
+      setSessionPhase('ready')
+      setCustomSessionId('')
+      return
+    }
     let cancelled = false
     let timedOut = false
     const controller = new AbortController()
@@ -406,17 +424,21 @@ export function BubbleAttentionPeek({
       if (cancelled) return
       timedOut = true
       controller.abort()
+      setSessionErrorKind('timeout')
       setSessionPhase('error')
-    }, 2500)
+    }, 10_000)
     void dispatchListSessions(selectedWorkspaceId, controller.signal).then(result => {
       if (cancelled || timedOut) return
       window.clearTimeout(timer)
-      if (!result.ok) { setSessionPhase('error'); return }
-      setSessionOptions([...result.data.sessions].sort((a, b) => (b.lastActiveAt ?? b.createdAt ?? 0) - (a.lastActiveAt ?? a.createdAt ?? 0)))
+      if (!result.ok) { setSessionErrorKind('error'); setSessionPhase('error'); return }
+      const ordered = [...result.data.sessions].sort((a, b) => (b.lastActiveAt ?? b.createdAt ?? 0) - (a.lastActiveAt ?? a.createdAt ?? 0))
+      sessionCache.current.set(selectedWorkspaceId, { at: Date.now(), sessions: ordered })
+      setSessionOptions(ordered)
       setSessionPhase('ready')
     }).catch(() => {
       if (cancelled || timedOut) return
       window.clearTimeout(timer)
+      setSessionErrorKind('error')
       setSessionPhase('error')
     })
     return () => {
@@ -635,13 +657,13 @@ export function BubbleAttentionPeek({
                     </label>
                     {customMode === 'attach' ? (
                       <label>{copy.session}
-                        <select value={customSessionId} onChange={event => setCustomSessionId(event.target.value)} disabled={sessionPhase !== 'ready' || sessionOptions.length === 0}>
+                        <select aria-busy={sessionPhase === 'loading' ? 'true' : undefined} value={customSessionId} onChange={event => setCustomSessionId(event.target.value)} disabled={sessionPhase !== 'ready' || sessionOptions.length === 0}>
                           {sessionPhase === 'loading' ? <option value="">{copy.loadingSessions}</option> : null}
-                          {sessionPhase === 'error' ? <option value="">{copy.sessionLoadFailed}</option> : null}
-                          {sessionPhase === 'ready' && sessionOptions.length === 0 ? <option value="">{copy.unnamedSession}</option> : null}
+                          {sessionPhase === 'error' ? <option value="">{sessionErrorKind === 'timeout' ? copy.sessionTimeout : copy.sessionError}</option> : null}
+                          {sessionPhase === 'ready' && sessionOptions.length === 0 ? <option value="">{copy.sessionEmpty}</option> : null}
                           {sessionOptions.map(row => <option key={row.sessionId} value={row.sessionId}>{row.title?.trim() || copy.unnamedSession}</option>)}
                         </select>
-                        {sessionPhase === 'error' ? <button type="button" className="dshcn-attn-b-retry" onClick={() => setSessionRetry(value => value + 1)}>{copy.retry}</button> : null}
+                        {sessionPhase === 'error' ? <button type="button" className="dshcn-attn-b-retry" onClick={() => { sessionCache.current.delete(selectedWorkspaceId); setSessionRetry(value => value + 1) }}>{copy.retry}</button> : null}
                       </label>
                     ) : null}
                     <button
