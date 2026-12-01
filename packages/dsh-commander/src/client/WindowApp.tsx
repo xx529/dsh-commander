@@ -1,6 +1,6 @@
 // 原生壳窗口页：球 ↔ 面板两态，面板内含「对话 / 看板」两个视图与条件接管的审批卡。
 // 看板直接复用 DSH 页内的 BoardPage（五列泳道/拖拽/抽屉），对话复用 commander store。
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { BubbleApp } from './BubbleApp'
 import { createCommanderStore, connectionLabel } from './store'
@@ -624,12 +624,29 @@ interface TranscriptMessage {
   at?: number
 }
 
-/** 壳内只读会话窗口：显示该 session 的真实 user/assistant 文本。 */
+/** 会话窗是否仍应贴底：底部 24px 内算贴底；用户上滚后保持 false。 */
+export function transcriptSticksToBottom(scrollHeight: number, scrollTop: number, clientHeight: number, threshold = 24): boolean {
+  return scrollHeight - scrollTop - clientHeight <= threshold
+}
+
+/** 壳内只读会话窗口：显示该 session 的真实 user/assistant 文本。
+ * 打开默认贴底；数据/渲染异步完成后再贴一次；用户主动上滚后不再强制拉回。 */
 function SessionTranscriptApp({ sessionId }: { sessionId: string }) {
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading')
   const [messages, setMessages] = useState<TranscriptMessage[]>([])
+  const bodyRef = useRef<HTMLDivElement | null>(null)
+  const stickRef = useRef(true)
+  const [stick, setStick] = useState(true)
+
+  const scrollToBottom = (): void => {
+    const node = bodyRef.current
+    if (node === null) return
+    node.scrollTop = node.scrollHeight
+  }
 
   useEffect(() => {
+    stickRef.current = true
+    setStick(true)
     let closed = false
     void fetch(`/commander/session-transcript?sessionId=${encodeURIComponent(sessionId)}&limit=200`)
       .then((response) => response.json())
@@ -643,13 +660,40 @@ function SessionTranscriptApp({ sessionId }: { sessionId: string }) {
     return () => { closed = true }
   }, [sessionId])
 
+  // 首屏：渲染后再滚，异步 markdown/图片再补两次；只在仍贴底时执行。
+  useLayoutEffect(() => {
+    if (phase !== 'ready') return
+    const timers = [0, 60, 240].map(delay => window.setTimeout(() => {
+      if (stickRef.current) scrollToBottom()
+    }, delay))
+    return () => { for (const timer of timers) window.clearTimeout(timer) }
+  }, [phase, messages.length, sessionId])
+
+  useEffect(() => {
+    const node = bodyRef.current
+    if (node === null) return
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      if (stickRef.current) scrollToBottom()
+    })
+    observer?.observe(node)
+    return () => { observer?.disconnect() }
+  }, [])
+
+  const onScroll = (): void => {
+    const node = bodyRef.current
+    if (node === null) return
+    const next = transcriptSticksToBottom(node.scrollHeight, node.scrollTop, node.clientHeight)
+    stickRef.current = next
+    setStick(previous => previous === next ? previous : next)
+  }
+
   return (
     <div className="dshcn-transcript">
       <header className="dshcn-transcript-head">
         <span>会话</span>
         <span className="dshcn-transcript-id">{sessionId}</span>
       </header>
-      <div className="dshcn-transcript-body">
+      <div className="dshcn-transcript-body" ref={bodyRef} onScroll={onScroll} data-stick={stick ? 'true' : 'false'}>
         {phase === 'loading' ? <div className="dshcn-empty">加载中…</div> : null}
         {phase === 'error' ? <div className="dshcn-empty">读取会话失败</div> : null}
         {phase === 'ready' && messages.length === 0 ? <div className="dshcn-empty">这个会话还没有消息。</div> : null}
