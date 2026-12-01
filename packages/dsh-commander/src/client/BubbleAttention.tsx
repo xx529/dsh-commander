@@ -21,6 +21,7 @@ import {
 } from './questions'
 import { shortSessionId } from './session-display'
 import { candidateProbability, formatPercent, pendingPMax, type DispatchTarget } from './dispatch'
+import type { SessionListResult, SessionOptionView, WorkspaceView, WriteResult } from './types'
 
 export interface AttentionCopy {
   approval: string
@@ -90,6 +91,9 @@ export interface AttentionCopy {
   applyTarget: string
   workspacePlaceholder: string
   sessionPlaceholder: string
+  unnamedSession: string
+  sessionLoadFailed: string
+  noWorkspaces: string
 }
 
 export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
@@ -161,6 +165,9 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     applyTarget: '按此目标确认',
     workspacePlaceholder: '工作区名 / ID / 路径',
     sessionPlaceholder: '会话 ID / 标题（attach 时必填）',
+    unnamedSession: '未命名会话',
+    sessionLoadFailed: '会话列表加载失败，可改用新会话',
+    noWorkspaces: '无可用工作区',
   },
   en: {
     approval: 'Approval',
@@ -230,6 +237,9 @@ export const ATTENTION_COPY: { zh: AttentionCopy; en: AttentionCopy } = {
     applyTarget: 'Confirm this target',
     workspacePlaceholder: 'Workspace name / ID / path',
     sessionPlaceholder: 'Session ID / title (required for attach)',
+    unnamedSession: 'Unnamed session',
+    sessionLoadFailed: 'Could not load sessions; use a new session',
+    noWorkspaces: 'No available workspace',
   },
 }
 
@@ -314,7 +324,7 @@ function kindGlyph(kind: AttentionItem['kind']): string {
 export function BubbleAttentionPeek({
   item, index, total, now, copy, drafts, page, newCount, unread, statusLine,
   sending, error, onExpand, onApproval, onQuestion, onDispatch, onDraftsChange, onPageChange,
-  onDismissStale, onOpenPanel, onOpenSession, onDispatchTarget, stacked,
+  onDismissStale, onOpenPanel, onOpenSession, onDispatchTarget, dispatchWorkspaces, dispatchListSessions, stacked,
 }: {
   item: AttentionItem
   index: number
@@ -338,6 +348,8 @@ export function BubbleAttentionPeek({
   onOpenPanel: () => void
   onOpenSession?: () => Promise<void> | void
   onDispatchTarget?: (target: DispatchTarget) => void
+  dispatchWorkspaces?: readonly WorkspaceView[]
+  dispatchListSessions?: (workspaceId: string) => Promise<WriteResult<SessionListResult>>
   stacked?: boolean
 }): ReactNode {
   const [localError, setLocalError] = React.useState<string | null>(null)
@@ -351,15 +363,46 @@ export function BubbleAttentionPeek({
   const last = safePage >= views.length - 1
   const stop = (event: React.MouseEvent): void => { event.stopPropagation() }
   const [targetPicker, setTargetPicker] = React.useState(false)
-  const [customWorkspace, setCustomWorkspace] = React.useState('')
+  const [customWorkspaceId, setCustomWorkspaceId] = React.useState('')
   const [customMode, setCustomMode] = React.useState<'new' | 'attach'>('new')
-  const [customSession, setCustomSession] = React.useState('')
+  const [customSessionId, setCustomSessionId] = React.useState('')
+  const [sessionOptions, setSessionOptions] = React.useState<SessionOptionView[]>([])
+  const [sessionPhase, setSessionPhase] = React.useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const pendingDispatch = item.kind === 'dispatch' ? item.dispatch : undefined
   const dispatchRecommendation = pendingDispatch?.recommendation
+  const workspaceRows = (dispatchWorkspaces ?? []).filter(row => row.allowed !== false)
+  const workspaceChoices = workspaceRows.length > 0 ? workspaceRows : (dispatchWorkspaces ?? [])
+  const selectedWorkspaceId = customWorkspaceId !== ''
+    ? customWorkspaceId
+    : (dispatchRecommendation?.workspaceId ?? workspaceChoices[0]?.id ?? '')
+  const dispatchWorkspaceName = dispatchRecommendation?.workspaceName?.trim() || copy.unknownWorkspace
+  const dispatchSessionLabel = dispatchRecommendation?.mode === 'attach'
+    ? (dispatchRecommendation.sessionTitle?.trim() || copy.unnamedSession)
+    : copy.modeNew
   const dispatchLabel = dispatchRecommendation === undefined
     ? '—'
-    : `${dispatchRecommendation.workspaceName ?? dispatchRecommendation.workspaceId ?? copy.unknownWorkspace} · ${dispatchRecommendation.mode === 'attach' ? copy.modeAttach : copy.modeNew} · ${dispatchRecommendation.mode === 'attach' ? (dispatchRecommendation.sessionTitle ?? dispatchRecommendation.sessionId ?? '—') : copy.modeNew}`
+    : `${dispatchWorkspaceName} · ${dispatchRecommendation.mode === 'attach' ? copy.modeAttach : copy.modeNew} · ${dispatchSessionLabel}`
   const dispatchCandidates = pendingDispatch?.candidates ?? []
+  React.useEffect(() => {
+    if (!targetPicker || customMode !== 'attach' || selectedWorkspaceId === '' || dispatchListSessions === undefined) {
+      setSessionOptions([])
+      setSessionPhase('idle')
+      setCustomSessionId('')
+      return
+    }
+    let cancelled = false
+    setSessionPhase('loading')
+    setSessionOptions([])
+    setCustomSessionId('')
+    void dispatchListSessions(selectedWorkspaceId).then(result => {
+      if (cancelled) return
+      if (!result.ok) { setSessionPhase('error'); return }
+      setSessionOptions([...result.data.sessions].sort((a, b) => (b.lastActiveAt ?? b.createdAt ?? 0) - (a.lastActiveAt ?? a.createdAt ?? 0)))
+      setSessionPhase('ready')
+    }).catch(() => { if (!cancelled) setSessionPhase('error') })
+    return () => { cancelled = true }
+  }, [targetPicker, customMode, selectedWorkspaceId, dispatchListSessions])
+
   const openCardSession = async (): Promise<void> => {
     if (item.sessionId === undefined || item.sessionId === '' || onOpenSession === undefined) {
       setLocalError(copy.openSessionFailed)
@@ -518,7 +561,9 @@ export function BubbleAttentionPeek({
               <div className="dshcn-attn-b-candidates">
                 <span>{copy.candidates}</span>
                 {dispatchCandidates.map((candidate, index) => {
-                  const label = `${candidate.workspaceName ?? candidate.workspaceId ?? '—'} · ${candidate.mode === 'attach' ? copy.modeAttach : copy.modeNew} · ${candidate.mode === 'attach' ? (candidate.sessionTitle ?? candidate.sessionId ?? '—') : copy.modeNew}`
+                  const candidateWorkspace = candidate.workspaceName?.trim() || copy.unknownWorkspace
+                  const candidateSession = candidate.mode === 'attach' ? (candidate.sessionTitle?.trim() || copy.unnamedSession) : copy.modeNew
+                  const label = `${candidateWorkspace} · ${candidate.mode === 'attach' ? copy.modeAttach : copy.modeNew} · ${candidateSession}`
                   return (
                     <button
                       key={`${candidate.workspaceId ?? 'ws'}-${candidate.sessionId ?? 'new'}-${String(index)}`}
@@ -553,16 +598,35 @@ export function BubbleAttentionPeek({
                 </button>
                 {targetPicker ? (
                   <div className="dshcn-attn-b-picker">
-                    <label>{copy.workspace}<input value={customWorkspace} placeholder={copy.workspacePlaceholder} onChange={event => setCustomWorkspace(event.target.value)} /></label>
-                    <label>{copy.session}<input value={customSession} placeholder={copy.sessionPlaceholder} onChange={event => setCustomSession(event.target.value)} /></label>
-                    <label>{copy.customTarget}<select value={customMode} onChange={event => setCustomMode(event.target.value === 'attach' ? 'attach' : 'new')}><option value="new">{copy.modeNew}</option><option value="attach">{copy.modeAttach}</option></select></label>
+                    <label>{copy.workspace}
+                      <select value={selectedWorkspaceId} onChange={event => { setCustomWorkspaceId(event.target.value); setCustomSessionId('') }} disabled={workspaceChoices.length === 0}>
+                        {workspaceChoices.length === 0 ? <option value="">{copy.noWorkspaces}</option> : null}
+                        {workspaceChoices.map(row => <option key={row.id} value={row.id} title={row.path}>{row.name?.trim() || copy.unknownWorkspace}</option>)}
+                      </select>
+                    </label>
+                    <label>{copy.customTarget}
+                      <select value={customMode} onChange={event => { setCustomMode(event.target.value === 'attach' ? 'attach' : 'new'); setCustomSessionId('') }}>
+                        <option value="new">{copy.modeNew}</option>
+                        <option value="attach">{copy.modeAttach}</option>
+                      </select>
+                    </label>
+                    {customMode === 'attach' ? (
+                      <label>{copy.session}
+                        <select value={customSessionId} onChange={event => setCustomSessionId(event.target.value)} disabled={sessionPhase !== 'ready' || sessionOptions.length === 0}>
+                          {sessionPhase === 'loading' ? <option value="">加载中…</option> : null}
+                          {sessionPhase === 'error' ? <option value="">{copy.sessionLoadFailed}</option> : null}
+                          {sessionPhase === 'ready' && sessionOptions.length === 0 ? <option value="">{copy.unnamedSession}</option> : null}
+                          {sessionOptions.map(row => <option key={row.sessionId} value={row.sessionId}>{row.title?.trim() || copy.unnamedSession}</option>)}
+                        </select>
+                      </label>
+                    ) : null}
                     <button
                       type="button"
                       className="dshcn-attn-btn"
                       data-variant="primary"
-                      disabled={sending || customWorkspace.trim() === '' || (customMode === 'attach' && customSession.trim() === '')}
+                      disabled={sending || selectedWorkspaceId === '' || (customMode === 'attach' && customSessionId === '')}
                       onClick={() => {
-                        onDispatchTarget?.({ workspaceId: customWorkspace.trim(), mode: customMode, ...(customMode === 'attach' ? { sessionId: customSession.trim() } : {}) })
+                        onDispatchTarget?.({ workspaceId: selectedWorkspaceId, mode: customMode, ...(customMode === 'attach' ? { sessionId: customSessionId } : {}) })
                       }}
                     >{copy.applyTarget}</button>
                   </div>

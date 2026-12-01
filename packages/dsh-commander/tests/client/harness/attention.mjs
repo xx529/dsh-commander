@@ -52,7 +52,7 @@ const dispatch = {
 }
 const snapshot = {
   ok: true, rev: 1, binding: { sessionId: 'sess_1', workspaceId: 'w1' }, commanderStatus: 'bound',
-  panel: 'absent', counts: {}, workspaces: [], tasks: [], pendingDispatch: dispatch, workSessions: [],
+  panel: 'absent', counts: {}, workspaces: [{ id: 'w1', name: '支付服务', path: '/tmp/pay', allowed: true }, { id: 'w2', name: 'dsh-commander', path: '/tmp/commander', allowed: true }], tasks: [], pendingDispatch: dispatch, workSessions: [],
   messages: [], commanderBusy: false, commanderActivity: null, lastTurnId: 1, nativeShell: 'running',
   rotation: null, formerCommanders: [],
 }
@@ -61,6 +61,7 @@ const posts = []
 window.fetch = async (url, init) => {
   const path = String(url)
   if (init?.method === 'POST') posts.push({ path, body: init.body === undefined ? null : JSON.parse(String(init.body)) })
+  if (path.includes('/commander/sessions')) return { ok: true, status: 200, json: async () => ({ sessions: [{ sessionId: 'session-9876543210', title: '派发目标会话', lastActiveAt: 3 }, { sessionId: 'session-other', title: '', lastActiveAt: 1 }] }) }
   if (path.includes('/commander/native/approvals')) return { ok: true, status: 200, json: async () => ({ ok: true, approvals }) }
   if (path.includes('/commander/native/questions')) return { ok: true, status: 200, json: async () => ({ ok: true, questions }) }
   if (path.includes('/commander/config')) return { ok: true, status: 200, json: async () => ({ rev: 1, config: {} }) }
@@ -180,7 +181,13 @@ check('dispatch lists candidates and choose-target', (dispatchCard?.textContent 
 const chooseTarget = [...(dispatchCard?.querySelectorAll('button') ?? [])].find(button => button.textContent?.includes('选其他目标'))
 chooseTarget?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 await sleep(60)
-check('dispatch opens custom target picker', dispatchCard?.querySelector('.dshcn-attn-b-picker input') !== null)
+check('dispatch opens custom target picker', dispatchCard?.querySelector('.dshcn-attn-b-picker select') !== null)
+check('dispatch primary text has no raw session/workspace ids', !(dispatchCard?.textContent ?? '').includes('session-9876543210') && !(dispatchCard?.textContent ?? '').includes('425e43bd') && !(dispatchCard?.textContent ?? '').includes('w2'))
+const modeSelect = [...(dispatchCard?.querySelectorAll('.dshcn-attn-b-picker select') ?? [])].at(-1)
+modeSelect.value = 'attach'
+modeSelect?.dispatchEvent(new window.Event('change', { bubbles: true }))
+await sleep(120)
+check('attach mode loads session titles without ids', await waitFor(() => [...(dispatchCard?.querySelectorAll('.dshcn-attn-b-picker select option') ?? [])].some(option => option.textContent === '派发目标会话')) && ![...(dispatchCard?.querySelectorAll('.dshcn-attn-b-picker select option') ?? [])].some(option => option.textContent?.includes('session-')), dispatchCard?.querySelector('.dshcn-attn-b-picker')?.innerHTML?.slice(0, 500))
 check('dispatch card still present after approval/question', dispatchCard !== null)
 buttonIn(dispatchCard, '取消')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('dispatch cancel operates independently', await waitFor(() => card('dispatch') === null) && posts.some(post => String(post.body?.text ?? '').includes('[dispatch-confirm] 取消')), JSON.stringify(posts))

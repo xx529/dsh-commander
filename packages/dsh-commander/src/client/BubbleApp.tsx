@@ -1051,6 +1051,8 @@ export function BubbleApp() {
                 onQuestion={(answer) => { void answerQuestion(item, answer) }}
                 onDispatch={(kind) => { answerDispatch(item, kind) }}
                 onDispatchTarget={(target) => { answerDispatchCustom(item, target) }}
+                dispatchWorkspaces={view.workspaces ?? []}
+                dispatchListSessions={(workspaceId) => store.listSessions(workspaceId)}
                 onDraftsChange={(values) => {
                   setDrafts(previous => ({
                     ...previous,
