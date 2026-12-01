@@ -37,7 +37,7 @@ transcript-scroll harness：
 ## 4. 安装/重启
 
 - 旧包备份：`/tmp/dsh-commander-before-round19-20261201-171547`
-- `window.js`：安装副本
+- `window.js`：`c1d2356efdb5e0a0cb561bc4c4e23cc087e5d9f2f7d92e324cb6a96afb0fbe0b`
 - native shell：`5223985b1be07b95220f33893bf35ad5698c62435da3683fedef417284b8b865`（未改 Rust）
 - 重启作业：`com.dsh.commander.transcriptscroll.restart.20261201`，90s 后执行
 
