@@ -1,0 +1,440 @@
+(node:51927) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+== smoke.mjs (client=/Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/client.js)
+(node:51928) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS loader called
+PASS module id — dsh-commander
+PASS factory is function
+PASS no direct remote prompt fallback — bundle must send only through POST /commander/message
+PASS dispatch confirmation template shipped — M1 card sends [dispatch-confirm] text through POST /commander/message
+PASS attach session route wired — M1R custom picker reads GET /commander/sessions?workspaceId=
+PASS approval status wiring shipped — M3 card reads uiSession.sessionStatus.pendingInteraction
+PASS accept/continue routes wired — M3/M5 human-only routes
+PASS native board focus wiring shipped — shell count click → SSE native.board → selectPanel(commander-board)
+PASS exports.apply
+PASS exports.inject — ["slots","locale","layout"]
+PASS inject declares locale — ["slots","locale","layout"]
+[dsh-commander] client apply begin
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  nav: 'commander-board',
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true
+}
+PASS apply() does not throw
+[dsh-commander] client apply begin
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  nav: 'commander-board',
+  locale: true,
+  layout: false,
+  openSession: true,
+  approvalSource: true
+}
+PASS apply survives a strict Cordis context
+PASS strict apply registers all slots — 4
+PASS registers shell.overlay
+PASS overlay id — commander.floating
+PASS overlay order — 100
+PASS registers settings.section
+PASS settings id — commander
+PASS settings nav label — 指挥官
+PASS main board page registered — commander-board
+PASS board inject face closes to conversation
+PASS registers sidebar.panellist
+PASS sidebar row id equals main board key — commander-board / commander-board
+PASS sidebar row order after shipped panels — 40
+PASS sidebar row label localized — 任务看板
+PASS sidebar row is icon-only component
+PASS overlay component
+PASS settings component
+PASS overlay inject face has store
+PASS overlay inject face has t
+PASS settings inject face has store
+PASS fallback t resolves zh — 指挥官
+PASS overlay renders ball — <style>
+.dshc-root { font-family: inherit; color: var(--dsw-alias-label-primary)
+PASS overlay renders style sheet
+PASS overlay has no full-screen mask element
+PASS overlay root stays click-through
+PASS ball opts into pointer events
+PASS panel opts into pointer events
+PASS sidebar row renders an svg glyph — <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor
+PASS settings opts into pointer events
+PASS settings renders five groups — 5
+PASS settings renders rotation group
+PASS settings renders rotation switch (default off)
+PASS settings renders tool audit switch (default on)
+PASS settings renders binding kv
+PASS settings renders workspace row
+PASS settings renders jev fields
+PASS settings renders theme options
+PASS settings renders autoDispatch switch (default off)
+PASS settings renders Jev test button
+PASS settings apiKeyEnv defaults to TYPESAFE_API_KEY
+
+53/53 checks passed
+
+== interact.mjs (client=/Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/client.js)
+(node:51929) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS bundle registers module
+[dsh-commander] client apply begin
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  nav: 'commander-board',
+  locale: false,
+  layout: true,
+  openSession: true,
+  approvalSource: true
+}
+PASS ball rendered
+PASS ball uses the single-signal entry markup (label, no status dot) — panel.titlepanel.waitingForCommand
+PASS panel closed initially
+PASS injected style present
+PASS floating entry opts out of Electron window drag regions — no-drag rule missing
+PASS ball uses a free inline position (not a corner preset) — {"position":null,"left":"944px","top":"688px"}
+PASS dragging the ball persists a normalized center position — [{"x":0.96484375,"y":0.8541666666666666}]
+PASS dragged ball moved on screen — {"before":{"startLeft":944,"startTop":688},"after":{"left":"960px","top":"628px"}}
+PASS dragging does not toggle the panel
+PASS click following a drag is swallowed
+PASS entry disabled hides the ball entirely
+PASS click opens panel
+PASS panel anchors to the ball with an inline position — {"left":"528px","top":"112px"}
+PASS panel header title — panel.title
+PASS panel board button enabled (layout available)
+PASS panel board button switches main panel — ["commander-board"]
+PASS transcript renders host messages
+PASS assistant reply renders through MarkdownText — 收到，稍后开始。
+PASS user message stays plain text
+PASS composer present
+An update to CommanderOverlay inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+PASS ball badge derives the approval count — approval/1
+PASS C keeps the sheet closed and exposes a pending FAB
+PASS pending FAB opens the action sheet
+PASS approval card is outside the transcript
+PASS approval card drops the disabled always-allow button
+PASS approval card marks UI-only handling
+PASS approval card shows task/session/tool
+PASS sheet footer keeps approvals out of commander context
+PASS approval allow answers the official instance — ["allowed-once"]
+PASS answered approval card disappears
+PASS non-answerable approval still renders
+PASS non-answerable approval disables its actions
+PASS non-answerable approval does not call answer() — ["allowed-once"]
+PASS non-answerable card waits for the request to end
+PASS approval card disappears when the request ends
+PASS question card renders the pending ask_user_question — panel.sheet.title1panel.sheet.subquestion.titlequestion.commander×这一轮你想让我做什么？派发新的调研任务跟进 DSH 升级question.skipquestion.openSessionquestion.submitpanel.sheet.footerpanel.sheet.close
+PASS question card shows the question text
+PASS question submit is disabled until answered
+PASS clicking an option selects it
+PASS submit answers through the official pending question instance — [{"answers":[{"id":"q1","selected":["派发新的调研任务"]}]}]
+PASS question card disappears when the request ends
+PASS status bar renders binding and task context
+PASS status bar opens the command status popover
+PASS status popover exposes binding + connection
+PASS transcript has no action cards
+PASS status popover closes via its scrim
+PASS send button enabled after typing
+PASS click send posts text — ["你好指挥官"]
+PASS composer cleared after send
+PASS Enter sends message — ["你好指挥官","Enter 发送"]
+PASS Shift+Enter does not send — 2
+PASS viewport picks up new assistant message — sent=2
+PASS dispatch protocol messages render as a collapsed decision record
+PASS raw protocol text stays out of plain user bubbles
+PASS Escape closes panel
+PASS new pending decision auto-opens panel
+PASS confirm card renders
+PASS card shows task title
+PASS card shows recommendation workspace + pMax
+PASS card shows candidate rows (<=3) — 2
+PASS sheet card folds candidates behind a closed disclosure
+PASS card shows every-dispatch-needs-confirmation tag
+PASS card shows reason line
+PASS adopt sends the contract message — "[dispatch-confirm] 采用建议\ndecisionId=dec_1 taskId=task_1\ntarget=workspaceId:ws_1;mode:new"
+PASS confirm card closes immediately after adopt
+PASS sent status line reports waiting for the commander — dispatch.waiting
+PASS card stays closed after pendingDispatch=null
+PASS status bar reflects the updated task
+PASS task summary strip shows queued chip
+PASS custom picker expands
+PASS custom sends the contract message — "[dispatch-confirm] 自定义\ndecisionId=dec_2 taskId=task_1\ntarget=workspaceId:ws_1;mode:new"
+PASS cancel sends the contract message — "[dispatch-confirm] 取消\ndecisionId=dec_3 taskId=task_1"
+PASS expired card greys out and asks for a new dispatch
+PASS expired card hides actions
+PASS custom picker offers new and attach modes — new,attach
+PASS attach mode requests the workspace session list
+PASS attach picker lists the returned sessions — 3
+PASS attach picker shows title and context level
+PASS attach picker labels an unnamed session
+PASS attach picker shows the limit-20 truncated hint
+PASS attach confirm disabled until a session is picked
+PASS attach confirm enabled after picking a session
+PASS attach custom sends the M1R contract message — "[dispatch-confirm] 自定义\ndecisionId=dec_5 taskId=task_1\ntarget=workspaceId:ws_1;mode:attach;sessionId:sess_9"
+PASS attach degrades when the Host session route is missing
+PASS attach confirm stays disabled without a session list
+PASS settings mounts without throwing
+PASS settings reads config on mount — 1
+PASS settings renders five groups — 5
+PASS settings appearance has the floating-entry toggle
+PASS settings appearance toggle defaults to on (config default)
+PASS settings appearance no longer offers the corner select
+PASS settings appearance explains drag-to-move
+PASS appearance save sends entryEnabled=false — [{"ui":{"theme":"follow","entryEnabled":false,"nativeShell":true}}]
+PASS settings shows bound session id
+PASS settings shows workspace row
+PASS settings notes confirmation-only dispatch
+PASS settings exposes dispatch confirmation timeout (minutes)
+PASS settings dispatch timeout defaults to 30 — 30
+PASS settings save-dispatch button exists
+PASS dispatch settings save sends confirmTimeoutMinutes=1 — [{"ui":{"theme":"follow","entryEnabled":false,"nativeShell":true}},{"jev":{"endpoint":"https://api.typesafe.ai/v1/systemone","model":"jev-latest","apiKeyEnv":"TYPESAFE_API_KEY","workspaceThreshold":0.8,"sessionThreshold":0.8,"timeoutMs":1500,"autoDispatch":false,"confirmTimeoutMinutes":1}}]
+PASS settings save-workspaces button exists
+PASS settings save posts full workspace list — {"workspaces":1}
+PASS settings renders autoDispatch switch (default off)
+PASS settings autoDispatch toggles on
+PASS settings apiKeyEnv defaults to TYPESAFE_API_KEY
+PASS settings shows both stage thresholds
+PASS settings test-connection button exists
+PASS test connection calls POST /commander/jev/test — {"jevTest":{"endpoint":"https://api.typesafe.ai/v1/systemone","model":"jev-latest","apiKeyEnv":"TYPESAFE_API_KEY","timeoutMs":1500}}
+PASS test connection renders latency result — jev.test.ok · jev.test.latency 123ms · jev.test.model jev-latest
+PASS binding picker button exists and is wired
+PASS binding picker requests sessions for the selected workspace
+PASS binding picker lists sessions — 3
+PASS binding picker hides the truncated hint when not truncated
+PASS binding row shows the session title
+PASS binding row keeps a short id suffix
+PASS binding row shows relative activity + context + created time
+PASS unnamed session row falls back to the labelled title — settings.binding.unnamedSession…4ac7fcdsettings.binding.unknownTime · settings.binding.createdAt 10/09, 04:55 PM
+PASS binding picker highlights the currently bound session
+PASS binding confirm disabled before selecting a session
+PASS binding confirm enabled after selecting a session
+PASS binding confirm posts mode=select with workspaceId+sessionId — {"bind":{"mode":"select","workspaceId":"ws_1","sessionId":"sess_10"}}
+PASS binding picker closes after success
+PASS binding picker reports success
+PASS binding failure shows mapped copy and keeps the code — settings.binding.error.notFound（not_found）
+PASS invalid_request failure shows the Host message and the code — 可用会话 0 个（invalid_request）
+PASS binding picker renders the empty state
+PASS binding confirm stays disabled in the empty state
+PASS binding picker renders the error state
+PASS binding picker retry recovers the list — 1
+PASS binding picker shows the limit-20 truncated hint
+PASS board renders six columns — 6
+PASS board columns default to equal grid tracks with 5 drag handles — grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr);
+PASS board column heads carry the frozen labels
+PASS board renders cards across columns
+PASS board card renders the dependency gate
+PASS only cards with dependencies render a one-line gate
+PASS cards without dependencies render no dependency block
+PASS collapsed dependency gate does not render its list
+PASS board card renders the downstream count
+PASS board cards carry dependency data attributes
+PASS focusing a card highlights its chain and dims the rest — {"active":"true","dim":4,"focused":true,"text":"待确认任务HtDotboard.round.badgeboard.priority.highboard.card.pre"}
+PASS blur clears the dependency highlight
+PASS focusing a card without dependency links does not dim the board
+PASS dependency overlay draws a waiting edge with the amber arrow — M 220 100 C 190 100, 230 360, 200 360
+PASS ready dependency edge keeps its arrow in the success colour — M 220 100 C 190 100, 230 360, 200 360
+PASS long-silent running card shows no stall badge
+PASS board shows blocked code
+PASS board hides the capability count when nothing was enabled (no 0/0 noise)
+PASS board shows the capability count when capabilities were applied
+PASS board shows high priority pill
+PASS board card offers an open-session action — board.action.openSession
+PASS board card open-session opens the linked session — ["sess_1"]
+PASS board opens the task detail drawer
+PASS drawer renders the chronological feed — task.status.proposedboard.round.badge·HtDot board.drawer.currentWorkspace·board.priority.lowboard.priority.normalboard.priority.highboard.priority.urgent·board.drawer.workspaceCount·board.drawer.updated 01/01, 08:00 AMboard.drawer.roundAcce
+PASS drawer shows acceptance text
+PASS drawer shows the commander_task_report summary in a conclusion card — 本轮完成导出修复，测试通过；边界用例待补。平台 changelog 最新月份条目为 2026 年 10 月，无 11 月条目；在架模型仅 kimi-k3.1-pro、kimi-k3.1-pro-highspeed、kimi-k3 三个；HF moonshotai 20 个仓库最新 Kimi-K3.1-Pro（createdAt 11-02，lastModified 11-05）。
+PASS drawer renders the summary once (no raw duplicate) — 1
+PASS conclusion card renders the 结论 label key — board.drawer.conclusion
+PASS long conclusion offers the collapse toggle key — board.drawer.conclusionMore
+PASS expanding the conclusion flips aria-expanded and the toggle label — {"expanded":"true","label":"board.drawer.conclusionLess"}
+PASS drawer renders the report materials block — board.drawer.materials3board.drawer.materialsImages · board.drawer.materialsLinks · board.drawer.materialsFilesboard.drawer.collapse配置截图board.drawer.materialSou
+PASS materials block shows one image and two list rows
+PASS acceptance item shows a linked material chip — 1
+PASS clicking a material image opens the lightbox
+PASS lightbox close button closes it
+PASS clicking a local document opens the file action sheet
+PASS file action sheet closes
+PASS drawer session card shows 工作区 · 会话标题（不是裸 sessionId） — H订单导出改造HtDot · board.drawer.role.workboard.drawer.primarySessionboard.drawer.sessionStatus.running
+PASS drawer closes via the mask
+PASS nine-round task renders one round chip per round — 9
+PASS round chips are number-only (plus 当前 on the current one) — ["1","2","3","4","5","6","7","8","9board.drawer.currentRound"]
+PASS only the current round chip is marked current — ["false","false","false","false","false","false","false","false","true"]
+PASS round chips carry the round target in title/aria-label — board.round.badge · HtDot · dispatch.mode.new
+PASS round navigator shows the total round count — board.drawer.roundsTotal
+PASS nine-round drawer closes
+PASS review drawer shows accept/rework actions
+PASS review drawer states the human-only review rule
+PASS review drawer header carries title/workspace/status/priority — {"title":"待验收任务","workspace":"HtDot board.drawer.currentWorkspace","status":"task.status.review","priority":"normal"}
+PASS review drawer shows the five-step stepper
+PASS review drawer renders the now marker
+PASS accept asks for confirmation first
+PASS accept calls POST /commander/tasks/:id/accept
+PASS rework opens the comment box
+PASS rework posts the comment to /rework — [{"rework":"task_r","comment":"请补充截图证据"}]
+PASS board cards are not draggable (no status drag)
+PASS board card offers a cancel action
+PASS cancel calls POST /commander/tasks/:id/cancel — [{"cancel":"task_p"}]
+PASS board no longer renders action toasts
+PASS no board PATCH was sent by the card
+PASS trash tab renders the archive stream — 2
+PASS trash requests the first archive batch with the page size — {"limit":60}
+PASS trash shows filters and stats
+PASS trash status filter is sent to the Host — {"limit":60,"status":"archived"}
+PASS trash offers restore for archived tasks
+PASS restore calls the Host route
+PASS board header has no back button
+PASS board zh render has no raw i18n keys
+PASS board zh render shows localized headings/columns
+PASS drawer zh render has no raw i18n keys
+PASS drawer zh header is localized — {"title":"待验收任务","status":"待验收","workspace":"HtDot 本轮","priority":"normal"}
+PASS drawer zh feed labels are localized
+PASS drawer zh conclusion card is localized — {"pill":"结论","toggle":"展开结论"}
+PASS overlay zh render has no raw i18n keys
+PASS approval card is localized
+PASS injected system messages are localized cards
+PASS C sheet is localized
+
+207/207 checks passed
+
+== bubble.mjs
+(node:51931) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS bubble page loads and shows snapshot activity — 查看当前目录
+PASS bubble is in working phase — working
+PASS SSE activity truncates to 120 chars + ... — aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...
+PASS null activity falls back to thinking — 正在思考
+PASS SSE activity replaces the bubble text — 运行测试
+PASS turn end shows the last assistant reply with success chrome — success / 已完成调研：billy-cli 支持三种鉴权方式
+
+6/6 checks passed
+
+== quick.mjs (client=/Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/client.js)
+(node:51932) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS bubble page opens exactly one EventSource — 1
+PASS idle bubble page renders nothing before hover — null
+PASS quick-input listener is wired — 5
+PASS hover opens the quick input while the bubble is idle — dshcn-quick
+PASS quick input takes focus — dshcn-quick-input
+PASS bubble content is not rendered beside the quick input
+PASS Enter sends and closes the quick input — null
+PASS closing the quick input removes it — null
+PASS exit animations are cancelled (no forwards residue) — 0 left
+PASS idle bubble stays empty after the quick input closes — null
+
+10/10 checks passed
+
+== counts.mjs (client=/Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/client.js)
+(node:51935) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS bubble page opens exactly one EventSource — 1
+PASS quick-input listener is wired — 5
+PASS hover opens the quick input — dshcn-quick-bar
+PASS no task → no empty count badges — 0
+PASS six column colors are mapped in the window styles — proposed,queued,running,blocked,review,done
+PASS SSE tasks render 6 column badges — proposed,queued,running,blocked,review,done
+PASS draft+proposed merge into 待派发 = 2 — 2
+PASS cancelled never gets a badge
+PASS a column that drops to 0 disappears — proposed,queued,blocked,review,done
+PASS done count follows the same SSE update — 2
+PASS clicking a number POSTs the column to the Host board route — /commander/native/board
+PASS board request body carries the clicked column — {"column":"done"}
+PASS clicking also brings the DSH window to the front — set_bubble_mode,set_bubble,set_bubble,focus_dsh,set_quick_input,set_bubble_mode,set_bubble
+PASS quick input closes after opening the board — null
+PASS still exactly one EventSource after the click — 1
+
+15/15 checks passed
+
+== attention.mjs (client=/Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/client.js)
+(node:51936) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS bubble page opens exactly one EventSource — 1
+PASS all three pending cards are tiled at once — 3
+PASS cards are ordered approval -> question -> dispatch
+PASS no expand side entry or card view exists
+PASS no 1/N queue switch text exists — 审批支付服务 · 登录重试排查会话任务 · 修复登录重试escalate sandbox to danger-full-access 以执行完整测试命令；该操作会读取工作区外的文件。工具 · bashbun run test -- --runInBand
+# 完整命令第二行拒绝允许本次02:00提问dsh-commander · 接入审批气泡会话接入审批气泡 · 这次提问 peek 应该完整显示题
+PASS question full text is rendered (not truncated) — 提问dsh-commander · 接入审批气泡会话接入审批气泡 · 这次提问 peek 应该完整显示题干，不应该出现省略号或截断，这样用户才有足够信息判断。支付服务订单服务跳过下一题01:00
+PASS approval full reason is rendered — 审批支付服务 · 登录重试排查会话任务 · 修复登录重试escalate sandbox to danger-full-access 以执行完整测试命令；该操作会读取工作区外的文件。工具 · bashbun run test -- --runInBand
+# 完整命令第二行拒绝允许本次02:00
+PASS approval shows tool and full command
+PASS approval uses DSH warning yellow
+PASS stack requests adaptive native height above 124 — {"command":"set_bubble_stack","args":{"height":188}}
+PASS approval allow operates independently
+PASS approval POST sent once — [{"path":"/commander/native/approval/a1","body":{"outcome":"allowed-once"}}]
+PASS single question uses radio
+PASS single choice auto-advances to question 2
+PASS multi question uses checkbox
+PASS multi choice stays on current question
+PASS question submit works from stack — [{"path":"/commander/native/question/q1","body":{"answers":[{"id":"q1","selected":["支付服务"]},{"id":"q2","selected":["一起改"]}]}}]
+PASS question batch POST covers both questions — [{"path":"/commander/native/question/q1","body":{"answers":[{"id":"q1","selected":["支付服务"]},{"id":"q2","selected":["一起改"]}]}}]
+PASS dispatch card still present after approval/question
+PASS dispatch cancel operates independently — [{"path":"/commander/native/approval/a1","body":{"outcome":"allowed-once"}},{"path":"/commander/native/question/q1","body":{"answers":[{"id":"q1","selected":["支付服务"]},{"id":"q2","selected":["一起改"]}]}},{"path":"/commander/message","body":{"text":"[dispatch-confirm] 取消\ndecisionId=d1 taskId=t2","requestId":"req_msg_mx49s0b0_rVT6Vg56cY3J","clientTs":1796103715213}}]
+PASS no card was ever expanded
+
+21/21 checks passed
+
+== approval-reject.mjs (client=/Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/client.js)
+(node:51961) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS approval peek appears
+PASS approval stack card appears without expand
+PASS reject has no confirmation UI
+PASS reject POST is sent once on the first click — [{"path":"/commander/native/approval/reject-1","body":{"outcome":"rejected"}}]
+PASS stack closes after reject
+
+5/5 checks passed
+
+== peek-actions.mjs (client=/Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/client.js)
+(node:51962) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS approval peek appears
+PASS approval peek has direct allow/reject
+PASS approval allow works on peek without expand
+PASS question peek appears directly
+PASS question peek shows options without expand
+PASS multi-card stack requests adaptive native height — {"command":"set_bubble_stack","args":{"height":188}}
+PASS question peek stays on 1/1 with submit
+PASS question submit works on peek
+PASS dispatch peek appears directly
+PASS dispatch peek has direct adopt/cancel
+PASS dispatch adopt works on peek without expand
+PASS no card was ever expanded
+
+12/12 checks passed
+
+== expired-click.mjs (client=/Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/client.js)
+(node:51964) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS old peek still actionable after staleAt
+PASS 404 shows explicit expired error
+PASS card/peek is not silently removed
+PASS no confirm UI appears
+
+4/4 checks passed
+
+[harness] PASS (smoke + interact + bubble + quick + counts + attention + approval-reject + peek-actions + expired-click)

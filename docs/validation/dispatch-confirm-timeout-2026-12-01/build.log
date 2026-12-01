@@ -1,0 +1,41 @@
+(node:51655) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$ pnpm run build:host && pnpm run build:client && pnpm run build:window
+(node:51672) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$ tsc -p tsconfig.host.json
+(node:51732) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$ tsdown && node ../../tools/dev/wrap-client.mjs dsh-commander lib/client.cjs lib/client.js
+(node:51800) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ℹ tsdown v0.23.7 powered by rolldown v1.3.2
+ℹ config file: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/tsdown.config.ts 
+ℹ entry: src/client/index.tsx
+ℹ target: es2022
+ℹ Build start
+ℹ lib/client.cjs  502.26 kB │ gzip: 104.89 kB
+ℹ 1 files, total: 502.26 kB
+✔ Build complete in 100ms
+(node:51842) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[wrap-client] wrote lib/client.js (502471 bytes)
+(node:51843) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$ tsdown --config tsdown.window.config.ts && mv lib/window.iife.js lib/window.js
+(node:51862) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ℹ tsdown v0.23.7 powered by rolldown v1.3.2
+ℹ config file: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/tsdown.window.config.ts 
+ℹ entry: src/client/window.tsx
+ℹ target: es2022
+ℹ Build start
+ℹ Hint: consider adding deps.onlyBundle option to avoid unintended bundling of dependencies, or set deps.onlyBundle: false to disable this hint.
+See more at https://tsdown.dev/options/dependencies#deps-onlybundle
+Detected dependencies in bundle:
+- scheduler
+- react
+- react-dom
+ℹ lib/window.iife.js  623.67 kB │ gzip: 157.59 kB
+ℹ 1 files, total: 623.67 kB
+✔ Build complete in 98ms
