@@ -1,0 +1,1 @@
+确认允许 occurrences in installed window.js:        0
