@@ -156,6 +156,22 @@ test('PUT /commander/config persists autoDispatch and GET exposes it', async () 
   disposeAll(host.ctx)
 })
 
+test('PUT /commander/config persists dispatch confirm timeout and GET exposes it (default 30)', async () => {
+  const host = await createHost()
+  const initial = await invoke(host, 'GET', '/commander/config')
+  assert.equal((initial.body as { config: { jev: { confirmTimeoutMinutes: number } } }).config.jev.confirmTimeoutMinutes, 30)
+  const saved = await invoke(host, 'PUT', '/commander/config', { jev: { confirmTimeoutMinutes: 1 }, requestId: 'req_cfg_timeout_1' })
+  assert.equal(saved.status, 200)
+  assert.equal((saved.body as { config: { jev: { confirmTimeoutMinutes: number } } }).config.jev.confirmTimeoutMinutes, 1)
+  const after = await invoke(host, 'GET', '/commander/config')
+  assert.equal((after.body as { config: { jev: { confirmTimeoutMinutes: number } } }).config.jev.confirmTimeoutMinutes, 1)
+  const bad = await invoke(host, 'PUT', '/commander/config', { jev: { confirmTimeoutMinutes: 0 }, requestId: 'req_cfg_timeout_bad_1' })
+  assert.equal(bad.status, 400)
+  assert.equal((bad.body as { code: string; field: string }).code, 'invalid_request')
+  assert.equal((bad.body as { field: string }).field, 'jev.confirmTimeoutMinutes')
+  disposeAll(host.ctx)
+})
+
 test('GET /commander/config returns display view and reflects PUT (client settings bootstrap)', async () => {
   const host = await createHost()
   const initial = await invoke(host, 'GET', '/commander/config')
@@ -483,4 +499,26 @@ test('domain spec declares 7 required tables incl board_edits', () => {
   assert.equal(commanderDomainSpec.name, 'commander')
   assert.equal(commanderDomainSpec.version, 1)
   assert.equal(commanderDomainSpec.layout, 'per-record') // ARCHITECTURE §3.1/plan §4.1：缺省会被按 single 打开
+})
+
+test('POST /commander/native/board broadcasts native.board on the existing SSE', async () => {
+  const host = await createHost()
+  const sse = await invoke(host, 'GET', '/commander/state', undefined, { accept: 'text/event-stream' })
+  const before = sse.events.length
+  const ok = await invoke(host, 'POST', '/commander/native/board', { column: 'running' })
+  assert.equal(ok.status, 200)
+  assert.deepEqual(ok.body, { ok: true })
+  assert.ok(sse.events.length > before, '同一条 SSE 上必须收到 native.board')
+  const frame = sse.events.at(-1) ?? ''
+  assert.match(frame, /event: native\.board/)
+  assert.match(frame, /"column":"running"/)
+  // 只接受六列 id；非法值 400 且不广播。
+  const invalid = await invoke(host, 'POST', '/commander/native/board', { column: 'review ' })
+  assert.equal(invalid.status, 400)
+  assert.equal((invalid.body as { code: string }).code, 'invalid_request')
+  const count = sse.events.length
+  const missing = await invoke(host, 'POST', '/commander/native/board', {})
+  assert.equal(missing.status, 400)
+  assert.equal(sse.events.length, count)
+  disposeAll(host.ctx)
 })

@@ -281,7 +281,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![set_mode, set_bubble, set_bubble_mode, set_bubble_stack, set_quick_input, set_ball_unread, open_session_window, open_external, quit])
+        .invoke_handler(tauri::generate_handler![set_mode, set_bubble, set_bubble_mode, set_bubble_stack, set_quick_input, set_ball_unread, open_session_window, open_external, focus_dsh, quit])
         .run(tauri::generate_context!());
     if let Err(error) = result {
         eprintln!("[commander-shell] fatal: {error}");
@@ -591,23 +591,48 @@ fn spawn_hover_watcher(app: AppHandle) {
                 let cx = frame.origin.x + frame.size.width / 2.0;
                 let cy = frame.origin.y + frame.size.height / 2.0;
                 let radius = BALL_SIZE / 2.0 - 8.0; // 球体 60px，不含窗口 8px inset
-                let inside = (mouse.x - cx).powi(2) + (mouse.y - cy).powi(2) <= radius * radius;
+                let inside_ball = (mouse.x - cx).powi(2) + (mouse.y - cy).powi(2) <= radius * radius;
                 let state = handle.state::<AppState>();
+                // 快捷输入打开后，光标移进气泡窗（点六列计数）也算「还在球附近」，
+                // 否则页面会按「离开球 + 空输入」立即收起，数字点不到。
+                let quick_open = state.quick_open.load(Ordering::SeqCst);
+                let inside_bubble = quick_open
+                    && handle
+                        .get_webview_window(BUBBLE_LABEL)
+                        .and_then(|win| win.ns_window().ok())
+                        .map(|pointer| {
+                            let frame = unsafe { (*(pointer as *mut NSWindow)).frame() };
+                            mouse.x >= frame.origin.x
+                                && mouse.x <= frame.origin.x + frame.size.width
+                                && mouse.y >= frame.origin.y
+                                && mouse.y <= frame.origin.y + frame.size.height
+                        })
+                        .unwrap_or(false);
+                // 球圆外还有 8px 透明边：输入框打开后把这段也算「在球附近」，
+                // 否则光标从球移向气泡时穿过透明边会触发「离开球」自动收起。
+                let inside_ball_frame = mouse.x >= frame.origin.x
+                    && mouse.x <= frame.origin.x + frame.size.width
+                    && mouse.y >= frame.origin.y
+                    && mouse.y <= frame.origin.y + frame.size.height;
+                let inside = inside_ball || (quick_open && inside_ball_frame) || inside_bubble;
                 let previous = state.ball_hover.swap(inside, Ordering::SeqCst);
                 if previous != inside {
                     let _ = handle.emit_to(BALL_LABEL, "commander:ball-hover", inside);
-                    // 气泡窗也要知道，用于「空输入 + 光标离开球」时自动收起。
+                    // 气泡窗也要知道，用于「空输入 + 光标离开球/气泡」时自动收起。
                     let _ = handle.emit_to(BUBBLE_LABEL, "commander:ball-hover", inside);
                 }
-                if !inside {
+                // 自动唤起快捷输入只看球本身；停在气泡里不重复触发。
+                if !inside_ball {
                     if let Ok(mut since) = state.hover_since.lock() {
                         *since = None;
                     }
-                    state.quick_armed.store(true, Ordering::SeqCst);
+                    if !inside {
+                        state.quick_armed.store(true, Ordering::SeqCst);
+                    }
                     return;
                 }
                 if !state.quick_armed.load(Ordering::SeqCst)
-                    || state.quick_open.load(Ordering::SeqCst)
+                    || quick_open
                     || state.panel_open.load(Ordering::SeqCst)
                 {
                     return;
@@ -1235,6 +1260,30 @@ fn open_external(url: String) -> Result<(), String> {
     #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
     let status = Command::new("xdg-open").arg(&url).status();
     status.map_err(|error| error.to_string()).map(|_| ())
+}
+
+/// 把 DSH 主窗口带到前台（浮球计数点开看板后由页面调用）。
+///
+/// 壳是独立进程，只切壳内面板不满足「打开 DSH 看板」；这里用 LaunchServices
+/// 激活已运行的 DSH app（按 bundle id，回退应用名）。bundle id 变化时仍可用。
+#[tauri::command]
+fn focus_dsh() -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        let mut last = String::from("no launch services candidate");
+        for args in [["-b", "com.deepseek.dsh"], ["-a", "DeepSeek Harness"]] {
+            match Command::new("open").args(args).status() {
+                Ok(status) if status.success() => return Ok(()),
+                Ok(status) => last = format!("open {args:?} exited with {status}"),
+                Err(error) => last = error.to_string(),
+            }
+        }
+        return Err(last);
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Ok(())
+    }
 }
 
 #[tauri::command]

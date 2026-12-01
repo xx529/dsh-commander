@@ -59,6 +59,13 @@ export const WINDOW_STYLES = `
 }
 .dshcn-quick[data-side="left"] { justify-content: flex-end; }
 .dshcn-quick[data-side="right"] { justify-content: flex-start; }
+.dshcn-quick-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 312px;
+  max-width: 100%;
+}
 .dshcn-quick-bar {
   display: flex;
   align-items: center;
@@ -865,6 +872,13 @@ body {
 }
 .dshcn-quick[data-side="left"] { justify-content: flex-end; }
 .dshcn-quick[data-side="right"] { justify-content: flex-start; }
+.dshcn-quick-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 312px;
+  max-width: 100%;
+}
 .dshcn-quick-bar {
   display: flex;
   align-items: center;
@@ -1128,4 +1142,38 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .dshcn-attn-peek, .dshcn-attn-card { animation: none !important; transition: none !important; }
 }
+/* 悬停气泡的六列计数：颜色与看板卡片左边框一致；0 的列不渲染。 */
+.dshcn-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 2px;
+}
+.dshcn-count-badge {
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  cursor: pointer;
+}
+.dshcn-count-badge:hover { filter: brightness(1.12); }
+.dshcn-count-badge:focus-visible { outline: 2px solid rgba(190, 225, 255, 0.8); outline-offset: 1px; }
+.dshcn-count-badge[data-column="proposed"] {
+  background: rgba(148, 163, 184, 0.9);
+  color: #111827;
+}
+.dshcn-count-badge[data-column="queued"] { background: var(--dsw-alias-brand-primary); }
+.dshcn-count-badge[data-column="running"] { background: #4f8bff; }
+.dshcn-count-badge[data-column="blocked"] { background: var(--dsw-alias-state-error-primary); }
+.dshcn-count-badge[data-column="review"] { background: var(--dsw-alias-state-warn-primary); color: #2b1600; }
+.dshcn-count-badge[data-column="done"] { background: var(--dsw-alias-state-success-primary); color: #052e16; }
 `

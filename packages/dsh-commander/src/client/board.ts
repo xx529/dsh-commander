@@ -37,6 +37,31 @@ export const BOARD_COLUMNS: readonly BoardColumn[] = [
 /** Statuses shown in the trash tab (archived/cancelled). */
 export const TRASH_STATUSES = ['archived', 'cancelled'] as const
 
+/** One column's live task count for the floating-ball hover bubble. */
+export interface BoardColumnCount {
+  id: BoardColumnId
+  count: number
+}
+
+/**
+ * Aggregate snapshot tasks into the six board columns.
+ *
+ * Draft+proposed share 待派发; cancelled/archived (trash) and unknown statuses
+ * are excluded, matching what the board renders. Zero counts are kept so the
+ * caller can decide to hide them; the badge component only renders non-zero.
+ * @param tasks - snapshot task rows (`state.tasks`, refreshed by the store SSE).
+ * @returns six entries in product order.
+ */
+export function boardColumnCounts(tasks: readonly Pick<TaskView, 'status'>[]): BoardColumnCount[] {
+  const counts: Record<BoardColumnId, number> = { proposed: 0, queued: 0, running: 0, blocked: 0, review: 0, done: 0 }
+  for (const task of tasks) {
+    const column = boardColumnOf(task.status)
+    if (column === 'trash' || column === 'unknown') continue
+    counts[column] += 1
+  }
+  return BOARD_COLUMNS.map(column => ({ id: column.id, count: counts[column.id] }))
+}
+
 /** Map a task status onto its column (or trash/unknown). */
 export function boardColumnOf(status: string | undefined): BoardBucket {
   if (status === undefined) return 'unknown'

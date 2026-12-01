@@ -13,6 +13,8 @@
  *   5. attention.mjs — jsdom on lib/window.js: peek→card→approval single-click allow,
  *                     question draft survives collapse, batch question POST.
  *   6. approval-reject.mjs — single-click reject posts once and closes the card.
+ *   7. counts.mjs   — hover quick bubble: six column count badges (0 hidden),
+ *                     SSE task updates, click → POST board + focus_dsh.
  *
  * Optional runtime deps (react, react-dom, jsdom) are resolved from
  * `DSH_COMMANDER_HARNESS_MODULES` or from the package node_modules — they are
@@ -41,6 +43,7 @@ const scripts = [
   { name: 'interact.mjs', args: [clientPath] },
   { name: 'bubble.mjs', args: [] },
   { name: 'quick.mjs', args: [] },
+  { name: 'counts.mjs', args: [] },
   { name: 'attention.mjs', args: [] },
   { name: 'approval-reject.mjs', args: [] },
   { name: 'peek-actions.mjs', args: [] },
@@ -53,5 +56,5 @@ for (const script of scripts) {
   if (result.status !== 0) failed += 1
 }
 
-console.log(failed === 0 ? '\n[harness] PASS (smoke + interact + bubble + quick + attention + approval-reject + peek-actions + expired-click)' : `\n[harness] FAIL (${failed} script(s))`)
+console.log(failed === 0 ? '\n[harness] PASS (smoke + interact + bubble + quick + counts + attention + approval-reject + peek-actions + expired-click)' : `\n[harness] FAIL (${failed} script(s))`)
 process.exit(failed === 0 ? 0 : 1)

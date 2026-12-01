@@ -170,6 +170,25 @@ ACL：`build.rs` 的 `app_manifest.commands` 加入 `set_bubble`、`set_quick_in
 - 超时 10 分钟 → `cancelled`；壳退出/心跳失败 → 所有未决 `cancelled`。
 - 已知取舍：一旦接管，DSH 主窗的官方审批卡不再显示该请求；壳崩溃只能拒绝，不能回落给 DSH（waterfall 已越过其他应答者）。这是 P1 的显式边界。
 
+### 5.3 浮球悬停气泡六列计数（本轮增量，2026-12-01）
+
+入口沿用现有「悬停 0.8s 唤起快捷输入」气泡，不新增窗口/事件源：
+
+| 项 | 契约 |
+|---|---|
+| 数据 | 窗口页从快照 `tasks` 聚合六列（`draft+proposed` 合并为待派发；`cancelled/archived` 不计），随既有 `task.updated`/`tasks.changed` SSE 实时刷新；不新增 EventSource |
+| 渲染 | 计数 > 0 才渲染「颜色背景 + 数字」徽标；颜色与看板卡片左边框一致（待派发中性、待运行/运行中品牌蓝、受阻红、待验收琥珀、已验收绿）；0 的列不占位，换行自适应 |
+| 壳 → Host | `POST /commander/native/board` `{column: 'proposed'\|'queued'\|'running'\|'blocked'\|'review'\|'done'}`；非法值 400 `invalid_request` |
+| Host → 页内 | 同一条 `/commander/state` SSE 广播 `native.board {column, rev, at}`；页内 client 收到后 `layout.selectPanel('commander-board')` 并让 BoardPage 滚动/高亮该列（约 2.6s） |
+| 壳 → 系统 | `invoke('focus_dsh')`：macOS 用 LaunchServices 激活已运行的 DSH app（bundle id `com.deepseek.dsh`，回退应用名 `DeepSeek Harness`），把 DSH 窗口带到前台；失败不阻塞看板切换 |
+| 退化 | 板路由不可用/非 2xx：壳内打开看板并在输入条下说明「无法唤起 DSH 看板，已在壳内打开」 |
+| 悬停保持 | 快捷输入打开期间，原生轮询把光标在**气泡窗**或球窗 8px 透明边内也视为「未离开」，否则页面按「离开球 + 空输入」自动收起，数字点不到；0.8s 自动唤起仍只看球圆 |
+| ACL | `build.rs` 的 `app_manifest.commands` 与 `capabilities/default.json` 加入 `focus_dsh` / `allow-focus-dsh` |
+
+不改变原有状态气泡文案、peek/card 操作、快捷输入发送（仍走 `POST /commander/message`）与 click-through 模式；计数为纯展示，不写任何状态。
+
+---
+
 ## 6. 配置
 
 - `ui.nativeShell`（boolean，缺省 true）：设置页「外观 → 桌面浮窗」开关；保存后**重启 DSH** 生效（Host 的 supervisor 在 apply 时读取一次）。

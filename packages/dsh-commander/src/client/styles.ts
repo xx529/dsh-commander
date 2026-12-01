@@ -480,6 +480,11 @@ export const STYLES = `
 .dshc-board-column {
   position: relative; min-width: 0; display: flex; flex-direction: column; min-height: 0; border-radius: 12px;
   background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.dshc-board-column[data-focus='true'] {
+  border-color: var(--dsw-alias-border-selected);
+  box-shadow: 0 0 0 1px var(--dsw-alias-border-selected), 0 0 18px var(--dsw-alias-bg-mask-1);
 }
 .dshc-board-resizer {
   position: absolute; top: 0; bottom: 0; right: -7px; width: 12px; z-index: 4;

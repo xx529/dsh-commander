@@ -17,7 +17,8 @@ import {
   formatBoardTime, formatClockTime, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr,
   archiveCount, priorityLabelKey, resizeBoardColumnFr, shouldCollapseSummary, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, waitingFor,
 } from './board'
-import type { TaskRoundView } from './board'
+import type { BoardColumnId, TaskRoundView } from './board'
+import { subscribeBoardColumnFocus } from './board-nav'
 import { candidateProbability, capabilitySummary, capabilityTotal, formatPercent, normalizeProbability } from './dispatch'
 import { STYLES } from './styles'
 import { isUnnamedSession, sessionDisplayTitle, shortSessionId } from './session-display'
@@ -90,7 +91,30 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   const [resizingColumns, setResizingColumns] = React.useState(false)
   const [hoveredTaskId, setHoveredTaskId] = React.useState<string | null>(null)
   const [expandedDeps, setExpandedDeps] = React.useState<ReadonlySet<string>>(new Set())
+  const [focusedColumn, setFocusedColumn] = React.useState<BoardColumnId | null>(null)
   const boardWrapRef = React.useRef<HTMLDivElement | null>(null)
+
+  // 浮球计数徽标 → 打开/定位列：滚动到该列并短暂高亮，不动任务数据。
+  React.useEffect(() => {
+    let timer: number | undefined
+    const focus = (column: BoardColumnId): void => {
+      if (!BOARD_COLUMNS.some(item => item.id === column)) return
+      setTab('board')
+      setFocusedColumn(column)
+      window.setTimeout(() => {
+        boardWrapRef.current
+          ?.querySelector<HTMLElement>(`.dshc-board-column[data-column="${column}"]`)
+          ?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+      }, 0)
+      if (timer !== undefined) window.clearTimeout(timer)
+      timer = window.setTimeout(() => { setFocusedColumn(null) }, 2_600)
+    }
+    const dispose = subscribeBoardColumnFocus(focus)
+    return () => {
+      dispose()
+      if (timer !== undefined) window.clearTimeout(timer)
+    }
+  }, [])
 
   const pendingTaskIds = state.pendingDispatch?.taskId === undefined ? [] : [state.pendingDispatch.taskId]
   const grouped = groupBoardTasks(state.tasks, pendingTaskIds)
@@ -261,7 +285,12 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
             style={{ gridTemplateColumns: columnFr.map(fr => `minmax(${String(BOARD_COLUMN_MIN_PX)}px, ${String(fr)}fr)`).join(' ') }}
           >
           {BOARD_COLUMNS.map((column, columnIndex) => (
-            <section key={column.id} className="dshc-board-column">
+            <section
+              key={column.id}
+              className="dshc-board-column"
+              data-column={column.id}
+              data-focus={focusedColumn === column.id ? 'true' : 'false'}
+            >
               <header className="dshc-board-column-head">
                 <span className="dshc-board-column-title">{t(column.labelKey)}</span>
                 <span className="dshc-board-count">{grouped[column.id].length}</span>

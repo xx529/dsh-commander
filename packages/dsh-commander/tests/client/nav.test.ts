@@ -10,7 +10,7 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BOARD_NAV_ORDER, BOARD_PANEL_ID, registerBoardNav } from '../../src/client/board-nav.ts'
+import { BOARD_NAV_ORDER, BOARD_PANEL_ID, focusBoardFromNative, registerBoardNav, requestBoardColumnFocus, subscribeBoardColumnFocus } from '../../src/client/board-nav.ts'
 import { DICTIONARIES } from '../../src/client/locales.ts'
 
 /** Fake `SlotsService` that records the inject name, options and component. */
@@ -64,4 +64,37 @@ test('board sidebar label exists in both shipped dictionaries', () => {
   }
   assert.equal(DICTIONARIES.zh['board.nav'], '任务看板')
   assert.equal(DICTIONARIES.en['board.nav'], 'Task board')
+})
+
+
+test('board column focus queues while the board page is unmounted', () => {
+  const seen: string[] = []
+  // 页面未挂载：先排队，首次订阅立即消费。
+  requestBoardColumnFocus('review')
+  const dispose = subscribeBoardColumnFocus((column) => { seen.push(column) })
+  assert.deepEqual(seen, ['review'])
+  // 已挂载：同步送达。
+  requestBoardColumnFocus('running')
+  assert.deepEqual(seen, ['review', 'running'])
+  dispose()
+  // 取消订阅后又回到排队模式。
+  requestBoardColumnFocus('done')
+  const second: string[] = []
+  subscribeBoardColumnFocus((column) => { second.push(column) })()
+  assert.deepEqual(second, ['done'])
+})
+
+
+test('native.board focuses the board panel and queues the clicked column', () => {
+  const panels: string[] = []
+  const seen: string[] = []
+  const dispose = subscribeBoardColumnFocus((column) => { seen.push(column) })
+  assert.equal(focusBoardFromNative({ column: 'blocked' }, (panelId) => { panels.push(panelId) }), true)
+  assert.deepEqual(panels, [BOARD_PANEL_ID])
+  assert.deepEqual(seen, ['blocked'])
+  // 非法列/缺字段：不切面板、不定位。
+  assert.equal(focusBoardFromNative({ column: 'nope' }, (panelId) => { panels.push(panelId) }), false)
+  assert.equal(focusBoardFromNative({}, (panelId) => { panels.push(panelId) }), false)
+  assert.deepEqual(panels, [BOARD_PANEL_ID])
+  dispose()
 })

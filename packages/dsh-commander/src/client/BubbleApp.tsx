@@ -36,6 +36,10 @@ import {
   buildAttentionItems, type AttentionItem, type NativeApprovalView, type NativeQuestionView,
 } from './attention'
 import { buildDispatchActionMessage } from './dispatch'
+import { BoardCounts } from './BoardCounts'
+import { boardColumnCounts } from './board'
+import type { BoardColumnId } from './board'
+import { DICTIONARIES, fallbackTranslate } from './locales'
 import type { QuestionDraft } from './questions'
 
 const ATTENTION_MS = 5_000
@@ -62,6 +66,8 @@ const COPY = {
     quickSend: '发送',
     quickAria: '快捷输入',
     quickError: '发送失败',
+    boardCountsAria: '任务看板状态计数',
+    boardFallback: '无法唤起 DSH 看板，已在壳内打开',
   },
   en: {
     working: 'Thinking',
@@ -72,6 +78,8 @@ const COPY = {
     quickSend: 'Send',
     quickAria: 'Quick input',
     quickError: 'Send failed',
+    boardCountsAria: 'Task board status counts',
+    boardFallback: 'Could not bring up the DSH board; opened it inside the shell',
   },
 } as const
 
@@ -247,15 +255,20 @@ function QuickInput(props: {
   store: CommanderStore
   view: CommanderView
   ballHovered: boolean
+  /** 列名（`board.column.*`），六列计数徽标用。 */
+  t: (key: string) => string
   onClose: () => void
 }) {
-  const { bridge, copy, store, view, ballHovered, onClose } = props
+  const { bridge, copy, store, view, ballHovered, t, onClose } = props
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [boardError, setBoardError] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const barRef = useRef<HTMLSpanElement | null>(null)
   const bound = view.binding !== null
   const sending = view.sending
+  // 与看板同一口径：draft+proposed 合并，cancelled/archived 不计；SSE 改 tasks 即刷新。
+  const counts = useMemo(() => boardColumnCounts(view.tasks), [view.tasks])
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -283,55 +296,85 @@ function QuickInput(props: {
     setError(result.failure.message || copy.quickError)
   }
 
-  const hint = !bound ? copy.quickUnbound : error ?? ''
+  const hint = boardError ?? (!bound ? copy.quickUnbound : error ?? '')
+  const hasError = error !== null || boardError !== null
+
+  /** 点数字：让 Host 经同一条 SSE 通知 DSH 页切看板并定位列，再把 DSH 提到前台。 */
+  const openBoard = async (column: BoardColumnId): Promise<void> => {
+    setBoardError(null)
+    try {
+      const response = await fetch('/commander/native/board', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ column }),
+      })
+      if (!response.ok) throw new Error(`HTTP ${String(response.status)}`)
+    } catch {
+      // 退化：DSH 页没接住请求时至少打开壳内看板，并说明无法自动定位。
+      setBoardError(copy.boardFallback)
+      void bridge.setMode('board')
+      return
+    }
+    void Promise.resolve(bridge.focusDsh()).catch(() => {})
+    onClose()
+  }
 
   return (
-    <span
-      className="dshcn-quick-bar"
-      ref={barRef}
-      data-error={error !== null ? 'true' : 'false'}
-      role="dialog"
-      aria-label={copy.quickAria}
-    >
-      <span className="dshcn-quick-mark" aria-hidden="true">&gt;</span>
-      <span className="dshcn-quick-body">
-        <input
-          ref={inputRef}
-          className="dshcn-quick-input"
-          value={text}
-          disabled={!bound || sending}
-          aria-label={copy.quickAria}
-          spellCheck={false}
-          autoComplete="off"
-          onChange={(event) => {
-            setError(null)
-            setText(event.target.value)
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
-              event.preventDefault()
-              void submit()
-            } else if (event.key === 'Escape') {
-              event.preventDefault()
-              onClose()
-            }
-          }}
-        />
-        {hint === '' ? null : (
-          <span className="dshcn-quick-hint" data-error={error !== null ? 'true' : 'false'}>{hint}</span>
-        )}
-      </span>
-      <button
-        type="button"
-        className="dshcn-quick-send"
-        onClick={() => void submit()}
-        disabled={!bound || sending || text.trim() === ''}
-        aria-label={copy.quickSend}
+    <span className="dshcn-quick-stack">
+      <span
+        className="dshcn-quick-bar"
+        ref={barRef}
+        data-error={hasError ? 'true' : 'false'}
+        role="dialog"
+        aria-label={copy.quickAria}
       >
-        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M8 13V3M4 7l4-4 4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
+        <span className="dshcn-quick-mark" aria-hidden="true">&gt;</span>
+        <span className="dshcn-quick-body">
+          <input
+            ref={inputRef}
+            className="dshcn-quick-input"
+            value={text}
+            disabled={!bound || sending}
+            aria-label={copy.quickAria}
+            spellCheck={false}
+            autoComplete="off"
+            onChange={(event) => {
+              setError(null)
+              setBoardError(null)
+              setText(event.target.value)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault()
+                void submit()
+              } else if (event.key === 'Escape') {
+                event.preventDefault()
+                onClose()
+              }
+            }}
+          />
+          {hint === '' ? null : (
+            <span className="dshcn-quick-hint" data-error={hasError ? 'true' : 'false'}>{hint}</span>
+          )}
+        </span>
+        <button
+          type="button"
+          className="dshcn-quick-send"
+          onClick={() => void submit()}
+          disabled={!bound || sending || text.trim() === ''}
+          aria-label={copy.quickSend}
+        >
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 13V3M4 7l4-4 4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </span>
+      <BoardCounts
+        counts={counts}
+        label={(column) => t(`board.column.${column}`)}
+        groupLabel={copy.boardCountsAria}
+        onOpen={(column) => { void openBoard(column) }}
+      />
     </span>
   )
 }
@@ -339,6 +382,11 @@ function QuickInput(props: {
 export function BubbleApp() {
   const bridge = useMemo(() => getShellBridge(), [])
   const copy = COPY[bridge.locale]
+  // 窗口页字典只读；缺失 key 回退 zh（与 WindowApp 同口径）。
+  const t = useMemo(() => {
+    const dictionary = (DICTIONARIES[bridge.locale] ?? DICTIONARIES.zh ?? {}) as Record<string, string>
+    return (key: string): string => dictionary[key] ?? fallbackTranslate(key)
+  }, [bridge.locale])
   const [store] = useState(() => createCommanderStore({ baseUrl: '' }))
   const view = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [phase, setPhase] = useState<BubblePhase>('hidden')
@@ -853,6 +901,7 @@ export function BubbleApp() {
           store={store}
           view={view}
           ballHovered={ballHovered}
+          t={t}
           onClose={closeQuick}
         />
       </div>

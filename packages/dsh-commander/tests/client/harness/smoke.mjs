@@ -79,6 +79,7 @@ check('dispatch confirmation template shipped', source.includes('[dispatch-confi
 check('attach session route wired', source.includes('/commander/sessions'), 'M1R custom picker reads GET /commander/sessions?workspaceId=')
 check('approval status wiring shipped', source.includes('sessionStatus') && source.includes('pendingInteraction'), 'M3 card reads uiSession.sessionStatus.pendingInteraction')
 check('accept/continue routes wired', source.includes('/accept') && source.includes('/continue'), 'M3/M5 human-only routes')
+check('native board focus wiring shipped', source.includes('native.board') && source.includes('board.column.'), 'shell count click → SSE native.board → selectPanel(commander-board)')
 check('exports.apply', typeof moduleExports.apply === 'function')
 check('exports.inject', Array.isArray(moduleExports.inject) && moduleExports.inject.includes('slots'), JSON.stringify(moduleExports.inject))
 // Cordis throws when a plugin reads a service it did not inject; `locale` must be

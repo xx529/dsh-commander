@@ -6,7 +6,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  BOARD_COLUMNS, BOARD_PRIORITIES, TASK_STAGES, acceptanceSummary, boardColumnOf, buildBoardPatch, buildTaskFeed, buildTaskRounds,
+  BOARD_COLUMNS, BOARD_PRIORITIES, boardColumnCounts, TASK_STAGES, acceptanceSummary, boardColumnOf, buildBoardPatch, buildTaskFeed, buildTaskRounds,
   canArchiveTask, canCancelTask, canRestoreTask, formatBoardTime, formatClockTime, formatDayLabel, groupBoardTasks,
   hasPendingDispatch, newBoardRequestId, newEditId, priorityLabelKey, sameLocalDay, shouldCollapseSummary,
   sortColumnTasks, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
@@ -529,4 +529,24 @@ test('normalizeBoardColumnFr accepts only six positive numbers', () => {
   assert.equal(normalizeBoardColumnFr([1, 1, 1, 1, 1, 0]), null)
   assert.equal(normalizeBoardColumnFr('nope'), null)
   assert.equal(normalizeBoardColumnFr([1, 1, 1, 1, 1, Number.NaN]), null)
+})
+
+test('hover bubble counts merge draft+proposed and exclude trash/unknown', () => {
+  const counts = boardColumnCounts([
+    task({ id: 'd1', status: 'draft' }),
+    task({ id: 'p1', status: 'proposed' }),
+    task({ id: 'q1', status: 'queued' }),
+    task({ id: 'r1', status: 'running' }),
+    task({ id: 'b1', status: 'blocked' }),
+    task({ id: 'v1', status: 'review' }),
+    task({ id: 'x1', status: 'done' }),
+    task({ id: 'c1', status: 'cancelled' }),
+    task({ id: 'a1', status: 'archived' }),
+    task({ id: 'u1', status: 'weird' }),
+  ])
+  assert.deepEqual(counts.map(item => [item.id, item.count]), [
+    ['proposed', 2], ['queued', 1], ['running', 1], ['blocked', 1], ['review', 1], ['done', 1],
+  ])
+  // 无任务时六列都为 0；调用方据此不渲染任何徽标。
+  assert.deepEqual(boardColumnCounts([]).map(item => item.count), [0, 0, 0, 0, 0, 0])
 })

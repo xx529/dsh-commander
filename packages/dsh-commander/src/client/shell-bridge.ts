@@ -9,6 +9,8 @@ export interface NativeShellBridge {
   setMode(mode: 'ball' | 'panel' | 'board'): Promise<void>
   /** 原生窗口拖动（Tauri startDragging）。 */
   startDragging(): Promise<void>
+  /** 把 DSH 主窗口带到前台（macOS：按 app 激活；其它平台 no-op）。 */
+  focusDsh(): Promise<void>
   /** 用系统浏览器打开 loopback DSH 页面。 */
   openExternal(url: string): Promise<void>
   /** 在壳内打开一个只读会话窗口。 */
@@ -83,6 +85,10 @@ export function getShellBridge(): NativeShellBridge {
     async startDragging() {
       if (!available) return
       await tauri?.window?.getCurrentWindow().startDragging()
+    },
+    async focusDsh() {
+      if (!available) return
+      await tauri?.core?.invoke('focus_dsh')
     },
     async openExternal(url) {
       if (!available) {

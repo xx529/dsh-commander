@@ -18,6 +18,7 @@
     "allow-set-quick-input",
     "allow-set-ball-unread",
     "allow-open-external",
+    "allow-focus-dsh",
     "allow-quit",
     "allow-open-session-window"
   ],
