@@ -1,6 +1,6 @@
 # 三卡 + 输入条：rawHeight 与超紧凑档（第 22 轮）
 
-> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`b5f6c1d`
+> 任务：`task_mx32asco3663ef` · 日期：2026-12-01 · 代码提交：`383d7ea`
 > 不推远端、不做 P1。
 
 ## 1. 诊断
@@ -53,6 +53,6 @@ cargo check PASS（本轮未改 Rust；native 35d1ef9f）
 ## 5. 回滚
 
 ```bash
-git revert b5f6c1d
+git revert 383d7ea
 # 或从 /tmp/dsh-commander-before-round22-20261201-181212/dsh-commander 重装并重启
 ```
