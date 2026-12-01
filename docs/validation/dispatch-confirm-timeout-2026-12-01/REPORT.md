@@ -1,7 +1,17 @@
 # 派发确认超时可配置（分钟）（第 1 轮）
 
 > 任务：把「人工确认派发」的确认卡超时（原硬编码 30 分钟）做成配置项，单位分钟
-> 日期：2026-12-01 · 代码提交：`692b54d` · 不推远端、不做 P1
+> 日期：2026-12-01 · 代码提交：`692b54d`（实现）/ `7fb8cf6`、`12cb2fe`（证据）· 不推远端、不做 P1
+
+## 0. 关于「上一轮残留的 6 个未提交文件」（继续轮核对结论）
+
+- 本会话上一轮实际已把 6 个 host 文件连同 client/设置页/测试/文档一起提交为 `692b54d`；
+  继续轮开始时 `git status` 为**干净**（仅 `docs/design/`、`notes/` 未跟踪，属他人），
+  不存在 6 个未提交文件，也没有 stash / 额外 worktree 承载这份改动。
+- 6 个文件与第 10 轮（`2d3c638`）的关系已核对：`git diff --stat 2d3c638 692b54d` 显示
+  6 文件共 +64/−16，全部是本任务新增行；第 10 轮只改壳卡/审批/client，未与本任务同文件冲突。
+- 处理结论：**沿用并保留 `692b54d` 的实现，不重做、不回退、不覆盖第 10 轮**；继续轮只复跑验证、
+  重新备份/安装，并补记本文档。
 
 ## 1. 配置项
 
@@ -52,27 +62,45 @@ client harness（DSH_COMMANDER_HARNESS_MODULES=/tmp/dshc-harness-modules/node_mo
 - 设置页默认显示 30，改为 1 后保存的 patch 含 `confirmTimeoutMinutes:1`；
 - 全部超时注入仍只有 `deliverContextMessage`，不调用派发、不改任务状态（第 9 轮测试继续通过）。
 
+继续轮复跑（2026-12-01 13:46–13:48，HEAD 含第 10/11 轮提交）：
+
+```text
+pnpm --filter dsh-commander typecheck      PASS
+pnpm --filter dsh-commander test           554/554 PASS
+pnpm --filter dsh-commander build          PASS（client.js 502471B / window 623.67kB）
+pnpm --filter dsh-commander build:native   PASS（release，0.57s 缓存命中；壳 SHA 43c9d79…）
+harness 全套 PASS（与上一轮相同的 9 个脚本；interact 207/207 含设置页新输入框断言）
+```
+
 证据文件：`harness.log`、`build.log`、`installed-sha.txt`、
-`live-config-before-restart.json`、`health-before-restart.json`。
+`live-config-before-restart.json`、`health-before-restart.json`；
+继续轮复跑日志在 `/tmp/dshc-round1/harness-rerun.log`、`/tmp/dshc-round1/build-rerun.log`。
 
 ## 4. 安装与运行中状态
 
-- 旧包备份：`/tmp/dsh-commander-before-round1-timeout-20261201-122355`（安装副本 + profile `package.json`/`pnpm-lock.yaml`）。
+- 旧包备份（继续轮，安装前）：`/tmp/dsh-commander-before-round1b-timeout-20261201-134634`
+  （完整安装副本 + profile `package.json`/`pnpm-lock.yaml`；壳已 `codesign --verify` 有效）。
+  上一轮备份 `/tmp/dsh-commander-before-round1-timeout-20261201-122355` 保留。
 - 流程：`plugin_manager remove_bundle dsh-commander` → `install_bundle file:/Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander`
   → `enabled:true, version 0.2.6, application: restart-required (unmanaged-plugin)`。
-- 安装副本与本轮构建逐字节一致：
+- 安装副本与本轮构建逐字节一致（逐文件 `shasum` 比对，全部 `OK`）：
 
   ```text
-  client.js            b9dce9a7af5fbd642fe6715daedf9a0d633bbc9f87666b1aa3a355f0165c2e1f
-  window.js            8d22527d3e76f673346836ae5299a6043001cfa5ada355463316933dbba838a0
-  host/config.js       5211be2dd366d6b72e0f21825650a929df9155e8500fceba3208a364fd74cd51
-  native shell (arm64) 43c9d79de1daedbf924ef6acb7accf46e660d2cf09cfe6c0aed85b741e1a8e8a
+  lib/client.js                     b9dce9a7af5fbd642fe6715daedf9a0d633bbc9f87666b1aa3a355f0165c2e1f
+  lib/window.js                     8d22527d3e76f673346836ae5299a6043001cfa5ada355463316933dbba838a0
+  lib/host/config.js                5211be2dd366d6b72e0f21825650a929df9155e8500fceba3208a364fd74cd51
+  lib/host/schema.js                dafca54d80aff0772cc839853e260b6e772e09c474cdcd6709fb5d9fbe33e0a9
+  lib/host/api/routes/handlers.js   4dca835946a54700d2aea1f99f77e08f65453c47decde9d02b29ca42394f06a3
+  native shell (arm64)              43c9d79de1daedbf924ef6acb7accf46e660d2cf09cfe6c0aed85b741e1a8e8a
   ```
 
-- 并发第 11 轮（悬停气泡计数）与本轮同时安装；安装是包目录快照，两个功能的产物均已包含。
-- 运行中 Host 已通过插件热重载加载新代码：重启前 `GET /commander/config` 已返回
-  `jev.confirmTimeoutMinutes: 30`（见 `live-config-before-restart.json`），壳进程 PID 已更新。
-- 重启：本轮使用独立 launchd 作业 `com.dsh.commander.configtimeout.restart.20261201`
+- 安装副本 `lib/client.js` 含 6 处 `settings.jev.confirmTimeout`；并发第 11 轮（悬停气泡计数）与本轮
+  同时在改/装同一包，安装快照包含两轮产物。
+- 运行中 Host 已通过插件热重载加载新代码：`GET /commander/config` 返回
+  `jev.confirmTimeoutMinutes: 30`；`/commander/health` 为 `ok:true, nativeShell:"running"`，
+  壳进程 PID `55565`（安装后新壳）。
+- 重启：继续轮先 `launchctl bootout` 暂停了并发会话与自己先前排在 13:46 的作业，避免验证被中途打断；
+  验证/安装完成后再排本轮独立 launchd 作业 `com.dsh.commander.configtimeout.restart.20261201`
   （脚本 `/tmp/dshc-round1/restart-and-smoke.sh`，最终消息后 sleep 120s 再执行；launchd 直接读仓库脚本会被
   TCC 拒绝 `Operation not permitted`，因此脚本放 `/tmp`）。作业带**重启去重守卫**：执行时若发现 56509 的
   监听 PID 已不是 `23864`（说明别的作业已重启过），只做验证、不重复退出/重开。
@@ -96,7 +124,8 @@ client harness（DSH_COMMANDER_HARNESS_MODULES=/tmp/dshc-harness-modules/node_mo
 ```bash
 git revert 692b54d
 # 重新 build + build:native，然后 plugin_manager remove/install：
-# file:/tmp/dsh-commander-before-round1-timeout-20261201-122355/dsh-commander
+# 继续轮备份：file:/tmp/dsh-commander-before-round1b-timeout-20261201-134634/dsh-commander
+# 上一轮备份：file:/tmp/dsh-commander-before-round1-timeout-20261201-122355/dsh-commander
 # 重启 DSH
 ```
 
