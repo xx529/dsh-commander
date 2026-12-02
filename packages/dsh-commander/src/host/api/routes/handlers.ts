@@ -11,7 +11,7 @@ import { DeliverError } from '../../session/deliver.ts'
 import { defaultWorkspaceRecord, type ConfigRecord, type WorkspaceRecord } from '../../schema.ts'
 import { resolveJevKey, callJev } from '../../jev/client.ts'
 import { capabilitySummary } from '../../dispatch/capability.ts'
-import { resolveDispatchConfirmTimeoutMinutes, resolveJevThresholds } from '../../config.ts'
+import { resolveDispatchConfirmTimeoutMinutes, resolveJevThresholds, resolveSessionCacheConfig } from '../../config.ts'
 import { resolveRotation, patchRotation } from '../../rotation/config.ts'
 import { RotationError } from '../../rotation/service.ts'
 import { migrateCommanderSchedules, scheduleMigrationFailure, type ScheduleMigrationResult } from '../../schedule/migration.ts'
@@ -407,6 +407,7 @@ export function configView(config: ConfigRecord): Record<string, unknown> {
       confirmTimeoutMinutes: resolveDispatchConfirmTimeoutMinutes(config.jev),
     },
     board: config.board,
+    sessionCache: resolveSessionCacheConfig(config.sessionCache),
     ui: config.ui,
     updatedAt: config.updatedAt,
   }
@@ -457,6 +458,9 @@ export async function handleConfigPut(deps: ApiDeps, body: unknown): Promise<Jso
     }
     if (patch.ui !== undefined) {
       next.ui = { ...current.ui, ...patch.ui }
+    }
+    if (patch.sessionCache !== undefined) {
+      next.sessionCache = { ...current.sessionCache, ...patch.sessionCache }
     }
     return next
   }, nowOf(deps))

@@ -71,7 +71,7 @@ export interface ApiDeps {
   /** M5：任务结算（accept/archive）后清理未决派发确认。 */
   onTaskSettled?: (taskId: string) => void
   /** M3：注入 metrics（快照）。 */
-  getMetrics?: () => { injections: number; deduped: number; pendingSkipped: number; injectFailures: number; projectionUnavailable: number }
+  getMetrics?: () => { injections: number; deduped: number; pendingSkipped: number; injectFailures: number; projectionUnavailable: number; sessionCache?: Record<string, unknown> }
   /** M4：原生壳窗口页（token 校验后返回内联 HTML）。 */
   windowPage?: { token: string; html(requestUrl: string): string | null }
   /** M4：原生壳进程状态（health 加法字段）。 */

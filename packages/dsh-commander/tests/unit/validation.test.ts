@@ -93,3 +93,11 @@ test('idempotency cache returns first entry within ttl and evicts', () => {
   cache.set('d', 200, {})
   assert.equal(cache.size(), 2)
 })
+
+test('validateConfigPatch accepts sessionCache bounds and rejects out-of-range values', () => {
+  const patch = validateConfigPatch({ sessionCache: { ttlMs: 60_000, prewarmTopN: 40, prewarmConcurrency: 3, prewarmEnabled: true } })
+  assert.equal(patch.sessionCache?.ttlMs, 60_000)
+  assert.equal(patch.sessionCache?.prewarmTopN, 40)
+  assert.equal(code(() => validateConfigPatch({ sessionCache: { ttlMs: 1 } })), 'invalid_request')
+  assert.equal(code(() => validateConfigPatch({ sessionCache: { prewarmConcurrency: 10 } })), 'invalid_request')
+})

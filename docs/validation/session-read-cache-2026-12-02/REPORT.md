@@ -234,3 +234,97 @@ memory:${backendName}:${++counter}
   - `dsh-session-persistence/src/revision.ts:7-18`：backend-owned token 标识“一个存储源 + 一个 revision”。
 - **没有**用户级 README/规范承诺：没有承诺格式、单调、全局唯一、跨重启/跨机器稳定；JSONL 的 `dev:ino:size:mtimeNs:ctimeNs` 是**实现细节**，不是公开 ABI。
 - 若宿主未来改变 revision 生成方式（例如改成内容 hash 或随机 token），commander 的“相等才缓存”语义仍然成立；但“依赖具体字段/格式”的代码会坏——当前 commander 只做 `String(revision)` 和相等比较，没有解析字段，这是正确的用法。
+
+## 9. v0.2.15 缓存加固与后台预热（本轮）
+
+> 范围：只增加缓存防御、后台预热/stale 刷新与配置/指标；不改派发、能力、Jev、确认协议、block 状态机。缓存不用于任务状态、目标归属、投递结果。
+
+### 9.1 四项防御与实现
+
+| 防御 | 实现 | 代码 |
+|---|---|---|
+| 拒绝 `memory:` revision | `revisionInfoOf` 看到 `memory:` 前缀直接返回 undefined（不读缓存、不写缓存），记 `memoryRejected` | `session-content.ts:189-220` |
+| TTL + 最大复用次数 | 默认 TTL **5 min**、maxUses **20**；到期/超次数返回旧值（`stale:true`）并排后台刷新；命中时 `uses++`，刷新未变则重置 | `session-content.ts:149-186,209-270` |
+| attach 首调命中前 headers-only 校验 | `collectSessions` 先用 `readSessionHeaders` 得到 headerById；只对 `headerById.has(id) && !archivedIds.has(id) && 目标工作区` 的 id 使用缓存/读取；缺失/归档 id 不命中缓存 | `candidates.ts:160-215` |
+| 命中时比对 sizeBytes | 缓存条目存 `sizeBytes`；当前 stat 的 sizeBytes 不一致按 miss 处理（同步重读），记 `sizeMisses` | `session-content.ts:156-176` |
+
+补充：
+- 读失败时保留旧缓存（stale）并记 `refreshFailures`，不把缓存清空。
+- live 会话仍跳过缓存；`stat` 不可用/失败仍禁用缓存。
+- 后台 stale 刷新单条 single-flight、全局并发 2；未变只重置 TTL/uses，不重读。
+
+### 9.2 启动后台预热
+
+- `createSessionPrewarm`（`src/host/session/prewarm.ts`）在 host apply 时只 `schedule()` 一个 `unref` timer；**不 await**。
+- 默认：延迟 **5 s**、每工作区最近 **40** 个根会话、并发 **3**、总预算 **45 s**；关掉可 `sessionCache.prewarmEnabled=false`，或延迟调 0/更大。
+- 严格后台：`collectDispatchContext(headersOnly)` 拿 header；按 workspace 分组、按 lastActive 倒序取 topN；分页 `concurrency×2`；每页后 10ms 错峰；总预算内停止。
+- 不预热 live 会话（`sessions.get(id)` 有值则跳过）；`sessionPersistence.stat` 不可用直接 `skipped`；失败只记指标，**60s 退避重试一次**；全局 `inFlight` 单飞。
+- 实测（真实 286 候选数据，11 工作区）：
+  - 预热覆盖 **224** 个会话（每工作区 top40，部分工作区不足 40）；
+  - 预热耗时 **9,323 ms**（预算 45 s 内）；
+  - 预热后缓存 **286 条 / 274,244 B（约 268 KB）**；
+  - 预热后首次 attach first：**1,724 ms**；改动前冷启动 9,644 ms（约 **5.6×**）；
+  - attach 只剩 **62** 个未覆盖会话的标题读取；**186 title hits + 38 content hits**，目标工作区 38 个内容全部命中。
+- 启动开销（只测 schedule，不含后台工作）：
+  - 预热开：**0.09 ms**；预热关：**0.01 ms**；
+  - 启动不等待预热；m1/m1r e2e boot 均 PASS。
+
+### 9.3 配置默认值
+
+`ConfigRecord.sessionCache`（可选，旧配置自动回退）：
+
+| 字段 | 默认 | 说明 |
+|---|---:|---|
+| `enabled` | `true` | 缓存总开关 |
+| `ttlMs` | `300000` | 5 min；到期 stale + 后台刷新 |
+| `maxUses` | `20` | 单条最大复用次数 |
+| `maxEntries` | `512` | LRU 条数上限 |
+| `maxBytes` | `16777216` | 16 MB 上限 |
+| `prewarmEnabled` | `true` | 启动预热开关 |
+| `prewarmDelayMs` | `5000` | 延迟 5s（空闲启动） |
+| `prewarmTopN` | `40` | 每工作区最近根会话数 |
+| `prewarmConcurrency` | `3` | 预热并发（1–4） |
+| `prewarmBudgetMs` | `45000` | 总预算 45s（1–60s） |
+
+API：`PUT /commander/config` 新增顶层 `sessionCache`（严格字段/范围校验）；`GET /commander/config` 返回解析后的默认值。未改 UI。
+
+### 9.4 指标
+
+`GET /commander/state` 的 `metrics.sessionCache`（加法字段）：
+
+- 缓存：`titleBatches`、`titleReads`、`contentReads`、`titleHits`、`contentHits`、`staleHits`、`refreshes`、`refreshFailures`、`sizeMisses`、`memoryRejected`、`unstableReads`、`evictions`、`cacheEntries`、`cacheBytes`。
+- 预热：`prewarm.runs/successes/failures/skipped/sessions/attempted/durationMs/lastAt/retries/lastError`。
+
+实测本轮：`contentReads=224`、`titleHits=186`、`contentHits=38`、`staleHits=0`、`refreshes=0`、`refreshFailures=0`、`sizeMisses=0`、`memoryRejected=0`、`evictions=0`、`cacheEntries=286`、`cacheBytes=274244`；预热 `runs=1, successes=1, sessions=224, attempted=224, durationMs=9323`。
+
+### 9.5 防御验收（单测/注入）
+
+| 用例 | 结果 |
+|---|---|
+| `memory:` 不入缓存 | 2 次读都读宿主，`memoryRejected>=2`，`cacheEntries=0` |
+| sizeBytes 变化失效 | 同 revision、size 10→20，第二次强制重读，`sizeMisses=1` |
+| TTL 到期 stale + 后台刷新 | 1s TTL 后返回 `stale:true`；未变 revision 只重置 TTL，不重读，`refreshes>=1` |
+| maxUses 到期 | maxUses=1 第二次 `stale:true` 并排刷新，未变不重读 |
+| 慢刷新不阻塞 | 后台刷新 sleep 80ms，stale 请求 <50ms 返回 |
+| 刷新失败保留旧值 | 读失败返回 old stale，`refreshFailures>=1`，缓存不清空 |
+| headers-only 拦已删/未列出会话 | 缓存已填充，但 header 缺失时 attach 不走缓存、不新读 |
+| 已归档 attach | m1r e2e + `m1r-attach.test.ts` 覆盖（e2e fixture 无归档，INFO） |
+
+### 9.6 回归
+
+- 全量 **644/644 PASS**；typecheck/build PASS。
+- `m1-e2e` **54/54 PASS**；`m1r-e2e` **33/33 PASS**。
+- 启动 e2e boot PASS；预热未阻塞首条消息/工具调用。
+
+### 9.7 发布/安装
+
+- 版本 **0.2.15**；发布分支从 `release/0.2.14` 起（已含 0.2.13 block + 0.2.14 读取），合入本轮 master 改动；`block-stops-session` 未改。
+- tag `v0.2.15`；Release/安装/三 SHA 见最终交付记录。
+- 安装后 `restart-required`：只提示需要重启，不自动重启；重启时机由用户决定。
+
+### 9.8 剩余风险
+
+- TTL 内仍可能短时旧标题/提问；缓存只服务只读候选证据，不参与任务状态/归属/投递。
+- `revision` 仍是 best-effort；外部同 size/同时间戳原地改文件理论上可绕过 size/revision（见 §8）；headers-only 与 TTL 降低影响，但无内容 hash 就无强一致。
+- 预热是一次性启动任务；如果启动时 `sessionPersistence` 尚未就绪，会 `skipped`，不会自动重试（需重启或手动 `runNow`）。
+- 预热会占用 9s 左右的低并发 IO（延迟 5s 后），不影响 apply/首条消息，但可能与用户首个 attach 重叠；并发 3 + 预算 45s 是折中。

@@ -90,3 +90,40 @@ test('v0.2.14: confirm attach validation can use headers-only workspace sessions
   assert.equal(counts.readSession.length, 0, 'headers-only does not read content')
   assert.equal(counts.titleCalls.length, 0, 'headers-only does not fold titles')
 })
+
+test('v0.2.15: attach cache hit is gated by headers-only existence/archived checks', async () => {
+  const base = createFakeSessionQuery([{ id: 's-1', workspaceId: 'ws-a', title: '标题 s-1', updatedAt: 1 }], { titles: { 's-1': '标题 s-1' } })
+  const counts = { readSession: [] as string[] }
+  const query = {
+    ...base,
+    async readSession(sessionId: string) {
+      counts.readSession.push(sessionId)
+      return { session: { id: sessionId, createdAt: 1 }, events: [{ type: 'session/title', time: 1, data: { title: '标题 s-1' } }] }
+    },
+  }
+  const storage = createFakeStorageDomain()
+  const domain = await storage.open(commanderDomainSpec)
+  const stores = createStores(domain)
+  await stores.workspaces.replaceAll([
+    { ...defaultWorkspaceRecord({ id: 'ws-a', name: 'A', path: '/tmp/a' }), allowed: true },
+  ])
+  const ctx = createFakeCtx({
+    services: {
+      workspaceRegistry: createFakeWorkspaceRegistry([{ id: 'ws-a', name: 'A', path: '/tmp/a', sessionIds: ['s-1'] }]),
+      sessionQuery: query,
+      sessionPersistence: { async stat() { return { revision: 'rev-s1', sizeBytes: 100 } } },
+    },
+  })
+  // 先填充缓存
+  const contentModule = await import('../../src/host/session/session-content.ts')
+  contentModule.resetSessionContentMetrics()
+  contentModule.configureSessionContent({ ttlMs: 60_000, maxUses: 100 })
+  assert.ok(await contentModule.readSessionContent(ctx, 's-1'))
+  const before = counts.readSession.length
+  // 模拟 headers-only 看不到该会话（已删除/未列出）：缓存不得命中
+  query.listSessions = async () => []
+  const context = await collectDispatchContext({ ctx, stores, commanderSessionId: '', content: { workspaceId: 'ws-a' } })
+  assert.equal(counts.readSession.length, before, 'missing header must bypass cache')
+  assert.equal(context.sessions[0]?.title, '')
+  contentModule.resetSessionContentMetrics()
+})

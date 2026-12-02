@@ -4,7 +4,7 @@ import { DISPATCH_CANDIDATES_MAX, SESSION_CONTENT_TOP_N, SESSION_CONTENT_TOP_N_M
 import { panelPresence } from '../api/panel.ts'
 import type { CordisContext, SessionsQueryService, WorkspaceRegistryService } from '../dsh-types.ts'
 import { cwdBelongsToWorkspace, isRootSession, listNormalizedSessions, matchSessionWorkspaces, readSessionHeaders, readSessionTitles, readSessionsByIds, type NormalizedSession } from '../session/session-records.ts'
-import { readSessionContents, readSessionTitlesCached, sessionContentMetrics } from '../session/session-content.ts'
+import { configureSessionContent, readSessionContents, readSessionTitlesCached, sessionContentMetrics } from '../session/session-content.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { JevAnswers, JevScores } from '../jev/parse.ts'
 import { computeJevScores } from '../jev/parse.ts'
@@ -165,11 +165,15 @@ async function collectSessions(
       const headerById = new Map(headers)
       const targetIds = idsByWorkspace.get(options.content.workspaceId) ?? []
       const topN = Math.min(Math.max(0, Math.trunc(options.content.topN ?? SESSION_CONTENT_TOP_N)), SESSION_CONTENT_TOP_N_MAX)
-      const orderedTarget = [...targetIds].sort((a, b) => (headerById.get(b)?.createdAt ?? 0) - (headerById.get(a)?.createdAt ?? 0))
+      // headers-only 校验：header 存在、未归档、属于目标工作区。缺失的 id 不使用缓存/不读。
+      const validTarget = (id: string): boolean => headerById.has(id) && !archivedIds.has(id)
+      const orderedTarget = [...targetIds]
+        .filter(validTarget)
+        .sort((a, b) => (headerById.get(b)?.createdAt ?? 0) - (headerById.get(a)?.createdAt ?? 0))
       const contentIds = orderedTarget.slice(0, topN)
       const beforeRead = sessionContentMetrics()
       const contents = await readSessionContents(ctx, contentIds, { ...(options.content.budgetMs !== undefined ? { budgetMs: options.content.budgetMs } : {}) })
-      const titleIds = allIds.filter((id) => !contents.has(id))
+      const titleIds = allIds.filter((id) => headerById.has(id) && !archivedIds.has(id) && !contents.has(id))
       const titles = await readSessionTitlesCached(ctx, titleIds)
       const afterRead = sessionContentMetrics()
       try {
@@ -207,6 +211,7 @@ async function collectSessions(
       // 让 attachSessionQuestions 的兜底路径还能补读（正确性优先于预算）。
       const attempted = new Set(contentIds)
       for (const id of targetIds) {
+        if (!validTarget(id)) continue
         const content = contents.get(id)
         if (content !== undefined) {
           questionsById.set(id, content.questions)
@@ -392,6 +397,7 @@ export async function collectDispatchContext(input: {
   /** v0.2.14：显式 attach 目标工作区的 top-N 合并读取；只在 headersOnly=false 时生效。 */
   content?: { workspaceId: string; topN?: number; budgetMs?: number }
 }): Promise<DispatchContext> {
+  configureSessionContent(input.stores.config.get().sessionCache)
   const { workspaces, policyById } = await collectWorkspaces(input.ctx, input.stores)
   const sessions = await collectSessions(input.ctx, workspaces, input.commanderSessionId, {
     headersOnly: input.headersOnly === true,
