@@ -155,7 +155,7 @@
 
 ## 5. 重启与重启后探测
 
-- 重启脚本：`restart-and-smoke.sh`（本目录）；延迟 240s，执行 `quit → open`，等待 `/commander/health` 与原生壳，再运行 `post-restart-check.py`。
+- 重启脚本：`restart-and-smoke.sh`（本目录）；延迟 600s，执行 `quit → open`，等待 `/commander/health` 与原生壳，再运行 `post-restart-check.py`。
 - 重启后自动探针：
   1. `/commander/health` 200 且 `nativeShell:running`；
   2. 安装版本 `0.2.12` + 三产物 SHA；
@@ -165,7 +165,7 @@
   6. 确认该 seq 之后没有 `source.kind='user'` 的 `[dispatch-confirm]` 消息；
   7. 截取 `after-restart.png`。
 - 结果文件：`post-restart-check.json`、`restart-smoke.log`、`after-port.txt`、`after-restart.png`。
-- **状态：已通过 `launchctl submit -l com.dsh.commander.injection.restart.20261202` 提交（2026-12-02 10:31:54 +0800，PID 29671）；脚本 240s 后执行重启。若本节尚无 `post-restart-check.json`，表示重启尚未执行，不能把重启后项目写成已验证。**
+- **状态：已通过 `launchctl submit -l com.dsh.commander.injection.restart.20261202` 提交（2026-12-02 10:32:51 +0800，PID 30210）；脚本 600s 后执行重启（约 10:42:51）。若本节尚无 `post-restart-check.json`，表示重启尚未执行，不能把重启后项目写成已验证。**
 - 运行副本：`/tmp/dshc-restart-injection/`（避开 launchd 对 Documents 的 TCC 限制；脚本会 best-effort 把证据拷回本目录）。
 
 ## 6. 待人工验证清单（不要写成已验证）
