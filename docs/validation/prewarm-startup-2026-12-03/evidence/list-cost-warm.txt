@@ -1,0 +1,4 @@
+list 0 { ms: 139, dirs: 1248 }
+list 1 { ms: 126, dirs: 1248 }
+list 2 { ms: 122, dirs: 1248 }
+list 3 { ms: 112, dirs: 1248 }

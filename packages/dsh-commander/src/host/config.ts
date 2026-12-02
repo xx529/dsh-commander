@@ -161,13 +161,15 @@ export const SESSION_CACHE_TTL_MAX_MS = 2 * 60 * 60_000
  */
 export const SESSION_CACHE_MAX_USES = 40
 /**
- * 启动后台预热默认：开启；延迟 5s 错峰；每工作区最近 60 个根会话；并发 3；总预算 5 分钟。
+ * 启动后台预热默认：开启；延迟 30s 错峰；每工作区最近 60 个根会话；并发 3；总预算 5 分钟。
+ * 延迟从 5s 上调到 30s：首屏/启动读通常在前几十秒完成，预热即使改走持久化直读仍会占 IO，
+ * 30s 保证不与应用启动争抢（2026-12-03 启动慢排查）。
  * 60 由 40 上调：真实数据里 topN=40 只覆盖 226/293（67 个候选要 attach 时整包读标题）。
  * v0.2.18 默认 `prewarmScope='all'` 直接对齐候选集；topN=60 是有界模式的默认截取数，
  * 适合候选极多/IO 紧张的机器。
  */
 export const SESSION_CACHE_PREWARM_ENABLED = true
-export const SESSION_CACHE_PREWARM_DELAY_MS = 5_000
+export const SESSION_CACHE_PREWARM_DELAY_MS = 30_000
 export const SESSION_CACHE_PREWARM_TOP_N = 60
 /**
  * 预热范围：all=全部非 live 候选（target 直接对齐候选集，v0.2.18 默认）；

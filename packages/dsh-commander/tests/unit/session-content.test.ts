@@ -5,6 +5,7 @@ import {
   extractUserQuestions,
   readSessionContent,
   readSessionContents,
+  readSessionContentsDetailed,
   readSessionTitlesCached,
   resetSessionContentMetrics,
   sessionContentMetrics,
@@ -128,4 +129,115 @@ test('readSessionContents respects the time budget with bounded concurrency', as
   const result = await readSessionContents(slowCtx, ['a', 'b', 'c'], { budgetMs: 5, concurrency: 1 })
   assert.ok(result.size <= 1, 'budget stops launching new sessions')
   assert.equal(counts.readSession, 1)
+})
+
+test('prewarm 读取优先走持久化 handle，跳过 readSession 的全库 listing', async () => {
+  resetSessionContentMetrics()
+  const counts = { readSession: 0, open: 0, read: 0, close: 0 }
+  const events = [titleEvent('直读标题', 9), userEvent('直读提问')]
+  const persistence = {
+    async stat() { return { revision: 'r-direct', sizeBytes: 10 } },
+    async open() {
+      counts.open += 1
+      return {
+        header: { createdAt: 5 },
+        async read() {
+          counts.read += 1
+          return { events }
+        },
+        async close() { counts.close += 1 },
+      }
+    },
+  }
+  const query = {
+    async readSession() {
+      counts.readSession += 1
+      return { session: { createdAt: 1 }, events: [] }
+    },
+  }
+  const ctx = createFakeCtx({ services: { sessionQuery: query, sessionPersistence: persistence } })
+  const content = await readSessionContent(ctx, 's1', { preferPersistenceHandle: true })
+  assert.equal(content?.title, '直读标题')
+  assert.deepEqual(content?.questions, ['直读提问'])
+  assert.equal(content?.createdAt, 5)
+  assert.deepEqual(counts, { readSession: 0, open: 1, read: 1, close: 1 })
+})
+
+test('readSessionContentsDetailed 把 preferPersistenceHandle 透传到单会话读取', async () => {
+  resetSessionContentMetrics()
+  let readSessionCalls = 0
+  const ctx = createFakeCtx({
+    services: {
+      sessionQuery: {
+        async readSession() {
+          readSessionCalls += 1
+          return { session: { createdAt: 1 }, events: [] }
+        },
+      },
+      sessionPersistence: {
+        async stat() { return { revision: 'r-batch' } },
+        async open() {
+          return {
+            header: { createdAt: 2 },
+            async read() { return { events: [titleEvent('批量直读', 2)] } },
+            async close() {},
+          }
+        },
+      },
+    },
+  })
+  const contents = await readSessionContentsDetailed(ctx, ['s1'], { preferPersistenceHandle: true })
+  assert.equal(contents.loaded, 1)
+  assert.equal(contents.contents.get('s1')?.title, '批量直读')
+  assert.equal(readSessionCalls, 0)
+})
+
+test('持久化 handle 不可用时回退 readSession（语义不变）', async () => {
+  resetSessionContentMetrics()
+  const counts = { readSession: 0, open: 0 }
+  const persistence = {
+    async stat() { return { revision: 'r-fallback' } },
+    async open() {
+      counts.open += 1
+      throw new Error('persistence unavailable')
+    },
+  }
+  const query = {
+    async readSession() {
+      counts.readSession += 1
+      return { session: { createdAt: 1 }, events: [titleEvent('回退标题', 1)] }
+    },
+  }
+  const ctx = createFakeCtx({ services: { sessionQuery: query, sessionPersistence: persistence } })
+  const content = await readSessionContent(ctx, 's1', { preferPersistenceHandle: true })
+  assert.equal(content?.title, '回退标题')
+  assert.deepEqual(counts, { readSession: 1, open: 1 })
+})
+
+test('live 会话不直读持久化，仍走 readSession 的内存快照', async () => {
+  resetSessionContentMetrics()
+  const counts = { readSession: 0, open: 0 }
+  const persistence = {
+    async stat() { return { revision: 'r-live' } },
+    async open() {
+      counts.open += 1
+      return { header: { createdAt: 1 }, async read() { return { events: [] } }, async close() {} }
+    },
+  }
+  const query = {
+    async readSession() {
+      counts.readSession += 1
+      return { session: { createdAt: 1 }, events: [titleEvent('live 标题', 1)] }
+    },
+  }
+  const ctx = createFakeCtx({
+    services: {
+      sessionQuery: query,
+      sessionPersistence: persistence,
+      sessions: { get: () => ({ id: 's1' }) },
+    },
+  })
+  const content = await readSessionContent(ctx, 's1', { preferPersistenceHandle: true })
+  assert.equal(content?.title, 'live 标题')
+  assert.deepEqual(counts, { readSession: 1, open: 0 })
 })

@@ -221,6 +221,9 @@ export function createSessionPrewarm(deps: SessionPrewarmDeps): SessionPrewarm {
             topN: page.length,
             // 预热只为写缓存：stat/revision 不可用的会话直接跳过，不付日志读取成本。
             requireStat: true,
+            // sessionQuery.readSession 每次都会 list() 全语料库；预热逐会话读会放大成
+            // O(会话数 × 全库) 的启动 IO（2026-12-03 实测 297 会话 232s）。走持久化直读。
+            preferPersistenceHandle: true,
           })
           metrics.attempted += result.attempted
           metrics.loaded += result.loaded

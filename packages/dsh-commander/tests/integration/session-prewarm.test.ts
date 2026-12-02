@@ -20,12 +20,12 @@ const ids = {
 }
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function setup(options: { persistence?: boolean; delay?: number; failStatIds?: string[]; readDelayMs?: number } = {}) {
+async function setup(options: { persistence?: boolean; persistenceOpen?: boolean; delay?: number; failStatIds?: string[]; readDelayMs?: number } = {}) {
   const rows = Object.entries(ids).flatMap(([workspaceId, sessionIds]) => sessionIds.map((id, index) => ({
     id, workspaceId, title: `标题 ${id}`, updatedAt: 100 - index,
   })))
   const base = createFakeSessionQuery(rows, { titles: Object.fromEntries(rows.map((row) => [row.id, row.title])) })
-  const counts = { readSession: [] as string[], stat: 0 }
+  const counts = { readSession: [] as string[], stat: 0, open: [] as string[], close: 0 }
   const failStatIds = new Set(options.failStatIds ?? [])
   const query = {
     ...base,
@@ -47,6 +47,23 @@ async function setup(options: { persistence?: boolean; delay?: number; failStatI
       if (failStatIds.has(id)) throw new Error(`stat unavailable: ${id}`)
       return { revision: `rev:${id}`, sizeBytes: 100 }
     },
+    ...(options.persistenceOpen === true ? {
+      async open(id: string) {
+        counts.open.push(id)
+        return {
+          header: { createdAt: 1 },
+          async read() {
+            return {
+              events: [
+                { type: 'session/title', time: 1, data: { title: `直读 ${id}` } },
+                { type: 'user/message', time: 2, data: { source: { kind: 'user' }, content: [{ type: 'text', text: `直读提问 ${id}` }] } },
+              ],
+            }
+          },
+          async close() { counts.close += 1 },
+        }
+      },
+    } : {}),
   }
   const storage = createFakeStorageDomain()
   const domain = await storage.open(commanderDomainSpec)
@@ -96,6 +113,8 @@ test('prewarmTopN defaults to 60 and reports the candidate/target gap', async ()
   assert.equal(metrics.candidates - metrics.target, 2, 'gap is observable')
   assert.equal(resolveSessionCacheConfig(undefined).prewarmScope, 'all', 'default aligns with candidates')
   assert.equal(resolveSessionCacheConfig(undefined).prewarmTopN, 60)
+  assert.equal(resolveSessionCacheConfig(undefined).prewarmDelayMs, 30_000, 'starts after the desktop first screen')
+  assert.equal(resolveSessionCacheConfig({ prewarmDelayMs: 0 }).prewarmDelayMs, 0, 'explicit override still wins')
   prewarm.dispose()
 })
 
@@ -301,5 +320,19 @@ test('attach context yields background refreshes while it builds', async () => {
   assert.ok(metrics.refreshDeferred >= 1, 'refresh jobs were deferred')
   await sleep(80)
   assert.ok(sessionContentMetrics().refreshes >= 1, 'deferred refresh resumes after attach')
+  prewarm.dispose()
+})
+
+test('prewarm 逐会话走持久化直读，不再触发全库 listing 的 readSession', async () => {
+  resetSessionContentMetrics()
+  const { stores, ctx, counts } = await setup({ persistenceOpen: true })
+  const prewarm = createSessionPrewarm({ ctx, stores, config: () => config })
+  await prewarm.runNow()
+  const metrics = prewarm.metrics()
+  assert.equal(metrics.status, 'success')
+  assert.equal(metrics.loaded, 4, 'topN 2 × 2 workspaces')
+  assert.deepEqual(counts.readSession, [], '直读成功时不应再调用 readSession')
+  assert.equal(counts.open.length, 4)
+  assert.equal(counts.close, 4)
   prewarm.dispose()
 })

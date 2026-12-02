@@ -301,17 +301,92 @@ interface ContentFetch {
   snapshot: SessionContentSnapshot | undefined
 }
 
-async function fetchSessionContent(ctx: CordisContext, sessionId: string): Promise<ContentFetch> {
+/** 内容读取选项；预热只读 title/questions，不需要 sessionQuery 的整库 listing。 */
+export interface SessionContentReadOptions {
+  /**
+   * 预热专用：优先用 sessionPersistence.open 直读单个日志。
+   * sessionQuery.readSession 每次都会先 list() 全语料库（当前 ~1248 个会话的目录/stat/首帧读取），
+   * 预热逐会话调用会放大成 O(会话数 × 全库) 的启动 IO；直读只定位目标会话。
+   * 服务不可用/失败时回退到 sessionQuery.readSession，语义不变。
+   */
+  preferPersistenceHandle?: boolean
+}
+
+interface SessionPersistenceReadHandle {
+  header?: { createdAt?: number } | undefined
+  read?: (offset?: number, length?: number) => Promise<{ events?: unknown } | undefined> | { events?: unknown } | undefined
+  close?: () => Promise<void> | void
+}
+
+interface SessionPersistenceReadService extends SessionPersistenceService {
+  open?: (sessionId: string, access: 'read') => Promise<SessionPersistenceReadHandle | undefined> | SessionPersistenceReadHandle | undefined
+}
+
+/** 直接读单个持久化日志（不经过 sessionQuery 的全库 listing）；失败/不可用时返回 undefined。 */
+async function readSnapshotViaPersistence(
+  ctx: CordisContext,
+  sessionId: string,
+): Promise<{ session?: { createdAt?: number }; events?: SessionEventLike[] } | undefined> {
+  const persistence = ctx.get('sessionPersistence') as SessionPersistenceReadService | undefined
+  if (typeof persistence?.open !== 'function') return undefined
+  // live 会话不读持久化：内存内容可能领先已落盘内容。
+  const sessions = ctx.get('sessions') as { get?: (id: string) => unknown } | undefined
+  try {
+    const live = await Promise.resolve(sessions?.get?.(sessionId))
+    if (live !== undefined && live !== null) return undefined
+  } catch {
+    // 服务不可用：按非 live 处理，直读失败会回退。
+  }
+  let handle: SessionPersistenceReadHandle | undefined
+  try {
+    handle = await persistence.open(sessionId, 'read')
+  } catch {
+    return undefined
+  }
+  if (handle === undefined || typeof handle.read !== 'function') {
+    try {
+      await handle?.close?.()
+    } catch {
+      // 关闭失败不影响回退。
+    }
+    return undefined
+  }
+  try {
+    const result = await handle.read(0)
+    const events = Array.isArray(result?.events) ? result.events as SessionEventLike[] : []
+    const createdAt = handle.header?.createdAt
+    return { session: { createdAt: typeof createdAt === 'number' ? createdAt : 0 }, events }
+  } catch {
+    return undefined
+  } finally {
+    try {
+      await handle.close?.()
+    } catch {
+      // 已拿到事件时关闭失败不影响结果。
+    }
+  }
+}
+
+async function fetchSessionContent(
+  ctx: CordisContext,
+  sessionId: string,
+  options: SessionContentReadOptions = {},
+): Promise<ContentFetch> {
   const query = ctx.get('sessionQuery') as {
     readSession?: (id: string) => Promise<{ session?: { createdAt?: number }; events?: SessionEventLike[] }> | { session?: { createdAt?: number }; events?: SessionEventLike[] }
   } | undefined
-  if (query?.readSession === undefined) return { info: undefined, after: undefined, snapshot: undefined }
   const info = await revisionInfoOf(ctx, sessionId)
   let snapshot: { session?: { createdAt?: number }; events?: SessionEventLike[] } | undefined
-  try {
-    snapshot = await query.readSession(sessionId)
-  } catch {
-    return { info, after: undefined, snapshot: undefined }
+  if (options.preferPersistenceHandle === true) {
+    snapshot = await readSnapshotViaPersistence(ctx, sessionId)
+  }
+  if (snapshot === undefined) {
+    if (query?.readSession === undefined) return { info, after: undefined, snapshot: undefined }
+    try {
+      snapshot = await query.readSession(sessionId)
+    } catch {
+      return { info, after: undefined, snapshot: undefined }
+    }
   }
   metrics.contentReads += 1
   const events = Array.isArray(snapshot?.events) ? snapshot.events : []
@@ -480,6 +555,7 @@ function scheduleRefresh(ctx: CordisContext, id: string, entry: CacheEntry): voi
 export async function readSessionContent(
   ctx: CordisContext,
   sessionId: string,
+  options: SessionContentReadOptions = {},
 ): Promise<SessionContentSnapshot | undefined> {
   const now = Date.now()
   const info = await revisionInfoOf(ctx, sessionId)
@@ -507,7 +583,7 @@ export async function readSessionContent(
   }
 
   const previous = latestEntryFor(sessionId, true)
-  const fetched = await fetchSessionContent(ctx, sessionId)
+  const fetched = await fetchSessionContent(ctx, sessionId, options)
   if (fetched.snapshot === undefined) {
     // 读失败：保留旧值（stale），不把缓存清空；后台刷新失败同样走这里。
     if (previous === undefined) return undefined
@@ -564,7 +640,7 @@ export interface SessionContentBatchResult {
 export async function readSessionContentsDetailed(
   ctx: CordisContext,
   sessionIds: readonly string[],
-  options: { budgetMs?: number; concurrency?: number; topN?: number; requireStat?: boolean } = {},
+  options: { budgetMs?: number; concurrency?: number; topN?: number; requireStat?: boolean; preferPersistenceHandle?: boolean } = {},
 ): Promise<SessionContentBatchResult> {
   const ids = [...new Set(sessionIds.filter((id) => typeof id === 'string' && id !== ''))].slice(
     0,
@@ -603,7 +679,9 @@ export async function readSessionContentsDetailed(
         }
       }
       result.attempted += 1
-      const snapshot = await readSessionContent(ctx, id)
+      const snapshot = await readSessionContent(ctx, id, {
+        preferPersistenceHandle: options.preferPersistenceHandle === true,
+      })
       if (snapshot !== undefined) {
         contents.set(id, snapshot)
         result.loaded += 1

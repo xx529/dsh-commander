@@ -516,3 +516,15 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **验证**：typecheck PASS；全量 **677/677**；`build`/`build:native` PASS；client harness 全 PASS（`interact` 219/219）；`m1-e2e` 54/54、`m1r-e2e` 33/33、`m23-e2e` 26/26、`m4-e2e` 10/10。
 - **发布**：包版本 **0.2.19**；分支 `release/0.2.19`（从 `75f0ba3` 切出）；tag `v0.2.19` → `2cb6288`；Release https://github.com/xx529/dsh-commander/releases/tag/v0.2.19；tarball SHA `a65bb55749d3a7337e267c97a501d65abb5416a0e8ec6584cc85573eb248cef5`；三产物（client `04ba7c…` / window `17ef8c…` / native `35d1ef…`）与安装副本一致。安装返回 `restart-required`；**未主动重启**。
 - **0.2.18 保留**：`v0.2.18` 是 `v0.2.19` 祖先；`git diff v0.2.18..v0.2.19 -- packages/dsh-commander/src/host/session packages/dsh-commander/src/host/config.ts packages/dsh-commander/src/host/dispatch` 为空，TTL 30min/`prewarmScope=all`/dispatch 让路代码与产物均在。详见 `docs/validation/release-v0.2.19-2026-12-02/REPORT.md`。
+
+---
+
+## 18. 启动预热阻塞修复：直读持久化 + 延迟 30s（2026-12-03）
+
+**用户口径**：重启 Desktop 后很久才加载出内容，怀疑启动预热卡住首屏；预热本应在后台。
+
+- **根因**：预热不在主流程 await（`schedule()` 只排定时器），但逐会话调用 `sessionQuery.readSession`；DSH 的 `readSession` 每次先 `persistence.list()` 全语料库（当前 45 个项目目录 / 1248 个会话文件，readdir + stat + 首帧 zstd）。297 个候选 = **298 次全库 listing**，O(候选 × 全库) 的启动 IO 与首屏读争抢。live 实测 `target=297/loaded=297/durationMs=231928`（23:56:51→00:00:43）。单次 listing warm 112–139ms；live 冷/争抢下折算 ~780ms/次。详细证据与复现见 `docs/validation/prewarm-startup-2026-12-03/REPORT.md`。
+- **修复**：`session-content.ts` 新增 `preferPersistenceHandle`：预热用 `sessionPersistence.open(id,'read')` + `handle.read(0)` 直读单会话，`open` 不可用/失败/live 才回退 `readSession`；revision+size 稳定性校验不变。`prewarm.ts` 传该选项；`prewarmDelayMs` 默认 **5000 → 30000**，放到首屏之后。旧 DSH 无 `open` 自动回退。
+- **对照（真实 `~/.dsh/sessions`，297 会话）**：旧路径预热 **47.5s** / 启动窗口列表探针 **593ms**；新路径 **13.3s** / **138ms**（4.3x）；无延迟同条件 **62.7s → 13.8s**。direct 基准用 `zstd -dc`，13.3s 为上界；live 预计回落到 ~10–15s。
+- **验证**：`typecheck` PASS；全量 **684/684**；`build` PASS。新增直读/回退/live/批量透传与预热直读集成断言；新增 `tools/dev/bench-prewarm-startup.mjs` 可复现基准。
+- **部署**：`pnpm --filter dsh-commander build` 已跑；**安装 + 重启由用户执行**（本 agent 未重启）。重启后约 40s 读 `GET /commander/state` 的 `prewarm.durationMs/lastAt` 复核；预期 `lastAt≈ready+30s`、`durationMs≈10–15s`、`loaded=target`。

@@ -134,7 +134,7 @@ export interface SessionsQueryService {
 }
 
 /** workspaceRegistry 的只读面（软依赖；绑定/白名单校验用）。 */
-/** sessionPersistence 的最小只读面：只用于缓存 revision，不读日志正文。 */
+/** sessionPersistence 的最小只读面：stat 用于缓存 revision；open/read 仅供预热直读单会话（不 list 全库）。 */
 export interface SessionPersistenceService {
   stat?(sessionId: string, options?: { signal?: AbortSignal }): Promise<{ revision?: unknown; sizeBytes?: number } | undefined>
 }

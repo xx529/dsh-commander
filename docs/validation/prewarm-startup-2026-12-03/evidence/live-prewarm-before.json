@@ -1,0 +1,27 @@
+{
+  "capturedAt": "2026-12-03T00:26:04+08:00",
+  "serverTime": 1796228764734,
+  "version": null,
+  "prewarm": {
+    "enabled": true,
+    "status": "success",
+    "runId": "prewarm-mx6b6oot-1",
+    "runs": 1,
+    "successes": 1,
+    "failures": 0,
+    "skipped": 0,
+    "candidates": 297,
+    "sessions": 297,
+    "target": 297,
+    "scope": "all",
+    "attempted": 297,
+    "loaded": 297,
+    "skippedNoStat": 0,
+    "readFailures": 0,
+    "budgetMs": 300000,
+    "truncated": false,
+    "durationMs": 231928,
+    "lastAt": 1796227011965,
+    "retries": 0
+  }
+}
