@@ -179,6 +179,7 @@ dsh_pid_after=10465
 - 本目录的 `restart-and-smoke.sh` 已改为**拒绝执行**的事故证据（`exit 1`），保留仅为追溯，不得再用于自动重启。
 - 同类 `com.dsh.commander.*restart*` / 注入探针作业与 plist：`launchctl list` 与 `~/Library/LaunchAgents` 均无匹配。
 - **当前 DSH 进程未被重启**：PID 仍为 `10465`（监听 54735），窗口未被关闭。
+- **越过原定触发时间 10:42:51 后复核（10:43:02）**：PID 仍为 `10465`，`launchctl list` 无该 label，无重启进程。
 
 ### 5.2 规则固化
 

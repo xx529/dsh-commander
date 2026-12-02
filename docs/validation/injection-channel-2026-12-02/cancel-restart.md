@@ -55,6 +55,7 @@ launchctl bootout gui/$(id -u)/com.dsh.commander.injection.restart.20261202
 
 - 当前监听进程 PID **10465**（端口 54735），与取消前一致。
 - 未执行 `quit` / `open -a`，重启脚本日志没有 `launching` 行。
+- 越过原定触发时间 **10:42:51** 后复核（10:43:02）：PID 仍为 `10465`，label 不存在，无重启进程。
 - **DSH 未被重启，等待用户手动重启使 v0.2.12 Host/Client 生效。**
 
 ## 规则
