@@ -90,11 +90,19 @@
 - **缓存内存**：512/16 MB 上限；286 会话只占 113 KB；超出淘汰最旧。
 - **回滚**：`git revert <commit>`（读取层/快照/top-N 一起回滚）；或从发布前备份目录重装旧包，重启由用户决定。
 
-## 7. 版本/分支/发布（待执行）
+## 7. 版本/分支/发布
 
 - 仓库 master：0.2.12；已安装：0.2.13（`block-stops-session`，未合 master）。
-- 本轮代码基于 master；**不应直接从 master 发 0.2.14 安装**，否则会丢掉已安装的 0.2.13 block 停会话行为。
-- 发布顺序：先把 `block-stops-session` 合入发布分支，再合本轮读取改动，版本 0.2.14；`block-stops-session` 分支本身不改。
+- 本轮代码提交在 master：`84e357a`（`perf: 合并会话读取并复用确认快照...`）。
+- **不直接从 master 发 0.2.14 安装**：会丢掉已安装的 0.2.13 block 停会话行为。
+- 发布分支：`release/0.2.14`，起点 `block-stops-session`（`b5cb887`），再合入 master（`644cdad` 合并提交）；`block-stops-session` 本身未改。
+- 版本：`0.2.14`；tag：`v0.2.14`。
+- Release tarball：`dsh-commander-0.2.14-release.tgz`，SHA256 `21920786cbf73ce4e815a0e894e1f8dbb91445df38bebc416c13ce0362dd8051`。
+- 三产物（release 分支构建）：
+  - `lib/window.js`：`66945f0e66d0715b53621c98a824b2b4212447c1e40afb9f5ee4848abbe79d1d`
+  - `lib/client.js`：`114ea5d16295340d00c3056c3f7713bbc8a186dcba04941f74cb19796efc8003`
+  - `native/dist/darwin-arm64/dsh-commander-shell`：`35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88`
+- **native SHA 差异告警**：0.2.13 安装副本 native 是 `f219bc0e...`；`block-stops-session` 与 master 的 native 源码无差异，本机 `build:native` 重建得到的是既有可复现 SHA `35d1ef9f...`（v0.2.7–v0.2.12 一直使用它）。本轮发布包使用 `35d1...`；若要求 native 与 0.2.13 字节一致，则不要安装/重启，先确认 0.2.13 的 native 构建来源。读取优化不依赖 native 改动。
 - 安装后 `restart-required`：只提示需要重启，不自动重启；重启时机由用户决定。
 
-> 本节在 release/install 完成后补 tag、Release URL、三产物 SHA 与安装结果。
+> Release URL 与安装结果在发布/安装完成后补到本节末尾。
