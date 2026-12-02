@@ -66,3 +66,6 @@ __pycache__/
 
 # 一次性动效原型（结论已落到 v0.6 实现与 docs/validation/native-bubble-multiline.md）
 /prototype/bubble-transitions/
+
+# 发布打包产物（npm pack 生成，可由发布流程重建；不入库）
+/packages/dsh-commander/*.tgz
