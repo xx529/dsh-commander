@@ -10,6 +10,7 @@ import {
   REQUEST_ID_MIN,
   ROTATION_PERIOD_MAX_DAYS,
   ROTATION_PERIOD_MIN_DAYS,
+  SESSION_CACHE_PREWARM_BUDGET_MAX_MS,
   UI_ENTRY_POSITIONS,
   UI_THEMES,
   WORKSPACES_MAX,
@@ -221,7 +222,7 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
       ['prewarmDelayMs', 0, 10 * 60_000],
       ['prewarmTopN', 1, 60],
       ['prewarmConcurrency', 1, 4],
-      ['prewarmBudgetMs', 1_000, 60_000],
+      ['prewarmBudgetMs', 1_000, SESSION_CACHE_PREWARM_BUDGET_MAX_MS],
     ]
     for (const [key, min, max] of ranges) {
       const value = cache[key]

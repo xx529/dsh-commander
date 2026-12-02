@@ -337,3 +337,7 @@ API：`PUT /commander/config` 新增顶层 `sessionCache`（严格字段/范围�
 - `revision` 仍是 best-effort；外部同 size/同时间戳原地改文件理论上可绕过 size/revision（见 §8）；headers-only 与 TTL 降低影响，但无内容 hash 就无强一致。
 - 预热是一次性启动任务；如果启动时 `sessionPersistence` 尚未就绪，会 `skipped`，不会自动重试（需重启或手动 `runNow`）。
 - 预热会占用 9s 左右的低并发 IO（延迟 5s 后），不影响 apply/首条消息，但可能与用户首个 attach 重叠；并发 3 + 预算 45s 是折中。
+
+### 9.9 v0.2.17 更新（2026-12-02，已取代 §9.2/§9.3/§9.4 的 45s 口径）
+
+`prewarmBudgetMs` 默认已改为 **300000（5 分钟）**；新增 `POST /commander/cache/prewarm` 手动触发、`truncated/target/loaded/skippedNoStat/budgetMs` 等指标。本文 §9.2–§9.4 的 45s 数值是 v0.2.15 当时实测，保留作历史基线；最新契约与实测见 `docs/validation/prewarm-5min-2026-12-02/REPORT.md`。

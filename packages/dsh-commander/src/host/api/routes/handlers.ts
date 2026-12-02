@@ -468,6 +468,17 @@ export async function handleConfigPut(deps: ApiDeps, body: unknown): Promise<Jso
   return { status: 200, body: { ok: true, config: configView(config), rev: deps.sse.rev } }
 }
 
+/**
+ * POST /commander/cache/prewarm —— 手动触发会话缓存预热（无 body；与启动预热同一实例/单飞锁）。
+ * 不等待预热完成（5 分钟预算可能远超 HTTP 超时），立即返回 runId/状态；进度看 metrics。
+ * 鉴权与 GET /commander/state 一致（同源 /commander 前缀，无额外 token）。
+ */
+export async function handlePrewarmTrigger(deps: ApiDeps): Promise<JsonResult> {
+  if (deps.prewarm === undefined) throw new ApiError('internal', 'session cache prewarm is unavailable')
+  const result = deps.prewarm.trigger()
+  return { status: 200, body: { ok: true, ...result, metrics: deps.prewarm.metrics() } }
+}
+
 export async function handleWorkspacesPut(deps: ApiDeps, body: unknown): Promise<JsonResult> {
   const parsed = validateWorkspacesBody(body)
   const registry = deps.ctx.get('workspaceRegistry') as { list?: () => Promise<Array<{ id: string; name?: string; title?: string; path: string }>> } | undefined

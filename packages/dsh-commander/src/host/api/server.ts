@@ -11,6 +11,7 @@ import type { SessionImageAsset, SessionImages } from './session-images.ts'
 import type { BindingService } from '../session/binding.ts'
 import type { Deliverer } from '../session/deliver.ts'
 import type { MessageRing } from '../session/messages.ts'
+import type { SessionPrewarm } from '../session/prewarm.ts'
 import type { CommanderStatusState } from '../session/commander-events.ts'
 import type { SseHub } from './sse.ts'
 import { ApiError, API_ERROR_HTTP, errorBody, toApiError } from './errors.ts'
@@ -30,6 +31,7 @@ import {
   handleTaskPause,
   handleTaskContinue,
   handleMessagePost,
+  handlePrewarmTrigger,
   handleRotation,
   handleSessionTranscript,
   handleSessionsGet,
@@ -73,6 +75,8 @@ export interface ApiDeps {
   onTaskSettled?: (taskId: string) => void
   /** M3：注入 metrics（快照）。 */
   getMetrics?: () => { injections: number; deduped: number; pendingSkipped: number; injectFailures: number; projectionUnavailable: number; sessionCache?: Record<string, unknown> }
+  /** 会话读取缓存预热器（手动触发 POST /commander/cache/prewarm；与启动预热同一实例/单飞锁）。 */
+  prewarm?: Pick<SessionPrewarm, 'trigger' | 'metrics'>
   /** M4：原生壳窗口页（token 校验后返回内联 HTML）。 */
   windowPage?: { token: string; html(requestUrl: string): string | null }
   /** M4：原生壳进程状态（health 加法字段）。 */
@@ -237,6 +241,8 @@ export function createCommanderApi(deps: ApiDeps) {
   routes.set('POST /commander/binding', async (body) => handleBindingPost(deps, body))
   routes.set('POST /commander/message', async (body) => handleMessagePost(deps, body))
   routes.set('POST /commander/rotation', async (body) => handleRotation(deps, body))
+  // 手动触发预热：无需 body；与启动预热共享单飞锁，立即返回 runId/状态。
+  routes.set('POST /commander/cache/prewarm', async () => handlePrewarmTrigger(deps))
 
   const handleSse = async (req: HttpRequestLike, res: HttpResponseLike): Promise<void> => {
     const snapshot = await snapshotOf(deps)
@@ -604,15 +610,21 @@ export function createCommanderApi(deps: ApiDeps) {
       return
     }
     const isWrite = method === 'POST' || method === 'PUT'
+    // 手动预热是无参数 POST：允许空 body（curl -X POST 直接可触发），其余写路由仍要求 JSON body。
+    const bodyOptional = key === 'POST /commander/cache/prewarm'
     let body: unknown = null
     try {
       if (isWrite) {
         const raw = await readBody(req)
-        if (raw.length === 0) throw new ApiError('invalid_request', 'request body is required')
-        try {
-          body = JSON.parse(raw.toString('utf8'))
-        } catch {
-          throw new ApiError('invalid_request', 'body must be valid JSON')
+        if (raw.length === 0) {
+          if (!bodyOptional) throw new ApiError('invalid_request', 'request body is required')
+          body = {}
+        } else {
+          try {
+            body = JSON.parse(raw.toString('utf8'))
+          } catch {
+            throw new ApiError('invalid_request', 'body must be valid JSON')
+          }
         }
         const requestId = requestIdOf(body)
         if (requestId !== null) {

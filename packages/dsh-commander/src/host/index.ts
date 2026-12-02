@@ -507,6 +507,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       ...injector.metrics,
       sessionCache: { ...sessionContentMetrics(), prewarm: sessionPrewarm.metrics() },
     }),
+    prewarm: sessionPrewarm,
     windowPage,
     nativeShellStatus: () => shellSupervisor.status().phase,
     nativeShellPid: () => shellSupervisor.status().pid,

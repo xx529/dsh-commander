@@ -456,38 +456,87 @@ export async function readSessionContent(
   return fetched.snapshot
 }
 
+export interface SessionContentBatchResult {
+  contents: Map<string, SessionContentSnapshot>
+  /** 已启动内容读取的会话数（含读取失败）。 */
+  attempted: number
+  /** 成功返回快照（通常已写入缓存）的会话数。 */
+  loaded: number
+  /** requireStat=true 时，读取前 stat/revision 不可用而跳过的会话数。 */
+  skippedNoStat: number
+  /** 已启动但未返回快照的读取数。 */
+  failed: number
+  /** 预算耗尽且仍有未启动的会话时为 true。 */
+  budgetHit: boolean
+}
+
 /**
- * 有界并发 + 预算的批量合并读取：超时后不再启动新会话；已启动的读继续完成。
- * 返回成功读到的 map；失败/跳过的 id 不在 map 中。
+ * 有界并发 + 预算的批量合并读取（带计数）：超时后不再启动新会话；已启动的读继续完成。
+ * `requireStat` 仅预热使用：先做一次 revision 探测，stat 不可用/失败/live/memory 会话直接跳过，
+ * 避免为「读进来也进不了缓存」的会话付日志读取成本；普通读取路径不开启，语义不变。
  */
+export async function readSessionContentsDetailed(
+  ctx: CordisContext,
+  sessionIds: readonly string[],
+  options: { budgetMs?: number; concurrency?: number; topN?: number; requireStat?: boolean } = {},
+): Promise<SessionContentBatchResult> {
+  const ids = [...new Set(sessionIds.filter((id) => typeof id === 'string' && id !== ''))].slice(
+    0,
+    Math.max(0, Math.trunc(options.topN ?? SESSION_CONTENT_TOP_N)),
+  )
+  const contents = new Map<string, SessionContentSnapshot>()
+  const result: SessionContentBatchResult = {
+    contents,
+    attempted: 0,
+    loaded: 0,
+    skippedNoStat: 0,
+    failed: 0,
+    budgetHit: false,
+  }
+  if (ids.length === 0) return result
+  const startedAt = Date.now()
+  const budgetMs = Math.max(0, options.budgetMs ?? SESSION_CONTENT_BUDGET_MS)
+  const concurrency = Math.max(1, Math.trunc(options.concurrency ?? SESSION_CONTENT_CONCURRENCY))
+  const requireStat = options.requireStat === true
+  let cursor = 0
+  const worker = async (): Promise<void> => {
+    for (;;) {
+      if (Date.now() - startedAt >= budgetMs) {
+        if (cursor < ids.length) result.budgetHit = true
+        return
+      }
+      const index = cursor
+      if (index >= ids.length) return
+      cursor += 1
+      const id = ids[index] as string
+      if (requireStat) {
+        const info = await revisionInfoOf(ctx, id)
+        if (info === undefined) {
+          result.skippedNoStat += 1
+          continue
+        }
+      }
+      result.attempted += 1
+      const snapshot = await readSessionContent(ctx, id)
+      if (snapshot !== undefined) {
+        contents.set(id, snapshot)
+        result.loaded += 1
+      } else {
+        result.failed += 1
+      }
+    }
+  }
+  await Promise.allSettled(Array.from({ length: Math.min(concurrency, ids.length) }, () => worker()))
+  return result
+}
+
+/** 兼容包装：返回成功读到的 map；失败/跳过的 id 不在 map 中（与旧实现一致）。 */
 export async function readSessionContents(
   ctx: CordisContext,
   sessionIds: readonly string[],
   options: { budgetMs?: number; concurrency?: number; topN?: number } = {},
 ): Promise<Map<string, SessionContentSnapshot>> {
-  const ids = [...new Set(sessionIds.filter((id) => typeof id === 'string' && id !== ''))].slice(
-    0,
-    Math.max(0, Math.trunc(options.topN ?? SESSION_CONTENT_TOP_N)),
-  )
-  const result = new Map<string, SessionContentSnapshot>()
-  if (ids.length === 0) return result
-  const startedAt = Date.now()
-  const budgetMs = Math.max(0, options.budgetMs ?? SESSION_CONTENT_BUDGET_MS)
-  const concurrency = Math.max(1, Math.trunc(options.concurrency ?? SESSION_CONTENT_CONCURRENCY))
-  let cursor = 0
-  const worker = async (): Promise<void> => {
-    for (;;) {
-      if (Date.now() - startedAt >= budgetMs) return
-      const index = cursor
-      if (index >= ids.length) return
-      cursor += 1
-      const id = ids[index] as string
-      const snapshot = await readSessionContent(ctx, id)
-      if (snapshot !== undefined) result.set(id, snapshot)
-    }
-  }
-  await Promise.allSettled(Array.from({ length: Math.min(concurrency, ids.length) }, () => worker()))
-  return result
+  return (await readSessionContentsDetailed(ctx, sessionIds, options)).contents
 }
 
 /**

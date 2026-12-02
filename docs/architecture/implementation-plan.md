@@ -484,7 +484,8 @@ ctx.webServer.register({ kind: 'prefix', path: '/commander', handler: dispatch }
 | M0 | `GET /commander/health` | `{ok, version, panel:'present'\|'absent', binding:'bound'\|'broken'\|'unbound'}`（`broken` 为 M0 复核 C2 增补：绑定会话不可恢复） | 否 |
 | M0 | `GET /commander/config` | 只读可展示配置视图（Client 设置页启动探测用；不含 Jev Key 明文；加法只读路由，M0 补丁未列、复核 C2 增补） | 否 |
 | M0 | `POST /commander/message` | 面板消息唯一通道：`{text(≤8192),requestId,injection?}` → 校验绑定；普通消息 `sessionController.prompt({mode:'queue'})`，`injection:'dispatch-confirm'` 走上下文注入；返回 `{messageId,accepted,queued,busy,injection?,rev}`（见补丁 §1.3） | 否（不落 domain） |
-| M0 | `PUT /commander/config` | 设置页保存（指挥官模型/agentPreset、Jev、外观） | 是 |
+| M0 | `PUT /commander/config` | 设置页保存（指挥官模型/agentPreset、Jev、外观、`sessionCache` 预热/缓存参数） | 是 |
+| M0 | `POST /commander/cache/prewarm` | 手动触发会话缓存预热（无 body；与启动预热共享单飞锁；立即返回 `{ok,runId,status:'running'\|'joined'\|'disabled'\|'disposed',joined,metrics}`；鉴权与 `GET /commander/state` 一致） | 否 |
 | M0 | `PUT /commander/workspaces` | 白名单/摘要/能力策略保存（数组整体替换） | 是 |
 | M0 | `POST /commander/binding` | `{mode:'new'\|'select', workspaceId?, sessionId?}` | 是 |
 | M1R | `GET /commander/sessions?workspaceId=…&limit=` | 自定义确认 attach 的只读会话列表（顶层非归档非子 agent） | 否 |
@@ -500,6 +501,7 @@ ctx.webServer.register({ kind: 'prefix', path: '/commander', handler: dispatch }
 
 - **派发确认没有专门路由**（冻结决策）：确认卡的"采用建议/自定义"由 Client 向指挥官会话发一条普通消息，指挥官再调 `commander_task_dispatch`。
 - 人专用路由只由界面调用，不注册为模型工具。
+- **预热契约（v0.2.17）**：`sessionCache.prewarmBudgetMs` 默认 `300000`（5 分钟，范围 1s–15min）；`prewarmDelayMs=5000`、`prewarmTopN=40`、`prewarmConcurrency=3` 不变。`metrics.sessionCache.prewarm` 增加 `status/runId/target/attempted/loaded/skippedNoStat/readFailures/budgetMs/truncated`；`truncated=true` 表示预算耗尽时仍有未处理会话（不是“整轮失败”）。手动触发不等待完成，进度读同一份 metrics；详见 `docs/validation/prewarm-5min-2026-12-02/REPORT.md`。
 
 ### 8.3 快照结构（`GET /commander/state`）
 

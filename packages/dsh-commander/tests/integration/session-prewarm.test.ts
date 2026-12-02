@@ -6,23 +6,32 @@ import { defaultWorkspaceRecord } from '../../src/host/schema.ts'
 import { createSessionPrewarm } from '../../src/host/session/prewarm.ts'
 import { collectDispatchContext } from '../../src/host/dispatch/candidates.ts'
 import { resetSessionContentMetrics, sessionContentMetrics } from '../../src/host/session/session-content.ts'
-import { createFakeCtx, createFakeSessionQuery, createFakeStorageDomain, createFakeWorkspaceRegistry } from '../fakes/fakes.ts'
+import {
+  SESSION_CACHE_PREWARM_BUDGET_MAX_MS,
+  SESSION_CACHE_PREWARM_BUDGET_MS,
+  resolveSessionCacheConfig,
+} from '../../src/host/config.ts'
+import { apply } from '../../src/host/index.ts'
+import { createFakeCtx, createFakeSessionQuery, createFakeStorageDomain, createFakeWebServer, createFakeWorkspaceRegistry, disposeAll } from '../fakes/fakes.ts'
 
 const ids = {
   'ws-a': ['a1', 'a2', 'a3'],
   'ws-b': ['b1', 'b2', 'b3'],
 }
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
-async function setup(options: { persistence?: boolean; delay?: number } = {}) {
+async function setup(options: { persistence?: boolean; delay?: number; failStatIds?: string[]; readDelayMs?: number } = {}) {
   const rows = Object.entries(ids).flatMap(([workspaceId, sessionIds]) => sessionIds.map((id, index) => ({
     id, workspaceId, title: `标题 ${id}`, updatedAt: 100 - index,
   })))
   const base = createFakeSessionQuery(rows, { titles: Object.fromEntries(rows.map((row) => [row.id, row.title])) })
   const counts = { readSession: [] as string[], stat: 0 }
+  const failStatIds = new Set(options.failStatIds ?? [])
   const query = {
     ...base,
     async readSession(sessionId: string) {
       counts.readSession.push(sessionId)
+      if (options.readDelayMs !== undefined) await new Promise((resolve) => setTimeout(resolve, options.readDelayMs))
       return {
         session: { id: sessionId, createdAt: 1 },
         events: [
@@ -33,9 +42,10 @@ async function setup(options: { persistence?: boolean; delay?: number } = {}) {
     },
   }
   const persistence = options.persistence === false ? undefined : {
-    async stat(_id: string) {
+    async stat(id: string) {
       counts.stat += 1
-      return { revision: `rev:${_id}`, sizeBytes: 100 }
+      if (failStatIds.has(id)) throw new Error(`stat unavailable: ${id}`)
+      return { revision: `rev:${id}`, sizeBytes: 100 }
     },
   }
   const storage = createFakeStorageDomain()
@@ -46,12 +56,13 @@ async function setup(options: { persistence?: boolean; delay?: number } = {}) {
   })))
   const ctx = createFakeCtx({
     services: {
+      storageDomain: storage,
       workspaceRegistry: createFakeWorkspaceRegistry(Object.keys(ids).map((id) => ({ id, name: id, path: `/tmp/${id}`, sessionIds: ids[id as keyof typeof ids] }))),
       sessionQuery: query,
       ...(persistence !== undefined ? { sessionPersistence: persistence } : {}),
     },
   })
-  return { stores, ctx, counts, query }
+  return { stores, ctx, counts, query, storage }
 }
 
 const config = {
@@ -64,6 +75,13 @@ const config = {
   ttlMs: 60_000,
   maxUses: 100,
 }
+
+test('prewarm budget defaults to 5 minutes and allows long manual runs', () => {
+  assert.equal(SESSION_CACHE_PREWARM_BUDGET_MS, 300_000)
+  assert.equal(resolveSessionCacheConfig(undefined).prewarmBudgetMs, 300_000)
+  assert.equal(resolveSessionCacheConfig({ prewarmBudgetMs: 300_000 }).prewarmBudgetMs, 300_000)
+  assert.equal(resolveSessionCacheConfig({ prewarmBudgetMs: 999_999_999 }).prewarmBudgetMs, SESSION_CACHE_PREWARM_BUDGET_MAX_MS)
+})
 
 test('prewarm reads only top-N per workspace into cache, in background', async () => {
   resetSessionContentMetrics()
@@ -78,6 +96,70 @@ test('prewarm reads only top-N per workspace into cache, in background', async (
   assert.equal(metrics.attempted, 4, '2 workspaces × topN 2')
   assert.equal(counts.readSession.length, 4)
   assert.equal(sessionContentMetrics().cacheEntries, 4)
+})
+
+test('prewarm marks budget truncation with target/attempted/budgetMs', async () => {
+  resetSessionContentMetrics()
+  const { stores, ctx } = await setup({ readDelayMs: 600 })
+  const slowConfig = { ...config, prewarmTopN: 3, prewarmConcurrency: 2, prewarmBudgetMs: 1_000 }
+  const prewarm = createSessionPrewarm({ ctx, stores, config: () => slowConfig })
+  await prewarm.runNow()
+  const metrics = prewarm.metrics()
+  assert.equal(metrics.target, 6, '2 workspaces × topN 3')
+  assert.equal(metrics.budgetMs, 1_000)
+  assert.equal(metrics.truncated, true)
+  assert.ok(metrics.attempted < metrics.target, `attempted=${metrics.attempted} should be below target`)
+  assert.equal(metrics.loaded, metrics.attempted)
+  prewarm.dispose()
+})
+
+test('prewarm skips sessions whose stat fails without reading their logs', async () => {
+  resetSessionContentMetrics()
+  const { stores, ctx, counts } = await setup({ failStatIds: ['a1', 'b1'] })
+  const prewarm = createSessionPrewarm({ ctx, stores, config: () => config })
+  await prewarm.runNow()
+  const metrics = prewarm.metrics()
+  assert.equal(metrics.target, 4)
+  assert.equal(metrics.skippedNoStat, 2)
+  assert.equal(metrics.attempted, 2)
+  assert.equal(counts.readSession.includes('a1'), false)
+  assert.equal(counts.readSession.includes('b1'), false)
+  assert.equal(sessionContentMetrics().cacheEntries, 2)
+  prewarm.dispose()
+})
+
+test('manual trigger shares the single-flight lock and grows cache entries', async () => {
+  resetSessionContentMetrics()
+  const { stores, ctx, counts } = await setup()
+  const prewarm = createSessionPrewarm({ ctx, stores, config: () => config })
+  const first = prewarm.trigger()
+  const second = prewarm.trigger()
+  assert.equal(first.status, 'running')
+  assert.equal(second.status, 'joined')
+  assert.equal(second.runId, first.runId)
+  assert.equal(second.joined, true)
+  await prewarm.runNow()
+  const metrics = prewarm.metrics()
+  assert.equal(metrics.runId, first.runId)
+  assert.equal(metrics.status, 'success')
+  assert.equal(metrics.runs, 1)
+  assert.equal(metrics.loaded, 4)
+  assert.equal(counts.readSession.length, 4, 'two triggers must not start two flights')
+  assert.equal(sessionContentMetrics().cacheEntries, 4)
+  prewarm.dispose()
+})
+
+test('trigger is disabled when prewarmEnabled=false', async () => {
+  resetSessionContentMetrics()
+  const { stores, ctx } = await setup()
+  const prewarm = createSessionPrewarm({ ctx, stores, config: () => ({ ...config, prewarmEnabled: false }) })
+  const result = prewarm.trigger()
+  assert.equal(result.status, 'disabled')
+  assert.equal(result.runId, '')
+  await sleep(10)
+  assert.equal(prewarm.metrics().runs, 0)
+  assert.equal(prewarm.metrics().status, 'disabled')
+  prewarm.dispose()
 })
 
 test('prewarm is a no-op when sessionPersistence.stat is unavailable', async () => {
@@ -112,6 +194,44 @@ test('runNow is global single-flight', async () => {
   assert.equal(counts.readSession.length, 4, 'concurrent runNow calls share one flight')
   assert.equal(prewarm.metrics().runs, 1)
   prewarm.dispose()
+})
+
+test('POST /commander/cache/prewarm returns runId and joins the same flight; cache grows', async () => {
+  resetSessionContentMetrics()
+  const { ctx } = await setup()
+  const webServer = createFakeWebServer()
+  ctx.setService('webServer', webServer)
+  await apply(ctx)
+  try {
+    const first = await webServer.invoke('POST', '/commander/cache/prewarm')
+    assert.equal(first.status, 200)
+    const firstBody = first.body as { ok: boolean; runId: string; status: string; joined: boolean }
+    assert.equal(firstBody.ok, true)
+    assert.equal(firstBody.status, 'running')
+    assert.ok(firstBody.runId.length > 0)
+    const second = await webServer.invoke('POST', '/commander/cache/prewarm', {})
+    const secondBody = second.body as { runId: string; status: string; joined: boolean }
+    assert.equal(secondBody.status, 'joined')
+    assert.equal(secondBody.joined, true)
+    assert.equal(secondBody.runId, firstBody.runId)
+
+    let prewarm: { status?: string; target?: number; attempted?: number; loaded?: number; truncated?: boolean; budgetMs?: number } | undefined
+    for (let index = 0; index < 100; index += 1) {
+      const state = await webServer.invoke('GET', '/commander/state')
+      const body = state.body as { metrics?: { sessionCache?: { prewarm?: typeof prewarm } } }
+      prewarm = body.metrics?.sessionCache?.prewarm
+      if (prewarm?.status === 'success' || prewarm?.status === 'failed' || prewarm?.status === 'skipped') break
+      await sleep(10)
+    }
+    assert.equal(prewarm?.status, 'success')
+    assert.equal(prewarm?.target, 6, 'default topN=40 covers all 6 fixture sessions')
+    assert.equal(prewarm?.loaded, 6)
+    assert.equal(prewarm?.truncated, false)
+    assert.equal(prewarm?.budgetMs, 300_000)
+    assert.equal(sessionContentMetrics().cacheEntries, 6)
+  } finally {
+    disposeAll(ctx)
+  }
 })
 
 test('after prewarm, an attach context reads zero logs for the prewarmed workspaces', async () => {

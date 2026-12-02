@@ -474,3 +474,16 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **UI**：看板卡片、任务列表、任务抽屉、`commander_task_dispatch` 文本显示 `degraded + reason + attempts/errorCode`；`capabilitySummary` 新增 `degraded/reason/failedStage/attempts/errorCode/errorSummary/unclosableCount/disabledCount`。
 - **测试**：`capability.test.ts` 10 条；`dispatch.test.ts` 新增 5 条（0 项空 plan、timeout/5xx 3 次重试 degraded、auto needs、confirm 复用 needs、attach 不判定）；`tools.test.ts` 新增 draft needs 不触发 panel。
 - **部署**：Host + Client 都改 → `build` + `build:native` 后**重装插件 + 重启 DSH**；重启会短暂关闭窗口。
+
+---
+
+## 15. 预热预算 5 分钟 + 手动触发（v0.2.17，2026-12-02）
+
+**用户口径**：0.2.15 默认 `prewarmBudgetMs=45000`，实测 107 个候选只覆盖 73 个、46.5s 被截断（超 1.5s），attach 仍要读 218 个标题；预热上限改 5 分钟，并要能手动触发、截断可观测。
+
+- **配置**：`sessionCache.prewarmBudgetMs` 默认 **300000**（5 分钟），范围 1s–15min；`prewarmDelayMs=5000`、`prewarmTopN=40`、`prewarmConcurrency=3` 不变。
+- **手动触发**：`POST /commander/cache/prewarm`（无 body 或 `{}`），立即返回 `{ok,runId,status,joined,metrics}`；`status=running|joined|disabled|disposed`；与启动预热共用 `inFlight` 单飞锁，完成后写同一份 metrics；鉴权与 `GET /commander/state` 一致。
+- **指标**：`GET /commander/state` → `metrics.sessionCache.prewarm` 新增 `status/runId/target/attempted/loaded/skippedNoStat/readFailures/budgetMs/truncated`；`truncated=true` 仅表示预算耗尽且仍有未处理会话，不是整轮失败；`sessions` 保留为 `target` 兼容别名。
+- **IO 控制**：并发 3；每页后 `sleep(10)` + `setImmediate` 让路；读取前先做 stat/revision 探测，stat 不可用/失败/live/`memory:` 会话直接跳过，不读日志；读取路径与缓存语义未改。
+- **验证**：`typecheck` PASS；全量 **665/665**；`build`/`build:native` PASS；client harness 全 PASS；`m1-e2e` 54/54、`m1r-e2e` 33/33、`m23-e2e` 26/26、`m4-e2e` 10/10。真实数据：live 45s 版 `target=107/loaded=73/46523ms`；新代码离线 300s 版 `target=265/loaded=265/6553ms/truncated=false/cacheEntries=265`。详见 `docs/validation/prewarm-5min-2026-12-02/REPORT.md`。
+- **发布**：包版本 **0.2.17**，tag `v0.2.17`；GitHub Release 预构建 tarball + 三产物 SHA。安装后返回 `restart-required` 时**不自动重启**，由用户决定时机。
