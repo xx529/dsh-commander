@@ -1,0 +1,27 @@
+============================================================
+[restart-smoke] start 2026-12-02 02:06:12 +0800 label=com.dsh.commander.opensession.v0210.restart.20261202
+[restart-smoke] waiting 300s before restart (window will close briefly)
+[restart-smoke] old port=18787 pid=73778
+[restart-smoke] launching 2026-12-02 02:11:36 +0800
+[restart-smoke] port=53341 health={"ok":true,"version":"0.1.0","panel":"present","binding":"bound","nativeShell":"running","nativeShellPid":80667}
+[restart-smoke] final health={"ok":true,"version":"0.1.0","panel":"present","binding":"bound","nativeShell":"running","nativeShellPid":80667}
+[restart-smoke] shells:
+80667 /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+PASS health 200 200
+PASS health nativeShell running running
+PASS installed version 0.2.10 0.2.10
+PASS installed SHA lib/window.js 7ec6adfe87279e245b76e8bc62f8820a3b427624bf95cd3fb7e71277d189ec66
+PASS installed SHA lib/client.js 768c4202f5a8282fdcee106e3da504868a0a99a8f313baff980b509297a4f299
+PASS installed SHA native/dist/darwin-arm64/dsh-commander-shell 35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88
+PASS shell process present 80667
+PASS route no token 403 403
+PASS route bad token 403 403
+PASS route valid token stale 408 408
+PASS route valid token not_pending 403 403
+PASS route valid token malformed 400 400
+PASS route ack no-pending 404 404
+PASS window page 200 with boot + new bundle markers status=200 len=676447
+PASS window page without token 404 404
+corePass True allPass True
+[restart-smoke] screenshot=/Users/lzx/Documents/GitHub/dsh-commander/docs/validation/open-session-main-window-2026-12-02/after-restart.png
+[restart-smoke] done 2026-12-02 02:11:37 +0800

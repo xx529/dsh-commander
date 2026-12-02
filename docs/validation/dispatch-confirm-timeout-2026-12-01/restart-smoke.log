@@ -1,0 +1,18 @@
+============================================================
+[restart-smoke] start 2026-12-01 13:44:33 +0800
+[restart-smoke] waiting 120s for the agent final message
+============================================================
+[restart-smoke] start 2026-12-01 13:47:53 +0800
+[restart-smoke] waiting 120s for the agent final message
+[restart-smoke] base pid=23864 current pid=23864
+[restart-smoke] quitting DeepSeek Harness
+[restart-smoke] launching DeepSeek Harness
+[restart-smoke] port=53548 health={"ok":true,"version":"0.1.0","panel":"present","binding":"bound","nativeShell":"running","nativeShellPid":56710}
+[restart-smoke] final health={"ok":true,"version":"0.1.0","panel":"present","binding":"bound","nativeShell":"running","nativeShellPid":56710}
+[restart-smoke] PASS: host serves jev.confirmTimeoutMinutes=30
+[restart-smoke] new dsh pid=56567 (old 23864)
+[restart-smoke] installed client.js b9dce9a7af5fbd642fe6715daedf9a0d633bbc9f87666b1aa3a355f0165c2e1f
+[restart-smoke] installed window.js 8d22527d3e76f673346836ae5299a6043001cfa5ada355463316933dbba838a0
+[restart-smoke] native shells:
+56710 /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+[restart-smoke] webkit connections: 6

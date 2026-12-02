@@ -1,0 +1,38 @@
+### 11.1 重启后自动检查（2026-12-02 02:11:36 +0800）
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| health 200 | PASS | 200 |
+| health nativeShell running | PASS | running |
+| installed version 0.2.10 | PASS | 0.2.10 |
+| installed SHA lib/window.js | PASS | 7ec6adfe87279e245b76e8bc62f8820a3b427624bf95cd3fb7e71277d189ec66 |
+| installed SHA lib/client.js | PASS | 768c4202f5a8282fdcee106e3da504868a0a99a8f313baff980b509297a4f299 |
+| installed SHA native/dist/darwin-arm64/dsh-commander-shell | PASS | 35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88 |
+| shell process present | PASS | 80667 |
+| route no token 403 | PASS | 403 |
+| route bad token 403 | PASS | 403 |
+| route valid token stale 408 | PASS | 408 |
+| route valid token not_pending 403 | PASS | 403 |
+| route valid token malformed 400 | PASS | 400 |
+| route ack no-pending 404 | PASS | 404 |
+| window page 200 with boot + new bundle markers | PASS | status=200 len=676447 |
+| window page without token 404 | PASS | 404 |
+
+### 11.2 重启后 live 路由探测（token 已脱敏）
+
+```text
+no-token	403	{"ok":false,"code":"forbidden","message":"window token is invalid or missing"}
+bad-token	403	{"ok":false,"code":"forbidden","message":"window token is invalid or missing"}
+stale-token	408	{"ok":false,"code":"stale_request","message":"the request timestamp is outside the accepted window"}
+not-pending	403	{"ok":false,"code":"not_pending","message":"the session is not waiting on a native approval or question card"}
+malformed	400	{"ok":false,"code":"invalid_request","message":"body must be a JSON object"}
+ack-no-pending	404	{"ok":false,"code":"not_pending","message":"no pending open-session request with this id"}
+window-no-token	404	{"ok":false,"code":"not_found","message":"window page token is invalid or missing"}
+```
+
+- 端口：`53341`；壳 PID：`80667`；窗口页 HTML：676447 B；token 探测：已执行。
+- 安装版本：`0.2.10`；三产物 SHA 与仓库构建一致：PASS。
+- 窗口错误日志尾部：`（空）`。
+
+**自动检查结论：PASS**（失败项见上表；未构造 live pending 卡的 409/503/timeout/成功切换仍以 §9 手动验证为准）。
+

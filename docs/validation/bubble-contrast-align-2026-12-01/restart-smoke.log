@@ -1,0 +1,18 @@
+============================================================
+[restart-smoke] start 2026-12-01 17:49:50 +0800
+[restart-smoke] base pid=52209 current pid=
+[restart-smoke] quitting DeepSeek Harness
+[restart-smoke] launching DeepSeek Harness
+[restart-smoke] port=52562 health={"ok":true,"version":"0.1.0","panel":"present","binding":"bound","nativeShell":"running","nativeShellPid":60145}
+[restart-smoke] final health={"ok":true,"version":"0.1.0","panel":"present","binding":"bound","nativeShell":"running","nativeShellPid":60145}
+[restart-smoke] shells:
+60145 /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+[restart-smoke] webkit connections:
+com.apple 60154 127.0.0.1:52601->127.0.0.1:52562
+com.apple 60154 127.0.0.1:52602->127.0.0.1:52562
+com.apple 60154 127.0.0.1:52603->127.0.0.1:52562
+com.apple 60154 127.0.0.1:52631->127.0.0.1:52562
+com.apple 60154 127.0.0.1:52632->127.0.0.1:52562
+com.apple 60154 127.0.0.1:52633->127.0.0.1:52562
+[restart-smoke] count:        6
+[restart-smoke] marker align=3 bg=1

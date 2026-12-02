@@ -1,0 +1,66 @@
+{
+  "at": "2026-12-02 02:11:36 +0800",
+  "port": "53341",
+  "health": {
+    "ok": true,
+    "version": "0.1.0",
+    "panel": "present",
+    "binding": "bound",
+    "nativeShell": "running",
+    "nativeShellPid": 80667
+  },
+  "installedVersion": "0.2.10",
+  "repoShas": {
+    "lib/window.js": "7ec6adfe87279e245b76e8bc62f8820a3b427624bf95cd3fb7e71277d189ec66",
+    "lib/client.js": "768c4202f5a8282fdcee106e3da504868a0a99a8f313baff980b509297a4f299",
+    "native/dist/darwin-arm64/dsh-commander-shell": "35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88"
+  },
+  "installedShas": {
+    "lib/window.js": "7ec6adfe87279e245b76e8bc62f8820a3b427624bf95cd3fb7e71277d189ec66",
+    "lib/client.js": "768c4202f5a8282fdcee106e3da504868a0a99a8f313baff980b509297a4f299",
+    "native/dist/darwin-arm64/dsh-commander-shell": "35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88"
+  },
+  "shellPid": 80667,
+  "tokenAvailable": true,
+  "probes": [
+    {
+      "label": "no-token",
+      "status": 403,
+      "body": "{\"ok\":false,\"code\":\"forbidden\",\"message\":\"window token is invalid or missing\"}"
+    },
+    {
+      "label": "bad-token",
+      "status": 403,
+      "body": "{\"ok\":false,\"code\":\"forbidden\",\"message\":\"window token is invalid or missing\"}"
+    },
+    {
+      "label": "stale-token",
+      "status": 408,
+      "body": "{\"ok\":false,\"code\":\"stale_request\",\"message\":\"the request timestamp is outside the accepted window\"}"
+    },
+    {
+      "label": "not-pending",
+      "status": 403,
+      "body": "{\"ok\":false,\"code\":\"not_pending\",\"message\":\"the session is not waiting on a native approval or question card\"}"
+    },
+    {
+      "label": "malformed",
+      "status": 400,
+      "body": "{\"ok\":false,\"code\":\"invalid_request\",\"message\":\"body must be a JSON object\"}"
+    },
+    {
+      "label": "ack-no-pending",
+      "status": 404,
+      "body": "{\"ok\":false,\"code\":\"not_pending\",\"message\":\"no pending open-session request with this id\"}"
+    },
+    {
+      "label": "window-no-token",
+      "status": 404,
+      "body": "{\"ok\":false,\"code\":\"not_found\",\"message\":\"window page token is invalid or missing\"}"
+    }
+  ],
+  "pageLen": 676447,
+  "windowErrors": [],
+  "corePass": true,
+  "allPass": true
+}

@@ -83,4 +83,41 @@ harness 关键断言：
 
 ## 7. 重启后自动验证（脚本回填）
 
-（由 `restart-and-smoke.sh` 在重启后自动追加；若本节为空，表示脚本未执行或 DSH 未成功重开，见 `restart-smoke.log`。）
+### 11.1 重启后自动检查（2026-12-02 10:06:34 +0800）
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| health 200 | PASS | 200 |
+| health nativeShell running | PASS | running |
+| installed version 0.2.11 | PASS | 0.2.11 |
+| installed SHA lib/window.js | PASS | 12e94ee6cae816d2d7a6f2fe29ad77d65c05ee8f8ce18fd5fe0a5a6988b8cf36 |
+| installed SHA lib/client.js | PASS | 768c4202f5a8282fdcee106e3da504868a0a99a8f313baff980b509297a4f299 |
+| installed SHA native/dist/darwin-arm64/dsh-commander-shell | PASS | 35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88 |
+| shell process present | PASS | 10522 |
+| route no token 403 | PASS | 403 |
+| route bad token 403 | PASS | 403 |
+| route valid token stale 408 | PASS | 408 |
+| route valid token not_pending 403 | PASS | 403 |
+| route valid token malformed 400 | PASS | 400 |
+| route ack no-pending 404 | PASS | 404 |
+| window page 200 with boot + converged entry markers | PASS | status=200 len=677426 no-second-entry=True |
+| window page without token 404 | PASS | 404 |
+
+### 11.2 重启后 live 路由探测（token 已脱敏）
+
+```text
+no-token	403	{"ok":false,"code":"forbidden","message":"window token is invalid or missing"}
+bad-token	403	{"ok":false,"code":"forbidden","message":"window token is invalid or missing"}
+stale-token	408	{"ok":false,"code":"stale_request","message":"the request timestamp is outside the accepted window"}
+not-pending	403	{"ok":false,"code":"not_pending","message":"the session is not waiting on a native approval or question card"}
+malformed	400	{"ok":false,"code":"invalid_request","message":"body must be a JSON object"}
+ack-no-pending	404	{"ok":false,"code":"not_pending","message":"no pending open-session request with this id"}
+window-no-token	404	{"ok":false,"code":"not_found","message":"window page token is invalid or missing"}
+```
+
+- 端口：`54735`；壳 PID：`10522`；窗口页 HTML：677426 B；token 探测：已执行。
+- 安装版本：`0.2.11`；三产物 SHA 与仓库构建一致：PASS。
+- 窗口错误日志尾部：`（空）`。
+
+**自动检查结论：PASS**（失败项见上表；未构造 live pending 卡的 409/503/timeout/成功切换仍以 §8 手动验证为准）。
+
