@@ -14,6 +14,7 @@ import type { ReportMaterialView, TaskAcceptanceView, TaskDetailView, TaskDispat
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, TASK_STAGES, acceptanceSummary, buildBoardPatch, buildTaskRounds, canArchiveTask,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText, dependencyHighlightChain, downstreamCounts,
+  buildBoardSessionIndex, sessionHighlightChain, boardVisibleTasks,
   formatBoardTime, formatClockTime, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr,
   archiveCount, priorityLabelKey, resizeBoardColumnFr, shouldCollapseSummary, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, waitingFor,
 } from './board'
@@ -128,6 +129,14 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     () => (activeTaskId === null ? null : dependencyHighlightChain(state.tasks, activeTaskId)),
     [activeTaskId, state.tasks],
   )
+  // 共享会话索引只在快照 tasks 变化时重建；悬停只做 O(1) 查组，不按 hover 重扫全板。
+  // 只索引六列里真正渲染的任务，避免「另一张卡在回收站」时误触发整板淡化。
+  const sessionIndex = React.useMemo(() => buildBoardSessionIndex(boardVisibleTasks(state.tasks)), [state.tasks])
+  const activeSessionChain = React.useMemo(
+    () => (activeTaskId === null ? null : sessionHighlightChain(sessionIndex, activeTaskId)),
+    [activeTaskId, sessionIndex],
+  )
+  const activeSessionId = activeTaskId === null ? undefined : sessionIndex.byTask.get(activeTaskId)
   // 切到回收站时清掉悬停态，避免回到看板时残留一条旧链。
   React.useEffect(() => { setHoveredTaskId(null) }, [tab])
   const toggleDeps = React.useCallback((taskId: string): void => {
@@ -283,6 +292,14 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
             <span className="dshc-board-tab-count">{trashCount(state)}</span>
           </button>
         </div>
+        {tab === 'board' && activeSessionChain !== null && activeSessionId !== undefined ? (
+          <div className="dshc-board-hover-hint" data-tone="session">
+            <i aria-hidden />
+            <span>{t('board.card.sharedSession')}</span>
+            <code>{shortSessionId(activeSessionId)}</code>
+            <em>{t('board.card.sharedSessionCount', { n: activeSessionChain.size })}</em>
+          </div>
+        ) : null}
       </header>
 
       {tab === 'board' ? (
@@ -309,6 +326,9 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                 ) : null}
                 {grouped[column.id].map(task => {
                   const inChain = activeChain !== null && activeChain.has(task.id)
+                  const inSession = activeSessionChain !== null && activeSessionChain.has(task.id)
+                  // 淡化按「任一关系命中」判定：依赖链之外的会话卡不能被依赖高亮淡掉。
+                  const related = inChain || inSession
                   return (
                   <article
                     key={task.id}
@@ -316,9 +336,15 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     data-task-id={task.id}
                     data-status={task.status ?? ''}
                     data-pending-dispatch={hasPendingDispatch(task, pendingTaskIds) ? 'true' : 'false'}
-                    data-dep-dim={activeChain !== null && !inChain ? 'true' : 'false'}
+                    title={inSession && task.primarySessionId !== undefined
+                      ? t('board.card.sharedSessionHint', { id: task.primarySessionId })
+                      : undefined}
+                    data-dep-dim={activeChain !== null && !related ? 'true' : 'false'}
                     data-dep-chain={inChain ? 'true' : 'false'}
                     data-dep-active={activeChain !== null && activeTaskId === task.id ? 'true' : 'false'}
+                    data-session-dim={activeSessionChain !== null && !related ? 'true' : 'false'}
+                    data-session-chain={inSession ? 'true' : 'false'}
+                    data-session-active={activeSessionChain !== null && activeTaskId === task.id ? 'true' : 'false'}
                     tabIndex={0}
                     role="button"
                     aria-label={task.title ?? task.id}

@@ -72,6 +72,26 @@ test('waiting dependency edges keep the amber dashed + casing treatment', () => 
 })
 
 /**
+ * 共享会话高亮（2026-12-02）：与依赖高亮并存但必须可区分。
+ * 依赖用 border/glow（蓝），会话用 outline（紫）+ 会话号胶囊；会话样式不能改写 border，
+ * 否则两种关系叠加时会互相覆盖、看不出高亮原因。
+ */
+test('shared-session highlighting stays distinct from dependency highlighting', () => {
+  assert.match(block(STYLES, '.dshc-board'), /--dshc-session-accent: #[0-9a-f]{6};/u)
+  const chain = block(STYLES, ".dshc-board-card[data-session-chain='true']")
+  assert.match(chain, /outline:\s*1px dashed/u)
+  assert.match(chain, /outline-color|var\(--dshc-session-accent\)/u)
+  const active = block(STYLES, ".dshc-board-card[data-session-active='true']")
+  assert.match(active, /outline:\s*1\.5px solid var\(--dshc-session-accent\);/u)
+  assert.doesNotMatch(active, /border-color:/u)
+  const dim = block(STYLES, ".dshc-board-card[data-dep-dim='true'], .dshc-board-card[data-session-dim='true']")
+  assert.match(dim, /opacity:\s*\.3;/u)
+  const hint = block(STYLES, '.dshc-board-hover-hint')
+  assert.match(hint, /position:\s*absolute;/u)
+  assert.match(hint, /color:\s*var\(--dshc-session-accent\);/u)
+})
+
+/**
  * 轮次导航（2026-11-30 用户截图：9 轮时每个 tab 被压成「第 1 / 轮 / ds…」三行）。
  *
  * 轮数没有上限，导航改成「编号胶囊 + 横向滚动」：胶囊 `flex: none` + `nowrap`，

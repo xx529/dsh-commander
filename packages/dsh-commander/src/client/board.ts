@@ -722,6 +722,53 @@ export function dependencyHighlightChain(tasks: readonly TaskView[], taskId: str
   return null
 }
 
+/** 看板六列实际渲染的任务：cancelled/archived/未知状态不在列里，不参与悬停关联。 */
+export function boardVisibleTasks(tasks: readonly TaskView[]): TaskView[] {
+  return tasks.filter((task) => {
+    const column = boardColumnOf(task.status)
+    return column !== 'trash' && column !== 'unknown'
+  })
+}
+
+/**
+ * 看板「共享会话」索引：按任务当前绑定的 `primarySessionId` 分组。
+ *
+ * 一次构建、悬停 O(1) 查组（不按 hover 重扫全板）；只读快照字段，不改任务语义。
+ * `primarySessionId` 由 Host 的 `buildTaskView` 输出；缺省/空串的任务只参与依赖高亮。
+ */
+export interface BoardSessionIndex {
+  /** taskId → primarySessionId（仅非空） */
+  byTask: ReadonlyMap<string, string>
+  /** primarySessionId → 使用该会话的任务 id（保持快照顺序） */
+  bySession: ReadonlyMap<string, readonly string[]>
+}
+
+export function buildBoardSessionIndex(tasks: readonly TaskView[]): BoardSessionIndex {
+  const byTask = new Map<string, string>()
+  const bySession = new Map<string, string[]>()
+  for (const task of tasks) {
+    const sessionId = task.primarySessionId
+    if (sessionId === undefined || sessionId === '') continue
+    byTask.set(task.id, sessionId)
+    const group = bySession.get(sessionId)
+    if (group === undefined) bySession.set(sessionId, [task.id])
+    else group.push(task.id)
+  }
+  return { byTask, bySession }
+}
+
+/**
+ * 悬停/聚焦一张卡时要高亮的同会话任务集合；没有「至少两张卡共享」时返回 null，
+ * 与 `dependencyHighlightChain` 一样避免「淡出全板却没有任何高亮」的空效果。
+ */
+export function sessionHighlightChain(index: BoardSessionIndex, taskId: string): ReadonlySet<string> | null {
+  const sessionId = index.byTask.get(taskId)
+  if (sessionId === undefined) return null
+  const group = index.bySession.get(sessionId)
+  if (group === undefined || group.length < 2) return null
+  return new Set(group)
+}
+
 /** 卡片在依赖连线覆盖层坐标系里的矩形（相对看板滚动容器）。 */
 export interface BoardCardBox {
   left: number

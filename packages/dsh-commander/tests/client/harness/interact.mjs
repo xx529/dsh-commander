@@ -829,7 +829,7 @@ const boardTasks = [
   { id: 'task_q', title: '待运行任务', status: 'queued', workspaceId: 'ws_1', priority: 'normal', lastActivityAt: 1 },
   { id: 'task_a', title: '进行中任务', status: 'running', workspaceId: 'ws_1', priority: 'normal', lastActivityAt: 2, capability: { status: 'inherited', enabledCount: 0, disabledCount: 0 } },
   { id: 'task_b', title: '受阻任务', status: 'blocked', workspaceId: 'ws_1', block: { code: 'delivery_failed', since: 4 } },
-  { id: 'task_r', title: '待验收任务', status: 'review', workspaceId: 'ws_1', acceptanceCount: 2, updatedAt: 5, capability: { status: 'applied', enabledCount: 3, disabledCount: 2 } },
+  { id: 'task_r', title: '待验收任务', status: 'review', workspaceId: 'ws_1', acceptanceCount: 2, updatedAt: 5, primarySessionId: 'sess_1', capability: { status: 'applied', enabledCount: 3, disabledCount: 2 } },
   { id: 'task_d', title: '完成的任务', status: 'done', workspaceId: 'ws_1', updatedAt: 3 },
 ]
 boardStore.notify({ tasks: boardTasks, counts: { review: 1, done: 1 }, pendingDispatch: null })
@@ -871,6 +871,89 @@ check('focusing a card highlights its chain and dims the rest',
 await act(async () => { depCard.blur() })
 check('blur clears the dependency highlight',
   boardContainer.querySelectorAll('.dshc-board-card[data-dep-dim="true"]').length === 0)
+
+// 共享会话高亮：task_p 与 task_r 绑定同一个 sess_1（跨「待派发 / 待验收」两列），
+// task_p 另有依赖 task_q。三种关系同时验证：依赖 + 会话叠加、纯会话、无关联。
+const cardById = id => boardContainer.querySelector(`.dshc-board-card[data-task-id="${id}"]`)
+await act(async () => { cardById('task_p').focus() })
+check('focusing a card highlights same-session cards across columns',
+  cardById('task_p').getAttribute('data-session-active') === 'true'
+  && cardById('task_r').getAttribute('data-session-chain') === 'true'
+  && cardById('task_r').getAttribute('data-dep-chain') === 'false'
+  && cardById('task_r').getAttribute('data-session-dim') === 'false',
+  JSON.stringify({
+    active: cardById('task_p').getAttribute('data-session-active'),
+    shared: cardById('task_r').getAttribute('data-session-chain'),
+    dep: cardById('task_r').getAttribute('data-dep-chain'),
+  }))
+check('session highlight explains itself with the shared session short id',
+  boardContainer.querySelector('.dshc-board-hover-hint')?.textContent.includes('board.card.sharedSession')
+  && boardContainer.querySelector('.dshc-board-hover-hint')?.textContent.includes('…sess_1')
+  && boardContainer.querySelector('.dshc-board-hover-hint')?.textContent.includes('board.card.sharedSessionCount')
+  && cardById('task_r').getAttribute('title') === 'board.card.sharedSessionHint',
+  JSON.stringify({
+    hint: boardContainer.querySelector('.dshc-board-hover-hint')?.textContent,
+    title: cardById('task_r').getAttribute('title'),
+  }))
+check('dependency and session highlights stay distinguishable when stacked',
+  cardById('task_p').getAttribute('data-dep-active') === 'true'
+  && cardById('task_q').getAttribute('data-dep-chain') === 'true'
+  && cardById('task_q').getAttribute('data-session-chain') === 'false'
+  // task_r 只在会话组、不在依赖链：不能被依赖淡化误伤。
+  && cardById('task_r').getAttribute('data-session-chain') === 'true'
+  && cardById('task_r').getAttribute('data-dep-dim') === 'false'
+  && cardById('task_a').getAttribute('data-session-dim') === 'true',
+  JSON.stringify({
+    depActive: cardById('task_p').getAttribute('data-dep-active'),
+    depOnly: cardById('task_q').getAttribute('data-dep-chain'),
+    depOnlySession: cardById('task_q').getAttribute('data-session-chain'),
+    sessionOnlyDepDim: cardById('task_r').getAttribute('data-dep-dim'),
+    unrelatedDim: cardById('task_a').getAttribute('data-session-dim'),
+  }))
+await act(async () => { cardById('task_p').blur() })
+check('blur clears both dependency and session highlights',
+  boardContainer.querySelectorAll('.dshc-board-card[data-dep-dim="true"]').length === 0
+  && boardContainer.querySelectorAll('.dshc-board-card[data-session-dim="true"]').length === 0
+  && boardContainer.querySelectorAll('.dshc-board-card[data-session-chain="true"]').length === 0)
+
+await act(async () => { cardById('task_r').focus() })
+check('a session-only card dims unrelated task cards without a dependency chain',
+  cardById('task_r').getAttribute('data-session-active') === 'true'
+  && cardById('task_p').getAttribute('data-session-chain') === 'true'
+  && cardById('task_p').getAttribute('data-dep-chain') === 'false'
+  && boardContainer.querySelectorAll('.dshc-board-card[data-dep-dim="true"]').length === 0
+  && boardContainer.querySelectorAll('.dshc-board-card[data-session-dim="true"]').length > 0,
+  JSON.stringify({
+    dim: boardContainer.querySelectorAll('.dshc-board-card[data-session-dim="true"]').length,
+    depDim: boardContainer.querySelectorAll('.dshc-board-card[data-dep-dim="true"]').length,
+  }))
+// 鼠标悬停与键盘聚焦走同一状态：mouseover 触发同组高亮，移出后恢复。
+await act(async () => { cardById('task_r').dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true })) })
+check('mouse hover uses the same session highlight as keyboard focus',
+  cardById('task_p').getAttribute('data-session-chain') === 'true',
+  cardById('task_p').getAttribute('data-session-chain'))
+await act(async () => { cardById('task_r').dispatchEvent(new window.MouseEvent('mouseout', { bubbles: true })) })
+check('leaving hover restores the board',
+  boardContainer.querySelectorAll('.dshc-board-card[data-session-dim="true"]').length === 0)
+await act(async () => { cardById('task_r').blur() })
+
+// 边界：唯一同会话的另一张卡在回收站（cancelled，不渲染）时，不能把整板淡掉。
+const tasksWithGhost = [
+  ...boardTasks,
+  { id: 'task_solo', title: '独占会话卡', status: 'proposed', workspaceId: 'ws_1', primarySessionId: 'sess_solo' },
+  { id: 'task_ghost', title: '回收站里的同会话卡', status: 'cancelled', workspaceId: 'ws_1', primarySessionId: 'sess_solo' },
+]
+await act(async () => { boardStore.notify({ tasks: tasksWithGhost, counts: { review: 1, done: 1 }, pendingDispatch: null }) })
+await act(async () => { cardById('task_solo').focus() })
+check('a session shared only with a trashed task does not dim the board',
+  boardContainer.querySelectorAll('.dshc-board-card[data-session-dim="true"]').length === 0
+  && cardById('task_solo').getAttribute('data-session-chain') === 'false',
+  JSON.stringify({
+    dim: boardContainer.querySelectorAll('.dshc-board-card[data-session-dim="true"]').length,
+    chain: cardById('task_solo').getAttribute('data-session-chain'),
+  }))
+await act(async () => { cardById('task_solo').blur() })
+await act(async () => { boardStore.notify({ tasks: boardTasks, counts: { review: 1, done: 1 }, pendingDispatch: null }) })
 const lonelyCard = boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"]')
 await act(async () => { lonelyCard.focus() })
 check('focusing a card without dependency links does not dim the board',

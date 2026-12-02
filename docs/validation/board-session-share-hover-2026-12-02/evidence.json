@@ -1,0 +1,57 @@
+{
+  "task": "task_mx5yoo4sd37117",
+  "date": "2026-12-02",
+  "source": "isolated DSH web profile (/tmp/board-shot/run), board snapshot injected via Playwright route; not live user data",
+  "fixture": {
+    "visibleCards": 11,
+    "sharedSession": {
+      "sessionId": "sess_alpha_9f2c1a",
+      "cards": ["task_design(proposed)", "task_fix(running)", "task_review(review)"]
+    },
+    "dependency": { "task_design": ["task_schema"] },
+    "noRelationCard": "task_isolated"
+  },
+  "states": {
+    "before": {
+      "sessionDim": 0, "sessionChain": 0, "depDim": 0, "depChain": 0, "hint": null,
+      "screenshot": "shots/01-before-hover.png"
+    },
+    "sessionOnly": {
+      "hover": "task_fix",
+      "sessionDim": 8, "sessionChain": 3, "depDim": 0, "depChain": 0,
+      "hint": "共享会话…_9f2c1a3 张卡",
+      "cards": {
+        "task_fix": { "sessionChain": "true", "sessionActive": "true" },
+        "task_design": { "sessionChain": "true", "sessionActive": "false" },
+        "task_review": { "sessionChain": "true", "sessionActive": "false" }
+      },
+      "screenshot": "shots/02-hover-session.png"
+    },
+    "stacked": {
+      "hover": "task_design",
+      "sessionDim": 7, "sessionChain": 3, "depDim": 7, "depChain": 2,
+      "hint": "共享会话…_9f2c1a3 张卡",
+      "cards": {
+        "task_design": { "sessionChain": "true", "sessionActive": "true", "depChain": "true", "depActive": "true" },
+        "task_schema": { "sessionChain": "false", "depChain": "true", "depActive": "false" },
+        "task_fix": { "sessionChain": "true", "depChain": "false", "depDim": "false" },
+        "task_review": { "sessionChain": "true", "depChain": "false", "depDim": "false" }
+      },
+      "screenshot": "shots/03-hover-session-and-dependency.png"
+    },
+    "noRelation": {
+      "hover": "task_isolated",
+      "sessionDim": 0, "sessionChain": 0, "depDim": 0, "depChain": 0, "hint": null,
+      "screenshot": "shots/04-hover-no-relation.png"
+    },
+    "keyboard": {
+      "focus": "task_fix",
+      "sessionDim": 8, "sessionChain": 3, "depDim": 0, "depChain": 0,
+      "hint": "共享会话…_9f2c1a3 张卡",
+      "screenshot": "shots/05-keyboard-focus.png"
+    },
+    "restoredAfterBlur": {
+      "sessionDim": 0, "sessionChain": 0, "depDim": 0, "depChain": 0, "hint": null
+    }
+  }
+}

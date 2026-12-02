@@ -11,6 +11,7 @@ import {
   hasPendingDispatch, newBoardRequestId, newEditId, priorityLabelKey, sameLocalDay, shouldCollapseSummary,
   sortColumnTasks, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
+  buildBoardSessionIndex, sessionHighlightChain, boardVisibleTasks,
   downstreamCounts, groupArchiveByMonthDay, normalizeBoardColumnFr, resizeBoardColumnFr,
 } from '../../src/client/board.ts'
 import type { TaskDetailView, TaskSessionLinkView, TaskView } from '../../src/client/types.ts'
@@ -438,6 +439,56 @@ test('dependencyHighlightChain only activates for visible dependency relations',
   const archivedDep = task({ id: 'c', dependsOn: ['gone'] })
   assert.equal(dependencyHighlightChain([...rows, archivedDep], 'c'), null)
   assert.equal(dependencyHighlightChain(rows, 'missing'), null)
+})
+
+test('buildBoardSessionIndex groups visible tasks by their bound primarySessionId', () => {
+  const rows = [
+    task({ id: 'a', primarySessionId: 'sess_1' }),
+    task({ id: 'b', primarySessionId: 'sess_1' }),
+    task({ id: 'c', primarySessionId: 'sess_2' }),
+    task({ id: 'no_session' }),
+    task({ id: 'empty_session', primarySessionId: '' }),
+  ]
+  const index = buildBoardSessionIndex(rows)
+  assert.deepEqual([...index.bySession.get('sess_1') ?? []], ['a', 'b'])
+  assert.deepEqual([...index.bySession.get('sess_2') ?? []], ['c'])
+  assert.equal(index.byTask.get('a'), 'sess_1')
+  // 缺省/空串不建立索引，避免把「没绑定会话」的任务误判成同一组。
+  assert.equal(index.byTask.has('no_session'), false)
+  assert.equal(index.byTask.has('empty_session'), false)
+  assert.equal(index.bySession.has(''), false)
+})
+
+test('boardVisibleTasks drops trash/unknown rows before session grouping', () => {
+  const rows = [
+    task({ id: 'p', status: 'proposed', primarySessionId: 's1' }),
+    task({ id: 'r', status: 'running', primarySessionId: 's1' }),
+    task({ id: 'cancelled', status: 'cancelled', primarySessionId: 's1' }),
+    task({ id: 'archived', status: 'archived', primarySessionId: 's1' }),
+    task({ id: 'weird', status: 'weird', primarySessionId: 's1' }),
+  ]
+  assert.deepEqual(boardVisibleTasks(rows).map(row => row.id), ['p', 'r'])
+  // 回收站里的同会话任务不参与高亮，否则悬停只剩一张可见卡也会淡化整板。
+  const index = buildBoardSessionIndex(boardVisibleTasks(rows))
+  assert.deepEqual([...index.bySession.get('s1') ?? []], ['p', 'r'])
+})
+
+test('sessionHighlightChain only activates for sessions shared by two visible tasks', () => {
+  const rows = [
+    task({ id: 'a', primarySessionId: 'sess_1' }),
+    task({ id: 'b', primarySessionId: 'sess_1' }),
+    task({ id: 'unique', primarySessionId: 'sess_2' }),
+    task({ id: 'no_session' }),
+  ]
+  const index = buildBoardSessionIndex(rows)
+  assert.deepEqual([...sessionHighlightChain(index, 'a') ?? []].sort(), ['a', 'b'])
+  assert.deepEqual([...sessionHighlightChain(index, 'b') ?? []].sort(), ['a', 'b'])
+  // 单张卡独占会话 / 无会话 / 不在快照：保持原样，不淡出整板。
+  assert.equal(sessionHighlightChain(index, 'unique'), null)
+  assert.equal(sessionHighlightChain(index, 'no_session'), null)
+  assert.equal(sessionHighlightChain(index, 'missing'), null)
+  // 关联卡从快照消失后只剩一张，索引重建即自动关闭高亮。
+  assert.equal(sessionHighlightChain(buildBoardSessionIndex(rows.filter(row => row.id !== 'b')), 'a'), null)
 })
 
 

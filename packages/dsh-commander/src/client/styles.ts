@@ -443,12 +443,15 @@ export const STYLES = `
   --dshc-conclusion-accent: var(--dsw-static-deepseek-450, #5686fe);
   /* 看板强调色：当前主题的 brand-primary 是近白色，依赖/运行中的蓝要显式取 DSH 静态蓝。 */
   --dshc-board-accent: var(--dsw-static-deepseek-450, #5686fe);
+  /* 共享会话高亮：与依赖的蓝/琥珀线区分，悬停时用紫色描边 + 会话号提示解释原因。 */
+  --dshc-session-accent: #7c3aed;
   /* 六列语义色：气泡胶囊/看板列头/卡片左边框/状态胶囊共用。 */
 ${BOARD_COLOR_CSS_LIGHT}
 }
 @media (prefers-color-scheme: dark) {
   .dshc-board {
 ${BOARD_COLOR_CSS_DARK}
+    --dshc-session-accent: #c4b5fd;
   }
 }
 /* 列头色点 + 计数、卡片左边框都取本列的 --dshc-col。 */
@@ -459,10 +462,22 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-column[data-column='review'] { --dshc-col: var(--dshc-col-review); }
 .dshc-board-column[data-column='done'] { --dshc-col: var(--dshc-col-done); }
 .dshc-board-header {
-  flex: none; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  position: relative; flex: none; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
   padding: 8px 20px; border-bottom: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-layer-1);
 }
+/* 悬停会话卡的说明：绝对定位在头部右侧，出现/消失不改变看板高度（不触发列重排）。 */
+.dshc-board-hover-hint {
+  position: absolute; right: 20px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; align-items: center; gap: 5px; max-width: 46%; overflow: hidden;
+  padding: 2px 9px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  font-size: 10.5px; line-height: 17px; color: var(--dshc-session-accent);
+  border: 1px solid color-mix(in srgb, var(--dshc-session-accent) 48%, transparent);
+  background: color-mix(in srgb, var(--dshc-session-accent) 9%, var(--dsw-alias-bg-layer-1));
+}
+.dshc-board-hover-hint i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.dshc-board-hover-hint code { flex: none; font-family: inherit; font-size: 10px; opacity: .85; }
+.dshc-board-hover-hint em { flex: none; font-style: normal; color: var(--dsw-alias-label-tertiary); }
 .dshc-board-tabs {
   display: flex; gap: 2px; padding: 3px; margin-right: auto; border-radius: 10px;
   background: var(--dsw-alias-bg-base); border: 1px solid var(--dsw-alias-border-l1);
@@ -577,11 +592,20 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-d-capability-hint { color: var(--dsw-alias-label-tertiary); }
 .dshc-board-card-actions { display: flex; gap: 10px; opacity: 0; transition: opacity .15s cubic-bezier(.4,0,.2,1); }
 .dshc-board-card:hover .dshc-board-card-actions, .dshc-board-card:focus-within .dshc-board-card-actions { opacity: 1; }
-.dshc-board-card[data-dep-dim='true'] { opacity: .3; }
+.dshc-board-card[data-dep-dim='true'], .dshc-board-card[data-session-dim='true'] { opacity: .3; }
 .dshc-board-card[data-dep-chain='true'] { border-color: color-mix(in srgb, var(--dshc-board-accent) 55%, transparent); }
 .dshc-board-card[data-dep-active='true'] {
   border-color: var(--dshc-board-accent); background: var(--dsw-alias-card-fill-hover);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dshc-board-accent) 45%, transparent), 0 8px 20px rgba(0, 0, 0, 0.24);
+}
+/* 共享会话：虚线描边标记同组卡，悬停卡实线；与依赖的 border/glow 并存，互不覆盖。 */
+.dshc-board-card[data-session-chain='true'] {
+  outline: 1px dashed color-mix(in srgb, var(--dshc-session-accent) 72%, transparent);
+  outline-offset: -2px;
+}
+.dshc-board-card[data-session-active='true'] {
+  outline: 1.5px solid var(--dshc-session-accent);
+  outline-offset: -2px;
 }
 .dshc-board-downstream { margin-left: auto; font-size: 9px; color: var(--dsw-alias-label-quaternary); white-space: nowrap; }
 .dshc-dep-gate {
