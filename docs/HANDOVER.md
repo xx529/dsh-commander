@@ -502,3 +502,17 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **live（安装后宿主重载，未重启）**：`candidates=287 / target=287 / loaded=287 / duration=143141ms / truncated=false / cacheEntries=287`；改动前 0.2.17 `target=226`、候选 293（77.1% → 100%）。
 - **发布**：包版本 **0.2.18**；分支 `release/0.2.18`；tag `v0.2.18` → `28d00af`；Release https://github.com/xx529/dsh-commander/releases/tag/v0.2.18；tarball SHA `af332b2d2c9d7307d58709b3f60805afdb791c8b9fabde9b710818c0e3a8adeb`；三产物（window `da2a…` / client `46c9…` / native `a66d…`）与安装副本一致。安装返回 `restart-required`；**未主动重启**。
 - **注意**：安装后 plugin-manager 的 profile/HMR 路径仍会自动重载 Host（与 v0.2.17 相同），这不是本 agent 发起的重启；若用户要求严格「安装后不生效」，需要单独排查该重载行为。详见 `docs/validation/cache-ttl-30min-2026-12-02/REPORT.md`。
+
+---
+
+## 17. 看板按创建时间排序 + 共享会话标题（v0.2.19，2026-12-02）
+
+**用户口径**：看板六列统一「最早创建在上」（原为 `updatedAt`/`lastActivityAt`/`block.since` 倒序，且待派发列把待确认卡置顶）；共享会话提示显示完整会话标题（原为 `…<id尾部>`），悬停不得再读会话。
+
+- **排序**：六列统一 `createdAt` 升序，同毫秒按 `id.localeCompare` 升序；旧快照缺 `createdAt` 回退 `updatedAt`。Host 在 `buildTaskView`（快照与 SSE 共用）和 `/commander/archive` 行下发 `createdAt`；卡片底部时间改为 `createdAt ?? lastActivityAt ?? updatedAt`。待派发列不再置顶（`pendingDispatch` 徽标/高亮保留）；回收站仍按归档月/日分组、跨天 `updatedAt` 倒序，同一天内 `createdAt` 升序，分页游标不变。
+- **标题**：`buildSnapshot()` 一次批量解析 `primarySessionId` ∪ `workSessions.sessionId` 的标题（`readSessionTitlesCached`，命中预热/内容缓存不读日志），任务行下发 `primarySessionTitle`、`workSessions[]` 补 `title`。Client `BoardSessionIndex` 增加 `titles/sessionsByTask/cardCountBySession` 与 `boardSessionHint`：提示显示完整标题，最多 3 个 + `+M`；无标题/已删除/未加载显示「未命名会话」，完整 id 留在 tooltip；超长标题省略号截断（提示条仍 23px）。
+- **SSE 失效**：`task.updated` 换了 `primarySessionId` 且未带新标题时，Client 丢弃旧 `primarySessionTitle`，等下一次快照补。
+- **验收**：排序验收 `docs/validation/board-created-order-2026-12-02.md`；标题验收 `docs/validation/board-session-title-2026-12-02/REPORT.md`。
+- **验证**：typecheck PASS；全量 **677/677**；`build`/`build:native` PASS；client harness 全 PASS（`interact` 219/219）；`m1-e2e` 54/54、`m1r-e2e` 33/33、`m23-e2e` 26/26、`m4-e2e` 10/10。
+- **发布**：包版本 **0.2.19**；分支 `release/0.2.19`（从 `75f0ba3` 切出）；tag `v0.2.19` → `2cb6288`；Release https://github.com/xx529/dsh-commander/releases/tag/v0.2.19；tarball SHA `a65bb55749d3a7337e267c97a501d65abb5416a0e8ec6584cc85573eb248cef5`；三产物（client `04ba7c…` / window `17ef8c…` / native `35d1ef…`）与安装副本一致。安装返回 `restart-required`；**未主动重启**。
+- **0.2.18 保留**：`v0.2.18` 是 `v0.2.19` 祖先；`git diff v0.2.18..v0.2.19 -- packages/dsh-commander/src/host/session packages/dsh-commander/src/host/config.ts packages/dsh-commander/src/host/dispatch` 为空，TTL 30min/`prewarmScope=all`/dispatch 让路代码与产物均在。详见 `docs/validation/release-v0.2.19-2026-12-02/REPORT.md`。
