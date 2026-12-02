@@ -1,6 +1,6 @@
 // 跨窗口「打开会话」的主窗口侧（DSH Client 半）。
 //
-// 壳窗点击「去主窗口」→ Host 鉴权/唤起 → SSE `native.open-session`。
+// 壳窗点击「打开会话」/↗ → Host 鉴权/唤起 → SSE `native.open-session`。
 // 这里收到事件后用 uiWorkspace.openSession 真正切会话，并把结果 ack 回 Host。
 // 协议与信任边界见 docs/architecture/open-session-cross-window.md。
 import { resolveUiWorkspace } from './lazy-services.ts'

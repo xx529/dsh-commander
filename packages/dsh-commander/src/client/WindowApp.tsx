@@ -20,6 +20,7 @@ import { interpretCommanderMessage, parseMetadata } from './system-message'
 import type { ApprovalPendingLike, PendingApprovalItem } from './approval'
 import type { PendingQuestionItem, PendingQuestionLike, QuestionAnswerPayload } from './questions'
 import { buildDispatchActionMessage, decisionIdOf } from './dispatch'
+import { openSessionWithFallback } from './open-session'
 import type { DispatchActionKind, DispatchTarget } from './dispatch'
 
 const COPY = {
@@ -44,6 +45,12 @@ const COPY = {
     approval: '需要审批',
     thinking: '指挥官正在思考…',
     readonlyHint: '请在 DSH 中处理（两边同时可见，操作以 DSH 为准）',
+    openTimeout: '主窗口未响应，已在壳内打开',
+    openUnavailable: '主窗口通道不可用，已在壳内打开',
+    openFailed: '无法打开会话，请稍后再试',
+    sessionGone: '会话已不存在或已结束，无法打开',
+    pendingGone: '该待处理已结束或已处理，无法打开',
+    openShellFailed: '无法打开会话，请确认会话仍存在后重试',
   },
   en: {
     title: 'Commander',
@@ -66,6 +73,12 @@ const COPY = {
     approval: 'Approval needed',
     thinking: 'Commander is thinking…',
     readonlyHint: 'Handle this in DSH (visible in both places; answer in DSH)',
+    openTimeout: 'Main window did not respond; opened in the shell',
+    openUnavailable: 'Main window channel unavailable; opened in the shell',
+    openFailed: 'Could not open the session; try again',
+    sessionGone: 'The session no longer exists or has ended',
+    pendingGone: 'This item is no longer pending',
+    openShellFailed: 'Could not open the session; check that it still exists',
   },
 } as const
 
@@ -85,6 +98,8 @@ interface ApprovalView {
   reason: string
   at: number
   canAnswer?: boolean
+  sessionId?: string
+  workspaceId?: string
 }
 
 interface QuestionOptionView {
@@ -106,6 +121,8 @@ interface QuestionBatchView {
   questions: QuestionItemView[]
   at: number
   canAnswer?: boolean
+  sessionId?: string
+  workspaceId?: string
 }
 
 /** 原生壳窗口根组件；`role` 决定本窗口是常驻球还是面板。 */
@@ -123,6 +140,28 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
   const [approvals, setApprovals] = useState<ApprovalView[]>([])
   const [questions, setQuestions] = useState<QuestionBatchView[]>([])
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [openSessionError, setOpenSessionError] = useState<{ key: string; message: string } | null>(null)
+  const openSessionFrom = async (sessionId: string | undefined, workspaceId: string | undefined, key: string): Promise<void> => {
+    if (sessionId === undefined || sessionId === '') {
+      setOpenSessionError({ key, message: copy.openFailed })
+      return
+    }
+    setOpenSessionError(null)
+    const result = await openSessionWithFallback(
+      bridge,
+      { sessionId, ...(workspaceId === undefined ? {} : { workspaceId }) },
+      {
+        timeout: copy.openTimeout,
+        unavailable: copy.openUnavailable,
+        failed: copy.openFailed,
+        sessionGone: copy.sessionGone,
+        pendingGone: copy.pendingGone,
+        shellFailed: copy.openShellFailed,
+      },
+    )
+    if (result.message !== null) setOpenSessionError({ key, message: result.message })
+  }
+
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [dispatchSending, setDispatchSending] = useState(false)
   const [dispatchError, setDispatchError] = useState<string | null>(null)
@@ -535,7 +574,7 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
               {dispatchSent ? <div className="dshcn-notice">已发送确认，等待指挥官处理…</div> : null}
               {approvals.map((approval, index) => {
                 const item: PendingApprovalItem = {
-                  sessionId: '',
+                  sessionId: approval.sessionId ?? '',
                   taskId: '',
                   approvalKey: approval.id,
                   approval: {
@@ -556,9 +595,9 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
                     taskTitle={approval.toolName}
                     sessionTitle=""
                     answering={false}
-                    error={null}
+                    error={openSessionError?.key === approval.id ? openSessionError.message : null}
                     onAnswer={(outcome) => answer(approval.id, outcome)}
-                    onOpenSession={() => {}}
+                    onOpenSession={() => { void openSessionFrom(approval.sessionId, approval.workspaceId, approval.id) }}
                     onPrev={() => {}}
                     onNext={() => {}}
                     showQueue={false}
@@ -567,7 +606,7 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
               })}
               {questions.map((batch, index) => {
                 const item: PendingQuestionItem = {
-                  sessionId: '',
+                  sessionId: batch.sessionId ?? '',
                   commander: false,
                   questionKey: batch.id,
                   question: { questions: batch.questions } as unknown as PendingQuestionLike,
@@ -580,10 +619,10 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
                     total={questions.length}
                     t={t}
                     busy={false}
-                    error={null}
+                    error={openSessionError?.key === batch.id ? openSessionError.message : null}
                     onAnswer={(payload) => submitQuestion(batch.id, payload)}
                     onDismiss={() => {}}
-                    onOpenSession={() => {}}
+                    onOpenSession={() => { void openSessionFrom(batch.sessionId, batch.workspaceId, batch.id) }}
                     onPrev={() => {}}
                     onNext={() => {}}
                     showQueue={false}

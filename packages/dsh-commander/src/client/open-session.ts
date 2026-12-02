@@ -1,4 +1,4 @@
-// 壳窗 → Host 的「去主窗口打开会话」请求与降级决策（纯函数，便于单测）。
+// 壳窗 → Host 的「打开会话（切 DSH 主窗口）」请求与降级决策（纯函数，便于单测）。
 //
 // 协议见 docs/architecture/open-session-cross-window.md §4。
 
@@ -122,4 +122,60 @@ export function decideOpenSessionFallback(result: OpenSessionMainResult): OpenSe
   if (code === 'not_pending') return 'not-pending'
   if (code === 'session_unavailable') return 'session-gone'
   return 'failed'
+}
+
+/** 壳窗「打开会话」两个能力的公共面（bridge 的最小结构，避免与 shell-bridge 循环依赖）。 */
+export interface OpenSessionTargetBridge {
+  openSessionInMainWindow(sessionId: string, workspaceId?: string): Promise<OpenSessionMainResult>
+  openSessionWindow(sessionId: string, workspaceId?: string): Promise<void>
+}
+
+/** 统一入口要显示的文案；由各壳页字典传入。 */
+export interface OpenSessionUiMessages {
+  /** 通道超时，已回退壳内窗。 */
+  timeout: string
+  /** 通道不可用，已回退壳内窗。 */
+  unavailable: string
+  /** 通道明确拒绝/未知失败（不回退）。 */
+  failed: string
+  /** 会话已不存在/已结束（不回退）。 */
+  sessionGone: string
+  /** 待处理已结束/已处理（不回退）。 */
+  pendingGone: string
+  /** 回退壳内窗本身失败。 */
+  shellFailed: string
+}
+
+/**
+ * 所有「打开会话」入口共用：先走主窗口通道；通道失败回退壳内会话窗；
+ * 会话/待处理不存在只提示。返回值只用于 UI 显示（null = 成功打开主窗口）。
+ */
+export async function openSessionWithFallback(
+  bridge: OpenSessionTargetBridge,
+  input: { sessionId: string; workspaceId?: string },
+  messages: OpenSessionUiMessages,
+): Promise<{ ok: boolean; message: string | null }> {
+  if (input.sessionId.trim() === '') return { ok: false, message: messages.failed }
+  let result: OpenSessionMainResult
+  try {
+    result = await bridge.openSessionInMainWindow(input.sessionId, input.workspaceId)
+  } catch {
+    return { ok: false, message: messages.failed }
+  }
+  const decision = decideOpenSessionFallback(result)
+  if (decision === 'ok') return { ok: true, message: null }
+  if (decision === 'session-gone') return { ok: false, message: messages.sessionGone }
+  if (decision === 'not-pending') return { ok: false, message: messages.pendingGone }
+  if (decision === 'fallback') {
+    try {
+      await bridge.openSessionWindow(input.sessionId, input.workspaceId)
+      return {
+        ok: false,
+        message: result.status === 'timeout' ? messages.timeout : messages.unavailable,
+      }
+    } catch {
+      return { ok: false, message: messages.shellFailed }
+    }
+  }
+  return { ok: false, message: messages.failed }
 }

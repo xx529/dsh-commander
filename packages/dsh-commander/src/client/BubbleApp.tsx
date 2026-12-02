@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createCommanderStore } from './store'
 import { getShellBridge } from './shell-bridge'
-import { decideOpenSessionFallback } from './open-session'
+import { openSessionWithFallback } from './open-session'
 import {
   bubbleActivityText,
   bubbleContentWidth,
@@ -895,52 +895,29 @@ export function BubbleApp() {
     [store],
   )
 
-  const openSession = (item: AttentionItem): Promise<void> => {
-    if (item.sessionId === undefined || item.sessionId === '') return Promise.reject(new Error('missing sessionId'))
-    return bridge.openSessionWindow(item.sessionId, item.workspaceId)
-  }
-
-  /**
-   * 「去主窗口」：走 Host 跨窗口通道。通道不可用/超时 → 自动退回壳内会话窗并提示；
-   * 会话已删/已结束 → 只提示，不打开一个空的壳内窗。
-   */
-  const openSessionInMain = async (item: AttentionItem): Promise<void> => {
+  /** 所有「打开会话」入口共用：切 DSH 主窗口；通道失败回退壳内窗。 */
+  const openSession = async (item: AttentionItem): Promise<void> => {
     if (item.sessionId === undefined || item.sessionId === '') {
       setActionError({ key: item.id, message: attentionCopy.openMainFailed })
       return
     }
     setActionError(null)
-    let result: Awaited<ReturnType<typeof bridge.openSessionInMainWindow>>
-    try {
-      result = await bridge.openSessionInMainWindow(item.sessionId, item.workspaceId)
-    } catch {
-      // 桥自身异常（例如页面被销毁）按失败处理，不把未捕获 rejection 留给全局。
-      setActionError({ key: item.id, message: attentionCopy.openMainFailed })
-      return
-    }
-    const decision = decideOpenSessionFallback(result)
-    if (decision === 'ok') return
-    if (decision === 'session-gone') {
-      setActionError({ key: item.id, message: attentionCopy.sessionGone })
-      return
-    }
-    if (decision === 'not-pending') {
-      setActionError({ key: item.id, message: attentionCopy.pendingGone })
-      return
-    }
-    if (decision === 'fallback') {
-      try {
-        await bridge.openSessionWindow(item.sessionId, item.workspaceId)
-        setActionError({
-          key: item.id,
-          message: result.status === 'timeout' ? attentionCopy.openMainTimeout : attentionCopy.openMainUnavailable,
-        })
-      } catch {
-        setActionError({ key: item.id, message: attentionCopy.openSessionFailed })
-      }
-      return
-    }
-    setActionError({ key: item.id, message: attentionCopy.openMainFailed })
+    const result = await openSessionWithFallback(
+      bridge,
+      {
+        sessionId: item.sessionId,
+        ...(item.workspaceId === undefined ? {} : { workspaceId: item.workspaceId }),
+      },
+      {
+        timeout: attentionCopy.openMainTimeout,
+        unavailable: attentionCopy.openMainUnavailable,
+        failed: attentionCopy.openMainFailed,
+        sessionGone: attentionCopy.sessionGone,
+        pendingGone: attentionCopy.pendingGone,
+        shellFailed: attentionCopy.openSessionFailed,
+      },
+    )
+    if (result.message !== null) setActionError({ key: item.id, message: result.message })
   }
 
   // 输入框优先：打开时气泡先退 100ms，输入框再入场；收起反过来。
@@ -1117,7 +1094,6 @@ export function BubbleApp() {
                 onDismissStale={() => { void dismissStale(item) }}
                 onOpenPanel={openPanel}
                 onOpenSession={() => openSession(item)}
-                onOpenMain={() => { void openSessionInMain(item) }}
               />
             )
           })}

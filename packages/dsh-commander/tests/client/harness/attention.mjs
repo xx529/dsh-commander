@@ -108,29 +108,27 @@ check('B header band/icon/command label are rendered', doc.querySelector('.dshcn
 check('B full context/task use wrapping, not ellipsis', (doc.querySelector('style')?.textContent ?? '').includes('.dshcn-attn-b-context') && (doc.querySelector('style')?.textContent ?? '').includes('white-space: normal'))
 check('B primary buttons use pill hierarchy', (doc.querySelector('style')?.textContent ?? '').includes('border-radius: 99px'))
 check('approval and question cards have open-session, dispatch does not', doc.querySelector('[data-kind="approval"] .dshcn-attn-b-open') !== null && doc.querySelector('[data-kind="question"] .dshcn-attn-b-open') !== null && doc.querySelector('[data-kind="dispatch"] .dshcn-attn-b-open') === null)
-doc.querySelector('[data-kind="approval"] .dshcn-attn-b-open')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-await sleep(80)
-check('open-session passes workspace/session ids', calls.some(call => call.command === 'open_session_window' && call.args?.sessionId === 'session-1234567890' && call.args?.workspaceId === 'w1'), JSON.stringify(calls.filter(call => call.command === 'open_session_window').at(-1)))
-openSessionFailure = true
-doc.querySelector('[data-kind="question"] .dshcn-attn-b-open')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-check('open-session failure stays in card', await waitFor(() => (card('question')?.textContent ?? '').includes('无法打开会话')), (card('question')?.textContent ?? '').slice(-120))
-openSessionFailure = false
+check('there is no second "去主窗口" entry in the UI', doc.querySelector('.dshcn-attn-b-main') === null && !text().includes('去主窗口'))
 const shellWindowCalls = () => calls.filter(call => call.command === 'open_session_window').length
-const mainButton = root => root?.querySelector('.dshcn-attn-b-main') ?? null
-check('main-window button exists on approval/question, not dispatch', mainButton(card('approval')) !== null && mainButton(card('question')) !== null && mainButton(card('dispatch')) === null)
-const beforeMain = shellWindowCalls()
-const beforePosts = posts.length
-mainButton(card('approval'))?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-check('main-window click posts session/workspace with the window token', await waitFor(() => posts.slice(beforePosts).some(post => post.path.includes('/commander/native/open-session') && post.body?.sessionId === 'session-1234567890' && post.body?.workspaceId === 'w1' && post.headers?.['X-Commander-Window-Token'] === 'harness')), JSON.stringify(posts.slice(beforePosts).at(-1)))
-check('main-window success does not open the shell session window', shellWindowCalls() === beforeMain, String(shellWindowCalls() - beforeMain))
+const beforeFirst = posts.length
+doc.querySelector('[data-kind="approval"] .dshcn-attn-b-open')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('header ↗ posts to the native open-session channel with token/session/workspace', await waitFor(() => posts.slice(beforeFirst).some(post => post.path.includes('/commander/native/open-session') && post.body?.sessionId === 'session-1234567890' && post.body?.workspaceId === 'w1' && post.headers?.['X-Commander-Window-Token'] === 'harness')), JSON.stringify(posts.slice(beforeFirst).at(-1)))
+check('header ↗ success does not open the shell session window', shellWindowCalls() === 0, String(shellWindowCalls()))
 openMainReply = { status: 503, body: { ok: false, code: 'channel_unavailable', message: 'no main window' } }
 const beforeFallback = shellWindowCalls()
-mainButton(card('question'))?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-check('main-window channel failure falls back to the shell window with a visible notice', await waitFor(() => shellWindowCalls() === beforeFallback + 1 && (card('question')?.textContent ?? '').includes('主窗口通道不可用')), (card('question')?.textContent ?? '').slice(-120))
+doc.querySelector('[data-kind="question"] .dshcn-attn-b-open')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('channel failure falls back to the shell window with a visible notice', await waitFor(() => shellWindowCalls() === beforeFallback + 1 && (card('question')?.textContent ?? '').includes('主窗口通道不可用')), (card('question')?.textContent ?? '').slice(-120))
 openMainReply = { status: 403, body: { ok: false, code: 'not_pending', message: 'session gone' } }
 const beforeGone = shellWindowCalls()
-mainButton(card('approval'))?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+doc.querySelector('[data-kind="approval"] .dshcn-attn-b-open')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('not-pending rejection shows a prompt and does not open an empty shell window', await waitFor(() => (card('approval')?.textContent ?? '').includes('该待处理已结束')) && shellWindowCalls() === beforeGone, `${shellWindowCalls() - beforeGone} / ${(card('approval')?.textContent ?? '').slice(-120)}`)
+openMainReply = { status: 503, body: { ok: false, code: 'channel_unavailable', message: 'no main window' } }
+openSessionFailure = true
+const beforeShellFailure = shellWindowCalls()
+doc.querySelector('[data-kind="question"] .dshcn-attn-b-open')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('shell fallback failure stays in card', await waitFor(() => (card('question')?.textContent ?? '').includes('无法打开会话')) && shellWindowCalls() === beforeShellFailure + 1, (card('question')?.textContent ?? '').slice(-120))
+openSessionFailure = false
+check('open-session entry keeps the "打开会话" aria label', (doc.querySelector('[data-kind="approval"] .dshcn-attn-b-open')?.getAttribute('aria-label') ?? '') === '打开会话')
 openMainReply = { status: 200, body: { ok: true, status: 'switched' } }
 check('stack and quick dock share one content inset', (doc.querySelector('style')?.textContent ?? '').includes('--dshcn-attn-inset: 2px') && (doc.querySelector('style')?.textContent ?? '').includes('padding: 0 var(--dshcn-attn-inset)') && (doc.querySelector('style')?.textContent ?? '').includes('padding: 6px var(--dshcn-attn-inset) 0'))
 check('stack width is stable 100% regardless of quick', (doc.querySelector('style')?.textContent ?? '').includes('width: 100%; min-width: 0; height: 100%; box-sizing: border-box'))
