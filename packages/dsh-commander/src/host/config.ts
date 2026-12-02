@@ -162,8 +162,9 @@ export const SESSION_CACHE_TTL_MAX_MS = 2 * 60 * 60_000
 export const SESSION_CACHE_MAX_USES = 40
 /**
  * 启动后台预热默认：开启；延迟 5s 错峰；每工作区最近 60 个根会话；并发 3；总预算 5 分钟。
- * 60 由 40 上调：真实数据里 topN=40 只覆盖 226/293（67 个候选要 attach 时整包读标题），
- * 60 在当前工作区分布下已能覆盖全部候选；再大由 `prewarmScope='all'` 或调 prewarmTopN 处理。
+ * 60 由 40 上调：真实数据里 topN=40 只覆盖 226/293（67 个候选要 attach 时整包读标题）。
+ * v0.2.18 默认 `prewarmScope='all'` 直接对齐候选集；topN=60 是有界模式的默认截取数，
+ * 适合候选极多/IO 紧张的机器。
  */
 export const SESSION_CACHE_PREWARM_ENABLED = true
 export const SESSION_CACHE_PREWARM_DELAY_MS = 5_000
