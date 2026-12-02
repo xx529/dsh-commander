@@ -150,6 +150,7 @@ def main() -> int:
         )
     ]
     result["newDispatchConfirmUserMessages"] = len(new_user_bubbles)
+    injected_source = result["injectedEvent"].get("source") or {}
     result["turnEvidence"] = [
         {"seq": event.get("seq"), "type": event.get("type"), "turn": (event.get("data") or {}).get("turn")}
         for event in events
@@ -159,7 +160,7 @@ def main() -> int:
     result["ok"] = (
         injection is not None
         and result["newDispatchConfirmUserMessages"] == 0
-        and result["injectedEvent"].get("source", {}).get("kind") == "commander-dispatch-confirm"
+        and injected_source.get("kind") == "commander-dispatch-confirm"
     )
     log(f"injection found={injection is not None} newUserBubbles={result['newDispatchConfirmUserMessages']} ok={result['ok']}")
     (DIR / "post-restart-check.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
