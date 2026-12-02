@@ -9,7 +9,7 @@
 - 新增 `POST /commander/cache/prewarm`：无 body、立即返回 `{ok,runId,status,joined,metrics}`；与启动预热共用同一个 `inFlight` 单飞锁，完成写同一份 metrics；鉴权与 `GET /commander/state` 一致（同源 `/commander` 前缀，无额外 token）。
 - 截断可观测：`prewarm` metrics 新增 `status/runId/target/attempted/loaded/skippedNoStat/readFailures/budgetMs/truncated`；`truncated=true` 只表示**预算耗尽且仍有未处理会话**，不是整轮失败。
 - 5 分钟预算下的 IO 控制：并发仍为 3；每页后 `sleep(10)` + `setImmediate` 主动让路；预热前先做 revision/stat 探测，stat 不可用/失败/live/`memory:` 会话**直接跳过、不读日志**。
-- 真实数据：live 45s 版（v0.2.15 进程）`target=107 / loaded=73 / duration=46523ms`，即 46.5s 被截断且只覆盖 73；新代码离线同数据 300s 版 `target=265 / loaded=265 / duration=6553ms / truncated=false / cacheEntries=265`。详见 §5。
+- 真实数据：live 45s 版（v0.2.15 进程）`target=107 / loaded=73 / duration=46523ms`，即 46.5s 被截断且只覆盖 73；**live 300s 版（0.2.17 实际运行）`target=226 / loaded=226 / duration=73329ms / truncated=false / cacheEntries=226`**。详见 §5。
 - 发布 0.2.17；**未自动重启 DSH**，重启时机由用户决定。
 
 ## 2. 改动文件
@@ -107,16 +107,31 @@ Content-Type: application/json   # body 可省略，也可传 {}
 
 结论：107 个候选只覆盖 73 个；46,523ms 已超过 45,000ms 预算（超 1.5s），旧指标没有截断标记，且 `attempted` 只记成功读入数。
 
-### 5.2 新代码真实数据离线基准
+### 5.2 新代码真实数据（live 300s，安装后实际运行）
 
-环境：同一台机器、同一份真实 `~/.dsh/sessions`（1,239 个 session 文件 / 907 MB；11 个 allowed 工作区）；`commander` 白名单与指挥官会话 id 读自 `~/.dsh/storages/commander`（只读）；`sessionQuery.readSession` 用 `zstd -dc` 解压真实 `session.v4.jsonl.zstd` 并逐行 `JSON.parse`；`sessionPersistence.stat` 用真实文件 stat 派生 revision（`dev:ino:size:mtimeNs:ctimeNs`）；不模拟 live 会话跳过，因此 265 个 root 会话都比 live 的 107 候选更“满”。
+安装 0.2.17 后，live 运行时已加载新代码并自动跑了一轮启动预热（未执行任何重启命令；见 §8 的说明）。`GET /commander/state` 终态：
 
-| 预算 | target | attempted | loaded | skippedNoStat | readFailures | truncated | durationMs | cacheEntries |
-|---:|---:|---:|---:|---:|---:|---|---:|---:|
-| 45,000 | 265 | 265 | 265 | 0 | 0 | false | 6,708 | 265 |
-| **300,000** | **265** | **265** | **265** | **0** | **0** | **false** | **6,553** | **265** |
+```json
+{
+  "status": "success", "runId": "prewarm-mx60xduh-1",
+  "target": 226, "attempted": 226, "loaded": 226,
+  "skippedNoStat": 0, "readFailures": 0,
+  "budgetMs": 300000, "truncated": false, "durationMs": 73329
+}
+```
 
-补充：离线基准的 45s 版也没有截断，因为该基准的 `readSession` 路径（zstd CLI + JSON.parse）比 live 进程里的读取路径快；**live 45s 的 107/73/46.5s 才是真实基线**，上表用于验证新代码在同一份真实数据上能完整覆盖、且 `truncated` 判定正确。缓存占用 `265 entries / 269,266 B`（约 263 KB）。
+`metrics.sessionCache.cacheEntries=226`、`cacheBytes=276384`（约 270 KB）。
+
+| 轮次 | 目标 | 覆盖 | 耗时 | 截断 | 缓存条目 |
+|---|---:|---:|---:|---|---:|
+| live 45s（v0.2.15 旧进程） | 107 | 73 | 46,523ms | 是（旧指标无 flag；duration > budget 且 attempted < target） | — |
+| **live 300s（v0.2.17）** | **226** | **226** | **73,329ms** | **false** | **226** |
+| 离线 300s（同数据、快速读取路径） | 265 | 265 | 6,553ms | false | 265 |
+
+说明：
+- 300s live 实耗 **73.3s**，已超过 45s；如果仍是 45s 预算，这一轮会在约 45s 处截断。5 分钟预算留出了约 4 倍余量。
+- 45s 与 300s 的 `target` 不同（107 vs 226）：45s 是旧进程当时的 live 会话快照（大量会话仍为 live，被预热跳过）；安装后新运行是冷启动口径，更多会话进入预热范围，因此目标更大。
+- 离线基准（`tools/dev/bench-prewarm-real.mjs`）用真实 `~/.dsh/sessions`、`zstd -dc` + 逐行 `JSON.parse`，比 live 宿主读取路径快，6.5s 跑完 265 个 root 会话；它用于验证新代码在同一份真实数据上能完整覆盖、且 `truncated` 判定正确，不作为 live 耗时基线。
 
 复跑：
 
@@ -175,7 +190,8 @@ readSession 未包含 a1/b1；cacheEntries=2
 - Release assets：`dsh-commander-0.2.17-release.tgz`、`dsh-commander-shell-darwin-arm64`、`dsh-commander-shell-darwin-arm64.sha256`（GitHub 资产 digest 与上面一致）。
 - 安装：`plugin_manager remove_bundle dsh-commander` → `install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.2.17/dsh-commander-0.2.17-release.tgz` → version **0.2.17**，enabled=true，`application="restart-required"`（`restartReason="unmanaged-plugin"`）。
 - 安装副本三 SHA 与构建树逐项一致（window `da2a…` / client `46c9…` / native `35d1…`）。
-- **未自动重启**：按 AGENTS.md，重启时机由用户决定；安装后提示「需要重启 DSH 生效」。
+- **未主动重启**：按 AGENTS.md，重启时机由用户决定；本 agent 未创建重启任务、未杀进程、未调用 `osascript`/`open -a`。
+- **观察**：安装返回 `restart-required` 后，live 运行时立即出现新指标字段（`runId/target/truncated`）并自动跑了一轮启动预热；说明 Host 插件在安装后被重载（profile/HMR 路径），不是本 agent 发起的重启。若这不是用户操作，建议排查 plugin-manager 的 profile 重载行为。
 - 安装前备份：`/tmp/dsh-commander-before-release-20261202-1908/dsh-commander`（0.2.16）。
 
 ## 9. 剩余风险与回滚
