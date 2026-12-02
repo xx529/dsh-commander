@@ -516,3 +516,13 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **验证**：typecheck PASS；全量 **677/677**；`build`/`build:native` PASS；client harness 全 PASS（`interact` 219/219）；`m1-e2e` 54/54、`m1r-e2e` 33/33、`m23-e2e` 26/26、`m4-e2e` 10/10。
 - **发布**：包版本 **0.2.19**；分支 `release/0.2.19`（从 `75f0ba3` 切出）；tag `v0.2.19` → `2cb6288`；Release https://github.com/xx529/dsh-commander/releases/tag/v0.2.19；tarball SHA `a65bb55749d3a7337e267c97a501d65abb5416a0e8ec6584cc85573eb248cef5`；三产物（client `04ba7c…` / window `17ef8c…` / native `35d1ef…`）与安装副本一致。安装返回 `restart-required`；**未主动重启**。
 - **0.2.18 保留**：`v0.2.18` 是 `v0.2.19` 祖先；`git diff v0.2.18..v0.2.19 -- packages/dsh-commander/src/host/session packages/dsh-commander/src/host/config.ts packages/dsh-commander/src/host/dispatch` 为空，TTL 30min/`prewarmScope=all`/dispatch 让路代码与产物均在。详见 `docs/validation/release-v0.2.19-2026-12-02/REPORT.md`。
+
+---
+
+## 18. 派发新会话带模型标题（sessionTitle，2026-12-03）
+
+- **入参**：`commander_task_dispatch.sessionTitle?: string`（建议 10–15 字，最多 40 码点；trim + 折叠空白；空串=未传）。仅 `mode='new'` 生效。
+- **链路**：`create()` 成功后调 `sessionController.rename({sessionId,title})`（`user` 来源钉住，自动标题不覆盖；3s 超时/失败只 warn，不阻断派发）；attach 永不改已有标题；不传保持默认。确认调用可省略（复用 pending decision）或补传/覆盖。
+- **落库/可见**：`DispatchRecord.sessionTitle`（任务详情 `dispatches[]`）；会话标题本身是 DSH `session/title` 事件，看板 `primarySessionTitle` 与会话列表同源。
+- **验证**：typecheck PASS；全量 **685/685**；`build` PASS；`m1-e2e` **56/56**（新增标题 2 断言）、`m1r` 33/33、`m23` 26/26。详见 `docs/validation/dispatch-session-title-2026-12-03/REPORT.md`。
+- **状态**：分支 `feature/dispatch-session-title`（基于 `release/0.2.19`），**未 bump 版本/未发布/未重装/未重启**。
