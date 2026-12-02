@@ -312,7 +312,7 @@ API：`PUT /commander/config` 新增顶层 `sessionCache`（严格字段/范围�
 
 ### 9.6 回归
 
-- 全量 **644/644 PASS**；typecheck/build PASS。
+- 全量：master **644/644 PASS**；release 分支（含 0.2.13 block）**655/655 PASS**；typecheck/build PASS。
 - `m1-e2e` **54/54 PASS**；`m1r-e2e` **33/33 PASS**。
 - 启动 e2e boot PASS；预热未阻塞首条消息/工具调用。
 
