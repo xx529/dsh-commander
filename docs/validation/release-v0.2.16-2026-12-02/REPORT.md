@@ -62,6 +62,7 @@ version 0.2.16  prepare False
 - 安装前备份：`/tmp/dsh-commander-before-0.2.16-20261202-183655/dsh-commander`（0.2.15，三 SHA `66945… / 114ea… / 35d1…`）。
 - `plugin_manager remove_bundle dsh-commander` → 成功；`install_bundle` Release tarball → `0.2.16`，`application: restart-required`，`restartReason: unmanaged-plugin`。
 - 未做任何重启动作；当前 live DSH 进程仍运行旧版，重启后生效。
+- 只读核对：live DSH 主进程 PID `57478` 启动于 `2026-12-02 14:13:55`，安装前后未变化；本流程未执行 restart/spawn/`osascript` 命令，`launchctl list` 无 `dsh-commander*restart` 作业。安装后 `18:41:07` 观察到运行中的 Host 拉起一个 native shell 子进程（PPID=`57478`），属插件窗口进程，不是 DSH 进程重启。
 
 ## 6. 重启后建议验证清单
 
