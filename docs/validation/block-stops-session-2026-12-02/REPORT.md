@@ -50,9 +50,14 @@ release 包内三个产物 SHA 与上表一致；包内 `package.json` 已移除
 
 ## 4. 发布/安装状态
 
-- 已提交到分支 `block-stops-session`；**未推送、未创建 tag、未创建 GitHub Release、未安装到 live、未重启 DSH**。
-- 按 AGENTS.md，安装必须使用 GitHub Release 预构建 tarball；推送/发布需用户确认。
-- 安装后若返回 `restart-required`，只提示「需要重启生效」，由用户决定重启时机。
+- 分支 `block-stops-session` 已推送；提交 `a41d1de`；tag `v0.2.13` 已推送。
+- GitHub Release：https://github.com/xx529/dsh-commander/releases/tag/v0.2.13
+  - `dsh-commander-0.2.13-release.tgz`
+  - `dsh-commander-shell-darwin-arm64`
+  - `dsh-commander-shell-darwin-arm64.sha256`
+- 已通过 `plugin_manager` 用 Release 预构建 tarball 安装：`dsh-commander@0.2.13`，返回 `restart-required`（原因 `unmanaged-plugin`）。
+- **未重启 DSH**；重启时机由用户决定。
+- 安装后核对：`lib/window.js` / `lib/client.js` / `native/dist/darwin-arm64/dsh-commander-shell` 三个 SHA 与第 3 节完全一致。
 
 ## 5. 待用户手动重启后验证
 
