@@ -189,6 +189,8 @@ export interface TaskView {
   /** M5: a board continue request is waiting for the commander. */
   pendingContinue?: boolean
   primarySessionId?: string
+  /** Host 快照下发的会话标题（`primarySessionId` 对应；缺省=未加载/无标题/已删除）。 */
+  primarySessionTitle?: string
   sessionCount?: number
   updatedAt?: number
   lastActivityAt?: number

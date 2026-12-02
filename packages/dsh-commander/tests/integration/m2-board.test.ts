@@ -180,11 +180,54 @@ test('task detail adds boardEdits/archivedAt; state excludes archived + archiveS
     assert.equal(detailBody.boardEdits[0]?.editId, 'edit_detail_1')
     assert.equal(detailBody.boardEdits[0]?.field, 'priority')
     const state = await host.webServer.invoke('GET', '/commander/state')
-    const stateBody = state.body as { tasks: Array<{ id: string; acceptanceCount: number; evidenceInsufficientCount: number } & Record<string, unknown>>; archiveSummary: { archivedCount: number; cancelledCount: number }; counts: Record<string, number> }
+    const stateBody = state.body as { tasks: Array<{ id: string; createdAt?: number; acceptanceCount: number; evidenceInsufficientCount: number } & Record<string, unknown>>; archiveSummary: { archivedCount: number; cancelledCount: number }; counts: Record<string, number> }
     const view = stateBody.tasks.find((task) => task.id === 'task_m2_1')
     assert.equal(view !== undefined && 'stale' in view, false)
+    // 看板按创建时间排序所需的字段必须出现在快照里（旧实现只给 updatedAt）。
+    assert.equal(view?.createdAt, 1)
     assert.equal(view?.acceptanceCount, 0)
     assert.deepEqual(stateBody.archiveSummary, { archivedCount: 0, cancelledCount: 0 })
+  } finally {
+    host.restoreEnv()
+  }
+})
+
+test('state snapshot carries readable session titles so hover needs no session read', async () => {
+  const host = await setup({
+    mergeMs: 20,
+    services: {
+      sessionQuery: createFakeSessionQuery([], {
+        titles: {
+          'sess_6f18e03a1b2c': 'block 任务未停止会话复现与定位',
+          'sess_other_round': '上一轮：导出改造',
+        },
+      }),
+    },
+  })
+  try {
+    seedTask(host.stores, { id: 'task_titled', primarySessionId: 'sess_6f18e03a1b2c' })
+    seedTask(host.stores, { id: 'task_deleted', primarySessionId: 'sess_deleted' })
+    seedTask(host.stores, { id: 'task_no_session' })
+    await host.stores.sessions.upsert({
+      v: 1, sessionId: 'sess_other_round', workspaceId: 'ws-a', taskId: 'task_titled',
+      role: 'work', mode: 'new', createdAt: 1, status: 'idle', round: 1,
+    })
+    const state = await host.webServer.invoke('GET', '/commander/state')
+    assert.equal(state.status, 200)
+    const body = state.body as {
+      tasks: Array<{ id: string; primarySessionId?: string; primarySessionTitle?: string }>
+      workSessions: Array<{ sessionId: string; taskId: string; title?: string }>
+    }
+    const titled = body.tasks.find((task) => task.id === 'task_titled')
+    assert.equal(titled?.primarySessionId, 'sess_6f18e03a1b2c')
+    assert.equal(titled?.primarySessionTitle, 'block 任务未停止会话复现与定位')
+    // 已删除/读不到标题：不下发字段（Client 兜底「未命名会话」），也不把 id 当标题。
+    const gone = body.tasks.find((task) => task.id === 'task_deleted')
+    assert.equal(gone?.primarySessionId, 'sess_deleted')
+    assert.equal('primarySessionTitle' in (gone ?? {}), false)
+    assert.equal('primarySessionTitle' in (body.tasks.find((task) => task.id === 'task_no_session') ?? {}), false)
+    // workSessions 复用同一批标题：未来一张卡关联多个会话时能直接列标题。
+    assert.equal(body.workSessions.find((row) => row.sessionId === 'sess_other_round')?.title, '上一轮：导出改造')
   } finally {
     host.restoreEnv()
   }

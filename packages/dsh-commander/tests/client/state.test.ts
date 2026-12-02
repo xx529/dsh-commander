@@ -322,6 +322,39 @@ test('task.updated upserts and tasks.changed refreshes counts', () => {
   assert.deepEqual(state.counts, { running: 2, queued: 0 })
 })
 
+test('task.updated drops a stale session title only when primarySessionId changes', () => {
+  let state = applySnapshot(createInitialState(), snapshot({
+    rev: 1,
+    tasks: [{ id: 'task_1', status: 'running', primarySessionId: 's1', primarySessionTitle: '导出改造' }],
+  }))
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ task: { id: 'task_1', status: 'running', updatedAt: 5 }, rev: 2 }),
+    id: '2',
+  })
+  assert.equal(state.tasks[0]?.primarySessionTitle, '导出改造')
+  // 同一会话的后续整行事件（不带标题）继续沿用快照标题。
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ task: { id: 'task_1', status: 'blocked', primarySessionId: 's1', updatedAt: 6 }, rev: 3 }),
+    id: '3',
+  })
+  assert.equal(state.tasks[0]?.primarySessionTitle, '导出改造')
+  // 跨轮换了主会话：旧标题必须丢掉，等下一次快照/显式标题再补。
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ task: { id: 'task_1', status: 'running', primarySessionId: 's2', updatedAt: 7 }, rev: 4 }),
+    id: '4',
+  })
+  assert.equal('primarySessionTitle' in (state.tasks[0] ?? {}), false)
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ task: { id: 'task_1', status: 'running', primarySessionId: 's2', primarySessionTitle: '新会话', updatedAt: 8 }, rev: 5 }),
+    id: '5',
+  })
+  assert.equal(state.tasks[0]?.primarySessionTitle, '新会话')
+})
+
 test('normalizeSessions tolerates contract/legacy field spellings', () => {
   const sessions = normalizeSessions({
     ok: true,

@@ -89,6 +89,10 @@ test('shared-session highlighting stays distinct from dependency highlighting', 
   const hint = block(STYLES, '.dshc-board-hover-hint')
   assert.match(hint, /position:\s*absolute;/u)
   assert.match(hint, /color:\s*var\(--dshc-session-accent\);/u)
+  // 标题是主文本：过长只省略号截断，不换行撑高头部。
+  const hintTitle = block(STYLES, '.dshc-board-hover-hint .dshc-board-hover-title')
+  assert.match(hintTitle, /min-width:\s*0;/u)
+  assert.match(hintTitle, /text-overflow:\s*ellipsis;/u)
 })
 
 /**

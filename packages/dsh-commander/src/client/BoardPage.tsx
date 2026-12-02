@@ -14,7 +14,7 @@ import type { ReportMaterialView, TaskAcceptanceView, TaskDetailView, TaskDispat
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, TASK_STAGES, acceptanceSummary, buildBoardPatch, buildTaskRounds, canArchiveTask,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText, dependencyHighlightChain, downstreamCounts,
-  buildBoardSessionIndex, sessionHighlightChain, boardVisibleTasks,
+  buildBoardSessionIndex, boardSessionHint, sessionHighlightChain, boardVisibleTasks,
   formatBoardTime, formatClockTime, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr,
   archiveCount, priorityLabelKey, resizeBoardColumnFr, shouldCollapseSummary, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, waitingFor,
 } from './board'
@@ -129,14 +129,21 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     () => (activeTaskId === null ? null : dependencyHighlightChain(state.tasks, activeTaskId)),
     [activeTaskId, state.tasks],
   )
-  // 共享会话索引只在快照 tasks 变化时重建；悬停只做 O(1) 查组，不按 hover 重扫全板。
+  // 共享会话索引只在快照 tasks/workSessions 变化时重建；悬停只做 O(1) 查组和标题，不按 hover 读会话。
   // 只索引六列里真正渲染的任务，避免「另一张卡在回收站」时误触发整板淡化。
-  const sessionIndex = React.useMemo(() => buildBoardSessionIndex(boardVisibleTasks(state.tasks)), [state.tasks])
+  const sessionIndex = React.useMemo(
+    () => buildBoardSessionIndex(boardVisibleTasks(state.tasks), state.workSessions),
+    [state.tasks, state.workSessions],
+  )
   const activeSessionChain = React.useMemo(
     () => (activeTaskId === null ? null : sessionHighlightChain(sessionIndex, activeTaskId)),
     [activeTaskId, sessionIndex],
   )
-  const activeSessionId = activeTaskId === null ? undefined : sessionIndex.byTask.get(activeTaskId)
+  // 标题直接取快照（TaskView.primarySessionTitle / workSessions[].title），不发起任何读取。
+  const sessionHint = React.useMemo(
+    () => (activeTaskId === null ? null : boardSessionHint(sessionIndex, activeTaskId)),
+    [activeTaskId, sessionIndex],
+  )
   // 切到回收站时清掉悬停态，避免回到看板时残留一条旧链。
   React.useEffect(() => { setHoveredTaskId(null) }, [tab])
   const toggleDeps = React.useCallback((taskId: string): void => {
@@ -292,11 +299,18 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
             <span className="dshc-board-tab-count">{trashCount(state)}</span>
           </button>
         </div>
-        {tab === 'board' && activeSessionChain !== null && activeSessionId !== undefined ? (
-          <div className="dshc-board-hover-hint" data-tone="session">
+        {tab === 'board' && activeSessionChain !== null && sessionHint !== null ? (
+          <div
+            className="dshc-board-hover-hint"
+            data-tone="session"
+            title={sessionHint.entries.map(entry => `${entry.title === '' ? t('board.drawer.unnamedSession') : entry.title} · ${entry.sessionId}`).join('\n')}
+          >
             <i aria-hidden />
             <span>{t('board.card.sharedSession')}</span>
-            <code>{shortSessionId(activeSessionId)}</code>
+            <span className="dshc-board-hover-title">
+              {sessionHint.entries.map(entry => (entry.title === '' ? t('board.drawer.unnamedSession') : entry.title)).join(t('board.card.sharedSessionJoin'))}
+              {sessionHint.more > 0 ? ` +${String(sessionHint.more)}` : ''}
+            </span>
             <em>{t('board.card.sharedSessionCount', { n: activeSessionChain.size })}</em>
           </div>
         ) : null}

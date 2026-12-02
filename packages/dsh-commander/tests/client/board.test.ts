@@ -12,6 +12,7 @@ import {
   sortColumnTasks, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
   buildBoardSessionIndex, sessionHighlightChain, boardVisibleTasks,
+  BOARD_SESSION_HINT_MAX, boardSessionHint,
   downstreamCounts, groupArchiveByMonthDay, normalizeBoardColumnFr, resizeBoardColumnFr,
 } from '../../src/client/board.ts'
 import type { TaskDetailView, TaskSessionLinkView, TaskView } from '../../src/client/types.ts'
@@ -469,6 +470,82 @@ test('buildBoardSessionIndex groups visible tasks by their bound primarySessionI
   assert.equal(index.byTask.has('no_session'), false)
   assert.equal(index.byTask.has('empty_session'), false)
   assert.equal(index.bySession.has(''), false)
+})
+
+test('buildBoardSessionIndex carries snapshot titles and work-session links without reading sessions', () => {
+  const rows = [
+    task({ id: 'a', primarySessionId: 'sess_1', primarySessionTitle: 'block 任务未停止会话复现与定位' }),
+    task({ id: 'b', primarySessionId: 'sess_1', primarySessionTitle: '  同组第二个标题  ' }),
+    task({ id: 'c', primarySessionId: 'sess_2' }),
+  ]
+  const index = buildBoardSessionIndex(rows, [
+    { sessionId: 'sess_1', taskId: 'c', title: '' },
+    { sessionId: 'sess_old', taskId: 'a', title: '旧一轮' },
+    { sessionId: 'sess_archived', taskId: 'gone', title: '不可见卡不参与' },
+  ])
+  // 标题只来自快照：先到的非空标题优先，空白串不当标题。
+  assert.equal(index.titles.get('sess_1'), 'block 任务未停止会话复现与定位')
+  assert.equal(index.titles.has('sess_2'), false)
+  assert.equal(index.titles.get('sess_old'), '旧一轮')
+  assert.equal(index.titles.has('sess_archived'), false)
+  // work 链接补齐卡片关联会话，并计入共享判定；不在快照里的任务被忽略。
+  assert.deepEqual([...index.sessionsByTask.get('a') ?? []], ['sess_1', 'sess_old'])
+  assert.deepEqual([...index.sessionsByTask.get('c') ?? []], ['sess_2', 'sess_1'])
+  assert.equal(index.cardCountBySession.get('sess_1'), 3)
+  assert.equal(index.cardCountBySession.has('sess_archived'), false)
+  // 高亮口径不变：bySession 仍只按 primarySessionId 分组。
+  assert.deepEqual([...index.bySession.get('sess_1') ?? []], ['a', 'b'])
+})
+
+test('boardSessionHint lists the readable title, falls back to unnamed, and keeps long titles intact', () => {
+  const title = 'block 任务未停止会话复现与定位'
+  const rows = [
+    task({ id: 'a', primarySessionId: 'sess_1', primarySessionTitle: title }),
+    task({ id: 'b', primarySessionId: 'sess_1', primarySessionTitle: title }),
+  ]
+  assert.deepEqual(boardSessionHint(buildBoardSessionIndex(rows), 'a'), {
+    entries: [{ sessionId: 'sess_1', title }],
+    more: 0,
+  })
+  // 无标题/已删除/未加载：不给 id 当主文本，title 留空由 UI 兜底「未命名会话」。
+  const unnamed = buildBoardSessionIndex([task({ id: 'a', primarySessionId: 'sess_x' }), task({ id: 'b', primarySessionId: 'sess_x' })])
+  assert.deepEqual(boardSessionHint(unnamed, 'a'), { entries: [{ sessionId: 'sess_x', title: '' }], more: 0 })
+  // 超长标题原样交给 UI 做省略号，不在纯函数里截断（tooltip 仍能看到全文）。
+  const long = '很长的会话标题'.repeat(40)
+  const longIndex = buildBoardSessionIndex([
+    task({ id: 'a', primarySessionId: 'sess_long', primarySessionTitle: long }),
+    task({ id: 'b', primarySessionId: 'sess_long', primarySessionTitle: long }),
+  ])
+  assert.equal(boardSessionHint(longIndex, 'a')?.entries[0]?.title, long)
+  // 独占会话 / 无会话 / 不在快照：不显示提示。
+  const singles = buildBoardSessionIndex([task({ id: 'solo', primarySessionId: 'sess_solo' }), task({ id: 'none' })])
+  assert.equal(boardSessionHint(singles, 'solo'), null)
+  assert.equal(boardSessionHint(singles, 'none'), null)
+  assert.equal(boardSessionHint(singles, 'missing'), null)
+})
+
+test('boardSessionHint lists multiple shared sessions with a +M overflow cap', () => {
+  const rows = [
+    task({ id: 'a', primarySessionId: 's1', primarySessionTitle: '会话一' }),
+    task({ id: 'b', primarySessionId: 's1', primarySessionTitle: '会话一' }),
+    task({ id: 'c', primarySessionId: 's2', primarySessionTitle: '会话二' }),
+    task({ id: 'd', primarySessionId: 's2', primarySessionTitle: '会话二' }),
+  ]
+  // 未来一张卡关联多个共享会话：a 的 work 链接也指向 s2，两个会话都至少两张卡。
+  const index = buildBoardSessionIndex(rows, [
+    { sessionId: 's2', taskId: 'a', title: '会话二' },
+  ])
+  assert.deepEqual(boardSessionHint(index, 'a', BOARD_SESSION_HINT_MAX), {
+    entries: [
+      { sessionId: 's1', title: '会话一' },
+      { sessionId: 's2', title: '会话二' },
+    ],
+    more: 0,
+  })
+  assert.deepEqual(boardSessionHint(index, 'a', 1), {
+    entries: [{ sessionId: 's1', title: '会话一' }],
+    more: 1,
+  })
 })
 
 test('boardVisibleTasks drops trash/unknown rows before session grouping', () => {

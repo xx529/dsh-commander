@@ -726,22 +726,57 @@ export function boardVisibleTasks(tasks: readonly TaskView[]): TaskView[] {
   })
 }
 
+/** 快照 `workSessions` 里与看板提示相关的字段（Host 已带 title 时直接复用）。 */
+export interface BoardSessionLink {
+  sessionId: string
+  taskId: string
+  title?: string
+}
+
 /**
  * 看板「共享会话」索引：按任务当前绑定的 `primarySessionId` 分组。
  *
  * 一次构建、悬停 O(1) 查组（不按 hover 重扫全板）；只读快照字段，不改任务语义。
- * `primarySessionId` 由 Host 的 `buildTaskView` 输出；缺省/空串的任务只参与依赖高亮。
+ * `primarySessionId`/`primarySessionTitle` 由 Host 的 `buildTaskView` 输出；缺省/空串
+ * 的任务只参与依赖高亮。标题同样只来自快照（任务行或 `workSessions`），悬停不发请求。
  */
 export interface BoardSessionIndex {
-  /** taskId → primarySessionId（仅非空） */
+  /** taskId → primarySessionId（仅非空；高亮口径只看它） */
   byTask: ReadonlyMap<string, string>
   /** primarySessionId → 使用该会话的任务 id（保持快照顺序） */
   bySession: ReadonlyMap<string, readonly string[]>
+  /** taskId → 关联会话 id（primary 在前，`workSessions` 追加去重）；只服务提示文案 */
+  sessionsByTask: ReadonlyMap<string, readonly string[]>
+  /** sessionId → 快照下发的标题（空串/缺省 = 未命名或未加载） */
+  titles: ReadonlyMap<string, string>
+  /** sessionId → 关联的可见卡数（含非 primary 的 work 会话），用于判断“共享” */
+  cardCountBySession: ReadonlyMap<string, number>
 }
 
-export function buildBoardSessionIndex(tasks: readonly TaskView[]): BoardSessionIndex {
+export function buildBoardSessionIndex(
+  tasks: readonly TaskView[],
+  workSessions: readonly BoardSessionLink[] = [],
+): BoardSessionIndex {
   const byTask = new Map<string, string>()
   const bySession = new Map<string, string[]>()
+  const sessionsByTask = new Map<string, string[]>()
+  const titles = new Map<string, string>()
+  const cardCountBySession = new Map<string, number>()
+  /** 同一 (task, session) 只计一次；标题先到先得（primary 优先），后到的只补空标题。 */
+  const linkSession = (taskId: string, sessionId: string, title: string | undefined): void => {
+    if (sessionId === '') return
+    const kept = title?.trim() ?? ''
+    if (kept !== '' && !titles.has(sessionId)) titles.set(sessionId, kept)
+    const list = sessionsByTask.get(taskId)
+    if (list === undefined) {
+      sessionsByTask.set(taskId, [sessionId])
+      cardCountBySession.set(sessionId, (cardCountBySession.get(sessionId) ?? 0) + 1)
+      return
+    }
+    if (list.includes(sessionId)) return
+    list.push(sessionId)
+    cardCountBySession.set(sessionId, (cardCountBySession.get(sessionId) ?? 0) + 1)
+  }
   for (const task of tasks) {
     const sessionId = task.primarySessionId
     if (sessionId === undefined || sessionId === '') continue
@@ -749,8 +784,45 @@ export function buildBoardSessionIndex(tasks: readonly TaskView[]): BoardSession
     const group = bySession.get(sessionId)
     if (group === undefined) bySession.set(sessionId, [task.id])
     else group.push(task.id)
+    linkSession(task.id, sessionId, task.primarySessionTitle)
   }
-  return { byTask, bySession }
+  const visible = new Set(tasks.map((task) => task.id))
+  for (const link of workSessions) {
+    if (!visible.has(link.taskId)) continue
+    linkSession(link.taskId, link.sessionId, link.title)
+  }
+  return { byTask, bySession, sessionsByTask, titles, cardCountBySession }
+}
+
+/** 悬停提示最多列几个会话标题；其余折叠成「+M」。 */
+export const BOARD_SESSION_HINT_MAX = 3
+
+export interface BoardSessionHintEntry {
+  sessionId: string
+  /** 快照标题；空串表示未命名/未加载，渲染时兜底文案。 */
+  title: string
+}
+
+export interface BoardSessionHint {
+  entries: BoardSessionHintEntry[]
+  /** 超出上限被折叠的会话数（0 = 全部展示）。 */
+  more: number
+}
+
+/**
+ * 悬停卡片的会话标题列表：只列「至少两张可见卡关联」的会话（真共享），最多 max 个。
+ * 现在通常只有 primarySessionId 一项；未来一张卡关联多个共享会话时自然显示多条 + 「+M」。
+ */
+export function boardSessionHint(index: BoardSessionIndex, taskId: string, max = BOARD_SESSION_HINT_MAX): BoardSessionHint | null {
+  const ids = index.sessionsByTask.get(taskId)
+  if (ids === undefined) return null
+  const shared = ids.filter((id) => (index.cardCountBySession.get(id) ?? 0) >= 2)
+  if (shared.length === 0) return null
+  const limit = Math.max(1, Math.trunc(max))
+  return {
+    entries: shared.slice(0, limit).map((id) => ({ sessionId: id, title: index.titles.get(id) ?? '' })),
+    more: Math.max(0, shared.length - limit),
+  }
 }
 
 /**

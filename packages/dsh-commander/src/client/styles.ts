@@ -476,7 +476,8 @@ ${BOARD_COLOR_CSS_DARK}
   background: color-mix(in srgb, var(--dshc-session-accent) 9%, var(--dsw-alias-bg-layer-1));
 }
 .dshc-board-hover-hint i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.dshc-board-hover-hint code { flex: none; font-family: inherit; font-size: 10px; opacity: .85; }
+/* 标题是主文本：过长时省略号截断（完整标题/会话 id 在卡片与提示的 tooltip），不撑高头部。 */
+.dshc-board-hover-hint .dshc-board-hover-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .dshc-board-hover-hint em { flex: none; font-style: normal; color: var(--dsw-alias-label-tertiary); }
 .dshc-board-tabs {
   display: flex; gap: 2px; padding: 3px; margin-right: auto; border-radius: 10px;

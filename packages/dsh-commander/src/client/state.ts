@@ -237,6 +237,11 @@ export function applyEvent(state: CommanderState, frame: SSEFrame): CommanderSta
             ...incoming,
             ...(incoming.updatedAt === undefined ? { updatedAt: Date.now() } : {}),
           }
+      // 主会话换了但事件没带新标题：丢掉旧标题，避免把上一个会话的标题安到新 id 上。
+      if (existing !== undefined && incoming.primarySessionTitle === undefined
+        && incoming.primarySessionId !== undefined && incoming.primarySessionId !== existing.primarySessionId) {
+        delete merged.primarySessionTitle
+      }
       return { ...state, rev: nextRev, tasks: upsertTask(state.tasks, merged), lastEventAt: now }
     }
     case 'rotation.updated': {

@@ -825,11 +825,11 @@ check('binding picker shows the limit-20 truncated hint',
 // ---- M2 board page -------------------------------------------------------
 const boardStore = makeStore()
 const boardTasks = [
-  { id: 'task_p', title: '待确认任务', status: 'proposed', workspaceId: 'ws_1', priority: 'high', updatedAt: 9, acceptanceCount: 0, primarySessionId: 'sess_1', dependsOn: ['task_q'], waitingFor: ['task_q'], ready: false },
+  { id: 'task_p', title: '待确认任务', status: 'proposed', workspaceId: 'ws_1', priority: 'high', updatedAt: 9, acceptanceCount: 0, primarySessionId: 'sess_1', primarySessionTitle: 'block 任务未停止会话复现与定位', dependsOn: ['task_q'], waitingFor: ['task_q'], ready: false },
   { id: 'task_q', title: '待运行任务', status: 'queued', workspaceId: 'ws_1', priority: 'normal', lastActivityAt: 1 },
   { id: 'task_a', title: '进行中任务', status: 'running', workspaceId: 'ws_1', priority: 'normal', lastActivityAt: 2, capability: { status: 'inherited', enabledCount: 0, disabledCount: 0 } },
   { id: 'task_b', title: '受阻任务', status: 'blocked', workspaceId: 'ws_1', block: { code: 'delivery_failed', since: 4 } },
-  { id: 'task_r', title: '待验收任务', status: 'review', workspaceId: 'ws_1', acceptanceCount: 2, updatedAt: 5, primarySessionId: 'sess_1', capability: { status: 'applied', enabledCount: 3, disabledCount: 2 } },
+  { id: 'task_r', title: '待验收任务', status: 'review', workspaceId: 'ws_1', acceptanceCount: 2, updatedAt: 5, primarySessionId: 'sess_1', primarySessionTitle: 'block 任务未停止会话复现与定位', capability: { status: 'applied', enabledCount: 3, disabledCount: 2 } },
   { id: 'task_d', title: '完成的任务', status: 'done', workspaceId: 'ws_1', updatedAt: 3 },
 ]
 boardStore.notify({ tasks: boardTasks, counts: { review: 1, done: 1 }, pendingDispatch: null })
@@ -875,6 +875,7 @@ check('blur clears the dependency highlight',
 // 共享会话高亮：task_p 与 task_r 绑定同一个 sess_1（跨「待派发 / 待验收」两列），
 // task_p 另有依赖 task_q。三种关系同时验证：依赖 + 会话叠加、纯会话、无关联。
 const cardById = id => boardContainer.querySelector(`.dshc-board-card[data-task-id="${id}"]`)
+const boardRequestsBeforeHover = boardStore.sent.length
 await act(async () => { cardById('task_p').focus() })
 check('focusing a card highlights same-session cards across columns',
   cardById('task_p').getAttribute('data-session-active') === 'true'
@@ -886,15 +887,20 @@ check('focusing a card highlights same-session cards across columns',
     shared: cardById('task_r').getAttribute('data-session-chain'),
     dep: cardById('task_r').getAttribute('data-dep-chain'),
   }))
-check('session highlight explains itself with the shared session short id',
+check('session highlight explains itself with the shared session title',
   boardContainer.querySelector('.dshc-board-hover-hint')?.textContent.includes('board.card.sharedSession')
-  && boardContainer.querySelector('.dshc-board-hover-hint')?.textContent.includes('…sess_1')
+  && boardContainer.querySelector('.dshc-board-hover-hint')?.textContent.includes('block 任务未停止会话复现与定位')
   && boardContainer.querySelector('.dshc-board-hover-hint')?.textContent.includes('board.card.sharedSessionCount')
+  && (boardContainer.querySelector('.dshc-board-hover-hint')?.getAttribute('title') ?? '').includes('sess_1')
   && cardById('task_r').getAttribute('title') === 'board.card.sharedSessionHint',
   JSON.stringify({
     hint: boardContainer.querySelector('.dshc-board-hover-hint')?.textContent,
+    tooltip: boardContainer.querySelector('.dshc-board-hover-hint')?.getAttribute('title'),
     title: cardById('task_r').getAttribute('title'),
   }))
+check('hover reads the title from the snapshot, not a per-hover session request',
+  boardStore.sent.length === boardRequestsBeforeHover,
+  `${String(boardStore.sent.length)} vs ${String(boardRequestsBeforeHover)}`)
 check('dependency and session highlights stay distinguishable when stacked',
   cardById('task_p').getAttribute('data-dep-active') === 'true'
   && cardById('task_q').getAttribute('data-dep-chain') === 'true'

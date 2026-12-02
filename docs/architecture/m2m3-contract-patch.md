@@ -109,10 +109,14 @@ target=workspaceId:<ws>;mode:attach;sessionId:<sid>
 `GET /commander/state` 的 `tasks[]` 每项追加（只读派生，不写盘）：
 ```json
 { "createdAt": 1700000000000, "sessionCount": 2, "acceptanceCount": 3, "evidenceInsufficientCount": 1,
+  "primarySessionId": "sess_6f18e03a1b2c9d4e", "primarySessionTitle": "block 任务未停止会话复现与定位",
   "version": 12, "dependsOn": ["task_a"], "waitingFor": ["task_a"], "ready": false,
   "pendingDispatch": false, "pendingContinue": false,
   "archiveSummary": { "archivedCount": 2, "cancelledCount": 1 } }
 ```
+- **会话标题（2026-12-02）**：快照期批量解析 `primarySessionId` 的标题，走 `readSessionTitlesCached`（复用预热/内容缓存的 stat+TTL；命中不重读日志），随任务行下发 `primarySessionTitle`。看板悬停提示只读该字段，**不在 hover 时读会话**。标题为空/会话已删除/未加载 → 不带字段，Client 显示「未命名会话」，完整 id 留在 tooltip。
+- 顶层 `workSessions[]` 同一批标题里补 `title?`（已有字段，之前未填）；任务关联多个会话时提示可直接列标题（最多 N 个 + `+M`）。
+- `primarySessionTitle` 只加在快照任务行；SSE `task.updated` 不带标题时 Client 沿用快照值，但 `primarySessionId` 变化会丢弃旧标题，等下一次快照重取，避免标题串会话。
 - **`stale` 已移除（2026-11-24）**：不再有 `STALE_AFTER_MS`、`taskIsStale` 与 `stale` 派生字段；快照/详情/SSE/工具行均不下发该字段。长静默任务不再显示任何标记，也不触发任何自动动作。
 - `archiveSummary` 仅快照顶层给全局计数；成本低（域内已加载）。
 - `tasks` 默认只含非 `archived`（≤200，`updatedAt` 倒序）；回收站数据由 `GET /commander/archive` 拉取（§2.5）。

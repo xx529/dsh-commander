@@ -11,6 +11,7 @@ import { panelPresence } from './panel.ts'
 import { capabilitySummary } from '../dispatch/capability.ts'
 import type { FormerCommander, RotationView } from '../rotation/service.ts'
 import { isReady, waitingFor, hasPendingDependents } from '../tasks/dependencies.ts'
+import { readSessionTitlesCached } from '../session/session-content.ts'
 
 export interface WorkspaceView {
   id: string
@@ -32,6 +33,8 @@ export interface TaskView {
   round: number
   pendingContinue: boolean
   primarySessionId?: string
+  /** 主会话标题（只读派生；读不到/未加载/已删除时不带该字段，Client 兜底「未命名会话」）。 */
+  primarySessionTitle?: string
   /** 任务创建时间；看板六列按此升序（同毫秒按 id）。 */
   createdAt: number
   sessionCount: number
@@ -144,9 +147,12 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
 }
 
 /** 任务记录 → 看板行（snapshot 与 SSE `task.updated` 共用，保证两端字段一致）。 */
-export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[] }): TaskView {
+export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string> }): TaskView {
   const lookup = dependencies?.lookup ?? (() => undefined)
   const waiting = waitingFor(task, lookup)
+  const primarySessionTitle = task.primarySessionId === undefined
+    ? undefined
+    : dependencies?.sessionTitles?.get(task.primarySessionId)?.trim()
   return {
     id: task.id,
     title: task.title,
@@ -157,6 +163,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
     round: task.round ?? 1,
     pendingContinue: task.pendingInstruction !== undefined,
     ...(task.primarySessionId !== undefined ? { primarySessionId: task.primarySessionId } : {}),
+    ...(primarySessionTitle !== undefined && primarySessionTitle !== '' ? { primarySessionTitle } : {}),
     createdAt: task.createdAt,
     sessionCount: task.assignments.length,
     acceptanceCount: task.acceptance.length,
@@ -181,6 +188,24 @@ export function countTaskStatuses(tasks: readonly TaskRecord[]): Record<string, 
   return counts
 }
 
+/** 批量解析会话标题（只读；空 id 过滤）。失败/缺失返回空 map，快照其他字段照常下发。 */
+async function resolveSessionTitles(ctx: CordisContext, ids: readonly string[]): Promise<Map<string, string>> {
+  const titles = new Map<string, string>()
+  const unique = [...new Set(ids.filter((id) => id !== ''))]
+  if (unique.length === 0) return titles
+  try {
+    // 复用预热/内容缓存：常见路径只做 stat + 缓存命中，不整批重读会话日志。
+    const found = await readSessionTitlesCached(ctx, unique)
+    for (const [id, value] of found) {
+      const title = value.title.trim()
+      if (title !== '') titles.set(id, title)
+    }
+  } catch {
+    /* 标题只影响提示文案，读失败不阻塞快照 */
+  }
+  return titles
+}
+
 export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapshot> {
   const now = deps.now ?? (() => Date.now())
   const allTasks = deps.stores.tasks.list()
@@ -197,6 +222,16 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
     archivedCount: allTasks.filter((task) => task.status === 'archived').length,
     cancelledCount: allTasks.filter((task) => task.status === 'cancelled').length,
   }
+  const workLinks = deps.stores.sessions
+    .list()
+    .filter((link) => link.role === 'work' && link.taskId !== '')
+    .slice(0, WORK_SESSIONS_MAX)
+  // 看板悬停提示要「人读得懂」的会话标题：快照期一次批量解析（命中预热/内容缓存则不读日志），
+  // Client 悬停只查快照字段，不按 hover 发请求。读不到时字段缺省，Client 兜底「未命名会话」。
+  const sessionTitles = await resolveSessionTitles(deps.ctx, [
+    ...tasks.map((task) => task.primarySessionId ?? ''),
+    ...workLinks.map((link) => link.sessionId),
+  ])
   return {
     rev: deps.rev,
     serverTime: now(),
@@ -204,13 +239,12 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
     commanderStatus: deps.binding.status,
     panel: panelPresence(deps.ctx),
     counts,
-    tasks: tasks.map((task) => buildTaskView(task, { lookup, tasks: allTasks, ...(pendingTaskId !== undefined ? { pendingDispatchTaskId: pendingTaskId } : {}) })),
+    tasks: tasks.map((task) => buildTaskView(task, { lookup, tasks: allTasks, sessionTitles, ...(pendingTaskId !== undefined ? { pendingDispatchTaskId: pendingTaskId } : {}) })),
     archiveSummary,
-    workSessions: deps.stores.sessions
-      .list()
-      .filter((link) => link.role === 'work' && link.taskId !== '')
-      .slice(0, WORK_SESSIONS_MAX)
-      .map((link) => ({ sessionId: link.sessionId, taskId: link.taskId })),
+    workSessions: workLinks.map((link) => {
+      const title = sessionTitles.get(link.sessionId)
+      return { sessionId: link.sessionId, taskId: link.taskId, ...(title !== undefined ? { title } : {}) }
+    }),
     workspaces: await buildWorkspaceViews(deps.ctx, deps.stores),
     pendingDispatch: deps.pendingDispatch ?? null,
     metrics: deps.metrics ?? { injections: 0, deduped: 0, pendingSkipped: 0, injectFailures: 0, projectionUnavailable: 0 },
