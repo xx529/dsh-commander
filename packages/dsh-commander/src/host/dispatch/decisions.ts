@@ -60,6 +60,8 @@ export interface PendingDecision {
   userRequest?: string
   /** 首次调用落库的能力需求建议；确认调用省略时复用它。 */
   capabilityNeeds?: string[]
+  /** 新建工作会话的标题（仅 mode=new；确认调用省略时复用，传了则覆盖）。 */
+  sessionTitle?: string
   /** v0.2.14：首次调用的上下文快照（title/lastActive/questions）；确认调用复用。 */
   contextSnapshot?: PendingContextSnapshot
 }

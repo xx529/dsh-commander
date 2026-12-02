@@ -68,13 +68,14 @@ test('draft create/edit stores capabilityNeeds without calling the capability pa
   tools.dispose()
 })
 
-test('commander_task_dispatch 参数面：prompt 存在、instruction 已移除', async () => {
+test('commander_task_dispatch 参数面：prompt/sessionTitle 存在、instruction 已移除', async () => {
   const { tools } = await setup()
   const parameters = (tools.specs()?.commander_task_dispatch as { parameters?: Record<string, unknown> }).parameters ?? {}
   // 真实 defineTool 会把 parameters 转成 JSON Schema（properties/required），identity 环境则是插件形状。
   const shape = (parameters.properties as Record<string, unknown> | undefined) ?? parameters
   assert.equal('instruction' in shape, false)
   assert.equal(typeof shape.prompt, 'object')
+  assert.equal(typeof shape.sessionTitle, 'object')
   tools.dispose()
 })
 
@@ -250,8 +251,9 @@ test('commander_task_dispatch output schema accepts every DispatchTaskResult var
   }
   const { stores } = await setup()
   let nextResult: unknown = { status: 'needs_confirmation' }
+  const dispatchArgs: Array<Record<string, unknown>> = []
   const dispatchService = {
-    dispatchTask: async () => nextResult,
+    dispatchTask: async (args: Record<string, unknown>) => { dispatchArgs.push(args); return nextResult },
     currentPending: () => null,
     prune: () => 0,
     decisions: {} as never,
@@ -294,6 +296,9 @@ test('commander_task_dispatch output schema accepts every DispatchTaskResult var
     },
     { ok: false, code: 'forbidden_scope', message: 'only the commander session may use this tool' },
   ]
+  // 工具层把 sessionTitle 原样转给 dispatchService（校验/落库在 service）。
+  await dispatchSpec.execute({ taskId: 'task_1', requestId: 'req_schema_title', sessionTitle: '转发给 Service 的会话标题' }, commanderExec)
+  assert.equal(dispatchArgs.at(-1)?.sessionTitle, '转发给 Service 的会话标题')
   for (const variant of variants) {
     // 工具 execute 原样返回 service 结果 → 用真实 validator 校验（等价 DSH 运行时工具输出校验）
     nextResult = variant

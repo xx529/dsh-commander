@@ -336,6 +336,15 @@ try {
     writeJson('s1-task-detail.json', taskDetail)
     add('S1 确认后 task queued/running', taskDetail !== null, `status=${taskDetail?.task?.status}`)
     add('S1 dispatches 终态 confirmed/overridden + confirmedBy=user', taskDetail?.dispatch?.outcome === 'confirmed' || taskDetail?.dispatch?.outcome === 'overridden' ? taskDetail?.dispatch?.confirmedBy === 'user' : false, `outcome=${taskDetail?.dispatch?.outcome} confirmedBy=${taskDetail?.dispatch?.confirmedBy}`)
+    add('S1 新会话标题=模型传入的 sessionTitle（DispatchRecord 落库）', taskDetail?.dispatch?.sessionTitle === 'M1 e2e 派发标题', `sessionTitle=${taskDetail?.dispatch?.sessionTitle}`)
+    const titledSession = await hostA.waitFor(async () => {
+      const detail = (await hostA.get(`/commander/tasks/${taskId}`)).body
+      const primary = detail?.task?.primarySessionId
+      const session = (detail?.sessions ?? []).find((item) => item.sessionId === primary)
+      return session?.sessionTitle === 'M1 e2e 派发标题' ? session : null
+    }, { timeoutMs: 15000 })
+    writeJson('s1-session-title.json', titledSession)
+    add('S1 会话标题可在任务详情 sessions[] 读到（与看板/会话列表同源）', titledSession !== null, `sessionTitle=${titledSession?.sessionTitle}`)
     add('S1 能力 auto：CapabilityPlan.status=applied + enabled 含提交 plan name', taskDetail?.capabilities?.status === 'applied' && Array.isArray(taskDetail?.capabilities?.enabled) && taskDetail.capabilities.enabled.includes('probe-skill-m1'), String(JSON.stringify(taskDetail?.capabilities) ?? '').slice(0, 240))
     const running = await hostA.waitFor(async () => { const detail = (await hostA.get(`/commander/tasks/${taskId}`)).body; return detail?.task?.status === 'running' ? detail : null }, { timeoutMs: 45000 })
     writeJson('s1-task-running.json', running)

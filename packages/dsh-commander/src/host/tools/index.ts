@@ -909,13 +909,14 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     })
     const commander_task_dispatch = wrap({
       name: 'commander_task_dispatch',
-      description: 'Dispatch a task. First call always returns needs_confirmation with decisionId; confirm by calling again with decisionId + confirmTarget. `prompt` is the working session message you write yourself: the Host sends it verbatim (no template, no prefix, no clipping) — include task title/goal/acceptance hints/constraints/previous-round summary yourself. Required on the first call; on confirm you may omit it to reuse the one stored with the confirmation card.',
+      description: 'Dispatch a task. First call always returns needs_confirmation with decisionId; confirm by calling again with decisionId + confirmTarget. `prompt` is the working session message you write yourself: the Host sends it verbatim (no template, no prefix, no clipping) — include task title/goal/acceptance hints/constraints/previous-round summary yourself. Required on the first call; on confirm you may omit it to reuse the one stored with the confirmation card. When the target is a NEW session, pass `sessionTitle`: a 10–15 字 summary the Host pins as that session\'s title (attach never renames an existing session).',
       parameters: {
         taskId: { type: 'string', required: true },
         candidate: { type: 'object', additionalProperties: true, description: '{workspaceId, mode:"new"|"attach", sessionId?}' },
         decisionId: { type: 'string', description: 'decision id returned by needs_confirmation' },
         confirmTarget: { type: 'object', additionalProperties: true, description: '{workspaceId, mode:"new"|"attach", sessionId?}' },
         prompt: { type: 'string', description: '工作会话收到的第一条消息全文（你自己写；Host 原样投递，不加模板、不截断）。首次调用必填，确认调用可省略' },
+        sessionTitle: { type: 'string', description: '新建工作会话的标题（仅 mode="new" 生效）：用 10–15 字概括本轮工作，最多 40 字；Host 会把它钉成新会话标题。attach 不会修改已有会话标题；省略则保持默认。首次调用或确认调用传均可（确认时传则覆盖）' },
         capabilityNeeds: { type: 'array', items: { type: 'string' }, description: 'natural language capability hints (≤40 chars/项)' },
         userRequest: { type: 'string', description: '用户原话（只用于展示/审计，不写进 prompt，≤2000 chars）' },
         requestId: { type: 'string', required: true },
@@ -973,6 +974,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           decisionId: args.decisionId,
           confirmTarget: args.confirmTarget,
           prompt: args.prompt,
+          sessionTitle: args.sessionTitle,
           capabilityNeeds: args.capabilityNeeds,
           userRequest: args.userRequest,
           requestId: args.requestId,

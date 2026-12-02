@@ -355,6 +355,8 @@ export interface DispatchRecord {
   kind?: 'initial' | 'continue'
   /** 实际发给工作会话的消息原文（= commander_task_dispatch.prompt，Host 原样投递、零拼接零截断）。 */
   brief?: string
+  /** 新建工作会话的标题（仅 mode=new 且指挥官传了 sessionTitle 时存在；attach 永不写）。 */
+  sessionTitle?: string
   /** 触发本轮派发的用户原话。 */
   userRequest?: { text: string; at: number; source: 'chat' | 'board' }
 }

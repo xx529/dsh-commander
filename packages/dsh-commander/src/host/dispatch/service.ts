@@ -38,6 +38,8 @@ export interface DispatchTaskArgs {
   prompt?: unknown
   /** 指挥官传的用户原话（只用于展示/审计，不写进 prompt）。 */
   userRequest?: unknown
+  /** 新建工作会话的标题（仅 mode='new' 生效；10–15 字，最多 40 码点；attach 忽略）。 */
+  sessionTitle?: unknown
 }
 
 export interface ConfirmationCandidateView {
@@ -129,6 +131,25 @@ function hasPriorRound(task: Pick<TaskRecord, 'status' | 'round'>): boolean {
 /** prompt 只校验「非空字符串」，不做 trim/clip：文本原样交给工作会话（2026-11-26 口径）。 */
 function promptOf(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value : undefined
+}
+
+/** 新会话标题上限（码点）：模型建议 10–15 字，这里只挡明显超长，不设下限。 */
+export const SESSION_TITLE_MAX_CHARS = 40
+
+/**
+ * 新会话标题：trim + 折叠空白（标题是单行展示文案）；空串等价未传。
+ * 超过上限或非字符串返回错误 → `rejected('invalid_session_title')`（不建确认卡）。
+ */
+function sessionTitleOf(value: unknown): { title?: string; error?: string } {
+  if (value === undefined || value === null) return {}
+  if (typeof value !== 'string') return { error: 'sessionTitle must be a string' }
+  const title = value.trim().replace(/\s+/gu, ' ')
+  if (title === '') return {}
+  const length = Array.from(title).length
+  if (length > SESSION_TITLE_MAX_CHARS) {
+    return { error: `sessionTitle is too long: ${length} chars > ${SESSION_TITLE_MAX_CHARS}` }
+  }
+  return { title }
 }
 
 function pickUserRequest(
@@ -275,12 +296,16 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
     /** 要原样投递给工作会话的消息全文。 */
     prompt: string
     userRequest?: DispatchRecord['userRequest']
+    /** 本次调用传入的会话标题（仅 mode=new；省略时复用 pending decision 上的值）。 */
+    sessionTitle?: string
   }): Promise<DispatchTaskResult> => {
     // decision 是这一轮的事实来源：review 续派期间人工改状态也不改变「第 N+1 轮」的语义。
     const prior = input.decision.kind === 'continue'
     const nextRound = input.decision.round
     const previousRound = Math.max(1, nextRound - 1)
     const userRequest = input.userRequest ?? pickUserRequest(input.task, input.decision.userRequest, undefined, input.decision.createdAt)
+    // attach 永不改已有会话标题：只有新建会话才把标题交给 spawn/落库。
+    const sessionTitle = input.target.mode === 'new' ? (input.sessionTitle ?? input.decision.sessionTitle) : undefined
     const spawn = await spawnDispatch({
       ctx: deps.ctx,
       stores: deps.stores,
@@ -289,6 +314,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
       target: input.target,
       requestId: input.requestId,
       prompt: input.prompt,
+      ...(sessionTitle !== undefined ? { sessionTitle } : {}),
       ...(input.capabilityNeeds !== undefined ? { capabilityNeeds: input.capabilityNeeds } : {}),
       now,
       ...(deps.controllerOverride !== undefined ? { controllerOverride: deps.controllerOverride as never } : {}),
@@ -354,6 +380,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
       round: nextRound,
       kind: prior ? 'continue' : 'initial',
       brief: spawn.prompt,
+      ...(sessionTitle !== undefined ? { sessionTitle } : {}),
       ...(userRequest !== undefined ? { userRequest } : {}),
     }
     await deps.stores.dispatches.put(dispatchRecord)
@@ -598,7 +625,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
     }
   }
 
-  const firstCall = async (args: DispatchTaskArgs): Promise<DispatchTaskResult> => {
+  const firstCall = async (args: DispatchTaskArgs, requestedSessionTitle?: string): Promise<DispatchTaskResult> => {
     const taskId = stringOrUndefined(args.taskId)
     const requestId = stringOrUndefined(args.requestId)
     if (taskId === undefined) return rejected('unknown_task', 'taskId is required')
@@ -700,6 +727,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
             kind: prior ? 'continue' : 'initial',
             round: targetRound,
             prompt,
+            ...(requestedSessionTitle !== undefined ? { sessionTitle: requestedSessionTitle } : {}),
             ...(effectiveNeeds !== undefined ? { capabilityNeeds: effectiveNeeds } : {}),
             ...(stringOrUndefined(args.userRequest) !== undefined ? { userRequest: stringOrUndefined(args.userRequest) as string } : {}),
             contextSnapshot: contextSnapshotOf(context, now()),
@@ -817,6 +845,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           kind: prior ? 'continue' : 'initial',
           round: targetRound,
           prompt,
+          ...(requestedSessionTitle !== undefined ? { sessionTitle: requestedSessionTitle } : {}),
           ...(effectiveNeeds !== undefined ? { capabilityNeeds: effectiveNeeds } : {}),
           ...(stringOrUndefined(args.userRequest) !== undefined ? { userRequest: stringOrUndefined(args.userRequest) as string } : {}),
           contextSnapshot: contextSnapshotOf(context, timestamp),
@@ -829,6 +858,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           requestId,
           auto: true,
           prompt,
+          ...(requestedSessionTitle !== undefined ? { sessionTitle: requestedSessionTitle } : {}),
           ...(effectiveNeeds !== undefined ? { capabilityNeeds: effectiveNeeds } : {}),
           ...(autoUserRequest !== undefined ? { userRequest: autoUserRequest } : {}),
         })
@@ -866,6 +896,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
       kind: prior ? 'continue' : 'initial',
       round: targetRound,
       prompt,
+      ...(requestedSessionTitle !== undefined ? { sessionTitle: requestedSessionTitle } : {}),
       ...(effectiveNeeds !== undefined ? { capabilityNeeds: effectiveNeeds } : {}),
       ...(stringOrUndefined(args.userRequest) !== undefined ? { userRequest: stringOrUndefined(args.userRequest) as string } : {}),
       contextSnapshot: contextSnapshotOf(context, now()),
@@ -922,6 +953,10 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
     async dispatchTask(args) {
       const requestId = stringOrUndefined(args.requestId)
       const taskId = stringOrUndefined(args.taskId)
+      // 会话标题只影响新建会话的命名；非法值在建确认卡/派发之前就拒掉（不写盘）。
+      const parsedTitle = sessionTitleOf(args.sessionTitle)
+      if (parsedTitle.error !== undefined) return rejected('invalid_session_title', parsedTitle.error)
+      const requestedSessionTitle = parsedTitle.title
       if (requestId !== undefined) {
         const cached = cache.get(requestId)
         if (cached !== undefined) return cached
@@ -1038,11 +1073,12 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           ...(capabilityNeeds !== undefined ? { capabilityNeeds } : {}),
           prompt,
           ...(userRequest !== undefined ? { userRequest } : {}),
+          ...(requestedSessionTitle !== undefined ? { sessionTitle: requestedSessionTitle } : {}),
         })
         if (requestId !== undefined) cache.set(requestId, result)
         return result
       }
-      const result = await firstCall(args)
+      const result = await firstCall(args, requestedSessionTitle)
       if (requestId !== undefined && result.status !== 'rejected') cache.set(requestId, result)
       return result
     },
