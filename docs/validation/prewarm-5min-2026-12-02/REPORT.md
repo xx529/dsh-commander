@@ -68,6 +68,7 @@ Content-Type: application/json   # body 可省略，也可传 {}
 - 完成后进度看同一份 `GET /commander/state` 的 `metrics.sessionCache.prewarm`（或本次响应的 `metrics` 快照）。
 - 鉴权：与 `/commander/state` 完全一致，没有额外 token 层；不新增端口/前缀。
 - 不写 domain、不落盘、不改配置。
+- **live 实测（2026-12-02，缓存已暖）**：连续两次 `POST` 返回 `status:"running"` / `status:"joined"`，`runId` 相同（`prewarm-mx6110i9-2`），证明单飞；完成后 `target=226 / loaded=226 / durationMs=1620 / truncated=false`，第二轮命中缓存只需 1.6s。
 
 ### 4.2 指标字段
 
@@ -207,3 +208,4 @@ readSession 未包含 a1/b1；cacheEntries=2
 - live 45s metrics：`/tmp/live-state.json`（只读拉取，2026-12-02）。
 - 离线 300s：`/tmp/bench-prewarm-300s.json` / `/tmp/bench-prewarm-300s.log`。
 - 离线 45s：`/tmp/bench-prewarm-45s.json` / `/tmp/bench-prewarm-45s.log`。
+- live 手动触发：`/tmp/live-trigger-1.json`、`/tmp/live-trigger-2.json`、`/tmp/live-manual-prewarm.json`。
