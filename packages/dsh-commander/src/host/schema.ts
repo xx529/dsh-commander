@@ -482,6 +482,7 @@ export const isSessionCacheConfig: Validator<SessionCacheConfig> = (value) =>
   (value.prewarmEnabled === undefined || isBool(value.prewarmEnabled)) &&
   (value.prewarmDelayMs === undefined || isInt(value.prewarmDelayMs)) &&
   (value.prewarmTopN === undefined || isInt(value.prewarmTopN)) &&
+  (value.prewarmScope === undefined || value.prewarmScope === 'topN' || value.prewarmScope === 'all') &&
   (value.prewarmConcurrency === undefined || isInt(value.prewarmConcurrency)) &&
   (value.prewarmBudgetMs === undefined || isInt(value.prewarmBudgetMs))
 

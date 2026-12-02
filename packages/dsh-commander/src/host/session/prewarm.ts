@@ -4,6 +4,7 @@
 import {
   SESSION_CACHE_PREWARM_BUDGET_MS,
   SESSION_CACHE_PREWARM_RETRY_MS,
+  SESSION_CACHE_PREWARM_SCOPE,
   resolveSessionCacheConfig,
   type SessionCacheConfig,
 } from '../config.ts'
@@ -25,10 +26,14 @@ export interface SessionPrewarmMetrics {
   failures: number
   /** 运行级跳过（未启用 / stat 服务不可用 / dispose）。 */
   skipped: number
+  /** 本轮可选的非 live 候选会话数（按工作区 topN 截取前）；target/candidates 的差距即覆盖缺口。 */
+  candidates: number
   /** 计划预热的会话数（按工作区 topN 截取后）；与 target 同值，保留旧字段兼容。 */
   sessions: number
   /** 计划预热的会话数（= sessions）。 */
   target: number
+  /** 本轮预热范围：topN（每工作区截取）或 all（对齐候选集）。 */
+  scope: 'topN' | 'all'
   /** 已启动内容读取的会话数（含读取失败）。 */
   attempted: number
   /** 成功读入缓存的会话数。 */
@@ -97,8 +102,10 @@ export function createSessionPrewarm(deps: SessionPrewarmDeps): SessionPrewarm {
     successes: 0,
     failures: 0,
     skipped: 0,
+    candidates: 0,
     sessions: 0,
     target: 0,
+    scope: SESSION_CACHE_PREWARM_SCOPE,
     attempted: 0,
     loaded: 0,
     skippedNoStat: 0,
@@ -152,8 +159,10 @@ export function createSessionPrewarm(deps: SessionPrewarmDeps): SessionPrewarm {
     metrics.lastAt = Date.now()
     const startedAt = Date.now()
     metrics.durationMs = 0
+    metrics.candidates = 0
     metrics.sessions = 0
     metrics.target = 0
+    metrics.scope = config.prewarmScope
     metrics.attempted = 0
     metrics.loaded = 0
     metrics.skippedNoStat = 0
@@ -182,10 +191,11 @@ export function createSessionPrewarm(deps: SessionPrewarmDeps): SessionPrewarm {
       }
       const planned: Array<{ workspaceId: string; ids: string[] }> = []
       for (const [workspaceId, sessions] of byWorkspace) {
-        const ids = sessions
-          .sort((a, b) => b.lastActiveAt - a.lastActiveAt)
-          .slice(0, config.prewarmTopN)
-          .map((session) => session.id)
+        const ordered = sessions.sort((a, b) => b.lastActiveAt - a.lastActiveAt)
+        metrics.candidates += ordered.length
+        // scope=all：target 直接对齐当前候选集（不再按工作区截断）；topN：每工作区最近 N 个。
+        const chosen = config.prewarmScope === 'all' ? ordered : ordered.slice(0, config.prewarmTopN)
+        const ids = chosen.map((session) => session.id)
         if (ids.length > 0) planned.push({ workspaceId, ids })
         metrics.sessions += ids.length
       }
@@ -248,7 +258,7 @@ export function createSessionPrewarm(deps: SessionPrewarmDeps): SessionPrewarm {
       metrics.durationMs = Date.now() - startedAt
       const cache = sessionContentMetrics()
       logger?.info?.(
-        `[commander] session-cache prewarm done runId=${runId} target=${metrics.target} attempted=${metrics.attempted} `
+        `[commander] session-cache prewarm done runId=${runId} scope=${metrics.scope} candidates=${metrics.candidates} target=${metrics.target} attempted=${metrics.attempted} `
         + `loaded=${metrics.loaded} skippedNoStat=${metrics.skippedNoStat} readFailures=${metrics.readFailures} `
         + `truncated=${metrics.truncated} durationMs=${metrics.durationMs} budgetMs=${metrics.budgetMs} `
         + `failures=${metrics.failures} cacheEntries=${cache.cacheEntries} cacheBytes=${cache.cacheBytes}`,

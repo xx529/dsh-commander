@@ -11,6 +11,8 @@ import {
   ROTATION_PERIOD_MAX_DAYS,
   ROTATION_PERIOD_MIN_DAYS,
   SESSION_CACHE_PREWARM_BUDGET_MAX_MS,
+  SESSION_CACHE_TTL_MAX_MS,
+  SESSION_CACHE_TTL_MIN_MS,
   UI_ENTRY_POSITIONS,
   UI_THEMES,
   WORKSPACES_MAX,
@@ -206,7 +208,7 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
   }
   if (record.sessionCache !== undefined) {
     const cache = requireObject(record.sessionCache)
-    rejectUnknown(cache, ['enabled', 'ttlMs', 'maxUses', 'maxEntries', 'maxBytes', 'prewarmEnabled', 'prewarmDelayMs', 'prewarmTopN', 'prewarmConcurrency', 'prewarmBudgetMs'], 'sessionCache')
+    rejectUnknown(cache, ['enabled', 'ttlMs', 'maxUses', 'maxEntries', 'maxBytes', 'prewarmEnabled', 'prewarmDelayMs', 'prewarmTopN', 'prewarmScope', 'prewarmConcurrency', 'prewarmBudgetMs'], 'sessionCache')
     const out: SessionCacheConfig = {}
     for (const key of ['enabled', 'prewarmEnabled'] as const) {
       const value = cache[key]
@@ -214,8 +216,12 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
       if (typeof value !== 'boolean') throw invalid(`${key} must be a boolean`, `sessionCache.${key}`)
       out[key] = value
     }
+    if (cache.prewarmScope !== undefined && cache.prewarmScope !== 'topN' && cache.prewarmScope !== 'all') {
+      throw invalid('prewarmScope must be one of topN|all', 'sessionCache.prewarmScope')
+    }
+    if (cache.prewarmScope !== undefined) out.prewarmScope = cache.prewarmScope
     const ranges: Array<[keyof SessionCacheConfig, number, number]> = [
-      ['ttlMs', 1_000, 24 * 60 * 60_000],
+      ['ttlMs', SESSION_CACHE_TTL_MIN_MS, SESSION_CACHE_TTL_MAX_MS],
       ['maxUses', 1, 1_000],
       ['maxEntries', 16, 4_096],
       ['maxBytes', 256 * 1024, 256 * 1024 * 1024],

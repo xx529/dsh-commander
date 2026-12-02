@@ -95,12 +95,16 @@ test('idempotency cache returns first entry within ttl and evicts', () => {
 })
 
 test('validateConfigPatch accepts sessionCache bounds and rejects out-of-range values', () => {
-  const patch = validateConfigPatch({ sessionCache: { ttlMs: 60_000, prewarmTopN: 40, prewarmConcurrency: 3, prewarmEnabled: true } })
+  const patch = validateConfigPatch({ sessionCache: { ttlMs: 60_000, maxUses: 40, prewarmTopN: 60, prewarmScope: 'all', prewarmConcurrency: 3, prewarmEnabled: true } })
   assert.equal(patch.sessionCache?.ttlMs, 60_000)
-  assert.equal(patch.sessionCache?.prewarmTopN, 40)
+  assert.equal(patch.sessionCache?.maxUses, 40)
+  assert.equal(patch.sessionCache?.prewarmTopN, 60)
+  assert.equal(patch.sessionCache?.prewarmScope, 'all')
   const fiveMinutes = validateConfigPatch({ sessionCache: { prewarmBudgetMs: 300_000 } })
   assert.equal(fiveMinutes.sessionCache?.prewarmBudgetMs, 300_000)
   assert.equal(code(() => validateConfigPatch({ sessionCache: { prewarmBudgetMs: 900_001 } })), 'invalid_request')
   assert.equal(code(() => validateConfigPatch({ sessionCache: { ttlMs: 1 } })), 'invalid_request')
+  assert.equal(code(() => validateConfigPatch({ sessionCache: { ttlMs: 2 * 60 * 60_000 + 1 } })), 'invalid_request')
+  assert.equal(code(() => validateConfigPatch({ sessionCache: { prewarmScope: 'bogus' } })), 'invalid_request')
   assert.equal(code(() => validateConfigPatch({ sessionCache: { prewarmConcurrency: 10 } })), 'invalid_request')
 })

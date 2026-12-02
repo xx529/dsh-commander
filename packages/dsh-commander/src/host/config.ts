@@ -137,27 +137,48 @@ export const SESSION_CONTENT_TOP_N_MAX = JEV_SESSION_QUESTIONS_SESSIONS_MAX
 export const SESSION_CONTENT_BUDGET_MS = 8_000
 /** 合并读取的并发度：低于宿主 4 worker × commander 4 chunk 的 16 路峰值，避免 IO 争抢。 */
 export const SESSION_CONTENT_CONCURRENCY = 4
-/** 解析结果 LRU：最多 512 个会话（只存 title/questions，不存 events；覆盖 286 候选 + 余量）。 */
-export const SESSION_CONTENT_CACHE_MAX_ENTRIES = 512
+/**
+ * 解析结果 LRU：默认最多 1024 个会话（只存 title/questions，不存 events）。
+ * v0.2.18 起预热度默认对齐全部候选（scope=all），512 在真实数据（581 个根会话）会被提前淘汰；
+ * 1024 覆盖当前规模且单条约 0.5–1KB，内存仍远低于 16MB 上限。
+ */
+export const SESSION_CONTENT_CACHE_MAX_ENTRIES = 1_024
 /** 解析结果 LRU 的估算内存上限（16 MB；单条 title+20 条提问远小于此）。 */
 export const SESSION_CONTENT_CACHE_MAX_BYTES = 16 * 1024 * 1024
-/** 缓存 TTL 默认 5 分钟；到期返回旧值并后台刷新。 */
-export const SESSION_CACHE_TTL_MS = 5 * 60_000
-/** 单条缓存最大复用次数；达到后按 stale 处理并后台刷新。 */
-export const SESSION_CACHE_MAX_USES = 20
 /**
- * 启动后台预热默认：开启；延迟 5s 错峰；每工作区最近 40 个根会话；并发 3；总预算 5 分钟。
- * 5 分钟是「候选多、冷读慢」场景的覆盖优先值：45s 实测会在覆盖不完整时截断，
- * 导致 attach 仍要补读标题；并发 3 + 每页主动让路保证不阻塞请求路径。
+ * 缓存 TTL 默认 30 分钟（v0.2.18 由 5 分钟上调）；到期返回旧值并后台刷新。
+ * 5 分钟在真实使用里动辄超过：用户静置十几分钟再 attach 就要全量 stale 刷新。
+ * 30 分钟覆盖「一个工作段」的典型间隔；缓存只服务 title/questions，短时不准可接受。
+ */
+export const SESSION_CACHE_TTL_MS = 30 * 60_000
+/** TTL 可配置范围 1 分钟–2 小时；超过 2 小时 freshness 收益递减且会掩盖会话变化。 */
+export const SESSION_CACHE_TTL_MIN_MS = 60_000
+export const SESSION_CACHE_TTL_MAX_MS = 2 * 60 * 60_000
+/**
+ * 单条缓存最大复用次数；达到后按 stale 处理并后台刷新。
+ * 20 在 30 分钟 TTL 下会先于时间到期（高频 attach/标题读取很容易累计 20 次），
+ * 上调到 40，让「时间」而不是「次数」成为主要失效条件。
+ */
+export const SESSION_CACHE_MAX_USES = 40
+/**
+ * 启动后台预热默认：开启；延迟 5s 错峰；每工作区最近 60 个根会话；并发 3；总预算 5 分钟。
+ * 60 由 40 上调：真实数据里 topN=40 只覆盖 226/293（67 个候选要 attach 时整包读标题），
+ * 60 在当前工作区分布下已能覆盖全部候选；再大由 `prewarmScope='all'` 或调 prewarmTopN 处理。
  */
 export const SESSION_CACHE_PREWARM_ENABLED = true
 export const SESSION_CACHE_PREWARM_DELAY_MS = 5_000
-export const SESSION_CACHE_PREWARM_TOP_N = 40
+export const SESSION_CACHE_PREWARM_TOP_N = 60
+/**
+ * 预热范围：all=全部非 live 候选（target 直接对齐候选集，v0.2.18 默认）；
+ * topN=每工作区最近 N 个（有界模式，适合候选极多/IO 紧张的机器）。
+ */
+export const SESSION_CACHE_PREWARM_SCOPE = 'all' as const
+export type SessionCachePrewarmScope = 'topN' | 'all'
 export const SESSION_CACHE_PREWARM_CONCURRENCY = 3
 export const SESSION_CACHE_PREWARM_BUDGET_MS = 300_000
 /** 预热预算上限：默认 5 分钟，允许配置到 15 分钟（再长会长期占用低并发 IO）。 */
 export const SESSION_CACHE_PREWARM_BUDGET_MAX_MS = 15 * 60_000
-/** 后台 stale 刷新并发；与预热分开，避免同刻打满 IO。 */
+/** 后台 stale 刷新并发；与预热分开，避免同刻打满 IO。dispatch/attach 期间会整体暂停。 */
 export const SESSION_CACHE_REFRESH_CONCURRENCY = 2
 /** 预热失败后的单次退避（最多重试 1 次）。 */
 export const SESSION_CACHE_PREWARM_RETRY_MS = 60_000
@@ -172,6 +193,7 @@ export interface SessionCacheConfig {
   prewarmEnabled?: boolean
   prewarmDelayMs?: number
   prewarmTopN?: number
+  prewarmScope?: SessionCachePrewarmScope
   prewarmConcurrency?: number
   prewarmBudgetMs?: number
 }
@@ -185,6 +207,7 @@ export interface ResolvedSessionCacheConfig {
   prewarmEnabled: boolean
   prewarmDelayMs: number
   prewarmTopN: number
+  prewarmScope: SessionCachePrewarmScope
   prewarmConcurrency: number
   prewarmBudgetMs: number
 }
@@ -196,13 +219,14 @@ const intIn = (value: unknown, fallback: number, min: number, max: number): numb
 export function resolveSessionCacheConfig(config: SessionCacheConfig | undefined): ResolvedSessionCacheConfig {
   return {
     enabled: config?.enabled !== false,
-    ttlMs: intIn(config?.ttlMs, SESSION_CACHE_TTL_MS, 1_000, 24 * 60 * 60_000),
+    ttlMs: intIn(config?.ttlMs, SESSION_CACHE_TTL_MS, SESSION_CACHE_TTL_MIN_MS, SESSION_CACHE_TTL_MAX_MS),
     maxUses: intIn(config?.maxUses, SESSION_CACHE_MAX_USES, 1, 1_000),
     maxEntries: intIn(config?.maxEntries, SESSION_CONTENT_CACHE_MAX_ENTRIES, 16, 4_096),
     maxBytes: intIn(config?.maxBytes, SESSION_CONTENT_CACHE_MAX_BYTES, 256 * 1024, 256 * 1024 * 1024),
     prewarmEnabled: config?.prewarmEnabled !== false,
     prewarmDelayMs: intIn(config?.prewarmDelayMs, SESSION_CACHE_PREWARM_DELAY_MS, 0, 10 * 60_000),
     prewarmTopN: intIn(config?.prewarmTopN, SESSION_CACHE_PREWARM_TOP_N, 1, SESSION_CONTENT_TOP_N_MAX),
+    prewarmScope: config?.prewarmScope === 'topN' || config?.prewarmScope === 'all' ? config.prewarmScope : SESSION_CACHE_PREWARM_SCOPE,
     prewarmConcurrency: intIn(config?.prewarmConcurrency, SESSION_CACHE_PREWARM_CONCURRENCY, 1, 4),
     prewarmBudgetMs: intIn(config?.prewarmBudgetMs, SESSION_CACHE_PREWARM_BUDGET_MS, 1_000, SESSION_CACHE_PREWARM_BUDGET_MAX_MS),
   }

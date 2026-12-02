@@ -502,6 +502,7 @@ ctx.webServer.register({ kind: 'prefix', path: '/commander', handler: dispatch }
 - **派发确认没有专门路由**（冻结决策）：确认卡的"采用建议/自定义"由 Client 向指挥官会话发一条普通消息，指挥官再调 `commander_task_dispatch`。
 - 人专用路由只由界面调用，不注册为模型工具。
 - **预热契约（v0.2.17）**：`sessionCache.prewarmBudgetMs` 默认 `300000`（5 分钟，范围 1s–15min）；`prewarmDelayMs=5000`、`prewarmTopN=40`、`prewarmConcurrency=3` 不变。`metrics.sessionCache.prewarm` 增加 `status/runId/target/attempted/loaded/skippedNoStat/readFailures/budgetMs/truncated`；`truncated=true` 表示预算耗尽时仍有未处理会话（不是“整轮失败”）。手动触发不等待完成，进度读同一份 metrics；详见 `docs/validation/prewarm-5min-2026-12-02/REPORT.md`。
+- **缓存/预热契约（v0.2.18）**：`sessionCache.ttlMs` 默认 `1800000`（30 分钟，范围 1min–2h）；`maxUses` 默认 `40`（由 20 上调，避免高频读取先于 TTL 失效）；`prewarmTopN` 默认 `60`；新增 `prewarmScope: 'all' | 'topN'`（默认 `all`，target 直接对齐非 live 候选集；`topN` 为有界模式，每工作区最近 `prewarmTopN` 个）。`metrics.sessionCache.prewarm` 新增 `candidates`（截取前候选数）与 `scope`；`metrics.sessionCache` 新增 `freshHits/refreshQueued/refreshDeferred/refreshSkippedDuringDispatch/refreshesInterrupted/refreshQueueDepth/refreshActive`。dispatch/attach（`collectDispatchContext` 非 headersOnly）期间后台 stale 刷新整体暂停、排队并在结束后恢复，刷新 job 可在 IO 边界中断；预热/普通读取不触发让路。详见 `docs/validation/cache-ttl-30min-2026-12-02/REPORT.md`。
 
 ### 8.3 快照结构（`GET /commander/state`）
 

@@ -69,6 +69,7 @@ const config = {
   enabled: true,
   prewarmEnabled: true,
   prewarmTopN: 2,
+  prewarmScope: 'topN' as const,
   prewarmConcurrency: 2,
   prewarmBudgetMs: 1_000,
   prewarmDelayMs: 0,
@@ -81,6 +82,36 @@ test('prewarm budget defaults to 5 minutes and allows long manual runs', () => {
   assert.equal(resolveSessionCacheConfig(undefined).prewarmBudgetMs, 300_000)
   assert.equal(resolveSessionCacheConfig({ prewarmBudgetMs: 300_000 }).prewarmBudgetMs, 300_000)
   assert.equal(resolveSessionCacheConfig({ prewarmBudgetMs: 999_999_999 }).prewarmBudgetMs, SESSION_CACHE_PREWARM_BUDGET_MAX_MS)
+})
+
+test('prewarmTopN defaults to 60 and reports the candidate/target gap', async () => {
+  resetSessionContentMetrics()
+  const { stores, ctx } = await setup()
+  const prewarm = createSessionPrewarm({ ctx, stores, config: () => config })
+  await prewarm.runNow()
+  const metrics = prewarm.metrics()
+  assert.equal(metrics.scope, 'topN')
+  assert.equal(metrics.candidates, 6)
+  assert.equal(metrics.target, 4, '2 workspaces × topN 2 (fixture config)')
+  assert.equal(metrics.candidates - metrics.target, 2, 'gap is observable')
+  assert.equal(resolveSessionCacheConfig(undefined).prewarmScope, 'all', 'default aligns with candidates')
+  assert.equal(resolveSessionCacheConfig(undefined).prewarmTopN, 60)
+  prewarm.dispose()
+})
+
+test('prewarmScope=all aligns target with the current candidate set', async () => {
+  resetSessionContentMetrics()
+  const { stores, ctx, counts } = await setup()
+  const allConfig = { ...config, prewarmScope: 'all' as const }
+  const prewarm = createSessionPrewarm({ ctx, stores, config: () => allConfig })
+  await prewarm.runNow()
+  const metrics = prewarm.metrics()
+  assert.equal(metrics.scope, 'all')
+  assert.equal(metrics.candidates, 6)
+  assert.equal(metrics.target, 6, 'all candidates per workspace, no topN truncation')
+  assert.equal(metrics.loaded, 6)
+  assert.equal(counts.readSession.length, 6)
+  prewarm.dispose()
 })
 
 test('prewarm reads only top-N per workspace into cache, in background', async () => {
@@ -245,5 +276,30 @@ test('after prewarm, an attach context reads zero logs for the prewarmed workspa
   assert.equal(counts.readSession.length, before, 'prewarmed content is served from cache')
   assert.equal(context.sessions.filter((session) => session.workspaceId === 'ws-a').length, 3)
   assert.ok(context.sessions.filter((session) => session.workspaceId === 'ws-a').every((session) => (session.userQuestions?.length ?? 0) === 1))
+  prewarm.dispose()
+})
+
+test('attach context yields background refreshes while it builds', async () => {
+  resetSessionContentMetrics()
+  const { stores, ctx } = await setup({ readDelayMs: 20 })
+  const yieldConfig = { ...config, prewarmTopN: 3 }
+  const prewarm = createSessionPrewarm({ ctx, stores, config: () => yieldConfig })
+  await prewarm.runNow()
+  // collectDispatchContext 会按 store 配置重设 policy（默认 TTL 30min）；用 Date.now 偏移模拟 31min 静置。
+  const realNow = Date.now
+  let context
+  try {
+    Date.now = () => realNow() + 31 * 60_000
+    context = await collectDispatchContext({ ctx, stores, commanderSessionId: '', content: { workspaceId: 'ws-a', topN: 3 } })
+  } finally {
+    Date.now = realNow
+  }
+  const metrics = sessionContentMetrics()
+  assert.equal(context.sessions.filter((session) => session.workspaceId === 'ws-a').length, 3)
+  assert.ok(metrics.staleHits >= 1, 'attach hit stale entries')
+  assert.ok(metrics.refreshSkippedDuringDispatch >= 1, 'stale refresh was not started during dispatch')
+  assert.ok(metrics.refreshDeferred >= 1, 'refresh jobs were deferred')
+  await sleep(80)
+  assert.ok(sessionContentMetrics().refreshes >= 1, 'deferred refresh resumes after attach')
   prewarm.dispose()
 })

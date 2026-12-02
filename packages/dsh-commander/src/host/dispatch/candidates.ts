@@ -4,7 +4,7 @@ import { DISPATCH_CANDIDATES_MAX, SESSION_CONTENT_TOP_N, SESSION_CONTENT_TOP_N_M
 import { panelPresence } from '../api/panel.ts'
 import type { CordisContext, SessionsQueryService, WorkspaceRegistryService } from '../dsh-types.ts'
 import { cwdBelongsToWorkspace, isRootSession, listNormalizedSessions, matchSessionWorkspaces, readSessionHeaders, readSessionTitles, readSessionsByIds, type NormalizedSession } from '../session/session-records.ts'
-import { configureSessionContent, readSessionContents, readSessionTitlesCached, sessionContentMetrics } from '../session/session-content.ts'
+import { beginForegroundRead, configureSessionContent, readSessionContents, readSessionTitlesCached, sessionContentMetrics } from '../session/session-content.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { JevAnswers, JevScores } from '../jev/parse.ts'
 import { computeJevScores } from '../jev/parse.ts'
@@ -398,18 +398,25 @@ export async function collectDispatchContext(input: {
   content?: { workspaceId: string; topN?: number; budgetMs?: number }
 }): Promise<DispatchContext> {
   configureSessionContent(input.stores.config.get().sessionCache)
-  const { workspaces, policyById } = await collectWorkspaces(input.ctx, input.stores)
-  const sessions = await collectSessions(input.ctx, workspaces, input.commanderSessionId, {
-    headersOnly: input.headersOnly === true,
-    ...(input.content !== undefined ? { content: input.content } : {}),
-  })
-  attachRecentSessionTitles(workspaces, sessions)
-  return {
-    workspaces,
-    sessions,
-    allowedWorkspaceIds: workspaces.map((workspace) => workspace.id),
-    workspaceById: new Map(workspaces.map((workspace) => [workspace.id, workspace])),
-    policyById,
+  // dispatch/attach 的完整上下文构建是前台读：期间暂停后台 stale 刷新，避免抢 IO。
+  // 预热走 headersOnly=true，不触发让路（它本身就是后台任务）。
+  const releaseForeground = input.headersOnly === true ? undefined : beginForegroundRead()
+  try {
+    const { workspaces, policyById } = await collectWorkspaces(input.ctx, input.stores)
+    const sessions = await collectSessions(input.ctx, workspaces, input.commanderSessionId, {
+      headersOnly: input.headersOnly === true,
+      ...(input.content !== undefined ? { content: input.content } : {}),
+    })
+    attachRecentSessionTitles(workspaces, sessions)
+    return {
+      workspaces,
+      sessions,
+      allowedWorkspaceIds: workspaces.map((workspace) => workspace.id),
+      workspaceById: new Map(workspaces.map((workspace) => [workspace.id, workspace])),
+      policyById,
+    }
+  } finally {
+    releaseForeground?.()
   }
 }
 

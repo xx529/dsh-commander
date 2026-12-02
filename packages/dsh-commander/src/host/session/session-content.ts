@@ -102,17 +102,32 @@ export interface SessionContentMetrics {
   titleBatches: number
   titleReads: number
   contentReads: number
+  /** 未过期的 title/content 命中总数（fresh 命中；与 staleHits 构成命中分布）。 */
+  freshHits: number
   titleHits: number
   contentHits: number
+  /** TTL/maxUses 到期、读失败或 dispatch 期间延后刷新的命中数。 */
   staleHits: number
   refreshes: number
   refreshFailures: number
+  /** 进入后台刷新队列的 job 数（去重前的累计入队次数）。 */
+  refreshQueued: number
+  /** 因 dispatch/attach 前台读让路而被延迟启动的 job 数（每个 job 只计一次）。 */
+  refreshDeferred: number
+  /** dispatch/attach 期间命中 stale、未立即刷新的次数（刷新被延迟到派发结束）。 */
+  refreshSkippedDuringDispatch: number
+  /** 刷新 job 已开始、因前台读插入而在 IO 步骤之间主动中断的次数。 */
+  refreshesInterrupted: number
   sizeMisses: number
   memoryRejected: number
   unstableReads: number
   evictions: number
   cacheEntries: number
   cacheBytes: number
+  /** 观测 gauge：当前排队等待启动的刷新 job 数。 */
+  refreshQueueDepth: number
+  /** 观测 gauge：当前正在执行的刷新 job 数。 */
+  refreshActive: number
 }
 
 interface CacheEntry {
@@ -141,17 +156,24 @@ const metrics: SessionContentMetrics = {
   titleBatches: 0,
   titleReads: 0,
   contentReads: 0,
+  freshHits: 0,
   titleHits: 0,
   contentHits: 0,
   staleHits: 0,
   refreshes: 0,
   refreshFailures: 0,
+  refreshQueued: 0,
+  refreshDeferred: 0,
+  refreshSkippedDuringDispatch: 0,
+  refreshesInterrupted: 0,
   sizeMisses: 0,
   memoryRejected: 0,
   unstableReads: 0,
   evictions: 0,
   cacheEntries: 0,
   cacheBytes: 0,
+  refreshQueueDepth: 0,
+  refreshActive: 0,
 }
 
 /** 设置缓存策略（TTL/maxUses/上限）；非法值由 resolveSessionCacheConfig 归一化。 */
@@ -235,7 +257,7 @@ function cacheSet(entry: Omit<CacheEntry, 'bytes' | 'cachedAt' | 'uses'> & { cac
 
 export function resetSessionContentMetrics(): void {
   for (const key of Object.keys(metrics) as Array<keyof SessionContentMetrics>) {
-    if (key === 'cacheEntries' || key === 'cacheBytes') continue
+    if (key === 'cacheEntries' || key === 'cacheBytes' || key === 'refreshQueueDepth' || key === 'refreshActive') continue
     metrics[key] = 0
   }
   cache.clear()
@@ -245,7 +267,7 @@ export function resetSessionContentMetrics(): void {
 }
 
 export function sessionContentMetrics(): SessionContentMetrics {
-  return { ...metrics, cacheEntries: cache.size, cacheBytes }
+  return { ...metrics, cacheEntries: cache.size, cacheBytes, refreshQueueDepth: refreshQueue.length, refreshActive }
 }
 
 /** 缓存 revision + sizeBytes；live / memory: pending revision 一律不走缓存。 */
@@ -316,9 +338,43 @@ function isStable(info: RevisionInfo | undefined, after: RevisionInfo | undefine
   return info !== undefined && after !== undefined && after.revision === info.revision && after.sizeBytes === info.sizeBytes
 }
 
-// ---------------------------------------------------------------- 后台 stale refresh（低并发、single-flight）
+// ---------------------------------------------------------------- 前台读让路（dispatch/attach）
 
-const refreshQueue: Array<() => Promise<void>> = []
+/**
+ * 前台读的嵌套计数。>0 时后台 stale 刷新整体暂停：不再启动新 job；已启动的 job 在下一个
+ * IO 步骤之间主动中断（可中断）。前台读结束（计数归零）后再 drain 队列。
+ * 只由 collectDispatchContext（非 headersOnly）包裹，预热/普通读取不触发。
+ */
+let foregroundReadDepth = 0
+
+/** 标记 dispatch/attach 前台读开始；返回幂等释放函数，释放到 0 时恢复刷新队列。 */
+export function beginForegroundRead(): () => void {
+  foregroundReadDepth += 1
+  // 已在队列里的刷新 job 也标记为延后（它们会在前台读结束后再启动）。
+  if (foregroundReadDepth === 1) drainRefresh()
+  let released = false
+  return () => {
+    if (released) return
+    released = true
+    foregroundReadDepth = Math.max(0, foregroundReadDepth - 1)
+    if (foregroundReadDepth === 0) drainRefresh()
+  }
+}
+
+/** 是否存在进行中的 dispatch/attach 前台读（测试/指标用）。 */
+export function foregroundReadActive(): boolean {
+  return foregroundReadDepth > 0
+}
+
+// ---------------------------------------------------------------- 后台 stale refresh（低并发、single-flight、dispatch 期间让路）
+
+interface RefreshJob {
+  run: () => Promise<void>
+  /** 是否已因前台读让路被延迟过；每个 job 只计一次 refreshDeferred。 */
+  deferred: boolean
+}
+
+const refreshQueue: RefreshJob[] = []
 const refreshQueued = new Set<string>()
 let refreshActive = 0
 
@@ -326,22 +382,36 @@ function enqueueRefresh(id: string, entry: CacheEntry): void {
   const key = keyOf(id, entry.revision)
   if (refreshQueued.has(key)) return
   refreshQueued.add(key)
-  refreshQueue.push(async () => {
-    try {
-      await refreshEntry(id, entry)
-    } finally {
-      refreshQueued.delete(key)
-    }
-  })
+  metrics.refreshQueued += 1
+  const job: RefreshJob = {
+    deferred: false,
+    async run() {
+      try {
+        await refreshEntry(id, entry)
+      } finally {
+        refreshQueued.delete(key)
+      }
+    },
+  }
+  refreshQueue.push(job)
   drainRefresh()
 }
 
 function drainRefresh(): void {
+  if (foregroundReadDepth > 0) {
+    // 前台读期间不启动任何刷新 job；把已在队列里的 job 标记为「已延后」（每 job 一次）。
+    for (const job of refreshQueue) {
+      if (job.deferred) continue
+      job.deferred = true
+      metrics.refreshDeferred += 1
+    }
+    return
+  }
   while (refreshActive < SESSION_CACHE_REFRESH_CONCURRENCY && refreshQueue.length > 0) {
     const job = refreshQueue.shift()
     if (job === undefined) break
     refreshActive += 1
-    void job().finally(() => {
+    void job.run().finally(() => {
       refreshActive -= 1
       drainRefresh()
     })
@@ -352,7 +422,16 @@ function drainRefresh(): void {
 async function refreshEntry(id: string, entry: CacheEntry): Promise<void> {
   const ctx = refreshContext
   if (ctx === undefined) return
+  // 可中断：前台读开始后，不再推进新的 IO 步骤；保留 stale 缓存，等下次命中再刷新。
+  if (foregroundReadDepth > 0) {
+    metrics.refreshesInterrupted += 1
+    return
+  }
   const info = await revisionInfoOf(ctx, id)
+  if (foregroundReadDepth > 0) {
+    metrics.refreshesInterrupted += 1
+    return
+  }
   if (info === undefined) {
     metrics.refreshFailures += 1
     return
@@ -363,6 +442,10 @@ async function refreshEntry(id: string, entry: CacheEntry): Promise<void> {
     return
   }
   const fetched = await fetchSessionContent(ctx, id)
+  if (foregroundReadDepth > 0) {
+    metrics.refreshesInterrupted += 1
+    return
+  }
   if (fetched.snapshot === undefined || !isStable(fetched.info, fetched.after)) {
     metrics.refreshFailures += 1
     return
@@ -385,6 +468,8 @@ let refreshContext: CordisContext | undefined
 
 function scheduleRefresh(ctx: CordisContext, id: string, entry: CacheEntry): void {
   refreshContext = ctx
+  // dispatch/attach 期间命中 stale：不立即刷新（enqueue 后 drain 会让路），单独计数便于验证。
+  if (foregroundReadDepth > 0) metrics.refreshSkippedDuringDispatch += 1
   enqueueRefresh(id, entry)
 }
 
@@ -406,6 +491,7 @@ export async function readSessionContent(
         scheduleRefresh(ctx, sessionId, hit.entry)
       } else {
         metrics.contentHits += 1
+        metrics.freshHits += 1
       }
       return {
         id: sessionId,
@@ -566,6 +652,7 @@ export async function readSessionTitlesCached(
           scheduleRefresh(ctx, id, hit.entry)
         } else {
           metrics.titleHits += 1
+          metrics.freshHits += 1
         }
         result.set(id, { title: hit.entry.title, updatedAt: hit.entry.titleUpdatedAt })
         continue
