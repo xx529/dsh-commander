@@ -172,6 +172,11 @@ export function canArchiveTask(task: TaskView): boolean {
   return ['review', 'done', 'cancelled'].includes(task.status ?? '')
 }
 
+/** Review→done is the only human accept transition; the card hover action is offered only in review. */
+export function canAcceptTask(task: TaskView): boolean {
+  return task.status === 'review'
+}
+
 /** Restore is allowed for archived tasks only. */
 export function canRestoreTask(task: TaskView): boolean {
   return task.status === 'archived'

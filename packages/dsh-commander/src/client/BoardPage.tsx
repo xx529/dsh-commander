@@ -12,7 +12,7 @@ import type { ReactNode } from 'react'
 import type { CommanderStore, CommanderView } from './store'
 import type { ReportMaterialView, TaskAcceptanceView, TaskDetailView, TaskDispatchDetailView, TaskSessionLinkView, TaskView } from './types'
 import {
-  BOARD_COLUMNS, BOARD_PRIORITIES, TASK_STAGES, acceptanceSummary, buildBoardPatch, buildTaskRounds, canArchiveTask,
+  BOARD_COLUMNS, BOARD_PRIORITIES, TASK_STAGES, acceptanceSummary, buildBoardPatch, buildTaskRounds, canAcceptTask, canArchiveTask,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText, dependencyHighlightChain, downstreamCounts,
   buildBoardSessionIndex, boardSessionHint, sessionHighlightChain, boardVisibleTasks,
   formatBoardTime, formatClockTime, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr,
@@ -203,6 +203,8 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   }
 
   const refreshDrawer = (taskId: string): void => {
+    // 卡片 hover 快捷验收不打开详情：没有对应抽屉时不要因为刷新把抽屉弹出来。
+    if (drawer === null || drawer.taskId !== taskId) return
     void store.getTaskDetail(taskId).then(result => {
       if (result.ok) setDrawer({ phase: 'ready', taskId, detail: result.data })
     })
@@ -454,6 +456,15 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                           onClick={event => { event.stopPropagation(); cancelTask(task) }}
                         >
                           {t('board.action.cancel')}
+                        </button>
+                      ) : null}
+                      {canAcceptTask(task) ? (
+                        <button
+                          type="button"
+                          className="dshc-msg-toggle"
+                          onClick={event => { event.stopPropagation(); acceptTask(task) }}
+                        >
+                          {t('board.action.quickAccept')}
                         </button>
                       ) : null}
                       {canArchiveTask(task) ? (
@@ -1326,7 +1337,14 @@ function TaskDrawer({
                     <button type="button" className="dshc-button" data-variant="secondary" onClick={() => { setConfirmAccept(false); setShowRework(true) }}>
                       {t('board.action.rework')}
                     </button>
-                    <button type="button" className="dshc-button" data-variant="primary" onClick={() => { setShowRework(false); setConfirmAccept(true) }}>
+                    <button type="button" className="dshc-button" data-variant="primary" onClick={() => {
+                      setShowRework(false)
+                      // 没有未终结的后继任务时，验收没有交接说明要填，直接落库；有后继仍走确认。
+                      if (task.hasPendingDependents === true) { setConfirmAccept(true); return }
+                      setConfirmAccept(false)
+                      setAcceptNote('')
+                      onAccept(task)
+                    }}>
                       {t('board.action.accept')}
                     </button>
                   </div>

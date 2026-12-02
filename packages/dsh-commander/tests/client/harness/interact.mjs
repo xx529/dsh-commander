@@ -1138,6 +1138,23 @@ await act(async () => {
   boardStore.notify({ tasks: tasksBeforeMulti, counts: { review: 1, done: 1 }, pendingDispatch: null })
 })
 
+// Review 卡片 hover 快捷验收：一次点击直接 POST，不打开详情抽屉。
+const quickAcceptCard = cardEl('task_r')
+const quickAcceptButton = [...quickAcceptCard.querySelectorAll('.dshc-board-card-actions button')]
+  .find(button => button.textContent === 'board.action.quickAccept')
+check('review card hover offers a one-click accept action', quickAcceptButton !== undefined,
+  JSON.stringify([...quickAcceptCard.querySelectorAll('.dshc-board-card-actions button')].map(button => button.textContent)))
+const nonReviewQuickAccept = ['task_p', 'task_a', 'task_b', 'task_d']
+  .some(id => [...cardEl(id).querySelectorAll('.dshc-board-card-actions button')]
+    .some(button => button.textContent === 'board.action.quickAccept'))
+check('quick accept is only offered on review cards', nonReviewQuickAccept === false)
+const acceptsBeforeQuick = boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length
+await act(async () => { quickAcceptButton.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
+check('quick accept posts /accept without opening the detail drawer',
+  boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length === acceptsBeforeQuick + 1
+  && boardContainer.querySelector('.dshc-board-drawer') === null)
+
 // M3: review drawer accept + rework (human-only routes).
 const reviewCard = [...boardContainer.querySelectorAll('.dshc-board-card')].find(card => card.textContent.includes('待验收任务'))
 await act(async () => { reviewCard.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
@@ -1161,12 +1178,12 @@ check('review drawer shows the five-step stepper',
     && reviewDrawer.textContent.includes('board.drawer.stage.proposed')
     && reviewDrawer.textContent.includes('board.drawer.stage.done'))
 check('review drawer renders the now marker', reviewDrawer.textContent.includes('board.drawer.now'))
+const acceptsBeforeDrawer = boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length
 await act(async () => { findButton(reviewDrawer, 'board.action.accept').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
-check('accept asks for confirmation first', reviewDrawer.textContent.includes('board.accept.confirm'))
-await act(async () => { findButton(reviewDrawer, 'board.accept.ok').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
-check('accept calls POST /commander/tasks/:id/accept',
-  boardStore.sent.some(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r'))
+check('accept without pending dependents posts directly without a second confirmation',
+  !reviewDrawer.textContent.includes('board.accept.confirm')
+  && boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length === acceptsBeforeDrawer + 1)
 await act(async () => { findButton(reviewDrawer, 'board.action.rework').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 const reworkArea = reviewDrawer.querySelector('.dshc-d-rework textarea')
 check('rework opens the comment box', reworkArea !== null)
@@ -1177,6 +1194,32 @@ check('rework posts the comment to /rework',
   boardStore.sent.some(entry => entry !== null && typeof entry === 'object' && entry.rework === 'task_r' && entry.comment === '请补充截图证据'),
   JSON.stringify(boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.rework)))
 await act(async () => { boardContainer.querySelector('.dshc-board-mask').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+
+// 有未终结后继任务：仍先确认并填交接说明，二次确认后才 POST。
+await act(async () => {
+  boardStore.notify({
+    tasks: boardTasks.map(row => (row.id === 'task_r' ? { ...row, hasPendingDependents: true } : row)),
+    counts: { review: 1, done: 1 }, pendingDispatch: null,
+  })
+})
+await act(async () => { cardEl('task_r').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
+const dependentDrawer = boardContainer.querySelector('.dshc-board-drawer')
+const acceptsBeforeDependent = boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length
+await act(async () => { findButton(dependentDrawer, 'board.action.accept').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+check('accept with pending dependents still asks for confirmation and a handoff note',
+  dependentDrawer.textContent.includes('board.accept.confirm')
+  && dependentDrawer.querySelector('.dshc-d-confirm textarea') !== null)
+check('dependent accept does not post before the second click',
+  boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length === acceptsBeforeDependent)
+await act(async () => { findButton(dependentDrawer, 'board.accept.ok').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
+check('confirming a dependent accept posts /accept',
+  boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length === acceptsBeforeDependent + 1)
+await act(async () => { boardContainer.querySelector('.dshc-board-mask').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {
+  boardStore.notify({ tasks: boardTasks, counts: { review: 1, done: 1 }, pendingDispatch: null })
+})
 
 // No drag/drop: cards are not draggable, and the only status action is cancel (human route).
 const cardP = boardContainer.querySelectorAll('.dshc-board-card')[0]

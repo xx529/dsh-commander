@@ -591,7 +591,7 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-d-capability { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .dshc-d-capability[data-degraded='true'] { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--dsw-alias-state-warn-primary); background: var(--dsw-alias-state-warning-secondary, transparent); }
 .dshc-d-capability-hint { color: var(--dsw-alias-label-tertiary); }
-.dshc-board-card-actions { display: flex; gap: 10px; opacity: 0; transition: opacity .15s cubic-bezier(.4,0,.2,1); }
+.dshc-board-card-actions { display: flex; flex-wrap: wrap; gap: 10px; opacity: 0; transition: opacity .15s cubic-bezier(.4,0,.2,1); }
 .dshc-board-card:hover .dshc-board-card-actions, .dshc-board-card:focus-within .dshc-board-card-actions { opacity: 1; }
 .dshc-board-card[data-dep-dim='true'], .dshc-board-card[data-session-dim='true'] { opacity: .3; }
 .dshc-board-card[data-dep-chain='true'] { border-color: color-mix(in srgb, var(--dshc-board-accent) 55%, transparent); }

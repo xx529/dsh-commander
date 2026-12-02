@@ -7,7 +7,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, boardColumnCounts, TASK_STAGES, acceptanceSummary, boardColumnOf, buildBoardPatch, buildTaskFeed, buildTaskRounds,
-  canArchiveTask, canCancelTask, canPauseTask, blockDisplayText, canRestoreTask, formatBoardTime, formatClockTime, formatDayLabel, groupBoardTasks,
+  canAcceptTask, canArchiveTask, canCancelTask, canPauseTask, blockDisplayText, canRestoreTask, formatBoardTime, formatClockTime, formatDayLabel, groupBoardTasks,
   hasPendingDispatch, newBoardRequestId, newEditId, priorityLabelKey, sameLocalDay, shouldCollapseSummary,
   sortColumnTasks, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
@@ -86,6 +86,14 @@ test('trash listing keeps archived/cancelled sorted by createdAt ascending', () 
   assert.equal(canArchiveTask(task({ id: 't', status: 'running' })), false)
   assert.equal(canRestoreTask(task({ id: 't', status: 'archived' })), true)
   assert.equal(canRestoreTask(task({ id: 't', status: 'cancelled' })), false)
+})
+
+test('quick accept is offered only for review cards (with or without dependents)', () => {
+  assert.equal(canAcceptTask(task({ id: 't', status: 'review' })), true)
+  assert.equal(canAcceptTask(task({ id: 't', status: 'review', hasPendingDependents: true })), true)
+  for (const status of ['draft', 'proposed', 'queued', 'running', 'blocked', 'done', 'cancelled', 'archived']) {
+    assert.equal(canAcceptTask(task({ id: 't', status })), false, status)
+  }
 })
 
 test('buildBoardPatch only emits metadata fields (never status)', () => {
