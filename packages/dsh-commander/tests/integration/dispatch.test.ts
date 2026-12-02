@@ -74,7 +74,19 @@ async function setup(options: SetupOptions = {}) {
     },
     async readSession(sessionId: string) {
       queryStats.readSession.push(sessionId)
-      return { session: { id: sessionId }, events: [] }
+      // v0.2.14 合并读取：readSession 同时提供 title + questions；从 baseQuery 的标题快照合成 title 事件。
+      let title: string | undefined
+      try {
+        const snapshots = await baseQuery.readTitleSnapshots([sessionId]) as Array<{ status?: string; value?: { title?: { title?: string; updatedAt?: number } } }>
+        const found = snapshots[0]?.status === 'fulfilled' ? snapshots[0].value?.title : undefined
+        title = found?.title
+      } catch {
+        title = undefined
+      }
+      return {
+        session: { id: sessionId, createdAt: 1 },
+        events: title === undefined ? [] : [{ type: 'session/title', time: 1_000, data: { title } }],
+      }
     },
   }
   const ctx = createFakeCtx({
@@ -906,7 +918,7 @@ test('I3: explicit new + autoDispatch still gates on pWorkspace and records work
   assert.equal(record?.finalTarget?.workspaceId, 'ws-a')
 })
 
-test('I3: explicit attach keeps two-stage Jev + question extraction (no behavior change)', async () => {
+test('I3: explicit attach keeps two-stage Jev + merged title/question read', async () => {
   const calls: TwoStageBody[] = []
   const { dispatch, queryStats } = await setup({ jevCall: twoStageJev(calls, 'w_0') })
   const result = await dispatchWith(dispatch, {
@@ -919,9 +931,9 @@ test('I3: explicit attach keeps two-stage Jev + question extraction (no behavior
   assert.equal(result.recommendation.mode, 'attach')
   assert.equal(result.recommendation.sessionId, 's-1')
   assert.equal(calls.length, 2, 'workspace + session stages still run for attach')
-  assert.ok(queryStats.titleCalls.length > 0, 'attach path still reads titles for the card/context')
-  assert.deepEqual(queryStats.readSession, ['s-1'], 'attachSessionQuestions still reads the target session')
-  assert.equal(calls[1]?.questions.session?.criteria.s_0?.what, 'session one', 'session title evidence preserved')
+  assert.equal(queryStats.titleCalls.length, 0, 'top-N merged read replaces the separate title snapshot')
+  assert.deepEqual(queryStats.readSession, ['s-1'], 'merged read reads the target session once')
+  assert.equal(calls[1]?.questions.session?.criteria.s_0?.what, 'session one', 'session title evidence preserved from the merged read')
 })
 
 test('I3: task.workspaceId hint (not explicit candidate) keeps two-stage Jev', async () => {
@@ -956,4 +968,40 @@ test('I3: explicit new with Jev workspace failure stays needs_confirmation and n
   assert.equal(result.reason, 'jev_unavailable')
   assert.equal(calls.length, 1)
   assert.equal(queryStats.readSession.length, 0)
+})
+
+test('v0.2.14: confirm attach reuses decision snapshot and only reads headers for validation', async () => {
+  const { dispatch, queryStats } = await setup()
+  const first = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    requestId: 'req_snapshot_attach_1',
+    candidate: { workspaceId: 'ws-a', mode: 'attach', sessionId: 's-1' },
+  })
+  assert.equal(first.status, 'needs_confirmation')
+  if (first.status !== 'needs_confirmation') return
+  const decision = dispatch.decisions.get(first.decisionId)
+  assert.ok(decision?.contextSnapshot, 'decision stores the lightweight context snapshot')
+  const titleCallsBefore = queryStats.titleCalls.length
+  const readsBefore = queryStats.readSession.length
+  const confirmed = await dispatch.dispatchTask({ taskId: 'task_1', decisionId: first.decisionId, requestId: 'req_snapshot_attach_confirm' })
+  assert.equal(confirmed.status, 'dispatched')
+  assert.equal(queryStats.titleCalls.length, titleCallsBefore, 'no title snapshot reread on confirm')
+  assert.equal(queryStats.readSession.length, readsBefore, 'no content reread on confirm')
+})
+
+test('v0.2.14: confirm new reuses decision snapshot without any session reads', async () => {
+  const { dispatch, queryStats } = await setup()
+  const first = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    requestId: 'req_snapshot_new_1',
+    candidate: { workspaceId: 'ws-a', mode: 'new' },
+  })
+  assert.equal(first.status, 'needs_confirmation')
+  if (first.status !== 'needs_confirmation') return
+  const titleCallsBefore = queryStats.titleCalls.length
+  const readsBefore = queryStats.readSession.length
+  const confirmed = await dispatch.dispatchTask({ taskId: 'task_1', decisionId: first.decisionId, requestId: 'req_snapshot_new_confirm' })
+  assert.equal(confirmed.status, 'dispatched')
+  assert.equal(queryStats.titleCalls.length, titleCallsBefore)
+  assert.equal(queryStats.readSession.length, readsBefore)
 })

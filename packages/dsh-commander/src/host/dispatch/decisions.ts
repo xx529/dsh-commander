@@ -21,6 +21,21 @@ export interface DecisionJevSummary {
   usage?: { input_tokens?: number; output_tokens?: number }
 }
 
+/** 首次调用时的轻量上下文快照；确认调用复用，不再重读标题/提问。 */
+export interface PendingContextSnapshot {
+  v: 1
+  workspaceIds: string[]
+  sessions: Array<{
+    id: string
+    workspaceId: string
+    title: string
+    lastActiveAt: number
+    archived: boolean
+    userQuestions?: string[]
+  }>
+  createdAt: number
+}
+
 export interface PendingDecision {
   decisionId: string
   taskId: string
@@ -45,6 +60,8 @@ export interface PendingDecision {
   userRequest?: string
   /** 首次调用落库的能力需求建议；确认调用省略时复用它。 */
   capabilityNeeds?: string[]
+  /** v0.2.14：首次调用的上下文快照（title/lastActive/questions）；确认调用复用。 */
+  contextSnapshot?: PendingContextSnapshot
 }
 
 export interface DecisionStore {

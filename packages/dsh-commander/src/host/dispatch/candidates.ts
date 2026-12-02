@@ -1,9 +1,10 @@
 // 候选构造：allowed 工作区 + 全部非归档会话（不按时间/Top-K 召回）；确认卡候选 ≤8（recommendation 第一）。
 // 契约：ARCHITECTURE §5.2/§5.5、m1-contract-patch §1.3。
-import { DISPATCH_CANDIDATES_MAX } from '../config.ts'
+import { DISPATCH_CANDIDATES_MAX, SESSION_CONTENT_TOP_N, SESSION_CONTENT_TOP_N_MAX } from '../config.ts'
 import { panelPresence } from '../api/panel.ts'
 import type { CordisContext, SessionsQueryService, WorkspaceRegistryService } from '../dsh-types.ts'
 import { cwdBelongsToWorkspace, isRootSession, listNormalizedSessions, matchSessionWorkspaces, readSessionHeaders, readSessionTitles, readSessionsByIds, type NormalizedSession } from '../session/session-records.ts'
+import { readSessionContents, readSessionTitlesCached, sessionContentMetrics } from '../session/session-content.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { JevAnswers, JevScores } from '../jev/parse.ts'
 import { computeJevScores } from '../jev/parse.ts'
@@ -125,7 +126,11 @@ async function collectSessions(
   ctx: CordisContext,
   allowedWorkspaces: DispatchWorkspaceInput[],
   commanderSessionId: string,
-  options: { headersOnly?: boolean } = {},
+  options: {
+    headersOnly?: boolean;
+    /** 显式 attach 目标：只对目标工作区 top-N 做合并读取，其余只读标题。 */
+    content?: { workspaceId: string; topN?: number; budgetMs?: number };
+  } = {},
 ): Promise<DispatchSessionInput[]> {
   const workspaceIds = new Set(allowedWorkspaces.map((workspace) => workspace.id))
   const registry = await registryWorkspacesOf(ctx)
@@ -139,6 +144,8 @@ async function collectSessions(
     for (const id of ids) allIds.push(id)
   }
   const sessions = new Map<string, NormalizedSession>()
+  const questionsById = new Map<string, string[]>()
+  const questionsLoaded = new Set<string>()
   const headersOnly = options.headersOnly === true
   if (allIds.length > 0) {
     if (headersOnly) {
@@ -149,6 +156,64 @@ async function collectSessions(
         // 列表不可用/为空：仍用 registry ids 生成 bare 会话（title=''、createdAt=0，不阻塞派发）
         for (const [workspaceId, ids] of idsByWorkspace) {
           for (const id of ids) sessions.set(id, { id, createdAt: 0, isChild: false, live: false, persisted: false, archived: false, title: '', titleUpdatedAt: 0 })
+        }
+      }
+    } else if (options.content !== undefined) {
+      // v0.2.14 显式 attach 快速路径：headers 一次拿齐；目标工作区 top-N 合并读 title+questions；
+      // 其余会话只读标题，且把 top-N 从标题批量读取中排除，避免同一日志被读两遍。
+      const headers = await readSessionHeaders(ctx, allIds.slice(0, 800))
+      const headerById = new Map(headers)
+      const targetIds = idsByWorkspace.get(options.content.workspaceId) ?? []
+      const topN = Math.min(Math.max(0, Math.trunc(options.content.topN ?? SESSION_CONTENT_TOP_N)), SESSION_CONTENT_TOP_N_MAX)
+      const orderedTarget = [...targetIds].sort((a, b) => (headerById.get(b)?.createdAt ?? 0) - (headerById.get(a)?.createdAt ?? 0))
+      const contentIds = orderedTarget.slice(0, topN)
+      const beforeRead = sessionContentMetrics()
+      const contents = await readSessionContents(ctx, contentIds, { ...(options.content.budgetMs !== undefined ? { budgetMs: options.content.budgetMs } : {}) })
+      const titleIds = allIds.filter((id) => !contents.has(id))
+      const titles = await readSessionTitlesCached(ctx, titleIds)
+      const afterRead = sessionContentMetrics()
+      try {
+        ctx.logger?.info?.(
+          `[commander] session-read scoped workspace=${options.content.workspaceId} merged=${contents.size}/${contentIds.length} `
+          + `titleMissing=${titleIds.length} contentReads=${afterRead.contentReads - beforeRead.contentReads} `
+          + `titleReads=${afterRead.titleReads - beforeRead.titleReads} contentHits=${afterRead.contentHits - beforeRead.contentHits} `
+          + `titleHits=${afterRead.titleHits - beforeRead.titleHits} unstable=${afterRead.unstableReads - beforeRead.unstableReads} `
+          + `cacheEntries=${afterRead.cacheEntries} cacheBytes=${afterRead.cacheBytes}`,
+        )
+      } catch { /* 日志失败不影响派发 */ }
+      for (const id of allIds) {
+        const base = headerById.get(id) ?? {
+          id,
+          createdAt: 0,
+          isChild: false,
+          live: false,
+          persisted: false,
+          archived: false,
+          title: '',
+          titleUpdatedAt: 0,
+        }
+        const content = contents.get(id)
+        const title = content?.title ?? titles.get(id)?.title ?? ''
+        const titleUpdatedAt = content?.titleUpdatedAt ?? titles.get(id)?.updatedAt ?? 0
+        sessions.set(id, { ...base, title, titleUpdatedAt })
+      }
+      // 批量失败降级：仍用 registry ids 生成 bare 会话（title=''，不阻塞派发）
+      if (sessions.size === 0) {
+        for (const [workspaceId, ids] of idsByWorkspace) {
+          for (const id of ids) sessions.set(id, { id, createdAt: 0, isChild: false, live: false, persisted: false, archived: false, title: '', titleUpdatedAt: 0 })
+        }
+      }
+      // top-N 成功读到 -> 已处理；预算内没尝试的 -> 空数组（不再兜底读）；读失败的 -> 不标记，
+      // 让 attachSessionQuestions 的兜底路径还能补读（正确性优先于预算）。
+      const attempted = new Set(contentIds)
+      for (const id of targetIds) {
+        const content = contents.get(id)
+        if (content !== undefined) {
+          questionsById.set(id, content.questions)
+          questionsLoaded.add(id)
+        } else if (!attempted.has(id)) {
+          questionsById.set(id, [])
+          questionsLoaded.add(id)
         }
       }
     } else {
@@ -203,6 +268,7 @@ async function collectSessions(
       ...(session.contextUsage !== undefined ? { contextUsage: session.contextUsage } : {}),
       ...(session.model !== undefined ? { model: session.model } : {}),
       ...(session.agentPreset !== undefined ? { agentPreset: session.agentPreset } : {}),
+      ...(questionsLoaded.has(id) ? { userQuestions: questionsById.get(id) ?? [] } : {}),
     })
     if (result.length >= 800) break
   }
@@ -229,7 +295,7 @@ export type WorkspaceSessionsResult =
  * 某工作区的会话列表（性能：优先 registry.sessionIds → readTitleSnapshots(ids)，O(会话数)，
  * 不再全量 listSessions；仅当 registry 无 ids 时回退 metadata listSessions 且标题只取匹配 ids）。
  */
-export async function collectWorkspaceSessions(input: { ctx: CordisContext; stores: StoreSet; workspaceId: string; includeArchived?: boolean; maxSessions?: number }): Promise<WorkspaceSessionsResult> {
+export async function collectWorkspaceSessions(input: { ctx: CordisContext; stores: StoreSet; workspaceId: string; includeArchived?: boolean; maxSessions?: number; headersOnly?: boolean }): Promise<WorkspaceSessionsResult> {
   const directory = await collectWorkspaceDirectory({ ctx: input.ctx, stores: input.stores })
   const workspace = directory.find((entry) => entry.id === input.workspaceId)
   if (workspace === undefined) return { status: 'not_found' }
@@ -241,7 +307,7 @@ export async function collectWorkspaceSessions(input: { ctx: CordisContext; stor
     id: session.id,
     title: session.title,
     createdAt: session.createdAt,
-    lastActiveAt: Math.max(session.createdAt, session.titleUpdatedAt),
+    lastActiveAt: input.headersOnly === true ? session.createdAt : Math.max(session.createdAt, session.titleUpdatedAt),
     ...(session.contextUsage !== undefined ? { contextUsage: session.contextUsage } : {}),
     ...(session.model !== undefined ? { model: session.model } : {}),
     ...(session.agentPreset !== undefined ? { agentPreset: session.agentPreset } : {}),
@@ -256,7 +322,10 @@ export async function collectWorkspaceSessions(input: { ctx: CordisContext; stor
     .filter((id) => id !== commanderSessionId && (input.includeArchived === true || !archivedIds.has(id)))
     .slice(0, maxSessions)
   if (registryIds.length > 0) {
-    const fetched = await readSessionsByIds(input.ctx, registryIds)
+    // v0.2.14：确认 attach 校验只需要存在/归档/归属，不需要标题；headersOnly 避免整包读日志。
+    const fetched = input.headersOnly === true
+      ? await readSessionHeaders(input.ctx, registryIds)
+      : await readSessionsByIds(input.ctx, registryIds)
     for (const id of registryIds) {
       const session = fetched.get(id)
       if (session === undefined) {
@@ -277,7 +346,9 @@ export async function collectWorkspaceSessions(input: { ctx: CordisContext; stor
       if (workspaceIdOfSession(session, registry) !== input.workspaceId) continue
       matched.push(session)
     }
-    const titles = await readSessionTitles(input.ctx, matched.slice(0, maxSessions).map((session) => session.id))
+    const titles = input.headersOnly === true
+      ? new Map<string, { title: string; updatedAt: number }>()
+      : await readSessionTitles(input.ctx, matched.slice(0, maxSessions).map((session) => session.id))
     for (const session of matched) {
       const found = titles.get(session.id)
       if (found !== undefined) {
@@ -318,9 +389,14 @@ export async function collectDispatchContext(input: {
   commanderSessionId: string
   /** I2：true = 只读 header，不解码日志取标题；仅显式 mode=new 快速路径可传。 */
   headersOnly?: boolean
+  /** v0.2.14：显式 attach 目标工作区的 top-N 合并读取；只在 headersOnly=false 时生效。 */
+  content?: { workspaceId: string; topN?: number; budgetMs?: number }
 }): Promise<DispatchContext> {
   const { workspaces, policyById } = await collectWorkspaces(input.ctx, input.stores)
-  const sessions = await collectSessions(input.ctx, workspaces, input.commanderSessionId, { headersOnly: input.headersOnly === true })
+  const sessions = await collectSessions(input.ctx, workspaces, input.commanderSessionId, {
+    headersOnly: input.headersOnly === true,
+    ...(input.content !== undefined ? { content: input.content } : {}),
+  })
   attachRecentSessionTitles(workspaces, sessions)
   return {
     workspaces,

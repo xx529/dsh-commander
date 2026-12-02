@@ -123,6 +123,24 @@ export const JEV_SESSION_QUESTION_CHARS_PER_SESSION = 1200
 export const JEV_SESSION_QUESTIONS_TOTAL_CHARS = 45_000
 /** 最多为多少个候选（按最近活动倒序）读取提问，其余只带标题。 */
 export const JEV_SESSION_QUESTIONS_SESSIONS_MAX = 60
+
+// ---------------------------------------------------------------- 会话内容读取层（v0.2.14）
+/**
+ * attach 提问提取的默认 top-N：只对最近活跃的 N 个会话做“标题+提问”合并读取，
+ * 其余同工作区会话只读标题。N=40 是 60（原上限）与读取成本之间的折中：
+ * 目标工作区通常 20–40 个根会话，40 覆盖最近大部分活动；超过 40 的候选只读标题。
+ */
+export const SESSION_CONTENT_TOP_N = 40
+/** top-N 上限（配置/测试不能超过它；与 Jev 会话选项上限一致）。 */
+export const SESSION_CONTENT_TOP_N_MAX = JEV_SESSION_QUESTIONS_SESSIONS_MAX
+/** 合并读取的串行预算：超时后不再启动新会话，已启动的读继续完成。 */
+export const SESSION_CONTENT_BUDGET_MS = 8_000
+/** 合并读取的并发度：低于宿主 4 worker × commander 4 chunk 的 16 路峰值，避免 IO 争抢。 */
+export const SESSION_CONTENT_CONCURRENCY = 4
+/** 解析结果 LRU：最多 512 个会话（只存 title/questions，不存 events；覆盖 286 候选 + 余量）。 */
+export const SESSION_CONTENT_CACHE_MAX_ENTRIES = 512
+/** 解析结果 LRU 的估算内存上限（16 MB；单条 title+20 条提问远小于此）。 */
+export const SESSION_CONTENT_CACHE_MAX_BYTES = 16 * 1024 * 1024
 /** Jev 请求默认 model / key 环境变量（key 只从 env 读，不落盘）。 */
 export const JEV_DEFAULT_MODEL = 'jev-latest'
 export const JEV_DEFAULT_ENDPOINT = 'https://api.typesafe.ai/v1/systemone'

@@ -126,7 +126,7 @@ export interface SessionsQueryService {
   get?(sessionId: string): Promise<SessionLike | undefined> | SessionLike | undefined
   list?(): Promise<Array<{ id: string; cwd?: string; workspaceId?: string }>> | Array<{ id: string; cwd?: string; workspaceId?: string }>
   /** 真实 @deepseek-ai/dsh-session-query：完整事件日志（live 优先，冷会话读持久化，返回克隆）。 */
-  readSession?(sessionId: string): Promise<{ events?: SessionEventLike[] }> | { events?: SessionEventLike[] }
+  readSession?(sessionId: string): Promise<{ session?: { id?: string; createdAt?: number }; events?: SessionEventLike[] }> | { session?: { id?: string; createdAt?: number }; events?: SessionEventLike[] }
   /** 真实 @deepseek-ai/dsh-session-query：SessionRecord[]（header 包裹；M1R 起按 header 解析）。 */
   listSessions?(signal?: AbortSignal): Promise<unknown[]>
   /** 真实 dsh-session-query：每会话最新 folded title 快照（冷会话也有效）。 */
@@ -134,6 +134,11 @@ export interface SessionsQueryService {
 }
 
 /** workspaceRegistry 的只读面（软依赖；绑定/白名单校验用）。 */
+/** sessionPersistence 的最小只读面：只用于缓存 revision，不读日志正文。 */
+export interface SessionPersistenceService {
+  stat?(sessionId: string, options?: { signal?: AbortSignal }): Promise<{ revision?: unknown; sizeBytes?: number } | undefined>
+}
+
 export interface WorkspaceRegistryService {
   list?(): Promise<Array<{ id: string; name?: string; title?: string; path: string; sessionIds?: string[] }>> | Array<{ id: string; name?: string; title?: string; path: string; sessionIds?: string[] }>
   get?(workspaceId: string): Promise<{ id: string; name?: string; title?: string; path: string } | undefined> | { id: string; name?: string; title?: string; path: string } | undefined
