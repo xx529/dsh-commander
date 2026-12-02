@@ -519,7 +519,15 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 
 ---
 
-## 18. 启动预热阻塞修复：直读持久化 + 延迟 30s（2026-12-03）
+## 18. 派发新会话带模型标题（sessionTitle，2026-12-03）
+
+- **入参**：`commander_task_dispatch.sessionTitle?: string`（建议 10–15 字，最多 40 码点；trim + 折叠空白；空串=未传）。仅 `mode='new'` 生效。
+- **链路**：`create()` 成功后调 `sessionController.rename({sessionId,title})`（`user` 来源钉住，自动标题不覆盖；3s 超时/失败只 warn，不阻断派发）；attach 永不改已有标题；不传保持默认。确认调用可省略（复用 pending decision）或补传/覆盖。
+- **落库/可见**：`DispatchRecord.sessionTitle`（任务详情 `dispatches[]`）；会话标题本身是 DSH `session/title` 事件，看板 `primarySessionTitle` 与会话列表同源。
+- **验证**：typecheck PASS；全量 **685/685**；`build` PASS；`m1-e2e` **56/56**（新增标题 2 断言）、`m1r` 33/33、`m23` 26/26。详见 `docs/validation/dispatch-session-title-2026-12-03/REPORT.md`。
+- **状态**：分支 `feature/dispatch-session-title`（基于 `release/0.2.19`），**未 bump 版本/未发布/未重装/未重启**。
+
+## 19. 启动预热阻塞修复：直读持久化 + 延迟 30s（2026-12-03）
 
 **用户口径**：重启 Desktop 后很久才加载出内容，怀疑启动预热卡住首屏；预热本应在后台。
 

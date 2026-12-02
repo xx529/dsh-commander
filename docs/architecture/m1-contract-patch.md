@@ -55,6 +55,15 @@ commander_task_dispatch({taskId, candidate?, capabilityNeeds?, requestId})
 - **不写 `dispatches` 终态记录**（决策仅内存；`DispatchRecord.outcome` 无 pending ∈ 冻结 schema，见 D2）。
 - 同一 `requestId` 重复首次调用：返回同一 `needs_confirmation`（同一 decisionId），不重复建候选/调 Jev（缓存首次结果 5min）。
 
+### 1.2.1 会话标题（2026-12-03，加法式）
+
+- **入参**：`commander_task_dispatch.sessionTitle?: string`，给**新建工作会话**起的标题（建议 10–15 字，最多 40 码点；trim + 折叠空白）。空串/缺省 = 不传，保持默认自动标题。
+- **只作用于 `mode='new'`**：`sessionController.create()` 返回 `sessionId` 后调用同控制器 `rename({ sessionId, title })`（`SessionRenameRequest`；`create` 不接受 title，见 rotation 补丁 §5.4）。`user` 来源标题会**钉住**，后续首次用户消息触发的自动标题不会覆盖。
+- **attach 永不改标题**：已有会话的标题保持原样；确认时目标为 attach 时即使传了 `sessionTitle` 也忽略。
+- **确认复用**：首次调用的标题存进内存 pending decision；确认调用可省略（复用）或重新传入（覆盖）。确认调用此时才传也生效。
+- **失败策略**：`rename` 不可用/抛错/3s 超时只 `warn`，不阻断派发、不改变任务状态机；会话标题属展示层产物。
+- **落库/可验证**：生效值写入 `DispatchRecord.sessionTitle`（任务详情 `dispatches[].sessionTitle`）；会话标题本身由 DSH `session/title` 事件承载，看板 `primarySessionTitle` 与 DSH 会话列表读同一来源。
+
 ### 1.3 候选与推荐字段（确认卡数据源）
 
 `candidates[]` 项（≤8，按可解释顺序，**recommendation 项排第一**）：

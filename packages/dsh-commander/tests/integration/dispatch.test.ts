@@ -1005,3 +1005,156 @@ test('v0.2.14: confirm new reuses decision snapshot without any session reads', 
   assert.equal(queryStats.titleCalls.length, titleCallsBefore)
   assert.equal(queryStats.readSession.length, readsBefore)
 })
+
+// ---------------------------------------------------------------------------
+// 会话标题（2026-12-03）：模型给新会话起名，Host 在 create 后 rename 钉住。
+// ---------------------------------------------------------------------------
+
+test('new-session dispatch pins the model-provided sessionTitle across first call and confirm', async () => {
+  const { dispatch, stores, controller } = await setup()
+  const first = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    requestId: 'req_title_new_1',
+    candidate: { workspaceId: 'ws-a', mode: 'new' },
+    sessionTitle: '  订单导出开关灰度上线  ',
+  })
+  assert.equal(first.status, 'needs_confirmation')
+  if (first.status !== 'needs_confirmation') return
+  // 标题存进确认卡（trim），确认调用省略时复用它。
+  assert.equal(dispatch.decisions.get(first.decisionId)?.sessionTitle, '订单导出开关灰度上线')
+  const confirmed = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    decisionId: first.decisionId,
+    confirmTarget: { workspaceId: 'ws-a', mode: 'new' },
+    requestId: 'req_title_new_2',
+  })
+  assert.equal(confirmed.status, 'dispatched')
+  if (confirmed.status !== 'dispatched') return
+  assert.deepEqual(controller.renames.filter((item) => item.sessionId === confirmed.sessionId), [{ sessionId: confirmed.sessionId, title: '订单导出开关灰度上线' }])
+  assert.equal(stores.dispatches.get(confirmed.decisionId)?.sessionTitle, '订单导出开关灰度上线')
+  assert.equal(stores.tasks.get('task_1')?.primarySessionId, confirmed.sessionId)
+})
+
+test('confirm call may supply sessionTitle when the first call omitted it', async () => {
+  const { dispatch, stores, controller } = await setup()
+  const first = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    requestId: 'req_title_confirm_only_1',
+    candidate: { workspaceId: 'ws-a', mode: 'new' },
+  })
+  assert.equal(first.status, 'needs_confirmation')
+  if (first.status !== 'needs_confirmation') return
+  assert.equal(dispatch.decisions.get(first.decisionId)?.sessionTitle, undefined)
+  const confirmed = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    decisionId: first.decisionId,
+    confirmTarget: { workspaceId: 'ws-a', mode: 'new' },
+    requestId: 'req_title_confirm_only_2',
+    sessionTitle: '确认时才给的会话标题',
+  })
+  assert.equal(confirmed.status, 'dispatched')
+  if (confirmed.status !== 'dispatched') return
+  assert.deepEqual(controller.renames.filter((item) => item.sessionId === confirmed.sessionId), [{ sessionId: confirmed.sessionId, title: '确认时才给的会话标题' }])
+  assert.equal(stores.dispatches.get(confirmed.decisionId)?.sessionTitle, '确认时才给的会话标题')
+})
+
+test('attach dispatch never renames the existing session even when sessionTitle is passed', async () => {
+  const { dispatch, stores, controller } = await setup()
+  const first = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    requestId: 'req_title_attach_1',
+    candidate: { workspaceId: 'ws-a', mode: 'attach', sessionId: 's-1' },
+    sessionTitle: '不该改已有会话标题',
+  })
+  assert.equal(first.status, 'needs_confirmation')
+  if (first.status !== 'needs_confirmation') return
+  const confirmed = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    decisionId: first.decisionId,
+    confirmTarget: { workspaceId: 'ws-a', mode: 'attach', sessionId: 's-1' },
+    requestId: 'req_title_attach_2',
+  })
+  assert.equal(confirmed.status, 'dispatched')
+  if (confirmed.status !== 'dispatched') return
+  assert.equal(confirmed.sessionCreated, false)
+  assert.equal(controller.renames.length, 0)
+  assert.equal(stores.dispatches.get(confirmed.decisionId)?.sessionTitle, undefined)
+})
+
+test('blank sessionTitle is treated as omitted; existing default naming path is unchanged', async () => {
+  const { dispatch, stores, controller } = await setup()
+  const first = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    requestId: 'req_title_blank_1',
+    candidate: { workspaceId: 'ws-a', mode: 'new' },
+    sessionTitle: '   ',
+  })
+  assert.equal(first.status, 'needs_confirmation')
+  if (first.status !== 'needs_confirmation') return
+  assert.equal(dispatch.decisions.get(first.decisionId)?.sessionTitle, undefined)
+  const confirmed = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    decisionId: first.decisionId,
+    confirmTarget: { workspaceId: 'ws-a', mode: 'new' },
+    requestId: 'req_title_blank_2',
+  })
+  assert.equal(confirmed.status, 'dispatched')
+  assert.equal(controller.renames.length, 0)
+  const record = confirmed.status === 'dispatched' ? stores.dispatches.get(confirmed.decisionId) : undefined
+  assert.equal(record?.sessionTitle, undefined)
+})
+
+test('over-long sessionTitle is rejected before creating a confirmation card', async () => {
+  const { dispatch, stores, pendingEvents } = await setup()
+  const result = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    requestId: 'req_title_long_1',
+    candidate: { workspaceId: 'ws-a', mode: 'new' },
+    sessionTitle: '标'.repeat(41),
+  })
+  assert.equal(result.status, 'rejected')
+  if (result.status !== 'rejected') return
+  assert.equal(result.code, 'invalid_session_title')
+  assert.match(result.message, /too long/u)
+  assert.equal(stores.tasks.get('task_1')?.status, 'draft')
+  assert.equal(pendingEvents.length, 0)
+  assert.equal(dispatch.decisions.size(), 0)
+})
+
+test('rename failure only warns and never blocks dispatch', async () => {
+  const { dispatch, stores, controller } = await setup()
+  controller.failRename = new Error('session-title service is unavailable')
+  const first = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    requestId: 'req_title_fail_1',
+    candidate: { workspaceId: 'ws-a', mode: 'new' },
+    sessionTitle: '标题失败也不挡派发',
+  })
+  assert.equal(first.status, 'needs_confirmation')
+  if (first.status !== 'needs_confirmation') return
+  const confirmed = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    decisionId: first.decisionId,
+    confirmTarget: { workspaceId: 'ws-a', mode: 'new' },
+    requestId: 'req_title_fail_2',
+  })
+  assert.equal(confirmed.status, 'dispatched')
+  if (confirmed.status !== 'dispatched') return
+  assert.equal(controller.renames.length, 0)
+  assert.equal(stores.tasks.get('task_1')?.status, 'queued')
+  assert.equal(stores.tasks.get('task_1')?.primarySessionId, confirmed.sessionId)
+  assert.equal(stores.dispatches.get(confirmed.decisionId)?.sessionTitle, '标题失败也不挡派发')
+})
+
+test('autoDispatch path also pins sessionTitle on the new session', async () => {
+  const { dispatch, controller } = await setup({ autoDispatch: true })
+  const result = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    requestId: 'req_title_auto_1',
+    candidate: { workspaceId: 'ws-a', mode: 'new' },
+    sessionTitle: '自动派发的会话标题',
+  })
+  assert.equal(result.status, 'dispatched')
+  if (result.status !== 'dispatched') return
+  assert.deepEqual(controller.renames.filter((item) => item.sessionId === result.sessionId), [{ sessionId: result.sessionId, title: '自动派发的会话标题' }])
+})

@@ -18,6 +18,8 @@ export interface SpawnInput {
   requestId: string
   /** 指挥官写好的工作会话首条消息全文（原样投递）。 */
   prompt: string
+  /** 新会话标题（仅 mode=new 时使用；attach 忽略，永不改已有会话标题）。 */
+  sessionTitle?: string
   capabilityNeeds?: string[]
   now?: () => number
   /** 测试注入：会话创建/prompt。 */
@@ -46,6 +48,24 @@ export interface SpawnFailure {
 const controllerOf = (ctx: CordisContext, override?: SessionControllerService): SessionControllerService | undefined =>
   override ?? (ctx.get('sessionController') as SessionControllerService | undefined)
 
+/** 新会话标题的 rename 超时：标题是展示层产物，慢了就放弃，不拖住派发。 */
+const SESSION_TITLE_RENAME_TIMEOUT_MS = 3_000
+
+const withTimeout = <T>(promise: Promise<T>, ms: number, label: string): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (error: unknown) => {
+        clearTimeout(timer)
+        reject(error)
+      },
+    )
+  })
+
 /** 构造能力面板 rank 的 draft（draft = 任务目标 + 能力需求建议；与派发消息无关）。 */
 export function capabilityDraft(task: Pick<TaskRecord, 'title' | 'goal'>, capabilityNeeds: string[] | undefined): string {
   const needs = (capabilityNeeds ?? []).slice(0, 10).join('；')
@@ -73,6 +93,20 @@ export async function spawnDispatch(input: SpawnInput): Promise<SpawnResult | Sp
       sessionCreated = true
     } catch (error) {
       return { ok: false, code: 'session_create_failed', message: String((error as Error)?.message ?? error).slice(0, 300) }
+    }
+    // 新会话标题：create 不接受 title（见 rotation 补丁 §5.4），另调 rename 以 user 来源钉住，
+    // 后续首次用户消息触发的自动标题不会覆盖。失败/旧宿主无 rename 只 warn，不阻断派发。
+    const rename = controller.rename
+    if (input.sessionTitle !== undefined && rename !== undefined) {
+      try {
+        await withTimeout(
+          rename.call(controller, { sessionId, title: input.sessionTitle }),
+          SESSION_TITLE_RENAME_TIMEOUT_MS,
+          'session rename',
+        )
+      } catch (error) {
+        input.ctx.logger?.warn?.(`[commander] dispatch session title rename failed: ${String((error as Error)?.message ?? error)}`)
+      }
     }
     // v0.2.9：所有新会话派发都必须走能力筛选（workspace capabilityPolicy 不再作为开关；
     // 失败 3 次才回退该工作区默认能力，见 capability.ts）。

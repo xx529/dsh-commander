@@ -609,6 +609,8 @@ ctx.webServer.register({ kind: 'prefix', path: '/commander', handler: dispatch }
 
 逐字照搬 `docs/ARCHITECTURE.md` §4.1 的 JSON（`taskId/candidate/decisionId/confirmTarget/capabilityNeeds/requestId`；输出 `dispatched|needs_confirmation|rejected` 三支）。实现不得增删必填字段。
 
+> **2026-12-03 加法式（会话标题）**：`commander_task_dispatch` 新增**可选**入参 `sessionTitle`（10–15 字概括，最多 40 码点；trim + 折叠空白）。仅 `mode='new'` 生效：Host 在 `sessionController.create()` 之后调 `rename({sessionId, title})` 钉住 `user` 来源标题（后续自动标题不覆盖）；`mode='attach'` **永不修改**已有会话标题（传了也忽略）；空串等价未传，保持默认自动标题。`rename` 不可用/失败/超时只 warn，**不阻断**派发。首次调用可省略，确认调用可补传或覆盖；生效值写入 `DispatchRecord.sessionTitle`，并存进内存 pending decision 供确认调用复用。
+
 ### 9.2 Host 内部流程
 
 ```text

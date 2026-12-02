@@ -94,7 +94,7 @@ export function plannedAction(messages) {
   }
   if (text.includes('M1E2E_DISPATCH')) {
     const taskId = idAfter('M1E2E_DISPATCH')
-    if (toolCount === 0 && taskId !== '') return { kind: 'tool-call', name: 'commander_task_dispatch', args: { taskId, requestId: `req_m1_first_${Date.now()}`, prompt: WORKER_PROMPT, capabilityNeeds: ['e2e'] } }
+    if (toolCount === 0 && taskId !== '') return { kind: 'tool-call', name: 'commander_task_dispatch', args: { taskId, requestId: `req_m1_first_${Date.now()}`, prompt: WORKER_PROMPT, capabilityNeeds: ['e2e'], sessionTitle: 'M1 e2e 派发标题' } }
     return { kind: 'text', text: 'm1-e2e-needs-confirmation' }
   }
   if (text.includes('M1E2E_CONFIRM')) {
