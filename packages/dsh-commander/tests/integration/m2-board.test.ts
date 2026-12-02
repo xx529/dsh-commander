@@ -205,8 +205,9 @@ test('archive/restore: review→archived、回收站列表、restore→draft；�
     assert.equal(stateBody.counts.archived, 1)
     const list = await host.webServer.invoke('GET', '/commander/archive?limit=10')
     assert.equal(list.status, 200)
-    const listBody = list.body as { tasks: Array<{ id: string; status: string }>; nextCursor: number | null }
+    const listBody = list.body as { tasks: Array<{ id: string; status: string; createdAt?: number }>; nextCursor: number | null }
     assert.deepEqual(listBody.tasks.map((task) => task.id), ['task_m2_1'])
+    assert.equal(listBody.tasks[0]?.createdAt, 1)
     assert.equal(listBody.nextCursor, null)
     assert.equal(host.stores.tasks.get('task_m2_1')?.archivedFrom, 'review')
     const restored = await host.webServer.invoke('POST', '/commander/tasks/task_m2_1/restore', {})

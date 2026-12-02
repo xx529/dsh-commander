@@ -89,15 +89,18 @@ target=workspaceId:<ws>;mode:attach;sessionId:<sid>
 
 | 列 | 任务状态 | 排序 |
 |---|---|---|
-| 待派发 | `draft`、`proposed` | `updatedAt` 倒序；有待确认卡（`pendingDispatch`）置顶并高亮；waitingFor 显示「等待 A 验收」 |
-| 待运行 | `queued` | `lastActivityAt` 倒序 |
-| 运行中 | `running` | `lastActivityAt` 倒序 |
-| 受阻 | `blocked` | `block.since` 倒序；卡片显示 code/reason |
-| 待验收 | `review` | `updatedAt` 倒序；卡片显示 acceptance 条数/证据不足数/继续派发 badge |
-| 已验收 | `done` | `updatedAt` 倒序 |
-| 回收站（页签/抽屉内） | `archived`、`cancelled` | 独立「回收站」页签（不是列）；archived 可恢复 |
+| 待派发 | `draft`、`proposed` | 六列统一：`createdAt` 升序（最早在上），同毫秒按 `id` 升序；`pendingDispatch` 仍高亮但不置顶；waitingFor 显示「等待 A 验收」 |
+| 待运行 | `queued` | 同上（`createdAt` 升序） |
+| 运行中 | `running` | 同上（`createdAt` 升序） |
+| 受阻 | `blocked` | 同上（`createdAt` 升序）；卡片显示 code/reason |
+| 待验收 | `review` | 同上（`createdAt` 升序）；卡片显示 acceptance 条数/证据不足数/继续派发 badge |
+| 已验收 | `done` | 同上（`createdAt` 升序） |
+| 回收站（页签/抽屉内） | `archived`、`cancelled` | 独立「回收站」页签（不是列）；按归档月/日分组（`updatedAt` 倒序），同一天内卡片按 `createdAt` 升序；archived 可恢复 |
 
-- 卡片字段（最小）：`title`、`workspaceName`、`status`、`priority`、`capability` 摘要、`blocked` code/reason、`dependsOn/waitingFor/ready`、`pendingDispatch`、`pendingContinue`、`sessionCount`、`updatedAt`；操作只保留「打开会话/取消/归档」（review 另有验收/继续派发）。
+- 排序键用 `createdAt`（快照/SSE 的 `TaskView` 已下发）；旧 Host 缺字段时 Client 退到 `updatedAt`，最后按 `id` 兜底，保证刷新时不跳序。
+- 回收站分页游标与「归档月份」仍基于 `updatedAt`（归档时间），不改为 `createdAt`。
+
+- 卡片字段（最小）：`title`、`workspaceName`、`status`、`priority`、`capability` 摘要、`blocked` code/reason、`dependsOn/waitingFor/ready`、`pendingDispatch`、`pendingContinue`、`sessionCount`、`createdAt`（卡片底部显示创建时间，与排序键一致）；操作只保留「打开会话/取消/归档」（review 另有验收/继续派发）。
 - **不做状态拖拽**；状态推进通过 commander 工具或人专用按钮。
 - 看板不放审批/提问（冻结决策：审批不进看板）。
 
@@ -105,7 +108,7 @@ target=workspaceId:<ws>;mode:attach;sessionId:<sid>
 
 `GET /commander/state` 的 `tasks[]` 每项追加（只读派生，不写盘）：
 ```json
-{ "sessionCount": 2, "acceptanceCount": 3, "evidenceInsufficientCount": 1,
+{ "createdAt": 1700000000000, "sessionCount": 2, "acceptanceCount": 3, "evidenceInsufficientCount": 1,
   "version": 12, "dependsOn": ["task_a"], "waitingFor": ["task_a"], "ready": false,
   "pendingDispatch": false, "pendingContinue": false,
   "archiveSummary": { "archivedCount": 2, "cancelledCount": 1 } }
@@ -166,7 +169,7 @@ GET /commander/archive?limit=60&cursor=<updatedAt>
 
 - `total`/`summary` 基于**全部**过滤条件（含 `from`/`to`）；`last30dCount` 指 `updatedAt >= now-30d`。
 - `months` 用于月份导航：基于 `q`/`status`/`workspaceId`、**忽略 `from`/`to`**，key 为 Host 本地时区的 `YYYY-MM`，按 key 倒序；这样选完一个月，导航里仍然列着所有月份。
-- `tasks[]` 行在原有 `{id,title,status,workspaceId,priority,updatedAt,lastActivityAt,archivedAt?}` 上补 `round`、`sessionCount`（`assignments.length`）。
+- `tasks[]` 行在原有 `{id,title,status,workspaceId,priority,createdAt,updatedAt,lastActivityAt,archivedAt?}` 上补 `round`、`sessionCount`（`assignments.length`）；同日卡片按 `createdAt` 升序展示。
 - 非法参数 → `400 invalid_request`；只读，不写盘。
 
 ### 2.6 人工改动注入（30s 合并 + 幂等）

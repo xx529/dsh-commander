@@ -48,36 +48,38 @@ test('cancel is available for non-terminal tasks only; dependency badges derive 
   assert.equal(hasPendingDispatch(task({ id: 't' }), ['other']), false)
 })
 
-test('groupBoardTasks sorts each column by the frozen rule', () => {
+test('groupBoardTasks sorts every column by createdAt ascending', () => {
   const grouped = groupBoardTasks([
-    task({ id: 'p1', status: 'proposed', updatedAt: 5 }),
-    task({ id: 'p2', status: 'proposed', updatedAt: 9 }),
-    task({ id: 'p3', status: 'draft', updatedAt: 1 }),
-    task({ id: 'q1', status: 'queued', lastActivityAt: 20 }),
-    task({ id: 'r1', status: 'running', lastActivityAt: 30 }),
-    task({ id: 'r2', status: 'running', lastActivityAt: 10 }),
-    task({ id: 'b1', status: 'blocked', block: { since: 4 } }),
-    task({ id: 'b2', status: 'blocked', block: { since: 8 } }),
-    task({ id: 'v1', status: 'review', updatedAt: 3 }),
-    task({ id: 'd1', status: 'done', updatedAt: 2 }),
-    task({ id: 'tr1', status: 'archived' }),
-  ], ['p1'])
-  // A proposed task with a pending dispatch is pinned to the top.
-  assert.deepEqual(grouped.proposed.map(row => row.id), ['p1', 'p2', 'p3'])
-  assert.deepEqual(grouped.queued.map(row => row.id), ['q1'])
+    task({ id: 'p1', status: 'proposed', createdAt: 50, updatedAt: 5 }),
+    task({ id: 'p2', status: 'proposed', createdAt: 10, updatedAt: 9 }),
+    task({ id: 'p3', status: 'draft', createdAt: 30, updatedAt: 1 }),
+    task({ id: 'q1', status: 'queued', createdAt: 20, updatedAt: 2 }),
+    task({ id: 'q2', status: 'queued', createdAt: 40, updatedAt: 20 }),
+    task({ id: 'r1', status: 'running', createdAt: 10, lastActivityAt: 30 }),
+    task({ id: 'r2', status: 'running', createdAt: 30, lastActivityAt: 10 }),
+    task({ id: 'b1', status: 'blocked', createdAt: 40, block: { since: 4 } }),
+    task({ id: 'b2', status: 'blocked', createdAt: 20, block: { since: 8 } }),
+    task({ id: 'v1', status: 'review', createdAt: 30, updatedAt: 3 }),
+    task({ id: 'v2', status: 'review', createdAt: 10, updatedAt: 9 }),
+    task({ id: 'd1', status: 'done', createdAt: 20, updatedAt: 2 }),
+    task({ id: 'tr1', status: 'archived', createdAt: 1 }),
+  ])
+  // 最早的创建时间在最上；待确认卡（pendingDispatch）不再置顶，仅保留高亮。
+  assert.deepEqual(grouped.proposed.map(row => row.id), ['p2', 'p3', 'p1'])
+  assert.deepEqual(grouped.queued.map(row => row.id), ['q1', 'q2'])
   assert.deepEqual(grouped.running.map(row => row.id), ['r1', 'r2'])
   assert.deepEqual(grouped.blocked.map(row => row.id), ['b2', 'b1'])
-  assert.deepEqual(grouped.review.map(row => row.id), ['v1'])
+  assert.deepEqual(grouped.review.map(row => row.id), ['v2', 'v1'])
   assert.deepEqual(grouped.done.map(row => row.id), ['d1'])
 })
 
-test('trash listing keeps archived/cancelled sorted by updatedAt', () => {
+test('trash listing keeps archived/cancelled sorted by createdAt ascending', () => {
   const rows = trashTasks([
-    task({ id: 'a', status: 'archived', updatedAt: 1 }),
-    task({ id: 'c', status: 'cancelled', updatedAt: 3 }),
-    task({ id: 'x', status: 'running', updatedAt: 9 }),
+    task({ id: 'a', status: 'archived', createdAt: 1, updatedAt: 9 }),
+    task({ id: 'c', status: 'cancelled', createdAt: 3, updatedAt: 3 }),
+    task({ id: 'x', status: 'running', createdAt: 2, updatedAt: 9 }),
   ])
-  assert.deepEqual(rows.map(row => row.id), ['c', 'a'])
+  assert.deepEqual(rows.map(row => row.id), ['a', 'c'])
   assert.equal(canArchiveTask(task({ id: 't', status: 'review' })), true)
   assert.equal(canArchiveTask(task({ id: 't', status: 'done' })), true)
   assert.equal(canArchiveTask(task({ id: 't', status: 'running' })), false)
@@ -105,12 +107,21 @@ test('label helpers and priorities cover the contract enums', () => {
   assert.ok(formatBoardTime(1_700_000_000_000).length > 0)
 })
 
-test('sortColumnTasks is stable for review/done by updatedAt desc', () => {
-  const sorted = sortColumnTasks('review', [
-    task({ id: 'r1', status: 'review', updatedAt: 2 }),
-    task({ id: 'r2', status: 'review', updatedAt: 8 }),
+test('sortColumnTasks is creation-ascending with id as stable tie-break', () => {
+  const sorted = sortColumnTasks([
+    task({ id: 'r2', status: 'review', createdAt: 8, updatedAt: 1 }),
+    task({ id: 'r1', status: 'review', createdAt: 2, updatedAt: 9 }),
+    task({ id: 'r3', status: 'review', createdAt: 2, updatedAt: 5 }),
   ])
-  assert.deepEqual(sorted.map(row => row.id), ['r2', 'r1'])
+  assert.deepEqual(sorted.map(row => row.id), ['r1', 'r3', 'r2'])
+})
+
+test('sortColumnTasks falls back to updatedAt when an old snapshot omits createdAt', () => {
+  const sorted = sortColumnTasks([
+    task({ id: 'newer', status: 'done', updatedAt: 9 }),
+    task({ id: 'older', status: 'done', updatedAt: 1 }),
+  ])
+  assert.deepEqual(sorted.map(row => row.id), ['older', 'newer'])
 })
 
 // ---------------------------------------------------------------------------
@@ -395,9 +406,9 @@ test('archive helpers group by local month/day and build month bounds', () => {
   const day1Later = new Date(2026, 10, 24, 12, 0, 0).getTime()
   const previous = new Date(2026, 9, 2, 9, 0, 0).getTime()
   const rows = [
-    task({ id: 'a1', status: 'archived', updatedAt: day1 }),
-    task({ id: 'a2', status: 'cancelled', updatedAt: day1Later }),
-    task({ id: 'a3', status: 'archived', updatedAt: previous }),
+    task({ id: 'a1', status: 'archived', createdAt: day1, updatedAt: day1 }),
+    task({ id: 'a2', status: 'cancelled', createdAt: day1Later, updatedAt: day1Later }),
+    task({ id: 'a3', status: 'archived', createdAt: previous, updatedAt: previous }),
   ]
   assert.equal(archiveMonthKey(day1), '2026-11')
   assert.deepEqual(archiveMonthBounds('2026-11'), {
@@ -405,9 +416,10 @@ test('archive helpers group by local month/day and build month bounds', () => {
     to: new Date(2026, 11, 1).getTime(),
   })
   const groups = groupArchiveByMonthDay(rows)
+  // 跨月/跨天仍按归档时间倒序，同一天内改为创建时间升序。
   assert.deepEqual(groups.map((row) => row.key), ['2026-11', '2026-10'])
   assert.equal(groups[0]?.days.length, 1)
-  assert.deepEqual(groups[0]?.days[0]?.tasks.map((row) => row.id), ['a2', 'a1'])
+  assert.deepEqual(groups[0]?.days[0]?.tasks.map((row) => row.id), ['a1', 'a2'])
   assert.equal(groups[1]?.days[0]?.tasks[0]?.id, 'a3')
 })
 

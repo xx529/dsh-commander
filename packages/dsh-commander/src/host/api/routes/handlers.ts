@@ -274,6 +274,7 @@ export async function handleArchiveList(
         priority: task.priority,
         round: task.round ?? 1,
         sessionCount: task.assignments.length,
+        createdAt: task.createdAt,
         updatedAt: task.updatedAt,
         lastActivityAt: task.lastActivityAt,
         ...(task.archivedAt !== undefined ? { archivedAt: task.archivedAt } : {}),

@@ -32,6 +32,8 @@ export interface TaskView {
   round: number
   pendingContinue: boolean
   primarySessionId?: string
+  /** 任务创建时间；看板六列按此升序（同毫秒按 id）。 */
+  createdAt: number
   sessionCount: number
   acceptanceCount: number
   evidenceInsufficientCount: number
@@ -155,6 +157,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
     round: task.round ?? 1,
     pendingContinue: task.pendingInstruction !== undefined,
     ...(task.primarySessionId !== undefined ? { primarySessionId: task.primarySessionId } : {}),
+    createdAt: task.createdAt,
     sessionCount: task.assignments.length,
     acceptanceCount: task.acceptance.length,
     evidenceInsufficientCount: task.acceptance.filter((item) => item.state === 'insufficient').length,

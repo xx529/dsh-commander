@@ -119,7 +119,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   }, [])
 
   const pendingTaskIds = state.pendingDispatch?.taskId === undefined ? [] : [state.pendingDispatch.taskId]
-  const grouped = groupBoardTasks(state.tasks, pendingTaskIds)
+  const grouped = groupBoardTasks(state.tasks)
   const workspaceName = (workspaceId: string | undefined): string => workspaceNameOf(state, workspaceId)
   const taskById = React.useMemo(() => new Map(state.tasks.map(task => [task.id, task])), [state.tasks])
   const downstream = React.useMemo(() => downstreamCounts(state.tasks), [state.tasks])
@@ -388,7 +388,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                       </div>
                     )}
                     <div className="dshc-board-card-foot">
-                      <span>{formatBoardTime(task.lastActivityAt ?? task.updatedAt)}</span>
+                      <span>{formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt)}</span>
                       {(() => {
                         const capability = capabilitySummary(task)
                         if (capability === undefined || capability.status === 'none') return null

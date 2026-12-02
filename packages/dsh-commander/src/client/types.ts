@@ -175,7 +175,7 @@ export interface TaskView {
   id: string
   title?: string
   goal?: string
-  /** Task creation time (detail payload carries it; snapshot rows may omit it). */
+  /** Task creation time (snapshot and detail rows carry it; older hosts may omit). */
   createdAt?: number
   /** Optimistic-concurrency version (detail payload). */
   version?: number

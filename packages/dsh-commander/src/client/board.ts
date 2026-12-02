@@ -132,47 +132,39 @@ export function buildBoardPatch(
   }
 }
 
-/** Sort one column's tasks per the frozen ordering rules. */
-export function sortColumnTasks(column: BoardColumnId, tasks: readonly TaskView[], pendingTaskIds: readonly string[] = []): TaskView[] {
-  const pending = new Set(pendingTaskIds)
-  const rows = [...tasks]
-  switch (column) {
-    case 'proposed':
-      return rows.sort((a, b) => {
-        const rank = Number(pending.has(b.id)) - Number(pending.has(a.id))
-        if (rank !== 0) return rank
-        return (b.updatedAt ?? 0) - (a.updatedAt ?? 0)
-      })
-    case 'queued':
-    case 'running':
-      return rows.sort((a, b) => (b.lastActivityAt ?? b.updatedAt ?? 0) - (a.lastActivityAt ?? a.updatedAt ?? 0))
-    case 'blocked':
-      return rows.sort((a, b) => (b.block?.since ?? b.updatedAt ?? 0) - (a.block?.since ?? a.updatedAt ?? 0))
-    default:
-      return rows.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
-  }
+/**
+ * 任务排序：创建时间升序（最早在上），同毫秒按 id 升序保证稳定。
+ *
+ * 旧快照/旧 Host 缺 `createdAt` 时退到 `updatedAt`（近似创建先后），最后仍用 id
+ * 兜底；纯函数，列内滚动/筛选/高亮都只读顺序，不改变行为。
+ */
+function compareTaskCreatedAt(a: TaskView, b: TaskView): number {
+  const created = (a.createdAt ?? a.updatedAt ?? 0) - (b.createdAt ?? b.updatedAt ?? 0)
+  return created !== 0 ? created : a.id.localeCompare(b.id)
+}
+
+/** Sort one column's tasks: creation time ascending, id ascending on ties. */
+export function sortColumnTasks(tasks: readonly TaskView[]): TaskView[] {
+  return [...tasks].sort(compareTaskCreatedAt)
 }
 
 /** Group snapshot tasks into the six columns (trash excluded; see `trashTasks`). */
-export function groupBoardTasks(
-  tasks: readonly TaskView[],
-  pendingTaskIds: readonly string[] = [],
-): Record<BoardColumnId, TaskView[]> {
+export function groupBoardTasks(tasks: readonly TaskView[]): Record<BoardColumnId, TaskView[]> {
   const grouped: Record<BoardColumnId, TaskView[]> = { proposed: [], queued: [], running: [], blocked: [], review: [], done: [] }
   for (const task of tasks) {
     const column = boardColumnOf(task.status)
     if (column === 'trash' || column === 'unknown') continue
     grouped[column].push(task)
   }
-  for (const column of BOARD_COLUMNS) grouped[column.id] = sortColumnTasks(column.id, grouped[column.id], pendingTaskIds)
+  for (const column of BOARD_COLUMNS) grouped[column.id] = sortColumnTasks(grouped[column.id])
   return grouped
 }
 
-/** Trash rows from a snapshot/counts fallback (archived|cancelled). */
+/** Trash rows from a snapshot/counts fallback (archived|cancelled), same creation order. */
 export function trashTasks(tasks: readonly TaskView[]): TaskView[] {
   return tasks
     .filter(task => (TRASH_STATUSES as readonly string[]).includes(task.status ?? ''))
-    .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+    .sort(compareTaskCreatedAt)
 }
 
 /** Archive is allowed from review/done/cancelled only (m2m3 patch §2.5). */
@@ -665,7 +657,7 @@ export function archiveMonthBounds(key: string): { from: number; to: number } {
   return { from: new Date(year, month - 1, 1).getTime(), to: new Date(year, month, 1).getTime() }
 }
 
-/** 回收站按「月 → 日」分组；tasks 已按 updatedAt 倒序，保持顺序。 */
+/** 回收站按「月 → 日」分组；跨天按归档时间（updatedAt）倒序，同一天内按 createdAt 升序。 */
 export interface ArchiveDayGroup {
   key: string
   at: number
@@ -677,7 +669,7 @@ export interface ArchiveMonthGroup {
 }
 export function groupArchiveByMonthDay(tasks: readonly TaskView[]): ArchiveMonthGroup[] {
   const months: ArchiveMonthGroup[] = []
-  for (const task of [...tasks].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))) {
+  for (const task of [...tasks].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0) || a.id.localeCompare(b.id))) {
     const at = task.updatedAt ?? 0
     const monthKey = archiveMonthKey(at)
     const date = new Date(at)
@@ -693,6 +685,10 @@ export function groupArchiveByMonthDay(tasks: readonly TaskView[]): ArchiveMonth
       month.days.push(day)
     }
     day.tasks.push(task)
+  }
+  // 同一天内最早创建的在上面；跨天/月仍按归档时间倒序（Host 分页游标也是 updatedAt）。
+  for (const month of months) {
+    for (const day of month.days) day.tasks.sort(compareTaskCreatedAt)
   }
   return months
 }
