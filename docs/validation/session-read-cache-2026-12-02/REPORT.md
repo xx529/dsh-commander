@@ -73,7 +73,7 @@
 - 真实数据 20 个会话（同一 `prefilter.sessionIds`）：合并读取的 `title` + `questions` 与旧接口（`readSessionsByIds` 的标题 + `readSessionUserQuestions`）**20/20 逐项一致，0 mismatch**。
 - 单测：`session-content.test.ts` 断言合并读取 title/questions 与宿主标题快照一致；缓存 revision 变化重读；预算停止启动新读取。
 - 集成：显式 attach 只读 top-N 合并 + 其余标题；确认 attach/new 复用 snapshot，不再读 title/readSession；headers-only 列表不读正文/标题。
-- 回归：全量 **631/631 PASS**；`m1-e2e` **54/54 PASS**；`m1r-e2e` **33/33 PASS**；typecheck/build PASS。
+- 回归：release 分支全量 **642/642 PASS**（含 0.2.13 block 测试）；`m1-e2e` **54/54 PASS**；`m1r-e2e` **33/33 PASS**；typecheck/build PASS。
 
 ## 5. 未做/需宿主 API 的方案
 
@@ -105,4 +105,6 @@
 - **native SHA 差异告警**：0.2.13 安装副本 native 是 `f219bc0e...`；`block-stops-session` 与 master 的 native 源码无差异，本机 `build:native` 重建得到的是既有可复现 SHA `35d1ef9f...`（v0.2.7–v0.2.12 一直使用它）。本轮发布包使用 `35d1...`；若要求 native 与 0.2.13 字节一致，则不要安装/重启，先确认 0.2.13 的 native 构建来源。读取优化不依赖 native 改动。
 - 安装后 `restart-required`：只提示需要重启，不自动重启；重启时机由用户决定。
 
-> Release URL 与安装结果在发布/安装完成后补到本节末尾。
+> Release：[v0.2.14](https://github.com/xx529/dsh-commander/releases/tag/v0.2.14)。
+> 安装：`plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.2.14/dsh-commander-0.2.14-release.tgz` → version **0.2.14**，enabled=true，applied。安装副本三 SHA 与上面完全一致（window `66945...` / client `114ea...` / native `35d1...`）。
+> **需要重启 DSH 才生效**（Host 代码在运行进程中仍是旧版）；本轮未自动重启，重启时机由用户决定。
