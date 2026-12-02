@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { createCommanderTools } from '../../src/host/tools/index.ts'
 import { createStores } from '../../src/host/store/index.ts'
 import { commanderDomainSpec } from '../../src/host/domain.ts'
-import { createFakeAgent, createFakeCtx, createFakeStorageDomain } from '../fakes/fakes.ts'
+import { createFakeAgent, createFakeCtx, createFakeSessionController, createFakeStorageDomain } from '../fakes/fakes.ts'
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -23,6 +23,7 @@ async function setup(taskOverrides: Partial<TaskRecord> = {}, events: Array<{ se
   const ctx = createFakeCtx({
     services: {
       sessions: { get: async (sessionId: string) => ({ id: sessionId, events }) },
+      sessionController: createFakeSessionController(),
       sessionQuery: { listSessions: async () => [] },
       workspaceRegistry: { list: async () => [], get: async () => undefined },
     },

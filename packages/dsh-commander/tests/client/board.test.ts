@@ -7,7 +7,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, boardColumnCounts, TASK_STAGES, acceptanceSummary, boardColumnOf, buildBoardPatch, buildTaskFeed, buildTaskRounds,
-  canArchiveTask, canCancelTask, canRestoreTask, formatBoardTime, formatClockTime, formatDayLabel, groupBoardTasks,
+  canArchiveTask, canCancelTask, canPauseTask, blockDisplayText, canRestoreTask, formatBoardTime, formatClockTime, formatDayLabel, groupBoardTasks,
   hasPendingDispatch, newBoardRequestId, newEditId, priorityLabelKey, sameLocalDay, shouldCollapseSummary,
   sortColumnTasks, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
@@ -549,4 +549,15 @@ test('hover bubble counts merge draft+proposed and exclude trash/unknown', () =>
   ])
   // 无任务时六列都为 0；调用方据此不渲染任何徽标。
   assert.deepEqual(boardColumnCounts([]).map(item => item.count), [0, 0, 0, 0, 0, 0])
+})
+
+test('pause 按钮只在 running/queued/blocked 且有 primary session 时出现；manual 受阻展示原因', () => {
+  assert.equal(canPauseTask(task({ id: 'r', status: 'running', primarySessionId: 's' })), true)
+  assert.equal(canPauseTask(task({ id: 'q', status: 'queued', primarySessionId: 's' })), true)
+  assert.equal(canPauseTask(task({ id: 'b', status: 'blocked', primarySessionId: 's' })), true)
+  assert.equal(canPauseTask(task({ id: 'n', status: 'running' })), false)
+  assert.equal(canPauseTask(task({ id: 'd', status: 'done', primarySessionId: 's' })), false)
+  assert.equal(blockDisplayText(task({ id: 'm', block: { reason: '让路', code: 'manual' } })), '让路')
+  assert.equal(blockDisplayText(task({ id: 'x', block: { reason: '等外部依赖' } })), '等外部依赖')
+  assert.equal(blockDisplayText(task({ id: 'f', block: { reason: 'x', code: 'delivery_failed' } })), 'delivery_failed')
 })

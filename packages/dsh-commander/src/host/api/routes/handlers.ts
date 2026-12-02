@@ -674,6 +674,13 @@ export async function handleTaskCancel(deps: ApiDeps, taskId: string): Promise<J
   return { status: 200, body: { ok: true, task: taskSummary(deps, result.task), duplicate: result.duplicate, rev: deps.sse.rev } }
 }
 
+/** POST /commander/tasks/:id/pause（人专用：停 running/queued/blocked 会话；running/queued → blocked(manual)）。 */
+export async function handleTaskPause(deps: ApiDeps, taskId: string): Promise<JsonResult> {
+  const result = await boardServiceOf(deps).pauseTask(taskId)
+  if (!result.ok) throw new ApiError('conflict', result.message)
+  return { status: 200, body: { ok: true, task: taskSummary(deps, result.task), duplicate: result.duplicate, rev: deps.sse.rev } }
+}
+
 /** POST /commander/tasks/:id/continue（M5 人专用：只写批注并通知指挥官，不改状态）；/rework 为兼容别名。 */
 export async function handleTaskContinue(deps: ApiDeps, taskId: string, body: unknown): Promise<JsonResult> {
   if (deps.taskActions === undefined) throw new ApiError('internal', 'task actions are unavailable')

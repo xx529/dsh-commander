@@ -443,7 +443,7 @@ export const TASK_TRANSITIONS: Readonly<Record<TaskStatus, readonly TaskStatus[]
 2. 任何写入口都无法产生 §2.3 之外的迁移；非法 PATCH 返回 `409 conflict`，错误信息说明「from → to 不允许」。
 3. `TASK_TRANSITIONS` 覆盖所有真实写入边；新增写入路径必须先改迁移表。
 4. `commander_task_report` 不能把 `done/review/archived` 改回运行态。
-5. 取消任务一定先停会话；`block`、`archivedAt`、`pendingInstruction` 在离开对应状态时清理。
+5. 取消任务与手动 block 一定先停 queued/running 会话（block 可用 `keepSession=true` 只标注）；`block`、`archivedAt`、`pendingInstruction` 在离开对应状态时清理。
 6. 文档（ARCHITECTURE/PRODUCT/M2M3/M5）与代码一致。
 7. `pnpm --filter dsh-commander typecheck`、`test`、`build:client`、`run-harness.mjs`、对应 e2e 全绿。
 
@@ -685,7 +685,7 @@ dependsOn=<A>
 |---|---|---|
 | 目的 | 启动/续派工作 | 改元数据 + 人工校正 |
 | 前置 | 任务状态 + 确认卡/Jev 门禁 | 任务存在 + 迁移校验 |
-| 主要副作用 | decision、会话 create/attach、brief、session link、assignments、primarySessionId、dispatch record、round | title/priority/progress/block；取消时停会话 |
+| 主要副作用 | decision、会话 create/attach、brief、session link、assignments、primarySessionId、dispatch record、round | title/priority/progress/block；block 默认停会话（`keepSession` 可只标注）；cancel 停会话 |
 | 应写状态 | `proposed`（首次确认）、`queued`（落地/续派）、`blocked`（spawn 失败） | `blocked`（人工）、`cancelled`、`blocked` 的恢复边 |
 | 幂等 | `decisionId` / `requestId` | `version` |
 | 输出 | `dispatched` / `needs_confirmation` / `rejected` | 更新后的 task/status/version |

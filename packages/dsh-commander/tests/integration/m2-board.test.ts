@@ -408,3 +408,51 @@ test('archive list: q/status/workspace/range filters, total/summary/months, curs
     host.restoreEnv()
   }
 })
+
+test('POST pause: running task stops session, writes blocked(manual), link idle', async () => {
+  const host = await setup({ mergeMs: 20 })
+  try {
+    seedTask(host.stores, { status: 'running', primarySessionId: 's-work', assignments: ['s-work'] })
+    await host.stores.sessions.upsert({ v: 1, sessionId: 's-work', workspaceId: 'ws-a', taskId: 'task_m2_1', role: 'work', mode: 'new', createdAt: 1, status: 'running' })
+    const calls: string[] = []
+    host.controller.cancel = async (request: { sessionId: string }) => {
+      calls.push(request.sessionId)
+      return { accepted: true } as never
+    }
+    const response = await host.webServer.invoke('POST', '/commander/tasks/task_m2_1/pause', {})
+    assert.equal(response.status, 200, JSON.stringify(response.body))
+    assert.deepEqual(calls, ['s-work'])
+    const task = host.stores.tasks.get('task_m2_1')
+    assert.equal(task?.status, 'blocked')
+    assert.equal(task?.block?.code, 'manual')
+    assert.match(task?.timeline.at(-1)?.text ?? '', /用户暂停任务：用户暂停（看板）；已停止 1 个关联会话/)
+    assert.equal(host.stores.sessions.list().find((item) => item.sessionId === 's-work')?.status, 'idle')
+  } finally {
+    host.restoreEnv()
+  }
+})
+
+test('POST pause: blocked task only re-stops leftover session, keeps blocked status', async () => {
+  const host = await setup({ mergeMs: 20 })
+  try {
+    seedTask(host.stores, {
+      status: 'blocked', primarySessionId: 's-work', assignments: ['s-work'],
+      block: { reason: '保留会话', code: 'manual', since: 1 },
+    })
+    await host.stores.sessions.upsert({ v: 1, sessionId: 's-work', workspaceId: 'ws-a', taskId: 'task_m2_1', role: 'work', mode: 'new', createdAt: 1, status: 'running' })
+    const calls: string[] = []
+    host.controller.cancel = async (request: { sessionId: string }) => {
+      calls.push(request.sessionId)
+      return { accepted: true } as never
+    }
+    const response = await host.webServer.invoke('POST', '/commander/tasks/task_m2_1/pause', {})
+    assert.equal(response.status, 200, JSON.stringify(response.body))
+    assert.deepEqual(calls, ['s-work'])
+    const task = host.stores.tasks.get('task_m2_1')
+    assert.equal(task?.status, 'blocked')
+    assert.match(task?.timeline.at(-1)?.text ?? '', /用户暂停会话；已停止 1 个关联会话/)
+    assert.equal(host.stores.sessions.list().find((item) => item.sessionId === 's-work')?.status, 'idle')
+  } finally {
+    host.restoreEnv()
+  }
+})

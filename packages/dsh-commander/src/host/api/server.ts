@@ -27,6 +27,7 @@ import {
   handleBoardPatch,
   handleTaskAccept,
   handleTaskCancel,
+  handleTaskPause,
   handleTaskContinue,
   handleMessagePost,
   handleRotation,
@@ -560,20 +561,22 @@ export function createCommanderApi(deps: ApiDeps) {
       }
       return
     }
-    // M2/M3/M5 动态路由：POST /commander/tasks/:id/(archive|restore|accept|continue|rework)
-    const actionMatch = method === 'POST' ? /^\/commander\/tasks\/([^/]+)\/(archive|restore|accept|cancel|continue|rework)$/.exec(path) : null
+    // M2/M3/M5 动态路由：POST /commander/tasks/:id/(archive|restore|accept|cancel|pause|continue|rework)
+    const actionMatch = method === 'POST' ? /^\/commander\/tasks\/([^/]+)\/(archive|restore|accept|cancel|pause|continue|rework)$/.exec(path) : null
     if (actionMatch !== null) {
       try {
         const body = await readOptionalJson(req) // body 可选（{} 或无 body）
         const taskId = decodeURIComponent(actionMatch[1] as string)
-        const action = actionMatch[2] as 'archive' | 'restore' | 'accept' | 'cancel' | 'continue' | 'rework'
+        const action = actionMatch[2] as 'archive' | 'restore' | 'accept' | 'cancel' | 'pause' | 'continue' | 'rework'
         const result = action === 'archive' || action === 'restore'
           ? await handleTaskAction(deps, taskId, action)
           : action === 'accept'
             ? await handleTaskAccept(deps, taskId, body)
             : action === 'cancel'
               ? await handleTaskCancel(deps, taskId)
-              : await handleTaskContinue(deps, taskId, body)
+              : action === 'pause'
+                ? await handleTaskPause(deps, taskId)
+                : await handleTaskContinue(deps, taskId, body)
         sendJson(res, result.status, result.body)
       } catch (error) {
         const apiError = toApiError(error)

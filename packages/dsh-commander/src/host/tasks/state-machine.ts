@@ -15,6 +15,7 @@ export type TransitionActor =
   | 'user_archive'
   | 'user_restore'
   | 'user_cancel'
+  | 'user_block'
 
 export interface TransitionContext {
   actor: TransitionActor
@@ -51,18 +52,18 @@ export type TransitionCheck =
 const EDGE_ACTORS: Readonly<Record<string, readonly TransitionActor[]>> = {
   'draft>proposed': ['host_dispatch'],
   'draft>queued': ['host_dispatch'],
-  'draft>blocked': ['host_dispatch', 'commander_tool'],
+  'draft>blocked': ['host_dispatch', 'commander_tool', 'user_block'],
   'draft>cancelled': ['commander_tool', 'user_cancel'],
   'proposed>queued': ['host_dispatch'],
-  'proposed>blocked': ['host_dispatch', 'commander_tool'],
+  'proposed>blocked': ['host_dispatch', 'commander_tool', 'user_block'],
   'proposed>cancelled': ['commander_tool', 'user_cancel'],
   'queued>running': ['host_turn', 'commander_tool'], // commander_tool：report(no_progress) 的机械回写
   'queued>review': ['commander_tool'],
-  'queued>blocked': ['commander_tool'],
+  'queued>blocked': ['commander_tool', 'user_block'],
   'queued>cancelled': ['commander_tool', 'user_cancel'],
   'running>running': ['commander_tool'],
   'running>review': ['commander_tool'],
-  'running>blocked': ['commander_tool'],
+  'running>blocked': ['commander_tool', 'user_block'],
   'running>cancelled': ['commander_tool', 'user_cancel'],
   'blocked>running': ['host_turn', 'commander_tool'],
   'blocked>review': ['commander_tool'],
@@ -78,6 +79,19 @@ const EDGE_ACTORS: Readonly<Record<string, readonly TransitionActor[]>> = {
   'archived>draft': ['user_restore'],
   'archived>review': ['user_restore'],
   'archived>done': ['user_restore'],
+}
+
+/** 机器写入的 block code：这些 blocked 仍允许 turn/start 自动恢复；manual/历史无 code 只能 recover。 */
+const MACHINE_BLOCK_CODES: ReadonlySet<string> = new Set([
+  'report_blocked',
+  'session_create_failed',
+  'delivery_failed',
+  'invalid_target',
+  'unknown_task',
+])
+
+export function isMachineBlockCode(code: string | undefined): boolean {
+  return code !== undefined && MACHINE_BLOCK_CODES.has(code)
 }
 
 const TERMINAL: ReadonlySet<TaskStatus> = new Set<TaskStatus>(['done', 'cancelled', 'archived'])
@@ -135,6 +149,10 @@ export function checkTransition(task: TaskRecord, to: TaskStatus, ctx: Transitio
   }
   if (task.status === 'blocked' && to === 'running' && !(ctx.hasPrimarySession ?? (task.primarySessionId !== undefined && task.primarySessionId !== ''))) {
     return { ok: false, code: 'precondition', message: 'blocked -> running requires task.primarySessionId' }
+  }
+  // 人工 block（code=manual）只能显式 recover；机器写入（report_blocked/spawn 失败）保留 turn/start 自动恢复。
+  if (task.status === 'blocked' && to === 'running' && ctx.actor === 'host_turn' && !isMachineBlockCode(task.block?.code)) {
+    return { ok: false, code: 'precondition', message: 'manual blocked task requires recover before running' }
   }
   return { ok: true, effects: effectsOf(task.status, to) }
 }

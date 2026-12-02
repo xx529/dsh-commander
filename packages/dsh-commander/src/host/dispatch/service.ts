@@ -278,6 +278,9 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
       ...(deps.capabilitySleep !== undefined ? { capabilitySleep: deps.capabilitySleep } : {}),
     })
     if (!spawn.ok) {
+      // 不调用 stopTaskSessions：失败发生在 session link / primarySessionId 写入之前，任务还没有“已提交的工作会话”；
+      // attach 目标可能是用户已有会话（prompt 未被接受，取消会误伤其他工作），new 会话的 prompt 未被接受也不会启动回合。
+      // 这里只写 blocked + code；若后续 turn/start 真的到来，机器 code 允许自动恢复（manual block 不允许）。
       await transitionTask(
         { stores: deps.stores, now, ...(deps.onTaskUpdated !== undefined ? { onTaskChanged: (task: TaskRecord) => deps.onTaskUpdated?.(task.id, task.status) } : {}) },
         {

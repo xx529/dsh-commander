@@ -413,6 +413,19 @@ export function canCancelTask(task: TaskView): boolean {
   return !['done', 'cancelled', 'archived'].includes(task.status ?? '')
 }
 
+/** 看板「暂停会话」按钮：running/queued/blocked 且有 primary session（blocked 用于 keepSession 后补停）。 */
+export function canPauseTask(task: TaskView): boolean {
+  return ['running', 'queued', 'blocked'].includes(task.status ?? '') && (task.primarySessionId ?? '') !== ''
+}
+
+/** 受阻文案：manual code 不展示原始 code，优先展示原因；机器 code 保留 code。 */
+export function blockDisplayText(task: TaskView): string | undefined {
+  const code = task.block?.code
+  const reason = task.block?.reason
+  if (code === undefined || code === 'manual') return reason
+  return code
+}
+
 /** 卡片依赖 badge 文案数据：waitingFor 有值 = 仍在等待。 */
 export function waitingFor(task: TaskView): readonly string[] {
   return Array.isArray(task.waitingFor) ? task.waitingFor : []

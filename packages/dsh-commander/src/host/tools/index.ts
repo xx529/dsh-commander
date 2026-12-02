@@ -24,7 +24,7 @@ import { stopTaskSessions } from '../tasks/stop-sessions.ts'
 import { transitionTask, isTerminalStatus } from '../tasks/state-machine.ts'
 import type { DependencyNotifier } from '../tasks/notifications.ts'
 import { hasPendingDependents, isReady, validateDependsOn, waitingFor, dependentsOf } from '../tasks/dependencies.ts'
-import { performAccept } from '../tasks/actions.ts'
+import { performAccept, performBlock } from '../tasks/actions.ts'
 
 export const COMMANDER_TOOL_NAMES = ['commander_task_create', 'commander_task_get', 'commander_task_update', 'commander_task_accept', 'commander_task_dispatch', 'commander_task_list', 'commander_task_report', 'commander_workspace_list', 'commander_workspace_update', 'commander_session_list'] as const
 export type CommanderToolName = (typeof COMMANDER_TOOL_NAMES)[number]
@@ -695,7 +695,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     })
     const commander_task_update = wrap({
       name: 'commander_task_update',
-      description: 'Update task metadata/dependencies/blocked/cancel/recover via an action enum. Requires expectedRevision (from commander_task_get); stale revision is rejected without writing. Never accepts a raw status; done/archived are human routes.',
+      description: 'Update task metadata/dependencies/blocked/cancel/recover via an action enum. block stops running/queued work sessions by default (keepSession=true only marks blocked and leaves the session running); cancel also stops sessions. Requires expectedRevision (from commander_task_get); stale revision is rejected without writing. Never accepts a raw status; done/archived are human routes.',
       parameters: {
         taskId: { type: 'string', required: true },
         expectedRevision: { type: 'number', required: true, description: 'Latest task version from commander_task_get' },
@@ -706,6 +706,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         capabilityNeeds: { type: 'array', items: { type: 'string' }, description: 'edit only: replace draft capability hints (≤10/120 chars each); [] clears' },
         dependsOn: { type: 'array', items: { type: 'string' }, description: 'set_dependencies only: ≤5 task ids, no cycles' },
         reason: { type: 'string', description: 'block only: non-empty reason' },
+        keepSession: { type: 'boolean', description: 'block only: only mark blocked and leave the running/queued work session alive' },
         recoverTo: { type: 'string', enum: ['proposed', 'review', 'running'], description: 'recover only' },
       },
       output: {
@@ -746,7 +747,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         const allowedFields: Record<string, readonly string[]> = {
           edit: ['title', 'priority', 'progress', 'capabilityNeeds'],
           set_dependencies: ['dependsOn'],
-          block: ['reason'],
+          block: ['reason', 'keepSession'],
           cancel: [],
           recover: ['recoverTo'],
         }
@@ -838,20 +839,32 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         if (action === 'block') {
           const reason = asString(args.reason)
           if (reason === undefined) return failure('invalid_request', 'reason is required for action=block')
+          if (args.keepSession !== undefined && typeof args.keepSession !== 'boolean') {
+            return failure('invalid_request', 'keepSession must be a boolean')
+          }
           if (!(task.status === 'draft' || task.status === 'proposed' || task.status === 'queued' || task.status === 'running')) {
             return failure('invalid_status', `block is only allowed from draft/proposed/queued/running, current ${task.status}`)
           }
-          const transition = await transitionTask({ stores: deps.stores, now, ...(deps.onTaskChanged !== undefined ? { onTaskChanged: deps.onTaskChanged } : {}) }, {
+          const blocked = await performBlock(
+            {
+              ctx: deps.ctx,
+              stores: deps.stores,
+              now,
+              ...(deps.onTaskChanged !== undefined ? { onTaskChanged: deps.onTaskChanged } : {}),
+              ...(deps.onDiagnostic !== undefined ? { logger: { warn: deps.onDiagnostic } } : {}),
+            },
             taskId,
-            to: 'blocked',
-            actor: 'commander_tool',
-            context: { blockReason: reason },
-            expectedVersion: expectedRevision,
-            timelineText: `指挥官标记受阻：${reason}`,
-            mutate: (_current, at) => ({ block: { reason, since: at } }),
-          })
-          if (!transition.ok) return failure(transition.code, transition.message)
-          return { taskId, status: transition.task.status, version: transition.task.version }
+            {
+              reason,
+              ...(args.keepSession === true ? { keepSession: true } : {}),
+              expectedVersion: expectedRevision,
+            },
+          )
+          if (!blocked.ok) {
+            if (blocked.code === 'version_conflict') return failure('task_stale_revision', blocked.message)
+            return failure(blocked.code, blocked.message)
+          }
+          return { taskId, status: blocked.task.status, version: blocked.task.version }
         }
         if (action === 'cancel') {
           if (isTerminalStatus(task.status)) return failure('invalid_status', `cannot cancel task in status ${task.status}`)
@@ -1440,6 +1453,15 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         if (nextStatus === 'blocked' && summary === '') {
           return { ok: false, code: 'invalid_request', message: 'outcome=blocked requires a non-empty summary as the block reason' }
         }
+        // report(blocked) 与 commander_task_update(block) 同语义：先停 queued/running 工作会话；失败不落报告、不写 blocked。
+        const stop = nextStatus === 'blocked'
+          ? await stopTaskSessions(deps.ctx, deps.stores, taskId, deps.onDiagnostic)
+          : { attempted: 0, stopped: [] as string[], skipped: [] as string[], failed: [] as Array<{ sessionId: string; message: string }> }
+        if (stop.failed.length > 0) {
+          const detail = stop.failed.map((item) => `${item.sessionId}: ${item.message}`).join('; ').slice(0, 600)
+          return { ok: false, code: 'delivery_failed', message: `报告受阻前停止工作会话失败：${detail}` }
+        }
+        const stoppedSuffix = stop.stopped.length > 0 ? `；已停止 ${stop.stopped.length} 个关联会话` : ''
         const acceptance = parsedAcceptance.map((item) => ({
           id: createId('task').replace(/^task_/, 'acc_'),
           text: item.text,
@@ -1476,7 +1498,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             ...(nextStatus === 'blocked' ? { block: { reason: summary, code: 'report_blocked', since: at } } : {}),
             lastActivityAt: at,
             updatedAt: at,
-            timeline: appendTimeline(current.timeline, { at, type: 'report', round: currentRound, text: `整理报告：outcome=${outcome}，验收 ${acceptance.length} 条（证据不足 ${insufficient.length}），材料 ${materialResult.materials.length} 项` }),
+            timeline: appendTimeline(current.timeline, { at, type: 'report', round: currentRound, text: `整理报告：outcome=${outcome}，验收 ${acceptance.length} 条（证据不足 ${insufficient.length}），材料 ${materialResult.materials.length} 项${stoppedSuffix}` }),
           }), task.version)
           deps.onTaskChanged?.(updated)
           return {
@@ -1496,7 +1518,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             actor: 'commander_tool',
             round: currentRound,
             timelineType: 'report',
-            timelineText: `整理报告：outcome=${outcome}，验收 ${acceptance.length} 条（证据不足 ${insufficient.length}），材料 ${materialResult.materials.length} 项`,
+            timelineText: `整理报告：outcome=${outcome}，验收 ${acceptance.length} 条（证据不足 ${insufficient.length}），材料 ${materialResult.materials.length} 项${stoppedSuffix}`,
             ...(nextStatus === 'blocked' ? { context: { blockReason: summary } } : { context: { acceptanceCount: acceptance.length } }),
             mutate: (current, reportAt) => ({
               ...reportFields(current),

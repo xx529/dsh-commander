@@ -56,6 +56,16 @@ export async function stopTaskSessions(
     for (const sessionId of ids) result.failed.push({ sessionId, message: 'sessionController.cancel is unavailable' })
     return result
   }
+  // stop 成功后主动把 link 收敛到 idle：终态任务的 link 不再参与 turn/end 跟踪，不能只靠事件回写。
+  const markIdle = async (sessionId: string): Promise<void> => {
+    const link = links.find((item) => item.sessionId === sessionId)
+    if (link === undefined) return
+    try {
+      await stores.sessions.patch(link.workspaceId, link.sessionId, (current) => ({ ...current, status: 'idle' }))
+    } catch (error) {
+      onWarn?.(`[commander] session link idle patch failed for ${sessionId}: ${String((error as Error)?.message ?? error)}`)
+    }
+  }
   for (const sessionId of ids) {
     try {
       const receipt = await controller.cancel({ sessionId }) as { accepted?: boolean } | undefined
@@ -64,10 +74,12 @@ export async function stopTaskSessions(
         continue
       }
       result.stopped.push(sessionId)
+      await markIdle(sessionId)
     } catch (error) {
       const message = String((error as Error)?.message ?? error).slice(0, 300)
       if (ALREADY_GONE.test(message)) {
         result.skipped.push(sessionId)
+        await markIdle(sessionId)
       } else {
         result.failed.push({ sessionId, message })
         onWarn?.(`[commander] session cancel failed for ${sessionId}: ${message}`)

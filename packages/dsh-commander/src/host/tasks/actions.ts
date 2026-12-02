@@ -7,8 +7,9 @@ import type { StoreSet } from '../store/index.ts'
 import { appendTimeline } from '../store/base.ts'
 import type { Deliverer } from '../session/deliver.ts'
 import { DeliverError } from '../session/deliver.ts'
-import { transitionTask } from './state-machine.ts'
+import { transitionTask, type TransitionFailureCode } from './state-machine.ts'
 import type { DependencyNotifier } from './notifications.ts'
+import { stopTaskSessions } from './stop-sessions.ts'
 
 export type TaskActionResult =
   | { ok: true; task: TaskRecord; duplicate: boolean }
@@ -92,6 +93,82 @@ export async function performAccept(deps: AcceptDeps, taskId: string, options: A
   // 首次成功才提醒；幂等重复 accept 不重复注入 [task-unblocked]。
   if (transition.changed) await deps.dependencyNotifier?.afterAccepted?.(taskId)
   return { ok: true, task: transition.task, duplicate: !transition.changed }
+}
+
+export interface BlockOptions {
+  /** 受阻原因；必填非空。 */
+  reason: string
+  /** 只标注、不停止 running/queued 工作会话；默认 false（先停会话再落 blocked）。 */
+  keepSession?: boolean
+  /** CAS：与当前 version 不一致时返回 version_conflict。 */
+  expectedVersion?: number
+  /** commander_tool：指挥官工具；user_block：看板「暂停会话」人专用入口。 */
+  actor?: 'commander_tool' | 'user_block'
+}
+
+export type BlockActionFailureCode =
+  | TransitionFailureCode
+  | 'not_found'
+  | 'version_conflict'
+  | 'delivery_failed'
+
+export type BlockActionResult =
+  | { ok: true; task: TaskRecord; stopped: string[]; skipped: string[]; duplicate: boolean }
+  | { ok: false; code: BlockActionFailureCode; message: string; stopped?: string[] }
+
+export type BlockDeps = Pick<TaskActionDeps, 'ctx' | 'stores' | 'now' | 'onTaskChanged' | 'logger'>
+
+/**
+ * block 的唯一实现（commander_task_update action=block 与看板暂停共用）。
+ * 默认先停止 queued/running 工作会话，再写 blocked；stop 失败返回 delivery_failed 且不写状态（对齐 cancel）。
+ * keepSession=true 只标注；block.code='manual'，人工受阻只能 recover 才能回 running。
+ */
+export async function performBlock(deps: BlockDeps, taskId: string, options: BlockOptions): Promise<BlockActionResult> {
+  const now = deps.now ?? (() => Date.now())
+  const reason = options.reason.trim()
+  const task = deps.stores.tasks.get(taskId)
+  if (task === undefined) return { ok: false, code: 'not_found', message: `task '${taskId}' not found` }
+  if (!(task.status === 'draft' || task.status === 'proposed' || task.status === 'queued' || task.status === 'running')) {
+    return { ok: false, code: 'invalid_status', message: `block is only allowed from draft/proposed/queued/running, current ${task.status}` }
+  }
+  if (reason === '') return { ok: false, code: 'precondition', message: 'blocked requires a non-empty block reason' }
+  if (options.expectedVersion !== undefined && task.version !== options.expectedVersion) {
+    return { ok: false, code: 'version_conflict', message: `expected revision ${options.expectedVersion}, current ${task.version}` }
+  }
+  const active = task.status === 'queued' || task.status === 'running'
+  const stop = active && options.keepSession !== true
+    ? await stopTaskSessions(deps.ctx, deps.stores, taskId, deps.logger?.warn)
+    : { attempted: 0, stopped: [] as string[], skipped: [] as string[], failed: [] as Array<{ sessionId: string; message: string }> }
+  if (stop.failed.length > 0) {
+    const detail = stop.failed.map((item) => `${item.sessionId}: ${item.message}`).join('; ').slice(0, 600)
+    return { ok: false, code: 'delivery_failed', message: `标记受阻前停止工作会话失败：${detail}`, stopped: stop.stopped }
+  }
+  const stoppedSuffix = stop.stopped.length > 0 ? `；已停止 ${stop.stopped.length} 个关联会话` : ''
+  const keptSuffix = active && options.keepSession === true ? '（保留会话）' : ''
+  const prefix = options.actor === 'user_block' ? '用户暂停任务' : '指挥官标记受阻'
+  const transition = await transitionTask(
+    { stores: deps.stores, now, ...(deps.onTaskChanged !== undefined ? { onTaskChanged: deps.onTaskChanged } : {}) },
+    {
+      taskId,
+      to: 'blocked',
+      actor: options.actor ?? 'commander_tool',
+      context: { blockReason: reason },
+      ...(options.expectedVersion !== undefined ? { expectedVersion: options.expectedVersion } : {}),
+      timelineText: `${prefix}：${reason}${stoppedSuffix}${keptSuffix}`,
+      mutate: (_current, at) => ({ block: { reason, code: 'manual', since: at } }),
+    },
+  )
+  if (!transition.ok) {
+    return {
+      ok: false,
+      code: transition.code,
+      message: transition.code === 'version_conflict' && stop.stopped.length > 0
+        ? `工作会话已停止，但任务版本在写入前变化；请重新 commander_task_get 后重试（${transition.message}）`
+        : transition.message,
+      stopped: stop.stopped,
+    }
+  }
+  return { ok: true, task: transition.task, stopped: stop.stopped, skipped: stop.skipped, duplicate: false }
 }
 
 const CONTINUE_REQUEST_TTL_MS = 5 * 60 * 1000

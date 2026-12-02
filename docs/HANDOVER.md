@@ -225,7 +225,7 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 
 ### 4.5 指挥官工具（M1，仅指挥官会话作用域）
 
-`commander_task_create` / `commander_task_get` / `commander_task_update` / `commander_task_dispatch` / `commander_task_list` / `commander_task_report` / `commander_workspace_list` / `commander_workspace_update` / `commander_session_list`；`accept`/`archive`/`restore`/`cancel` 是**人专用 HTTP 路由**，不是模型工具。`commander_task_update` 只接受 action enum（edit/set_dependencies/block/cancel/recover）且必带 `expectedRevision`，不再接受裸 `status`；`commander_workspace_update` 只写工作区摘要（与设置页同一字段，`summarySource='model'`），不动白名单/策略。工具：
+`commander_task_create` / `commander_task_get` / `commander_task_update` / `commander_task_dispatch` / `commander_task_list` / `commander_task_report` / `commander_workspace_list` / `commander_workspace_update` / `commander_session_list`；`accept`/`archive`/`restore`/`cancel`/`pause` 是**人专用 HTTP 路由**，不是模型工具。`commander_task_update` 只接受 action enum（edit/set_dependencies/block/cancel/recover）且必带 `expectedRevision`，不再接受裸 `status`；`commander_workspace_update` 只写工作区摘要（与设置页同一字段，`summarySource='model'`），不动白名单/策略。工具：
 - 插件 `apply` 里 `ctx.tools.register(definition, { when })` **全局注册一次**（归属=插件，工具面板才认；**不要**注册到 agent 作用域，见坑 18）；`when` 按 step 的 agent 会话 id 放行，只对当前指挥官可见/可调用（身份判定回退 `agent.id`/`session.id`，见坑 4）；
 - `commander_task_dispatch` 的 `output.schema` 必须用 `oneOf` 完整覆盖 `rejected/needs_confirmation/dispatched` 三 variant（DSH 运行时严格校验，见坑 3）；`output.render` 决定模型可见内容；
 - 模型可见性判据用「真实模型调用 + state.tasks」验证，**不要用 `tools.schemas()`**（不反映动态注册）。
@@ -392,6 +392,7 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - 看板「返工」改为「继续派发」：`POST /continue`（`/rework` 兼容别名）只写 `pendingInstruction` + timeline，任务保持 review，向指挥官注入 `[task-continue]`；由指挥官再走 `commander_task_dispatch`。不再直接 prompt 工作会话。
 - Client 详情：标题第一；状态/工作区/轮次在标题下；轮次导航（无轮次级状态）；每轮「用户原话 → 派发 brief 原文 → 工作会话 → 报告/验收」；历史轮折叠；继续派发 composer；看板卡显示「第 N 轮」而非「验收 N/N」。
 - 旧轮次 `sessions` link 不参与状态跟踪/注入；`commander_task_report` 在 round>1 时只接受当前轮主会话。
+- **2026-12-02 block 修复**：`commander_task_update(action=block)` 默认先停 running/queued 工作会话（`stopTaskSessions`，失败返回 `delivery_failed` 且不落 blocked）；`keepSession:true` 只标注；手动 block 写 `block.code='manual'`，只能 `recover`，机器写入（`report_blocked`/spawn 失败）保留 `turn/start` 自动恢复。`recover→running` 只改状态，不唤醒/不投递会话。看板新增 `POST /pause` 与「暂停会话」按钮；`report(blocked)` 同样先停会话，spawn 失败写 blocked 不停会话（失败早于 link/primary 提交，避免误伤 attach 目标）。stop 成功后 work link 收敛 `idle`（cancel 一并受益）。
 - **2026-11-20 live 反馈修复**：同一会话续派 brief 只发增量（不再重复目标/上一轮验收）；续派复用 `autoDispatch` 门控（100% 且开关打开自动开新一轮）；`finishDispatch` 对 `turn/start` 顶掉 task.version 的竞态做重试，避免「第一次报 version changed、brief 已发出、重试又发一遍」的重复派发；取消任务（工具/看板）先 `sessionController.cancel` 关联 running/queued 会话，停止失败则不取消任务。
 
 ### 10.2 验证（2026-11-20）

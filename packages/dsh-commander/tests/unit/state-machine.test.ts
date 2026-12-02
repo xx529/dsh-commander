@@ -60,8 +60,11 @@ test('guards: review acceptance, queued session, blocked reason, blocked→propo
 })
 
 test('effects: clear block/pending, stamp archivedFrom, restore target, summary', () => {
-  const leavingBlocked = checkTransition(task({ status: 'blocked', block: { reason: 'x', since: 1 } }), 'running', { actor: 'host_turn', hasPrimarySession: true })
+  const leavingBlocked = checkTransition(task({ status: 'blocked', block: { reason: 'x', since: 1, code: 'report_blocked' } }), 'running', { actor: 'host_turn', hasPrimarySession: true })
   assert.equal(leavingBlocked.ok, true)
+  // 人工 block（code=manual 或无 code）不允许 turn/start 自动恢复，只能 recover。
+  assert.equal(checkTransition(task({ status: 'blocked', block: { reason: 'x', since: 1, code: 'manual' } }), 'running', { actor: 'host_turn', hasPrimarySession: true }).ok, false)
+  assert.equal(checkTransition(task({ status: 'blocked', block: { reason: 'x', since: 1 } }), 'running', { actor: 'host_turn', hasPrimarySession: true }).ok, false)
   if (leavingBlocked.ok) {
     assert.equal(leavingBlocked.effects.clearBlock, true)
     assert.equal(leavingBlocked.effects.timelineType, 'status')

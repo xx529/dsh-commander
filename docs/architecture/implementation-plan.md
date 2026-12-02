@@ -670,12 +670,12 @@ commander_task_dispatch(args)
 
 - 所有状态写入经 `src/host/tasks/state-machine.ts` 的 `transitionTask`：迁移图 + actor 权限 + 守卫 + 副作用；禁止各写入口自行判断。
 - `draft→proposed/queued`、`proposed→queued`、`review→queued`：`commander_task_dispatch`（首派/确认/续派）。
-- `queued/blocked→running`：`turn/start`（blocked 也可 recover/ report no_progress）。
+- `queued/blocked→running`：`turn/start`（仅机器 block：`report_blocked`/spawn 失败）；`manual` block 只能 `recover`；`report(no_progress)` 也可回 running。
 - `queued/running/blocked→review`：`commander_task_report`（acceptance≥1）。
-- `draft/proposed/queued/running→blocked`：dispatch spawn 失败或 `commander_task_update(action=block)`（reason 必填）。
+- `draft/proposed/queued/running→blocked`：dispatch spawn 失败、`commander_task_update(action=block)`（reason 必填，默认先停 running/queued 会话，`keepSession` 可只标注）、看板 `POST /pause`。
 - `blocked→proposed`：`commander_task_update(action=recover)`，仅 round 1 且无验收历史。
 - `review→done`：仅 `POST /accept`（人，幂等）；`→archived` 仅 `POST /archive`（人）。
-- `→cancelled`：`commander_task_update(action=cancel)` 或 `POST /cancel`；先停 running/queued 会话，失败不落状态。
+- `→cancelled`：`commander_task_update(action=cancel)` 或 `POST /cancel`；先停 running/queued 会话，失败不落状态；成功后 link.status=idle。
 - `archived→archivedFrom`：仅 `POST /restore`（人）。
 - `commander_task_update` 必带 `expectedRevision`，不匹配 → `task_stale_revision` 且不落盘；不再接受裸 `status`。
 - 依赖：`dependsOn`（≤5、无环）由 create/set_dependencies 校验；dispatch 前置检查 `dependenciesMet`（非 ready）；accept 首次成功只提醒 commander（一次一条），cancel/review 来源 archive 提醒受阻后继；Host 不自动派发、不自动改后继状态。

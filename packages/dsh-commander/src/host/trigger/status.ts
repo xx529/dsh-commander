@@ -71,7 +71,9 @@ export async function handleWorkSessionEvent(deps: WorkStatusDeps, sessionId: st
         { stores: deps.stores, now: () => at, ...(deps.onTaskChanged !== undefined ? { onTaskChanged: deps.onTaskChanged } : {}) },
         { taskId: task.id, to: 'running', actor: 'host_turn', timelineText: '工作会话回合开始' },
       )
+      // manual blocked 不自动恢复：任务保持 blocked，返回给调用方的 taskStatus 不能谎报 running。
       if (transition.ok) taskStatus = transition.task.status as 'running' | 'queued'
+      else if (task.status === 'blocked') taskStatus = 'queued'
     } else {
       const updated = await deps.stores.tasks.update(task.id, (current) => ({ ...current, lastActivityAt: at, updatedAt: at }), task.version)
       if (running) taskStatus = updated.status as 'running' | 'queued'

@@ -13,6 +13,7 @@ import { appendTimeline, VersionConflictError } from '../store/base.ts'
 import { transitionTask, restoreTargetOf } from '../tasks/state-machine.ts'
 import type { DependencyNotifier } from '../tasks/notifications.ts'
 import { stopTaskSessions } from '../tasks/stop-sessions.ts'
+import { performBlock } from '../tasks/actions.ts'
 
 export type BoardField = 'priority' | 'title'
 
@@ -112,6 +113,8 @@ export interface BoardService {
   restoreTask(taskId: string): Promise<BoardTaskActionResult>
   /** 人专用取消：先停 running/queued 会话，失败不落状态；清 pending/block。 */
   cancelTask(taskId: string): Promise<BoardTaskActionResult>
+  /** 人专用暂停：停 running/queued/blocked 关联会话，running/queued → blocked(manual)。 */
+  pauseTask(taskId: string): Promise<BoardTaskActionResult>
   listArchive(options: ArchiveListOptions): ArchiveListPage
   detailBoardEdits(taskId: string): BoardEditView[]
   /** 启动补注入一次（injectedAt 为空且 at<now 的 edit；失败不风暴）。 */
@@ -279,6 +282,54 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
       // 取消成功：依赖它的仍可派发的后继会收到 [task-dependency-blocked]（Host 不改后继状态）。
       await deps.dependencyNotifier?.afterDependencyInvalidated(taskId)
       return { ok: true, task: transition.task, duplicate: !transition.changed }
+    },
+
+    async pauseTask(taskId) {
+      const task = deps.stores.tasks.get(taskId)
+      if (task === undefined) return { ok: false, conflict: true, message: `task '${taskId}' not found` }
+      if (!(task.status === 'running' || task.status === 'queued' || task.status === 'blocked')) {
+        return { ok: false, conflict: true, message: `只能暂停 running/queued/blocked 任务，当前 ${task.status}` }
+      }
+      // 已经是 blocked：只补一次停会话（keepSession 留下的会话、历史残留会话）。
+      if (task.status === 'blocked') {
+        const stop = await stopTaskSessions(deps.ctx, deps.stores, taskId, deps.logger?.warn)
+        if (stop.failed.length > 0) {
+          const detail = stop.failed.map((item) => `${item.sessionId}: ${item.message}`).join('; ').slice(0, 600)
+          return { ok: false, conflict: true, message: `暂停会话失败：${detail}` }
+        }
+        if (stop.stopped.length === 0) return { ok: true, task, duplicate: true }
+        const at = (deps.now ?? (() => Date.now()))()
+        try {
+          const updated = await deps.stores.tasks.update(taskId, (current) => ({
+            ...current,
+            updatedAt: at,
+            lastActivityAt: at,
+            timeline: appendTimeline(current.timeline, {
+              at,
+              type: 'status',
+              text: `用户暂停会话${stop.stopped.length > 0 ? `；已停止 ${stop.stopped.length} 个关联会话` : ''}`,
+            }),
+          }), task.version)
+          deps.notifyChanged?.(updated.id, updated.status)
+          return { ok: true, task: updated, duplicate: false }
+        } catch (error) {
+          if (error instanceof VersionConflictError) return { ok: false, conflict: true, message: 'task version conflict' }
+          throw error
+        }
+      }
+      const blocked = await performBlock(
+        {
+          ctx: deps.ctx,
+          stores: deps.stores,
+          ...(deps.now !== undefined ? { now: deps.now } : {}),
+          ...(deps.notifyChanged !== undefined ? { onTaskChanged: (updated: TaskRecord) => deps.notifyChanged?.(updated.id, updated.status) } : {}),
+          ...(deps.logger !== undefined ? { logger: deps.logger } : {}),
+        },
+        taskId,
+        { reason: '用户暂停（看板）', actor: 'user_block' },
+      )
+      if (!blocked.ok) return { ok: false, conflict: true, message: blocked.message }
+      return { ok: true, task: blocked.task, duplicate: false }
     },
 
     async archiveTask(taskId) {

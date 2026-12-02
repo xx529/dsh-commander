@@ -788,8 +788,18 @@ continue(taskId, comment)
 
 - `commander_task_update({action:'cancel', expectedRevision})` 与看板 `POST /commander/tasks/:id/cancel` 都会先调用 `sessionController.cancel({sessionId})`，只针对该任务 `role=work` 且 `status∈{running,queued}` 的会话（以及 running/queued 任务的 primary session）。
 - 任一 cancel 失败 → 返回 `delivery_failed`，**任务状态不变**（避免「看板已取消、会话还在跑」）；已不存在/已停止的会话视为 `skipped`。
-- 成功后在 timeline 写「已停止 N 个关联会话」；工具输出固定 `{taskId,status,version}`（不再有 `sessionsStopped`）。
-- 测试：`tests/unit/task-cancel-sessions.test.ts`（成功停止 + 失败不取消）。
+- 成功后在 timeline 写「已停止 N 个关联会话」；并把 work link 的 `status` 收敛为 `idle`（否则终态任务的 link 不再参与 turn/end 跟踪，可能长期显示 running）。
+- 工具输出固定 `{taskId,status,version}`（不再有 `sessionsStopped`）。
+- 测试：`tests/unit/task-cancel-sessions.test.ts`（成功停止 + 失败不取消 + link idle）。
+
+### 19.2 block 也停会话（2026-12-02 用户拍板）
+
+- `commander_task_update({action:'block'})` 默认先停 queued/running 工作会话，再写 `blocked`；stop 失败返回 `delivery_failed`，任务状态不变。
+- `keepSession:true` 只标注不停会话（审批/外部等待场景）；手动 block 写 `block.code='manual'`。
+- `turn/start` 只允许机器写入的 blocked（`report_blocked`/spawn 失败）自动恢复；`manual` 只能 `recover`。
+- `recover→running` 只改状态，不唤醒/不投递会话；看板提示「打开会话继续或重新派发」。
+- 看板 `POST /commander/tasks/:id/pause`：running/queued→blocked(manual)，blocked 仅补停残留会话；卡片/抽屉有「暂停会话」按钮（二次确认）。
+- `commander_task_report(outcome=blocked)` 同样先停会话；dispatch spawn 失败写 blocked 时不停会话（失败发生在 link/primary 写入之前，attach 目标可能是用户已有会话，避免误伤）。
 
 ## 20. 实现与验证（2026-11-20）
 

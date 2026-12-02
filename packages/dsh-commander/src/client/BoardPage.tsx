@@ -13,7 +13,7 @@ import type { CommanderStore, CommanderView } from './store'
 import type { ReportMaterialView, TaskAcceptanceView, TaskDetailView, TaskDispatchDetailView, TaskSessionLinkView, TaskView } from './types'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, TASK_STAGES, acceptanceSummary, buildBoardPatch, buildTaskRounds, canArchiveTask,
-  BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, dependencyHighlightChain, downstreamCounts,
+  BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText, dependencyHighlightChain, downstreamCounts,
   formatBoardTime, formatClockTime, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr,
   archiveCount, priorityLabelKey, resizeBoardColumnFr, shouldCollapseSummary, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, waitingFor,
 } from './board'
@@ -204,6 +204,13 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     })
   }
 
+  const pauseTask = (task: TaskView): void => {
+    if (typeof window !== 'undefined' && typeof window.confirm === 'function' && !window.confirm(t('board.pause.confirm'))) return
+    void store.pauseTask(task.id).then(result => {
+      if (result.ok) refreshDrawer(task.id)
+    })
+  }
+
   const restoreTask = async (task: TaskView): Promise<boolean> => {
     const result = await store.restoreTask(task.id)
     return result.ok
@@ -351,7 +358,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     })()}
                     {task.block?.reason === undefined && task.block?.code === undefined ? null : (
                       <div className="dshc-board-card-block">
-                        {`${t('board.card.blocked')}：${task.block?.code ?? task.block?.reason ?? ''}`}
+                        {`${t('board.card.blocked')}：${blockDisplayText(task) ?? ''}`}
                       </div>
                     )}
                     <div className="dshc-board-card-foot">
@@ -391,6 +398,15 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                           {t('board.action.openSession')}
                         </button>
                       )}
+                      {canPauseTask(task) ? (
+                        <button
+                          type="button"
+                          className="dshc-msg-toggle"
+                          onClick={event => { event.stopPropagation(); pauseTask(task) }}
+                        >
+                          {t('board.action.pause')}
+                        </button>
+                      ) : null}
                       {canCancelTask(task) ? (
                         <button
                           type="button"
@@ -456,6 +472,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           onClose={() => { setDrawer(null) }}
           onArchive={archiveTask}
           onCancel={cancelTask}
+          onPause={pauseTask}
           onPriority={changePriority}
           onTitle={changeTitle}
           onAccept={acceptTask}
@@ -792,7 +809,7 @@ function PendingContinueCard({ text, at, t }: { text: string; at?: number | unde
 
 /** Right-side task detail drawer (scheme D: title first, then round-by-round review). */
 function TaskDrawer({
-  t, drawer, task, state, openSession, onClose, onArchive, onCancel, onPriority, onTitle, onAccept, onRework,
+  t, drawer, task, state, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onAccept, onRework,
 }: {
   t: Translate
   drawer: DrawerState
@@ -802,6 +819,7 @@ function TaskDrawer({
   onClose: () => void
   onArchive: (task: TaskView) => void
   onCancel: (task: TaskView) => void
+  onPause: (task: TaskView) => void
   onPriority: (task: TaskView, priority: string) => void
   onTitle: (task: TaskView, title: string) => void
   onAccept: (task: TaskView, note?: string) => void
@@ -942,6 +960,7 @@ function TaskDrawer({
   const canOpenPrimary = task.primarySessionId !== undefined && task.primarySessionId !== '' && openSession !== undefined
   const canArchive = canArchiveTask(task)
   const canCancel = canCancelTask(task)
+  const canPause = canPauseTask(task)
   const titleOf = (id: string): string => state.tasks.find(row => row.id === id)?.title ?? id
   const nowHint = ((): string => {
     switch (task.status) {
@@ -951,7 +970,7 @@ function TaskDrawer({
       case 'queued':
         return t('board.drawer.inProgress')
       case 'blocked':
-        return task.block?.code ?? task.block?.reason ?? t('board.drawer.blockedHint')
+        return blockDisplayText(task) ?? t('board.drawer.blockedHint')
       case 'done':
       case 'cancelled':
       case 'archived':
@@ -993,6 +1012,11 @@ function TaskDrawer({
                 {canOpenPrimary ? (
                   <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); openSession?.(task.primarySessionId ?? '') }}>
                     {t('board.action.openSession')}
+                  </button>
+                ) : null}
+                {canPause ? (
+                  <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onPause(task) }}>
+                    {t('board.action.pause')}
                   </button>
                 ) : null}
                 {canCancel ? (
@@ -1182,6 +1206,7 @@ function TaskDrawer({
               <div className="dshc-d-now-main">
                 <strong>{`${t('board.drawer.now')} · ${t(statusLabelKey(task.status))}`}{task.acceptedBy === 'commander' ? ` · ${t('board.drawer.acceptedByCommander')}` : ''}</strong>
                 <p>{nowHint}</p>
+                {task.status === 'blocked' ? <p className="dshc-d-blocked-resume">{t('board.drawer.blockedResumeHint')}</p> : null}
               </div>
             </div>
           </div>

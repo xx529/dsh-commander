@@ -1000,6 +1000,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 }
 .dshc-d-now-main strong { display: block; font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
 .dshc-d-now-main p { margin: 2px 0 0; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.dshc-d-now-main p.dshc-d-blocked-resume { color: var(--dsw-alias-state-warning-primary, var(--dsw-alias-label-secondary)); }
 
 .dshc-d-foot {
   flex: none; display: flex; flex-direction: column; gap: 8px;

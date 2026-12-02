@@ -86,12 +86,12 @@
 | `proposed → queued` | `commander_task_dispatch`（确认/自动） | spawn 成功 |
 | `review → queued` | `commander_task_dispatch`（续派） | round+1；上轮验收进历史；当前验收/报告/材料清空 |
 | `queued → running` | `turn/start` | link 轮次匹配；清 block；状态真变化时写 timeline |
-| `blocked → running` | `turn/start`；`commander_task_update(action=recover, to=running)` | 人工恢复仅从 blocked，且必须有 `primarySessionId` |
+| `blocked → running` | `turn/start`（仅机器 block：`report_blocked`/spawn 失败）；`commander_task_update(action=recover, to=running)` | 人工 block（`code='manual'`）只能 recover；必须有 `primarySessionId` |
 | `queued → review` | `commander_task_report(delivered/partial)` | 报告先于 turn/start 的竞态兜底；acceptance≥1 |
 | `running → review` | `commander_task_report(delivered/partial)` | 当前轮；acceptance≥1 |
 | `blocked → review` | `commander_task_report`；`commander_task_update(action=recover, to=review)` | recover 需 acceptance at least 1 |
-| `draft/proposed → blocked` | `commander_task_dispatch`（spawn 失败）；`commander_task_update(action=block)` | 必须带 reason |
-| `queued/running → blocked` | `commander_task_report(blocked)`；`commander_task_update(action=block)` | 必须带 reason |
+| `draft/proposed → blocked` | `commander_task_dispatch`（spawn 失败）；`commander_task_update(action=block)`；`POST /pause`（人） | 必须带 reason；手动 block 写 `code='manual'` |
+| `queued/running → blocked` | `commander_task_report(blocked)`；`commander_task_update(action=block)`；`POST /pause`（人） | 必须带 reason；先停 queued/running 会话，失败不落状态；手动 block 写 `code='manual'` |
 | `review → blocked` | `commander_task_dispatch`（续派 spawn 失败） | 必须带 reason；round 不变 |
 | `blocked → proposed` | `commander_task_update(action=recover, to=proposed)` | 仅 `round===1` 且无 acceptanceHistory |
 | `review → done` | `POST /accept`（人） | 只能人；幂等 |
@@ -105,9 +105,9 @@
 |---|---|---|---|
 | `edit` | `draft/proposed/queued/running/blocked/review` | `title?/priority?/progress?` | 只改元数据；追加 timeline |
 | `set_dependencies` | `draft/proposed/blocked(round=1)` | `dependsOn[]` | 校验 DAG/终态（同 commander_task_create）；清 `dependencyNotifiedAt`；不放行 queued/running/review |
-| `block` | `draft/proposed/queued/running` | `reason` | 写 `block{reason,since}`；追加 timeline |
-| `cancel` | 任何非终态 | — | 先停会话；清 pending/block；追加 timeline |
-| `recover` | 仅 `blocked` | `to: proposed/review/running` | 清 block；to=proposed 仅 round1；to=review 需验收≥1 |
+| `block` | `draft/proposed/queued/running` | `reason`；`keepSession?` | 默认先停 queued/running 会话，失败不落状态；写 `block{reason,code:'manual',since}`；timeline 记「已停止 N 个关联会话」；`keepSession=true` 只标注不停会话 |
+| `cancel` | 任何非终态 | — | 先停会话（成功后 link.status=idle）；清 pending/block；追加 timeline |
+| `recover` | 仅 `blocked` | `to: proposed/review/running` | 清 block；to=proposed 仅 round1；to=review 需验收≥1；to=running 只改状态，不唤醒/不投递会话 |
 
 **`commander_task_update` 不允许**：写 `draft/queued/done/archived`；从非 `blocked` 状态写 `proposed/review/running`；无 `expectedRevision` 的写入。
 
@@ -217,6 +217,7 @@ flowchart LR
   "priority": "low|normal|high|urgent",
   "progress": { "label": "…", "pct": 0.5 },
   "reason": "…",
+  "keepSession": false,
   "dependsOn": ["task_a", "task_b"],
   "recoverTo": "proposed|review|running"
 }
@@ -227,7 +228,8 @@ flowchart LR
 - `expectedRevision` **必填**；不等于当前 `version` → `task_stale_revision`，不落盘。
 - 动作字段按 action 严格校验；无关字段拒绝。
 - 有 pending decision 的任务，`edit/set_dependencies/block/recover` → `conflict('pending_dispatch')`；只有 `cancel` 会使 pending 失效。
-- `recoverTo=running` 要求 `primarySessionId` 存在，否则 `precondition`；`recoverTo=review` 要求 `acceptance≥1`；`recoverTo=proposed` 仅 round1。
+- `block` 默认先停 queued/running 工作会话，失败返回 `delivery_failed` 且不落状态；`keepSession=true` 只标注；`block.code='manual'` 只能 recover。
+- `recoverTo=running` 要求 `primarySessionId` 存在，否则 `precondition`；`recoverTo=review` 要求 `acceptance≥1`；`recoverTo=proposed` 仅 round1；to=running 只改状态，不唤醒/不投递会话。
 - 输出：`{ taskId, status, version }`；Host 广播 `task.updated` + `tasks.changed`。
 - **不再接受裸 `status`**。
 
@@ -262,7 +264,8 @@ flowchart LR
 | `POST /commander/tasks/:id/accept` | `review→done` | status=review；幂等；写 timeline；使该任务未决确认失效 |
 | `POST /commander/tasks/:id/archive` | `review/done/cancelled→archived` | 先停该任务 queued/running 会话；失败不归档 |
 | `POST /commander/tasks/:id/restore` | `archived→archivedFrom` | 无 archivedFrom 回 draft；清 archivedAt/pending/dependencyNotifiedAt |
-| `POST /commander/tasks/:id/cancel` | 非终态→cancelled | 先停会话；失败不取消；清 pending/block |
+| `POST /commander/tasks/:id/cancel` | 非终态→cancelled | 先停会话；失败不取消；清 pending/block；成功后 link.status=idle |
+| `POST /commander/tasks/:id/pause` | `running/queued→blocked`；`blocked` 仅补停会话 | 先停会话；失败不落状态；写 `block.code='manual'`；timeline 记停止数 |
 
 看板 `PATCH /board/tasks/:id` **只保留 priority/title**；`status` 字段一律 400/409，不再接受拖拽改状态。
 

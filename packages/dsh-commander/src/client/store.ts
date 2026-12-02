@@ -14,7 +14,7 @@ import type {
 } from './types'
 import {
   MESSAGE_MAX_CHARS, POLL_INTERVAL_MS, apiUrl, applyEvent, applySnapshot, commanderStreamUrl, createInitialState, fetchSnapshot, parseFrameData,
-  acceptTask as requestAcceptTask, archiveTask as requestArchiveTask, cancelTask as requestCancelTask, fetchArchive, fetchSessions, fetchTaskDetail,
+  acceptTask as requestAcceptTask, archiveTask as requestArchiveTask, cancelTask as requestCancelTask, pauseTask as requestPauseTask, fetchArchive, fetchSessions, fetchTaskDetail,
   mergeMessages, mergeUiConfig,
   newRequestId, normalizeFailure, patchBoardTask as requestBoardPatch, postBinding, postJevTest, postMessage, postRotation, putConfig,
   putWorkspaces, requestJson, restoreTask as requestRestoreTask, reworkTask as requestReworkTask, upsertTask,
@@ -123,6 +123,8 @@ export interface CommanderStore extends HostObservable<CommanderView> {
   acceptTask(taskId: string, note?: string): Promise<WriteResult<TaskView>>
   /** `POST /commander/tasks/:id/cancel` — human-only non-terminal → cancelled. */
   cancelTask(taskId: string): Promise<WriteResult<TaskView>>
+  /** `POST /commander/tasks/:id/pause` — human-only stop current work session; running/queued → blocked. */
+  pauseTask(taskId: string): Promise<WriteResult<TaskView>>
   /** `POST /commander/tasks/:id/rework` — human-only review→running with a comment. */
   reworkTask(taskId: string, comment?: string): Promise<WriteResult<TaskView>>
   /** `GET /commander/archive?limit=&cursor=&q=&status=&workspaceId=&from=&to=` — trash list. */
@@ -665,6 +667,17 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     return { ok: true, data: result.data }
   }
 
+  async function pauseTask(taskId: string): Promise<WriteResult<TaskView>> {
+    const result = await requestPauseTask(baseUrl, taskId)
+    if (result.ok === false) {
+      notice('error', result.failure.message, result.failure)
+      return result
+    }
+    publish({ ...state, tasks: upsertTask(state.tasks, result.data) })
+    notice('ok', '任务已暂停，工作会话已停止')
+    return { ok: true, data: result.data }
+  }
+
   async function rotateCommander(force = false): Promise<WriteResult<RotationResult>> {
     const result = await postRotation(baseUrl, force)
     if (result.ok === false) {
@@ -766,6 +779,7 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     loadArchive,
     acceptTask,
     cancelTask,
+    pauseTask,
     reworkTask,
     rotateCommander,
     clearNotice,

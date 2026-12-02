@@ -731,6 +731,20 @@ export async function cancelTask(baseUrl: string, taskId: string): Promise<HttpR
   return { ok: true, status: result.status, data: task }
 }
 
+/** `POST /commander/tasks/:id/pause` — human-only pause; Host stops sessions first. */
+export async function pauseTask(baseUrl: string, taskId: string): Promise<HttpResult<TaskView>> {
+  const result = await requestJson<Record<string, unknown>>(
+    apiUrl(baseUrl, `/commander/tasks/${encodeURIComponent(taskId)}/pause`),
+    { method: 'POST', body: {} },
+  )
+  if (!result.ok) return result
+  const task = unwrapTask(result.data)
+  if (task === undefined) {
+    return { ok: false, status: result.status, failure: { ok: false, code: 'internal', message: '暂停响应缺少任务数据' } }
+  }
+  return { ok: true, status: result.status, data: task }
+}
+
 /** `POST /commander/tasks/:id/continue` — write the board note + notify the commander (M5). */
 export async function reworkTask(baseUrl: string, taskId: string, comment?: string): Promise<HttpResult<TaskView>> {
   const body: Record<string, unknown> = {}
