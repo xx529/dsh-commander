@@ -169,7 +169,7 @@ flowchart TD
   H --> O
 ```
 
-用户点确认卡的按钮时，Client 往指挥官会话发一条普通用户消息（例如「采用建议」），指挥官据此再次调用工具；不由 Host 硬编码确认流程。
+用户点确认卡的按钮时，Client 经 `POST /commander/message` 带 `injection:'dispatch-confirm'` 发送（例如「采用建议」）；Host 以 `source.kind='commander-dispatch-confirm'` 的上下文消息投递，指挥官据此再次调用工具；不由 Host 硬编码确认流程，也不写用户消息。
 
 ---
 

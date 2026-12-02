@@ -4,6 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { apply, inject, name } from '../../src/host/index.ts'
 import {
+  createFakeAgents,
   createFakeCapabilityPanel,
   createFakeCtx,
   createFakeSessions,
@@ -27,6 +28,7 @@ interface Host {
   webServer: FakeWebServer
   storage: ReturnType<typeof createFakeStorageDomain>
   controller: ReturnType<typeof createFakeSessionController>
+  agents: ReturnType<typeof createFakeAgents>
   sessionId: string
 }
 
@@ -42,18 +44,20 @@ async function createHost(options: { withPanel?: boolean; sessionController?: Re
   const storage = options.storage ?? createFakeStorageDomain()
   const webServer = createFakeWebServer()
   const controller = options.sessionController ?? createFakeSessionController()
+  const agents = createFakeAgents()
   const ctx = createFakeCtx({
     services: {
       storageDomain: storage,
       webServer,
       sessionController: controller,
+      agents,
       workspaceRegistry: createFakeWorkspaceRegistry(WORKSPACES),
       sessions: createFakeSessions([{ id: 'session-existing', cwd: '/tmp/htdot-project', workspaceId: 'htdot-project' }]),
       ...(options.withPanel === true ? { capabilityPanel: createFakeCapabilityPanel() } : {}),
     },
   })
   await apply(ctx)
-  return { ctx, webServer, storage, controller, sessionId: controller.nextSessionId }
+  return { ctx, webServer, storage, controller, agents, sessionId: controller.nextSessionId }
 }
 
 const invoke = (host: Host, method: string, path: string, body?: unknown, headers?: Record<string, string>) =>
@@ -77,11 +81,13 @@ test('panel with wrong shape (jev.rank/apply not functions) degrades to panel:ab
   const storage = createFakeStorageDomain()
   const webServer = createFakeWebServer()
   const controller = createFakeSessionController()
+  const agents = createFakeAgents()
   const ctx = createFakeCtx({
     services: {
       storageDomain: storage,
       webServer,
       sessionController: controller,
+      agents,
       workspaceRegistry: createFakeWorkspaceRegistry([]),
       sessions: createFakeSessions([]),
       // 形状不符：jev.rank/apply 不是 function → resolvePanel 必须回退 absent（M1 派发前必须）
@@ -89,7 +95,7 @@ test('panel with wrong shape (jev.rank/apply not functions) degrades to panel:ab
     },
   })
   await apply(ctx)
-  const host = { ctx, webServer, storage, controller, sessionId: controller.nextSessionId }
+  const host = { ctx, webServer, storage, controller, agents, sessionId: controller.nextSessionId }
   const health = await invoke(host, 'GET', '/commander/health')
   assert.equal(health.status, 200)
   assert.equal((health.body as { panel: string }).panel, 'absent')
@@ -285,17 +291,19 @@ test('binding new accepts cwd-only when workspace is not registered yet (isolate
   const storage = createFakeStorageDomain()
   const webServer = createFakeWebServer()
   const controller = createFakeSessionController()
+  const agents = createFakeAgents()
   const ctx = createFakeCtx({
     services: {
       storageDomain: storage,
       webServer,
       sessionController: controller,
+      agents,
       workspaceRegistry: createFakeWorkspaceRegistry([]), // 隔离 home 首次启动：无已注册工作区
       sessions: createFakeSessions([]),
     },
   })
   await apply(ctx)
-  const host = { ctx, webServer, storage, controller, sessionId: controller.nextSessionId }
+  const host = { ctx, webServer, storage, controller, agents, sessionId: controller.nextSessionId }
   const bound = await invoke(host, 'POST', '/commander/binding', { mode: 'new', cwd: '/tmp/brand-new-workspace', requestId: 'req_bind_cwd_1' })
   assert.equal(bound.status, 200)
   const body = bound.body as { binding: { sessionId: string; workspacePath: string; workspaceId: string } }
@@ -342,6 +350,82 @@ test('message channel: prompt accepted, user echo in snapshot, idempotent reques
   const messages = (state.body as { messages: Array<{ messageId: string; role: string; order: number; text: string }> }).messages
   assert.deepEqual(messages.map((message) => message.messageId), ['req_msg_send_1'])
   assert.equal(messages[0]?.role, 'user')
+  disposeAll(host.ctx)
+})
+
+test('POST message injection=dispatch-confirm: context message source.kind, no user echo/prompt', async () => {
+  const host = await createHost()
+  await invoke(host, 'POST', '/commander/binding', { mode: 'new', workspaceId: 'htdot-project', requestId: 'req_bind_inj_1' })
+  const agent = host.agents.add(host.sessionId)
+  const text = '[dispatch-confirm] 自定义\ndecisionId=dec_0123456789abcdef01234567 taskId=task_1\ntarget=workspaceId:htdot-project;mode:new'
+  const sent = await invoke(host, 'POST', '/commander/message', { text, requestId: 'req_inj_1', injection: 'dispatch-confirm' })
+  assert.equal(sent.status, 200)
+  const body = sent.body as { ok: boolean; accepted: boolean; injection: string; messageId: string }
+  assert.equal(body.ok, true)
+  assert.equal(body.accepted, true)
+  assert.equal(body.injection, 'dispatch-confirm')
+  assert.equal(body.messageId, 'req_inj_1')
+  // 不进用户消息通道：不 prompt、消息环里没有用户 echo
+  assert.equal(host.controller.prompts.length, 0)
+  const state = await invoke(host, 'GET', '/commander/state')
+  assert.deepEqual((state.body as { messages: unknown[] }).messages, [])
+  // Agent 仍收到同一份正文，且 source 带 kind/协议字段
+  assert.equal(agent.followups.length, 1)
+  const message = agent.followups[0] as {
+    role: string
+    content: Array<{ text: string }>
+    source: Record<string, unknown>
+  }
+  assert.equal(message.role, 'user')
+  assert.equal(message.source.kind, 'commander-dispatch-confirm')
+  assert.equal(message.source.form, 'notice')
+  assert.equal(message.source.protocol, 'dispatch-confirm')
+  assert.equal(message.source.action, 'custom')
+  assert.equal(message.source.decisionId, 'dec_0123456789abcdef01234567')
+  assert.equal(message.source.taskId, 'task_1')
+  assert.equal(message.source.target, 'workspaceId:htdot-project;mode:new')
+  assert.equal(message.source.requestId, 'req_inj_1')
+  assert.match(message.content[0]?.text ?? '', /^<system-reminder>\n\[dispatch-confirm\] 自定义/)
+  assert.match(message.content[0]?.text ?? '', /decisionId=dec_0123456789abcdef01234567 taskId=task_1/)
+  assert.match(message.content[0]?.text ?? '', /<\/system-reminder>$/)
+  // 重复 requestId 幂等：只投一次
+  const repeated = await invoke(host, 'POST', '/commander/message', { text, requestId: 'req_inj_1', injection: 'dispatch-confirm' })
+  assert.equal(repeated.status, 200)
+  assert.equal(agent.followups.length, 1)
+  disposeAll(host.ctx)
+})
+
+test('POST message injection=dispatch-confirm resumes a cold session and keeps the custom source', async () => {
+  const host = await createHost()
+  await invoke(host, 'POST', '/commander/binding', { mode: 'new', workspaceId: 'htdot-project', requestId: 'req_bind_inj_cold' })
+  const followups: Array<Record<string, unknown>> = []
+  host.controller.resolvedAgents.set(host.sessionId, {
+    followup: (message: unknown) => { followups.push(message as Record<string, unknown>) },
+  })
+  const sent = await invoke(host, 'POST', '/commander/message', {
+    text: '[dispatch-confirm] 取消\ndecisionId=dec_cold taskId=task_cold',
+    requestId: 'req_inj_cold_1',
+    injection: 'dispatch-confirm',
+  })
+  assert.equal(sent.status, 200)
+  assert.equal(host.controller.prompts.length, 0)
+  assert.equal(followups.length, 1)
+  const source = followups[0]?.source as Record<string, unknown>
+  assert.equal(source.kind, 'commander-dispatch-confirm')
+  assert.equal(source.action, 'cancel')
+  assert.equal(source.taskId, 'task_cold')
+  disposeAll(host.ctx)
+})
+
+test('POST message injection rejects a non-protocol body without writing any message', async () => {
+  const host = await createHost()
+  await invoke(host, 'POST', '/commander/binding', { mode: 'new', workspaceId: 'htdot-project', requestId: 'req_bind_inj_bad' })
+  const agent = host.agents.add(host.sessionId)
+  const bad = await invoke(host, 'POST', '/commander/message', { text: 'hello', requestId: 'req_inj_bad_1', injection: 'dispatch-confirm' })
+  assert.equal(bad.status, 400)
+  assert.equal((bad.body as { code: string }).code, 'invalid_request')
+  assert.equal(agent.followups.length, 0)
+  assert.equal(host.controller.prompts.length, 0)
   disposeAll(host.ctx)
 })
 

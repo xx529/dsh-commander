@@ -49,16 +49,27 @@ const rejectUnknown = (value: Record<string, unknown>, allowed: readonly string[
 }
 
 // ---------------------------------------------------------------- POST /commander/message
-export interface MessageBody { text: string; requestId: string; clientTs?: number }
+/** 指令类注入：与用户消息共用路由，但 Host 以自定义 source 上下文投递（不写用户气泡）。 */
+export const MESSAGE_INJECTIONS = ['dispatch-confirm'] as const
+export type MessageInjection = typeof MESSAGE_INJECTIONS[number]
+export interface MessageBody { text: string; requestId: string; clientTs?: number; injection?: MessageInjection }
 export function validateMessageBody(body: unknown): MessageBody {
   const record = requireObject(body)
-  rejectUnknown(record, ['text', 'requestId', 'clientTs'], 'body')
+  rejectUnknown(record, ['text', 'requestId', 'clientTs', 'injection'], 'body')
   const text = typeof record.text === 'string' ? record.text.trim() : ''
   if (text.length === 0) throw invalid('text is required', 'text')
   if (Array.from(text).length > 8192) throw invalid('text exceeds 8192 characters', 'text')
   const requestId = requireRequestId(record.requestId)
   if (record.clientTs !== undefined && !isNumber(record.clientTs)) throw invalid('clientTs must be a number', 'clientTs')
-  return { text, requestId, ...(record.clientTs !== undefined ? { clientTs: record.clientTs as number } : {}) }
+  if (record.injection !== undefined && (typeof record.injection !== 'string' || !(MESSAGE_INJECTIONS as readonly string[]).includes(record.injection))) {
+    throw invalid(`injection must be one of: ${MESSAGE_INJECTIONS.join(', ')}`, 'injection')
+  }
+  return {
+    text,
+    requestId,
+    ...(record.clientTs !== undefined ? { clientTs: record.clientTs as number } : {}),
+    ...(record.injection !== undefined ? { injection: record.injection as MessageInjection } : {}),
+  }
 }
 
 // ---------------------------------------------------------------- PUT /commander/config

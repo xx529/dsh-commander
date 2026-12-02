@@ -478,7 +478,7 @@ export function CommanderOverlay({ store, t, openBoard, sessionStatus, openSessi
     const text = buildDispatchActionMessage(kind, pending, target)
     setDispatchSending(true)
     setCardError(null)
-    void store.send(text).then(result => {
+    void store.sendInjection('dispatch-confirm', text).then(result => {
       setDispatchSending(false)
       if (!result.ok) {
         setCardError(result.failure.message)

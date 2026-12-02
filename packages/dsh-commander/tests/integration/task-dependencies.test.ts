@@ -110,6 +110,10 @@ test('accept first success injects one [task-unblocked] and marks dependencyNoti
   assert.equal(host.texts().length, 1)
   assert.match(host.texts()[0] ?? '', /\[task-unblocked\] taskId=task_next_b/)
   assert.match(host.texts()[0] ?? '', /task_done_a/)
+  const unblocked = host.captured.find((message) => (message.source?.kind as string | undefined) === 'commander-task-unblocked')
+  assert.notEqual(unblocked, undefined)
+  assert.equal(unblocked?.source?.form, 'notice')
+  assert.equal(typeof unblocked?.source?.requestId, 'string')
   assert.equal(host.stores.tasks.get('task_next_b')?.dependencyNotifiedAt !== undefined, true)
   assert.equal(host.stores.tasks.get('task_next_c')?.dependencyNotifiedAt, undefined)
   // 幂等重复 accept 不再提醒

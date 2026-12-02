@@ -204,7 +204,7 @@ DSH_WEB_URL=http://127.0.0.1:<PORT> DSH_WEB_TOKEN=… node tools/dev/verify-live
 | `GET /commander/config` | 只读可展示配置（无 Jev Key 明文；加法只读路由） |
 | `PUT /commander/config` / `PUT /commander/workspaces` | 设置保存（严格拒绝未知字段；不含明文 key） |
 | `POST /commander/binding` | `{mode:'new'|'select', workspaceId?|cwd?, sessionId?, agentPreset?}` |
-| `POST /commander/message` | **面板消息唯一通道**：`{text≤8192, requestId}` → 绑定校验 → `sessionController.prompt({mode:'queue'})` |
+| `POST /commander/message` | **面板消息唯一通道**：`{text≤8192, requestId, injection?}` → 绑定校验；普通消息 `sessionController.prompt({mode:'queue'})`，`injection:'dispatch-confirm'` 走上下文注入（自定义 `source.kind`，不进用户消息） |
 | `GET /commander/tasks/:id` | M1 任务详情（dispatch/capabilities/timeline/acceptance/sessions） |
 | `POST /commander/jev/test` | M1 Jev 连通性探针（不回传 key） |
 | M1R | `GET /commander/sessions?workspaceId=&limit=` | 自定义确认 attach 的只读会话列表（顶层非归档/非子 agent） |
@@ -237,7 +237,7 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - 首次 `commander_task_dispatch` **恒** `needs_confirmation`：`decisionId`（确定性 `dec_`+sha256(taskId+'\0'+requestId) 前24hex）、`candidates≤8`、`recommendation`、`scores{pWorkspace,pSession,pMax=min,concentration=min}`、`reason ∈ {user_confirm_required,jev_unavailable,low_confidence,decision_required}`、`expiresAt=+30min`。
 - 二次 `commander_task_dispatch({taskId, decisionId, confirmTarget, requestId})`（或"唯一 pending 下原 candidate+requestId"）→ 校验未过期/未用/归属 → create/attach → `prompt(prompt 原文)` → `dispatched`、任务 `queued`；`turn/start` 后 `running`。工作会话消息全文由指挥官写（`prompt`），Host 零拼接、零截断（见 §13）。
 - 决策仅内存 TTL 30m（重启/过期 → `decision_expired`，要求指挥官重新派发）；同一 decision 只提交一次（重复调用幂等回放首次结果）；`requestId` 5min 幂等（工具层 LRU）。
-- 确认卡 UI 三动作（采用/自定义/取消）只发**普通用户消息**（`[dispatch-confirm] … decisionId/taskId/target`）到指挥官会话，**不新增确认路由**（详见 `m1-contract-patch.md` §2）。
+- 确认卡 UI 三动作（采用/自定义/取消）经 `POST /commander/message` 带 `injection:'dispatch-confirm'` 发送（`[dispatch-confirm] … decisionId/taskId/target`）；Host 以 `source.kind='commander-dispatch-confirm'` 上下文消息投递，不写用户消息，**不新增确认路由**（详见 `m1-contract-patch.md` §2）。
 
 ### 4.7 能力选择（面板软依赖）
 

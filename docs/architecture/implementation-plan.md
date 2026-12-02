@@ -483,7 +483,7 @@ ctx.webServer.register({ kind: 'prefix', path: '/commander', handler: dispatch }
 | M0 | `GET /commander/state` | 快照；`Accept: text/event-stream` 时升级为 SSE | 否 |
 | M0 | `GET /commander/health` | `{ok, version, panel:'present'\|'absent', binding:'bound'\|'broken'\|'unbound'}`（`broken` 为 M0 复核 C2 增补：绑定会话不可恢复） | 否 |
 | M0 | `GET /commander/config` | 只读可展示配置视图（Client 设置页启动探测用；不含 Jev Key 明文；加法只读路由，M0 补丁未列、复核 C2 增补） | 否 |
-| M0 | `POST /commander/message` | 面板发用户消息：`{text(≤8192),requestId}` → 校验绑定 → `sessionController.prompt({mode:'queue'})`；返回 `{messageId,accepted,queued,busy,rev}`（见补丁 §1.3） | 否（不落 domain） |
+| M0 | `POST /commander/message` | 面板消息唯一通道：`{text(≤8192),requestId,injection?}` → 校验绑定；普通消息 `sessionController.prompt({mode:'queue'})`，`injection:'dispatch-confirm'` 走上下文注入；返回 `{messageId,accepted,queued,busy,injection?,rev}`（见补丁 §1.3） | 否（不落 domain） |
 | M0 | `PUT /commander/config` | 设置页保存（指挥官模型/agentPreset、Jev、外观） | 是 |
 | M0 | `PUT /commander/workspaces` | 白名单/摘要/能力策略保存（数组整体替换） | 是 |
 | M0 | `POST /commander/binding` | `{mode:'new'\|'select', workspaceId?, sessionId?}` | 是 |
@@ -596,7 +596,7 @@ ctx.webServer.register({ kind: 'prefix', path: '/commander', handler: dispatch }
 2. **二次确认**：`commander_task_dispatch({taskId, decisionId, confirmTarget, requestId})`；兼容路径：无 `decisionId` 但带 `candidate` 且该 task 恰有 1 条未用 pending decision → 视为确认（必须 `taskId+requestId`；0 条→`decision_required`、≥2 条→`decision_required`）。通过校验后执行 §9.2 第 7 步。
 3. **decision 生命周期**：仅内存（不写 `DispatchRecord` pending 态）；TTL 30min 惰性清理（`commander_task_dispatch` 入口/confirm 查找/state 快照构造时，不新建定时器）；重启或过期 → `rejected(code='decision_expired', message='确认已过期，请重新 commander_task_dispatch')`；同 decision 只提交一次，重复调用**幂等回放**首次 `dispatched` 结果（不新建会话）。
 4. **requestId 幂等**：工具层 5min LRU（与 HTTP 路由 LRU 独立）；同 requestId 重复首次调用返回同一 `needs_confirmation`（同一 decisionId）。
-5. **确认卡消息协议**（补丁 §2）：卡片三动作只发普通用户消息（`POST /commander/message`），文本含 `[dispatch-confirm]`/`decisionId`/`taskId`/`target`；**不新增确认路由**；指挥官 prompt 约束见补丁 §2.2。
+5. **确认卡消息协议**（补丁 §2）：卡片三动作经 `POST /commander/message` 带 `injection:'dispatch-confirm'` 发送，文本含 `[dispatch-confirm]`/`decisionId`/`taskId`/`target`；Host 以自定义 source 上下文注入投递（不写用户消息）；**不新增确认路由**；指挥官 prompt 约束见补丁 §2.2。
 6. **投递失败**：会话创建/`prompt` 失败 → task `blocked(code='session_create_failed'|'delivery_failed')`，不自动重试/不新建第二个会话（plan §5.5）。
 7. **自动派发（2026-11-19 用户决策）**：`ConfigRecord.jev.autoDispatch`（可选字段，默认 `false`，可 `PUT /commander/config`）。开启且 `evaluateGate` 通过（Jev 可用、无 conflict、`pWorkspace ≥ workspaceThreshold` 且 `pSession ≥ sessionThreshold`）→ 首次 `commander_task_dispatch` **直接派发**，`dispatches.outcome='auto'`，不创建 pending decision；未通过仍返回 `needs_confirmation`。UI 设置页「派发模式」开关与阈值一起保存。
 8. **派发确认超时可配置（2026-12-01，加法式）**：`ConfigRecord.jev.confirmTimeoutMinutes`（可选，整数分钟 `1..1440`，默认 `30`，可 `PUT /commander/config`；设置页「派发与 Jev」→「派发确认超时（分钟）」）。确认卡 `expiresAt = createdAt + confirmTimeoutMinutes`，第 9 轮的派发超时提醒使用同一 `expiresAt`；改值后**新确认卡**立即生效（无需重启），已弹出的卡保持原 `expiresAt`。超时语义不变：只向 commander 注入提醒，不自动派发、不硬失效（本条覆盖上文 9.0-1/9.0-3 写死的 30min 与「过期即 `decision_expired`」表述；非法值由 API 返回 `invalid_request` + `field=jev.confirmTimeoutMinutes`）。

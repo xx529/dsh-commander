@@ -4,7 +4,8 @@
  *
  * The card follows docs/architecture/m1-contract-patch.md §2.3: it renders a
  * pending decision, and its three actions only call back with the choice — the
- * overlay turns that into one ordinary user message via `POST /commander/message`.
+ * overlay sends it through `POST /commander/message` with
+ * `injection:'dispatch-confirm'` (context injection, not a user bubble).
  */
 import * as React from 'react'
 import type { ReactNode } from 'react'

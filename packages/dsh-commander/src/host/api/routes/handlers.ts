@@ -538,6 +538,50 @@ export async function handleBindingPost(deps: ApiDeps, body: unknown): Promise<J
   }
 }
 
+/** `[dispatch-confirm]` 协议信封（Host 只用于 source 标记；执行仍由指挥官模型调用工具）。 */
+interface DispatchConfirmEnvelope {
+  action: string
+  decisionId?: string
+  taskId?: string
+  target?: string
+}
+
+/** 解析确认卡文本；不是合法协议时返回 null（调用方转 400，不写任何会话事件）。 */
+export function parseDispatchConfirmEnvelope(text: string): DispatchConfirmEnvelope | null {
+  if (!text.startsWith('[dispatch-confirm]')) return null
+  const lines = text.split(/\r?\n/)
+  const rawAction = (lines[0] ?? '').slice('[dispatch-confirm]'.length).trim()
+  if (rawAction === '') return null
+  const fields: Record<string, string> = {}
+  for (const line of lines.slice(1)) {
+    // 一行可能携带多个 key=value（idLine 用空格分隔 decisionId/taskId）。
+    for (const token of line.trim().split(/\s+/u)) {
+      const at = token.indexOf('=')
+      if (at <= 0) continue
+      fields[token.slice(0, at)] = token.slice(at + 1)
+    }
+  }
+  const action = /采用|adopt/iu.test(rawAction)
+    ? 'adopt'
+    : /自定义|custom/iu.test(rawAction)
+      ? 'custom'
+      : /取消|cancel/iu.test(rawAction)
+        ? 'cancel'
+        : rawAction
+  return {
+    action,
+    ...(fields.decisionId !== undefined && fields.decisionId !== '' ? { decisionId: fields.decisionId } : {}),
+    ...(fields.taskId !== undefined && fields.taskId !== '' ? { taskId: fields.taskId } : {}),
+    ...(fields.target !== undefined && fields.target !== '' ? { target: fields.target } : {}),
+  }
+}
+
+const DISPATCH_ACTION_LABEL: Record<string, string> = {
+  adopt: '采用建议',
+  custom: '自定义',
+  cancel: '取消',
+}
+
 export async function handleMessagePost(deps: ApiDeps, body: unknown): Promise<JsonResult> {
   const parsed = validateMessageBody(body)
   // R1 兜底：到点且边界安全时先换任，消息落到新会话；失败静默，不影响投递。
@@ -546,6 +590,43 @@ export async function handleMessagePost(deps: ApiDeps, body: unknown): Promise<J
       await deps.rotation.beforeDeliver()
     } catch {
       /* 轮换失败不阻塞用户消息 */
+    }
+  }
+  if (parsed.injection === 'dispatch-confirm') {
+    const envelope = parseDispatchConfirmEnvelope(parsed.text)
+    if (envelope === null) {
+      throw new ApiError('invalid_request', "injection='dispatch-confirm' requires text starting with '[dispatch-confirm] <action>'")
+    }
+    try {
+      const result = await deps.deliverer.deliverContextMessage(parsed.text, parsed.requestId, {
+        kind: 'commander-dispatch-confirm',
+        summary: `派发确认 · ${DISPATCH_ACTION_LABEL[envelope.action] ?? envelope.action}`,
+        metadata: {
+          protocol: 'dispatch-confirm',
+          action: envelope.action,
+          ...(envelope.decisionId !== undefined ? { decisionId: envelope.decisionId } : {}),
+          ...(envelope.taskId !== undefined ? { taskId: envelope.taskId } : {}),
+          ...(envelope.target !== undefined ? { target: envelope.target } : {}),
+        },
+      })
+      // 上下文注入不进消息环、不广播 commander.message：主对话渲染成上下文卡，面板也不产生用户气泡。
+      return {
+        status: 200,
+        body: {
+          ok: true,
+          requestId: parsed.requestId,
+          messageId: parsed.requestId,
+          sessionId: result.sessionId,
+          accepted: result.accepted,
+          queued: result.queued,
+          busy: deps.getStatus().busy,
+          injection: 'dispatch-confirm',
+          rev: deps.sse.rev,
+        },
+      }
+    } catch (error) {
+      if (error instanceof DeliverError) throw new ApiError(error.code, error.message)
+      throw error
     }
   }
   // 先分配 order 写入 user echo（architect M5：避免 assistant 先回造成 order 倒置）；prompt 失败时回滚。

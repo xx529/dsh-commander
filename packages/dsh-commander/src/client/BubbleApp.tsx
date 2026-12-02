@@ -830,7 +830,7 @@ export function BubbleApp() {
     if (pending === undefined || sendingKeys[item.id] === true) return
     markSending(item.id, true)
     setActionError(null)
-    void store.send(buildDispatchActionMessage(kind, pending)).then(result => {
+    void store.sendInjection('dispatch-confirm', buildDispatchActionMessage(kind, pending)).then(result => {
       markSending(item.id, false)
       if (result.ok) { removeAttention(item); return }
       const current = store.getSnapshot().pendingDispatch
@@ -847,7 +847,7 @@ export function BubbleApp() {
     if (pending === undefined || sendingKeys[item.id] === true) return
     markSending(item.id, true)
     setActionError(null)
-    void store.send(buildDispatchActionMessage('custom', pending, target)).then(result => {
+    void store.sendInjection('dispatch-confirm', buildDispatchActionMessage('custom', pending, target)).then(result => {
       markSending(item.id, false)
       if (result.ok) { removeAttention(item); return }
       setActionError({ key: item.id, message: result.failure.message || attentionCopy.failed })

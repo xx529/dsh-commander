@@ -2,8 +2,9 @@
  * Dispatch confirmation card helpers (M1).
  *
  * Frozen decision: the panel never talks to a dispatch route — the three card
- * actions send one ordinary user message to the commander session through
- * `POST /commander/message`, and the Host/commander updates state afterwards.
+ * actions use the ordinary `POST /commander/message` route with
+ * `injection:'dispatch-confirm'`; the Host delivers it as a commander context
+ * message (custom source.kind), not as a user turn.
  * The exact text templates come from docs/architecture/m1-contract-patch.md §2.1:
  *
  *   [dispatch-confirm] 采用建议

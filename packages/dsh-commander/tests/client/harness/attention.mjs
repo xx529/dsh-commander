@@ -212,7 +212,7 @@ await sleep(120)
 check('attach mode loads session titles without ids', await waitFor(() => [...(dispatchCard?.querySelectorAll('.dshcn-attn-b-picker select option') ?? [])].some(option => option.textContent === '派发目标会话')) && ![...(dispatchCard?.querySelectorAll('.dshcn-attn-b-picker select option') ?? [])].some(option => option.textContent?.includes('session-')), dispatchCard?.querySelector('.dshcn-attn-b-picker')?.innerHTML?.slice(0, 500))
 check('dispatch card still present after approval/question', dispatchCard !== null)
 buttonIn(dispatchCard, '取消')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-check('dispatch cancel operates independently', await waitFor(() => card('dispatch') === null) && posts.some(post => String(post.body?.text ?? '').includes('[dispatch-confirm] 取消')), JSON.stringify(posts))
+check('dispatch cancel operates independently', await waitFor(() => card('dispatch') === null) && posts.some(post => String(post.body?.text ?? '').includes('[dispatch-confirm] 取消') && post.body?.injection === 'dispatch-confirm'), JSON.stringify(posts))
 check('no card was ever expanded', doc.querySelector('.dshcn-attn-card') === null)
 window.close()
 const failed = results.filter(ok => !ok).length

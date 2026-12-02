@@ -12,7 +12,7 @@
 | # | 主题 | 唯一口径 |
 |---|---|---|
 | 1 | 全确认 | 运行期 `DEFAULTS.autoDispatch=false`（**不写 ConfigRecord 冻结 schema**）；`commander_task_dispatch` 首次调用**恒**返回 `needs_confirmation`；二次 `decisionId+confirmTarget`（或原 `candidate`+`requestId`）→ `dispatched`；决策仅内存 TTL 30m；`decision_expired` 要求重派；同 decision 只提交一次；`requestId` 5min 幂等。 |
-| 2 | 确认卡 | **不新增确认路由**：卡片三动作（采用/自定义/取消）以**普通用户消息**发到指挥官会话（模板见 §2）；指挥官据此二次调 `commander_task_dispatch`。 |
+| 2 | 确认卡 | **不新增确认路由**：卡片三动作（采用/自定义/取消）经既有 `POST /commander/message` 带 `injection:'dispatch-confirm'` 发送（模板见 §2）；Host 以自定义 source 上下文投递，指挥官据此二次调 `commander_task_dispatch`。 |
 | 3 | 快照/SSE | `pendingDispatch` 完整字段（§3.1）+ `dispatch.updated`；`tasks[]` 加 `capability` 摘要；新增 `GET /commander/tasks/:id`、`POST /commander/jev/test`（永不回传 key）。 |
 | 4 | 能力 | auto 只在 `mode='new' && policy='auto'`；`enabled` 只写提交给 apply 的 plan 项 name；pending replay；失败/面板缺失 → `fallback` 继续派发；确认卡只展示摘要。 |
 | 5 | trigger | `turn/end` 注入**格式沿用 plan §7.5**、M1 不启用注入（M3）；M1 不做 `commander_task_report`/看板页/accept/rework。 |
@@ -150,7 +150,7 @@ commander_task_dispatch({ taskId, candidate:{workspaceId, mode, sessionId?}, req
 
 ## 2. 确认卡 → 指挥官消息协议
 
-> **禁止新增确认路由**：不新增 `/commander/dispatch/confirm` 之类路由；客户端只调用既有 `POST /commander/message` 发**普通用户消息**，由指挥官会话决定调工具。这是冻结决策"派发确认没有专门路由"的落地。
+> **禁止新增确认路由**：不新增 `/commander/dispatch/confirm` 之类路由；客户端只调用既有 `POST /commander/message`，并带 `injection:'dispatch-confirm'` 标记。Host 以上下文消息（自定义 `source.kind`）投递，**不写用户消息**；由指挥官会话决定调工具。这是冻结决策"派发确认没有专门路由"的落地。
 
 ### 2.1 三个动作的消息模板（Client → POST /commander/message）
 
@@ -170,7 +170,9 @@ target=workspaceId:<ws>;mode:new|attach[;sessionId:<sid>]
 decisionId=dec_<24hex> taskId=task_<…>
 ```
 
-- 客户端**只**发这段文本（`POST /commander/message {text, requestId}`；requestId 用新的 UUID，重试同 requestId 由 Host 幂等）。
+- 客户端**只**发这段文本（`POST /commander/message {text, requestId, injection:'dispatch-confirm'}`；requestId 用新的 UUID，重试同 requestId 由 Host 幂等）。
+- `injection` 是白名单标记（当前仅 `dispatch-confirm`）；Host 要求文本以 `[dispatch-confirm] <action>` 开头，否则 400 `invalid_request`，不写任何会话事件。
+- Host 投递形状（durable `user/message`）：`role:'user'`、`content:[{type:'text',text:'<system-reminder>…</system-reminder>'}]`、`source:{kind:'commander-dispatch-confirm', form:'notice', summary:'派发确认 · …', protocol:'dispatch-confirm', action:'adopt|custom|cancel', decisionId?, taskId?, target?, requestId}`。DSH 聊天渲染成上下文卡（可展开原文），不计入用户消息/导出「用户发言」。
 - 文本中的 `target` 由卡片当前选择生成（采用建议 = recommendation；自定义 = 用户在下拉里选的工作区/会话；取消无 target）。
 - 不携带 `requestId` 以外的协议字段；不直接调工具、不直连 `commander_task_dispatch`（Client 无工具）。
 - 卡片"取消"也可由客户端直接调/隐藏（不派发）；消息模板用于让指挥官知道用户取消并回复一句。
@@ -179,7 +181,7 @@ decisionId=dec_<24hex> taskId=task_<…>
 
 写进 M1 指挥官 system prompt（plan §10.4 的补充段）：
 
-1. 收到 `[dispatch-confirm]` 消息时：解析 `decisionId/taskId/target`，**立即调用** `commander_task_dispatch({taskId, decisionId, confirmTarget:{workspaceId,mode,sessionId?}, requestId:新ID})`；"取消"时调 `commander_task_update` 把任务置 `cancelled`（或调用方允许的取消语义）并回一句。
+1. 收到含 `[dispatch-confirm]` 的上下文注入（`<system-reminder>` 包裹）时：解析 `decisionId/taskId/target`，**立即调用** `commander_task_dispatch({taskId, decisionId, confirmTarget:{workspaceId,mode,sessionId?}, requestId:新ID})`；"取消"时调 `commander_task_update` 把任务置 `cancelled`（或调用方允许的取消语义）并回一句。
 2. `rejected(code='decision_expired')` → 回一句"确认已过期，我重新判定一次"，然后**重新完整 commander_task_dispatch**（新候选+Jev），把新的确认卡内容给用户；不得无 decisionId 直接派发。
 3. 不得编造/复用其它任务的 decisionId；不得跳过 Jev 直接建会话。
 4. 确认成功后，用一句话告诉用户目标（工作区/模式/会话）与任务状态（queued），不改口。
@@ -313,7 +315,7 @@ decisionId=dec_<24hex> taskId=task_<…>
 
 | 位置 | 现状（M0/plan） | M1 补丁 |
 |---|---|---|
-| `POST /commander/message` | 普通消息通道 | **复用**：确认卡消息也走此路由（不新增确认路由） |
+| `POST /commander/message` | 普通消息通道 | **复用 + 加 `injection` 白名单字段**：确认卡走同一路由但按上下文注入投递（不新增确认路由） |
 | `pendingDispatch`（§8.3） | M0 恒 `null` | **M1 填充完整字段**（§3.1） |
 | `dispatch.updated`（§8.4） | 已列事件 | **M1 激活**（needs_confirmation/确认/取消） |
 | 错误码 | M0 6 个新增 | **M1 增加** `decision_expired`、`decision_required`（+ 工具侧 rejected：`no_workspace`/`unknown_task`/`task_state`/`invalid_target`） |

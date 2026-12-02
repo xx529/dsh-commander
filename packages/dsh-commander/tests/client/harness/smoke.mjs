@@ -210,6 +210,7 @@ const store = {
   dispose() {},
   refresh: async () => {},
   send: async () => ({ ok: true, messageId: 'req_next' }),
+  sendInjection: async () => ({ ok: true, messageId: 'req_next' }),
   saveConfig: async () => ({ ok: true, data: {} }),
   saveWorkspaces: async () => ({ ok: true, data: [] }),
   bind: async () => ({ ok: true, data: {} }),

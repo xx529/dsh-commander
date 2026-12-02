@@ -7,17 +7,19 @@ import { createStores } from '../../src/host/store/index.ts'
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 import { commanderDomainSpec } from '../../src/host/domain.ts'
 import type { TaskRecord } from '../../src/host/schema.ts'
-import { createFakeCtx, createFakeSessionController, createFakeStorageDomain, createFakeWebServer, createFakeWorkspaceRegistry } from '../fakes/fakes.ts'
+import { createFakeAgents, createFakeCtx, createFakeSessionController, createFakeStorageDomain, createFakeWebServer, createFakeWorkspaceRegistry } from '../fakes/fakes.ts'
 
 async function setup() {
   const storage = createFakeStorageDomain()
   const webServer = createFakeWebServer()
   const controller = createFakeSessionController()
+  const agents = createFakeAgents()
   const ctx = createFakeCtx({
     services: {
       storageDomain: storage,
       webServer,
       sessionController: controller,
+      agents,
       workspaceRegistry: createFakeWorkspaceRegistry([{ id: 'ws-a', name: 'A', path: '/tmp/a', sessionIds: ['session-work-1'] }]),
       sessions: { get: async (sessionId: string) => ({ id: sessionId, events: [
         { seq: 1 },
@@ -28,7 +30,7 @@ async function setup() {
   })
   await apply(ctx)
   const stores = createStores(await storage.open(commanderDomainSpec))
-  return { webServer, controller, stores, ctx }
+  return { webServer, controller, agents, stores, ctx }
 }
 
 function seedReview(stores: ReturnType<typeof createStores>, overrides: Partial<TaskRecord> = {}): void {
@@ -71,6 +73,7 @@ test('POST continue: 写批注+timeline，状态保持 review，通知指挥官�
   // 绑定指挥官后 requestContinue 才能投递上下文消息
   const bound = await host.webServer.invoke('POST', '/commander/binding', { mode: 'new', cwd: '/tmp/commander-ws', requestId: 'req_m3_bind_continue' })
   assert.equal(bound.status, 200)
+  const agent = host.agents.add(host.controller.nextSessionId)
   seedReview(host.stores)
   const response = await host.webServer.invoke('POST', '/commander/tasks/task_m3_1/continue', { comment: '边界用例没覆盖', requestId: 'req_m3_continue_1' })
   assert.equal(response.status, 200)
@@ -80,13 +83,19 @@ test('POST continue: 写批注+timeline，状态保持 review，通知指挥官�
   assert.ok(body.task.timeline.some((item) => item.type === 'continue_request'))
   assert.equal(body.notified, true)
   assert.equal(body.duplicate, false)
-  // 只给指挥官发上下文消息，不再直接 prompt 原工作会话
-  const commanderPrompt = host.controller.prompts.find((item) => String((item.content as Array<{ text: string }>)[0]?.text ?? '').includes('[task-continue]'))
-  assert.notEqual(commanderPrompt, undefined)
-  const text = String((commanderPrompt?.content as Array<{ text: string }>)[0]?.text)
+  // 只给指挥官发上下文消息（自定义 source），不再直接 prompt 原工作会话或写用户消息
+  const injected = agent.followups.find((item) => String((item.content as Array<{ text: string }>)[0]?.text ?? '').includes('[task-continue]')) as
+    | { content: Array<{ text: string }>; source: Record<string, unknown> }
+    | undefined
+  assert.notEqual(injected, undefined)
+  assert.equal(injected?.source.kind, 'commander-task-continue')
+  assert.equal(injected?.source.form, 'notice')
+  const text = String(injected?.content[0]?.text ?? '')
   assert.match(text, /边界用例没覆盖/)
   assert.match(text, /task_m3_1/)
-  assert.equal(host.controller.prompts.some((item) => String((item.content as Array<{ text: string }>)[0]?.text ?? '').includes('上一轮验收未通过')), false)
+  assert.match(text, /^<system-reminder>/)
+  assert.equal(host.controller.prompts.length, 0)
+  assert.equal(agent.followups.some((item) => String((item.content as Array<{ text: string }>)[0]?.text ?? '').includes('上一轮验收未通过')), false)
 })
 
 test('POST continue: 指挥官不可投递 → 502 delivery_failed，状态保持 review 且批注保留', async () => {
@@ -117,6 +126,7 @@ test('session/event turn/end 经 apply 装配的 injector 注入 [session-reply]
   // 绑定指挥官（fake create → session-fake-1）
   const bound = await host.webServer.invoke('POST', '/commander/binding', { mode: 'new', cwd: '/tmp/commander-ws', requestId: 'req_m3_bind' })
   assert.equal(bound.status, 200)
+  const agent = host.agents.add(host.controller.nextSessionId)
   seedReview(host.stores, { status: 'running' })
   await host.stores.sessions.upsert({ v: 1, sessionId: 'session-work-1', workspaceId: 'ws-a', taskId: 'task_m3_1', role: 'work', mode: 'new', createdAt: 1, status: 'running' })
   const turnEnd = { seq: 12, type: 'turn/end', data: { turn: 3, reason: { kind: 'completed' } } }
@@ -129,16 +139,22 @@ test('session/event turn/end 经 apply 装配的 injector 注入 [session-reply]
     }
     return predicate()
   }
-  const injected = await waitFor(() => host.controller.prompts.some((prompt) => String((prompt.content as Array<{ text: string }>)[0]?.text ?? '').includes('[session-reply]')))
+  const injected = await waitFor(() => agent.followups.some((message) => String((message.content as Array<{ text: string }>)[0]?.text ?? '').includes('[session-reply]')))
   assert.equal(injected, true)
-  const prompt = host.controller.prompts.find((item) => String((item.content as Array<{ text: string }>)[0]?.text ?? '').includes('[session-reply]'))
-  const text = String((prompt?.content as Array<{ text: string }>)[0]?.text)
+  const message = agent.followups.find((item) => String((item.content as Array<{ text: string }>)[0]?.text ?? '').includes('[session-reply]')) as
+    | { content: Array<{ text: string }>; source: Record<string, unknown> }
+    | undefined
+  assert.equal(message?.source.kind, 'commander-session-reply')
+  assert.equal(message?.source.form, 'relay')
+  assert.equal(message?.source.senderSessionId, 'session-work-1')
+  const text = String(message?.content[0]?.text ?? '')
   assert.match(text, /\[session-reply\] 工作完成，证据见 commit。/)
   assert.match(text, /taskId=task_m3_1 sessionId=session-work-1 turnId=3 seq=5/)
+  assert.equal(host.controller.prompts.length, 0)
   // 同 turn/seq 再次事件 → 去重，不再投递
   host.ctx.emit('session/event', { id: 'session-work-1' }, turnEnd)
   await sleep(80)
-  assert.equal(host.controller.prompts.filter((item) => String((item.content as Array<{ text: string }>)[0]?.text ?? '').includes('[session-reply]')).length, 1)
+  assert.equal(agent.followups.filter((item) => String((item.content as Array<{ text: string }>)[0]?.text ?? '').includes('[session-reply]')).length, 1)
 })
 
 test('POST accept with note: writes acceptNote/acceptedBy=user and keeps the note on duplicate accept', async () => {

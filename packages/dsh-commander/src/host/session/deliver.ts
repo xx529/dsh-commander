@@ -5,7 +5,7 @@
 // 失败标 broken，不自动新建（implementation-plan §5.3/§5.5 + m0-contract-patch §1.3）。
 import { randomUUID } from 'node:crypto'
 import { PROMPT_TEXT_MAX } from '../config.ts'
-import type { AgentsService, CordisContext, SessionControllerService } from '../dsh-types.ts'
+import type { AgentLike, AgentsService, CordisContext, SessionControllerService } from '../dsh-types.ts'
 import type { BindingService } from './binding.ts'
 
 export type DeliverErrorCode = 'binding_required' | 'binding_broken' | 'prompt_failed' | 'invalid_request'
@@ -36,6 +36,33 @@ export interface ContextDeliveryOptions {
   summary?: string
   /** R1：交接简报来源的旧任序号（只在 `kind='commander-handoff'` 时使用）。 */
   generation?: number
+  /**
+   * 附加到 durable source 的结构化字段（协议、taskId、decisionId 等）。
+   * 只允许标量；kind/form/senderSessionId/summary/generation 由构造器持有，不被覆盖。
+   */
+  metadata?: Readonly<Record<string, string | number | boolean>>
+}
+
+const RESERVED_SOURCE_KEYS = new Set(['kind', 'form', 'senderSessionId', 'summary', 'generation', 'requestId'])
+
+/** 构造上下文 source：保留字段优先，metadata 只补业务字段。 */
+function contextSource(options: ContextDeliveryOptions, requestId: string): Record<string, unknown> {
+  const source: Record<string, unknown> = { kind: options.kind }
+  if (options.senderSessionId !== undefined && options.senderSessionId !== '') {
+    source['form'] = 'relay'
+    source['senderSessionId'] = options.senderSessionId
+  } else {
+    source['form'] = 'notice'
+    if (options.summary !== undefined && options.summary !== '') source['summary'] = options.summary
+  }
+  if (options.generation !== undefined) source['generation'] = options.generation
+  for (const [key, value] of Object.entries(options.metadata ?? {})) {
+    if (RESERVED_SOURCE_KEYS.has(key)) continue
+    source[key] = value
+  }
+  // 投递幂等键落盘到 source：日志/导出可按它关联一次注入请求（DSH 的 rpcId 只属于 user 来源）。
+  if (requestId !== '') source['requestId'] = requestId
+  return source
 }
 
 export interface ContextMessageLike {
@@ -52,22 +79,13 @@ export interface ContextMessageLike {
  * @param options - 来源 kind / 发送方会话 / 折叠摘要。
  * @returns 可直接交给 `agent.followup()` 的消息。
  */
-export function buildContextMessage(text: string, options: ContextDeliveryOptions): ContextMessageLike {
+export function buildContextMessage(text: string, options: ContextDeliveryOptions, requestId = ''): ContextMessageLike {
   const inner = String(text ?? '').trim().replace(/<\/system-reminder\s*>/gi, tag => `<\\${tag.slice(1)}`)
-  const source: Record<string, unknown> = { kind: options.kind }
-  if (options.senderSessionId !== undefined && options.senderSessionId !== '') {
-    source['form'] = 'relay'
-    source['senderSessionId'] = options.senderSessionId
-  } else {
-    source['form'] = 'notice'
-    if (options.summary !== undefined && options.summary !== '') source['summary'] = options.summary
-  }
-  if (options.generation !== undefined) source['generation'] = options.generation
   return {
     id: randomUUID(),
     role: 'user',
     content: [{ type: 'text', text: `<system-reminder>\n${inner}\n</system-reminder>` }],
-    source,
+    source: contextSource(options, requestId),
   }
 }
 
@@ -96,6 +114,54 @@ export function createDeliverer(deps: DeliverDeps) {
     } catch {
       return undefined
     }
+  }
+
+  /**
+   * 上下文注入的 requestId 去重窗口：DSH 的 prompt 路径会按 requestId 幂等，
+   * 而 agent.followup 不会。重试/重复点击携带同一 requestId 时只投一次。
+   */
+  const CONTEXT_DEDUPE_MAX = 512
+  const CONTEXT_DEDUPE_TTL_MS = 10 * 60_000
+  const deliveredContext = new Map<string, number>()
+  const pruneDelivered = (at: number): void => {
+    for (const [key, value] of deliveredContext) {
+      if (at - value <= CONTEXT_DEDUPE_TTL_MS) break
+      deliveredContext.delete(key)
+    }
+    while (deliveredContext.size > CONTEXT_DEDUPE_MAX) {
+      const first = deliveredContext.keys().next()
+      if (first.done === true) break
+      deliveredContext.delete(first.value)
+    }
+  }
+  const alreadyDelivered = (requestId: string): boolean => {
+    const at = Date.now()
+    pruneDelivered(at)
+    return deliveredContext.has(requestId)
+  }
+  const markDelivered = (requestId: string): void => {
+    deliveredContext.set(requestId, Date.now())
+    pruneDelivered(Date.now())
+  }
+
+  /**
+   * 取会话 Agent：先看 live registry；未 live 时用 sessionController.resolveAgent 恢复
+   * （不唤醒回合）。恢复出错按 prompt_failed 返回；只有宿主没有可恢复结果时才走旧 prompt 兜底。
+   */
+  const resolveContextAgent = async (sessionId: string): Promise<AgentLike | undefined> => {
+    const live = agents()?.get?.(sessionId)
+    if (live?.followup !== undefined) return live
+    const controllerRef = controller()
+    if (controllerRef?.resolveAgent === undefined) return undefined
+    const found = await controllerRef.resolveAgent(sessionId)
+    if (found === undefined || found === null) return undefined
+    const failure = (found as { error?: unknown }).error
+    if (failure !== undefined && failure !== null) {
+      const record = failure as { message?: unknown; code?: unknown }
+      const message = typeof record.message === 'string' ? record.message : typeof record.code === 'string' ? record.code : 'context agent is unavailable'
+      throw new DeliverError('prompt_failed', message.slice(0, 200))
+    }
+    return (found as { agent?: AgentLike }).agent
   }
 
   /** 绑定/长度校验（两条投递路径共用）。 */
@@ -148,21 +214,30 @@ export function createDeliverer(deps: DeliverDeps) {
   }
 
   /**
-   * 投递一条上下文注入：live Agent 走 `followup(上下文消息)`（DSH 上下文卡 + `<system-reminder>`）；
-   * 指挥官会话尚未 live（宿主重启后未打开）时回退 `prompt`，保证注入仍能触发一轮。
+   * 投递一条上下文注入：`agent.followup(上下文消息)` 写入自定义 source（DSH 上下文卡，不产生用户气泡）。
+   * live registry 没有 Agent 时用 `sessionController.resolveAgent` 恢复后同样 followup；
+   * 只有宿主没有可恢复 Agent（旧版本/测试桩）才回退 prompt，并在日志里标明 source 会退化为 user。
    */
   async function deliverContextMessage(text: string, requestId: string, options: ContextDeliveryOptions): Promise<DeliverResult> {
     const { trimmed, sessionId } = admit(text)
+    if (requestId !== '' && alreadyDelivered(requestId)) {
+      return { accepted: true, queued: false, busy: deps.isBusy(), sessionId }
+    }
     const busyBefore = deps.isBusy()
-    const agent = agents()?.get?.(sessionId)
+    const agent = await resolveContextAgent(sessionId)
     if (agent?.followup !== undefined) {
       try {
-        agent.followup(buildContextMessage(trimmed, options))
+        agent.followup(buildContextMessage(trimmed, options, requestId))
+        if (requestId !== '') markDelivered(requestId)
         return { accepted: true, queued: busyBefore, busy: deps.isBusy(), sessionId }
       } catch (error) {
-        deps.logger?.warn?.(`[commander] context injection via agent.followup failed, falling back to prompt: ${String((error as Error)?.message ?? error)}`)
+        deps.logger?.warn?.(`[commander] context injection via agent.followup failed: ${String((error as Error)?.message ?? error)}`)
+        throw new DeliverError('prompt_failed', String((error as Error)?.message ?? error).slice(0, 200))
       }
     }
+    // 兼容旧宿主/测试：既没有 live Agent，也没有可用的 resolveAgent 结果时退回 prompt 保证仍能触发一轮。
+    // 当前 DSH 的 resolveAgent 对不可恢复会话返回 error（上面已抛 prompt_failed），不会走到这里。
+    deps.logger?.warn?.('[commander] context injection has no resumable agent; falling back to prompt (source.kind will be user)')
     return deliverUserMessage(text, requestId)
   }
 

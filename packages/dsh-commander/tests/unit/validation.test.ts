@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { validateBindingBody, validateConfigPatch, validateMessageBody, validateWorkspacesBody } from '../../src/host/api/validation.ts'
+import { parseDispatchConfirmEnvelope } from '../../src/host/api/routes/handlers.ts'
 import { createIdempotencyCache } from '../../src/host/api/server.ts'
 import { ApiError } from '../../src/host/api/errors.ts'
 
@@ -18,6 +19,24 @@ test('validateMessageBody enforces text/requestId constraints', () => {
   assert.equal(code(() => validateMessageBody({ text: '', requestId: 'req_12345678' })), 'invalid_request')
   assert.equal(code(() => validateMessageBody({ text: 'x', requestId: 'short' })), 'invalid_request')
   assert.equal(code(() => validateMessageBody({ text: 'x', requestId: 'req_12345678', extra: 1 })), 'invalid_request')
+})
+
+test('validateMessageBody accepts only the allow-listed injection marker', () => {
+  const parsed = validateMessageBody({ text: '[dispatch-confirm] 取消', requestId: 'req_12345678', injection: 'dispatch-confirm' })
+  assert.equal(parsed.injection, 'dispatch-confirm')
+  assert.equal(code(() => validateMessageBody({ text: 'x', requestId: 'req_12345678', injection: 'board-edit' })), 'invalid_request')
+  assert.equal(code(() => validateMessageBody({ text: 'x', requestId: 'req_12345678', injection: 1 })), 'invalid_request')
+})
+
+test('parseDispatchConfirmEnvelope normalizes the three card actions', () => {
+  assert.deepEqual(
+    parseDispatchConfirmEnvelope('[dispatch-confirm] 采用建议\ndecisionId=dec_1 taskId=task_1\ntarget=workspaceId:ws_1;mode:new'),
+    { action: 'adopt', decisionId: 'dec_1', taskId: 'task_1', target: 'workspaceId:ws_1;mode:new' },
+  )
+  assert.equal(parseDispatchConfirmEnvelope('[dispatch-confirm] 自定义\ndecisionId=dec_1')?.action, 'custom')
+  assert.equal(parseDispatchConfirmEnvelope('[dispatch-confirm] 取消\ndecisionId=dec_1')?.action, 'cancel')
+  assert.equal(parseDispatchConfirmEnvelope('[dispatch-confirm]   '), null)
+  assert.equal(parseDispatchConfirmEnvelope('[session-reply] x'), null)
 })
 
 test('validateConfigPatch rejects binding fields and out-of-range numbers', () => {

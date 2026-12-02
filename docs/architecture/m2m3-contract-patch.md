@@ -65,8 +65,8 @@ decisionId=dec_<24hex> taskId=task_<…>
 target=workspaceId:<ws>;mode:attach;sessionId:<sid>
 ```
 
-- Client 仅 `POST /commander/message` 发此普通消息；不新增确认路由；消息里的 workspace/session 来自 `GET /commander/sessions`（或候选列表）。「采用建议」模板不变；「取消」不变。
-- 指挥官 prompt 约束沿用 `m1-contract-patch §2.2`：收到 `[dispatch-confirm]` → 调 `commander_task_dispatch({taskId, decisionId, confirmTarget:{workspaceId,mode,sessionId}, requestId:新ID})`；`decision_expired` → 重新完整派发。
+- Client 仅 `POST /commander/message` 发此消息并带 `injection:'dispatch-confirm'`；不新增确认路由；Host 以 `source.kind='commander-dispatch-confirm'` 上下文注入投递（不写用户消息）。消息里的 workspace/session 来自 `GET /commander/sessions`（或候选列表）。「采用建议」模板不变；「取消」不变。
+- 指挥官 prompt 约束沿用 `m1-contract-patch §2.2`：收到含 `[dispatch-confirm]` 的上下文注入 → 调 `commander_task_dispatch({taskId, decisionId, confirmTarget:{workspaceId,mode,sessionId}, requestId:新ID})`；`decision_expired` → 重新完整派发。
 
 ### 1.4 M1 余项验收
 

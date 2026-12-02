@@ -371,7 +371,7 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
     const text = buildDispatchActionMessage(kind, pending, target)
     setDispatchSending(true)
     setDispatchError(null)
-    void store.send(text).then((result) => {
+    void store.sendInjection('dispatch-confirm', text).then((result) => {
       setDispatchSending(false)
       if (!result.ok) {
         setDispatchError(result.failure.message)

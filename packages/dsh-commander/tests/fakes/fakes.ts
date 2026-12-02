@@ -1,6 +1,7 @@
 // 契约型 fake（implementation-plan §13.3）：形状与现场一致，不 mock 语义。
 // 来源：V4 证据（storageDomain.open/table CRUD、update 原子、写入 schema 校验）、V3 证据（sessionController.create/prompt 形状）。
 import type {
+  AgentLike,
   CordisContext,
   DisposableLike,
   DomainHandle,
@@ -156,6 +157,9 @@ export interface FakeSessionController extends SessionControllerService {
   prompts: Array<Record<string, unknown>>
   modelSelections: Array<Record<string, unknown>>
   renames: Array<{ sessionId: string; title: string }>
+  /** 冷会话 resolveAgent 的返回（sessionId → agent 或 error）；未登记时按 not-found 返回。 */
+  resolvedAgents: Map<string, AgentLike>
+  resolvedAgentErrors: Map<string, unknown>
   nextSessionId: string
   failCreate?: Error
   failRename?: Error
@@ -173,6 +177,8 @@ export function createFakeSessionController(): FakeSessionController {
     prompts: [],
     modelSelections: [],
     renames: [],
+    resolvedAgents: new Map(),
+    resolvedAgentErrors: new Map(),
     nextSessionId: 'session-fake-1',
     promptAccepted: true,
     async create(request) {
@@ -195,6 +201,11 @@ export function createFakeSessionController(): FakeSessionController {
       if (controller.failRename !== undefined) throw controller.failRename
       controller.renames.push(request)
       return { title: request.title, seq: 1 }
+    },
+    async resolveAgent(sessionId) {
+      assertReceiver(this, 'resolveAgent')
+      if (controller.resolvedAgentErrors.has(sessionId)) return { error: controller.resolvedAgentErrors.get(sessionId) }
+      return { agent: controller.resolvedAgents.get(sessionId) }
     },
     async prompt(request, signal) {
       assertReceiver(this, 'prompt')

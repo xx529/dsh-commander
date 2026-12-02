@@ -68,6 +68,7 @@ Client 心跳看门狗：Host 每 15s 发 heartbeat；连续 45s 收不到任何
 | `text` | string | 是 | trim 后长度 1..8192 字符；>8192 → `invalid_request`（**不截断请求**，由面板限制输入） |
 | `requestId` | string | 是 | 8..64，字符 `[A-Za-z0-9_-]`；同一 `requestId` 5 分钟内重复返回首次响应（不重复 prompt） |
 | `clientTs` | number | 否 | 仅记录展示用，不参与校验 |
+| `injection` | string | 否 | 指令类注入白名单（当前 `dispatch-confirm`）。带该字段时 Host 不写用户消息，改以自定义 `source.kind='commander-dispatch-confirm'` 上下文注入投递；文本必须以 `[dispatch-confirm] <action>` 开头，否则 `invalid_request`（2026-12-02 增量）。 |
 
 **成功响应 `200`**
 
@@ -87,6 +88,7 @@ Client 心跳看门狗：Host 每 15s 发 heartbeat；连续 45s 收不到任何
 - `messageId`：用户消息的 id **等于 requestId**（确定性、便于幂等与前端 echo 去重）。
 - `queued`：提交时指挥官是否已有进行中的 turn（true=按 `queue` 排队）；`busy`：提交后 Host 视角的 `commanderBusy`。
 - `accepted` 来自 `sessionController.prompt` 的返回值；Host 只认 `accepted===true` 为成功。
+- 带 `injection` 时返回同一 envelope 并多一个 `injection` 字段；`messageId` 仍等于 requestId，但不进入消息环/SSE `commander.message`。
 
 **错误**（envelope 沿用 §8.5 `{ok:false,code,message}`）
 

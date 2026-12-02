@@ -89,7 +89,7 @@ check('question submit works on peek', await waitFor(() => posts.some(post => po
 check('dispatch peek appears directly', await waitFor(() => doc.querySelector('.dshcn-attn-peek[data-kind="dispatch"]') !== null))
 check('dispatch peek has direct adopt/cancel', button('采用建议') !== undefined && button('取消') !== undefined && doc.querySelector('.dshcn-attn-card') === null)
 button('采用建议')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-check('dispatch adopt works on peek without expand', await waitFor(() => posts.some(post => post.path.includes('/commander/message') && String(post.body?.text ?? '').includes('[dispatch-confirm] 采用建议'))))
+check('dispatch adopt works on peek without expand', await waitFor(() => posts.some(post => post.path.includes('/commander/message') && String(post.body?.text ?? '').includes('[dispatch-confirm] 采用建议') && post.body?.injection === 'dispatch-confirm')))
 check('no card was ever expanded', doc.querySelector('.dshcn-attn-card') === null)
 window.close()
 const failed = results.filter(ok => !ok).length

@@ -96,6 +96,12 @@ export interface SessionControllerService {
   selectModel?(request: Record<string, unknown>): Promise<unknown>
   prompt?(request: Record<string, unknown>, signal?: unknown): Promise<{ accepted?: boolean; queued?: boolean; error?: { code?: string; message?: string } }>
   cancel?(request: Record<string, unknown>): Promise<unknown>
+  /**
+   * 解析（必要时 resume）一个会话的 live Agent，不唤醒回合。
+   * 上下文注入在会话未 live 时靠它拿 Agent 后 `followup`，从而保留自定义 source.kind；
+   * 旧宿主可能没有该方法（此时投递只能退回 prompt，source 会变成 user）。
+   */
+  resolveAgent?(sessionId: string): Promise<{ agent?: AgentLike; error?: unknown }>
 }
 
 export interface SessionEventLike {

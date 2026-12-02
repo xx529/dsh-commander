@@ -185,6 +185,7 @@ function makeStore() {
   let view = baseView()
   const listeners = new Set()
   const sent = []
+  const injections = []
   let bindResult = { ok: true, data: {} }
   let sessionsResult = {
     ok: true,
@@ -200,6 +201,7 @@ function makeStore() {
   const archiveQueries = []
   return {
     sent,
+    injections,
     archiveQueries,
     getSessionsResult() { return sessionsResult },
     setSessionsResult(next) { sessionsResult = next },
@@ -210,6 +212,7 @@ function makeStore() {
     notify(next) { view = { ...view, ...next }; for (const listener of listeners) listener() },
     start() {}, dispose() {}, refresh: async () => {},
     send: async (text) => { sent.push(text); return { ok: true, messageId: 'req_next' } },
+    sendInjection: async (injection, text) => { injections.push(injection); sent.push(text); return { ok: true, messageId: 'req_next' } },
     saveConfig: async () => ({ ok: true, data: {} }),
     saveWorkspaces: async (rows) => { sent.push({ workspaces: rows.length }); return { ok: true, data: [] } },
     testJev: async (options) => {
@@ -564,6 +567,7 @@ check('adopt sends the contract message', typeof adoptText === 'string'
   && adoptText.includes('decisionId=dec_1')
   && adoptText.includes('target=workspaceId:ws_1;mode:new'), JSON.stringify(adoptText))
 check('confirm card closes immediately after adopt', container.querySelector('.dshc-card-dispatch') === null)
+check('adopt uses the dispatch-confirm injection channel', store.injections.at(-1) === 'dispatch-confirm', JSON.stringify(store.injections))
 check('sent status line reports waiting for the commander',
   container.querySelector('.dshc-dispatch-sent')?.textContent?.includes('dispatch.waiting') === true,
   String(container.querySelector('.dshc-dispatch-sent')?.textContent))
@@ -590,6 +594,7 @@ check('custom sends the contract message', typeof customText === 'string'
   && customText.startsWith('[dispatch-confirm] 自定义')
   && customText.includes('decisionId=dec_2')
   && customText.includes('target=workspaceId:ws_1;mode:new'), JSON.stringify(customText))
+check('custom uses the dispatch-confirm injection channel', store.injections.at(-1) === 'dispatch-confirm', JSON.stringify(store.injections))
 
 await act(async () => { store.notify({ pendingDispatch: pendingDecision({ decisionId: 'dec_3' }) }) })
 card = container.querySelector('.dshc-card-dispatch')
@@ -600,6 +605,7 @@ check('cancel sends the contract message', typeof cancelText === 'string'
   && cancelText.startsWith('[dispatch-confirm] 取消')
   && cancelText.includes('decisionId=dec_3')
   && cancelText.includes('target=') === false, JSON.stringify(cancelText))
+check('cancel uses the dispatch-confirm injection channel', store.injections.at(-1) === 'dispatch-confirm', JSON.stringify(store.injections))
 
 await act(async () => {
   store.notify({ pendingDispatch: pendingDecision({ decisionId: 'dec_4', expiresAt: Date.now() - 1_000 }) })

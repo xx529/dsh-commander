@@ -18,8 +18,8 @@ import {
   mergeMessages, mergeUiConfig,
   newRequestId, normalizeFailure, patchBoardTask as requestBoardPatch, postBinding, postJevTest, postMessage, postRotation, putConfig,
   putWorkspaces, requestJson, restoreTask as requestRestoreTask, reworkTask as requestReworkTask, upsertTask,
-} from './state'
-import type { CommanderState, JevTestOptions, SSEFrame } from './state'
+} from './state.ts'
+import type { CommanderState, JevTestOptions, MessageInjection, SSEFrame } from './state.ts'
 
 /** How long an EventSource may stay silent before we degrade to polling. */
 const SSE_OPEN_TIMEOUT_MS = 8_000
@@ -98,6 +98,11 @@ export interface CommanderStore extends HostObservable<CommanderView> {
   onEvent(listener: (event: string, data: Record<string, unknown>) => void): () => void
   refresh(): Promise<void>
   send(text: string): Promise<SendResult>
+  /**
+   * 指令类注入（如派发确认卡）：走同一个 `POST /commander/message`，
+   * 但不产生乐观用户气泡、不进本地消息列表；Host 以自定义 source 上下文投递。
+   */
+  sendInjection(injection: MessageInjection, text: string): Promise<SendResult>
   saveConfig(patch: ConfigPatch): Promise<WriteResult<ConfigView>>
   saveWorkspaces(rows: readonly WorkspacePatch[]): Promise<WriteResult<WorkspaceView[]>>
   bind(request: BindingRequest): Promise<WriteResult<{ binding?: unknown; commanderStatus?: string; scheduleMigration?: ScheduleMigrationView }>>
@@ -442,6 +447,50 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     return { ok: false, failure: result.failure }
   }
 
+  async function sendInjection(injection: MessageInjection, text: string): Promise<SendResult> {
+    const trimmed = text.trim()
+    if (trimmed === '') {
+      return { ok: false, failure: { ok: false, code: 'invalid_request', message: '消息不能为空', field: 'text' } }
+    }
+    if (trimmed.length > MESSAGE_MAX_CHARS) {
+      return {
+        ok: false,
+        failure: { ok: false, code: 'invalid_request', message: `消息超过 ${MESSAGE_MAX_CHARS} 字符上限`, field: 'text' },
+      }
+    }
+    // 不写乐观消息：注入在 DSH 主对话里是上下文卡，面板也不应出现用户气泡。
+    const requestId = newRequestId('inj')
+    const controller = new AbortController()
+    const timer = setTimeout(() => { controller.abort() }, SEND_TIMEOUT_MS)
+    let result: Awaited<ReturnType<typeof postMessage>>
+    try {
+      result = await postMessage(baseUrl, trimmed, requestId, controller.signal, injection)
+    } finally {
+      clearTimeout(timer)
+    }
+    if (disposed) return { ok: false, failure: { ok: false, code: 'internal', message: '面板已关闭' } }
+    if (result.ok) {
+      return {
+        ok: true,
+        messageId: typeof result.data.messageId === 'string' ? result.data.messageId : requestId,
+        ...(typeof result.data.sessionId === 'string' ? { sessionId: result.data.sessionId } : {}),
+        ...(result.data.queued === true ? { queued: true } : {}),
+        ...(result.data.busy === true ? { busy: true } : {}),
+      }
+    }
+    if (result.status === 404 || result.status === 405) {
+      const mismatch: ApiFailure = {
+        ok: false,
+        code: 'route_missing',
+        message: 'Host/插件版本不匹配，请升级 dsh-commander 后重启 DSH',
+      }
+      notice('error', mismatch.message, mismatch)
+      return { ok: false, failure: mismatch }
+    }
+    notice('error', result.failure.message, result.failure)
+    return { ok: false, failure: result.failure }
+  }
+
   function nextLocalOrder(): number {
     const orders = state.messages.map(message => message.order)
     return orders.length === 0 ? 1 : Math.max(...orders) + 1
@@ -703,6 +752,7 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     dispose,
     refresh,
     send,
+    sendInjection,
     saveConfig,
     saveWorkspaces,
     bind,

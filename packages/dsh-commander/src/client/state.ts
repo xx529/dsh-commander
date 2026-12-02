@@ -460,16 +460,20 @@ export async function fetchSnapshot(baseUrl: string, signal?: AbortSignal): Prom
   return { ok: true, status: result.status, data: snapshot }
 }
 
+/** 指令类注入：与用户消息共用 `POST /commander/message`，Host 按自定义 source 投递。 */
+export type MessageInjection = 'dispatch-confirm'
+
 /** `POST /commander/message` (contract §1.3). */
 export async function postMessage(
   baseUrl: string,
   text: string,
   requestId: string,
   signal?: AbortSignal,
-): Promise<HttpResult<{ messageId?: string; sessionId?: string; accepted?: boolean; queued?: boolean; busy?: boolean; rev?: number }>> {
+  injection?: MessageInjection,
+): Promise<HttpResult<{ messageId?: string; sessionId?: string; accepted?: boolean; queued?: boolean; busy?: boolean; injection?: MessageInjection; rev?: number }>> {
   return requestJson(apiUrl(baseUrl, '/commander/message'), {
     method: 'POST',
-    body: { text, requestId, clientTs: Date.now() },
+    body: { text, requestId, clientTs: Date.now(), ...(injection === undefined ? {} : { injection }) },
     ...(signal === undefined ? {} : { signal }),
   })
 }
