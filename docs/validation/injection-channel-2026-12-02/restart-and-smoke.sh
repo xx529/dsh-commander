@@ -1,7 +1,10 @@
 #!/bin/bash
-# v0.2.12 注入通道修复：延迟重启 DSH + 健康检查 + 真实会话注入探针。
-# 由 launchctl submit 启动，独立于当前会话进程树；重启会短暂关闭 DSH 窗口。
-set -uo pipefail
+# 【已取消，禁止执行】仅保留为 2026-12-02 自动重启事故证据。
+# dsh-commander 规则（AGENTS.md）：发布/安装后不要自动重启 DSH，由用户手动重启。
+# 该脚本对应的 launchd 作业 com.dsh.commander.injection.restart.20261202 已在触发前取消并清理。
+echo "REFUSED: 自动重启已取消；dsh-commander 由用户手动重启 DSH。" >&2
+exit 1
+
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/opt/homebrew/bin"
 DIR="/Users/lzx/Documents/GitHub/dsh-commander/docs/validation/injection-channel-2026-12-02"
 LABEL="${1:-com.dsh.commander.injection.restart.20261202}"

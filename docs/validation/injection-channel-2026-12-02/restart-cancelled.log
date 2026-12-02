@@ -1,0 +1,12 @@
+============================================================
+[restart-smoke] start 2026-12-02 10:31:54 +0800 label=com.dsh.commander.injection.restart.20261202
+[restart-smoke] waiting 240s before restart (window will close briefly)
+============================================================
+[restart-smoke] start 2026-12-02 10:32:41 +0800 label=com.dsh.commander.injection.restart.20261202
+[restart-smoke] waiting 240s before restart (window will close briefly)
+============================================================
+[restart-smoke] start 2026-12-02 10:32:51 +0800 label=com.dsh.commander.injection.restart.20261202
+[restart-smoke] waiting 600s before restart (window will close briefly)
+============================================================
+[restart-smoke] start 2026-12-02 10:40:18 +0800 label=com.dsh.commander.injection.restart.20261202
+[restart-smoke] waiting 600s before restart (window will close briefly)

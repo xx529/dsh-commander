@@ -42,8 +42,16 @@ shasum -a 256 \
   ~/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
 # 与仓库构建（packages/dsh-commander/ 下同名文件）的 SHA 逐项比对
 
-# 4) restart-required 时，用 launchd 延迟重启并做健康检查（不要直接杀当前会话）
+# 4) restart-required 时：不要自动重启。只提示用户「需要重启生效」，由用户自己选择时机手动重启 DSH
 ```
+
+### 重启规则（强制，2026-12-02 用户决策）
+
+- **dsh-commander 发布/安装后不要自动重启 DSH，由用户手动重启。**
+- 安装返回 `restart-required` 时，只向用户提示「需要重启生效」；不创建 launchd / 定时任务、不 spawn 重启脚本、不调用 `osascript quit`/`open -a`、不杀 DSH 进程。
+- Host/Client 改动需要重启时，由用户决定时机；Agent 不得替用户安排重启窗口。
+- 验证不得依赖自动重启；重启后的验证等用户手动重启后再做，或使用隔离的临时 DSH 实例。
+- 事故追溯：v0.2.12 曾排定 `com.dsh.commander.injection.restart.20261202`（10:42:51 自动重启），用户在触发前要求取消；已取消并清理。不要重新引入自动重启。
 
 ### 发布步骤
 

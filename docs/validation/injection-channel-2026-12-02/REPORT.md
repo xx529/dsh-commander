@@ -153,20 +153,46 @@
 | `lib/client.js` | `af0ff2d4facaf02ee699d9bc33a097db35ad4c0581fc97fa4bc519bb2760e64e` |
 | `native/dist/darwin-arm64/dsh-commander-shell` | `35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88` |
 
-## 5. 重启与重启后探测
+## 5. 重启作业：已取消（用户要求手动重启）
 
-- 重启脚本：`restart-and-smoke.sh`（本目录）；延迟 600s，执行 `quit → open`，等待 `/commander/health` 与原生壳，再运行 `post-restart-check.py`。
-- 重启后自动探针：
-  1. `/commander/health` 200 且 `nativeShell:running`；
-  2. 安装版本 `0.2.12` + 三产物 SHA；
-  3. 读取当前 binding session；
-  4. 发一条 `injection:'dispatch-confirm'` 的取消探针（假 decisionId/taskId，不碰真实任务）；
-  5. 从会话日志确认 `user/message.source.kind='commander-dispatch-confirm'`、`requestId` 匹配、正文在 `<system-reminder>` 内；
-  6. 确认该 seq 之后没有 `source.kind='user'` 的 `[dispatch-confirm]` 消息；
-  7. 截取 `after-restart.png`。
-- 结果文件：`post-restart-check.json`、`restart-smoke.log`、`after-port.txt`、`after-restart.png`。
-- **状态：已通过 `launchctl submit -l com.dsh.commander.injection.restart.20261202` 提交（2026-12-02 10:32:51 +0800，PID 30210）；脚本 600s 后执行重启（约 10:42:51）。若本节尚无 `post-restart-check.json`，表示重启尚未执行，不能把重启后项目写成已验证。**
-- 运行副本：`/tmp/dshc-restart-injection/`（避开 launchd 对 Documents 的 TCC 限制；脚本会 best-effort 把证据拷回本目录）。
+### 5.1 事故与取消
+
+- 2026-12-02 10:32:51 曾通过 `launchctl submit -l com.dsh.commander.injection.restart.20261202` 排定 600s 后自动重启（PID 30210，预计 10:42:51 执行）。
+- 用户在触发前要求：**dsh-commander 不要自动重启 DSH，由用户手动重启**。
+- 2026-12-02 **10:40:20** 取消：
+
+```text
+# 取消前
+30210  -15  com.dsh.commander.injection.restart.20261202
+30210  /bin/bash /tmp/dshc-restart-injection/restart-and-smoke.sh
+dsh_pid_before=10465
+
+# 取消后
+not-in-list
+no-restart-proc
+dsh_pid_after=10465
+```
+
+- `launchctl print gui/$(id -u)` 已无该 label；再次 `bootout` 返回 `No such process`（确认已移除）。
+- 未发现 plist 文件（`launchctl submit` 一次性作业，不落 `~/Library/LaunchAgents`），因此无需备份/删除 plist。
+- `/tmp/dshc-restart-injection/` 已删除（含可执行脚本与日志目录）；取消前的脚本日志保存在本目录 `restart-cancelled.log`。
+- 本目录的 `restart-and-smoke.sh` 已改为**拒绝执行**的事故证据（`exit 1`），保留仅为追溯，不得再用于自动重启。
+- 同类 `com.dsh.commander.*restart*` / 注入探针作业与 plist：`launchctl list` 与 `~/Library/LaunchAgents` 均无匹配。
+- **当前 DSH 进程未被重启**：PID 仍为 `10465`（监听 54735），窗口未被关闭。
+
+### 5.2 规则固化
+
+`AGENTS.md` 已新增「重启规则（强制）」：发布/安装后只提示「需要重启生效」，不创建 launchd/定时重启、不 spawn 重启脚本、不调用 `osascript quit`/`open -a`、不杀 DSH 进程；Host/Client 改动由用户决定重启时机。
+
+### 5.3 重启后验证（待用户手动重启）
+
+`post-restart-check.py` 仅保留为**手动**探针：用户手动重启后，可运行
+
+```bash
+python3 docs/validation/injection-channel-2026-12-02/post-restart-check.py <commander-port> docs/validation/injection-channel-2026-12-02
+```
+
+它会检查 health/版本/三产物，发一条带 `injection:'dispatch-confirm'` 的取消探针（假 decisionId/taskId），确认 `source.kind='commander-dispatch-confirm'` 且无新增用户气泡，并写 `post-restart-check.json`。**本轮未执行；不能把重启后项目写成已验证。**
 
 ## 6. 待人工验证清单（不要写成已验证）
 
