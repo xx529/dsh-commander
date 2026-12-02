@@ -486,4 +486,4 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **指标**：`GET /commander/state` → `metrics.sessionCache.prewarm` 新增 `status/runId/target/attempted/loaded/skippedNoStat/readFailures/budgetMs/truncated`；`truncated=true` 仅表示预算耗尽且仍有未处理会话，不是整轮失败；`sessions` 保留为 `target` 兼容别名。
 - **IO 控制**：并发 3；每页后 `sleep(10)` + `setImmediate` 让路；读取前先做 stat/revision 探测，stat 不可用/失败/live/`memory:` 会话直接跳过，不读日志；读取路径与缓存语义未改。
 - **验证**：`typecheck` PASS；全量 **665/665**；`build`/`build:native` PASS；client harness 全 PASS；`m1-e2e` 54/54、`m1r-e2e` 33/33、`m23-e2e` 26/26、`m4-e2e` 10/10。真实数据：live 45s 版 `target=107/loaded=73/46523ms`；新代码离线 300s 版 `target=265/loaded=265/6553ms/truncated=false/cacheEntries=265`。详见 `docs/validation/prewarm-5min-2026-12-02/REPORT.md`。
-- **发布**：包版本 **0.2.17**，tag `v0.2.17`；GitHub Release 预构建 tarball + 三产物 SHA。安装后返回 `restart-required` 时**不自动重启**，由用户决定时机。
+- **发布**：包版本 **0.2.17**，tag `v0.2.17`；Release https://github.com/xx529/dsh-commander/releases/tag/v0.2.17；tarball SHA `b2dec20a93174ba91996396b03aa751de603dabef07c1514f37f789796d1ba0a`；三产物 SHA（window `da2a…` / client `46c9…` / native `35d1…`）与安装副本一致。安装后返回 `restart-required`，**未自动重启**，由用户决定时机。

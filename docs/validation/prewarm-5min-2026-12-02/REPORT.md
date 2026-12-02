@@ -165,7 +165,18 @@ readSession 未包含 a1/b1；cacheEntries=2
 
 ## 8. 发布/安装（0.2.17，不重启）
 
-待发布后补录：版本、tag、Release 资产、tarball SHA、三产物 SHA、安装副本核对、`restart-required` 提示。
+- 版本：**0.2.17**；发布分支 `release/0.2.17`；tag `v0.2.17`（指向 `46709db`）。
+- Release：https://github.com/xx529/dsh-commander/releases/tag/v0.2.17
+- Release tarball：`dsh-commander-0.2.17-release.tgz`，SHA256 `b2dec20a93174ba91996396b03aa751de603dabef07c1514f37f789796d1ba0a`
+- 三产物（构建树）：
+  - `lib/window.js`：`da2a075c84306a1021ade345fd6941790e703005fe311a2fcdb04ac91b6d0c25`
+  - `lib/client.js`：`46c953591d6dfa63985fb60953f862f9d37b26b78b3524765a19973d6dd0e790`
+  - `native/dist/darwin-arm64/dsh-commander-shell`：`35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88`
+- Release assets：`dsh-commander-0.2.17-release.tgz`、`dsh-commander-shell-darwin-arm64`、`dsh-commander-shell-darwin-arm64.sha256`（GitHub 资产 digest 与上面一致）。
+- 安装：`plugin_manager remove_bundle dsh-commander` → `install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.2.17/dsh-commander-0.2.17-release.tgz` → version **0.2.17**，enabled=true，`application="restart-required"`（`restartReason="unmanaged-plugin"`）。
+- 安装副本三 SHA 与构建树逐项一致（window `da2a…` / client `46c9…` / native `35d1…`）。
+- **未自动重启**：按 AGENTS.md，重启时机由用户决定；安装后提示「需要重启 DSH 生效」。
+- 安装前备份：`/tmp/dsh-commander-before-release-20261202-1908/dsh-commander`（0.2.16）。
 
 ## 9. 剩余风险与回滚
 
