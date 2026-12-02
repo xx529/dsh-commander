@@ -11,6 +11,7 @@
 - **指标补齐**：`refreshQueued/refreshDeferred/refreshSkippedDuringDispatch/refreshesInterrupted/refreshQueueDepth/refreshActive/freshHits`；预热新增 `candidates/scope`。
 - 真实数据（离线、只读 `~/.dsh/sessions`，根会话 581）：`topN40=302/581`、`topN60=394/581`、`all=581/581`（gap 0）；`all` 预热 22.1s（stat 2ms 模拟），未截断。
 - **10/20/30min 静置 attach**（等价时钟 + 真实会话数据 + 注入 IO 延迟）：stale 数 `0/0/512`；30min 时 512 次刷新全部延后，attach 期间启动 0 次刷新；对照「无让路」路径 attach 期间已启动 22 次刷新。
+- **live 实测（0.2.18 安装后宿主重载，未重启）**：预热 `candidates=287 / target=287 / loaded=287 / duration=143,141ms / truncated=false`，`cacheEntries=287`；改动前 0.2.17 为 `target=226`、候选 293（覆盖率 77.1% → 100%）。
 - 发布 **0.2.18**；**未自动重启 DSH**，重启时机由用户决定。
 
 ## 2. 改动文件
@@ -82,7 +83,21 @@
 - `all` 的额外成本约为 `topN60` 的 **+46%** 墙钟（22.1s vs 15.1s；多读 187 个会话），仍在 300s 预算内且 `truncated=false`。收益是 attach 标题零缺口（在缓存容量内）。
 - 容量：`all` 581 条时把 `maxEntries` 从 512 提到 1024，避免 LRU 在预热过程中淘汰早期条目（512 版实测 `cacheEntries=512`，有 69 条被提前淘汰）。
 
-live 基线（改动前 0.2.17 进程，`GET /commander/state`）：`prewarm target=226/loaded=226`，`cacheEntries=293`；即 293 个候选里有 **67 个未覆盖**。新代码的 live 数据需安装 0.2.18 后由用户重启/进程重载再复测；离线同口径已把 gap 降到 0。
+live 基线（改动前 0.2.17 进程，`GET /commander/state`）：`prewarm target=226/loaded=226`，`cacheEntries=293`；即 293 个候选里有 **67 个未覆盖**（77.1%）。
+
+**live 复测（0.2.18 安装后宿主重载，未执行重启命令）**：
+
+```json
+{
+  "status": "success", "runId": "prewarm-mx69zled-1",
+  "scope": "all", "candidates": 287, "target": 287,
+  "attempted": 287, "loaded": 287,
+  "skippedNoStat": 0, "readFailures": 0,
+  "budgetMs": 300000, "truncated": false, "durationMs": 143141
+}
+```
+
+`cacheEntries=287`、`cacheBytes=333792`（约 326KB）。候选数从 293 变为 287 是 live 会话集合自身变化（子会话/归档/会话增删），不是本轮代码导致；同一时刻 `target == candidates`，覆盖缺口为 0。287 个会话耗时 143.1s，占 300s 预算 47.7%，仍有约 2 倍余量。
 
 ## 6. 实测：静置 10/20/30min 后 attach
 
@@ -116,11 +131,36 @@ live 基线（改动前 0.2.17 进程，`GET /commander/state`）：`prewarm tar
 
 ## 7. 回归
 
-（待填：typecheck / test / build / build:native / harness / e2e 全量结果）
+在从发布提交 `28d00af` 检出的干净 worktree（`/tmp/dsh-commander-0.2.18`，依赖独立安装，不含工作区其它未提交改动）执行：
+
+| 项 | 结果 |
+|---|---|
+| `pnpm --filter dsh-commander typecheck` | PASS |
+| `pnpm --filter dsh-commander test` | **671/671 PASS**（0 fail） |
+| `pnpm --filter dsh-commander build` | PASS（`lib/client.js` / `lib/window.js` / `lib/host`） |
+| `pnpm --filter dsh-commander build:native` | PASS（darwin-arm64） |
+| client harness（14 个脚本） | **PASS**（smoke/interact/bubble/quick/counts/board-panel/attention/approval-reject/peek-actions/expired-click/transcript-scroll/message-images/dispatch-timeout/open-session-main） |
+| `m1-e2e` | **54/54 PASS**，0 FAIL |
+| `m1r-e2e` | **33/33 PASS**，0 FAIL |
+| `m23-e2e` | **26/26 PASS**，0 FAIL |
+| `m4-e2e` | **10/10 PASS**，0 FAIL |
+
+> 工作区当时还有另一条未提交的看板会话标题改动；本轮发布提交只包含缓存相关文件，干净 worktree 回归数字不含那条改动。
 
 ## 8. 发布/安装（0.2.18，不重启）
 
-（待填：tag / Release / tarball SHA / 三产物 SHA / 安装结果）
+- 版本：**0.2.18**；发布分支 `release/0.2.18`；tag `v0.2.18` → `28d00af`（代码+契约+初版报告）。
+- Release：https://github.com/xx529/dsh-commander/releases/tag/v0.2.18
+- Release tarball：`dsh-commander-0.2.18-release.tgz`，SHA256 `af332b2d2c9d7307d58709b3f60805afdb791c8b9fabde9b710818c0e3a8adeb`。
+- 三产物（构建树 / Release 包 / 安装副本 SHA 逐项一致）：
+  - `lib/window.js`：`da2a075c84306a1021ade345fd6941790e703005fe311a2fcdb04ac91b6d0c25`
+  - `lib/client.js`：`46c953591d6dfa63985fb60953f862f9d37b26b78b3524765a19973d6dd0e790`
+  - `native/dist/darwin-arm64/dsh-commander-shell`：`a66de3c81287d1226071ee2d94efba4991187d5cda7c23192c3fa47b8b47d2ed`
+- Release assets：`dsh-commander-0.2.18-release.tgz`、`dsh-commander-shell-darwin-arm64`、`dsh-commander-shell-darwin-arm64.sha256`；GitHub asset digest 与本地一致。
+- 安装：`plugin_manager remove_bundle` → `install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.2.18/dsh-commander-0.2.18-release.tgz` → 版本 **0.2.18**、enabled=true，安装 32.7s，返回 `application="restart-required"`（`restartReason="unmanaged-plugin"`）。
+- **未主动重启**：未创建重启任务、未杀 DSH 进程、未调用 `osascript`/`open -a`；仅提示用户需要重启生效。
+- 安装前备份：`/tmp/dsh-commander-before-release-20261202-2321/dsh-commander`（0.2.17）。
+- **观察**：安装返回 `restart-required` 后，live 运行时再次自动出现新指标（`candidates/scope/freshHits/refreshDeferred`）并跑了一轮 `scope=all` 预热，说明 profile/HMR 路径在安装后重载了 Host 插件（与 v0.2.17 观察一致），不是本 agent 发起的重启。
 
 ## 9. 风险与回滚
 
@@ -133,7 +173,8 @@ live 基线（改动前 0.2.17 进程，`GET /commander/state`）：`prewarm tar
 
 ## 10. 现场证据
 
-- 改动前 live 快照：`/tmp/live-state-before-0.2.18.json`（`target=226`、`cacheEntries=293`、`staleHits=226`）。
-- 覆盖基准：`/tmp/bench-coverage3.json`。
-- 静置/让路基准：`/tmp/bench-timings2.json`。
+- 改动前 live 指标摘要：`docs/validation/cache-ttl-30min-2026-12-02/live-metrics-before.json`（`target=226`、`cacheEntries=293`、`staleHits=226`）。
+- 改动后 live 指标摘要：`docs/validation/cache-ttl-30min-2026-12-02/live-metrics-after.json`（`candidates=target=loaded=287`、`durationMs=143141`）。
+- 覆盖基准：`docs/validation/cache-ttl-30min-2026-12-02/bench-coverage.json`；静置/让路基准：`docs/validation/cache-ttl-30min-2026-12-02/bench-timings.json`。
 - 基准脚本：`tools/dev/bench-cache-ttl.mjs`。
+- 回归在干净 worktree `/tmp/dsh-commander-0.2.18` 执行；release tarball `/tmp/dsh-commander-0.2.18-release.tgz`。

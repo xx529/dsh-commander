@@ -1,0 +1,39 @@
+{
+  "capturedAt": 1796222997189,
+  "metrics": {
+    "titleBatches": 1,
+    "titleReads": 67,
+    "contentReads": 227,
+    "titleHits": 253,
+    "contentHits": 39,
+    "staleHits": 226,
+    "refreshes": 226,
+    "refreshFailures": 0,
+    "sizeMisses": 0,
+    "memoryRejected": 0,
+    "unstableReads": 0,
+    "evictions": 0,
+    "cacheEntries": 293,
+    "cacheBytes": 302378,
+    "prewarm": {
+      "enabled": true,
+      "status": "success",
+      "runId": "prewarm-mx613ykn-1",
+      "runs": 1,
+      "successes": 1,
+      "failures": 0,
+      "skipped": 0,
+      "sessions": 226,
+      "target": 226,
+      "attempted": 226,
+      "loaded": 226,
+      "skippedNoStat": 0,
+      "readFailures": 0,
+      "budgetMs": 300000,
+      "truncated": false,
+      "durationMs": 89881,
+      "lastAt": 1796210088647,
+      "retries": 0
+    }
+  }
+}

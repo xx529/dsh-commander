@@ -1,0 +1,148 @@
+{
+  "mode": "timings",
+  "statMs": 6,
+  "ioConcurrency": 4,
+  "sessions": 887,
+  "allowedWorkspaces": 11,
+  "targetWorkspace": "Research",
+  "targetWorkspaceSessions": 191,
+  "rows": [
+    {
+      "scenario": "guard+10min",
+      "targetWorkspace": "Research",
+      "targetWorkspaceSessions": 191,
+      "candidates": 581,
+      "warmTarget": 581,
+      "warmLoaded": 581,
+      "warmMs": 30892,
+      "durationMs": 1118,
+      "drainMs": 0,
+      "delta": {
+        "freshHits": 512,
+        "staleHits": 0,
+        "contentHits": 40,
+        "titleHits": 472,
+        "titleReads": 69,
+        "contentReads": 0,
+        "refreshQueued": 0,
+        "refreshDeferred": 0,
+        "refreshSkippedDuringDispatch": 0,
+        "refreshesInterrupted": 0,
+        "refreshes": 0,
+        "refreshFailures": 0
+      },
+      "final": {
+        "freshHits": 512,
+        "staleHits": 0,
+        "refreshQueued": 0,
+        "refreshDeferred": 0,
+        "refreshSkippedDuringDispatch": 0,
+        "refreshesInterrupted": 0,
+        "refreshes": 0
+      }
+    },
+    {
+      "scenario": "guard+20min",
+      "targetWorkspace": "Research",
+      "targetWorkspaceSessions": 191,
+      "candidates": 581,
+      "warmTarget": 581,
+      "warmLoaded": 581,
+      "warmMs": 22547,
+      "durationMs": 1119,
+      "drainMs": 0,
+      "delta": {
+        "freshHits": 512,
+        "staleHits": 0,
+        "contentHits": 40,
+        "titleHits": 472,
+        "titleReads": 69,
+        "contentReads": 0,
+        "refreshQueued": 0,
+        "refreshDeferred": 0,
+        "refreshSkippedDuringDispatch": 0,
+        "refreshesInterrupted": 0,
+        "refreshes": 0,
+        "refreshFailures": 0
+      },
+      "final": {
+        "freshHits": 512,
+        "staleHits": 0,
+        "refreshQueued": 0,
+        "refreshDeferred": 0,
+        "refreshSkippedDuringDispatch": 0,
+        "refreshesInterrupted": 0,
+        "refreshes": 0
+      }
+    },
+    {
+      "scenario": "guard+30min",
+      "targetWorkspace": "Research",
+      "targetWorkspaceSessions": 191,
+      "candidates": 581,
+      "warmTarget": 581,
+      "warmLoaded": 581,
+      "warmMs": 22825,
+      "durationMs": 1110,
+      "drainMs": 1768,
+      "delta": {
+        "freshHits": 0,
+        "staleHits": 512,
+        "contentHits": 0,
+        "titleHits": 0,
+        "titleReads": 69,
+        "contentReads": 0,
+        "refreshQueued": 512,
+        "refreshDeferred": 512,
+        "refreshSkippedDuringDispatch": 512,
+        "refreshesInterrupted": 0,
+        "refreshes": 0,
+        "refreshFailures": 0
+      },
+      "final": {
+        "freshHits": 0,
+        "staleHits": 512,
+        "refreshQueued": 512,
+        "refreshDeferred": 512,
+        "refreshSkippedDuringDispatch": 512,
+        "refreshesInterrupted": 0,
+        "refreshes": 512
+      }
+    },
+    {
+      "scenario": "no-guard+30min",
+      "targetWorkspace": "Research",
+      "targetWorkspaceSessions": 191,
+      "candidates": 581,
+      "warmTarget": 581,
+      "warmLoaded": 581,
+      "warmMs": 28247,
+      "durationMs": 1137,
+      "drainMs": 1665,
+      "delta": {
+        "freshHits": 0,
+        "staleHits": 512,
+        "contentHits": 0,
+        "titleHits": 0,
+        "titleReads": 69,
+        "contentReads": 0,
+        "refreshQueued": 512,
+        "refreshDeferred": 0,
+        "refreshSkippedDuringDispatch": 0,
+        "refreshesInterrupted": 0,
+        "refreshes": 22,
+        "refreshFailures": 0
+      },
+      "final": {
+        "freshHits": 0,
+        "staleHits": 512,
+        "refreshQueued": 512,
+        "refreshDeferred": 0,
+        "refreshSkippedDuringDispatch": 0,
+        "refreshesInterrupted": 0,
+        "refreshes": 512
+      }
+    }
+  ],
+  "elapsedMs": 112437
+}

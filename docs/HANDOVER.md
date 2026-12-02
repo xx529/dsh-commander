@@ -487,3 +487,18 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **IO 控制**：并发 3；每页后 `sleep(10)` + `setImmediate` 让路；读取前先做 stat/revision 探测，stat 不可用/失败/live/`memory:` 会话直接跳过，不读日志；读取路径与缓存语义未改。
 - **验证**：`typecheck` PASS；全量 **665/665**；`build`/`build:native` PASS；client harness 全 PASS；`m1-e2e` 54/54、`m1r-e2e` 33/33、`m23-e2e` 26/26、`m4-e2e` 10/10。真实数据：live 45s 版 `target=107/loaded=73/46523ms`（截断）；live 300s 版（0.2.17 实际运行）`target=226/loaded=226/73329ms/truncated=false/cacheEntries=226`；离线 300s 交叉验证 `target=265/loaded=265/6553ms`。详见 `docs/validation/prewarm-5min-2026-12-02/REPORT.md`。
 - **发布**：包版本 **0.2.17**，tag `v0.2.17`；Release https://github.com/xx529/dsh-commander/releases/tag/v0.2.17；tarball SHA `b2dec20a93174ba91996396b03aa751de603dabef07c1514f37f789796d1ba0a`；三产物 SHA（window `da2a…` / client `46c9…` / native `35d1…`）与安装副本一致。安装后返回 `restart-required`；本 agent **未主动重启**，但观察到安装后 live 运行时已加载新代码并自动跑启动预热（profile/HMR 重载，非本 agent 发起的重启），需后续排查 plugin-manager 重载行为。
+
+---
+
+## 16. 缓存 TTL 30 分钟 + 预热对齐候选集 + 刷新让路（v0.2.18，2026-12-02）
+
+**用户口径**：5min TTL 在真实使用里动辄过期（静置 5min 后 attach 226 条全部 stale、触发 226 次后台刷新，attach 12.975s vs 热缓存 3.702s）；预热 topN=40 只覆盖 226/293，67 个候选要 attach 时整包读标题。要求 TTL→30min（1min–2h 可配）、评估 maxUses 20→40、prewarmTopN→60，并让 dispatch/attach 期间的后台刷新让路。
+
+- **配置**：`sessionCache.ttlMs` 默认 **1800000**（30min，范围 60000–7200000）；`maxUses` **40**；`prewarmTopN` **60**；新增 `prewarmScope: 'all' | 'topN'`（默认 **all**，target 直接对齐非 live 候选集；topN 为有界模式）；`maxEntries` **1024**；`prewarmBudgetMs=300000`、`prewarmDelayMs=5000`、`prewarmConcurrency=3` 不变。
+- **刷新让路**：`collectDispatchContext`（非 headersOnly）用 `beginForegroundRead()` 包住上下文构建；期间后台 stale 刷新不启动（`refreshDeferred/refreshSkippedDuringDispatch` 计数），已启动刷新在 IO 边界中断（`refreshesInterrupted`），结束后按并发 2 恢复。预热/普通读取不触发。
+- **指标**：`metrics.sessionCache` 新增 `freshHits/refreshQueued/refreshDeferred/refreshSkippedDuringDispatch/refreshesInterrupted/refreshQueueDepth/refreshActive`；`prewarm` 新增 `candidates/scope`；`target` 与 `candidates` 的差即覆盖缺口。
+- **验证**：干净 worktree（发布提交 `28d00af`）typecheck PASS；全量 **671/671**；`build`/`build:native` PASS；client harness 全 PASS；`m1-e2e` 54/54、`m1r-e2e` 33/33、`m23-e2e` 26/26、`m4-e2e` 10/10。
+- **真实数据（离线，根会话 581）**：`topN40=302/581`、`topN60=394/581`、`all=581/581`（gap 0；all 耗时 22.1s，统计口径 stat 2ms）。静置 10/20/30min 的等价 attach：stale `0/0/512`，30min 时 512 次刷新全部延后、attach 期间启动 0 次（无让路对照 22 次）。
+- **live（安装后宿主重载，未重启）**：`candidates=287 / target=287 / loaded=287 / duration=143141ms / truncated=false / cacheEntries=287`；改动前 0.2.17 `target=226`、候选 293（77.1% → 100%）。
+- **发布**：包版本 **0.2.18**；分支 `release/0.2.18`；tag `v0.2.18` → `28d00af`；Release https://github.com/xx529/dsh-commander/releases/tag/v0.2.18；tarball SHA `af332b2d2c9d7307d58709b3f60805afdb791c8b9fabde9b710818c0e3a8adeb`；三产物（window `da2a…` / client `46c9…` / native `a66d…`）与安装副本一致。安装返回 `restart-required`；**未主动重启**。
+- **注意**：安装后 plugin-manager 的 profile/HMR 路径仍会自动重载 Host（与 v0.2.17 相同），这不是本 agent 发起的重启；若用户要求严格「安装后不生效」，需要单独排查该重载行为。详见 `docs/validation/cache-ttl-30min-2026-12-02/REPORT.md`。

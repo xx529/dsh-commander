@@ -1,0 +1,40 @@
+{
+  "mode": "coverage",
+  "statMs": 2,
+  "ioConcurrency": 4,
+  "sessions": 887,
+  "allowedWorkspaces": 11,
+  "rows": [
+    {
+      "label": "topN40",
+      "candidates": 581,
+      "target": 302,
+      "loaded": 302,
+      "gap": 279,
+      "wallMs": 10741,
+      "truncated": false,
+      "cacheEntries": 302
+    },
+    {
+      "label": "topN60",
+      "candidates": 581,
+      "target": 394,
+      "loaded": 394,
+      "gap": 187,
+      "wallMs": 15121,
+      "truncated": false,
+      "cacheEntries": 394
+    },
+    {
+      "label": "all",
+      "candidates": 581,
+      "target": 581,
+      "loaded": 581,
+      "gap": 0,
+      "wallMs": 22131,
+      "truncated": false,
+      "cacheEntries": 581
+    }
+  ],
+  "elapsedMs": 47998
+}
