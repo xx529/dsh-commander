@@ -29,6 +29,8 @@ import { createCommanderApi, registerCommanderApi } from './api/server.ts'
 import { createMaterialAssets } from './api/material-assets.ts'
 import { createSessionImages } from './api/session-images.ts'
 import { createDispatchService } from './dispatch/service.ts'
+import { createSessionPrewarm } from './session/prewarm.ts'
+import { sessionContentMetrics } from './session/session-content.ts'
 import { createDispatchTimeoutNotifier, type DispatchTimeoutNotifier } from './dispatch/timeout.ts'
 import { agentSessionIdOf, createCommanderTools } from './tools/index.ts'
 import { createWorkStatusTracker } from './trigger/status.ts'
@@ -121,6 +123,8 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       await workStatusTracker.reconcile(taskId, sessionId)
     },
   })
+  // 3.5) 会话读取缓存预热：严格后台、延迟、单飞；失败只记指标，不阻塞启动。
+  const sessionPrewarm = createSessionPrewarm({ ctx, stores, logger })
   // 4) binding（启动不 resume；未绑定 → unbound）
   // 工具审计闭包由 binding（手动绑定到新会话）与 rotation（换代）共用，保证两条路径同一传输口径。
   const setToolAuditFor = (sessionId: string, enabled: boolean) =>
@@ -499,7 +503,10 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     getRotation: () => rotation.view(),
     getFormerCommanders: () => rotation.formerCommanders(),
     migrateSchedules: migrateCommanderSchedules,
-    getMetrics: () => injector.metrics,
+    getMetrics: () => ({
+      ...injector.metrics,
+      sessionCache: { ...sessionContentMetrics(), prewarm: sessionPrewarm.metrics() },
+    }),
     windowPage,
     nativeShellStatus: () => shellSupervisor.status().phase,
     nativeShellPid: () => shellSupervisor.status().pid,
@@ -523,6 +530,12 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       shellSupervisor.stop()
       sse.dispose()
     }
+  })
+
+  // 预热只排定时器，不 await；延迟/预算/开关来自 ConfigRecord.sessionCache。
+  ctx.effect(() => {
+    sessionPrewarm.schedule()
+    return () => sessionPrewarm.dispose()
   })
 
   // boot 关键证据以 /commander/health 为准（implementation-plan §8.2）；web 组合下 logger.info 可能不落 stdout，

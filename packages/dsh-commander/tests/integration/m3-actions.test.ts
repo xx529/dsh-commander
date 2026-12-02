@@ -115,9 +115,10 @@ test('state: workSessions + metrics 字段存在（M3 快照增补）', async ()
   await host.stores.sessions.upsert({ v: 1, sessionId: 'session-work-1', workspaceId: 'ws-a', taskId: 'task_m3_1', role: 'work', mode: 'new', createdAt: 1, status: 'running' })
   const state = await host.webServer.invoke('GET', '/commander/state')
   assert.equal(state.status, 200)
-  const body = state.body as { workSessions: Array<{ sessionId: string; taskId: string }>; metrics: Record<string, number> }
+  const body = state.body as { workSessions: Array<{ sessionId: string; taskId: string }>; metrics: Record<string, unknown> }
   assert.deepEqual(body.workSessions, [{ sessionId: 'session-work-1', taskId: 'task_m3_1' }])
-  assert.deepEqual(body.metrics, { injections: 0, deduped: 0, pendingSkipped: 0, injectFailures: 0, projectionUnavailable: 0 })
+  for (const key of ['injections', 'deduped', 'pendingSkipped', 'injectFailures', 'projectionUnavailable'] as const) assert.equal(body.metrics[key], 0)
+  assert.equal(typeof body.metrics.sessionCache, 'object')
 })
 
 

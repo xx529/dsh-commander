@@ -15,6 +15,7 @@ import {
   WORKSPACES_MAX,
   WORKSPACE_SUMMARY_MAX,
   WORKSPACES_ALLOWED_POLICIES,
+  type SessionCacheConfig,
 } from '../config.ts'
 import { ApiError } from './errors.ts'
 
@@ -82,6 +83,7 @@ export interface ConfigPatch {
     rotation?: { enabled?: boolean; periodDays?: number; includeUserTail?: boolean; toolAudit?: boolean }
   }
   jev?: { endpoint?: string; model?: string; apiKeyEnv?: string; threshold?: number; workspaceThreshold?: number; sessionThreshold?: number; timeoutMs?: number; autoDispatch?: boolean; confirmTimeoutMinutes?: number }
+  sessionCache?: SessionCacheConfig
   ui?: {
     theme?: 'follow' | 'light' | 'dark'
     entryPosition?: 'br' | 'bl'
@@ -95,7 +97,7 @@ export interface ConfigPatch {
 }
 export function validateConfigPatch(body: unknown): ConfigPatch {
   const record = requireObject(body)
-  rejectUnknown(record, ['requestId', 'commander', 'jev', 'ui'], 'body')
+  rejectUnknown(record, ['requestId', 'commander', 'jev', 'ui', 'sessionCache'], 'body')
   const patch: ConfigPatch = {}
   const requestId = parseRequestId(record.requestId)
   if (requestId !== null) patch.requestId = requestId
@@ -201,6 +203,34 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
     }
     patch.jev = out
   }
+  if (record.sessionCache !== undefined) {
+    const cache = requireObject(record.sessionCache)
+    rejectUnknown(cache, ['enabled', 'ttlMs', 'maxUses', 'maxEntries', 'maxBytes', 'prewarmEnabled', 'prewarmDelayMs', 'prewarmTopN', 'prewarmConcurrency', 'prewarmBudgetMs'], 'sessionCache')
+    const out: SessionCacheConfig = {}
+    for (const key of ['enabled', 'prewarmEnabled'] as const) {
+      const value = cache[key]
+      if (value === undefined) continue
+      if (typeof value !== 'boolean') throw invalid(`${key} must be a boolean`, `sessionCache.${key}`)
+      out[key] = value
+    }
+    const ranges: Array<[keyof SessionCacheConfig, number, number]> = [
+      ['ttlMs', 1_000, 24 * 60 * 60_000],
+      ['maxUses', 1, 1_000],
+      ['maxEntries', 16, 4_096],
+      ['maxBytes', 256 * 1024, 256 * 1024 * 1024],
+      ['prewarmDelayMs', 0, 10 * 60_000],
+      ['prewarmTopN', 1, 60],
+      ['prewarmConcurrency', 1, 4],
+      ['prewarmBudgetMs', 1_000, 60_000],
+    ]
+    for (const [key, min, max] of ranges) {
+      const value = cache[key]
+      if (value === undefined) continue
+      if (!isInt(value) || value < min || value > max) throw invalid(`${key} must be an integer ${min}..${max}`, `sessionCache.${key}`)
+      ;(out as Record<string, unknown>)[key] = value
+    }
+    patch.sessionCache = out
+  }
   if (record.ui !== undefined) {
     const ui = requireObject(record.ui)
     rejectUnknown(ui, ['theme', 'entryPosition', 'entryEnabled', 'entryPos', 'nativeShell'], 'ui')
@@ -234,7 +264,7 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
     }
     patch.ui = out
   }
-  if (patch.commander === undefined && patch.jev === undefined && patch.ui === undefined) throw invalid('empty config patch')
+  if (patch.commander === undefined && patch.jev === undefined && patch.ui === undefined && patch.sessionCache === undefined) throw invalid('empty config patch')
   return patch
 }
 

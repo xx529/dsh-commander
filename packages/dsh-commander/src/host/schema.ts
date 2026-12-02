@@ -18,6 +18,8 @@ import {
   REWORK_COMMENT_MAX,
   ROTATION_PERIOD_MAX_DAYS,
   ROTATION_PERIOD_MIN_DAYS,
+  resolveSessionCacheConfig,
+  type SessionCacheConfig,
 } from './config.ts'
 
 export type TaskStatus = 'draft' | 'proposed' | 'queued' | 'running' | 'blocked' | 'review' | 'done' | 'cancelled' | 'archived'
@@ -116,6 +118,8 @@ export interface ConfigRecord {
   commander: CommanderConfig
   jev: JevConfig
   board: { archiveAfterDays: number; syncUserEdits: boolean }
+  /** v0.2.15：会话读取缓存/预热配置；缺省走 resolveSessionCacheConfig(undefined)。 */
+  sessionCache?: SessionCacheConfig
   ui: {
     theme: 'follow' | 'light' | 'dark'
     /** 旧版角落入口位置（自由拖动出现前）；无 entryPos 时作为默认角落。 */
@@ -468,11 +472,25 @@ export const isJevConfig: Validator<JevConfig> = (value) =>
       value.confirmTimeoutMinutes >= DISPATCH_CONFIRM_TIMEOUT_MINUTES_MIN &&
       value.confirmTimeoutMinutes <= DISPATCH_CONFIRM_TIMEOUT_MINUTES_MAX))
 
+export const isSessionCacheConfig: Validator<SessionCacheConfig> = (value) =>
+  isObject(value) &&
+  (value.enabled === undefined || isBool(value.enabled)) &&
+  (value.ttlMs === undefined || isInt(value.ttlMs)) &&
+  (value.maxUses === undefined || isInt(value.maxUses)) &&
+  (value.maxEntries === undefined || isInt(value.maxEntries)) &&
+  (value.maxBytes === undefined || isInt(value.maxBytes)) &&
+  (value.prewarmEnabled === undefined || isBool(value.prewarmEnabled)) &&
+  (value.prewarmDelayMs === undefined || isInt(value.prewarmDelayMs)) &&
+  (value.prewarmTopN === undefined || isInt(value.prewarmTopN)) &&
+  (value.prewarmConcurrency === undefined || isInt(value.prewarmConcurrency)) &&
+  (value.prewarmBudgetMs === undefined || isInt(value.prewarmBudgetMs))
+
 export const isConfigRecord: Validator<ConfigRecord> = (value) =>
   isObject(value) &&
   value.v === 1 &&
   isCommanderConfig(value.commander) &&
   isJevConfig(value.jev) &&
+  (value.sessionCache === undefined || isSessionCacheConfig(value.sessionCache)) &&
   isObject(value.board) &&
   isInt(value.board.archiveAfterDays) &&
   isBool(value.board.syncUserEdits) &&
@@ -714,6 +732,7 @@ export function defaultConfigRecord(now = Date.now()): ConfigRecord {
     },
     jev: { ...DEFAULT_JEV, keySource: 'env', envVar: DEFAULT_JEV.apiKeyEnv, confirmTimeoutMinutes: DISPATCH_CONFIRM_TIMEOUT_MINUTES_DEFAULT },
     board: { archiveAfterDays: 30, syncUserEdits: true },
+    sessionCache: resolveSessionCacheConfig(undefined),
     ui: { ...DEFAULT_UI, hotkey: '' },
     updatedAt: now,
   }

@@ -141,6 +141,66 @@ export const SESSION_CONTENT_CONCURRENCY = 4
 export const SESSION_CONTENT_CACHE_MAX_ENTRIES = 512
 /** 解析结果 LRU 的估算内存上限（16 MB；单条 title+20 条提问远小于此）。 */
 export const SESSION_CONTENT_CACHE_MAX_BYTES = 16 * 1024 * 1024
+/** 缓存 TTL 默认 5 分钟；到期返回旧值并后台刷新。 */
+export const SESSION_CACHE_TTL_MS = 5 * 60_000
+/** 单条缓存最大复用次数；达到后按 stale 处理并后台刷新。 */
+export const SESSION_CACHE_MAX_USES = 20
+/** 启动后台预热默认：开启；延迟 5s 错峰；每工作区最近 40 个根会话；并发 3；总预算 45s。 */
+export const SESSION_CACHE_PREWARM_ENABLED = true
+export const SESSION_CACHE_PREWARM_DELAY_MS = 5_000
+export const SESSION_CACHE_PREWARM_TOP_N = 40
+export const SESSION_CACHE_PREWARM_CONCURRENCY = 3
+export const SESSION_CACHE_PREWARM_BUDGET_MS = 45_000
+/** 后台 stale 刷新并发；与预热分开，避免同刻打满 IO。 */
+export const SESSION_CACHE_REFRESH_CONCURRENCY = 2
+/** 预热失败后的单次退避（最多重试 1 次）。 */
+export const SESSION_CACHE_PREWARM_RETRY_MS = 60_000
+
+/** 会话读取缓存的运行期配置（ConfigRecord.sessionCache 的可选覆盖）。 */
+export interface SessionCacheConfig {
+  enabled?: boolean
+  ttlMs?: number
+  maxUses?: number
+  maxEntries?: number
+  maxBytes?: number
+  prewarmEnabled?: boolean
+  prewarmDelayMs?: number
+  prewarmTopN?: number
+  prewarmConcurrency?: number
+  prewarmBudgetMs?: number
+}
+
+export interface ResolvedSessionCacheConfig {
+  enabled: boolean
+  ttlMs: number
+  maxUses: number
+  maxEntries: number
+  maxBytes: number
+  prewarmEnabled: boolean
+  prewarmDelayMs: number
+  prewarmTopN: number
+  prewarmConcurrency: number
+  prewarmBudgetMs: number
+}
+
+const intIn = (value: unknown, fallback: number, min: number, max: number): number =>
+  typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.trunc(value))) : fallback
+
+/** 归一化 sessionCache 配置；缺省/非法值回退默认（不抛错，旧配置无需迁移）。 */
+export function resolveSessionCacheConfig(config: SessionCacheConfig | undefined): ResolvedSessionCacheConfig {
+  return {
+    enabled: config?.enabled !== false,
+    ttlMs: intIn(config?.ttlMs, SESSION_CACHE_TTL_MS, 1_000, 24 * 60 * 60_000),
+    maxUses: intIn(config?.maxUses, SESSION_CACHE_MAX_USES, 1, 1_000),
+    maxEntries: intIn(config?.maxEntries, SESSION_CONTENT_CACHE_MAX_ENTRIES, 16, 4_096),
+    maxBytes: intIn(config?.maxBytes, SESSION_CONTENT_CACHE_MAX_BYTES, 256 * 1024, 256 * 1024 * 1024),
+    prewarmEnabled: config?.prewarmEnabled !== false,
+    prewarmDelayMs: intIn(config?.prewarmDelayMs, SESSION_CACHE_PREWARM_DELAY_MS, 0, 10 * 60_000),
+    prewarmTopN: intIn(config?.prewarmTopN, SESSION_CACHE_PREWARM_TOP_N, 1, SESSION_CONTENT_TOP_N_MAX),
+    prewarmConcurrency: intIn(config?.prewarmConcurrency, SESSION_CACHE_PREWARM_CONCURRENCY, 1, 4),
+    prewarmBudgetMs: intIn(config?.prewarmBudgetMs, SESSION_CACHE_PREWARM_BUDGET_MS, 1_000, 60_000),
+  }
+}
 /** Jev 请求默认 model / key 环境变量（key 只从 env 读，不落盘）。 */
 export const JEV_DEFAULT_MODEL = 'jev-latest'
 export const JEV_DEFAULT_ENDPOINT = 'https://api.typesafe.ai/v1/systemone'

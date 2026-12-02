@@ -1,12 +1,16 @@
-// 会话内容读取层（v0.2.14）：一次 readSession 同时产出 title + user questions；
-// 用 sessionPersistence.stat 的 revision 做有界 LRU；确认路径复用 decision snapshot。
+// 会话内容读取层（v0.2.15）：一次 readSession 同时产出 title + user questions；
+// 用 sessionPersistence.stat 的 revision + sizeBytes 做有界 LRU；TTL/maxUses 到期 stale-while-revalidate。
 // 约束：不读文件、不解析 jsonl；只调用 ctx.sessionQuery / ctx.sessionPersistence 的宿主 API。
 import {
   JEV_SESSION_QUESTION_MAX_CHARS,
+  SESSION_CACHE_REFRESH_CONCURRENCY,
   SESSION_CONTENT_BUDGET_MS,
-  SESSION_CONTENT_CACHE_MAX_BYTES,
-  SESSION_CONTENT_CACHE_MAX_ENTRIES,
   SESSION_CONTENT_CONCURRENCY,
+  SESSION_CONTENT_TOP_N,
+  SESSION_CONTENT_TOP_N_MAX,
+  resolveSessionCacheConfig,
+  type ResolvedSessionCacheConfig,
+  type SessionCacheConfig,
 } from '../config.ts'
 import type { CordisContext, SessionEventLike, SessionPersistenceService } from '../dsh-types.ts'
 import { readSessionTitles } from './session-records.ts'
@@ -90,6 +94,8 @@ export interface SessionContentSnapshot {
   /** 命中缓存 / 完成一次合并读取后为 true；仅标题读取的条目为 false。 */
   questionsLoaded: boolean
   cached: boolean
+  /** TTL/maxUses 到期时返回旧值并已排后台刷新；调用方可据此展示“可能稍旧”。 */
+  stale?: boolean
 }
 
 export interface SessionContentMetrics {
@@ -98,6 +104,11 @@ export interface SessionContentMetrics {
   contentReads: number
   titleHits: number
   contentHits: number
+  staleHits: number
+  refreshes: number
+  refreshFailures: number
+  sizeMisses: number
+  memoryRejected: number
   unstableReads: number
   evictions: number
   cacheEntries: number
@@ -107,14 +118,23 @@ export interface SessionContentMetrics {
 interface CacheEntry {
   id: string
   revision: string
+  sizeBytes: number
   title: string
   titleUpdatedAt: number
   createdAt: number
   questions?: string[]
   questionsLoaded: boolean
+  cachedAt: number
+  uses: number
   bytes: number
 }
 
+interface RevisionInfo {
+  revision: string
+  sizeBytes: number
+}
+
+let policy: ResolvedSessionCacheConfig = resolveSessionCacheConfig(undefined)
 const cache = new Map<string, CacheEntry>()
 let cacheBytes = 0
 const metrics: SessionContentMetrics = {
@@ -123,21 +143,36 @@ const metrics: SessionContentMetrics = {
   contentReads: 0,
   titleHits: 0,
   contentHits: 0,
+  staleHits: 0,
+  refreshes: 0,
+  refreshFailures: 0,
+  sizeMisses: 0,
+  memoryRejected: 0,
   unstableReads: 0,
   evictions: 0,
   cacheEntries: 0,
   cacheBytes: 0,
 }
 
+/** 设置缓存策略（TTL/maxUses/上限）；非法值由 resolveSessionCacheConfig 归一化。 */
+export function configureSessionContent(config: SessionCacheConfig | undefined): void {
+  policy = resolveSessionCacheConfig(config)
+  evict()
+}
+
+export function sessionCachePolicy(): ResolvedSessionCacheConfig {
+  return { ...policy }
+}
+
 const keyOf = (id: string, revision: string): string => `${id}\u0000${revision}`
 
 function entryBytes(entry: Omit<CacheEntry, 'bytes'>): number {
   const questions = entry.questions?.join('\n') ?? ''
-  return (entry.id.length + entry.revision.length + entry.title.length + questions.length) * 2 + 64
+  return (entry.id.length + entry.revision.length + entry.title.length + questions.length) * 2 + 96
 }
 
 function evict(): void {
-  while (cache.size > SESSION_CONTENT_CACHE_MAX_ENTRIES || cacheBytes > SESSION_CONTENT_CACHE_MAX_BYTES) {
+  while (cache.size > policy.maxEntries || cacheBytes > policy.maxBytes) {
     const oldest = cache.keys().next().value as string | undefined
     if (oldest === undefined) break
     const entry = cache.get(oldest)
@@ -149,22 +184,50 @@ function evict(): void {
   metrics.cacheBytes = cacheBytes
 }
 
-function cacheGet(id: string, revision: string, needQuestions: boolean): CacheEntry | undefined {
-  const key = keyOf(id, revision)
+function cacheGet(
+  id: string,
+  info: RevisionInfo,
+  needQuestions: boolean,
+  now: number,
+): { entry: CacheEntry; stale: boolean } | undefined {
+  const key = keyOf(id, info.revision)
   const entry = cache.get(key)
   if (entry === undefined) return undefined
+  // 命中时比对 sizeBytes：revision 可能因实现变化而少包含 size；对不上按 miss 处理（同步重读）。
+  if (entry.sizeBytes !== info.sizeBytes) {
+    metrics.sizeMisses += 1
+    return undefined
+  }
   if (needQuestions && !entry.questionsLoaded) return undefined
+  entry.uses += 1
+  const stale = now - entry.cachedAt >= policy.ttlMs || entry.uses >= policy.maxUses
   // LRU touch
   cache.delete(key)
   cache.set(key, entry)
-  return entry
+  return { entry, stale }
 }
 
-function cacheSet(entry: Omit<CacheEntry, 'bytes'>): void {
+/** 找该 session 最近一次缓存（不要求 revision 相同）；用于读失败时保留旧值。 */
+function latestEntryFor(id: string, needQuestions: boolean): CacheEntry | undefined {
+  let latest: CacheEntry | undefined
+  for (const entry of cache.values()) {
+    if (entry.id !== id) continue
+    if (needQuestions && !entry.questionsLoaded) continue
+    if (latest === undefined || entry.cachedAt > latest.cachedAt) latest = entry
+  }
+  return latest
+}
+
+function cacheSet(entry: Omit<CacheEntry, 'bytes' | 'cachedAt' | 'uses'> & { cachedAt?: number; uses?: number }): void {
   const key = keyOf(entry.id, entry.revision)
   const previous = cache.get(key)
   if (previous !== undefined) cacheBytes -= previous.bytes
-  const next: CacheEntry = { ...entry, bytes: entryBytes(entry) }
+  const next: CacheEntry = {
+    ...entry,
+    cachedAt: entry.cachedAt ?? Date.now(),
+    uses: entry.uses ?? 0,
+    bytes: entryBytes({ ...entry, cachedAt: 0, uses: 0 }),
+  }
   cache.set(key, next)
   cacheBytes += next.bytes
   evict()
@@ -185,87 +248,212 @@ export function sessionContentMetrics(): SessionContentMetrics {
   return { ...metrics, cacheEntries: cache.size, cacheBytes }
 }
 
-/** 缓存 revision：宿主 sessionPersistence.stat 是轻量 metadata 读；缺失/失败时返回 undefined。 */
-async function revisionOf(ctx: CordisContext, sessionId: string): Promise<string | undefined> {
+/** 缓存 revision + sizeBytes；live / memory: pending revision 一律不走缓存。 */
+async function revisionInfoOf(ctx: CordisContext, sessionId: string): Promise<RevisionInfo | undefined> {
   try {
-    // live 会话内容会继续追加，stat revision 不能代表内存当前值；跳过缓存，避免返回旧提问/标题。
     const sessions = ctx.get('sessions') as { get?: (id: string) => unknown } | undefined
     const live = await Promise.resolve(sessions?.get?.(sessionId)).catch(() => undefined)
     if (live !== undefined && live !== null) return undefined
     const persistence = ctx.get('sessionPersistence') as SessionPersistenceService | undefined
     const snapshot = await persistence?.stat?.(sessionId)
     const revision = snapshot?.revision
-    return revision === undefined || revision === null ? undefined : String(revision)
+    if (revision === undefined || revision === null) return undefined
+    const text = String(revision)
+    // pending 会话的 revision 是 memory:counter，不随 append 推进；拒绝入缓存。
+    if (text.startsWith('memory:')) {
+      metrics.memoryRejected += 1
+      return undefined
+    }
+    return {
+      revision: text,
+      sizeBytes: typeof snapshot?.sizeBytes === 'number' ? snapshot.sizeBytes : -1,
+    }
   } catch {
     return undefined
   }
 }
 
-/**
- * 一次 readSession 同时产出 title + questions（合并读取）。
- * 读前/读后各 stat 一次：revision 未变才写缓存；变了记 unstable，不缓存。
- * 宿主没有 readSession 或读取失败时返回 undefined，由调用方兜底。
- */
-export async function readSessionContent(
-  ctx: CordisContext,
-  sessionId: string,
-): Promise<SessionContentSnapshot | undefined> {
+interface ContentFetch {
+  info: RevisionInfo | undefined
+  after: RevisionInfo | undefined
+  snapshot: SessionContentSnapshot | undefined
+}
+
+async function fetchSessionContent(ctx: CordisContext, sessionId: string): Promise<ContentFetch> {
   const query = ctx.get('sessionQuery') as {
     readSession?: (id: string) => Promise<{ session?: { createdAt?: number }; events?: SessionEventLike[] }> | { session?: { createdAt?: number }; events?: SessionEventLike[] }
   } | undefined
-  if (query?.readSession === undefined) return undefined
-
-  const before = await revisionOf(ctx, sessionId)
-  if (before !== undefined) {
-    const hit = cacheGet(sessionId, before, true)
-    if (hit !== undefined) {
-      metrics.contentHits += 1
-      return {
-        id: sessionId,
-        title: hit.title,
-        titleUpdatedAt: hit.titleUpdatedAt,
-        createdAt: hit.createdAt,
-        questions: [...(hit.questions ?? [])],
-        questionsLoaded: true,
-        cached: true,
-      }
-    }
-  }
-
+  if (query?.readSession === undefined) return { info: undefined, after: undefined, snapshot: undefined }
+  const info = await revisionInfoOf(ctx, sessionId)
   let snapshot: { session?: { createdAt?: number }; events?: SessionEventLike[] } | undefined
   try {
     snapshot = await query.readSession(sessionId)
   } catch {
-    return undefined
+    return { info, after: undefined, snapshot: undefined }
   }
   metrics.contentReads += 1
   const events = Array.isArray(snapshot?.events) ? snapshot.events : []
   const title = titleOfEvents(events)
   const createdAt = typeof snapshot?.session?.createdAt === 'number' ? snapshot.session.createdAt : 0
   const questions = extractUserQuestions(events)
-  const after = await revisionOf(ctx, sessionId)
-  if (before !== undefined && after === before) {
-    cacheSet({
+  const after = await revisionInfoOf(ctx, sessionId)
+  return {
+    info,
+    after,
+    snapshot: {
       id: sessionId,
-      revision: before,
       title: title.title,
       titleUpdatedAt: title.updatedAt,
       createdAt,
       questions,
       questionsLoaded: true,
+      cached: false,
+    },
+  }
+}
+
+function isStable(info: RevisionInfo | undefined, after: RevisionInfo | undefined): info is RevisionInfo {
+  return info !== undefined && after !== undefined && after.revision === info.revision && after.sizeBytes === info.sizeBytes
+}
+
+// ---------------------------------------------------------------- 后台 stale refresh（低并发、single-flight）
+
+const refreshQueue: Array<() => Promise<void>> = []
+const refreshQueued = new Set<string>()
+let refreshActive = 0
+
+function enqueueRefresh(id: string, entry: CacheEntry): void {
+  const key = keyOf(id, entry.revision)
+  if (refreshQueued.has(key)) return
+  refreshQueued.add(key)
+  refreshQueue.push(async () => {
+    try {
+      await refreshEntry(id, entry)
+    } finally {
+      refreshQueued.delete(key)
+    }
+  })
+  drainRefresh()
+}
+
+function drainRefresh(): void {
+  while (refreshActive < SESSION_CACHE_REFRESH_CONCURRENCY && refreshQueue.length > 0) {
+    const job = refreshQueue.shift()
+    if (job === undefined) break
+    refreshActive += 1
+    void job().finally(() => {
+      refreshActive -= 1
+      drainRefresh()
     })
-  } else if (before !== undefined && after !== undefined) {
+  }
+}
+
+/** 后台按 revision + sizeBytes 校验：未变只重置 TTL/uses，不重读；变了才读并替换。 */
+async function refreshEntry(id: string, entry: CacheEntry): Promise<void> {
+  const ctx = refreshContext
+  if (ctx === undefined) return
+  const info = await revisionInfoOf(ctx, id)
+  if (info === undefined) {
+    metrics.refreshFailures += 1
+    return
+  }
+  if (info.revision === entry.revision && info.sizeBytes === entry.sizeBytes) {
+    cacheSet({ ...entry, cachedAt: Date.now(), uses: 0 })
+    metrics.refreshes += 1
+    return
+  }
+  const fetched = await fetchSessionContent(ctx, id)
+  if (fetched.snapshot === undefined || !isStable(fetched.info, fetched.after)) {
+    metrics.refreshFailures += 1
+    return
+  }
+  cacheSet({
+    id,
+    revision: fetched.info.revision,
+    sizeBytes: fetched.info.sizeBytes,
+    title: fetched.snapshot.title,
+    titleUpdatedAt: fetched.snapshot.titleUpdatedAt,
+    createdAt: fetched.snapshot.createdAt,
+    questions: fetched.snapshot.questions,
+    questionsLoaded: true,
+  })
+  metrics.refreshes += 1
+}
+
+/** 最近一次读请求的 ctx，供后台 refresher 使用；不持有请求生命周期之外的资源。 */
+let refreshContext: CordisContext | undefined
+
+function scheduleRefresh(ctx: CordisContext, id: string, entry: CacheEntry): void {
+  refreshContext = ctx
+  enqueueRefresh(id, entry)
+}
+
+/**
+ * 一次 readSession 同时产出 title + questions（合并读取）。
+ * 读前/读后各 stat 一次：revision+size 未变才写缓存；TTL/maxUses 到期返回旧值并排后台刷新。
+ */
+export async function readSessionContent(
+  ctx: CordisContext,
+  sessionId: string,
+): Promise<SessionContentSnapshot | undefined> {
+  const now = Date.now()
+  const info = await revisionInfoOf(ctx, sessionId)
+  if (info !== undefined) {
+    const hit = cacheGet(sessionId, info, true, now)
+    if (hit !== undefined) {
+      if (hit.stale) {
+        metrics.staleHits += 1
+        scheduleRefresh(ctx, sessionId, hit.entry)
+      } else {
+        metrics.contentHits += 1
+      }
+      return {
+        id: sessionId,
+        title: hit.entry.title,
+        titleUpdatedAt: hit.entry.titleUpdatedAt,
+        createdAt: hit.entry.createdAt,
+        questions: [...(hit.entry.questions ?? [])],
+        questionsLoaded: true,
+        cached: true,
+        ...(hit.stale ? { stale: true } : {}),
+      }
+    }
+  }
+
+  const previous = latestEntryFor(sessionId, true)
+  const fetched = await fetchSessionContent(ctx, sessionId)
+  if (fetched.snapshot === undefined) {
+    // 读失败：保留旧值（stale），不把缓存清空；后台刷新失败同样走这里。
+    if (previous === undefined) return undefined
+    metrics.refreshFailures += 1
+    metrics.staleHits += 1
+    scheduleRefresh(ctx, sessionId, previous)
+    return {
+      id: sessionId,
+      title: previous.title,
+      titleUpdatedAt: previous.titleUpdatedAt,
+      createdAt: previous.createdAt,
+      questions: [...(previous.questions ?? [])],
+      questionsLoaded: true,
+      cached: true,
+      stale: true,
+    }
+  }
+  if (isStable(fetched.info, fetched.after)) {
+    cacheSet({
+      id: sessionId,
+      revision: fetched.info.revision,
+      sizeBytes: fetched.info.sizeBytes,
+      title: fetched.snapshot.title,
+      titleUpdatedAt: fetched.snapshot.titleUpdatedAt,
+      createdAt: fetched.snapshot.createdAt,
+      questions: fetched.snapshot.questions,
+      questionsLoaded: true,
+    })
+  } else if (fetched.info !== undefined && fetched.after !== undefined) {
     metrics.unstableReads += 1
   }
-  return {
-    id: sessionId,
-    title: title.title,
-    titleUpdatedAt: title.updatedAt,
-    createdAt,
-    questions,
-    questionsLoaded: true,
-    cached: false,
-  }
+  return fetched.snapshot
 }
 
 /**
@@ -275,9 +463,12 @@ export async function readSessionContent(
 export async function readSessionContents(
   ctx: CordisContext,
   sessionIds: readonly string[],
-  options: { budgetMs?: number; concurrency?: number } = {},
+  options: { budgetMs?: number; concurrency?: number; topN?: number } = {},
 ): Promise<Map<string, SessionContentSnapshot>> {
-  const ids = [...new Set(sessionIds.filter((id) => typeof id === 'string' && id !== ''))]
+  const ids = [...new Set(sessionIds.filter((id) => typeof id === 'string' && id !== ''))].slice(
+    0,
+    Math.max(0, Math.trunc(options.topN ?? SESSION_CONTENT_TOP_N)),
+  )
   const result = new Map<string, SessionContentSnapshot>()
   if (ids.length === 0) return result
   const startedAt = Date.now()
@@ -301,7 +492,7 @@ export async function readSessionContents(
 
 /**
  * 标题批量读取 + revision 缓存：命中不读；未命中一次 readTitleSnapshots（宿主批量），
- * 读后 stat 校验，稳定才写缓存。返回 id → {title, updatedAt}。
+ * 读后 stat 校验，稳定才写缓存；TTL/maxUses 到期返回旧值并排后台刷新。
  */
 export async function readSessionTitlesCached(
   ctx: CordisContext,
@@ -310,40 +501,48 @@ export async function readSessionTitlesCached(
   const ids = [...new Set(sessionIds.filter((id) => typeof id === 'string' && id !== ''))]
   const result = new Map<string, { title: string; updatedAt: number }>()
   if (ids.length === 0) return result
+  const now = Date.now()
 
-  const revisions = await Promise.all(ids.map((id) => revisionOf(ctx, id)))
+  const revisions = await Promise.all(ids.map((id) => revisionInfoOf(ctx, id)))
   const misses: string[] = []
+  const missInfo = new Map<string, RevisionInfo | undefined>()
   for (let index = 0; index < ids.length; index += 1) {
     const id = ids[index] as string
-    const revision = revisions[index]
-    if (revision !== undefined) {
-      const hit = cacheGet(id, revision, false)
+    const info = revisions[index]
+    if (info !== undefined) {
+      const hit = cacheGet(id, info, false, now)
       if (hit !== undefined) {
-        metrics.titleHits += 1
-        result.set(id, { title: hit.title, updatedAt: hit.titleUpdatedAt })
+        if (hit.stale) {
+          metrics.staleHits += 1
+          scheduleRefresh(ctx, id, hit.entry)
+        } else {
+          metrics.titleHits += 1
+        }
+        result.set(id, { title: hit.entry.title, updatedAt: hit.entry.titleUpdatedAt })
         continue
       }
     }
     misses.push(id)
+    missInfo.set(id, info)
   }
   if (misses.length === 0) return result
 
   metrics.titleBatches += 1
   metrics.titleReads += misses.length
   const titles = await readSessionTitles(ctx, misses)
-  const after = await Promise.all(misses.map((id) => revisionOf(ctx, id)))
-  const revisionById = new Map(ids.map((id, index) => [id, revisions[index] as string | undefined]))
+  const after = await Promise.all(misses.map((id) => revisionInfoOf(ctx, id)))
   for (let index = 0; index < misses.length; index += 1) {
     const id = misses[index] as string
     const found = titles.get(id)
     if (found === undefined) continue
     result.set(id, found)
-    const beforeRevision = revisionById.get(id)
+    const beforeRevision = missInfo.get(id)
     const afterRevision = after[index]
-    if (beforeRevision !== undefined && afterRevision === beforeRevision) {
+    if (isStable(beforeRevision, afterRevision)) {
       cacheSet({
         id,
-        revision: beforeRevision,
+        revision: beforeRevision.revision,
+        sizeBytes: beforeRevision.sizeBytes,
         title: found.title,
         titleUpdatedAt: found.updatedAt,
         createdAt: 0,
