@@ -70,12 +70,12 @@ DOM 证据见 `evidence.json`（11 张卡的属性快照、提示文本、淡化
 | `pnpm --filter dsh-commander test` | 659/659 PASS（较 v0.2.15 回归基线 655 新增 4 条） |
 | `pnpm --filter dsh-commander build` | PASS |
 | harness 全量 | PASS；`interact.mjs` 218/218，`smoke.mjs` 53/53 |
-| 产物 SHA-256 | `lib/client.js` `46c953591d6dfa63985fb60953f862f9d37b26b78b3524765a19973d6dd0e790`；`lib/window.js` `b8f93b8a2102082ec5d9815d2ebfd759cbf48196543864625b1a068e7233d656`（本轮未改 window） |
+| 产物 SHA-256 | `lib/client.js` `46c953591d6dfa63985fb60953f862f9d37b26b78b3524765a19973d6dd0e790`；`lib/window.js` `da2a075c84306a1021ade345fd6941790e703005fe311a2fcdb04ac91b6d0c25`（window 因复用 `styles.ts` 同步变化） |
 
 ## 7. 剩余风险与发布状态
 
 1. **只认当前绑定的 `primarySessionId`**：多轮任务的历史会话在 `assignments` 里，本轮按需求口径不看历史；如果产品要「任一轮共享即关联」，需要再确认语义后扩展索引（数据已在 Host 记录里，不必新增接口）。
 2. `primarySessionId` 缺失/空串的任务只参与依赖高亮，不会被会话组命中。
 3. 悬停提示是视觉层；屏幕阅读器听到的仍是卡片标题（未新增 live region），如需要可后续补 `aria-live`。
-4. 截图来自隔离 profile 的 fixture，不是 live 看板；安装后仍需一次真实看板 smoke（等发布窗口）。
-5. **未发布、未重装、未重启**。本轮期间另一条缓存加固任务提交了 `9fe63b7` / `cf38a77`（v0.2.15 Release 记录），与本改动文件不重叠；发布/安装前需再核对版本号与产物，避免与其 Release 冲突。
+4. 截图来自隔离 profile 的 fixture，不是 live 看板；实际界面已随 0.2.16 安装，live 看板 smoke 待用户重启后执行。
+5. **已并入 0.2.16 发布并安装**：release `v0.2.16`，安装返回 `restart-required`，**未自动重启**；详见 `docs/validation/release-v0.2.16-2026-12-02/REPORT.md`。0.2.15 的缓存/预热 Host 产物与 0.2.16 安装副本逐字节一致。
