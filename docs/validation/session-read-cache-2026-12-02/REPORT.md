@@ -318,9 +318,18 @@ API：`PUT /commander/config` 新增顶层 `sessionCache`（严格字段/范围�
 
 ### 9.7 发布/安装
 
-- 版本 **0.2.15**；发布分支从 `release/0.2.14` 起（已含 0.2.13 block + 0.2.14 读取），合入本轮 master 改动；`block-stops-session` 未改。
-- tag `v0.2.15`；Release/安装/三 SHA 见最终交付记录。
-- 安装后 `restart-required`：只提示需要重启，不自动重启；重启时机由用户决定。
+- 版本 **0.2.15**；发布分支 `release/0.2.15` 从 `release/0.2.14` 起（已含 0.2.13 block + 0.2.14 读取），合入本轮 master 改动；`block-stops-session` 未改。
+- tag：`v0.2.15`
+- Release：https://github.com/xx529/dsh-commander/releases/tag/v0.2.15
+- Release tarball SHA256：`9dc3685e76193f905e31455fd7240d90c1b309724d2cb0fb5b069306cfb4be7c`
+- 三产物（发布分支构建）：
+  - `lib/window.js`：`66945f0e66d0715b53621c98a824b2b4212447c1e40afb9f5ee4848abbe79d1d`
+  - `lib/client.js`：`114ea5d16295340d00c3056c3f7713bbc8a186dcba04941f74cb19796efc8003`
+  - `native/dist/darwin-arm64/dsh-commander-shell`：`35d1ef9f1d18a89f7109a73c3fa0b9621d5b32d0e62cc8c3bcb0c2e8d0cf6f88`
+- 安装：`plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.2.15/dsh-commander-0.2.15-release.tgz` → version **0.2.15**，enabled=true，applied。
+- 安装副本三 SHA 与上面一致。
+- **需要重启 DSH 才生效**（Host 代码在运行进程中仍是旧版）；本轮未自动重启，重启时机由用户决定。
+- native 差异告警沿用 §7：0.2.13 安装副本 native 是 `f219bc0e...`，本次发布使用既有可复现 `35d1...`；native 源码未改。
 
 ### 9.8 剩余风险
 
