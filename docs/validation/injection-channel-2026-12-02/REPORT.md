@@ -165,7 +165,8 @@
   6. 确认该 seq 之后没有 `source.kind='user'` 的 `[dispatch-confirm]` 消息；
   7. 截取 `after-restart.png`。
 - 结果文件：`post-restart-check.json`、`restart-smoke.log`、`after-port.txt`、`after-restart.png`。
-- **状态：脚本已安排；若本节尚无 `post-restart-check.json`，表示重启尚未执行，不能把重启后项目写成已验证。**
+- **状态：已通过 `launchctl submit -l com.dsh.commander.injection.restart.20261202` 提交（2026-12-02 10:31:54 +0800，PID 29671）；脚本 240s 后执行重启。若本节尚无 `post-restart-check.json`，表示重启尚未执行，不能把重启后项目写成已验证。**
+- 运行副本：`/tmp/dshc-restart-injection/`（避开 launchd 对 Documents 的 TCC 限制；脚本会 best-effort 把证据拷回本目录）。
 
 ## 6. 待人工验证清单（不要写成已验证）
 
