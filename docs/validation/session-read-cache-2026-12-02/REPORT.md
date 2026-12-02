@@ -108,3 +108,129 @@
 > Release：[v0.2.14](https://github.com/xx529/dsh-commander/releases/tag/v0.2.14)。
 > 安装：`plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.2.14/dsh-commander-0.2.14-release.tgz` → version **0.2.14**，enabled=true，applied。安装副本三 SHA 与上面完全一致（window `66945...` / client `114ea...` / native `35d1...`）。
 > **需要重启 DSH 才生效**（Host 代码在运行进程中仍是旧版）；本轮未自动重启，重启时机由用户决定。
+
+## 8. 宿主 revision 语义核实（第 2 轮追问）
+
+> 本节为 v0.2.14 安装后的只读核实；不改代码、不重新发布、不重启。
+> 结论先行：**`sessionPersistence.stat(sessionId).revision` 是 `SessionPersistenceRevision`（branded `string`），不是 number/bigint，也不是自增计数或内容 hash。** JSONL 后端把它实现为 `dev:ino:size:mtimeNs:ctimeNs` 拼成的**不透明、stat 派生的 best-effort 变更令牌**。宿主契约只承诺“同一服务实例、同一 session id 下，相等可视为未变；不相等不说明任何事”，**没有**承诺单调、全局唯一、跨重启稳定或格式可解析。当前 commander 拿它当缓存键是“契约允许的 best-effort”，不是密码学意义上的内容一致性。
+
+### 8.1 类型与定义
+
+| 项 | 结论 | 代码位置 |
+|---|---|---|
+| 公开类型 | `SessionPersistenceRevision` = `Branded<'SessionPersistenceRevision'>`，运行时就是 **string** | `dsh-session-persistence/src/revision.ts:7-18` |
+| snapshot 字段 | `SessionPersistenceSnapshot.revision: SessionPersistenceRevision` | `dsh-session-persistence/src/index.ts:53-60` |
+| JSONL 生成 | `fileRevision(identity)` 返回 `SessionPersistenceRevision([dev, ino, size, mtimeNs, ctimeNs].join(':'))` | `dsh-session-persistence-jsonl/src/index.ts:202-210` |
+| 物理身份 | `JsonlPhysicalIdentity = { dev: bigint; ino: bigint; size: bigint; mtimeNs: bigint; ctimeNs: bigint }` | `dsh-session-persistence-jsonl/src/generation.ts:164-172` |
+| 非 number/bigint | 最终 `.join(':')` 为字符串；commander 的 `String(revision)` 只是保底 | 同上；commander `session-content.ts:189-201` |
+
+### 8.2 来源与存储：不是 sidecar/sqlite/文件头
+
+`stat` 的 JSONL 实现（`dsh-session-persistence-jsonl/src/index.ts:485-512`）：
+
+1. `tracker.pendingOf(id)` 命中 → 返回 **内存 pending revision**，不是文件派生。
+2. 否则 `findLog` 找到当前代 artifact；
+3. `readGenerationHeader` 只读文件头（header line）；
+4. `stat(selected.sourcePath, { bigint: true })` 取 `dev/ino/size/mtimeNs/ctimeNs`；
+5. 当前格式：`revision = fileRevision(identity)`；历史格式：再拼 `:${historicalCorpusRevision}`。
+
+所以：
+- **没有 sidecar meta 文件**、**没有 sqlite**、**不读完整文件头之外的内容**、**不是内容 hash**。
+- revision 的“存储”就是文件系统 inode/目录项元数据；重启后只要文件未被替换/触碰，`dev/ino/size/mtimeNs/ctimeNs` 通常保留，revision 不变。
+- 历史格式的 revision 额外包含 `historicalCorpusRevision()`：对**所有** historical generation 的 `path + fileRevision` 做 SHA-256（`index.ts:1120-1140`），因此会被“无关历史文件变化”影响。
+
+#### pending 会话的 revision
+
+`JsonlBackendTracker.registerCreated` 给未落盘会话生成：
+
+```text
+memory:${backendName}:${++counter}
+```
+
+（`dsh-session-persistence-jsonl/src/storage.ts:393-421`）
+
+- 这是**进程内自增计数器**，每个 tracker 实例从 1 开始；
+- 只在 create 时生成，不随内容/append 推进；
+- 首次 append/flush materialize 后 `tracker.materialized(id)` 删除 pending，之后 stat 改为文件派生 revision；
+- 重启后 pending 表不存在；若会话未落盘，stat 直接不可见。
+
+### 8.3 推进时机
+
+| 操作 | 是否推进 revision | 机制/说明 |
+|---|---|---|
+| **append（非空）** | **会** | `persistBatch` → `appendLines` 写文件并 `handle.sync()`（`index.ts:1411-1450`）；size、mtimeNs、ctimeNs 变化。首次 append 还会 materialize，pending token 切换为文件 revision。 |
+| **flush（空会话首次）** | **会** | `persistHeader` → `materialize` 写 header-only 文件；pending `memory:*` → 文件 revision（`index.ts:920-940`）。 |
+| **flush（已 materialize）** | **通常不会** | `flush` 在 `state.materialized` 时直接返回（`storage.ts:205-215`）；没有新字节，内容未变。 |
+| **materialize（首次写入）** | **会** | temp 写入 + `link` 发布；新 inode/size/mtime/ctime；pending token 失效（`index.ts:1266-1330`）。 |
+| **compact / migration（historical→current）** | **会** | 历史源 revision 是 `fileRevision + historicalCorpusRevision`；发布 current generation 后 identity 变化，且不再带 corpus hash（`index.ts:735-770, 1120-1140`）。 |
+| **rename / move（同 inode）** | **不保证** | `fileRevision` 不含路径；若 inode/size/mtime/ctime 不变，revision 可能不变。内容相同，对缓存无害；但“路径变化”本身不会体现在 key 里。 |
+| **chmod / touch / 重写相同内容** | **可能推进** | ctime 必然因元数据变化而变（touch/chmod），mtime 也可能变；revision 变了但内容没变 → 只会造成缓存 miss。 |
+| **torn-tail repair / truncate 重写** | **会** | `repair`/`rollbackAppend` 会 truncate/fsync，size/mtime/ctime 变化（`index.ts:1455-1465`）。 |
+| **write ownership claim/release** | **不会** | 契约明确“write-ownership churn does not change a revision”（`dsh-session-persistence/src/index.ts:195-205`）；pending 表变更不等于文件 revision。 |
+| **read-only 迁移准备（未发布）** | **不变** | 只解码历史源，revision 仍是历史源的 fileRevision（`index.ts:735-750`）；发布后才换 current identity。 |
+| **live 会话内存追加但尚未持久化** | **可能不变** | revision 只看磁盘 stat；commander 已对 live 会话跳过缓存（`session-content.ts:189-201`）。 |
+
+### 8.4 唯一性、单调性、跨重启
+
+- **不是单调递增**：字符串由 dev/ino/size/时间组成，不能比较大小；只能做“相等/不等”。
+- **不是全局唯一**：没有内容 hash；inode 复用、同一 size + 同一 `mtimeNs/ctimeNs` 的理论碰撞是可能的（尤其时间戳精度粗的 FS）。`dev+ino` 在单机同时刻通常唯一，但删除/重建后 inode 可复用。
+- **跨重启**：文件派生的部分通常保留（同一 inode/size/时间），但**不是契约承诺**；复制、迁移、恢复、换文件系统都会改变 inode/时间，从而改变 revision。pending `memory:*` 一定不跨重启（进程内计数器）。
+- **同服务实例/同 session id** 才可比较：宿主契约明确 revision 只能和“同实例、同 session id”的 revision 比较；跨实例/跨文件复制不可比较。
+- **并发写**：JSONL 有单写者 lease；append 串行化。`stat` 与 append 并发时可能看到写入前/后两个不同 revision；`readStableJsonlFile` 的 stat 前/后校验用来兜底。相同 size 的原地覆盖在同一时间戳 tick 内是理论碰撞点。
+
+### 8.5 “mtime/size 派生”假设验证
+
+- `fileRevision` 明确包含 **size + mtimeNs + ctimeNs + dev + ino**，所以“mtime/size 派生”成立，但不是只有 size/mtime；inode 和 ctime 也在里面。
+- 本机只读探针（`/tmp` 临时文件，连续 append）：
+  - size 1 → 2 → 3；
+  - `mtimeNs` 从 `1796204588592663471` → `...763345` → `...809137`；
+  - 三次 `mtimeMs` 都是 `1796204588592`（同一毫秒），但 `mtimeNs/ctimeNs` 不同 → revision 不同。
+  - 这说明本机 APFS + Node `stat({bigint:true})` 提供了纳秒字段；但**时间戳分辨率是文件系统/挂载决定的**，不能假设所有环境都是 ns。
+- **同毫秒两次写入**：普通 append 会改变 size，revision 必变；真正危险的是“**同 size 的原地覆盖**”且 mtime/ctime 落在同一时间戳 tick（或被人为保留时间戳）。这时 revision 可能不变，内容却变了。
+- **文件被替换/轮转**：`link`/新 generation 会改变 inode；revision 改变，缓存自然 miss。`mv` 同 inode 时本机 probe 显示 **ctime 会变**（因此 revision 变）；但 `fileRevision` 不含路径，不能把“rename 必变”当契约——内容通常没变，安全。
+- **内容变了但 revision 不变**：仅在上面“同 size + 同时间戳 + 同 inode”这类极端/外部修改场景；正常 JSONL append/materialize/migration 不会。
+- **revision 变了但内容没变**：touch/chmod、重写相同内容、历史 corpus 里无关文件变化、pending→materialize 等；只会多一次读，不会返回错数据。
+
+### 8.6 对 commander 缓存的影响与防御
+
+当前实现（`packages/dsh-commander/src/host/session/session-content.ts`）：
+
+- `revisionOf` 调 `sessionPersistence.stat`；**live 会话直接返回 undefined，跳过缓存**；
+- 缓存 key = `${sessionId}\0${revision}`；
+- `readSessionContent`：读前 stat → 命中则返回；未命中 `readSession` → 读后 stat，**两次 revision 相等才写缓存**，否则 `unstableReads++` 不缓存；
+- `readSessionTitlesCached`：批量 stat → 命中复用；miss 走 `readTitleSnapshots` → 读后 stat，稳定才写；
+- 上限 512 entries / 16 MB；无 TTL。
+
+**安全判断：**
+
+- 在宿主契约的“相等可视为未变”语义下，当前用法**是允许的 best-effort**；但“相等 ⇒ 内容绝对未变”**不是硬保证**，所以不是密码学/强一致缓存。
+- 风险最高的场景：
+  1. 同 size 原地覆盖 + 时间戳精度不足，revision 不变但内容变；
+  2. 外部进程/工具绕过 JSONL 写入（直接改文件、保留时间戳）；
+  3. 历史格式的 corpus hash 变化导致 revision 变但内容没变（只会 miss，不危险）；
+  4. live 会话内存变化但磁盘 revision 未变（当前已跳过 live）；
+  5. pending `memory:*` revision 不随 append 推进（当前 live 跳过 + 首次 append 会 materialize，风险低，但仍建议显式拒绝 `memory:` 前缀）。
+
+**建议的防御（按必要性）：**
+
+| 防御 | 必要性 | 理由 | 当前状态 |
+|---|---|---|---|
+| live 会话跳过缓存 | **必须** | 内存追加不保证反映到 stat revision | 已实现 |
+| stat 不可用/失败 → 禁用缓存 | **必须** | 没有 revision 就无法判断变化 | 已实现 |
+| 读前/读后 revision 相等才写缓存 | **必须** | 防止读取过程中发生写入 | 已实现 |
+| 拒绝 `memory:` pending revision | **建议** | pending token 不随 append 推进；首次 append 才切文件 revision | 未显式实现（live 跳过通常覆盖） |
+| TTL（如 30–60 s） | **建议** | 给“revision 相等但内容变”的外部修改设上界；也限制长期占用 | **未实现** |
+| 命中前 headers-only 校验 | **建议** | 确认 session 仍存在/未归档/归属正确；缓存不应替代归属校验 | 确认 attach 已做；attach 首调 cache 命中未做 |
+| sizeBytes 显式比对 | **防御性** | revision 已含 size；单独比对可在宿主 revision 实现变化时保底 | 未单独存/比 |
+| 内容 hash / 强校验 | **仅在强一致要求时** | 宿主不提供；需要新增 API/读全文 | 未做（也不建议为标题/提问付这个成本） |
+| 缓存只用于只读候选证据，不用于任务状态/投递目标 | **必须** | stale 只影响推荐/标题，不应影响状态机 | 当前仅 title/questions |
+
+**结论：** 当前缓存对“attach 候选标题/提问”是**可接受的 best-effort**；对“必须绝对新鲜”的场景（如任务状态、目标归属、投递成功）**不能**只靠 revision 缓存。若要进一步收紧：加 TTL + 命中前 `headers-only` 存在/归档校验 + 显式拒绝 `memory:` revision；这些都不改变读取主路径，只是多一次轻量 metadata 检查。
+
+### 8.7 宿主契约/文档位置
+
+- **有显式语义契约**（JSDoc，不是用户文档）：
+  - `dsh-session-persistence/src/index.ts:195-205`：`revision` 是 opaque change token；只能和同实例、同 session id 的 revision 比较；相等可视为未变；不相等不说明任何事；write-ownership churn 不改变；用于 `stat`/`list` 派生的 read-model 缓存。
+  - `dsh-session-persistence/src/revision.ts:7-18`：backend-owned token 标识“一个存储源 + 一个 revision”。
+- **没有**用户级 README/规范承诺：没有承诺格式、单调、全局唯一、跨重启/跨机器稳定；JSONL 的 `dev:ino:size:mtimeNs:ctimeNs` 是**实现细节**，不是公开 ABI。
+- 若宿主未来改变 revision 生成方式（例如改成内容 hash 或随机 token），commander 的“相等才缓存”语义仍然成立；但“依赖具体字段/格式”的代码会坏——当前 commander 只做 `String(revision)` 和相等比较，没有解析字段，这是正确的用法。
