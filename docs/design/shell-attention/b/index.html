@@ -1,0 +1,1092 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>方案 B · 浮窗内嵌卡 · 第 2 轮细化</title>
+<style>
+  :root {
+    --bg:#0d1117; --bg2:#111823; --panel:rgba(22,28,38,.98); --panel2:#1b2330;
+    --line:#2c3747; --line2:#3a475b; --text:#e8eef8; --muted:#94a3b6; --dim:#68778c;
+    --blue:#78a9ff; --blue2:#4f7fe8; --green:#8fd6a8; --amber:#f0c674;
+    --red:#f08a8a; --purple:#c3a6ff; --shadow:0 24px 80px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35);
+    --radius:16px;
+  }
+  * { box-sizing:border-box; }
+  html,body { height:100%; }
+  body {
+    margin:0; overflow:hidden; color:var(--text);
+    background:
+      radial-gradient(900px 600px at 80% 16%, #1b2a3f 0%, transparent 60%),
+      radial-gradient(700px 500px at 10% 90%, #1a2233 0%, transparent 55%),
+      linear-gradient(145deg,#0b0f15 0%,#101722 55%,#0b0f15 100%);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    font-size:12.5px; -webkit-font-smoothing:antialiased;
+  }
+  button { font:inherit; color:inherit; }
+  button:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+  .mono { font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace; }
+
+  .macbar {
+    position:fixed; inset:0 0 auto 0; height:30px; z-index:60;
+    display:flex; align-items:center; gap:16px; padding:0 14px;
+    background:rgba(9,12,17,.78); border-bottom:1px solid rgba(255,255,255,.06);
+    backdrop-filter:blur(18px); font-size:12px; color:#dbe4f2; user-select:none;
+  }
+  .macbar .apple { font-size:14px; opacity:.9; }
+  .macbar .menu { color:#c6d1e2; }
+  .macbar .fill { flex:1; }
+  .macbar .right { display:flex; gap:14px; color:#b9c6d8; }
+
+  .pagehead { position:fixed; top:38px; left:20px; right:24px; z-index:50; pointer-events:none; }
+  .pagehead .kicker {
+    display:inline-flex; align-items:center; gap:7px; align-self:flex-start;
+    padding:4px 9px; border-radius:999px; background:rgba(120,169,255,.1);
+    border:1px solid rgba(120,169,255,.22); color:#bcd4ff; font-size:10.5px; letter-spacing:.04em;
+  }
+  .pagehead .kicker b { color:#fff; }
+  .pagehead h1 { margin:7px 0 2px; font-size:19px; letter-spacing:.2px; color:#eaf1fc; text-shadow:0 1px 10px rgba(0,0,0,.4); }
+  .pagehead p { margin:0; color:#8fa0b8; font-size:11.5px; }
+
+  /* Left spec rail */
+  .spec {
+    position:fixed; left:20px; top:128px; bottom:20px; width:300px; z-index:40;
+    display:flex; flex-direction:column; gap:10px; overflow:auto; padding-right:2px;
+  }
+  .spec .box {
+    background:rgba(13,17,23,.84); border:1px solid #2c3747; border-radius:12px;
+    padding:10px; backdrop-filter:blur(14px);
+  }
+  .spec .cap { color:#6f8099; font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; margin-bottom:6px; }
+  .tabs { display:flex; flex-direction:column; gap:4px; }
+  .tabs button {
+    display:flex; align-items:center; gap:8px; text-align:left;
+    border:1px solid transparent; background:transparent; color:#a9b8cc;
+    padding:7px 8px; border-radius:8px; cursor:pointer; font-size:11.5px;
+  }
+  .tabs button .n {
+    width:18px; height:18px; border-radius:6px; display:inline-flex; align-items:center; justify-content:center;
+    background:#1b2432; border:1px solid #33445a; color:#9db3d0; font-size:10px; font-weight:800;
+  }
+  .tabs button.on { background:#182333; border-color:#365273; color:#e2edfc; }
+  .tabs button.on .n { background:#2f5da8; border-color:#4679c9; color:#fff; }
+  .tabs button small { display:block; color:#72849c; font-size:9.5px; margin-top:1px; }
+  .controls { display:flex; flex-wrap:wrap; gap:5px; }
+  .controls button {
+    border:1px solid #34445a; background:#182333; color:#c3d5ec; border-radius:7px;
+    padding:5px 8px; cursor:pointer; font-size:10.5px; line-height:1.25;
+  }
+  .controls button:hover { background:#202e42; border-color:#4a6282; }
+  .controls button.on { background:#2f5da8; border-color:#4679c9; color:#fff; }
+  .controls button.primary { background:#2f5da8; border-color:#4679c9; color:#fff; font-weight:650; }
+  .controls button.danger { background:#3a2228; border-color:#5e333c; color:#ffc9c9; }
+  .rules { color:#8fa3bd; font-size:10.5px; line-height:1.55; }
+  .rules b { color:#d9e6f8; }
+  .rules .warn { color:var(--amber); }
+  .queue { display:flex; flex-direction:column; gap:4px; }
+  .qrow {
+    display:grid; grid-template-columns:18px 1fr auto; gap:7px; align-items:center;
+    padding:5px 6px; border-radius:7px; border:1px solid transparent; cursor:pointer;
+  }
+  .qrow:hover { background:#182231; }
+  .qrow.on { background:#182333; border-color:#365273; }
+  .qrow .dot { width:6px; height:6px; border-radius:2px; background:var(--red); }
+  .qrow[data-kind="question"] .dot { background:var(--blue); }
+  .qrow[data-kind="dispatch"] .dot { background:var(--purple); }
+  .qrow .t { font-size:10.5px; color:#c8d6e9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .qrow .m { font-size:9px; color:#72849c; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .qrow .n { color:#8fa3bd; font-size:9.5px; }
+  .inspector { flex:0 0 auto; }
+  .inspector pre { margin:0; font-size:9.5px; line-height:1.45; color:#9db3d0; white-space:pre-wrap; word-break:break-word; }
+  .inspector .ok { color:var(--green); } .inspector .warn { color:var(--amber); }
+
+  /* Fake desktop app */
+  .appwin {
+    position:fixed; inset:128px 500px 20px 340px; z-index:1;
+    border-radius:12px; overflow:hidden; border:1px solid rgba(255,255,255,.08);
+    background:linear-gradient(160deg,#151c26 0%,#11161e 100%);
+    box-shadow:0 30px 90px rgba(0,0,0,.45); display:flex; flex-direction:column;
+  }
+  .apphead { height:36px; display:flex; align-items:center; gap:10px; padding:0 12px; border-bottom:1px solid rgba(255,255,255,.06); background:rgba(255,255,255,.02); }
+  .lights { display:flex; gap:5px; }
+  .lights i { width:8px; height:8px; border-radius:50%; display:block; opacity:.8; }
+  .lights i:nth-child(1){background:#e06c75}.lights i:nth-child(2){background:#e5c07b}.lights i:nth-child(3){background:#98c379}
+  .apptitle { color:#c7d3e4; font-weight:600; font-size:11.5px; }
+  .apptabs { display:flex; gap:3px; margin-left:6px; }
+  .apptabs span { padding:3px 7px; border-radius:5px; color:var(--muted); font-size:10.5px; }
+  .apptabs span.on { background:rgba(120,169,255,.12); color:#cfe0ff; }
+  .apphead .fill { flex:1; }
+  .apphead .pill { padding:2px 7px; border-radius:999px; border:1px solid #2c3747; color:#6d7d93; font-size:10px; }
+  .appbody { flex:1; display:flex; min-height:0; }
+  .appside { width:148px; border-right:1px solid rgba(255,255,255,.06); padding:10px 8px; background:rgba(0,0,0,.1); }
+  .sidecap { color:#65758c; font-size:9px; letter-spacing:.08em; text-transform:uppercase; margin:4px 5px 5px; }
+  .siderow { display:flex; align-items:center; gap:5px; padding:5px 6px; border-radius:6px; color:#aebbd0; font-size:10px; }
+  .siderow.on { background:rgba(120,169,255,.1); color:#dbe8ff; }
+  .siderow .dot { width:5px; height:5px; border-radius:50%; background:#6a7a91; }
+  .siderow .n { margin-left:auto; color:#6d7d93; font-size:9px; }
+  .appmain { flex:1; padding:14px 16px; min-width:0; overflow:hidden; }
+  .mainhead { display:flex; align-items:baseline; gap:8px; }
+  .mainhead h2 { margin:0; font-size:15px; color:#e9f0fb; }
+  .mainhead .tag { font-size:9.5px; color:#8fa2bd; border:1px solid #2c3747; padding:1px 6px; border-radius:999px; }
+  .mainhead .meta { margin-left:auto; color:#6f8099; font-size:9.5px; }
+  .appmain .sub { color:#8b9ab0; font-size:10.5px; margin:3px 0 12px; }
+  .conv { display:flex; flex-direction:column; gap:6px; }
+  .bubbleline { padding:6px 8px; border-radius:8px; background:#1a2331; border:1px solid rgba(255,255,255,.05); color:#aebbd0; font-size:10.5px; line-height:1.45; }
+  .bubbleline.me { align-self:flex-end; background:#1b2a42; border-color:rgba(120,169,255,.18); color:#cfe0ff; }
+  .collapsed { margin-top:10px; padding:7px 9px; border-radius:8px; border:1px dashed #38465a; color:#7788a0; display:flex; gap:7px; font-size:10px; }
+  .collapsed .chev { margin-left:auto; }
+  .fakecode { margin-top:10px; font-family:"SF Mono",ui-monospace,Menlo,monospace; font-size:10px; line-height:1.75; color:#9fb0c8; }
+  .fakecode .kw { color:#c3a6ff; } .fakecode .cm { color:#65758c; }
+
+  /* Shell */
+  #shell { position:fixed; right:112px; bottom:20px; width:380px; z-index:45; display:flex; justify-content:flex-end; align-items:flex-end; }
+  .surface {
+    background:var(--panel); border:1px solid #334156; border-radius:var(--radius);
+    box-shadow:var(--shadow); backdrop-filter:blur(22px) saturate(1.1);
+    pointer-events:auto;
+  }
+  .peek {
+    position:relative; width:336px; height:124px; margin-left:auto; overflow:hidden;
+    display:flex; align-items:stretch; cursor:pointer; user-select:none;
+  }
+  .peek .stripe { position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--red); }
+  .peek[data-kind="question"] .stripe { background:var(--blue); }
+  .peek[data-kind="dispatch"] .stripe { background:var(--purple); }
+  .peek-main { flex:1; min-width:0; padding:10px 8px 9px 16px; display:flex; flex-direction:column; gap:3px; }
+  .peek-top { display:flex; align-items:center; gap:6px; color:#8fa3bd; font-size:9.5px; }
+  .peek-top .kind { font-weight:800; letter-spacing:.04em; color:var(--red); }
+  .peek[data-kind="question"] .peek-top .kind { color:var(--blue); }
+  .peek[data-kind="dispatch"] .peek-top .kind { color:var(--purple); }
+  .peek-top .count { color:#cfe0f7; font-weight:650; }
+  .peek-top .pos { margin-left:auto; color:#72849c; }
+  .peek-title { color:#e9f1fc; font-weight:720; font-size:13px; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .peek-meta { color:#7f92ab; font-size:9.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .peek-status { margin-top:auto; display:flex; align-items:center; gap:5px; color:#8fa3bd; font-size:9.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .peek-status .chip { padding:1px 5px; border-radius:5px; background:rgba(143,214,168,.1); border:1px solid rgba(143,214,168,.22); color:var(--green); font-size:9px; }
+  .peek-status .run { width:5px; height:5px; border-radius:50%; background:var(--amber); box-shadow:0 0 7px rgba(240,198,116,.8); }
+  .peek-side { width:54px; border-left:1px solid rgba(255,255,255,.06); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:#9fc2ff; font-size:9px; }
+  .peek-side .chev { font-size:14px; line-height:1; }
+  .peek:hover { border-color:#4a6282; }
+
+  .card {
+    width:380px; height:520px; overflow:hidden; display:flex; flex-direction:column;
+    position:relative;
+  }
+  .card-head { display:flex; align-items:center; gap:6px; padding:11px 12px 8px; }
+  .kind-pill { font-size:9.5px; font-weight:800; letter-spacing:.04em; padding:2px 6px; border-radius:5px; background:rgba(240,138,138,.12); color:var(--red); border:1px solid rgba(240,138,138,.2); }
+  .card[data-kind="question"] .kind-pill { background:rgba(120,169,255,.12); color:var(--blue); border-color:rgba(120,169,255,.2); }
+  .card[data-kind="dispatch"] .kind-pill { background:rgba(195,166,255,.12); color:var(--purple); border-color:rgba(195,166,255,.2); }
+  .card-count { color:#a9bdd7; font-size:10px; font-weight:650; }
+  .card-elapsed { margin-left:auto; color:#71839b; font-size:9.5px; }
+  .collapse {
+    border:1px solid #34445a; background:transparent; color:#9fb3cf; border-radius:6px;
+    padding:3px 7px; font-size:9.5px; cursor:pointer;
+  }
+  .collapse:hover { background:#202b3b; color:#e1ecfb; }
+  .card-meta { padding:0 12px 8px; color:#7f92ab; font-size:9.5px; border-bottom:1px solid rgba(255,255,255,.06); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .card-body { flex:1; overflow:auto; padding:12px 14px; scrollbar-width:thin; }
+  .card-title { font-size:15px; font-weight:750; line-height:1.35; color:#eef4fd; }
+  .card-sub { margin-top:4px; color:#91a5bf; font-size:10.5px; line-height:1.5; }
+  .code { margin-top:9px; padding:7px 9px; border-radius:7px; background:#0e1520; border:1px solid #263346; color:#b9cce5; font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .kv { margin-top:10px; border:1px solid #263346; border-radius:8px; overflow:hidden; }
+  .kv > div { display:flex; align-items:baseline; gap:8px; padding:5px 8px; border-bottom:1px solid rgba(255,255,255,.045); font-size:9.5px; }
+  .kv > div:last-child { border-bottom:0; }
+  .kv span { color:#71839b; width:48px; flex:0 0 auto; }
+  .kv b { color:#c9d8ea; font-weight:550; }
+  .hint { margin-top:10px; color:#72849c; font-size:9.5px; line-height:1.5; }
+  .warn { color:var(--amber); }
+  .card-foot { padding:10px 12px 11px; border-top:1px solid rgba(255,255,255,.06); display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .card-foot .fill { flex:1; }
+  .btn {
+    border:1px solid #34445a; background:#1b2432; color:#c7d5e8; border-radius:7px;
+    padding:5px 9px; cursor:pointer; font-size:10.5px; line-height:1.25;
+  }
+  .btn:hover { background:#223044; border-color:#4a6282; }
+  .btn.primary { background:#2f5da8; border-color:#4679c9; color:#f2f7ff; font-weight:650; }
+  .btn.primary:hover { background:#376bbc; }
+  .btn.danger { background:#3a2228; border-color:#5e333c; color:#ffc9c9; }
+  .btn.ghost { background:transparent; border-color:transparent; color:#8fa3bd; }
+  .btn.ghost:hover { background:#202b3b; border-color:#34445a; }
+  .btn[disabled] { opacity:.42; cursor:not-allowed; }
+  .chips { display:flex; gap:5px; flex-wrap:wrap; margin-top:9px; }
+  .chip-btn { border:1px solid #34445a; background:#182333; color:#c3d5ec; border-radius:999px; padding:4px 9px; font-size:10.5px; cursor:pointer; text-align:left; }
+  .chip-btn:hover { border-color:#4a6282; background:#1e2c40; }
+  .chip-btn.on { border-color:rgba(120,169,255,.55); background:rgba(120,169,255,.14); color:#e3efff; }
+  .chip-btn small { display:block; color:#7f92ab; font-size:9px; margin-top:1px; }
+  .qtext { font-size:13.5px; font-weight:700; line-height:1.4; color:#eaf1fc; }
+  .qhead { color:#8fa3bd; font-size:10px; margin-bottom:4px; }
+  .qdetail { margin-top:5px; color:#8ea3bd; font-size:10px; line-height:1.5; }
+  .custom { width:100%; margin-top:9px; min-height:54px; resize:vertical; border-radius:8px; border:1px solid #34445a; background:#0f1621; color:#d7e4f5; padding:7px 9px; font:inherit; font-size:10.5px; }
+  .custom:focus { outline:none; border-color:var(--blue); }
+  .progress { display:flex; align-items:center; gap:4px; margin:8px 0 2px; }
+  .progress i { width:7px; height:7px; border-radius:50%; background:#3a4a60; display:block; }
+  .progress i.done { background:var(--green); }
+  .progress i.skip { background:var(--amber); }
+  .progress i.cur { box-shadow:0 0 0 2px rgba(120,169,255,.35); background:var(--blue); }
+  .summary { margin-left:auto; color:#7f92ab; font-size:9px; }
+  .qnav { display:flex; gap:5px; align-items:center; margin-top:9px; }
+  .qnav .fill { flex:1; }
+  .newbanner { margin-bottom:9px; padding:6px 8px; border-radius:7px; background:rgba(240,198,116,.08); border:1px solid rgba(240,198,116,.22); color:#e7d3a4; font-size:9.5px; display:flex; align-items:center; gap:6px; }
+  .newbanner .fill { flex:1; }
+  .newbanner button { border:1px solid #6a5630; background:#2e2616; color:#f0d59a; border-radius:5px; padding:2px 6px; font-size:9px; cursor:pointer; }
+  .err { margin-top:8px; padding:6px 8px; border-radius:7px; background:rgba(240,138,138,.08); border:1px solid rgba(240,138,138,.22); color:#ffc9c9; font-size:9.5px; }
+  .expiredbar { margin:8px 0 0; padding:6px 8px; border-radius:7px; background:rgba(240,198,116,.08); border:1px solid rgba(240,198,116,.22); color:#e7d3a4; font-size:9.5px; }
+  .queuebar { display:flex; align-items:center; gap:6px; padding:0 12px 10px; color:#71839b; font-size:9.5px; }
+  .queuebar .dots { display:flex; gap:4px; }
+  .queuebar .dots i { width:6px; height:6px; border-radius:50%; background:#3a4a60; display:block; cursor:pointer; }
+  .queuebar .dots i.on { background:#9fc2ff; box-shadow:0 0 7px rgba(120,169,255,.6); }
+  .queuebar .fill { flex:1; }
+  .queuebar button { border:1px solid transparent; background:transparent; color:#8fa3bd; border-radius:5px; padding:2px 5px; font-size:9px; cursor:pointer; }
+  .queuebar button:hover { background:#202b3b; border-color:#34445a; color:#dce8f8; }
+  .acting { opacity:.6; pointer-events:none; }
+  .donecard { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; height:100%; color:#a9bdd7; text-align:center; }
+  .donecard .ok { font-size:24px; color:var(--green); }
+
+  /* Status bubble */
+  .status { width:336px; height:124px; margin-left:auto; display:flex; align-items:center; gap:10px; padding:12px 14px; }
+  .status .ic { width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+  .status[data-tone="working"] .ic { background:radial-gradient(circle at 35% 30%,#f3f7ff,#8ea0ba 40%,#2a3444 80%); box-shadow:0 0 0 1px rgba(255,255,255,.18),0 0 22px rgba(120,169,255,.18); }
+  .status[data-tone="working"] .ic::after { content:""; width:8px; height:8px; border-radius:50%; background:#dce9ff; box-shadow:0 0 10px rgba(220,233,255,.9); }
+  .status[data-tone="success"] .ic { background:rgba(143,214,168,.12); border:1px solid rgba(143,214,168,.28); color:var(--green); font-size:18px; }
+  .status .copy { min-width:0; }
+  .status .t { font-size:12.5px; font-weight:700; color:#e9f1fc; }
+  .status .s { margin-top:2px; color:#8fa3bd; font-size:10.5px; line-height:1.45; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+  .status .foot { margin-top:5px; color:#71839b; font-size:9px; }
+  .quick { width:336px; height:124px; margin-left:auto; display:flex; align-items:center; gap:8px; padding:12px 14px; }
+  .quick .mark { color:#8fa3bd; font-size:16px; }
+  .quick input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:#eaf1fc; font:inherit; font-size:12px; }
+  .quick input::placeholder { color:#687a91; }
+  .quick .send { border:1px solid #4679c9; background:#2f5da8; color:#fff; border-radius:7px; padding:5px 9px; font-size:10px; cursor:pointer; }
+
+  /* Ball */
+  .ball {
+    position:fixed; right:28px; bottom:28px; z-index:50; width:64px; height:64px; border-radius:50%;
+    border:1px solid rgba(255,255,255,.2);
+    background:radial-gradient(circle at 32% 24%,#f3f7ff 0%,#c5d2e6 13%,#7c8ca6 34%,#2a3444 66%,#151b24 100%);
+    box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 2px rgba(255,255,255,.75),inset 0 -10px 18px rgba(0,0,0,.45);
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
+  }
+  .ball::after { content:""; position:absolute; inset:7px; border-radius:50%; border:1px solid rgba(255,255,255,.18); }
+  .ball .mark { width:25px; height:25px; color:#101720; filter:drop-shadow(0 1px 0 rgba(255,255,255,.35)); }
+  .ball .badge {
+    position:absolute; top:-5px; right:-5px; min-width:21px; height:21px; padding:0 6px; border-radius:11px;
+    display:flex; align-items:center; justify-content:center; background:var(--amber); color:#251b08;
+    font-weight:900; font-size:11px; border:2px solid #0d1117; box-shadow:0 2px 10px rgba(0,0,0,.45);
+  }
+  .ball .badge[data-kind="approval"] { background:var(--red); color:#2a0c0c; }
+  .ball .badge[data-kind="question"] { background:var(--blue); color:#07162e; }
+  .ball .badge[data-kind="dispatch"] { background:var(--purple); color:#1b0f2e; }
+  .ball .unread { position:absolute; top:4px; left:4px; width:9px; height:9px; border-radius:50%; background:#7ee2a8; box-shadow:0 0 0 3px rgba(126,226,168,.18),0 0 12px rgba(126,226,168,.9); }
+  .ball .ring { position:absolute; inset:-8px; border-radius:50%; border:1px solid rgba(240,198,116,.28); opacity:0; }
+  .ball.has-pending .ring { opacity:1; animation:ringPulse 2.8s ease-in-out infinite; }
+  .ball.is-success-unread .ring { opacity:1; border-color:rgba(126,226,168,.32); animation:ringPulse 2.8s ease-in-out infinite; }
+  @keyframes ringPulse { 0%,100%{transform:scale(.96);opacity:.35} 50%{transform:scale(1.04);opacity:.8} }
+
+  .toast { position:fixed; left:20px; bottom:20px; z-index:80; max-width:360px; padding:9px 12px; border-radius:9px; background:#1a2433; border:1px solid #35465e; color:#cfe0f7; font-size:11px; box-shadow:0 12px 40px rgba(0,0,0,.45); opacity:0; transform:translateY(6px); transition:opacity .18s,transform .18s; pointer-events:none; }
+  .toast.show { opacity:1; transform:none; }
+  .toast b { color:#fff; }
+
+  @media (max-width:1200px) {
+    .appwin { right:420px; }
+    .spec { width:270px; }
+    .appwin { left:310px; }
+  }
+</style>
+</head>
+<body>
+  <div class="macbar" aria-hidden="true">
+    <span class="apple">●</span><span class="menu">DSH</span><span class="menu">文件</span><span class="menu">编辑</span><span class="menu">显示</span><span class="menu">窗口</span>
+    <span class="fill"></span><span class="right"><span>◔</span><span>▮</span><span>18:11</span></span>
+  </div>
+
+  <header class="pagehead">
+    <span class="kicker"><b>静态草图</b> · 假数据 · 方案 B 第 2 轮 · 只读设计</span>
+    <h1>浮窗内嵌卡：多卡 / 共存 / 多问题</h1>
+    <p>单卡 + 计数 + 圆点；不自动轮播；新卡不打断；待处理常驻。336×124 peek ↔ 380×520 card 同窗展开。</p>
+  </header>
+
+  <aside class="spec" aria-label="设计控制面板">
+    <div class="box">
+      <div class="cap">场景</div>
+      <nav class="tabs" id="tabs">
+        <button data-action="scene" data-scene="multi"><span class="n">1</span><span>多卡切换<small>单卡 + 1/3 + 圆点 + 不打断</small></span></button>
+        <button data-action="scene" data-scene="coexist"><span class="n">2</span><span>卡 + 气泡共存<small>working/success/quick 与 pending</small></span></button>
+        <button data-action="scene" data-scene="quiz"><span class="n">3</span><span>多问题分步<small>2/5 · 部分答 · 一次提交</small></span></button>
+      </nav>
+    </div>
+    <div class="box">
+      <div class="cap">控制</div>
+      <div class="controls" id="controls"></div>
+    </div>
+    <div class="box">
+      <div class="cap">规则</div>
+      <div class="rules" id="rules"></div>
+    </div>
+    <div class="box inspector">
+      <div class="cap">STATE</div>
+      <pre id="state"></pre>
+    </div>
+  </aside>
+
+  <div class="appwin" aria-hidden="true">
+    <div class="apphead">
+      <span class="lights"><i></i><i></i><i></i></span>
+      <span class="apptitle">支付服务 — DSH 工作区</span>
+      <span class="apptabs"><span class="on">任务</span><span>对话</span><span>文件</span></span>
+      <span class="fill"></span><span class="pill">对话已收起</span>
+    </div>
+    <div class="appbody">
+      <aside class="appside">
+        <div class="sidecap">工作区</div>
+        <div class="siderow on"><span class="dot" style="background:#8fd6a8"></span>支付服务<span class="n">12</span></div>
+        <div class="siderow"><span class="dot" style="background:#78a9ff"></span>dsh-commander<span class="n">8</span></div>
+        <div class="siderow"><span class="dot" style="background:#c3a6ff"></span>订单服务<span class="n">5</span></div>
+        <div class="sidecap" style="margin-top:10px">任务</div>
+        <div class="siderow on"><span class="dot"></span>修复登录重试<span class="n">运行中</span></div>
+        <div class="siderow"><span class="dot"></span>接入审批气泡<span class="n">受阻</span></div>
+        <div class="siderow"><span class="dot"></span>回归测试<span class="n">待验收</span></div>
+      </aside>
+      <main class="appmain">
+        <div class="mainhead"><h2>修复登录重试</h2><span class="tag">running</span><span class="meta">第 2 轮 · 支付服务</span></div>
+        <p class="sub">对话保持收起；待处理在右侧浮窗里直接看、直接处理。</p>
+        <div class="conv">
+          <div class="bubbleline me">把 auth 的重试逻辑补上，补一条集成测试。</div>
+          <div class="bubbleline">我正在跑 <span class="mono">pnpm test --filter auth</span>，需要你确认一次命令执行。</div>
+          <div class="bubbleline">测试失败在 token refresh 的边界，准备改 <span class="mono">retry.ts</span>。</div>
+        </div>
+        <div class="collapsed"><span>对话已收起</span><span class="chev">⌄</span></div>
+        <div class="fakecode">
+          <div><span class="kw">export</span> <span class="kw">function</span> retry(fn, n = 3) {</div>
+          <div>&nbsp;&nbsp;<span class="kw">for</span> (<span class="kw">let</span> i = 0; i &lt; n; i++) {</div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">try</span> { <span class="kw">return</span> fn() }</div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">catch</span> (e) { <span class="cm">// refresh token</span></div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span> (i === n - 1) <span class="kw">throw</span> e</div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;}</div>
+          <div>&nbsp;&nbsp;}</div>
+          <div>}</div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="shell" aria-live="off"></div>
+
+  <button class="ball" id="ball" data-action="ball" aria-label="指挥官浮球">
+    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7.7 4.5v15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M9.4 5.4h8.3l-2.5 3.4 2.5 3.2H9.4z" fill="currentColor"/>
+    </svg>
+    <span class="badge" id="ballbadge">3</span>
+    <span class="unread" id="ballunread"></span>
+    <span class="ring"></span>
+  </button>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+  const params = new URLSearchParams(location.search);
+  const now = Date.now();
+  const KIND = { approval: "审批", question: "提问", dispatch: "派发" };
+  const COLORS = { "支付服务": "#8fd6a8", "dsh-commander": "#78a9ff", "订单服务": "#c3a6ff" };
+  const RANK = { approval: 0, question: 1, dispatch: 2 };
+
+  const seed = [
+    {
+      id: "a1", kind: "approval", unread: true, at: now - 252000,
+      workspace: "支付服务", task: "修复登录重试", session: "session-9f2c…a41d",
+      title: "需要审批 · Bash", short: "需要允许执行测试命令",
+      summary: "允许本次执行测试命令", detail: "pnpm test --filter auth -- --runInBand",
+      tool: "Bash", acting: false, expired: false, confirm: null
+    },
+    {
+      id: "q1", kind: "question", unread: true, at: now - 125000,
+      workspace: "dsh-commander", task: "接入审批气泡", session: "指挥官会话",
+      title: "下一步先改哪个工作区？", short: "指挥官提问 · 单选",
+      summary: "指挥官提问 · 单选", options: ["支付服务（推荐）", "订单服务", "稍后再说"],
+      selected: [], custom: "", skip: false, acting: false, expired: false
+    },
+    {
+      id: "d1", kind: "dispatch", unread: false, at: now - 90000,
+      workspace: "dsh-commander", task: "接入审批气泡", session: "待派发",
+      title: "派发确认 · 接入审批气泡", short: "建议：dsh-commander / 新会话",
+      summary: "建议：dsh-commander / 新会话", detail: "工作区匹配 0.91 · 将创建新会话",
+      candidate: "dsh-commander · new", acting: false, expired: false, confirm: null
+    }
+  ];
+
+  const state = {
+    scene: params.get("scene") || "multi",
+    multi: {
+      cards: clone(seed),
+      activeId: "a1",
+      view: params.get("view") === "peek" ? "peek" : "card",
+      newBanner: false,
+      handled: 0
+    },
+    coexist: { mode: params.get("mode") || "pending-success" },
+    quiz: {
+      step: Number(params.get("step") || 1),
+      drafts: {
+        q1: { selected: ["支付服务（推荐）"], custom: "", skipped: false },
+        q2: { selected: [], custom: "", skipped: false },
+        q3: { selected: [], custom: "", skipped: true },
+        q4: { selected: [], custom: "", skipped: false },
+        q5: { selected: [], custom: "", skipped: false }
+      },
+      queue: [
+        { id: "qa", kind: "question", title: "这是第二个提问卡 · 1 题", unread: true },
+        { id: "ap2", kind: "approval", title: "审批 · 写文件", unread: true }
+      ],
+      newQueued: params.get("new") === "1",
+      error: null,
+      submitted: false,
+      view: params.get("view") === "peek" ? "peek" : "card"
+    }
+  };
+
+  const QDEFS = [
+    { id: "q1", header: "范围", question: "先处理哪个工作区？", detail: "推荐支付服务：它正在运行，且与当前任务同工作区。", options: ["支付服务（推荐）", "订单服务", "稍后再说"], multi: false },
+    { id: "q2", header: "范围", question: "这次改动要不要一并调整订单服务？", detail: "订单服务也在用同一个 auth 工具函数。", options: ["一并调整（推荐）", "只改支付服务", "先不改"], multi: false },
+    { id: "q3", header: "验证", question: "测试要覆盖哪些场景？", detail: "可多选；也可以补充自定义场景。", options: ["token 过期重试", "并发刷新", "网络抖动"], multi: true },
+    { id: "q4", header: "节奏", question: "什么时候派发下一轮？", detail: "派发确认会创建/attach 工作会话。", options: ["现在", "等审批处理完", "我先手动安排"], multi: false },
+    { id: "q5", header: "交接", question: "验收时要附什么交接说明？", detail: "验收人需要看到改动范围和证据。", options: ["测试输出 + 关键 diff", "只看测试输出", "不需要"], multi: false }
+  ];
+
+  function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function elapsed(at) {
+    const s = Math.max(0, Math.floor((Date.now() - at) / 1000));
+    const m = Math.floor(s / 60), sec = s % 60;
+    return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  }
+  function rank(kind) { return RANK[kind] ?? 9; }
+  function activeCard() {
+    return state.multi.cards.find(x => x.id === state.multi.activeId) || state.multi.cards[0];
+  }
+  function cards() { return state.multi.cards; }
+  function queueCount() { return state.quiz.newQueued ? 2 : 1; }
+  function quizDraft(id) { return state.quiz.drafts[id] || (state.quiz.drafts[id] = { selected: [], custom: "", skipped: false }); }
+  function draftComplete(d) { return d.skipped || d.selected.length > 0 || d.custom.trim() !== ""; }
+  function missingSteps() { return QDEFS.map((q, i) => !draftComplete(quizDraft(q.id)) ? i : -1).filter(i => i >= 0); }
+  function summary() {
+    let answered = 0, skipped = 0, missing = 0;
+    for (const q of QDEFS) {
+      const d = quizDraft(q.id);
+      if (d.skipped) skipped += 1;
+      else if (draftComplete(d)) answered += 1;
+      else missing += 1;
+    }
+    return { answered, skipped, missing };
+  }
+  function showToast(html) {
+    const el = document.getElementById("toast");
+    el.innerHTML = html;
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove("show"), 3000);
+  }
+
+  // ---------- shell surfaces ----------
+  function stripeKind(kind) { return kind; }
+
+  function renderPeek(card, opts = {}) {
+    if (!card) {
+      return `<section class="surface peek" data-kind="dispatch" style="cursor:default">
+        <span class="stripe"></span>
+        <div class="peek-main"><div class="peek-top"><span class="kind">空闲</span><span class="count">没有待处理</span></div><div class="peek-title">浮球旁会恢复 working / success</div><div class="peek-meta">未处理项到达时，这里常驻</div></div>
+        <div class="peek-side"><span>—</span></div>
+      </section>`;
+    }
+    const counts = opts.count ?? cards().length;
+    const pos = opts.pos ?? 1;
+    const status = opts.statusLine
+      ? `<div class="peek-status">${opts.statusLine}</div>`
+      : `<div class="peek-status"><span class="run"></span><span>未处理常驻 · ${elapsed(card.at)}</span></div>`;
+    return `<section class="surface peek" data-kind="${card.kind}" data-action="expand" role="button" tabindex="0" aria-label="${esc(KIND[card.kind])}，待处理 ${counts} 项，展开">
+      <span class="stripe"></span>
+      <div class="peek-main">
+        <div class="peek-top"><span class="kind">${KIND[card.kind]}</span><span class="count">待处理 ${counts}</span><span class="pos">${pos}/${counts}</span></div>
+        <div class="peek-title">${esc(card.title)}</div>
+        <div class="peek-meta">${esc(card.workspace)} · ${esc(card.task)} · ${esc(card.session)}</div>
+        ${status}
+      </div>
+      <div class="peek-side"><span class="chev">⌃</span><span>展开</span></div>
+    </section>`;
+  }
+
+  function renderStatus(mode) {
+    if (mode === "success") {
+      return `<section class="surface status" data-tone="success" aria-label="本轮已完成">
+        <div class="ic">✓</div>
+        <div class="copy"><div class="t">已完成 · 点击球查看</div><div class="s">登录重试已补上，auth 测试通过。这条是 success 气泡，5s 后收起 → 球绿脉冲。</div><div class="foot">自动消失 · 与待处理卡无关</div></div>
+      </section>`;
+    }
+    return `<section class="surface status" data-tone="working" aria-label="指挥官正在思考">
+      <div class="ic"></div>
+      <div class="copy"><div class="t">正在思考</div><div class="s">正在运行 pnpm test --filter auth -- --runInBand，等待测试结果…</div><div class="foot">working · 持续到本轮结束</div></div>
+    </section>`;
+  }
+
+  function renderQuick() {
+    return `<section class="surface quick" aria-label="快捷输入">
+      <span class="mark">&gt;</span>
+      <input value="" placeholder="给指挥官下命令…" aria-label="快捷输入" />
+      <button class="send">发送</button>
+    </section>`;
+  }
+
+  function kindPill(kind) { return KIND[kind]; }
+
+  function approvalBody(card) {
+    return `
+      <div class="card-title">${esc(card.title)}</div>
+      <div class="card-sub">${esc(card.summary)}</div>
+      <div class="code mono">${esc(card.detail)}</div>
+      <div class="kv">
+        <div><span>请求方</span><b>${esc(card.workspace)} · ${esc(card.task)}</b></div>
+        <div><span>工具</span><b>Bash</b></div>
+        <div><span>策略</span><b>ask · 每次询问</b></div>
+        <div><span>可回答</span><b>本卡 + 官方审批卡（谁先谁生效）</b></div>
+      </div>
+      <div class="hint">审批只在界面层处理；「总是允许」请打开会话/面板。允许会二次确认，拒绝单击生效。</div>
+      ${card.expired ? `<div class="expiredbar">已过期 · 需要重新发起；不会自动消失，点“知道了”移除。</div>` : ""}
+    `;
+  }
+  function questionBody(card) {
+    return `
+      <div class="card-title">${esc(card.title)}</div>
+      <div class="card-sub">${esc(card.summary)}</div>
+      <div class="chips">${(card.options || []).map((o, i) => `<button class="chip-btn ${(card.selected || []).includes(o) ? "on" : ""}" data-action="q-option" data-label="${esc(o)}">${esc(o)}${i === 0 ? "<small>推荐</small>" : ""}</button>`).join("")}</div>
+      <textarea class="custom" placeholder="自定义回答…" data-action="q-custom">${esc(card.custom || "")}</textarea>
+      <div class="hint">单选；自定义会覆盖选项。问题卡的完整多题场景见场景 3。</div>
+    `;
+  }
+  function dispatchBody(card) {
+    return `
+      <div class="card-title">${esc(card.title)}</div>
+      <div class="card-sub">${esc(card.summary)}</div>
+      <div class="chips">
+        <button class="chip-btn on" data-action="d-adopt">${esc(card.candidate)}<small>推荐 · p=0.91</small></button>
+        <button class="chip-btn" data-action="d-custom">自定义目标…<small>候选列表</small></button>
+      </div>
+      <div class="hint">采用建议会二次确认；取消单击生效。全局只有一张派发确认，新确认会替换旧卡。</div>
+      ${card.expired ? `<div class="expiredbar">已过期 · 需要重新发起；不会自动消失，点“知道了”移除。</div>` : ""}
+    `;
+  }
+  function actions(card) {
+    if (card.acting) return `<span class="fill"></span><button class="btn" disabled>提交中…</button>`;
+    if (card.expired) return `<span class="fill"></span><button class="btn ghost" data-action="ack">知道了</button>`;
+    if (card.kind === "approval") {
+      const label = card.confirm === "allow" ? "确认允许" : "允许本次";
+      return `<button class="btn ghost" data-action="open">打开会话</button><span class="fill"></span>
+        <button class="btn danger" data-action="reject">拒绝</button>
+        <button class="btn primary" data-action="allow">${label}</button>`;
+    }
+    if (card.kind === "question") {
+      return `<button class="btn ghost" data-action="q-skip">跳过本题</button><span class="fill"></span>
+        <button class="btn primary" data-action="q-submit">提交回答</button>`;
+    }
+    const label = card.confirm === "adopt" ? "确认派发" : "采用建议";
+    return `<button class="btn ghost" data-action="open">打开看板</button><span class="fill"></span>
+      <button class="btn ghost" data-action="d-cancel">取消</button>
+      <button class="btn primary" data-action="d-adopt">${label}</button>`;
+  }
+
+  function queuebar(card) {
+    const list = cards();
+    const idx = list.findIndex(x => x.id === card.id);
+    const dots = list.slice(0, 5).map((x, i) => `<i class="${i === idx ? "on" : ""}" data-action="select-card" data-id="${x.id}" title="${i + 1}/${list.length}"></i>`).join("");
+    return `<div class="queuebar">
+      <span class="dots">${dots}</span>
+      <span>${idx + 1}/${list.length}</span>
+      <span class="fill"></span>
+      <button data-action="prev-card">‹ 上一张</button>
+      <button data-action="next-card">下一张 ›</button>
+      <button data-action="show-list">查看全部</button>
+    </div>`;
+  }
+
+  function renderCard(card, opts = {}) {
+    const list = cards();
+    const idx = list.findIndex(x => x.id === card.id);
+    const body = card.kind === "approval" ? approvalBody(card) : card.kind === "question" ? questionBody(card) : dispatchBody(card);
+    return `<section class="surface card ${card.acting ? "acting" : ""}" data-kind="${card.kind}" role="dialog" aria-label="${esc(KIND[card.kind])}待处理卡片">
+      <header class="card-head">
+        <span class="kind-pill">${kindPill(card.kind)}</span>
+        <span class="card-count">待处理 ${list.length}</span>
+        ${card.unread ? '<span class="unread-dot" title="未读" style="width:6px;height:6px;border-radius:50%;background:#7ee2a8;display:inline-block"></span>' : ""}
+        <span class="card-elapsed">${elapsed(card.at)}</span>
+        <button class="collapse" data-action="collapse">收起</button>
+      </header>
+      <div class="card-meta">${esc(card.workspace)} · ${esc(card.task)} · ${esc(card.session)}</div>
+      <div class="card-body">
+        ${state.multi.newBanner ? `<div class="newbanner" role="status"><span>新审批已排队 · 不切换当前卡</span><span class="fill"></span><button data-action="switch-new">切换</button></div>` : ""}
+        ${body}
+      </div>
+      <div class="card-foot">${actions(card)}</div>
+      ${opts.queue === false ? "" : queuebar(card)}
+    </section>`;
+  }
+
+  // ---------- quiz card ----------
+  function quizCard() {
+    if (state.quiz.submitted) {
+      return `<section class="surface card" data-kind="question" role="dialog" aria-label="提问已提交">
+        <header class="card-head"><span class="kind-pill">提问</span><span class="card-count">已提交</span><span class="card-elapsed">batch</span><button class="collapse" data-action="reset-quiz">重置</button></header>
+        <div class="card-meta">dsh-commander · 接入审批气泡 · 指挥官会话</div>
+        <div class="card-body"><div class="donecard"><div class="ok">✓</div><div style="font-weight:700;color:#eaf1fc">5 个答案已一次提交</div><div style="font-size:10.5px;line-height:1.5">POST /commander/native/question/:id<br>answers.length = 5 · 一次 batch<br>队列下一张按优先级补位</div></div></div>
+        <div class="card-foot"><span class="fill"></span><button class="btn primary" data-action="reset-quiz">重置演示</button></div>
+      </section>`;
+    }
+    const q = QDEFS[state.quiz.step];
+    const d = quizDraft(q.id);
+    const sm = summary();
+    const total = QDEFS.length;
+    const missing = missingSteps();
+    const dots = QDEFS.map((item, i) => {
+      const dd = quizDraft(item.id);
+      const cls = i === state.quiz.step ? "cur" : dd.skipped ? "skip" : draftComplete(dd) ? "done" : "";
+      return `<i class="${cls}" title="第 ${i + 1} 题"></i>`;
+    }).join("");
+    const options = q.options.map((o, i) => `<button class="chip-btn ${d.selected.includes(o) ? "on" : ""}" data-action="q-opt" data-label="${esc(o)}">${esc(o)}${i === 0 ? "<small>推荐</small>" : ""}</button>`).join("");
+    return `<section class="surface card" data-kind="question" role="dialog" aria-label="提问卡片，第 ${state.quiz.step + 1}/${total} 题">
+      <header class="card-head">
+        <span class="kind-pill">提问</span>
+        <span class="card-count">待处理 ${queueCount()}</span>
+        <span class="card-elapsed">${state.quiz.step + 1}/${total} 题</span>
+        <button class="collapse" data-action="quiz-collapse">收起</button>
+      </header>
+      <div class="card-meta">dsh-commander · 接入审批气泡 · 指挥官会话</div>
+      <div class="card-body">
+        ${state.quiz.newQueued ? `<div class="newbanner" role="status"><span>新审批已排队 · 当前题已填内容保留</span><span class="fill"></span><button data-action="quiz-switch-new">切换</button></div>` : ""}
+        <div class="progress">${dots}<span class="summary">已答 ${sm.answered} · 跳过 ${sm.skipped} · 未答 ${sm.missing}</span></div>
+        <div class="qhead">${esc(q.header)}</div>
+        <div class="qtext">${esc(q.question)}</div>
+        <div class="qdetail">${esc(q.detail)}</div>
+        <div class="chips">${options}</div>
+        <textarea class="custom" placeholder="自定义回答（可选）…" data-action="quiz-custom">${esc(d.custom)}</textarea>
+        ${d.skipped ? '<div class="hint warn">本题已跳过（合法回答：selected=[]）；重新选择可取消跳过。</div>' : ""}
+        ${state.quiz.error ? `<div class="err" role="alert">${esc(state.quiz.error)}</div>` : ""}
+        <div class="hint">一次 batch 提交全部 ${total} 题；逐题提交会被宿主拒绝。Esc 收起，不取消请求。</div>
+      </div>
+      <div class="card-foot">
+        <button class="btn ghost" data-action="quiz-skip">跳过本题</button>
+        <span class="fill"></span>
+        <button class="btn" data-action="quiz-prev" ${state.quiz.step === 0 ? "disabled" : ""}>上一题</button>
+        ${state.quiz.step < total - 1
+          ? `<button class="btn ghost" data-action="quiz-submit" title="${missing.length ? `还差 ${missing.length} 题` : "提交全部"}">提交</button><button class="btn primary" data-action="quiz-next">下一题</button>`
+          : `<button class="btn primary" data-action="quiz-submit">提交${missing.length ? `（还差 ${missing.length}）` : ""}</button>`}
+      </div>
+      <div class="queuebar"><span class="dots"><i class="on"></i><i></i></span><span>卡 1/${queueCount()}</span><span class="fill"></span><button data-action="quiz-list">查看全部</button></div>
+    </section>`;
+  }
+
+  // ---------- spec ----------
+  function renderSpec() {
+    const tabs = document.querySelectorAll("#tabs button");
+    tabs.forEach(b => b.classList.toggle("on", b.dataset.scene === state.scene));
+    const c = document.getElementById("controls");
+    const rules = document.getElementById("rules");
+    if (state.scene === "multi") {
+      c.innerHTML = `
+        <button data-action="multi-view" data-view="peek" class="${state.multi.view === "peek" ? "on" : ""}">peek 336×124</button>
+        <button data-action="multi-view" data-view="card" class="${state.multi.view === "card" ? "on" : ""}">card 380×520</button>
+        <button data-action="prev-card">‹ 上一张</button>
+        <button data-action="next-card">下一张 ›</button>
+        <button data-action="new-card">＋ 新卡到达</button>
+        <button data-action="handle-card">处理当前</button>
+        <button data-action="reset-multi">重置</button>`;
+      rules.innerHTML = `<b>不自动轮播</b>；当前卡被展开/填写时钉住。新卡只排队 + 角标 + banner；点“切换”才换。<br><b>角标</b>=未处理；<b>小点</b>=未读；写卡/处理才减。<br>同类型 FIFO；跨工作区不分组在轮播里，但每张卡带归属；“查看全部”才按工作区/任务/会话分组。`;
+    } else if (state.scene === "coexist") {
+      const modes = [["working","working"],["success","success"],["pending","pending"],["pending-working","pending+working"],["pending-success","pending+success"],["quick","quick"]];
+      c.innerHTML = modes.map(([m, label]) => `<button data-action="coexist-mode" data-mode="${m}" class="${state.coexist.mode === m ? "on" : ""}">${label}</button>`).join("");
+      rules.innerHTML = `<b>同一时刻只显示一个 surface。</b>pending 时 peek/card 取代 status；working/success 折成卡内一行。<br>success 的 5s 在 pending 期间暂停，pending 清空后补播再转球未读。<br>quick 最高优先；卡展开时禁用 quick。离线时 status 隐藏，卡保留但动作禁用。`;
+    } else {
+      c.innerHTML = `
+        <button data-action="quiz-prev" ${state.quiz.step === 0 ? "disabled" : ""}>上一题</button>
+        <button data-action="quiz-next">下一题</button>
+        <button data-action="quiz-skip">跳过本题</button>
+        <button data-action="quiz-submit">提交</button>
+        <button data-action="quiz-new">＋ 新卡到达</button>
+        <button data-action="quiz-collapse">${state.quiz.view === "peek" ? "展开" : "收起"}</button>
+        <button data-action="reset-quiz">重置</button>`;
+      rules.innerHTML = `<b>一题一屏</b>；\`第 2/5 题\` 是题内进度，\`待处理 2\` 是卡队列。<br>部分回答/跳过合法；草稿按 card+question 保存，切卡/新卡不丢。<br>提交前校验全部题；**一次 batch** POST；没有“取消请求”，只有收起。`;
+    }
+    renderInspector();
+  }
+
+  function renderInspector() {
+    const el = document.getElementById("state");
+    if (state.scene === "multi") {
+      const active = activeCard();
+      el.innerHTML = esc(JSON.stringify({
+        scene: "multi",
+        view: state.multi.view,
+        active: active ? `${KIND[active.kind]} · ${active.title}` : null,
+        queue: state.multi.cards.map(x => `${KIND[x.kind]}:${x.unread ? "未读" : "已读"}`),
+        unhandled: state.multi.cards.length,
+        unread: state.multi.cards.filter(x => x.unread).length,
+        handled: state.multi.handled,
+        newBanner: state.multi.newBanner,
+        pinned: true
+      }, null, 2));
+    } else if (state.scene === "coexist") {
+      const pending = state.coexist.mode.startsWith("pending");
+      el.innerHTML = esc(JSON.stringify({
+        scene: "coexist",
+        mode: state.coexist.mode,
+        surface: state.coexist.mode === "quick" ? "quick" : pending ? "peek" : state.coexist.mode === "success" ? "status:success" : "status:working",
+        pending,
+        statusBubble: pending ? "折叠进卡内" : "独立显示",
+        successDeferred: state.coexist.mode === "pending-success",
+        quickPriority: "quick > card > peek > working > success > hidden"
+      }, null, 2));
+    } else {
+      const sm = summary();
+      const q = QDEFS[state.quiz.step];
+      const d = quizDraft(q.id);
+      el.innerHTML = esc(JSON.stringify({
+        scene: "quiz",
+        step: `${state.quiz.step + 1}/5`,
+        question: q.question,
+        current: d.skipped ? "skipped" : draftComplete(d) ? "answered" : "unanswered",
+        answers: QDEFS.map((x, i) => `${i + 1}:${quizDraft(x.id).skipped ? "跳过" : draftComplete(quizDraft(x.id)) ? "已答" : "未答"}`),
+        summary: sm,
+        queue: queueCount(),
+        newQueued: state.quiz.newQueued,
+        error: state.quiz.error,
+        submitted: state.quiz.submitted,
+        view: state.quiz.view
+      }, null, 2));
+    }
+  }
+
+  // ---------- render ----------
+  function renderShell() {
+    const shell = document.getElementById("shell");
+    if (state.scene === "multi") {
+      const c = activeCard();
+      if (state.multi.view === "peek") {
+        const pos = Math.max(1, state.multi.cards.findIndex(x => x.id === state.multi.activeId) + 1);
+        shell.innerHTML = renderPeek(c, { count: state.multi.cards.length, pos });
+      }
+      else shell.innerHTML = c ? renderCard(c) : renderPeek(null);
+    } else if (state.scene === "coexist") {
+      const mode = state.coexist.mode;
+      if (mode === "quick") shell.innerHTML = renderQuick();
+      else if (mode === "status-working" || mode === "working") shell.innerHTML = renderStatus("working");
+      else if (mode === "success") shell.innerHTML = renderStatus("success");
+      else {
+        const statusLine = mode === "pending-working"
+          ? '<span class="run"></span><span>运行中 · 正在跑 pnpm test --filter auth</span>'
+          : mode === "pending-success"
+            ? '<span class="chip">本轮已完成</span><span>success 气泡延后</span>'
+            : '<span class="run"></span><span>未处理常驻 · 04:12</span>';
+        shell.innerHTML = renderPeek(seed[0], { count: 3, pos: 1, statusLine });
+      }
+    } else {
+      if (state.quiz.view === "peek") {
+        shell.innerHTML = renderPeek({ kind: "question", title: "5 题提问 · 第 " + (state.quiz.step + 1) + "/5 题", workspace: "dsh-commander", task: "接入审批气泡", session: "指挥官会话", at: now - 125000 }, { count: queueCount(), pos: 1 });
+      } else {
+        shell.innerHTML = quizCard();
+      }
+    }
+  }
+
+  function renderBall() {
+    const ball = document.getElementById("ball");
+    let count = 0, unread = 0, kind = "approval";
+    if (state.scene === "multi") {
+      count = state.multi.cards.length;
+      unread = state.multi.cards.filter(x => x.unread).length;
+      kind = [...state.multi.cards].sort((a, b) => rank(a.kind) - rank(b.kind))[0]?.kind || "approval";
+    } else if (state.scene === "coexist") {
+      const pending = state.coexist.mode.startsWith("pending");
+      count = pending ? 3 : 0;
+      unread = pending ? 1 : 0;
+      kind = "approval";
+      if (state.coexist.mode === "success") unread = 1;
+    } else {
+      count = queueCount();
+      unread = state.quiz.newQueued ? 1 : 0;
+      kind = "question";
+    }
+    const badge = document.getElementById("ballbadge");
+    badge.textContent = count > 99 ? "99+" : String(count);
+    badge.dataset.kind = kind;
+    badge.style.display = count > 0 ? "flex" : "none";
+    document.getElementById("ballunread").style.display = unread > 0 ? "block" : "none";
+    ball.classList.toggle("has-pending", count > 0);
+    ball.classList.toggle("is-success-unread", state.scene === "coexist" && state.coexist.mode === "success" && count === 0);
+    ball.setAttribute("aria-label", count > 0 ? `指挥官浮球，${count} 项待处理` : "指挥官浮球");
+  }
+
+  function render() {
+    renderShell();
+    renderBall();
+    renderSpec();
+  }
+
+  // ---------- actions ----------
+  function setScene(scene) {
+    state.scene = scene;
+    if (scene === "multi") state.multi.view = "card";
+    if (scene === "coexist") state.coexist.mode = "pending-success";
+    if (scene === "quiz") { state.quiz.view = "card"; state.quiz.error = null; }
+    const url = new URL(location.href);
+    url.searchParams.set("scene", scene);
+    history.replaceState(null, "", url);
+    render();
+  }
+
+  function multiNext(dir) {
+    const list = state.multi.cards;
+    if (!list.length) return;
+    const idx = list.findIndex(x => x.id === state.multi.activeId);
+    const next = (idx + dir + list.length) % list.length;
+    state.multi.activeId = list[next].id;
+    list[next].unread = false;
+    state.multi.newBanner = false;
+    for (const c of list) if (c.confirm) c.confirm = null;
+    render();
+  }
+
+  function selectCard(id) {
+    const c = state.multi.cards.find(x => x.id === id);
+    if (!c) return;
+    state.multi.activeId = id;
+    c.unread = false;
+    state.multi.newBanner = false;
+    for (const x of state.multi.cards) if (x.confirm) x.confirm = null;
+    render();
+  }
+
+  function expand() {
+    if (state.scene === "multi") { state.multi.view = "card"; if (activeCard()) activeCard().unread = false; render(); }
+    if (state.scene === "quiz") { state.quiz.view = "card"; render(); }
+  }
+  function collapse() {
+    if (state.scene === "multi") { state.multi.view = "peek"; render(); }
+    if (state.scene === "quiz") { state.quiz.view = "peek"; render(); }
+  }
+
+  function handleCurrent() {
+    const c = activeCard();
+    if (!c || c.acting) return;
+    c.acting = true;
+    render();
+    setTimeout(() => {
+      const idx = state.multi.cards.findIndex(x => x.id === c.id);
+      if (idx >= 0) state.multi.cards.splice(idx, 1);
+      state.multi.handled += 1;
+      state.multi.newBanner = false;
+      const next = [...state.multi.cards].sort((a, b) => rank(a.kind) - rank(b.kind) || a.at - b.at)[0];
+      state.multi.activeId = next ? next.id : "";
+      if (!state.multi.cards.length) state.multi.view = "peek";
+      render();
+      showToast(`<b>已处理</b> · 队列补位 ${next ? `→ ${next.title}` : "（空）"}`);
+    }, 550);
+  }
+
+  function addNewCard() {
+    if (state.scene === "quiz") {
+      state.quiz.newQueued = true;
+      render();
+      showToast("新审批已排队；当前题和草稿保留，不切换");
+      return;
+    }
+    const id = "new-" + Date.now();
+    state.multi.cards.push({
+      id, kind: "approval", unread: true, at: Date.now(),
+      workspace: "支付服务", task: "修复登录重试", session: "session-9f2c…a41d",
+      title: "需要审批 · 写文件", short: "允许修改 snapshots",
+      summary: "允许修改 snapshots", detail: "pnpm test --update-snapshots",
+      tool: "Write", acting: false, expired: false, confirm: null
+    });
+    state.multi.newBanner = true;
+    render();
+    showToast("新审批已排队 · 当前卡不切换，角标 +1");
+  }
+
+  function allowOrAdopt(card, kind) {
+    if (!card || card.acting || card.expired) return;
+    if (card.confirm !== kind) {
+      card.confirm = kind;
+      render();
+      return;
+    }
+    card.acting = true;
+    render();
+    setTimeout(() => {
+      const idx = state.multi.cards.findIndex(x => x.id === card.id);
+      if (idx >= 0) state.multi.cards.splice(idx, 1);
+      state.multi.handled += 1;
+      const next = [...state.multi.cards].sort((a, b) => rank(a.kind) - rank(b.kind) || a.at - b.at)[0];
+      state.multi.activeId = next ? next.id : "";
+      if (!state.multi.cards.length) state.multi.view = "peek";
+      render();
+      showToast(`<b>${kind === "allow" ? "允许本次" : "采用建议"}</b> · 已提交，队列补位`);
+    }, 500);
+  }
+
+  function rejectOrCancel(card, kind) {
+    if (!card || card.acting) return;
+    card.acting = true;
+    render();
+    setTimeout(() => {
+      const idx = state.multi.cards.findIndex(x => x.id === card.id);
+      if (idx >= 0) state.multi.cards.splice(idx, 1);
+      state.multi.handled += 1;
+      const next = [...state.multi.cards].sort((a, b) => rank(a.kind) - rank(b.kind) || a.at - b.at)[0];
+      state.multi.activeId = next ? next.id : "";
+      if (!state.multi.cards.length) state.multi.view = "peek";
+      render();
+      showToast(`<b>${kind === "reject" ? "已拒绝" : "已取消派发"}</b> · 队列补位`);
+    }, 450);
+  }
+
+  function quizNext() { state.quiz.step = Math.min(4, state.quiz.step + 1); state.quiz.error = null; render(); }
+  function quizPrev() { state.quiz.step = Math.max(0, state.quiz.step - 1); state.quiz.error = null; render(); }
+  function quizSkip() {
+    const q = QDEFS[state.quiz.step];
+    const d = quizDraft(q.id);
+    d.skipped = true; d.selected = []; d.custom = "";
+    state.quiz.error = null;
+    if (state.quiz.step < 4) state.quiz.step += 1;
+    render();
+  }
+  function quizSubmit() {
+    const missing = missingSteps();
+    if (missing.length) {
+      state.quiz.error = `还有 ${missing.length} 题未回答/未跳过：${missing.map(i => `第 ${i + 1} 题`).join("、")}`;
+      state.quiz.step = missing[0];
+      render();
+      return;
+    }
+    state.quiz.submitted = true;
+    state.quiz.error = null;
+    render();
+    showToast("已提交 5 个答案 · 一次 batch POST（演示）");
+  }
+
+  // input delegation for textareas (avoid re-render/focus loss)
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLTextAreaElement)) return;
+    if (state.scene === "multi") {
+      const c = activeCard();
+      if (c && c.kind === "question") { c.custom = el.value; renderInspector(); }
+    } else if (state.scene === "quiz") {
+      const q = QDEFS[state.quiz.step];
+      const d = quizDraft(q.id);
+      d.custom = el.value;
+      if (el.value.trim()) d.skipped = false;
+      renderInspector();
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-action='scene']");
+    if (tab) { setScene(tab.dataset.scene); return; }
+    const el = e.target.closest("[data-action]");
+    if (!el) return;
+    const action = el.dataset.action;
+    if (action === "ball") { showToast("球仍打开面板；展开待处理请点 peek（演示）"); return; }
+    if (action === "expand") { expand(); return; }
+    if (action === "multi-view") { state.multi.view = el.dataset.view; if (activeCard()) activeCard().unread = false; render(); return; }
+    if (action === "prev-card" || action === "next-card") { multiNext(action === "next-card" ? 1 : -1); return; }
+    if (action === "select-card") { selectCard(el.dataset.id); return; }
+    if (action === "new-card") { addNewCard(); return; }
+    if (action === "handle-card") { handleCurrent(); return; }
+    if (action === "reset-multi") { state.multi = { cards: clone(seed), activeId: "a1", view: "card", newBanner: false, handled: 0 }; render(); return; }
+    if (action === "collapse") { collapse(); return; }
+    if (action === "switch-new") { state.multi.newBanner = false; const newest = state.multi.cards[state.multi.cards.length - 1]; if (newest) { state.multi.activeId = newest.id; newest.unread = false; } render(); return; }
+    if (action === "show-list") { showToast("按需长列表：工作区/任务/会话分组（演示）"); return; }
+    if (action === "open") { showToast("打开所属会话 / 看板（演示）"); return; }
+    if (action === "allow") { allowOrAdopt(activeCard(), "allow"); return; }
+    if (action === "reject") { rejectOrCancel(activeCard(), "reject"); return; }
+    if (action === "d-adopt") { allowOrAdopt(activeCard(), "adopt"); return; }
+    if (action === "d-cancel") { rejectOrCancel(activeCard(), "cancel"); return; }
+    if (action === "d-custom") { showToast("展开候选列表（演示）；完整评分回面板"); return; }
+    if (action === "ack") {
+      const c = activeCard();
+      if (c) { const i = state.multi.cards.findIndex(x => x.id === c.id); if (i >= 0) state.multi.cards.splice(i, 1); }
+      render(); showToast("已确认过期项，移除");
+      return;
+    }
+    if (action === "q-option") {
+      const c = activeCard();
+      if (c && c.kind === "question") {
+        const label = el.dataset.label;
+        c.selected = [label]; c.custom = ""; c.unread = false;
+        render();
+      }
+      return;
+    }
+    if (action === "q-skip") { const c = activeCard(); if (c) { c.skip = true; c.selected = []; c.custom = ""; showToast("已跳过（演示；单题场景仅演示）"); render(); } return; }
+    if (action === "q-submit") { showToast("单题提交（演示）；多题见场景 3"); return; }
+    if (action === "coexist-mode") { state.coexist.mode = el.dataset.mode; render(); return; }
+    if (action === "quiz-prev") { quizPrev(); return; }
+    if (action === "quiz-next") { quizNext(); return; }
+    if (action === "quiz-skip") { quizSkip(); return; }
+    if (action === "quiz-submit") { quizSubmit(); return; }
+    if (action === "quiz-new") { addNewCard(); return; }
+    if (action === "quiz-collapse") { state.quiz.view = state.quiz.view === "peek" ? "card" : "peek"; render(); return; }
+    if (action === "quiz-switch-new") { state.quiz.newQueued = false; showToast("切到新卡（演示）：当前草稿保留"); render(); return; }
+    if (action === "quiz-list") { showToast("队列列表：按工作区/任务/会话分组（演示）"); return; }
+    if (action === "reset-quiz") { state.quiz = { step: 1, drafts: { q1: { selected: ["支付服务（推荐）"], custom: "", skipped: false }, q2: { selected: [], custom: "", skipped: false }, q3: { selected: [], custom: "", skipped: true }, q4: { selected: [], custom: "", skipped: false }, q5: { selected: [], custom: "", skipped: false } }, queue: [ { id: "qa", kind: "question", title: "这是第二个提问卡 · 1 题", unread: true }, { id: "ap2", kind: "approval", title: "审批 · 写文件", unread: true } ], newQueued: false, error: null, submitted: false, view: "card" }; render(); return; }
+    if (action === "q-opt" || action === "quiz-opt") {
+      const q = QDEFS[state.quiz.step];
+      const d = quizDraft(q.id);
+      const label = el.dataset.label;
+      if (q.multi) {
+        d.selected = d.selected.includes(label) ? d.selected.filter(x => x !== label) : [...d.selected, label];
+      } else {
+        d.selected = [label];
+      }
+      d.custom = "";
+      d.skipped = false;
+      state.quiz.error = null;
+      render();
+      return;
+    }
+    if (action === "q-custom" || action === "quiz-custom") {
+      const q = QDEFS[state.quiz.step];
+      const d = quizDraft(q.id);
+      d.custom = el.value;
+      renderInspector();
+      return;
+    }
+  });
+
+  // data-action on options in quiz uses q-opt; ensure click delegation catches
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches('[data-action="expand"]')) {
+      e.preventDefault(); expand(); return;
+    }
+    if (e.key === "Escape") { if (state.scene === "quiz" && state.quiz.view === "card") { state.quiz.view = "peek"; render(); } else if (state.scene === "multi" && state.multi.view === "card") { state.multi.view = "peek"; render(); } }
+    if (e.key === "ArrowRight" && state.scene === "multi" && !e.target.closest("input,textarea")) { multiNext(1); }
+    if (e.key === "ArrowLeft" && state.scene === "multi" && !e.target.closest("input,textarea")) { multiNext(-1); }
+  });
+
+  // Initial submit simulation: ?scene=quiz&step=4&submit=1
+  if (state.scene === "quiz" && params.get("submit") === "1") {
+    const missing = missingSteps();
+    if (missing.length) { state.quiz.step = missing[0]; state.quiz.error = `还有 ${missing.length} 题未回答/未跳过：${missing.map(i => `第 ${i + 1} 题`).join("、")}`; }
+  }
+
+  setInterval(() => {
+    document.querySelectorAll("[data-elapsed]").forEach(el => {
+      // no-op placeholder for parity; elapsed rendered server-side
+    });
+  }, 1000);
+
+  render();
+})();
+</script>
+</body>
+</html>

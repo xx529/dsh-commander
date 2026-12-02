@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>dsh-commander · 壳待处理卡片草图（假数据）</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #111823;
+    --panel: rgba(22, 28, 38, 0.97);
+    --panel2: #1b2330;
+    --line: #2c3747;
+    --line2: #3a475b;
+    --text: #e8eef8;
+    --muted: #94a3b6;
+    --dim: #68778c;
+    --blue: #78a9ff;
+    --blue2: #4f7fe8;
+    --green: #8fd6a8;
+    --amber: #f0c674;
+    --red: #f08a8a;
+    --purple: #c3a6ff;
+    --orange: #f0a868;
+    --shadow: 0 24px 80px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(900px 600px at 78% 18%, #1b2a3f 0%, transparent 60%),
+      radial-gradient(700px 500px at 12% 88%, #1a2233 0%, transparent 55%),
+      linear-gradient(145deg, #0b0f15 0%, #101722 55%, #0b0f15 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    font-size: 12.5px;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; }
+  button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .mono { font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
+
+  /* macOS menu bar */
+  .macbar {
+    position: fixed; inset: 0 0 auto 0; height: 30px; z-index: 60;
+    display: flex; align-items: center; gap: 16px; padding: 0 14px;
+    background: rgba(9, 12, 17, 0.78);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(18px) saturate(1.2);
+    font-size: 12px; color: #dbe4f2;
+    user-select: none;
+  }
+  .macbar .apple { font-size: 14px; opacity: .9; }
+  .macbar .menu { color: #c6d1e2; }
+  .macbar .fill { flex: 1; }
+  .macbar .right { display: flex; align-items: center; gap: 14px; color: #b9c6d8; }
+  .mac-cmdr {
+    position: relative; display: inline-flex; align-items: center; gap: 6px;
+    border: 0; background: transparent; padding: 3px 8px; border-radius: 7px; cursor: pointer;
+    color: #dbe4f2;
+  }
+  .mac-cmdr:hover { background: rgba(255,255,255,.08); }
+  .mac-cmdr.is-dim { opacity: .45; }
+  .mac-cmdr .flag { width: 14px; height: 14px; }
+  .mac-cmdr .badge {
+    min-width: 17px; height: 17px; padding: 0 5px; border-radius: 9px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--amber); color: #251b08; font-weight: 800; font-size: 10.5px;
+  }
+  .mac-cmdr .badge[data-kind="approval"] { background: var(--red); color: #2a0c0c; }
+  .mac-cmdr .badge[data-kind="question"] { background: var(--blue); color: #07162e; }
+  .mac-cmdr .badge[data-kind="dispatch"] { background: var(--purple); color: #1b0f2e; }
+
+  /* Fake desktop app */
+  .desktop { position: fixed; inset: 0; z-index: 1; }
+  .appwin {
+    position: absolute; inset: 152px 520px 64px 64px;
+    border-radius: 12px; overflow: hidden;
+    background: linear-gradient(160deg, #151c26 0%, #11161e 100%);
+    border: 1px solid rgba(255,255,255,.08);
+    box-shadow: 0 30px 90px rgba(0,0,0,.45);
+    display: flex; flex-direction: column;
+  }
+  .apphead {
+    height: 38px; display: flex; align-items: center; gap: 12px;
+    padding: 0 14px; border-bottom: 1px solid rgba(255,255,255,.06);
+    background: rgba(255,255,255,.02);
+  }
+  .lights { display: flex; gap: 6px; }
+  .lights i { width: 9px; height: 9px; border-radius: 50%; display: block; opacity: .8; }
+  .lights i:nth-child(1) { background: #e06c75; }
+  .lights i:nth-child(2) { background: #e5c07b; }
+  .lights i:nth-child(3) { background: #98c379; }
+  .apptitle { color: #c7d3e4; font-weight: 600; font-size: 12px; }
+  .apptabs { display: flex; gap: 4px; margin-left: 10px; }
+  .apptabs span { padding: 4px 9px; border-radius: 6px; color: var(--muted); }
+  .apptabs span.on { background: rgba(120,169,255,.12); color: #cfe0ff; }
+  .apphead .filler { flex: 1; }
+  .apphead .pill { padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); font-size: 11px; }
+  .appbody { flex: 1; display: flex; min-height: 0; }
+  .appside {
+    width: 184px; border-right: 1px solid rgba(255,255,255,.06);
+    padding: 12px 10px; display: flex; flex-direction: column; gap: 4px;
+    background: rgba(0,0,0,.10);
+  }
+  .sidecap { color: #65758c; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; margin: 4px 6px 6px; }
+  .siderow { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 7px; color: #aebbd0; }
+  .siderow.on { background: rgba(120,169,255,.10); color: #dbe8ff; }
+  .siderow .dot { width: 6px; height: 6px; border-radius: 50%; background: #6a7a91; }
+  .siderow .n { margin-left: auto; color: #6d7d93; font-size: 10.5px; }
+  .appmain { flex: 1; padding: 18px 22px; min-width: 0; overflow: hidden; }
+  .mainhead { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .mainhead h1 { margin: 0; font-size: 17px; letter-spacing: .2px; color: #e9f0fb; }
+  .mainhead .tag { font-size: 10.5px; color: #8fa2bd; border: 1px solid var(--line); padding: 2px 7px; border-radius: 999px; }
+  .mainhead .meta { margin-left: auto; color: #6f8099; font-size: 11px; }
+  .sub { color: #8b9ab0; font-size: 12px; margin: 0 0 18px; }
+  .cols { display: grid; grid-template-columns: 1.05fr .95fr; gap: 18px; }
+  .block {
+    border: 1px solid rgba(255,255,255,.06); border-radius: 10px;
+    background: rgba(255,255,255,.018); padding: 12px 14px;
+  }
+  .block h3 { margin: 0 0 9px; font-size: 11px; color: #8fa2bd; letter-spacing: .06em; text-transform: uppercase; }
+  .line { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #293545, #202a38); margin: 9px 0; }
+  .line.w70 { width: 70%; } .line.w85 { width: 85%; } .line.w50 { width: 50%; }
+  .line.code { background: linear-gradient(90deg, #243247, #1d2736); }
+  .fakecode { font-size: 11.5px; line-height: 1.85; color: #9fb0c8; }
+  .fakecode .kw { color: #c3a6ff; } .fakecode .st { color: #8fd6a8; } .fakecode .cm { color: #65758c; }
+  .conv { display: flex; flex-direction: column; gap: 8px; }
+  .bubbleline { padding: 8px 10px; border-radius: 9px; background: #1a2331; border: 1px solid rgba(255,255,255,.05); color: #aebbd0; }
+  .bubbleline.me { align-self: flex-end; background: #1b2a42; border-color: rgba(120,169,255,.18); color: #cfe0ff; }
+  .collapsed-dialog {
+    margin-top: 12px; padding: 9px 11px; border-radius: 9px;
+    border: 1px dashed #38465a; color: #7788a0; display: flex; align-items: center; gap: 8px;
+  }
+  .collapsed-dialog .chev { margin-left: auto; }
+
+  /* Note / demo / switcher */
+  .note {
+    position: fixed; top: 40px; left: 20px; z-index: 55;
+    display: flex; flex-direction: column; gap: 6px; max-width: 430px; pointer-events: none;
+  }
+  .note .kicker {
+    display: inline-flex; align-items: center; gap: 7px; align-self: flex-start;
+    padding: 4px 9px; border-radius: 999px;
+    background: rgba(120,169,255,.10); border: 1px solid rgba(120,169,255,.22);
+    color: #bcd4ff; font-size: 10.5px; letter-spacing: .04em;
+  }
+  .note .kicker b { color: #fff; font-weight: 700; }
+  .note .title { font-size: 15px; font-weight: 700; color: #eaf1fc; letter-spacing: .2px; text-shadow: 0 1px 10px rgba(0,0,0,.4); }
+  .note .sub { color: #8fa0b8; font-size: 11.5px; margin: 0; }
+  .variant-note {
+    position: fixed; top: 112px; left: 20px; z-index: 55;
+    max-width: 560px; padding: 8px 11px; border-radius: 9px;
+    background: rgba(13, 17, 23, .82); border: 1px solid var(--line);
+    color: #a9b8cc; line-height: 1.5; font-size: 11.5px; backdrop-filter: blur(10px);
+    pointer-events: none;
+  }
+  .variant-note b { color: #dfe9f8; }
+  .variant-note .warn { color: var(--amber); }
+
+  .demo {
+    position: fixed; left: 20px; bottom: 20px; z-index: 55;
+    display: flex; align-items: center; gap: 6px; padding: 7px 8px;
+    border-radius: 11px; background: rgba(13,17,23,.86);
+    border: 1px dashed #3b4a60; backdrop-filter: blur(12px);
+  }
+  .demo .cap { color: #6f8099; font-size: 10px; letter-spacing: .08em; margin: 0 4px; text-transform: uppercase; }
+  .demo button {
+    border: 1px solid var(--line); background: #1a2230; color: #c0cde0;
+    padding: 5px 9px; border-radius: 7px; cursor: pointer; font-size: 11px;
+  }
+  .demo button:hover { background: #202b3c; border-color: var(--line2); }
+
+  .switcher {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 70;
+    display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+    border-radius: 999px; background: rgba(9,12,17,.92);
+    border: 1px solid #35435a; box-shadow: 0 14px 40px rgba(0,0,0,.5);
+    backdrop-filter: blur(18px);
+  }
+  .switcher button {
+    width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line);
+    background: #18212e; color: #cbd8eb; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center; font-size: 14px;
+  }
+  .switcher button:hover { background: #202c3d; }
+  .switcher .label { min-width: 148px; text-align: center; color: #e8eef8; font-size: 11.5px; }
+  .switcher .label b { color: #9fc2ff; }
+  .switcher .dots { display: flex; gap: 5px; margin: 0 4px; }
+  .switcher .dots i { width: 6px; height: 6px; border-radius: 50%; background: #3d4c61; display: block; cursor: pointer; }
+  .switcher .dots i.on { background: #9fc2ff; box-shadow: 0 0 8px rgba(120,169,255,.6); }
+  .switcher .hint { color: #72839b; font-size: 10px; margin-left: 2px; }
+  .switcher .fake { color: #d6b36a; border-left: 1px solid var(--line); padding-left: 9px; font-size: 10px; }
+
+  /* Ball */
+  .ball {
+    position: fixed; right: 28px; bottom: 28px; z-index: 50;
+    width: 64px; height: 64px; border-radius: 50%; border: 1px solid rgba(255,255,255,.20);
+    background:
+      radial-gradient(circle at 32% 24%, #f3f7ff 0%, #c5d2e6 13%, #7c8ca6 34%, #2a3444 66%, #151b24 100%);
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), inset 0 1px 2px rgba(255,255,255,.75), inset 0 -10px 18px rgba(0,0,0,.45);
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .ball:hover { transform: translateY(-1px) scale(1.03); box-shadow: 0 22px 60px rgba(0,0,0,.6), inset 0 1px 2px rgba(255,255,255,.8), inset 0 -10px 18px rgba(0,0,0,.4); }
+  .ball::after {
+    content: ""; position: absolute; inset: 7px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.18);
+  }
+  .ball .mark { width: 25px; height: 25px; color: #101720; filter: drop-shadow(0 1px 0 rgba(255,255,255,.35)); }
+  .ball .badge {
+    position: absolute; top: -5px; right: -5px; min-width: 21px; height: 21px; padding: 0 6px;
+    border-radius: 11px; display: flex; align-items: center; justify-content: center;
+    background: var(--amber); color: #251b08; font-weight: 900; font-size: 11px;
+    border: 2px solid #0d1117; box-shadow: 0 2px 10px rgba(0,0,0,.45);
+  }
+  .ball .badge[data-kind="approval"] { background: var(--red); color: #2a0c0c; }
+  .ball .badge[data-kind="question"] { background: var(--blue); color: #07162e; }
+  .ball .badge[data-kind="dispatch"] { background: var(--purple); color: #1b0f2e; }
+  .ball .unread {
+    position: absolute; top: 4px; left: 4px; width: 9px; height: 9px; border-radius: 50%;
+    background: #7ee2a8; box-shadow: 0 0 0 3px rgba(126,226,168,.18), 0 0 12px rgba(126,226,168,.9);
+  }
+  .ball .ring {
+    position: absolute; inset: -8px; border-radius: 50%; border: 1px solid rgba(240,198,116,.28);
+    opacity: 0; transition: opacity .2s;
+  }
+  .ball.has-pending .ring { opacity: 1; animation: ringPulse 2.8s ease-in-out infinite; }
+  @keyframes ringPulse { 0%,100% { transform: scale(.96); opacity: .35; } 50% { transform: scale(1.04); opacity: .8; } }
+
+  /* Shared surfaces */
+  .surface {
+    background: var(--panel);
+    border: 1px solid #334156;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(22px) saturate(1.1);
+    pointer-events: auto;
+  }
+  #layer { position: fixed; inset: 0; z-index: 45; pointer-events: none; }
+  .surface * { box-sizing: border-box; }
+  .shead { display: flex; align-items: center; gap: 8px; padding: 12px 13px 9px; }
+  .shead .st { font-weight: 750; font-size: 13px; letter-spacing: .1px; }
+  .shead .count {
+    min-width: 20px; height: 19px; padding: 0 6px; border-radius: 10px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #2a3547; color: #dbe7f8; font-size: 10.5px; font-weight: 800;
+  }
+  .shead .sub { margin: 0; font-size: 10.5px; color: var(--muted); }
+  .shead .fill { flex: 1; }
+  .iconbtn {
+    width: 24px; height: 24px; border-radius: 7px; border: 1px solid transparent;
+    background: transparent; color: #93a4bb; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .iconbtn:hover { background: #222d3d; border-color: var(--line); color: #dce8f8; }
+  .sfoot { padding: 9px 13px 11px; border-top: 1px solid rgba(255,255,255,.06); color: #71839b; font-size: 10.5px; display: flex; align-items: center; gap: 8px; }
+  .sfoot .fill { flex: 1; }
+
+  /* Inbox popover / drawer */
+  .inbox-pop { position: fixed; right: 28px; bottom: 104px; width: 394px; max-height: 620px; display: flex; flex-direction: column; overflow: hidden; }
+  .inbox-drawer { position: fixed; right: 28px; bottom: 180px; width: 414px; max-height: 570px; display: flex; flex-direction: column; overflow: hidden; }
+  .inbox-body { overflow: auto; padding: 2px 8px 7px; scrollbar-width: thin; }
+  .group { margin: 4px 0 7px; }
+  .grouphead { display: flex; align-items: center; gap: 7px; padding: 6px 6px 5px; color: #8fa3bd; font-size: 10.5px; }
+  .grouphead .ws { width: 7px; height: 7px; border-radius: 2px; background: var(--blue); }
+  .grouphead .ws.pay { background: var(--green); }
+  .grouphead .task { color: #c8d6e9; font-weight: 650; }
+  .grouphead .n { margin-left: auto; color: #6f829a; }
+
+  .item {
+    position: relative; display: grid; grid-template-columns: 26px 1fr; gap: 9px;
+    padding: 8px 9px 8px 8px; border-radius: 10px; border: 1px solid transparent;
+    cursor: default; transition: background .15s, border-color .15s;
+  }
+  .item:hover { background: rgba(255,255,255,.028); border-color: rgba(255,255,255,.055); }
+  .item.is-seen { opacity: .82; }
+  .item .kicon {
+    width: 24px; height: 24px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 900; margin-top: 1px;
+    background: #2a1e22; color: var(--red); border: 1px solid rgba(240,138,138,.22);
+  }
+  .item[data-kind="question"] .kicon { background: #182637; color: var(--blue); border-color: rgba(120,169,255,.22); }
+  .item[data-kind="dispatch"] .kicon { background: #251d33; color: var(--purple); border-color: rgba(195,166,255,.22); }
+  .item .ibody { min-width: 0; }
+  .ititle { display: flex; align-items: center; gap: 6px; font-weight: 680; color: #e3ecf9; line-height: 1.35; }
+  .ititle .kind {
+    font-size: 9.5px; font-weight: 800; letter-spacing: .04em; padding: 1.5px 5px; border-radius: 5px;
+    background: rgba(240,138,138,.12); color: var(--red); border: 1px solid rgba(240,138,138,.18);
+  }
+  .item[data-kind="question"] .ititle .kind { background: rgba(120,169,255,.12); color: var(--blue); border-color: rgba(120,169,255,.2); }
+  .item[data-kind="dispatch"] .ititle .kind { background: rgba(195,166,255,.12); color: var(--purple); border-color: rgba(195,166,255,.2); }
+  .ititle .u { width: 6px; height: 6px; border-radius: 50%; background: #7ee2a8; box-shadow: 0 0 7px rgba(126,226,168,.7); flex: 0 0 auto; }
+  .imeta { margin-top: 3px; color: #7f92ab; font-size: 10.5px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .isub { margin-top: 4px; color: #9db0c8; font-size: 11px; line-height: 1.45; }
+  .inbox-body .isub { display: none; }
+  .icmd {
+    margin-top: 6px; padding: 5px 7px; border-radius: 6px; background: #0f1621;
+    border: 1px solid #263346; color: #b8cbe4; font-size: 10.5px; line-height: 1.4;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .iactions { display: flex; align-items: center; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+  .iactions .fill { flex: 1; }
+  .btn {
+    border: 1px solid var(--line); background: #1b2432; color: #c7d5e8;
+    border-radius: 7px; padding: 4px 8px; cursor: pointer; font-size: 10.5px; line-height: 1.25;
+    transition: background .15s, border-color .15s, transform .1s;
+  }
+  .btn:hover { background: #223044; border-color: var(--line2); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: #2f5da8; border-color: #4679c9; color: #f2f7ff; font-weight: 650; }
+  .btn.primary:hover { background: #376bbc; }
+  .btn.danger { background: #3a2228; border-color: #5e333c; color: #ffc9c9; }
+  .btn.danger:hover { background: #482830; }
+  .btn.ghost { background: transparent; border-color: transparent; color: #8fa3bd; }
+  .btn.ghost:hover { background: #202b3b; border-color: var(--line); }
+  .btn[disabled] { opacity: .42; cursor: not-allowed; }
+  .chip {
+    border: 1px solid #34445a; background: #182333; color: #c3d5ec; border-radius: 999px;
+    padding: 3px 8px; font-size: 10.5px; cursor: pointer;
+  }
+  .chip:hover { border-color: #4a6282; background: #1e2c40; }
+  .chip.recommend { border-color: rgba(120,169,255,.45); color: #d7e6ff; background: rgba(120,169,255,.10); }
+  .qopts { display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; }
+  .expired { color: var(--amber); font-size: 10.5px; }
+  .item.is-expired .icmd, .item.is-expired .qopts, .item.is-expired .iactions .btn:not(.ghost) { opacity: .45; }
+
+  .filterbar { display: flex; gap: 4px; padding: 0 12px 8px; align-items: center; }
+  .filterbar .fill { flex: 1; }
+  .filterbar .fchip { border: 1px solid var(--line); background: transparent; color: #8fa3bd; border-radius: 999px; padding: 2px 8px; font-size: 10px; cursor: pointer; }
+  .filterbar .fchip.on { background: #223149; border-color: #3b5578; color: #d4e4fb; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; color: #71839b; font-size: 10px; }
+  .legend b { color: #a9c7f5; font-weight: 700; }
+
+  /* Bubble card */
+  .bubble-wrap { position: fixed; right: 112px; bottom: 24px; width: 372px; isolation: isolate; }
+  .bubble-behind {
+    position: absolute; inset: 12px -8px -8px 10px; border-radius: 14px;
+    background: rgba(19,25,35,.72); border: 1px solid rgba(255,255,255,.05);
+    transform: rotate(-1.2deg); z-index: 0;
+  }
+  .bubble-card { position: relative; z-index: 1; padding: 0; overflow: visible; }
+  .bubble-card::after {
+    content: ""; position: absolute; right: -8px; bottom: 38px;
+    width: 14px; height: 14px; background: var(--panel);
+    border-right: 1px solid #334156; border-top: 1px solid #334156;
+    transform: rotate(45deg); border-radius: 2px;
+  }
+  .bubble-head { display: flex; align-items: center; gap: 7px; padding: 11px 12px 8px; }
+  .bubble-head .kind { font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 5px; background: rgba(240,138,138,.12); color: var(--red); border: 1px solid rgba(240,138,138,.2); }
+  .bubble-head .q { color: #8397b2; font-size: 10.5px; }
+  .bubble-head .fill { flex: 1; }
+  .bubble-head .live { color: #7fd7a4; font-size: 10px; display: inline-flex; align-items: center; gap: 4px; }
+  .bubble-head .live i { width: 5px; height: 5px; border-radius: 50%; background: #7fd7a4; box-shadow: 0 0 7px rgba(127,215,164,.8); }
+  .bubble-title { padding: 0 12px; font-size: 14.5px; font-weight: 750; line-height: 1.35; color: #eef4fd; }
+  .bubble-meta { padding: 4px 12px 0; color: #8498b1; font-size: 10.5px; line-height: 1.45; }
+  .bubble-code { margin: 8px 12px 0; padding: 6px 8px; border-radius: 7px; background: #0e1520; border: 1px solid #263346; color: #b9cce5; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bubble-actions { display: flex; gap: 6px; padding: 10px 12px 6px; align-items: center; }
+  .bubble-actions .fill { flex: 1; }
+  .bubble-foot { display: flex; align-items: center; gap: 8px; padding: 7px 12px 10px; color: #70839c; font-size: 10px; border-top: 1px solid rgba(255,255,255,.05); margin-top: 4px; }
+  .bubble-foot .fill { flex: 1; }
+  .bubble-foot a { color: #9fc2ff; text-decoration: none; cursor: pointer; }
+  .bubble-tabs { display: flex; gap: 4px; padding: 0 12px 8px; }
+  .bubble-tabs button { border: 1px solid var(--line); background: transparent; color: #879ab3; border-radius: 999px; padding: 2px 7px; font-size: 9.5px; cursor: pointer; }
+  .bubble-tabs button.on { background: #223149; border-color: #3b5578; color: #d4e4fb; }
+  .bubble-empty { padding: 18px; text-align: center; color: #7d90a8; }
+
+  /* Toast stack */
+  .toast-stack { position: fixed; right: 24px; top: 48px; width: 366px; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    position: relative; padding: 10px 11px 9px 13px; overflow: hidden;
+  }
+  .toast::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--red); }
+  .toast[data-kind="question"]::before { background: var(--blue); }
+  .toast[data-kind="dispatch"]::before { background: var(--purple); }
+  .toast .thead { display: flex; align-items: center; gap: 6px; color: #8fa3bd; font-size: 10px; }
+  .toast .thead .k { font-weight: 800; letter-spacing: .04em; color: var(--red); }
+  .toast[data-kind="question"] .thead .k { color: var(--blue); }
+  .toast[data-kind="dispatch"] .thead .k { color: var(--purple); }
+  .toast .thead .fill { flex: 1; }
+  .toast .tt { margin-top: 3px; font-weight: 700; font-size: 12.5px; color: #e6eefb; line-height: 1.35; }
+  .toast .tm { margin-top: 2px; color: #7f92ab; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .toast .ta { display: flex; gap: 5px; margin-top: 7px; align-items: center; }
+  .toast .ta .fill { flex: 1; }
+  .toast-stack .stackfoot { display: flex; align-items: center; gap: 8px; padding: 4px 2px; color: #71839b; font-size: 10px; }
+  .toast-stack .stackfoot .fill { flex: 1; }
+
+  /* macOS menu + notification */
+  .macmenu { position: fixed; top: 36px; right: 108px; width: 392px; overflow: hidden; }
+  .macmenu .mhead { display: flex; align-items: center; gap: 8px; padding: 10px 12px 8px; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .macmenu .mhead .t { font-weight: 750; }
+  .macmenu .mhead .n { min-width: 18px; height: 18px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: #2a3547; color: #dbe7f8; font-size: 10px; font-weight: 800; }
+  .macmenu .mhead .fill { flex: 1; }
+  .macmenu .mrow { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.045); }
+  .macmenu .mrow:hover { background: rgba(255,255,255,.03); }
+  .macmenu .mrow .k { font-size: 9.5px; font-weight: 800; color: var(--red); white-space: nowrap; }
+  .macmenu .mrow .k.q { color: var(--blue); } .macmenu .mrow .k.d { color: var(--purple); }
+  .macmenu .mrow .mt { font-size: 11.5px; color: #dbe6f6; font-weight: 620; line-height: 1.3; }
+  .macmenu .mrow .mm { font-size: 9.5px; color: #7d90a8; margin-top: 1px; }
+  .macmenu .mrow .go { font-size: 10px; color: #8fb9ff; }
+  .macmenu .mfoot { display: flex; gap: 6px; padding: 7px 10px; color: #71839b; font-size: 10px; align-items: center; }
+  .macmenu .mfoot .fill { flex: 1; }
+
+  .notif { position: fixed; top: 250px; right: 24px; width: 356px; overflow: hidden; }
+  .notif .nhead { display: flex; gap: 9px; align-items: center; padding: 10px 12px 6px; }
+  .notif .nicon { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(160deg,#2d3f5c,#192335); border: 1px solid #3d5375; display: flex; align-items: center; justify-content: center; color: #dce9ff; }
+  .notif .napp { font-size: 10.5px; color: #9db0c8; }
+  .notif .nt { font-size: 12px; font-weight: 700; color: #edf3fc; }
+  .notif .nbody { padding: 0 12px 9px 49px; color: #9db0c8; font-size: 11px; line-height: 1.45; }
+  .notif .na { display: flex; gap: 6px; padding: 0 12px 10px 49px; }
+  .notif .na .fill { flex: 1; }
+
+  /* Hybrid layer tags */
+  .peek {
+    position: fixed; right: 28px; bottom: 104px; width: 334px; padding: 9px 11px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .peek .flagdot { width: 22px; height: 22px; border-radius: 7px; background: #251d33; border: 1px solid rgba(195,166,255,.25); display: flex; align-items: center; justify-content: center; color: var(--purple); }
+  .peek .pt { font-size: 11.5px; font-weight: 700; color: #e6eefb; }
+  .peek .ps { font-size: 10px; color: #7f92ab; margin-top: 1px; }
+  .peek .fill { flex: 1; }
+  .peek .tag { font-size: 9px; color: #9fc2ff; border: 1px solid #344d70; padding: 1px 5px; border-radius: 5px; }
+  .peek .act { color: #9fc2ff; font-size: 10px; cursor: pointer; white-space: nowrap; }
+
+  .empty-layer { position: fixed; right: 28px; bottom: 108px; width: 330px; }
+  .empty-layer .et { font-weight: 650; color: #cbd9ec; }
+  .empty-layer .es { color: #7f92ab; font-size: 10.5px; margin-top: 4px; }
+
+  .toast-msg {
+    position: fixed; left: 20px; bottom: 72px; z-index: 80; max-width: 380px;
+    padding: 9px 12px; border-radius: 9px; background: #1a2433;
+    border: 1px solid #35465e; color: #cfe0f7; font-size: 11.5px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.45); opacity: 0; transform: translateY(6px);
+    transition: opacity .18s, transform .18s; pointer-events: none;
+  }
+  .toast-msg.show { opacity: 1; transform: translateY(0); }
+  .toast-msg b { color: #fff; }
+
+  @keyframes popIn { from { opacity: 0; transform: translateY(7px) scale(.985); } to { opacity: 1; transform: none; } }
+  .anim { /* 静态草图：关掉入场动画，避免截图截在淡入中间态 */ }
+
+  @media (max-width: 1180px) {
+    .appwin { right: 80px; }
+    .note, .variant-note { max-width: 330px; }
+    .bubble-wrap { width: 340px; }
+  }
+</style>
+</head>
+<body data-variant="E">
+  <div class="macbar" aria-hidden="true">
+    <span class="apple">●</span>
+    <span class="menu">DSH</span><span class="menu">文件</span><span class="menu">编辑</span><span class="menu">显示</span><span class="menu">窗口</span>
+    <span class="fill"></span>
+    <button class="mac-cmdr" data-action="mac-menu" title="dsh-commander 待处理（菜单栏入口）">
+      <svg class="flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7.7 4.5v15"/><path d="M9.4 5.4h8.3l-2.5 3.4 2.5 3.2H9.4z"/>
+      </svg>
+      <span class="cmdrlabel">指挥官</span>
+      <span class="badge" id="macbadge">3</span>
+    </button>
+    <span class="right"><span>◔</span><span>▮</span><span>17:25</span></span>
+  </div>
+
+  <div class="desktop" aria-hidden="true">
+    <div class="appwin">
+      <div class="apphead">
+        <span class="lights"><i></i><i></i><i></i></span>
+        <span class="apptitle">支付服务 — DSH 工作区</span>
+        <span class="apptabs"><span class="on">任务</span><span>对话</span><span>文件</span></span>
+        <span class="filler"></span>
+        <span class="pill">对话已收起</span>
+      </div>
+      <div class="appbody">
+        <aside class="appside">
+          <div class="sidecap">工作区</div>
+          <div class="siderow on"><span class="dot" style="background:#8fd6a8"></span>支付服务<span class="n">12</span></div>
+          <div class="siderow"><span class="dot" style="background:#78a9ff"></span>dsh-commander<span class="n">8</span></div>
+          <div class="siderow"><span class="dot" style="background:#c3a6ff"></span>订单服务<span class="n">5</span></div>
+          <div class="sidecap" style="margin-top:12px">任务</div>
+          <div class="siderow on"><span class="dot"></span>修复登录重试<span class="n">运行中</span></div>
+          <div class="siderow"><span class="dot"></span>接入审批气泡<span class="n">受阻</span></div>
+          <div class="siderow"><span class="dot"></span>回归测试<span class="n">待验收</span></div>
+        </aside>
+        <main class="appmain">
+          <div class="mainhead">
+            <h1>修复登录重试</h1>
+            <span class="tag">running</span>
+            <span class="meta">第 2 轮 · 支付服务</span>
+          </div>
+          <p class="sub">工作会话在运行中；审批和提问会在这里打断，但不需要打开对话就能在壳上处理。</p>
+          <div class="cols">
+            <section class="block">
+              <h3>最近回合</h3>
+              <div class="conv">
+                <div class="bubbleline me">把 auth 的重试逻辑补上，补一条集成测试。</div>
+                <div class="bubbleline">我正在跑 <span class="mono">pnpm test --filter auth</span>，需要你确认一次命令执行。</div>
+                <div class="bubbleline">测试失败在 token refresh 的边界，准备改 <span class="mono">retry.ts</span>。</div>
+              </div>
+              <div class="collapsed-dialog"><span>对话已收起</span><span class="chev">⌄</span></div>
+            </section>
+            <section class="block">
+              <h3>改动</h3>
+              <div class="fakecode">
+                <div><span class="kw">export</span> <span class="kw">function</span> retry(fn, n = 3) {</div>
+                <div>&nbsp;&nbsp;<span class="kw">for</span> (<span class="kw">let</span> i = 0; i &lt; n; i++) {</div>
+                <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">try</span> { <span class="kw">return</span> fn() }</div>
+                <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">catch</span> (e) { <span class="cm">// refresh token</span></div>
+                <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span> (i === n - 1) <span class="kw">throw</span> e</div>
+                <div>&nbsp;&nbsp;&nbsp;&nbsp;}</div>
+                <div>&nbsp;&nbsp;}</div>
+                <div>}</div>
+              </div>
+              <div class="line w85" style="margin-top:14px"></div>
+              <div class="line w70"></div>
+              <div class="line w50"></div>
+            </section>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <div class="note" aria-live="off">
+    <span class="kicker"><b>静态草图</b> · 假数据 · 不接插件 · 只读设计</span>
+    <div class="title">壳上待处理卡片 · 5 个方案</div>
+    <p class="sub">dsh-commander / task_mx32asco3663ef · 审批、提问、派发确认不再要求先打开对话</p>
+  </div>
+  <div class="variant-note" id="variant-note"></div>
+
+  <div id="layer"></div>
+
+  <button class="ball" id="ball" data-action="ball" aria-label="指挥官浮球，待处理 3 项">
+    <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M7.7 4.5v15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M9.4 5.4h8.3l-2.5 3.4 2.5 3.2H9.4z" fill="currentColor"/>
+    </svg>
+    <span class="badge" id="ballbadge">3</span>
+    <span class="unread" id="ballunread"></span>
+    <span class="ring"></span>
+  </button>
+
+  <div class="demo" aria-label="演示控制">
+    <span class="cap">演示</span>
+    <button data-action="add">＋ 新卡片</button>
+    <button data-action="readall">全部已读</button>
+    <button data-action="expire">让派发过期</button>
+    <button data-action="reset">重置</button>
+  </div>
+
+  <div class="toast-msg" id="toastmsg" role="status" aria-live="polite"></div>
+
+  <div class="switcher" role="navigation" aria-label="方案切换">
+    <button data-action="prev" aria-label="上一个方案">‹</button>
+    <span class="label" id="switcher-label"><b>A</b> · 聚合入口</span>
+    <span class="dots" id="dots"></span>
+    <span class="hint">← →</span>
+    <button data-action="next" aria-label="下一个方案">›</button>
+    <span class="fake">假数据</span>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+
+  const VARIANTS = [
+    { key: "A", name: "聚合入口", note: "<b>A · 聚合入口</b>：球角标 → 待处理列表；列表内展开后可操作，复杂项回跳。复用 panel sheet 可把原生成本降到约 2 人日，但“免开面板”会打折。" },
+    { key: "B", name: "浮窗内嵌卡", note: "<b>B · 浮窗内嵌卡</b>：气泡里直接出卡片和主操作。代价是要把 bubble 从 click-through / 非焦点改成可点击、可聚焦，并把固定 336×124 改成动态高度；误批准与焦点风险最高。" },
+    { key: "C", name: "常驻队列", note: "<b>C · 常驻 Toast 队列</b>：屏幕角落逐条处理。需要新增独立窗口与多显示器定位；长时间常驻的遮挡/噪音最大，不建议单独做。" },
+    { key: "D", name: "菜单栏 + 通知", note: "<b>D · 菜单栏 + 系统通知</b>：菜单栏计数可常驻；系统通知会被系统清掉。当前壳没有托盘/通知插件，且以裸可执行文件运行，权限与打包风险最高（契约把托盘列为 P2）。" },
+    { key: "E", name: "混合分层（推荐）", note: "<b>E · 混合分层（推荐）</b>：L1 角标 → L2 气泡 peek → L3 收件箱 → L4 菜单栏。P0 先做 L1/L2 + 审批/单选/派发直接操作；L3/L4 分两期。核心原则：未处理常驻，已读 ≠ 已处理。" }
+  ];
+
+  const WORKSPACE_COLOR = { "支付服务": "#8fd6a8", "dsh-commander": "#78a9ff", "订单服务": "#c3a6ff" };
+  const KIND_LABEL = { approval: "审批", question: "提问", dispatch: "派发" };
+  const KIND_RANK = { approval: 0, question: 1, dispatch: 2 };
+
+  const now = Date.now();
+  const initialItems = [
+    {
+      id: "appr-1", kind: "approval", unread: true, at: now - 4 * 60 * 1000 - 12000,
+      workspace: "支付服务", task: "修复登录重试", session: "session-9f2c…a41d",
+      title: "需要审批 · Bash", summary: "允许本次执行测试命令",
+      detail: "pnpm test --filter auth -- --runInBand",
+      tool: "Bash", acting: false, expired: false
+    },
+    {
+      id: "q-1", kind: "question", unread: true, at: now - 2 * 60 * 1000 - 5000,
+      workspace: "dsh-commander", task: "接入审批气泡", session: "指挥官会话",
+      title: "下一步先改哪个工作区？", summary: "指挥官提问 · 单选",
+      options: ["支付服务（推荐）", "订单服务", "稍后再说"],
+      acting: false, expired: false
+    },
+    {
+      id: "d-1", kind: "dispatch", unread: false, at: now - 90 * 1000,
+      workspace: "dsh-commander", task: "接入审批气泡", session: "待派发",
+      title: "派发确认 · 接入审批气泡", summary: "建议：dsh-commander / 新会话",
+      detail: "工作区匹配 0.91 · 将创建新会话",
+      candidate: "dsh-commander · new", acting: false, expired: false
+    }
+  ];
+
+  const state = {
+    items: clone(initialItems),
+    variant: readVariant(),
+    bIndex: 0,
+    inboxOpen: true,
+    toastTimer: null
+  };
+
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  function readVariant() {
+    const v = (new URLSearchParams(location.search).get("variant") || "E").toUpperCase();
+    return VARIANTS.some(x => x.key === v) ? v : "E";
+  }
+  function esc(text) {
+    return String(text).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function priority(item) { return KIND_RANK[item.kind] ?? 9; }
+  function highestKind(items) {
+    if (!items.length) return "dispatch";
+    return [...items].sort((a, b) => priority(a) - priority(b))[0].kind;
+  }
+  function unreadCount(items) { return items.filter(x => x.unread).length; }
+  function elapsed(at) {
+    const s = Math.max(0, Math.floor((Date.now() - at) / 1000));
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    if (m >= 60) return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+    return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
+  }
+  function groupItems(items) {
+    const groups = new Map();
+    for (const item of items) {
+      if (!groups.has(item.workspace)) groups.set(item.workspace, []);
+      groups.get(item.workspace).push(item);
+    }
+    return [...groups.entries()]
+      .map(([workspace, list]) => ({
+        workspace,
+        items: [...list].sort((a, b) => priority(a) - priority(b) || a.at - b.at),
+        rank: Math.min(...list.map(priority)),
+        first: Math.min(...list.map(x => x.at))
+      }))
+      .sort((a, b) => a.rank - b.rank || a.first - b.first);
+  }
+
+  function svgFlag(size = 14) {
+    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.7 4.5v15"/><path d="M9.4 5.4h8.3l-2.5 3.4 2.5 3.2H9.4z"/></svg>`;
+  }
+  function kicon(kind) {
+    return kind === "approval" ? "!" : kind === "question" ? "?" : "↗";
+  }
+  function kindClass(kind) { return kind; }
+
+  function actionButtons(item, mode) {
+    const id = `data-id="${esc(item.id)}"`;
+    if (item.expired) {
+      return `<button class="btn ghost" data-action="dismiss" ${id}>知道了</button>`;
+    }
+    if (item.acting) {
+      return `<button class="btn ghost" disabled>提交中…</button>`;
+    }
+    if (item.kind === "approval") {
+      if (mode === "peek") {
+        return `<button class="btn primary" data-action="allow" ${id}>允许本次</button><button class="btn ghost" data-action="seen" ${id}>稍后</button>`;
+      }
+      return `<button class="btn ghost" data-action="open" ${id}>打开会话</button><span class="fill"></span>
+        <button class="btn danger" data-action="reject" ${id}>拒绝</button>
+        <button class="btn primary" data-action="allow" ${id}>允许本次</button>`;
+    }
+    if (item.kind === "question") {
+      const opts = (item.options || []).slice(0, mode === "peek" ? 2 : 3);
+      const chips = opts.map((opt, i) =>
+        `<button class="chip ${i === 0 ? "recommend" : ""}" data-action="answer" data-label="${esc(opt)}" ${id}>${esc(opt)}</button>`
+      ).join("");
+      if (mode === "peek") {
+        return `${chips}<button class="btn ghost" data-action="custom" ${id}>其他…</button>`;
+      }
+      return `<button class="btn ghost" data-action="custom" ${id}>自定义</button><button class="btn ghost" data-action="seen" ${id}>稍后</button>`;
+    }
+    if (mode === "peek") {
+      return `<button class="btn primary" data-action="adopt" ${id}>采用建议</button><button class="btn ghost" data-action="cancel" ${id}>取消</button>`;
+    }
+    return `<button class="btn ghost" data-action="open" ${id}>打开会话</button><span class="fill"></span>
+      <button class="btn ghost" data-action="custom" ${id}>自定义</button>
+      <button class="btn ghost" data-action="cancel" ${id}>取消</button>
+      <button class="btn primary" data-action="adopt" ${id}>采用建议</button>`;
+  }
+
+  function itemRow(item, opts = {}) {
+    const mode = opts.mode || "list";
+    const cls = [
+      "item",
+      item.unread ? "is-unread" : "is-seen",
+      item.expired ? "is-expired" : "",
+      item.acting ? "is-acting" : ""
+    ].filter(Boolean).join(" ");
+    const meta = `${esc(item.workspace)} · ${esc(item.task)} · ${esc(item.session)}`;
+    const detail = item.kind === "approval"
+      ? `<div class="icmd mono">${esc(item.detail)}</div>`
+      : item.kind === "question"
+        ? `<div class="qopts">${(item.options || []).map((o, i) => `<button class="chip ${i === 0 ? "recommend" : ""}" data-action="answer" data-label="${esc(o)}" data-id="${esc(item.id)}">${esc(o)}</button>`).join("")}</div>`
+        : `<div class="icmd">${esc(item.detail)}</div>`;
+    return `<div class="${cls}" data-kind="${item.kind}" data-seen="${esc(item.id)}">
+      <div class="kicon" aria-hidden="true">${kicon(item.kind)}</div>
+      <div class="ibody">
+        <div class="ititle"><span class="kind">${KIND_LABEL[item.kind]}</span>${esc(item.title)}${item.unread ? '<span class="u" title="未读"></span>' : ""}</div>
+        <div class="imeta" title="${meta}">${meta}</div>
+        <div class="isub">${esc(item.summary)}</div>
+        ${detail}
+        <div class="iactions">${actionButtons(item, mode)}</div>
+        ${item.expired ? '<div class="expired">已过期 · 需要重新发起；不会自动消失</div>' : ""}
+      </div>
+    </div>`;
+  }
+
+  function groupedList() {
+    return groupItems(state.items).map(group => `
+      <div class="group">
+        <div class="grouphead">
+          <span class="ws" style="background:${WORKSPACE_COLOR[group.workspace] || "#78a9ff"}"></span>
+          <span class="task">${esc(group.workspace)}</span>
+          <span>·</span><span>${esc(group.items[0].task)}</span>
+          <span class="n">${group.items.length} 项</span>
+        </div>
+        ${group.items.map(item => itemRow(item, { mode: "list" })).join("")}
+      </div>
+    `).join("");
+  }
+
+  function inboxShell(extraClass, title, subtitle) {
+    return `<section class="surface ${extraClass} anim" role="dialog" aria-label="${esc(title)}">
+      <div class="shead">
+        <span class="st">${esc(title)}</span>
+        <span class="count">${state.items.length}</span>
+        <span class="sub">${esc(subtitle)}</span>
+        <span class="fill"></span>
+        <button class="iconbtn" data-action="toggle-inbox" title="收起" aria-label="收起">×</button>
+      </div>
+      <div class="filterbar">
+        <button class="fchip on">全部 ${state.items.length}</button>
+        <button class="fchip">审批 ${state.items.filter(x => x.kind === "approval").length}</button>
+        <button class="fchip">提问 ${state.items.filter(x => x.kind === "question").length}</button>
+        <button class="fchip">派发 ${state.items.filter(x => x.kind === "dispatch").length}</button>
+        <span class="fill"></span>
+        <span class="legend"><b>未处理常驻</b> · 已读不减少计数</span>
+      </div>
+      <div class="inbox-body">${state.items.length ? groupedList() : '<div class="bubble-empty">没有待处理项。新卡片到达后会常驻在这里。</div>'}</div>
+      <div class="sfoot"><span>${state.items.length ? `${unreadCount(state.items)} 条未读 · ${state.items.length} 条未处理` : "空闲"}</span><span class="fill"></span><span>处理完才移除</span></div>
+    </section>`;
+  }
+
+  function renderA() {
+    if (!state.items.length) {
+      return `<div class="surface empty-layer anim"><div class="et">没有待处理项</div><div class="es">球角标会保持常驻；新审批/提问/派发到达时这里会出现。</div></div>`;
+    }
+    if (!state.inboxOpen) {
+      return `<div class="surface empty-layer anim"><div class="et">收件箱已收起</div><div class="es">点球展开；未处理不会自动消失。</div></div>`;
+    }
+    return inboxShell("inbox-pop", "待处理", "按工作区/任务分组");
+  }
+
+  function activeItem() {
+    if (!state.items.length) return null;
+    return state.items[state.bIndex % state.items.length];
+  }
+
+  function renderB() {
+    const item = activeItem();
+    if (!item) {
+      return `<div class="surface empty-layer anim"><div class="et">没有待处理项</div><div class="es">气泡回到 working / 完成态；待处理到达时再出现。</div></div>`;
+    }
+    const idx = state.bIndex % state.items.length;
+    const tabs = state.items.map((x, i) =>
+      `<button class="${i === idx ? "on" : ""}" data-action="cycle" data-index="${i}">${KIND_LABEL[x.kind]} ${i + 1}</button>`
+    ).join("");
+    const detail = item.kind === "approval"
+      ? `<div class="bubble-code mono">${esc(item.detail)}</div>`
+      : item.kind === "question"
+        ? `<div class="isub" style="padding:6px 12px 0">${esc(item.summary)}</div>`
+        : `<div class="bubble-code">${esc(item.detail)}</div>`;
+    return `<div class="bubble-wrap anim">
+      <section class="surface bubble-card" role="dialog" aria-label="待处理卡片">
+        <div class="bubble-head">
+          <span class="kind">${KIND_LABEL[item.kind]}</span>
+          <span class="q">${idx + 1} / ${state.items.length}</span>
+          <span class="fill"></span>
+          <span class="live"><i></i><span data-elapsed="${esc(item.id)}">${elapsed(item.at)}</span> 常驻</span>
+        </div>
+        <div class="bubble-title">${esc(item.title)}</div>
+        <div class="bubble-meta">${esc(item.workspace)} · ${esc(item.task)} · ${esc(item.session)}</div>
+        ${detail}
+        <div class="bubble-tabs">${tabs}</div>
+        <div class="bubble-actions">${actionButtons(item, "peek")}</div>
+        <div class="bubble-foot"><span>未处理不会消失</span><span class="fill"></span><span data-action="toggle-inbox" style="cursor:pointer;color:#9fc2ff">查看全部 ${state.items.length} →</span></div>
+      </section>
+    </div>`;
+  }
+
+  function toastCard(item) {
+    const meta = `${esc(item.workspace)} · ${esc(item.task)}`
+      + (item.kind === "approval" ? ` · ${esc(item.tool)}` : "");
+    return `<section class="surface toast anim" data-kind="${item.kind}">
+      <div class="thead"><span class="k">${KIND_LABEL[item.kind]}</span><span>${esc(item.session)}</span><span class="fill"></span><span data-elapsed="${esc(item.id)}">${elapsed(item.at)}</span></div>
+      <div class="tt">${esc(item.title)}</div>
+      <div class="tm">${meta} · ${esc(item.summary)}</div>
+      ${item.expired ? '<div class="expired">已过期 · 不会自动消失</div>' : ""}
+      <div class="ta">${actionButtons(item, "peek")}</div>
+    </section>`;
+  }
+
+  function renderC() {
+    if (!state.items.length) {
+      return `<div class="surface empty-layer anim"><div class="et">通知队列为空</div><div class="es">常驻队列只在有未处理项时占位；处理完最后一条才消失。</div></div>`;
+    }
+    const shown = state.items.slice(0, 3);
+    const rest = state.items.length - shown.length;
+    return `<div class="toast-stack">
+      ${shown.map(toastCard).join("")}
+      <div class="stackfoot"><span>常驻队列 · 逐条处理</span><span class="fill"></span><span>${rest > 0 ? `还有 ${rest} 条` : "全部在此"}</span><span style="cursor:pointer;color:#9fc2ff" data-action="toggle-inbox">打开收件箱</span></div>
+    </div>`;
+  }
+
+  function renderD() {
+    const approval = state.items.find(x => x.kind === "approval");
+    const approvalCount = state.items.filter(x => x.kind === "approval").length;
+    const rows = state.items.map(item => {
+      const k = item.kind === "question" ? "k q" : item.kind === "dispatch" ? "k d" : "k";
+      return `<div class="mrow">
+        <span class="${k}">${KIND_LABEL[item.kind]}</span>
+        <div><div class="mt">${esc(item.title)}</div><div class="mm">${esc(item.workspace)} · ${esc(item.task)}</div></div>
+        <span class="go" data-action="open" data-id="${esc(item.id)}">处理 ›</span>
+      </div>`;
+    }).join("");
+    const notif = approval ? `
+      <section class="surface notif anim" role="status">
+        <div class="nhead"><div class="nicon">${svgFlag(15)}</div><div><div class="napp">dsh-commander · 现在</div><div class="nt">${approvalCount} 项审批等待处理</div></div></div>
+        <div class="nbody">${esc(approval.workspace)} · ${esc(approval.task)}：${esc(approval.summary)}。系统通知可能被清掉，菜单栏计数仍在。</div>
+        <div class="na"><span class="fill"></span><button class="btn danger" data-action="reject" data-id="${esc(approval.id)}">拒绝</button><button class="btn primary" data-action="allow" data-id="${esc(approval.id)}">允许本次</button></div>
+      </section>` : "";
+    return `
+      ${notif}
+      <section class="surface macmenu anim" role="menu" aria-label="菜单栏待处理">
+        <div class="mhead"><span class="t">待处理</span><span class="n">${state.items.length}</span><span class="fill"></span><span style="color:#71839b;font-size:10px">菜单栏常驻</span></div>
+        ${rows || '<div class="mrow"><span class="k">·</span><div class="mt">没有待处理项</div><span class="go">—</span></div>'}
+        <div class="mfoot"><span>通知会被系统清掉；菜单栏计数不会</span><span class="fill"></span><span class="go" data-action="toggle-inbox" style="cursor:pointer">打开收件箱</span></div>
+      </section>`;
+  }
+
+  function renderE() {
+    const top = [...state.items].sort((a, b) => priority(a) - priority(b) || a.at - b.at)[0];
+    const peek = top
+      ? `<section class="surface peek anim" role="status">
+          <div class="flagdot">${svgFlag(13)}</div>
+          <div><div class="pt">${state.items.length} 项待处理 · ${KIND_LABEL[highestKind(state.items)]}优先</div><div class="ps">${unreadCount(state.items)} 未读 · ${esc(top.workspace)} · ${KIND_LABEL[top.kind]}</div></div>
+          <span class="fill"></span>
+          <span class="tag">L2</span>
+          <span class="act" data-action="toggle-inbox">${state.inboxOpen ? "收起" : "展开"}</span>
+        </section>`
+      : `<section class="surface peek anim"><div class="flagdot">${svgFlag(13)}</div><div><div class="pt">没有待处理项</div><div class="ps">角标隐藏；气泡回到工作状态</div></div><span class="fill"></span><span class="tag">L2</span></section>`;
+
+    const drawer = state.inboxOpen
+      ? inboxShell("inbox-drawer", "待处理收件箱", "L3 · 按工作区/任务分组").replace(
+          '<span class="legend"><b>未处理常驻</b> · 已读不减少计数</span>',
+          '<span class="legend"><b>L1</b> 角标 · <b>L2</b> 气泡 · <b>L3</b> 收件箱 · <b>L4</b> 菜单栏（P2）</span>'
+        )
+      : "";
+
+    return `${peek}${drawer}`;
+  }
+
+  function renderVariantNote() {
+    const v = VARIANTS.find(x => x.key === state.variant);
+    const el = document.getElementById("variant-note");
+    el.innerHTML = v ? v.note : "";
+  }
+
+  function render() {
+    document.body.dataset.variant = state.variant;
+    const layer = document.getElementById("layer");
+    let html = "";
+    if (state.variant === "A") html = renderA();
+    else if (state.variant === "B") html = renderB();
+    else if (state.variant === "C") html = renderC();
+    else if (state.variant === "D") html = renderD();
+    else html = renderE();
+    layer.innerHTML = html;
+
+    const kind = highestKind(state.items);
+    const count = state.items.length;
+    const ball = document.getElementById("ball");
+    ball.classList.toggle("has-pending", count > 0);
+    ball.setAttribute("aria-label", count > 0 ? `指挥官浮球，${count} 项待处理` : "指挥官浮球，没有待处理");
+    const ballBadge = document.getElementById("ballbadge");
+    ballBadge.textContent = count > 99 ? "99+" : String(count);
+    ballBadge.dataset.kind = kind;
+    ballBadge.style.display = count > 0 ? "flex" : "none";
+    document.getElementById("ballunread").style.display = unreadCount(state.items) > 0 ? "block" : "none";
+
+    const mac = document.getElementById("macbadge");
+    mac.textContent = String(count);
+    mac.dataset.kind = kind;
+    mac.style.display = state.variant === "D" || state.variant === "E" ? "inline-flex" : "none";
+    document.querySelector(".mac-cmdr").classList.toggle("is-dim", !(state.variant === "D" || state.variant === "E"));
+
+    document.getElementById("switcher-label").innerHTML = `<b>${state.variant}</b> · ${VARIANTS.find(x => x.key === state.variant).name}`;
+    document.getElementById("dots").innerHTML = VARIANTS.map(v =>
+      `<i class="${v.key === state.variant ? "on" : ""}" data-action="variant" data-variant="${v.key}" title="${v.key} · ${v.name}"></i>`
+    ).join("");
+    renderVariantNote();
+  }
+
+  function setVariant(key) {
+    if (!VARIANTS.some(v => v.key === key)) return;
+    state.variant = key;
+    state.bIndex = 0;
+    state.inboxOpen = true;
+    const url = new URL(location.href);
+    url.searchParams.set("variant", key);
+    history.replaceState(null, "", url);
+    render();
+  }
+
+  function showToast(html) {
+    const el = document.getElementById("toastmsg");
+    el.innerHTML = html;
+    el.classList.add("show");
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+  }
+
+  function resolveItem(id, label) {
+    const item = state.items.find(x => x.id === id);
+    if (!item || item.acting) return;
+    item.acting = true;
+    item.unread = false;
+    render();
+    setTimeout(() => {
+      const idx = state.items.findIndex(x => x.id === id);
+      if (idx >= 0) state.items.splice(idx, 1);
+      if (!state.items.length) {
+        showToast(`<b>${esc(label)}</b> · 已提交，等待宿主确认（演示）`);
+      } else {
+        showToast(`<b>${esc(label)}</b> · 已提交，队列还剩 ${state.items.length} 项（演示）`);
+      }
+      render();
+    }, 620);
+  }
+
+  function addDemo() {
+    const seq = state.items.length + 1;
+    const templates = [
+      { kind: "approval", workspace: "订单服务", task: "回归测试", session: "session-7b1d…e902", title: "需要审批 · 写文件", summary: "允许修改 snapshots", detail: "pnpm test --update-snapshots" },
+      { kind: "question", workspace: "dsh-commander", task: "接入审批气泡", session: "指挥官会话", title: "要现在派发到订单服务吗？", summary: "指挥官提问 · 单选", options: ["现在派发", "等审批处理完", "取消"] },
+      { kind: "dispatch", workspace: "订单服务", task: "回归测试", session: "待派发", title: "派发确认 · 回归测试", summary: "建议：订单服务 / attach", detail: "会话匹配 0.88 · 将追加到现有会话", candidate: "订单服务 · attach" }
+    ];
+    const t = templates[(seq - 1) % templates.length];
+    state.items.push({ id: `demo-${Date.now()}`, unread: true, at: Date.now(), acting: false, expired: false, ...t });
+    showToast(`新${KIND_LABEL[t.kind]}已到达 · 常驻在队列里（演示）`);
+    render();
+  }
+
+  document.addEventListener("click", (event) => {
+    const variantEl = event.target.closest("[data-action='variant']");
+    if (variantEl) { setVariant(variantEl.dataset.variant); return; }
+
+    const actionEl = event.target.closest("[data-action]");
+    if (!actionEl) {
+      const seenEl = event.target.closest("[data-seen]");
+      if (seenEl) {
+        const item = state.items.find(x => x.id === seenEl.dataset.seen);
+        if (item && item.unread) { item.unread = false; render(); }
+      }
+      return;
+    }
+    const action = actionEl.dataset.action;
+    const id = actionEl.dataset.id;
+
+    if (action === "prev" || action === "next") {
+      const idx = VARIANTS.findIndex(v => v.key === state.variant);
+      const next = action === "next" ? (idx + 1) % VARIANTS.length : (idx - 1 + VARIANTS.length) % VARIANTS.length;
+      setVariant(VARIANTS[next].key);
+      return;
+    }
+    if (action === "ball") {
+      if (state.variant === "B") { state.bIndex = (state.bIndex + 1) % Math.max(1, state.items.length); render(); return; }
+      if (state.variant === "C" || state.variant === "D") { showToast("打开收件箱/面板；当前形态用球旁队列（演示）"); return; }
+      state.inboxOpen = !state.inboxOpen; render(); return;
+    }
+    if (action === "toggle-inbox") {
+      if (state.variant === "B" || state.variant === "C" || state.variant === "D") { showToast("打开收件箱/面板（演示）"); return; }
+      state.inboxOpen = !state.inboxOpen; render(); return;
+    }
+    if (action === "cycle") {
+      state.bIndex = Number(actionEl.dataset.index || 0);
+      render();
+      return;
+    }
+    if (action === "mac-menu") {
+      if (state.variant === "D" || state.variant === "E") showToast("菜单栏入口：P2 才接托盘；当前壳没有（演示）");
+      else showToast("菜单栏入口属于 P2；当前壳没有托盘（演示）");
+      return;
+    }
+    if (action === "add") { addDemo(); return; }
+    if (action === "readall") {
+      state.items.forEach(x => { x.unread = false; });
+      showToast("已全部标记为已读；未处理仍然常驻，角标不变（演示）");
+      render();
+      return;
+    }
+    if (action === "expire") {
+      const dispatch = state.items.find(x => x.kind === "dispatch");
+      if (dispatch) { dispatch.expired = true; showToast("派发确认已过期：按钮禁用，卡片保留到“知道了”（演示）"); render(); }
+      else showToast("当前没有派发确认（演示）");
+      return;
+    }
+    if (action === "reset") {
+      state.items = clone(initialItems);
+      state.bIndex = 0;
+      state.inboxOpen = true;
+      showToast("演示已重置（假数据）");
+      render();
+      return;
+    }
+    if (action === "seen") {
+      const item = state.items.find(x => x.id === id);
+      if (item) { item.unread = false; showToast("已标记已读；未处理仍常驻，角标不变（演示）"); render(); }
+      return;
+    }
+    if (action === "dismiss") {
+      state.items = state.items.filter(x => x.id !== id);
+      showToast("已确认过期项；只有终态才移除（演示）");
+      render();
+      return;
+    }
+    if (action === "custom") {
+      const item = state.items.find(x => x.id === id);
+      if (item) { item.unread = false; }
+      showToast("需要完整候选/表单：已回跳面板或对话（演示）");
+      render();
+      return;
+    }
+    if (action === "open") {
+      showToast("打开所属会话（演示；native 审批/提问当前缺 sessionId，真实实现要补）");
+      return;
+    }
+    if (action === "answer") {
+      const label = actionEl.dataset.label || "已回答";
+      resolveItem(id, `回答：${label}`);
+      return;
+    }
+    if (action === "allow") { resolveItem(id, "允许本次"); return; }
+    if (action === "reject") { resolveItem(id, "拒绝"); return; }
+    if (action === "adopt") { resolveItem(id, "采用建议"); return; }
+    if (action === "cancel") { resolveItem(id, "取消"); return; }
+  });
+
+  document.addEventListener("click", (event) => {
+    const row = event.target.closest("[data-seen]");
+    if (!row || event.target.closest("button")) return;
+    const item = state.items.find(x => x.id === row.dataset.seen);
+    if (item && item.unread) { item.unread = false; render(); }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const tag = (event.target && event.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || (event.target && event.target.isContentEditable)) return;
+    if (event.key === "ArrowLeft") { event.preventDefault(); document.querySelector("[data-action='prev']")?.click(); }
+    if (event.key === "ArrowRight") { event.preventDefault(); document.querySelector("[data-action='next']")?.click(); }
+  });
+
+  setInterval(() => {
+    document.querySelectorAll("[data-elapsed]").forEach(el => {
+      const item = state.items.find(x => x.id === el.dataset.elapsed);
+      if (item) el.textContent = elapsed(item.at);
+    });
+  }, 1000);
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1776 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>dsh-commander · 任务依赖图视图草图（第 2 轮 A2 全量画布）</title>
+<style>
+  :root {
+    --bg: #151922;
+    --bg2: #1b212c;
+    --panel: #1e2633;
+    --panel2: #232d3d;
+    --line: #2f3a4d;
+    --line2: #3b4860;
+    --text: #e6ebf4;
+    --muted: #9aa8bd;
+    --dim: #6f7d92;
+    --blue: #5686fe;
+    --green: #a3be8c;
+    --amber: #ebcb8b;
+    --red: #bf616a;
+    --purple: #b48ead;
+    --cyan: #8fbcbb;
+    --orange: #d08770;
+    --ghost: #59667a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-size: 12px; overflow: hidden;
+  }
+  button { font: inherit; color: inherit; }
+  .top {
+    display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+    padding: 12px 22px 8px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #1b2230 0%, #171c26 100%);
+  }
+  .brand { font-size: 15px; font-weight: 700; letter-spacing: .2px; }
+  .brand b { color: var(--blue); font-weight: 800; }
+  .sub { color: var(--dim); font-size: 11px; }
+  .sub em { color: var(--amber); font-style: normal; }
+  .tabs { display: flex; gap: 4px; padding: 8px 22px 0; background: #171c26; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .tab {
+    border: 1px solid transparent; border-bottom: 0; background: transparent; color: var(--muted);
+    padding: 7px 13px; border-radius: 8px 8px 0 0; cursor: pointer; font-size: 12px;
+  }
+  .tab:hover { color: var(--text); background: #202838; }
+  .tab[data-active="true"] { color: var(--text); background: var(--panel); border-color: var(--line); }
+  .tab span { color: var(--dim); margin-left: 6px; font-size: 10px; }
+  .tab[data-active="true"] span { color: var(--amber); }
+  main { height: calc(100vh - 86px); overflow: hidden; padding: 12px 18px 16px; }
+  .view { display: none; height: 100%; min-height: 0; }
+  .view[data-active="true"] { display: flex; flex-direction: column; gap: 10px; }
+  .toolbar {
+    flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+  }
+  .chip {
+    border: 1px solid var(--line); background: transparent; color: var(--muted);
+    padding: 3px 9px; border-radius: 999px; cursor: pointer; font-size: 11px;
+  }
+  .chip[data-on="true"] { color: var(--text); border-color: var(--line2); background: var(--panel2); }
+  .chip:hover { color: var(--text); }
+  .gap { flex: 1; }
+  .legend { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 10.5px; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .legend .ln { display: inline-block; width: 18px; height: 0; border-top: 1.5px dashed currentColor; margin-right: 4px; vertical-align: 3px; }
+  .legend .sw { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .zoom { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 10.5px; }
+  .zoom button { width: 22px; height: 22px; border-radius: 5px; border: 1px solid var(--line); background: var(--panel2); cursor: pointer; }
+  .note {
+    flex: none; color: var(--dim); font-size: 10.5px; line-height: 1.5;
+  }
+  .note b { color: var(--amber); font-weight: 600; }
+  .panel { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; min-height: 0; }
+  .panel-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  .panel-head h3 { margin: 0; font-size: 12px; font-weight: 650; }
+  .panel-head .hint { color: var(--dim); font-size: 10px; }
+  .btn {
+    border: 1px solid var(--line2); background: var(--panel2); color: var(--text);
+    padding: 3px 9px; border-radius: 6px; cursor: pointer; font-size: 10.5px;
+  }
+  .btn.primary { border-color: #3f6fd8; background: #244a9a; }
+  .btn:hover { filter: brightness(1.12); }
+  .muted { color: var(--muted); }
+  .dim { color: var(--dim); }
+  .mono { font-family: "SFMono-Regular", Menlo, Consolas, monospace; font-size: 9.5px; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; font-size: 9px; color: var(--muted); white-space: nowrap; }
+  .pill.warn { color: var(--amber); border-color: #6a5a32; }
+  .pill.bad { color: var(--red); border-color: #6b3439; }
+  .pill.ok { color: var(--green); border-color: #425a39; }
+  .pill.blue { color: var(--blue); border-color: #2f4c8f; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; }
+
+  /* ------------------------------------------------------- A focus */
+  .a-wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, .72fr) minmax(720px, 1.45fr); gap: 12px; }
+  .a-board {
+    border: 1px solid var(--line); border-radius: 12px; background: #141923; overflow: hidden;
+    display: grid; grid-template-columns: repeat(6, minmax(80px, 1fr)); gap: 6px; padding: 10px;
+    opacity: .36; filter: saturate(.65);
+  }
+  .a-col { min-width: 0; background: #1b2230; border: 1px solid #263044; border-radius: 8px; padding: 6px; }
+  .a-col h4 { margin: 0 0 6px; color: var(--muted); font-size: 9px; font-weight: 600; }
+  .a-mini { height: 38px; margin-bottom: 5px; border-radius: 5px; background: #232c3c; border: 1px solid #2e394d; padding: 4px 5px; color: #a8b5c9; font-size: 8.5px; line-height: 1.35; overflow: hidden; }
+  .a-mini[data-s="running"] { border-left: 2px solid var(--blue); }
+  .a-mini[data-s="review"] { border-left: 2px solid var(--amber); }
+  .a-mini[data-s="done"] { border-left: 2px solid var(--green); }
+  .a-mini[data-s="blocked"] { border-left: 2px solid var(--red); }
+  .a-panel { position: relative; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .a-panel .panel-head { background: linear-gradient(180deg, #202938, #1d2532); }
+  .a-body { position: relative; flex: 1; min-height: 0; padding: 16px 18px; overflow: hidden; display: flex; flex-direction: column; }
+  .a-summary {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 10px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 8px;
+    background: #1a2230; color: var(--muted); font-size: 10.5px;
+  }
+  .a-grid { display: grid; grid-template-columns: 1fr 1.08fr 1fr; gap: 54px; align-items: center; margin: 18px 0 0; width: 100%; }
+  .a-explain { margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .a-explain > div { border: 1px solid var(--line); border-radius: 8px; background: #1a2230; padding: 8px 10px; color: var(--dim); font-size: 9.5px; line-height: 1.55; }
+  .a-explain b { display: block; margin-bottom: 3px; color: var(--muted); font-size: 10px; }
+  .a-side { min-width: 0; }
+  .a-side h4 { margin: 0 0 8px; font-size: 10px; letter-spacing: .04em; color: var(--dim); font-weight: 600; }
+  .a-stack { display: flex; flex-direction: column; gap: 10px; }
+  .a-node {
+    position: relative; min-width: 0; border: 1px solid var(--line2); border-left: 3px solid var(--ghost);
+    border-radius: 8px; padding: 7px 9px; background: #222b3a; cursor: pointer;
+    box-shadow: 0 6px 14px rgba(0,0,0,.12);
+  }
+  .a-node[data-s="done"] { border-left-color: var(--green); }
+  .a-node[data-s="review"] { border-left-color: var(--amber); }
+  .a-node[data-s="running"] { border-left-color: var(--blue); }
+  .a-node[data-s="queued"] { border-left-color: var(--blue); }
+  .a-node[data-s="blocked"] { border-left-color: var(--red); }
+  .a-node.focus { border-color: var(--blue); background: #26354e; box-shadow: inset 0 0 0 1px rgba(86,134,254,.45), 0 10px 26px rgba(0,0,0,.25); }
+  .a-node .n-top { display: flex; align-items: flex-start; gap: 6px; }
+  .a-node .n-title { flex: 1; min-width: 0; font-size: 11px; line-height: 1.35; font-weight: 600; }
+  .a-node .n-meta { margin-top: 5px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; color: var(--dim); font-size: 9px; }
+  .a-node .n-why { margin-top: 5px; color: var(--red); font-size: 9px; line-height: 1.35; }
+  .a-current { border-color: var(--blue); }
+  .a-center-label { text-align: center; margin: 3px 0 8px; color: var(--blue); font-size: 9.5px; letter-spacing: .08em; }
+  .a-out { margin-top: 10px; border: 1px dashed var(--line2); border-radius: 8px; padding: 7px 9px; color: var(--dim); font-size: 9.5px; line-height: 1.45; }
+  .a-edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .a-foot { flex: none; display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 14px; border-top: 1px solid var(--line); color: var(--dim); font-size: 10px; }
+
+
+  /* ------------------------------------------------------- A2 canvas */
+  .a2-toolbar { gap: 6px; }
+  .a2-search {
+    display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 8px; min-width: 180px; flex: 0 1 230px;
+    border: 1px solid var(--line); border-radius: 7px; background: #171d27; color: var(--dim); font-size: 10.5px;
+  }
+  .a2-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 10.5px; }
+  .a2-search input::placeholder { color: var(--dim); }
+  .a2-layout-select {
+    height: 26px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); color: var(--muted);
+    font: inherit; font-size: 10.5px; padding: 0 6px; outline: 0;
+  }
+  .a2-stage {
+    position: relative; flex: 1; min-height: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px;
+    background: #0f141c; cursor: grab; user-select: none; touch-action: none;
+  }
+  .a2-stage.panning { cursor: grabbing; }
+  .a2-stage.marquee { cursor: crosshair; }
+  .a2-world {
+    position: absolute; left: 0; top: 0; width: 1720px; height: 800px; transform-origin: 0 0;
+    background-image: radial-gradient(circle, #2a3446 1px, transparent 1px);
+    background-size: 24px 24px; background-position: 0 0;
+  }
+  .a2-panel {
+    position: absolute; border: 1px dashed #2b374b; border-radius: 14px; background: rgba(23, 30, 42, .58);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.015);
+  }
+  .a2-panel-head {
+    position: absolute; left: 12px; top: -10px; display: flex; align-items: center; gap: 6px; padding: 1px 7px;
+    border: 1px solid #2e3b50; border-radius: 999px; background: #19212d; color: var(--muted);
+    font-size: 9px; white-space: nowrap;
+  }
+  .a2-panel-head b { color: var(--text); font-weight: 650; }
+  .a2-panel-head em { color: var(--dim); font-style: normal; }
+  .a2-panel.a2-dock { border-style: solid; border-color: #35445d; background: rgba(26, 34, 48, .82); }
+  .a2-panel.a2-small { border-color: #334155; }
+  .a2-edges { position: absolute; inset: 0; width: 1720px; height: 800px; overflow: visible; z-index: 1; pointer-events: none; }
+  .a2-node {
+    position: absolute; width: 156px; height: 70px; z-index: 2; display: flex; flex-direction: column; gap: 3px;
+    border: 1px solid var(--line2); border-left: 3px solid var(--ghost); border-radius: 8px;
+    background: #222c3c; padding: 6px 8px; cursor: pointer; overflow: hidden;
+    box-shadow: 0 6px 16px rgba(0,0,0,.18); transition: opacity .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .a2-node[data-s="done"] { border-left-color: var(--green); opacity: .8; }
+  .a2-node[data-s="review"] { border-left-color: var(--amber); }
+  .a2-node[data-s="running"], .a2-node[data-s="queued"] { border-left-color: var(--blue); }
+  .a2-node[data-s="blocked"] { border-left-color: var(--red); }
+  .a2-node[data-s="proposed"], .a2-node[data-s="draft"] { border-left-color: #7d8aa0; }
+  .a2-node.iso { border-style: dashed; background: #202938; }
+  .a2-node.iso::after {
+    content: "无依赖"; position: absolute; right: 6px; top: 5px; color: var(--dim); font-size: 7.5px;
+    border: 1px solid #334155; border-radius: 999px; padding: 0 4px;
+  }
+  .a2-node.iso:hover { border-style: solid; }
+  .a2-node:hover { background: #283447; border-color: #4a5d7c; }
+  .a2-node.a2-focus-node { border-color: var(--blue); box-shadow: inset 0 0 0 1px rgba(86,134,254,.55), 0 10px 28px rgba(0,0,0,.32); }
+  .a2-node.a2-dim { opacity: .15; }
+  .a2-node.a2-filtered { opacity: .12; }
+  .a2-node.a2-hit { outline: 1px solid var(--amber); outline-offset: 2px; }
+  .a2-node.a2-selected { outline: 1px solid var(--purple); outline-offset: 2px; }
+  .a2-node-head { display: flex; align-items: flex-start; gap: 5px; min-width: 0; }
+  .a2-node-head .dot { margin-top: 3px; }
+  .a2-title {
+    flex: 1; min-width: 0; font-size: 10.5px; font-weight: 600; line-height: 1.32; min-height: 2.6em;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+  }
+  .a2-node-meta { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--dim); font-size: 8px; white-space: nowrap; overflow: hidden; }
+  .a2-node-meta .a2-prio { flex: none; padding: 0 4px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .a2-node-meta .a2-prio[data-p="high"] { color: var(--amber); }
+  .a2-node-meta .a2-prio[data-p="urgent"] { color: var(--red); }
+  .a2-node-meta .bad { color: var(--red); }
+  .a2-node-meta .wait { color: var(--amber); }
+  .a2-node-badges { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .a2-badge { flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 0 4px; color: var(--dim); font-size: 7.5px; }
+  .a2-badge.bad { color: var(--red); border-color: #6b3439; }
+  .a2-badge.amber { color: var(--amber); border-color: #6a5a32; }
+  .a2-pending { width: 5px; height: 5px; border-radius: 50%; background: var(--amber); flex: none; margin-top: 5px; box-shadow: 0 0 0 3px rgba(235,203,139,.14); }
+  .a2-edge { fill: none; stroke-width: 1.5; }
+  .a2-edge[data-state="waiting"] { stroke: var(--amber); stroke-dasharray: 4 3; }
+  .a2-edge[data-state="ready"] { stroke: var(--green); stroke-dasharray: 3 3; opacity: .28; }
+  .a2-edge[data-state="broken"] { stroke: var(--red); stroke-dasharray: 2 2; }
+  .a2-edge.a2-edge-dim { opacity: .045; }
+  .a2-edge.a2-edge-filtered { opacity: .08; }
+  .a2-focusbar[hidden], .a2-inspector[hidden] { display: none !important; }
+  .a2-focusbar {
+    position: absolute; left: 14px; top: 14px; z-index: 8; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    max-width: calc(100% - 240px); padding: 7px 9px; border: 1px solid #3b5c9e; border-radius: 9px;
+    background: rgba(30, 48, 78, .94); box-shadow: 0 10px 26px rgba(0,0,0,.28); color: var(--muted); font-size: 10px;
+  }
+  .a2-focusbar b { color: var(--text); font-weight: 600; }
+  .a2-focusbar .a2-focus-title { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .a2-focusbar button { height: 21px; padding: 0 7px; border-radius: 5px; border: 1px solid #496796; background: #28446e; color: var(--text); cursor: pointer; font-size: 9px; }
+  .a2-focusbar button:hover { filter: brightness(1.15); }
+  .a2-inspector {
+    position: absolute; left: 14px; bottom: 14px; z-index: 8; width: 330px; max-height: 250px; overflow: auto;
+    border: 1px solid var(--line2); border-radius: 10px; background: rgba(28, 37, 51, .96);
+    box-shadow: 0 14px 36px rgba(0,0,0,.36); padding: 10px 12px; color: var(--muted);
+  }
+  .a2-inspector h4 { margin: 0 0 6px; font-size: 11.5px; color: var(--text); line-height: 1.35; }
+  .a2-inspector .a2-i-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+  .a2-inspector .a2-i-kv { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 3px 8px; font-size: 9px; line-height: 1.45; }
+  .a2-inspector .a2-i-kv b { color: var(--text); font-weight: 500; }
+  .a2-inspector .a2-i-actions { display: flex; gap: 6px; margin-top: 8px; }
+  .a2-inspector .a2-i-actions button { height: 22px; border: 1px solid var(--line2); border-radius: 5px; background: var(--panel2); color: var(--text); cursor: pointer; font-size: 9px; }
+  .a2-minimap {
+    position: absolute; right: 14px; bottom: 14px; z-index: 8; width: 190px; height: 102px;
+    border: 1px solid #3b4a61; border-radius: 8px; background: rgba(18, 24, 34, .92); overflow: hidden;
+    box-shadow: 0 10px 24px rgba(0,0,0,.3); cursor: pointer;
+  }
+  .a2-minimap > span { position: absolute; left: 7px; top: 4px; color: var(--dim); font-size: 7.5px; letter-spacing: .12em; z-index: 2; }
+  .a2-mini-dot { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: var(--muted); opacity: .8; }
+  .a2-mini-view { position: absolute; border: 1px solid rgba(86,134,254,.9); background: rgba(86,134,254,.12); pointer-events: none; }
+  .a2-canvas-hint {
+    position: absolute; left: 50%; bottom: 15px; transform: translateX(-50%); z-index: 7;
+    color: var(--dim); font-size: 9.5px; background: rgba(18,24,34,.72); border: 1px solid #2b374b;
+    border-radius: 999px; padding: 3px 10px; white-space: nowrap; pointer-events: none;
+  }
+  .a2-scalebar { position: absolute; right: 14px; top: 14px; z-index: 7; color: var(--dim); font-size: 9px; background: rgba(18,24,34,.72); border: 1px solid #2b374b; border-radius: 5px; padding: 2px 6px; }
+  .a2-marquee { position: absolute; z-index: 9; border: 1px solid var(--blue); background: rgba(86,134,254,.12); pointer-events: none; }
+  .a2-world[data-lod="far"] .a2-node-meta, .a2-world[data-lod="far"] .a2-node-badges { display: none; }
+  .a2-world[data-lod="far"] .a2-title { font-size: 9px; -webkit-line-clamp: 1; min-height: 1.3em; }
+  .a2-world[data-lod="far"] .a2-node { height: 42px; }
+  .a2-world[data-lod="far"] .a2-node.iso::after { display: none; }
+  .a2-world[data-lod="near"] .a2-node { box-shadow: 0 10px 28px rgba(0,0,0,.28); }
+
+  /* ------------------------------------------------------- B lanes */
+  .b-wrap { flex: 1; min-height: 0; overflow: auto; position: relative; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .b-grid {
+    position: relative; display: grid; min-width: 1180px;
+    grid-template-columns: 92px repeat(7, minmax(148px, 1fr));
+    grid-template-rows: 30px repeat(6, 126px);
+    gap: 5px; padding: 8px 12px 12px;
+  }
+  .b-corner { grid-column: 1; grid-row: 1; }
+  .b-collabel {
+    grid-row: 1; display: flex; align-items: center; justify-content: center; gap: 5px;
+    color: var(--dim); font-size: 9.5px; border-bottom: 1px solid var(--line);
+  }
+  .b-collabel b { color: var(--muted); font-weight: 600; }
+  .b-rowlabel {
+    grid-column: 1; display: flex; align-items: center; gap: 6px; padding-right: 4px;
+    color: var(--muted); font-size: 10px; border-right: 1px solid var(--line);
+  }
+  .b-rowlabel .cnt { margin-left: auto; color: var(--dim); font-size: 9px; }
+  .b-row { position: relative; border-radius: 7px; border: 1px solid #273246; background: #1a202b; }
+  .b-row[data-s="running"], .b-row[data-s="queued"] { border-left: 2px solid rgba(86,134,254,.5); }
+  .b-row[data-s="review"] { border-left: 2px solid rgba(235,203,139,.5); }
+  .b-row[data-s="blocked"] { border-left: 2px solid rgba(191,97,106,.55); }
+  .b-row[data-s="done"] { border-left: 2px solid rgba(163,190,140,.45); }
+  .b-cell { position: relative; padding: 5px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .b-node {
+    position: relative; z-index: 2; min-width: 0; height: 36px; border: 1px solid var(--line2);
+    border-left: 3px solid var(--ghost); border-radius: 6px; background: #252f40; padding: 4px 6px; cursor: pointer;
+  }
+  .b-node[data-s="done"] { border-left-color: var(--green); opacity: .82; }
+  .b-node[data-s="review"] { border-left-color: var(--amber); }
+  .b-node[data-s="running"], .b-node[data-s="queued"] { border-left-color: var(--blue); }
+  .b-node[data-s="blocked"] { border-left-color: var(--red); }
+  .b-node .t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: 600; line-height: 1.25; }
+  .b-node .m { display: flex; align-items: center; gap: 4px; color: var(--dim); font-size: 8.5px; white-space: nowrap; overflow: hidden; }
+  .b-node .flag { color: var(--red); }
+  .b-edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+  .b-foot { flex: none; display: flex; gap: 14px; flex-wrap: wrap; color: var(--dim); font-size: 10px; padding: 2px 4px; }
+
+  /* ------------------------------------------------------- C dag */
+  .c-wrap { flex: 1; min-height: 0; overflow: auto; position: relative; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .c-canvas { position: relative; min-width: 1320px; height: 620px; padding: 14px; }
+  .c-layer { position: absolute; top: 8px; color: var(--dim); font-size: 9px; letter-spacing: .08em; }
+  .c-node {
+    position: absolute; width: 152px; min-height: 54px; border: 1px solid var(--line2); border-left: 3px solid var(--ghost);
+    border-radius: 8px; background: #252f40; padding: 6px 8px; cursor: pointer; z-index: 2;
+    box-shadow: 0 6px 16px rgba(0,0,0,.16);
+  }
+  .c-node[data-s="done"] { border-left-color: var(--green); opacity: .8; }
+  .c-node[data-s="review"] { border-left-color: var(--amber); }
+  .c-node[data-s="running"], .c-node[data-s="queued"] { border-left-color: var(--blue); }
+  .c-node[data-s="blocked"] { border-left-color: var(--red); }
+  .c-node.ghost { border-style: dashed; border-left-color: var(--ghost); background: #1b2230; opacity: .7; }
+  .c-node.current { border-color: var(--blue); box-shadow: inset 0 0 0 1px rgba(86,134,254,.5), 0 10px 26px rgba(0,0,0,.28); }
+  .c-node .t { font-size: 10.5px; font-weight: 600; line-height: 1.28; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c-node .m { margin-top: 4px; color: var(--dim); font-size: 8.5px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .c-node .w { color: var(--muted); }
+  .c-node .why { margin-top: 3px; color: var(--red); font-size: 8.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 1; }
+  .c-note { position: absolute; right: 14px; bottom: 10px; color: var(--dim); font-size: 9.5px; }
+
+  /* ------------------------------------------------------- D matrix */
+  .d-wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; }
+  .d-main { min-height: 0; overflow: auto; position: relative; }
+  .d-matrix { display: grid; grid-template-columns: 140px repeat(19, 40px); grid-template-rows: 86px repeat(19, 34px); gap: 2px; padding: 10px; width: max-content; margin: 0 auto; }
+  .d-corner { position: sticky; left: 0; z-index: 3; background: var(--panel); }
+  .d-colhead {
+    display: flex; align-items: flex-start; justify-content: flex-start; height: 86px; position: relative;
+    color: var(--dim); font-size: 8.5px; padding: 2px 0 0 5px;
+    transform: rotate(-58deg); transform-origin: left bottom;
+  }
+  .d-rowhead {
+    position: sticky; left: 0; z-index: 3; background: var(--panel); display: flex; align-items: center; gap: 5px;
+    padding-right: 6px; color: var(--muted); font-size: 9.5px; white-space: nowrap; overflow: hidden;
+  }
+  .d-rowhead .dot { flex: none; }
+  .d-rowhead.ghost, .d-colhead.ghost { color: var(--ghost); font-style: italic; }
+  .d-cell { border-radius: 3px; background: #1a202b; border: 1px solid #232d3d; cursor: default; position: relative; }
+  .d-cell[data-edge="waiting"] { background: rgba(235,203,139,.18); border-color: rgba(235,203,139,.42); }
+  .d-cell[data-edge="ready"] { background: rgba(163,190,140,.13); border-color: rgba(163,190,140,.28); }
+  .d-cell[data-edge="broken"] { background: rgba(191,97,106,.2); border-color: rgba(191,97,106,.5); }
+  .d-cell[data-self="true"] { background: #202735; border-color: #2a3548; }
+  .d-cell[data-edge]:after {
+    content: ""; position: absolute; inset: 6px; border-radius: 2px; background: currentColor; opacity: .9;
+  }
+  .d-cell[data-edge="waiting"] { color: var(--amber); }
+  .d-cell[data-edge="ready"] { color: var(--green); }
+  .d-cell[data-edge="broken"] { color: var(--red); }
+  .d-cell.hl { outline: 1px solid var(--blue); outline-offset: -1px; }
+  .d-side { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  .d-card { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 10px; }
+  .d-card h4 { margin: 0 0 8px; font-size: 10px; color: var(--muted); font-weight: 600; }
+  .d-flow { display: flex; flex-direction: column; gap: 6px; }
+  .d-flow-row { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 9.5px; }
+  .d-flow-row .bar { flex: 1; height: 6px; border-radius: 99px; background: #222c3c; overflow: hidden; }
+  .d-flow-row .bar i { display: block; height: 100%; border-radius: 99px; }
+  .d-flow-row b { width: 18px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .d-arrow { text-align: center; color: var(--dim); font-size: 10px; line-height: 1; }
+  .d-side .k { color: var(--dim); font-size: 9.5px; line-height: 1.5; }
+  .d-side .k b { color: var(--text); font-weight: 600; }
+  .d-foot { flex: none; color: var(--dim); font-size: 10px; padding: 2px 4px; }
+
+  /* ------------------------------------------------------- E timeline */
+  .e-wrap { flex: 1; min-height: 0; overflow: auto; position: relative; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .e-canvas { position: relative; min-width: 1240px; padding: 12px 14px 14px 0; }
+  .e-head { display: flex; height: 34px; margin-left: 156px; border-bottom: 1px solid var(--line); position: relative; }
+  .e-day { flex: 1; border-left: 1px dashed #2a3548; color: var(--dim); font-size: 9px; padding: 4px 0 0 5px; }
+  .e-row { display: flex; height: 34px; align-items: center; border-bottom: 1px solid #222b3a; }
+  .e-label { width: 156px; flex: none; padding-left: 12px; color: var(--muted); font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
+  .e-track { position: relative; flex: 1; height: 34px; }
+  .e-bar {
+    position: absolute; top: 8px; height: 17px; border-radius: 4px; background: #2b3547; border: 1px solid #3a4860;
+    display: flex; align-items: center; gap: 3px; padding: 0 4px; font-size: 8px; color: #dbe3ef; overflow: hidden; white-space: nowrap;
+  }
+  .e-bar[data-s="done"] { background: rgba(163,190,140,.22); border-color: rgba(163,190,140,.55); color: #dcebd0; }
+  .e-bar[data-s="review"] { background: rgba(235,203,139,.2); border-color: rgba(235,203,139,.5); color: #f6e7c6; }
+  .e-bar[data-s="running"] { background: rgba(86,134,254,.24); border-color: rgba(86,134,254,.6); color: #dbe7ff; }
+  .e-bar[data-s="queued"] { background: rgba(86,134,254,.1); border-style: dashed; border-color: rgba(86,134,254,.45); color: #b9cdf8; }
+  .e-bar[data-s="blocked"] { background: rgba(191,97,106,.2); border-color: rgba(191,97,106,.55); color: #f2c7cc; }
+  .e-bar[data-s="proposed"], .e-bar[data-s="draft"] { background: transparent; border-style: dashed; border-color: #445066; color: var(--muted); }
+  .e-bar .rs { color: #fff; background: rgba(0,0,0,.24); border-radius: 3px; padding: 0 3px; font-size: 7.5px; }
+  .e-bar .dot { width: 5px; height: 5px; }
+  .e-now { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--purple); opacity: .7; z-index: 4; }
+  .e-now span { position: absolute; top: 0; left: 4px; color: var(--purple); font-size: 8.5px; white-space: nowrap; }
+  .e-edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 1; }
+  .e-current-row { background: rgba(86,134,254,.06); }
+  .e-foot { flex: none; display: flex; gap: 14px; flex-wrap: wrap; color: var(--dim); font-size: 10px; padding: 2px 4px; }
+
+  .empty { margin: auto; color: var(--dim); text-align: center; line-height: 1.8; font-size: 11px; }
+  .kbd { border: 1px solid var(--line2); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; font-size: 9px; color: var(--muted); }
+  @media (max-width: 1100px) {
+    .a-wrap { grid-template-columns: 1fr; }
+    .a-board { display: none; }
+    .d-wrap { grid-template-columns: 1fr; }
+    .d-side { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand"><b>dsh-commander</b> · 任务依赖图视图</div>
+  <div class="sub">第 2 轮 · 2026-11-30 · A2 全量无限画布 · 假数据，不接插件 · <em>全部任务，含孤立节点</em></div>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button class="tab" data-view="canvas" data-active="true">A2 · 全量画布<span>主推</span></button>
+  <button class="tab" data-view="focus">A · 快速聚焦<span>保留</span></button>
+  <button class="tab" data-view="lanes">B · 状态泳道 × 依赖层<span>中期</span></button>
+  <button class="tab" data-view="dag">C · 分层 DAG 拓扑<span>理想</span></button>
+  <button class="tab" data-view="matrix">D · 依赖矩阵 + 状态流<span>大规模</span></button>
+  <button class="tab" data-view="timeline">E · 时间轴 × 依赖<span>长线</span></button>
+</nav>
+
+<main>
+  <!-- ============================================================ A2 canvas -->
+  <section class="view" data-view="canvas">
+    <div class="toolbar a2-toolbar">
+      <label class="a2-search" title="搜索标题或 task id；Enter 定位第一个匹配">
+        <span aria-hidden="true">⌕</span>
+        <input id="a2-search" type="search" placeholder="搜索标题 / task id…" autocomplete="off" />
+      </label>
+      <button class="chip" data-a2-filter="all" data-on="true">全部 <b>25</b></button>
+      <button class="chip" data-a2-filter="linked">有依赖 <b>17</b></button>
+      <button class="chip" data-a2-filter="isolated">孤立 <b>8</b></button>
+      <button class="chip" data-a2-filter="unfinished">未完成 <b>19</b></button>
+      <select class="a2-layout-select" id="a2-layout" title="布局模式：拓扑自动 / 状态分带（B）/ 自由（手动）">
+        <option>拓扑自动</option>
+        <option>状态分带（B）</option>
+        <option>自由（手动）</option>
+      </select>
+      <span class="pill" id="a2-scope">范围：看板 7 态 · 演示 25 / 快照上限 200</span>
+      <span class="gap"></span>
+      <span class="legend">
+        <span class="sw"><i style="background:var(--green)"></i>已验收</span>
+        <span class="sw"><i style="background:var(--blue)"></i>运行/待运行</span>
+        <span class="sw"><i style="background:var(--amber)"></i>待验收</span>
+        <span class="sw"><i style="background:var(--red)"></i>受阻</span>
+        <span class="sw" style="color:var(--amber)"><span class="ln"></span>未满足</span>
+        <span class="sw" style="color:var(--green)"><span class="ln"></span>已满足</span>
+        <span class="sw" style="color:var(--purple)"><span class="ln"></span>焦点</span>
+      </span>
+      <button class="btn" id="a2-fit" title="适配画布（F）">适配画布</button>
+      <div class="zoom"><button id="a2-out" aria-label="缩小">−</button><span id="a2-zoom">100%</span><button id="a2-in" aria-label="放大">+</button></div>
+    </div>
+
+    <div class="a2-stage" id="a2-stage">
+      <div class="a2-world" id="a2-world">
+        <div class="a2-panel a2-main" style="left:30px;top:40px;width:1300px;height:590px">
+          <div class="a2-panel-head"><b>主连通分量</b><b id="a2-main-count">16</b><em>有依赖关系 · 拓扑分层 L0–L6</em></div>
+        </div>
+        <div class="a2-panel a2-small" style="left:30px;top:650px;width:400px;height:120px">
+          <div class="a2-panel-head"><b>小组件</b><b id="a2-small-count">1</b><em>前置在快照外</em></div>
+        </div>
+        <div class="a2-panel a2-dock" style="left:1330px;top:40px;width:360px;height:590px">
+          <div class="a2-panel-head"><b>孤立任务</b><b id="a2-iso-count">8</b><em>无前置 · 无下游 · 稳定排序</em></div>
+        </div>
+        <svg class="a2-edges" id="a2-edges" aria-hidden="true"></svg>
+      </div>
+
+      <div class="a2-focusbar" id="a2-focusbar" hidden></div>
+      <aside class="a2-inspector" id="a2-inspector" hidden></aside>
+      <div class="a2-minimap" id="a2-minimap" title="点击/拖拽小地图定位">
+        <span>MINIMAP</span>
+        <div id="a2-mini-dots"></div>
+        <div class="a2-mini-view" id="a2-mini-view"></div>
+      </div>
+      <div class="a2-scalebar" id="a2-scalebar">100%</div>
+      <div class="a2-canvas-hint">拖拽空白平移 · 滚轮缩放 · 双击任务聚焦 · Shift+拖拽框选</div>
+    </div>
+    <div class="note">A2 的取舍：把“看板全部任务”放在一张可平移/缩放的世界里；有依赖的按连通分量 + 拓扑层自动排布，孤立任务进右侧独立停靠区，<b>默认绝不丢弃</b>。原 A 的聚焦面板保留为右下检查器与画布聚焦态。</div>
+  </section>
+
+  <!-- ============================================================ A -->
+  <section class="view" data-view="focus">
+    <div class="toolbar">
+      <span class="pill blue">从看板卡片打开</span>
+      <span class="pill">不切视图 · 右侧面板</span>
+      <span class="gap"></span>
+      <span class="legend">
+        <span class="sw"><i style="background:var(--green)"></i>已验收前置</span>
+        <span class="sw" style="color:var(--amber)"><span class="ln"></span>等待中</span>
+        <span class="sw"><i style="background:var(--red)"></i>受阻节点</span>
+        <span class="sw"><i style="background:var(--ghost)"></i>快照外</span>
+      </span>
+      <button class="btn primary">在泳道中定位</button>
+      <button class="btn">打开完整详情</button>
+    </div>
+    <div class="a-wrap">
+      <aside class="a-board" aria-hidden="true">
+        <div class="a-col"><h4>待派发</h4><div class="a-mini" data-s="proposed">旧依赖迁移</div><div class="a-mini" data-s="proposed">矩阵视图原型</div></div>
+        <div class="a-col"><h4>待运行</h4><div class="a-mini" data-s="queued">回收站时间流</div></div>
+        <div class="a-col"><h4>运行中</h4><div class="a-mini" data-s="running">任务图视图设计</div><div class="a-mini" data-s="running">派发确认卡</div></div>
+        <div class="a-col"><h4>受阻</h4><div class="a-mini" data-s="blocked">轮换迁移</div><div class="a-mini" data-s="blocked">时间轴原型</div></div>
+        <div class="a-col"><h4>待验收</h4><div class="a-mini" data-s="review">原生壳气泡</div><div class="a-mini" data-s="review">i18n 双字典</div><div class="a-mini" data-s="review">看板依赖线</div></div>
+        <div class="a-col"><h4>已验收</h4><div class="a-mini" data-s="done">看板六列</div><div class="a-mini" data-s="done">鉴权校验</div><div class="a-mini" data-s="done">启动装配</div></div>
+      </aside>
+      <section class="panel a-panel" id="a-panel">
+        <div class="panel-head">
+          <h3>依赖聚焦：任务图视图设计</h3>
+          <span class="pill blue">运行中</span>
+          <span class="pill">第 2 轮</span>
+          <span class="gap"></span>
+          <span class="hint">点击左侧任意节点可重新居中 · 只渲染这张图的连通分量</span>
+        </div>
+        <div class="a-body">
+          <div class="a-summary">
+            <span><b class="mono">task_graph</b></span>
+            <span>前置 <b style="color:var(--green)">2/2</b></span>
+            <span>下游 <b style="color:var(--amber)">3</b>（直接 2 · 再下游 1）</span>
+            <span>验收 4 条 · 证据不足 1</span>
+            <span>工作区 dsh-commander</span>
+            <span class="pill">无待确认</span>
+            <span class="pill">同主会话 1 个</span>
+          </div>
+          <div class="a-grid" id="a-grid">
+            <div class="a-side">
+              <h4>上游 · 2 个前置</h4>
+              <div class="a-stack">
+                <div class="a-node" id="a-node-auth" data-task="task_auth" data-s="done">
+                  <div class="n-top"><span class="dot" style="background:var(--green)"></span><span class="n-title">鉴权与绑定校验</span></div>
+                  <div class="n-meta"><span>已验收</span><span>第 1 轮</span><span>dsh-commander</span></div>
+                </div>
+                <div class="a-node" id="a-node-board" data-task="task_board" data-s="done">
+                  <div class="n-top"><span class="dot" style="background:var(--green)"></span><span class="n-title">看板六列与依赖闸门</span></div>
+                  <div class="n-meta"><span>已验收</span><span>第 2 轮</span><span>验收 3 条</span></div>
+                </div>
+              </div>
+              <div class="a-out">再上游：启动与装配（已验收，折叠）</div>
+            </div>
+            <div class="a-side">
+              <div class="a-center-label">当前聚焦</div>
+              <div class="a-stack">
+                <div class="a-node focus a-current" id="a-node-graph" data-task="task_graph" data-s="running">
+                  <div class="n-top"><span class="dot" style="background:var(--blue)"></span><span class="n-title">任务图视图设计</span></div>
+                  <div class="n-meta"><span>运行中</span><span>第 2 轮</span><span>验收 4 条</span><span class="pill blue">当前</span></div>
+                  <div class="n-meta"><span>下游 3</span><span>前置已就绪</span><span>最近活动 2 分钟前</span></div>
+                </div>
+              </div>
+              <div class="a-out">本轮目标：给出 3+ 差异化依赖图方案与推荐排序；不改插件源码。</div>
+            </div>
+            <div class="a-side">
+              <h4>下游 · 3 个（直接 2）</h4>
+              <div class="a-stack">
+                <div class="a-node" id="a-node-matrix" data-task="task_matrix" data-s="draft">
+                  <div class="n-top"><span class="dot" style="background:var(--blue)"></span><span class="n-title">矩阵视图原型</span></div>
+                  <div class="n-meta"><span>待派发</span><span>第 1 轮</span><span>等 1 个前置</span><span class="pill" style="color:var(--purple);border-color:#6b4d6a">同会话</span></div>
+                </div>
+                <div class="a-node" id="a-node-timeline" data-task="task_timeline" data-s="blocked">
+                  <div class="n-top"><span class="dot" style="background:var(--red)"></span><span class="n-title">时间轴原型</span></div>
+                  <div class="n-meta"><span>受阻</span><span>第 1 轮</span><span>等 1 个前置</span></div>
+                  <div class="n-why">受阻：等待任务图设计定稿</div>
+                </div>
+              </div>
+              <div class="a-out">再下游：500 卡性能预算（经矩阵/时间轴两条路径，折叠）</div>
+            </div>
+          </div>
+          <div class="a-explain">
+            <div><b>边怎么读</b>实线绿 = 前置已验收；虚线琥珀 = 仍在等待；红节点 = 任务受阻，但受阻原因与某条依赖没有必然对应，所以不要把红边当“阻断边”。</div>
+            <div><b>为什么不是全局图</b>只渲染当前任务的连通分量（典型 ≤20 个节点），位置稳定、无需布局算法；全量画布交给 A2。</div>
+            <div><b>数据与降级</b>快照给 <span class="mono">dependsOn / waitingFor / ready / round</span>；打开的详情补验收与轮次。快照外的归档前置显示为灰 stub，不编造标题。</div>
+          </div>
+          <svg class="a-edges" id="a-edges" aria-hidden="true"></svg>
+        </div>
+        <div class="a-foot">
+          <span>边：<b style="color:var(--green)">实线绿</b> = 前置已验收；<b style="color:var(--amber)">虚线琥珀</b> = 仍在等待；<b style="color:var(--red)">红节点</b> = 任务受阻（不代表这条边被阻断）。</span>
+          <span>HTML 静态草图；节点位置按聚焦子图固定，不跑全局布局。</span>
+        </div>
+      </section>
+    </div>
+    <div class="note">A 的取舍：不回答“全板长什么样”，只回答“这张卡在等谁、谁在等它”；全量画布与孤立任务见 A2。数据只用快照里的 <span class="mono">dependsOn / waitingFor / ready / round</span>；打开面板时再拉一次详情，补验收与轮次。</div>
+  </section>
+
+  <!-- ============================================================ B -->
+  <section class="view" data-view="lanes">
+    <div class="toolbar">
+      <button class="chip" data-on="true">全部</button>
+      <button class="chip">只看未完成</button>
+      <button class="chip">有前置未满足</button>
+      <button class="chip">当前工作区</button>
+      <span class="gap"></span>
+      <span class="legend">
+        <span class="sw"><i style="background:var(--green)"></i>已验收</span>
+        <span class="sw"><i style="background:var(--blue)"></i>运行/待运行</span>
+        <span class="sw"><i style="background:var(--amber)"></i>待验收</span>
+        <span class="sw"><i style="background:var(--red)"></i>受阻</span>
+        <span class="sw" style="color:var(--amber)"><span class="ln"></span>未满足依赖</span>
+        <span class="sw" style="color:var(--green)"><span class="ln"></span>已满足依赖</span>
+      </span>
+      <div class="zoom"><button>−</button><span>100%</span><button>+</button></div>
+    </div>
+    <div class="b-wrap" id="b-wrap">
+      <div class="b-grid" id="b-grid">
+        <div class="b-corner"></div>
+        <div class="b-collabel"><b>L0</b> 根</div>
+        <div class="b-collabel"><b>L1</b></div>
+        <div class="b-collabel"><b>L2</b></div>
+        <div class="b-collabel"><b>L3</b></div>
+        <div class="b-collabel"><b>L4</b></div>
+        <div class="b-collabel"><b>L5</b></div>
+        <div class="b-collabel"><b>L6</b> 末端</div>
+        <!-- rows generated by JS -->
+      </div>
+      <svg class="b-edges" id="b-edges" aria-hidden="true"></svg>
+    </div>
+    <div class="b-foot">
+      <span>行 = 六列状态；列 = 依赖深度（最长路径层）。边永远从左向右，不因状态回退而反向。</span>
+      <span>多前置：同一目标共用左侧入口；超过 3 条时折叠为「+N 前置」并保留悬停列表。</span>
+      <span>快照外 / 已归档前置：节点角标 <b style="color:var(--red)">!</b>，不画假线。</span>
+    </div>
+    <div class="note">B 的取舍：保留“状态列”的心智模型，只增加一个横向的依赖深度轴；不跑自由布局，位置稳定，适合 100–200 卡。代价是页面变高、同层同状态节点要堆叠。</div>
+  </section>
+
+  <!-- ============================================================ C -->
+  <section class="view" data-view="dag">
+    <div class="toolbar">
+      <button class="chip" data-on="true">全部任务</button>
+      <button class="chip">只看未完成</button>
+      <button class="chip">当前工作区</button>
+      <button class="chip">只看当前链</button>
+      <span class="gap"></span>
+      <span class="legend">
+        <span class="sw"><i style="background:var(--green)"></i>已验收</span>
+        <span class="sw"><i style="background:var(--blue)"></i>运行中</span>
+        <span class="sw"><i style="background:var(--amber)"></i>待验收</span>
+        <span class="sw"><i style="background:var(--red)"></i>受阻</span>
+        <span class="sw" style="color:var(--amber)"><span class="ln"></span>未满足</span>
+        <span class="sw" style="color:var(--green)"><span class="ln"></span>已满足</span>
+        <span class="sw" style="color:var(--purple)"><span class="ln"></span>同会话（非依赖）</span>
+      </span>
+      <div class="zoom"><button>−</button><span>100%</span><button>+</button></div>
+    </div>
+    <div class="c-wrap" id="c-wrap">
+      <div class="c-canvas" id="c-canvas">
+        <svg class="c-edges" id="c-edges" aria-hidden="true"></svg>
+      </div>
+      <div class="c-note">拖拽画布平移 · 滚轮缩放 · 点击节点聚焦上下游</div>
+    </div>
+    <div class="note">C 的取舍：真正按拓扑排版，边最清楚、长链最容易读；但节点 y 坐标是算法结果，刷新/新增节点会重排。需要固定位置时给节点加“钉住”或只在手动刷新时重排。</div>
+  </section>
+
+  <!-- ============================================================ D -->
+  <section class="view" data-view="matrix">
+    <div class="toolbar">
+      <button class="chip" data-on="true">全部</button>
+      <button class="chip">只看未完成</button>
+      <button class="chip">当前工作区</button>
+      <button class="chip">最近 7 天</button>
+      <span class="gap"></span>
+      <span class="legend">
+        <span class="sw"><i style="background:var(--amber)"></i>未满足依赖</span>
+        <span class="sw"><i style="background:var(--green)"></i>已满足依赖</span>
+        <span class="sw"><i style="background:var(--red)"></i>断链（取消/缺失）</span>
+        <span class="sw"><i style="background:#2a3548"></i>自身</span>
+      </span>
+      <button class="btn">导出 CSV</button>
+    </div>
+    <div class="d-wrap">
+      <div class="panel d-main">
+        <div class="panel-head"><h3>依赖矩阵</h3><span class="hint">行 = 目标 / 依赖者；列 = 前置。按依赖层排序，密集边不打架。</span></div>
+        <div class="d-matrix" id="d-matrix"></div>
+      </div>
+      <aside class="d-side">
+        <div class="d-card">
+          <h4>状态流（桑基缩略）</h4>
+          <div class="d-flow" id="d-flow"></div>
+          <div class="d-arrow" style="margin-top:6px">↓ 当前轮推进方向</div>
+          <div class="k" style="margin-top:6px">宽度 = 当前任务数；不是历史流量。历史流量需要按轮次/状态事件聚合（见 E 的数据缺口）。</div>
+        </div>
+        <div class="d-card">
+          <h4>聚焦：任务图视图设计</h4>
+          <div class="k">前置 <b>2</b> · 下游 <b>3</b><br>未满足下游 <b style="color:var(--amber)">2</b> · 受阻下游 <b style="color:var(--red)">1</b><br>验收 <b>4</b> 条 · 证据不足 <b>1</b><br>第 <b>2</b> 轮 · 无待确认</div>
+        </div>
+        <div class="d-card">
+          <h4>怎么读</h4>
+          <div class="k">先看行：这一行有多少彩色格，就是它欠多少前置。<br>再看列：这一列有多少彩色格，就是它在卡多少下游。<br>行/列都密 = 瓶颈候选；红色格 = 永远解不开的边。</div>
+        </div>
+      </aside>
+    </div>
+    <div class="d-foot">D 的取舍：不画线，密度上限最高，500 卡也能一眼扫完；但讲不了“这条链怎么走”，需要配合点击行列高亮或切回 B/C。适合巡检、找瓶颈、导出审计。</div>
+    <div class="note">矩阵不需要布局算法，纯 DOM 即可；每格只回答“行依赖列吗、满足没有”。红色断链是防御性表达：数据层禁止依赖 cancelled/非 done 归档，但旧数据/快照缺失仍可能出现。</div>
+  </section>
+
+  <!-- ============================================================ E -->
+  <section class="view" data-view="timeline">
+    <div class="toolbar">
+      <button class="chip" data-on="true">最近 7 天</button>
+      <button class="chip">只看当前链</button>
+      <button class="chip">显示已验收</button>
+      <span class="gap"></span>
+      <span class="legend">
+        <span class="sw"><i style="background:var(--green)"></i>已验收</span>
+        <span class="sw"><i style="background:var(--blue)"></i>运行中</span>
+        <span class="sw"><i style="background:var(--amber)"></i>待验收</span>
+        <span class="sw"><i style="background:var(--red)"></i>受阻</span>
+        <span class="sw" style="color:var(--amber)"><span class="ln"></span>未满足依赖</span>
+        <span class="sw" style="color:var(--purple)"><span class="ln"></span>同会话</span>
+      </span>
+      <span class="pill warn">轮次数据需批量接口</span>
+    </div>
+    <div class="e-wrap" id="e-wrap">
+      <div class="e-canvas" id="e-canvas">
+        <div class="e-head" id="e-head"></div>
+        <div id="e-rows"></div>
+        <div class="e-now" style="left:calc(156px + (100% - 156px) * 0.97)"><span>现在</span></div>
+        <svg class="e-edges" id="e-edges" aria-hidden="true"></svg>
+      </div>
+    </div>
+    <div class="e-foot">
+      <span>横轴 = 时间；纵轴 = 任务（可按依赖链分组）。条 = 任务从创建到最近活动；空心虚线 = 尚未开始/等待。</span>
+      <span>轮次：同一个任务不拆成多个节点，条内用 R1/R2 分段；派发点用圆点标记。</span>
+      <span>依赖弧从“前置结束”指向“后继开始”；红色断链 = 前置已取消/快照外。</span>
+    </div>
+    <div class="note">E 的取舍：最能讲清“等了多久、第几轮、谁先谁后”，但它需要时间与轮次历史；当前快照只有 <span class="mono">updatedAt / round</span>，详情才有多轮 dispatch。先做后端批量历史，再谈这屏。</div>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const STATUS = [
+    { id: "proposed", label: "待派发", color: "#8b98ab", statuses: ["draft", "proposed"] },
+    { id: "queued", label: "待运行", color: "#5686fe" },
+    { id: "running", label: "运行中", color: "#5686fe" },
+    { id: "blocked", label: "受阻", color: "#bf616a" },
+    { id: "review", label: "待验收", color: "#ebcb8b" },
+    { id: "done", label: "已验收", color: "#a3be8c" },
+  ];
+  const STATUS_BY_ID = Object.fromEntries(STATUS.map((s) => [s.id, s]));
+  const COLUMN_OF = { draft: "proposed", proposed: "proposed", queued: "queued", running: "running", blocked: "blocked", review: "review", done: "done", cancelled: "trash", archived: "trash" };
+  const WS = {
+    commander: { name: "dsh-commander", color: "#5686fe" },
+    web: { name: "web-shell", color: "#b48ead" },
+    native: { name: "native-shell", color: "#8fbcbb" },
+    docs: { name: "docs", color: "#d08770" },
+  };
+
+  // 18 个真实任务 + 2 个快照外前置（故意保留，用来演示防御性表达）。
+  const TASKS = [
+    { id: "task_boot", short: "启动", title: "启动与装配", status: "done", ws: "commander", prio: "high", round: 1, deps: [], acc: 3, insuff: 0, start: 0, end: 12 },
+    { id: "task_auth", short: "鉴权", title: "鉴权与绑定校验", status: "done", ws: "commander", prio: "high", round: 1, deps: ["task_boot"], acc: 4, insuff: 0, start: 12, end: 24 },
+    { id: "task_docs", short: "文档", title: "验收文档与证据", status: "done", ws: "docs", prio: "normal", round: 1, deps: ["task_boot"], acc: 2, insuff: 0, start: 24, end: 36 },
+    { id: "task_board", short: "看板", title: "看板六列与依赖闸门", status: "done", ws: "commander", prio: "high", round: 2, deps: ["task_auth"], acc: 3, insuff: 0, start: 24, end: 60 },
+    { id: "task_gate", short: "确认卡", title: "派发确认卡", status: "running", ws: "commander", prio: "urgent", round: 2, deps: ["task_auth"], acc: 2, insuff: 0, start: 40, end: 168 },
+    { id: "task_web_dep", short: "入口", title: "Web 壳侧栏入口", status: "queued", ws: "web", prio: "normal", round: 1, deps: ["task_auth"], acc: 0, insuff: 0, start: 36, end: 60 },
+    { id: "task_archive", short: "回收站", title: "回收站时间流", status: "queued", ws: "commander", prio: "normal", round: 1, deps: ["task_board"], acc: 0, insuff: 0, start: 60, end: 168 },
+    { id: "task_graph", short: "任务图", title: "任务图视图设计", status: "running", ws: "commander", prio: "urgent", round: 2, deps: ["task_board"], acc: 4, insuff: 1, start: 60, end: 168, current: true, session: "sess_design" },
+    { id: "task_native", short: "原生壳", title: "原生壳气泡", status: "review", ws: "native", prio: "high", round: 2, deps: ["task_gate"], acc: 3, insuff: 0, start: 72, end: 130 },
+    { id: "task_rotation", short: "轮换", title: "指挥官轮换迁移", status: "blocked", ws: "native", prio: "high", round: 1, deps: ["task_gate", "task_auth"], acc: 0, insuff: 0, start: 84, end: 120, block: "宿主轮换事件未就绪" },
+    { id: "task_i18n", short: "i18n", title: "i18n 双字典", status: "review", ws: "web", prio: "low", round: 1, deps: ["task_web_dep"], acc: 2, insuff: 0, start: 60, end: 105 },
+    { id: "task_review2", short: "依赖线", title: "看板依赖连线", status: "review", ws: "web", prio: "normal", round: 1, deps: ["task_board"], acc: 2, insuff: 0, start: 80, end: 120 },
+    { id: "task_matrix", short: "矩阵", title: "矩阵视图原型", status: "draft", ws: "commander", prio: "normal", round: 1, deps: ["task_graph"], acc: 0, insuff: 0, start: 120, end: 168, pendingConfirm: true, session: "sess_design" },
+    { id: "task_timeline", short: "时间轴", title: "时间轴原型", status: "blocked", ws: "commander", prio: "normal", round: 1, deps: ["task_graph"], acc: 0, insuff: 0, start: 120, end: 168, block: "等待任务图设计定稿" },
+    { id: "task_legacy", short: "旧依赖", title: "旧依赖迁移", status: "proposed", ws: "docs", prio: "low", round: 1, deps: ["task_cancelled_old"], acc: 0, insuff: 0, start: 36, end: 168 },
+    { id: "task_perf", short: "性能", title: "500 卡性能预算", status: "draft", ws: "web", prio: "normal", round: 1, deps: ["task_graph", "task_matrix", "task_timeline"], acc: 0, insuff: 0, start: 130, end: 168 },
+    { id: "task_release", short: "发布", title: "0.3 发布清单", status: "draft", ws: "commander", prio: "high", round: 1, deps: ["task_perf", "task_docs", "task_native", "task_archived_old"], acc: 0, insuff: 0, start: 150, end: 168 },
+  ];
+  const GHOSTS = {
+    task_archived_old: { id: "task_archived_old", short: "归档", title: "旧版看板归档", status: "archived", archivedFrom: "done", ws: "commander", ghost: true, met: true },
+    task_cancelled_old: { id: "task_cancelled_old", short: "取消", title: "旧依赖（已取消）", status: "cancelled", ws: "docs", ghost: true, met: false },
+  };
+  const BY_ID = Object.fromEntries(TASKS.map((t) => [t.id, t]));
+  const getTask = (id) => BY_ID[id] || GHOSTS[id];
+  const met = (dep) => {
+    if (!dep) return false;
+    if (dep.ghost) return dep.met === true;
+    return dep.status === "done" || (dep.status === "archived" && dep.archivedFrom === "done");
+  };
+  const waitingOf = (task) => (task.deps || []).filter((id) => !met(getTask(id)));
+  const colOf = (task) => COLUMN_OF[task.status] || "proposed";
+  const statusColor = (task) => (STATUS_BY_ID[colOf(task)] || STATUS[0]).color;
+  const ws = (task) => WS[task.ws] || { name: task.ws, color: "#8b98ab" };
+
+  /* --------------------------------------------------- layers */
+  function computeLayers() {
+    const memo = new Map();
+    const visiting = new Set();
+    const layer = (id) => {
+      if (memo.has(id)) return memo.get(id);
+      const task = getTask(id);
+      if (!task || task.ghost) { memo.set(id, 0); return 0; }
+      if (visiting.has(id)) return 0; // defensive: cycle
+      visiting.add(id);
+      const deps = (task.deps || []).filter((d) => getTask(d));
+      const value = deps.length === 0 ? 0 : 1 + Math.max(...deps.map((d) => layer(d)));
+      visiting.delete(id);
+      memo.set(id, value);
+      return value;
+    };
+    TASKS.forEach((t) => layer(t.id));
+    return memo;
+  }
+  const LAYERS = computeLayers();
+  const layerOf = (id) => LAYERS.get(id) || 0;
+  const maxLayer = Math.max(...TASKS.map((t) => layerOf(t.id)), 0);
+
+
+  /* =================================================== A2 full canvas */
+  // 第 2 轮：A2 = 看板全部任务（含孤立）在一张可平移/缩放的画布上。
+  // 额外 8 个“孤立任务”只用于 A2 演示；B/C/D/E 仍使用原来的 17 个任务，
+  // 避免旧截图与旧方案的密度对比被打乱。
+  const ISO_TASKS = [
+    { id: "task_iso_glossary", title: "依赖图术语表", status: "done", ws: "docs", prio: "low", round: 1, deps: [], acc: 2, insuff: 0 },
+    { id: "task_iso_shots", title: "设计稿截图归档", status: "done", ws: "commander", prio: "normal", round: 1, deps: [], acc: 1, insuff: 0 },
+    { id: "task_iso_sse", title: "SSE 重复帧排查", status: "blocked", ws: "web", prio: "high", round: 1, deps: [], acc: 0, insuff: 0, block: "等待复现环境" },
+    { id: "task_iso_canvas", title: "Canvas 命中测试评审", status: "review", ws: "native", prio: "normal", round: 2, deps: [], acc: 2, insuff: 0 },
+    { id: "task_iso_backfill", title: "历史任务批量回填", status: "running", ws: "commander", prio: "high", round: 1, deps: [], acc: 1, insuff: 0 },
+    { id: "task_iso_shortcut", title: "侧栏快捷键", status: "queued", ws: "web", prio: "low", round: 1, deps: [], acc: 0, insuff: 0 },
+    { id: "task_iso_export", title: "画布导出 PNG", status: "draft", ws: "commander", prio: "normal", round: 1, deps: [], acc: 0, insuff: 0, pendingConfirm: true },
+    { id: "task_iso_terms", title: "术语：连通分量", status: "proposed", ws: "docs", prio: "low", round: 1, deps: [], acc: 0, insuff: 0 },
+  ];
+  const A2_TASKS = [...TASKS, ...ISO_TASKS];
+  const A2_BY_ID = Object.fromEntries(A2_TASKS.map((t) => [t.id, t]));
+  const ISO_IDS = new Set(ISO_TASKS.map((t) => t.id));
+  const A2_MAIN = TASKS.filter((t) => t.id !== "task_legacy");
+  const A2_MAIN_IDS = new Set(A2_MAIN.map((t) => t.id));
+  const A2_WORLD = { width: 1720, height: 800 };
+  const A2_POS = {};
+  const A2 = {
+    scale: 1, x: 0, y: 0, focus: null, scope: "ego", filter: "all",
+    fitted: false, bound: false, suppressClick: false, pendingFocus: null, pendingApplied: false,
+  };
+
+  function a2Task(id) { return A2_BY_ID[id]; }
+  function a2LayerMap() {
+    const memo = new Map();
+    const visiting = new Set();
+    const walk = (id) => {
+      if (memo.has(id)) return memo.get(id);
+      if (!A2_MAIN_IDS.has(id)) return 0;
+      const task = A2_BY_ID[id];
+      if (visiting.has(id)) return 0;
+      visiting.add(id);
+      const deps = (task.deps || []).filter((d) => A2_MAIN_IDS.has(d));
+      const value = deps.length === 0 ? 0 : 1 + Math.max(...deps.map(walk));
+      visiting.delete(id);
+      memo.set(id, value);
+      return value;
+    };
+    A2_MAIN.forEach((task) => walk(task.id));
+    return memo;
+  }
+
+  function layoutA2() {
+    Object.keys(A2_POS).forEach((key) => delete A2_POS[key]);
+    const layers = a2LayerMap();
+    const byLayer = new Map();
+    for (const task of A2_MAIN) {
+      const layer = layers.get(task.id) || 0;
+      const list = byLayer.get(layer) || [];
+      list.push(task);
+      byLayer.set(layer, list);
+    }
+    for (const list of byLayer.values()) {
+      // 稳定排序：状态变化不能让整层重新排列。真实数据有 createdAt 时优先用它（G2），
+      // 快照没有 createdAt 时用 id；不用 updatedAt/状态做排序键。
+      list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || a.id.localeCompare(b.id));
+    }
+    for (const [layer, list] of byLayer) {
+      list.forEach((task, index) => {
+        A2_POS[task.id] = { x: 50 + layer * 180, y: 100 + index * 78, w: 156, h: 70 };
+      });
+    }
+    A2_POS.task_legacy = { x: 60, y: 690, w: 156, h: 70 };
+    const iso = [...ISO_TASKS].sort((a, b) => a.id.localeCompare(b.id));
+    iso.forEach((task, index) => {
+      A2_POS[task.id] = { x: 1350 + (index % 2) * 166, y: 120 + Math.floor(index / 2) * 88, w: 156, h: 70 };
+    });
+  }
+
+  function a2NodeHtml(task) {
+    const iso = ISO_IDS.has(task.id);
+    const ghostCount = (task.deps || []).filter((d) => GHOSTS[d]).length;
+    const waiting = (task.deps || []).filter((d) => !met(getTask(d))).length;
+    const status = STATUS_BY_ID[colOf(task)] || STATUS[0];
+    const priority = task.prio || "normal";
+    const pending = task.pendingConfirm ? `<i class="a2-pending" title="待确认派发"></i>` : "";
+    const blocked = task.block ? `<span class="a2-badge bad" title="${esc(task.block)}">⛔ ${esc(task.block)}</span>` : "";
+    const ghost = ghostCount > 0 ? `<span class="a2-badge ${task.id === "task_legacy" ? "bad" : ""}" title="前置在快照外，不画假线">${task.id === "task_legacy" ? "断链" : "快照外"} ${ghostCount}</span>` : "";
+    const acc = task.acc ? `<span>验收 ${task.acc}</span>` : "";
+    const insuff = task.insuff ? `<span class="bad">证据 ${task.insuff}</span>` : "";
+    const wait = waiting > 0 ? `<span class="wait">等 ${waiting}</span>` : "";
+    return `<article class="a2-node${iso ? " iso" : ""}" data-a2-id="${task.id}" data-s="${task.status}" style="left:${A2_POS[task.id].x}px;top:${A2_POS[task.id].y}px" title="${esc(task.title)}">
+      <div class="a2-node-head"><span class="dot" style="background:${status.color}"></span><span class="a2-title">${esc(task.title)}</span>${pending}</div>
+      <div class="a2-node-meta"><span>R${task.round || 1}</span><span>${esc(ws(task).name)}</span><span class="a2-prio" data-p="${priority}">${priority}</span>${acc}${insuff}${wait}</div>
+      <div class="a2-node-badges">${blocked}${ghost}${iso ? `<span class="a2-badge" style="color:${status.color};border-color:${status.color}55">${status.label}</span>` : (!blocked && ghostCount === 0 ? `<span class="a2-badge">${status.label}</span>` : "")}</div>
+    </article>`;
+  }
+
+  function drawA2Edges() {
+    const svg = $("#a2-edges");
+    if (!svg) return;
+    const paths = [];
+    for (const task of A2_TASKS) {
+      for (const dep of task.deps || []) {
+        const from = A2_POS[dep];
+        const to = A2_POS[task.id];
+        if (!from || !to) continue;
+        const source = getTask(dep);
+        const state = source && source.ghost && !source.met ? "broken" : met(source) ? "ready" : "waiting";
+        const fromBox = { left: from.x, right: from.x + from.w, top: from.y, bottom: from.y + from.h };
+        const toBox = { left: to.x, right: to.x + to.w, top: to.y, bottom: to.y + to.h };
+        const d = pathBetween(fromBox, toBox, { pad: 5 });
+        const marker = state === "waiting" ? "a2-mk-amber" : state === "broken" ? "a2-mk-red" : "a2-mk-green";
+        paths.push(`<path d="${d}" fill="none" stroke="#0f141c" stroke-width="5" opacity=".62" />`);
+        paths.push(`<path class="a2-edge" data-state="${state}" data-a2-from="${dep}" data-a2-to="${task.id}" d="${d}" marker-end="url(#${marker})" />`);
+      }
+    }
+    svg.innerHTML = `<defs>
+      <marker id="a2-mk-amber" viewBox="0 0 8 8" refX="6.6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#ebcb8b"/></marker>
+      <marker id="a2-mk-green" viewBox="0 0 8 8" refX="6.6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#a3be8c"/></marker>
+      <marker id="a2-mk-red" viewBox="0 0 8 8" refX="6.6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#bf616a"/></marker>
+    </defs>` + paths.join("");
+    svg.setAttribute("width", String(A2_WORLD.width));
+    svg.setAttribute("height", String(A2_WORLD.height));
+    svg.setAttribute("viewBox", `0 0 ${A2_WORLD.width} ${A2_WORLD.height}`);
+  }
+
+  function a2Adjacency() {
+    const up = new Map();
+    const down = new Map();
+    const push = (map, key, value) => {
+      const list = map.get(key) || [];
+      list.push(value);
+      map.set(key, list);
+    };
+    for (const task of A2_TASKS) {
+      for (const dep of task.deps || []) {
+        if (!A2_BY_ID[dep]) continue;
+        push(up, task.id, dep);
+        push(down, dep, task.id);
+      }
+    }
+    return { up, down };
+  }
+
+  function a2Walk(start, adj, depth) {
+    const seen = new Set([start]);
+    let frontier = [start];
+    for (let d = 0; d < depth; d += 1) {
+      const next = [];
+      for (const id of frontier) {
+        for (const other of adj.get(id) || []) {
+          if (seen.has(other)) continue;
+          seen.add(other);
+          next.push(other);
+        }
+      }
+      frontier = next;
+      if (frontier.length === 0) break;
+    }
+    return seen;
+  }
+
+  function a2EgoSet(id) {
+    const { up, down } = a2Adjacency();
+    const ancestors = a2Walk(id, up, 2);
+    const descendants = a2Walk(id, down, 2);
+    return { set: new Set([...ancestors, ...descendants]), up: ancestors, down: descendants };
+  }
+
+  function a2ComponentSet(id) {
+    const seen = new Set([id]);
+    const queue = [id];
+    const adj = new Map();
+    for (const task of A2_TASKS) {
+      for (const dep of task.deps || []) {
+        if (!A2_BY_ID[dep]) continue;
+        if (!adj.has(task.id)) adj.set(task.id, []);
+        if (!adj.has(dep)) adj.set(dep, []);
+        adj.get(task.id).push(dep);
+        adj.get(dep).push(task.id);
+      }
+    }
+    for (let head = 0; head < queue.length; head += 1) {
+      for (const next of adj.get(queue[head]) || []) {
+        if (seen.has(next)) continue;
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+    return seen;
+  }
+
+  function paintA2Focus() {
+    if (!A2.focus) return;
+    const task = A2_BY_ID[A2.focus];
+    if (!task) return;
+    const ego = a2EgoSet(task.id);
+    const component = a2ComponentSet(task.id);
+    const focusSet = A2.scope === "component" ? component : ego.set;
+    $$(".a2-node", $("#a2-world")).forEach((node) => {
+      const id = node.dataset.a2Id;
+      node.classList.toggle("a2-dim", !focusSet.has(id));
+      node.classList.toggle("a2-focus-node", id === A2.focus);
+    });
+    $$(".a2-edge", $("#a2-edges")).forEach((edge) => {
+      edge.classList.toggle("a2-edge-dim", !(focusSet.has(edge.dataset.a2From) && focusSet.has(edge.dataset.a2To)));
+    });
+    const isolated = ISO_IDS.has(task.id);
+    const scopeText = isolated
+      ? "孤立任务 · 无上下游"
+      : A2.scope === "component"
+        ? `整个连通分量 · ${component.size} 个节点`
+        : `2 跳邻域 · 上游 ${Math.max(0, ego.up.size - 1)} · 下游 ${Math.max(0, ego.down.size - 1)} · 分量 ${component.size}`;
+    const bar = $("#a2-focusbar");
+    bar.hidden = false;
+    bar.innerHTML = `<span>聚焦</span><b class="a2-focus-title">${esc(task.title)}</b><span>${scopeText}</span><span class="gap"></span>${isolated ? "" : `<button data-a2-scope="${A2.scope === "component" ? "ego" : "component"}">${A2.scope === "component" ? "回到 2 跳" : "看整个分量"}</button>`}<button data-a2-clear>清除聚焦</button>`;
+    const status = STATUS_BY_ID[colOf(task)] || STATUS[0];
+    const ghost = (task.deps || []).filter((d) => GHOSTS[d]);
+    const down = a2Adjacency().down.get(task.id) || [];
+    const insp = $("#a2-inspector");
+    insp.hidden = false;
+    insp.innerHTML = `<h4>${esc(task.title)}</h4>
+      <div class="a2-i-meta"><span class="pill" style="color:${status.color};border-color:${status.color}55">${status.label}</span><span class="pill">R${task.round || 1}</span><span class="pill">${esc(ws(task).name)}</span>${task.pendingConfirm ? `<span class="pill warn">待确认</span>` : ""}</div>
+      <div class="a2-i-kv">
+        <span>验收</span><b>${task.acc || 0} 条${task.insuff ? ` · 证据不足 ${task.insuff}` : ""}</b>
+        <span>前置</span><b>${(task.deps || []).length === 0 ? "无" : (task.deps || []).map((d) => A2_BY_ID[d] ? A2_BY_ID[d].title : "快照外").join("、")}</b>
+        <span>下游</span><b>${down.map((id) => A2_BY_ID[id]?.title).filter(Boolean).join("、") || "无"}</b>
+        <span>分量</span><b>${component.size} 个节点 · ${isolated ? "孤立" : "有依赖"}</b>
+        ${task.block ? `<span>受阻</span><b style="color:var(--red)">${esc(task.block)}</b>` : ""}
+        ${ghost.length > 0 ? `<span>快照外</span><b style="color:var(--red)">${ghost.length} 个前置，不画假线</b>` : ""}
+      </div>
+      <div class="a2-i-actions"><button data-a2-clear>回到全量</button><button data-a2-locate>在泳道中定位</button></div>`;
+  }
+
+  function focusA2(id, scope = "ego", silent = false) {
+    if (!A2_BY_ID[id]) return;
+    A2.focus = id;
+    A2.scope = scope;
+    paintA2Focus();
+    if (!silent) a2Center(id);
+  }
+
+  function clearA2Focus() {
+    A2.focus = null;
+    A2.scope = "ego";
+    $$(".a2-node.a2-dim, .a2-node.a2-focus-node", $("#a2-world")).forEach((node) => node.classList.remove("a2-dim", "a2-focus-node"));
+    $$(".a2-edge.a2-edge-dim", $("#a2-edges")).forEach((edge) => edge.classList.remove("a2-edge-dim"));
+    $("#a2-focusbar").hidden = true;
+    $("#a2-inspector").hidden = true;
+  }
+
+  function applyA2Filter() {
+    const linked = new Set();
+    for (const task of A2_TASKS) {
+      if ((task.deps || []).some((d) => A2_BY_ID[d])) linked.add(task.id);
+      for (const dep of task.deps || []) if (A2_BY_ID[dep]) linked.add(dep);
+    }
+    const keepTask = (task) => {
+      if (A2.filter === "linked") return linked.has(task.id);
+      if (A2.filter === "isolated") return ISO_IDS.has(task.id);
+      if (A2.filter === "unfinished") return task.status !== "done";
+      return true;
+    };
+    $$(".a2-node", $("#a2-world")).forEach((node) => node.classList.toggle("a2-filtered", !keepTask(A2_BY_ID[node.dataset.a2Id])));
+    $$(".a2-edge", $("#a2-edges")).forEach((edge) => {
+      const from = A2_BY_ID[edge.dataset.a2From];
+      const to = A2_BY_ID[edge.dataset.a2To];
+      let keep = true;
+      if (A2.filter === "linked") keep = linked.has(from?.id) && linked.has(to?.id);
+      if (A2.filter === "isolated") keep = false;
+      if (A2.filter === "unfinished") keep = from?.status !== "done" || to?.status !== "done";
+      edge.classList.toggle("a2-edge-filtered", !keep);
+    });
+  }
+
+  function a2ApplyTransform() {
+    const world = $("#a2-world");
+    if (!world) return;
+    world.style.transform = `translate(${A2.x.toFixed(1)}px, ${A2.y.toFixed(1)}px) scale(${A2.scale.toFixed(3)})`;
+    world.dataset.lod = A2.scale < 0.55 ? "far" : A2.scale > 1.15 ? "near" : "mid";
+    $("#a2-zoom").textContent = `${Math.round(A2.scale * 100)}%`;
+    $("#a2-scalebar").textContent = `${Math.round(A2.scale * 100)}%`;
+    updateA2Mini();
+  }
+
+  function a2Fit() {
+    const stage = $("#a2-stage");
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const scale = Math.min((rect.width - 44) / A2_WORLD.width, (rect.height - 44) / A2_WORLD.height, 1.15);
+    A2.scale = Math.max(0.25, scale);
+    A2.x = (rect.width - A2_WORLD.width * A2.scale) / 2;
+    A2.y = (rect.height - A2_WORLD.height * A2.scale) / 2;
+    a2ApplyTransform();
+  }
+
+  function a2Center(id) {
+    const pos = A2_POS[id];
+    const stage = $("#a2-stage");
+    if (!pos || !stage) return;
+    const rect = stage.getBoundingClientRect();
+    A2.scale = Math.max(A2.scale, 0.9);
+    A2.x = rect.width / 2 - (pos.x + pos.w / 2) * A2.scale;
+    A2.y = rect.height / 2 - (pos.y + pos.h / 2) * A2.scale;
+    a2ApplyTransform();
+  }
+
+  function buildA2Mini() {
+    const dots = $("#a2-mini-dots");
+    if (!dots) return;
+    dots.innerHTML = "";
+    const mx = 180 / A2_WORLD.width;
+    const my = 84 / A2_WORLD.height;
+    for (const task of A2_TASKS) {
+      const pos = A2_POS[task.id];
+      if (!pos) continue;
+      const dot = document.createElement("i");
+      dot.className = "a2-mini-dot";
+      dot.style.left = `${5 + (pos.x + pos.w / 2) * mx}px`;
+      dot.style.top = `${14 + (pos.y + pos.h / 2) * my}px`;
+      dot.style.background = statusColor(task);
+      dots.appendChild(dot);
+    }
+  }
+
+  function updateA2Mini() {
+    const stage = $("#a2-stage");
+    const view = $("#a2-mini-view");
+    if (!stage || !view) return;
+    const rect = stage.getBoundingClientRect();
+    if (rect.width === 0) return;
+    const mx = 180 / A2_WORLD.width;
+    const my = 84 / A2_WORLD.height;
+    const x = (-A2.x / A2.scale) * mx + 5;
+    const y = (-A2.y / A2.scale) * my + 14;
+    const w = (rect.width / A2.scale) * mx;
+    const h = (rect.height / A2.scale) * my;
+    view.style.left = `${Math.max(5, Math.min(185, x))}px`;
+    view.style.top = `${Math.max(14, Math.min(98, y))}px`;
+    view.style.width = `${Math.max(8, Math.min(180, w))}px`;
+    view.style.height = `${Math.max(6, Math.min(84, h))}px`;
+  }
+
+  function renderA2() {
+    layoutA2();
+    const world = $("#a2-world");
+    $$(".a2-node", world).forEach((node) => node.remove());
+    for (const task of A2_TASKS) world.insertAdjacentHTML("beforeend", a2NodeHtml(task));
+    $("#a2-main-count").textContent = String(A2_MAIN.length);
+    $("#a2-iso-count").textContent = String(ISO_TASKS.length);
+    $("#a2-small-count").textContent = "1";
+    drawA2Edges();
+    buildA2Mini();
+    applyA2Filter();
+    if (!A2.fitted) {
+      a2Fit();
+      A2.fitted = true;
+    } else {
+      a2ApplyTransform();
+    }
+    if (A2.focus) paintA2Focus();
+    if (A2.pendingFocus && !A2.pendingApplied) {
+      A2.pendingApplied = true;
+      focusA2(A2.pendingFocus, "ego", true);
+    }
+  }
+
+  function bindA2() {
+    if (A2.bound) return;
+    A2.bound = true;
+    const stage = $("#a2-stage");
+    const world = $("#a2-world");
+    const search = $("#a2-search");
+
+    stage.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      if (event.target.closest(".a2-node, button, .a2-minimap, .a2-focusbar, .a2-inspector, input, select")) return;
+      if (event.shiftKey) {
+        event.preventDefault();
+        const stageRect = stage.getBoundingClientRect();
+        const sx = event.clientX - stageRect.left;
+        const sy = event.clientY - stageRect.top;
+        const box = document.createElement("div");
+        box.className = "a2-marquee";
+        stage.appendChild(box);
+        $$(".a2-node.a2-selected", world).forEach((node) => node.classList.remove("a2-selected"));
+        const move = (ev) => {
+          const cx = ev.clientX - stageRect.left;
+          const cy = ev.clientY - stageRect.top;
+          const left = Math.min(sx, cx);
+          const top = Math.min(sy, cy);
+          box.style.left = `${left}px`;
+          box.style.top = `${top}px`;
+          box.style.width = `${Math.abs(cx - sx)}px`;
+          box.style.height = `${Math.abs(cy - sy)}px`;
+        };
+        const up = (ev) => {
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", up);
+          const sel = {
+            left: Math.min(sx, ev.clientX - stageRect.left),
+            top: Math.min(sy, ev.clientY - stageRect.top),
+            right: Math.max(sx, ev.clientX - stageRect.left),
+            bottom: Math.max(sy, ev.clientY - stageRect.top),
+          };
+          box.remove();
+          if (sel.right - sel.left < 4 && sel.bottom - sel.top < 4) return;
+          $$(".a2-node", world).forEach((node) => {
+            const r = node.getBoundingClientRect();
+            const hit = r.left < stageRect.left + sel.right && r.right > stageRect.left + sel.left && r.top < stageRect.top + sel.bottom && r.bottom > stageRect.top + sel.top;
+            if (hit) node.classList.add("a2-selected");
+          });
+          const count = $$(".a2-node.a2-selected", world).length;
+          const hint = $(".a2-canvas-hint");
+          if (hint && count > 0) {
+            hint.textContent = `已选 ${count} 个任务 · 只读：聚焦/定位，不做批量写操作`;
+            setTimeout(() => { if (!hint.matches(":hover")) hint.textContent = "拖拽空白平移 · 滚轮缩放 · 双击任务聚焦 · Shift+拖拽框选"; }, 3000);
+          }
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", up);
+        return;
+      }
+      A2.suppressClick = false;
+      const start = { x: event.clientX, y: event.clientY, ox: A2.x, oy: A2.y, moved: false };
+      stage.classList.add("panning");
+      const move = (ev) => {
+        const dx = ev.clientX - start.x;
+        const dy = ev.clientY - start.y;
+        if (Math.abs(dx) + Math.abs(dy) > 3) start.moved = true;
+        A2.x = start.ox + dx;
+        A2.y = start.oy + dy;
+        a2ApplyTransform();
+      };
+      const up = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        stage.classList.remove("panning");
+        A2.suppressClick = start.moved;
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+    });
+
+    stage.addEventListener("wheel", (event) => {
+      if (event.target.closest(".a2-minimap, .a2-inspector, .a2-focusbar")) return;
+      event.preventDefault();
+      const rect = stage.getBoundingClientRect();
+      const mx = event.clientX - rect.left;
+      const my = event.clientY - rect.top;
+      const before = A2.scale;
+      const next = Math.min(2.2, Math.max(0.25, before * Math.exp(-event.deltaY * 0.0015)));
+      A2.x = mx - (mx - A2.x) * (next / before);
+      A2.y = my - (my - A2.y) * (next / before);
+      A2.scale = next;
+      a2ApplyTransform();
+    }, { passive: false });
+
+    world.addEventListener("click", (event) => {
+      if (A2.suppressClick) { A2.suppressClick = false; return; }
+      const node = event.target.closest(".a2-node");
+      if (node) { focusA2(node.dataset.a2Id, "ego"); return; }
+      if (event.target.closest(".a2-inspector, .a2-focusbar, .a2-minimap, button")) return;
+      clearA2Focus();
+    });
+
+    world.addEventListener("dblclick", (event) => {
+      const node = event.target.closest(".a2-node");
+      if (!node) { clearA2Focus(); return; }
+      focusA2(node.dataset.a2Id, "component");
+    });
+
+    stage.addEventListener("click", (event) => {
+      if (event.target.closest("[data-a2-clear]")) { clearA2Focus(); return; }
+      const scope = event.target.closest("[data-a2-scope]");
+      if (scope) focusA2(A2.focus, scope.dataset.a2Scope);
+    });
+
+    $("#a2-fit").addEventListener("click", () => { A2.fitted = true; a2Fit(); });
+    $("#a2-in").addEventListener("click", () => { A2.scale = Math.min(2.2, A2.scale * 1.2); a2ApplyTransform(); });
+    $("#a2-out").addEventListener("click", () => { A2.scale = Math.max(0.25, A2.scale / 1.2); a2ApplyTransform(); });
+
+    $$("[data-a2-filter]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        A2.filter = chip.dataset.a2Filter;
+        $$("[data-a2-filter]").forEach((other) => other.dataset.on = String(other === chip));
+        applyA2Filter();
+      });
+    });
+
+    $("#a2-layout").addEventListener("change", (event) => {
+      const hint = $(".a2-canvas-hint");
+      if (!hint) return;
+      const value = event.target.value;
+      hint.textContent = value === "拓扑自动"
+        ? "拖拽空白平移 · 滚轮缩放 · 双击任务聚焦 · Shift+拖拽框选"
+        : `${value} 在草图中只切换说明；实现时是 A2 的布局模式（见文档 2A.3）`;
+      if (value !== "拓扑自动") setTimeout(() => { if (hint) hint.textContent = "拖拽空白平移 · 滚轮缩放 · 双击任务聚焦 · Shift+拖拽框选"; }, 2600);
+    });
+
+    search.addEventListener("input", () => {
+      const q = search.value.trim().toLowerCase();
+      $$(".a2-node", world).forEach((node) => {
+        const task = A2_BY_ID[node.dataset.a2Id];
+        node.classList.toggle("a2-hit", q !== "" && `${task.title} ${task.id}`.toLowerCase().includes(q));
+      });
+    });
+    search.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      const q = search.value.trim().toLowerCase();
+      if (q === "") return;
+      const hit = A2_TASKS.find((task) => `${task.title} ${task.id}`.toLowerCase().includes(q));
+      if (!hit) return;
+      focusA2(hit.id, "ego");
+      a2Center(hit.id);
+    });
+
+    const navigateMini = (event) => {
+      const rect = $("#a2-minimap").getBoundingClientRect();
+      const wx = ((event.clientX - rect.left - 5) / 180) * A2_WORLD.width;
+      const wy = ((event.clientY - rect.top - 14) / 84) * A2_WORLD.height;
+      const stageRect = stage.getBoundingClientRect();
+      A2.x = stageRect.width / 2 - wx * A2.scale;
+      A2.y = stageRect.height / 2 - wy * A2.scale;
+      a2ApplyTransform();
+    };
+    $("#a2-minimap").addEventListener("pointerdown", navigateMini);
+    $("#a2-minimap").addEventListener("pointermove", (event) => { if (event.buttons & 1) navigateMini(event); });
+
+    document.addEventListener("keydown", (event) => {
+      const active = $(".view[data-active='true']");
+      if (!active || active.dataset.view !== "canvas") return;
+      const tag = event.target && event.target.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+      if (event.key === "Escape") {
+        clearA2Focus();
+        $$(".a2-node.a2-selected", world).forEach((node) => node.classList.remove("a2-selected"));
+      }
+      if (event.key === "f" || event.key === "F") { A2.fitted = true; a2Fit(); }
+      if (event.key === "+" || event.key === "=") { A2.scale = Math.min(2.2, A2.scale * 1.15); a2ApplyTransform(); }
+      if (event.key === "-" || event.key === "_") { A2.scale = Math.max(0.25, A2.scale / 1.15); a2ApplyTransform(); }
+      if (event.key === "0") { A2.scale = 1; a2ApplyTransform(); }
+    });
+  }
+
+
+  /* --------------------------------------------------- svg helpers */
+  function ensureDefs(svg) {
+    if (svg.querySelector("defs")) return;
+    svg.insertAdjacentHTML("afterbegin", `<defs>
+      <marker id="mk-amber" viewBox="0 0 8 8" refX="6.6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#ebcb8b"/></marker>
+      <marker id="mk-green" viewBox="0 0 8 8" refX="6.6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#a3be8c"/></marker>
+      <marker id="mk-red" viewBox="0 0 8 8" refX="6.6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#bf616a"/></marker>
+      <marker id="mk-purple" viewBox="0 0 8 8" refX="6.6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#b48ead"/></marker>
+    </defs>`);
+  }
+
+  function pathBetween(from, to, opts = {}) {
+    const pad = opts.pad == null ? 6 : opts.pad;
+    const sx = from.right + pad;
+    const tx = to.left - pad;
+    const sy = (from.top + from.bottom) / 2;
+    const ty = (to.top + to.bottom) / 2;
+    if (opts.mode === "ortho") {
+      const mx = sx + Math.max(18, (tx - sx) * 0.5);
+      return `M ${sx.toFixed(1)} ${sy.toFixed(1)} L ${mx.toFixed(1)} ${sy.toFixed(1)} L ${mx.toFixed(1)} ${ty.toFixed(1)} L ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+    }
+    const dx = Math.max(26, Math.abs(tx - sx) * 0.46);
+    return `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${(sx + dx).toFixed(1)} ${sy.toFixed(1)}, ${(tx - dx).toFixed(1)} ${ty.toFixed(1)}, ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+  }
+
+  function drawEdges(svg, container, edges, opts = {}) {
+    if (!svg || !container) return;
+    const base = container.getBoundingClientRect();
+    const boxes = new Map();
+    $$("[data-task]", container).forEach((el) => {
+      const r = el.getBoundingClientRect();
+      boxes.set(el.dataset.task, {
+        left: r.left - base.left + container.scrollLeft,
+        right: r.right - base.left + container.scrollLeft,
+        top: r.top - base.top + container.scrollTop,
+        bottom: r.bottom - base.top + container.scrollTop,
+      });
+    });
+    ensureDefs(svg);
+    const paths = [];
+    for (const edge of edges) {
+      const from = boxes.get(edge.from);
+      const to = boxes.get(edge.to);
+      if (!from || !to) continue;
+      const state = edge.state || "ready";
+      const color = state === "waiting" ? "#ebcb8b" : state === "broken" ? "#bf616a" : state === "session" ? "#b48ead" : "#a3be8c";
+      const marker = state === "waiting" ? "mk-amber" : state === "broken" ? "mk-red" : state === "session" ? "mk-purple" : "mk-green";
+      const d = pathBetween(from, to, opts);
+      paths.push(`<path d="${d}" fill="none" stroke="#151922" stroke-width="5" opacity=".72" />`);
+      paths.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${state === "waiting" ? 1.7 : 1.4}" ${state === "waiting" || state === "session" ? 'stroke-dasharray="4 3"' : 'stroke-dasharray="3 3"'} opacity="${state === "ready" ? (opts.readyOpacity == null ? ".72" : String(opts.readyOpacity)) : ".95"}" marker-end="url(#${marker})" />`);
+      if (edge.label) {
+        const mx = (from.right + to.left) / 2;
+        const my = ((from.top + from.bottom) / 2 + (to.top + to.bottom) / 2) / 2;
+        paths.push(`<text x="${mx}" y="${my - 4}" fill="${color}" font-size="8.5" text-anchor="middle">${esc(edge.label)}</text>`);
+      }
+    }
+    svg.innerHTML = svg.querySelector("defs").outerHTML + paths.join("");
+    const rect = container.getBoundingClientRect();
+    svg.setAttribute("width", String(Math.max(container.scrollWidth, rect.width)));
+    svg.setAttribute("height", String(Math.max(container.scrollHeight, rect.height)));
+    svg.setAttribute("viewBox", `0 0 ${Math.max(container.scrollWidth, rect.width)} ${Math.max(container.scrollHeight, rect.height)}`);
+  }
+
+  /* =================================================== A */
+  function renderA() {
+    const edges = [
+      { from: "task_board", to: "task_graph", state: "ready" },
+      { from: "task_graph", to: "task_matrix", state: "waiting" },
+      { from: "task_graph", to: "task_timeline", state: "waiting" },
+    ];
+    drawEdges($("#a-edges"), $("#a-panel .a-body"), edges);
+  }
+
+  /* =================================================== B */
+  function renderB() {
+    const grid = $("#b-grid");
+    // remove previous generated rows
+    $$(".b-rowlabel.b-generated, .b-row.b-generated", grid).forEach((el) => el.remove());
+    const rowIndex = Object.fromEntries(STATUS.map((s, i) => [s.id, i]));
+    const nodesByCell = new Map();
+    for (const task of TASKS) {
+      const col = colOf(task);
+      const key = `${col}|${layerOf(task.id)}`;
+      const list = nodesByCell.get(key) || [];
+      list.push(task);
+      nodesByCell.set(key, list);
+    }
+    for (const list of nodesByCell.values()) {
+      list.sort((a, b) => (a.status === "done" ? 1 : 0) - (b.status === "done" ? 1 : 0) || a.title.localeCompare(b.title, "zh"));
+    }
+    // row labels + cells, inserted in grid order: label, cells for each status
+    const frag = document.createDocumentFragment();
+    for (const [i, s] of STATUS.entries()) {
+      const count = TASKS.filter((t) => colOf(t) === s.id).length;
+      const label = document.createElement("div");
+      label.className = "b-rowlabel b-generated";
+      label.style.gridColumn = "1";
+      label.style.gridRow = String(i + 2);
+      label.innerHTML = `<span class="dot" style="background:${s.color}"></span><span>${s.label}</span><span class="cnt">${count}</span>`;
+      frag.appendChild(label);
+      for (let layer = 0; layer <= maxLayer; layer += 1) {
+        const cell = document.createElement("div");
+        cell.className = "b-row b-generated";
+        cell.style.gridColumn = String(layer + 2);
+        cell.style.gridRow = String(i + 2);
+        cell.dataset.s = s.id;
+        const cellWrap = document.createElement("div");
+        cellWrap.className = "b-cell";
+        for (const task of (nodesByCell.get(`${s.id}|${layer}`) || [])) {
+          const missing = (task.deps || []).filter((d) => !getTask(d)).length;
+          const wait = waitingOf(task).length;
+          cellWrap.insertAdjacentHTML("beforeend", `<div class="b-node" data-task="${task.id}" data-s="${task.status}" title="${esc(task.title)}">
+            <span class="t">${esc(task.title)}</span>
+            <span class="m"><span class="pill" style="border-color:${statusColor(task)}55;color:${statusColor(task)}">${s.label}</span><span>R${task.round}</span><span>·</span><span>${esc(ws(task).name)}</span>${wait ? `<span class="flag">· 等${wait}</span>` : ""}${missing ? `<span class="flag">· !${missing}</span>` : ""}${task.block ? `<span class="flag">· 受阻</span>` : ""}</span>
+          </div>`);
+        }
+        if (cellWrap.children.length === 0) cellWrap.innerHTML = `<span style="color:#3f4b60;font-size:9px;padding:2px 3px">·</span>`;
+        cell.appendChild(cellWrap);
+        frag.appendChild(cell);
+      }
+    }
+    grid.appendChild(frag);
+    // edges after layout
+    const edges = [];
+    for (const task of TASKS) {
+      for (const dep of task.deps || []) {
+        const source = getTask(dep);
+        if (!source || source.ghost) continue;
+        edges.push({ from: dep, to: task.id, state: met(source) ? "ready" : "waiting" });
+      }
+    }
+    requestAnimationFrame(() => drawEdges($("#b-edges"), $("#b-wrap"), edges, { mode: "ortho", readyOpacity: 0.2 }));
+  }
+
+  /* =================================================== C */
+  function renderC() {
+    const canvas = $("#c-canvas");
+    // remove old nodes/labels (keep svg)
+    $$(".c-node, .c-layer", canvas).forEach((el) => el.remove());
+    const byLayer = new Map();
+    const all = [...TASKS];
+    for (const g of Object.values(GHOSTS)) all.push(g);
+    for (const task of all) {
+      const layer = task.ghost ? 0 : layerOf(task.id);
+      const list = byLayer.get(layer) || [];
+      list.push(task);
+      byLayer.set(layer, list);
+    }
+    for (const list of byLayer.values()) {
+      list.sort((a, b) => {
+        const ai = STATUS.findIndex((s) => s.statuses ? s.statuses.includes(a.status) : s.id === a.status);
+        const bi = STATUS.findIndex((s) => s.statuses ? s.statuses.includes(b.status) : s.id === b.status);
+        return (ai < 0 ? 9 : ai) - (bi < 0 ? 9 : bi) || a.title.localeCompare(b.title, "zh");
+      });
+    }
+    const x0 = 40;
+    const colW = 188;
+    const top = 42;
+    const rowH = 66;
+    for (let layer = 0; layer <= maxLayer; layer += 1) {
+      const label = document.createElement("div");
+      label.className = "c-layer";
+      label.style.left = `${x0 + layer * colW}px`;
+      label.textContent = `L${layer}`;
+      canvas.appendChild(label);
+      const list = byLayer.get(layer) || [];
+      const totalH = Math.max(1, list.length) * rowH;
+      const startY = top + Math.max(0, (560 - totalH) / 2);
+      list.forEach((task, i) => {
+        const el = document.createElement("div");
+        el.className = `c-node${task.ghost ? " ghost" : ""}${task.current ? " current" : ""}`;
+        el.style.left = `${x0 + layer * colW}px`;
+        el.style.top = `${startY + i * rowH}px`;
+        el.dataset.task = task.id;
+        el.dataset.s = task.status;
+        const w = ws(task);
+        const wait = task.ghost ? 0 : waitingOf(task).length;
+        el.innerHTML = `<div class="t">${esc(task.title)}</div><div class="m"><span class="dot" style="background:${task.ghost ? "#59667a" : statusColor(task)}"></span><span>${task.ghost ? (task.status === "cancelled" ? "已取消" : "已归档") : (STATUS_BY_ID[colOf(task)] || STATUS[0]).label}</span><span>R${task.round || 1}</span><span class="w">${esc(w.name)}</span>${wait ? `<span style="color:var(--amber)">等${wait}</span>` : ""}</div>${task.block ? `<div class="why">⛔ ${esc(task.block)}</div>` : ""}`;
+        canvas.appendChild(el);
+      });
+    }
+    const edges = [];
+    for (const task of TASKS) {
+      for (const dep of task.deps || []) {
+        const source = getTask(dep);
+        if (!source) continue;
+        let state = met(source) ? "ready" : "waiting";
+        if (source.ghost && !source.met) state = "broken";
+        if (source.ghost && source.met) state = "ready";
+        edges.push({ from: dep, to: task.id, state });
+      }
+    }
+    // 同会话（非依赖）弱边：graph <-> matrix
+    edges.push({ from: "task_graph", to: "task_matrix", state: "session", label: "同会话" });
+    requestAnimationFrame(() => drawEdges($("#c-edges"), canvas, edges, { readyOpacity: 0.18 }));
+    // click focus
+    $$(".c-node", canvas).forEach((el) => {
+      el.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const id = el.dataset.task;
+        const closure = closureOf(id);
+        $$(".c-node", canvas).forEach((node) => {
+          const inChain = closure.has(node.dataset.task);
+          node.style.opacity = inChain ? "1" : ".28";
+          node.style.borderColor = node.dataset.task === id ? "#5686fe" : "";
+        });
+      });
+    });
+    canvas.addEventListener("click", () => {
+      $$(".c-node", canvas).forEach((node) => { node.style.opacity = "1"; node.style.borderColor = ""; });
+    });
+  }
+
+  function closureOf(id) {
+    const seen = new Set([id]);
+    const queue = [id];
+    const adj = new Map();
+    for (const task of TASKS) {
+      for (const dep of task.deps || []) {
+        if (!getTask(dep)) continue;
+        if (!adj.has(task.id)) adj.set(task.id, []);
+        if (!adj.has(dep)) adj.set(dep, []);
+        adj.get(task.id).push(dep);
+        adj.get(dep).push(task.id);
+      }
+    }
+    for (let head = 0; head < queue.length; head += 1) {
+      for (const next of adj.get(queue[head]) || []) {
+        if (seen.has(next)) continue;
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+    return seen;
+  }
+
+  /* =================================================== D */
+  function renderD() {
+    const matrix = $("#d-matrix");
+    const order = [...TASKS, ...Object.values(GHOSTS)].sort((a, b) => layerOf(a.id) - layerOf(b.id) || (COLUMN_OF[a.status] || "").localeCompare(COLUMN_OF[b.status] || "") || a.title.localeCompare(b.title, "zh"));
+    const n = order.length;
+    matrix.style.gridTemplateColumns = `140px repeat(${n}, 40px)`;
+    matrix.style.gridTemplateRows = `86px repeat(${n}, 34px)`;
+    const frag = document.createDocumentFragment();
+    frag.appendChild(Object.assign(document.createElement("div"), { className: "d-corner" }));
+    for (const task of order) {
+      const el = document.createElement("div");
+      el.className = `d-colhead${task.ghost ? " ghost" : ""}`;
+      el.title = task.title;
+      el.textContent = task.short;
+      frag.appendChild(el);
+    }
+    for (const row of order) {
+      const head = document.createElement("div");
+      head.className = `d-rowhead${row.ghost ? " ghost" : ""}`;
+      head.title = `${row.title} · L${layerOf(row.id)}`;
+      head.innerHTML = `<span class="dot" style="background:${statusColor(row)}"></span><span>${esc(row.title)}</span>`;
+      frag.appendChild(head);
+      for (const col of order) {
+        const el = document.createElement("div");
+        el.className = "d-cell";
+        el.dataset.row = row.id;
+        el.dataset.col = col.id;
+        if (row.id === col.id) el.dataset.self = "true";
+        if ((row.deps || []).includes(col.id)) {
+          const dep = getTask(col.id);
+          el.dataset.edge = dep && dep.ghost && !dep.met ? "broken" : met(dep) ? "ready" : "waiting";
+          const label = el.dataset.edge === "broken" ? "断链" : el.dataset.edge === "ready" ? "已满足" : "未满足";
+          el.title = `${row.title} 依赖 ${col.title}（${label}）`;
+        }
+        frag.appendChild(el);
+      }
+    }
+    matrix.innerHTML = "";
+    matrix.appendChild(frag);
+    // flow bars
+    const flow = $("#d-flow");
+    const counts = STATUS.map((s) => TASKS.filter((t) => colOf(t) === s.id).length);
+    const max = Math.max(1, ...counts);
+    flow.innerHTML = STATUS.map((s, i) => `<div class="d-flow-row"><span class="dot" style="background:${s.color}"></span><span style="width:48px">${s.label}</span><span class="bar"><i style="width:${Math.round(counts[i] / max * 100)}%;background:${s.color};opacity:.72"></i></span><b>${counts[i]}</b></div>`).join("") + `<div class="d-arrow">↓</div><div class="d-flow-row" style="justify-content:space-between"><span>依赖未满足</span><b style="color:var(--amber)">${TASKS.reduce((n, t) => n + waitingOf(t).length, 0)}</b></div><div class="d-flow-row" style="justify-content:space-between"><span>断链前置</span><b style="color:var(--red)">${TASKS.reduce((n, t) => n + (t.deps || []).filter((d) => { const x = getTask(d); return x && !x.met && x.ghost; }).length, 0)}</b></div>`;
+    // hover crosshair
+    matrix.addEventListener("mouseover", (event) => {
+      const cell = event.target.closest(".d-cell");
+      if (!cell) return;
+      $$(".d-cell.hl", matrix).forEach((el) => el.classList.remove("hl"));
+      $$(".d-rowhead, .d-colhead", matrix).forEach((el) => el.style.color = "");
+      const { row, col } = cell.dataset;
+      $$(`.d-cell[data-row="${row}"], .d-cell[data-col="${col}"]`, matrix).forEach((el) => el.classList.add("hl"));
+    });
+    matrix.addEventListener("mouseleave", () => {
+      $$(".d-cell.hl", matrix).forEach((el) => el.classList.remove("hl"));
+    });
+  }
+
+  /* =================================================== E */
+  const DAY_MS = 24;
+  const T0 = 0;
+  const T1 = 168;
+  function renderE() {
+    const head = $("#e-head");
+    head.innerHTML = ["11/22", "11/23", "11/24", "11/25", "11/26", "11/27", "11/28", "现在"].map((d) => `<div class="e-day">${d}</div>`).join("");
+    const rows = $("#e-rows");
+    const order = [...TASKS].sort((a, b) => layerOf(a.id) - layerOf(b.id) || a.title.localeCompare(b.title, "zh"));
+    rows.innerHTML = order.map((task) => {
+      const x = (t) => Math.max(0, Math.min(100, ((t - T0) / (T1 - T0)) * 100));
+      const start = x(task.start);
+      const end = x(task.end);
+      const width = Math.max(2.2, end - start);
+      const hollow = ["draft", "proposed", "queued"].includes(task.status);
+      const rounds = task.round > 1 ? `<span class="rs">R1</span><span class="rs">R2</span>` : `<span class="rs">R1</span>`;
+      const block = task.block ? `<span title="${esc(task.block)}">⛔</span>` : "";
+      return `<div class="e-row ${task.current ? "e-current-row" : ""}" data-task="${task.id}">
+        <div class="e-label"><span class="dot" style="background:${statusColor(task)}"></span><span title="${esc(task.title)}">${esc(task.title)}</span><span class="dim">L${layerOf(task.id)}</span></div>
+        <div class="e-track">
+          <div class="e-bar" data-s="${task.status}" style="left:${start}%;width:${width}%" title="${esc(task.title)} · ${task.status}">
+            ${rounds}${block}<span>${hollow ? "等待" : (task.status === "blocked" ? "受阻" : "")}</span>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+    const edges = [];
+    const focus = new Set(["task_graph", "task_matrix", "task_timeline", "task_perf", "task_release"]);
+    for (const task of TASKS) {
+      for (const dep of task.deps || []) {
+        const source = getTask(dep);
+        if (!source) continue;
+        const isFocus = focus.has(task.id) || focus.has(dep);
+        const isWaiting = !met(source);
+        // 默认只保留“还在等”的边 + 当前链；已验收的边太密，静态稿里不铺满。
+        if (!isWaiting && !isFocus) continue;
+        edges.push({
+          from: dep,
+          to: task.id,
+          state: source.ghost && !source.met ? "broken" : met(source) ? "ready" : "waiting",
+          dim: !isFocus,
+        });
+      }
+    }
+    // 同会话弱边
+    edges.push({ from: "task_graph", to: "task_matrix", state: "session", label: "同会话" });
+    requestAnimationFrame(() => drawTimelineEdges(edges));
+  }
+
+  function drawTimelineEdges(edges) {
+    const svg = $("#e-edges");
+    const container = $("#e-rows");
+    const base = $("#e-canvas").getBoundingClientRect();
+    const bars = new Map();
+    $$(".e-row[data-task]", container).forEach((row) => {
+      const bar = row.querySelector(".e-bar");
+      if (!bar) return;
+      const r = bar.getBoundingClientRect();
+      bars.set(row.dataset.task, {
+        left: r.left - base.left,
+        right: r.right - base.left,
+        top: r.top - base.top,
+        bottom: r.bottom - base.top,
+        cy: (r.top + r.bottom) / 2 - base.top,
+      });
+    });
+    ensureDefs(svg);
+    const paths = [];
+    for (const edge of edges) {
+      const from = bars.get(edge.from);
+      const to = bars.get(edge.to);
+      if (!from || !to) continue;
+      const color = edge.state === "waiting" ? "#ebcb8b" : edge.state === "broken" ? "#bf616a" : edge.state === "session" ? "#b48ead" : "#a3be8c";
+      const marker = edge.state === "waiting" ? "mk-amber" : edge.state === "broken" ? "mk-red" : edge.state === "session" ? "mk-purple" : "mk-green";
+      const sx = from.right;
+      const sy = from.cy;
+      const tx = to.left;
+      const ty = to.cy;
+      const mid = Math.max(40, Math.abs(tx - sx) * 0.5);
+      const d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} C ${(sx + mid).toFixed(1)} ${sy.toFixed(1)}, ${(tx - mid).toFixed(1)} ${ty.toFixed(1)}, ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+      paths.push(`<path d="${d}" fill="none" stroke="#151922" stroke-width="5" opacity=".65" />`);
+      paths.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="1.5" ${edge.state === "ready" ? 'stroke-dasharray="3 3"' : 'stroke-dasharray="4 3"'} opacity="${edge.dim ? ".26" : ".95"}" marker-end="url(#${marker})" />`);
+    }
+    svg.innerHTML = svg.querySelector("defs").outerHTML + paths.join("");
+    const r = container.getBoundingClientRect();
+    const c = $("#e-canvas").getBoundingClientRect();
+    svg.setAttribute("width", String(c.width));
+    svg.setAttribute("height", String(c.height));
+    svg.setAttribute("viewBox", `0 0 ${c.width} ${c.height}`);
+    svg.style.left = "0";
+    svg.style.top = "0";
+  }
+
+  /* =================================================== tabs */
+  function show(view) {
+    $$(".tab").forEach((t) => t.dataset.active = String(t.dataset.view === view));
+    $$(".view").forEach((v) => v.dataset.active = String(v.dataset.view === view));
+    requestAnimationFrame(() => {
+      if (view === "canvas") {
+        const focusParam = new URLSearchParams(location.search).get("focus");
+        if (focusParam && A2_BY_ID[focusParam] && !A2.applyPendingFocus) A2.pendingFocus = focusParam;
+        renderA2();
+      }
+      if (view === "focus") renderA();
+      if (view === "lanes") renderB();
+      if (view === "dag") renderC();
+      if (view === "matrix") renderD();
+      if (view === "timeline") renderE();
+    });
+  }
+
+  $$(".tab").forEach((tab) => tab.addEventListener("click", () => show(tab.dataset.view)));
+  window.addEventListener("resize", () => {
+    const activeView = $(".view[data-active='true']");
+    if (!activeView) return;
+    const active = activeView.dataset.view;
+    if (active === "canvas") a2ApplyTransform();
+    if (active === "focus") renderA();
+    if (active === "lanes") renderB();
+    if (active === "dag") renderC();
+    if (active === "timeline") renderE();
+  });
+  bindA2();
+  const initial = new URLSearchParams(location.search).get("view") || "canvas";
+  show(["canvas", "focus", "lanes", "dag", "matrix", "timeline"].includes(initial) ? initial : "canvas");
+})();
+</script>
+</body>
+</html>
