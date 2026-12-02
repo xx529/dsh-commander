@@ -13,7 +13,7 @@ import type { DispatchSessionInput, MappedAnswers } from '../jev/request.ts'
 import { buildSessionRequest, buildWorkspaceRequest, mapChoice, mapJevAnswers } from '../jev/request.ts'
 import { buildDispatchCandidates, collectDispatchContext, collectWorkspaceDirectory, collectWorkspaceSessions, findTargetConflict, resolveWorkspaceReference, type ConfirmationCandidate, type DispatchContext } from './candidates.ts'
 import { evaluateGate, needsConfirmationReason } from './gate.ts'
-import { createDecisionStore, type DecisionStore, type PendingDecision } from './decisions.ts'
+import { createDecisionStore, type DecisionStore, type PendingContextSnapshot, type PendingDecision } from './decisions.ts'
 import { spawnDispatch } from './spawn.ts'
 import { normalizeCapabilityNeeds } from './capability.ts'
 import { attachSessionQuestions } from './session-questions.ts'
@@ -142,6 +142,24 @@ function pickUserRequest(
   }
   const text = (argUserRequest ?? decisionUserRequest ?? '').trim()
   return text === '' ? undefined : { text: text.slice(0, 2000), at, source: 'chat' }
+}
+
+/** 首次调用的轻量上下文快照：确认路径复用，避免重读 286 个会话的标题/提问。 */
+function contextSnapshotOf(context: DispatchContext, at: number): PendingContextSnapshot {
+  return {
+    v: 1,
+    workspaceIds: [...context.allowedWorkspaceIds],
+    sessions: context.sessions.map((session) => ({
+      id: session.id,
+      workspaceId: session.workspaceId,
+      title: session.title,
+      lastActiveAt: session.lastActiveAt,
+      // context.sessions 已排除归档；快照显式记录，确认路径可审计/兜底。
+      archived: false,
+      ...(session.userQuestions !== undefined ? { userQuestions: session.userQuestions } : {}),
+    })),
+    createdAt: at,
+  }
 }
 
 function parseTarget(value: unknown): DispatchTarget | null {
@@ -617,7 +635,17 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
     // task.workspaceId / primarySessionId 是系统提示，不当作显式目标，避免改变 attach 选择逻辑。
     const explicitCandidate = parseTarget(args.candidate)
     const explicitNew = explicitCandidate?.mode === 'new'
-    const context = await collectDispatchContext({ ctx: deps.ctx, stores: deps.stores, commanderSessionId, headersOnly: explicitNew })
+    // v0.2.14：显式 attach 时目标工作区已知，只对目标工作区 top-N 合并读取 title+questions。
+    const contentScope = explicitCandidate?.mode === 'attach' && explicitCandidate.workspaceId !== ''
+      ? { workspaceId: explicitCandidate.workspaceId }
+      : undefined
+    const context = await collectDispatchContext({
+      ctx: deps.ctx,
+      stores: deps.stores,
+      commanderSessionId,
+      headersOnly: explicitNew,
+      ...(contentScope !== undefined ? { content: contentScope } : {}),
+    })
     if (context.workspaces.length === 0) {
       return rejected('no_workspace', '当前没有已启用工作区：请先调 commander_workspace_list；若返回为空，需在设置页启用工作区后再派发，或用 commander_task_create({workspaceId}) 指定已启用的工作区')
     }
@@ -674,6 +702,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
             prompt,
             ...(effectiveNeeds !== undefined ? { capabilityNeeds: effectiveNeeds } : {}),
             ...(stringOrUndefined(args.userRequest) !== undefined ? { userRequest: stringOrUndefined(args.userRequest) as string } : {}),
+            contextSnapshot: contextSnapshotOf(context, now()),
           })
           if (prior) {
             const updated = await deps.stores.tasks.update(task.id, (current) => ({
@@ -790,6 +819,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           prompt,
           ...(effectiveNeeds !== undefined ? { capabilityNeeds: effectiveNeeds } : {}),
           ...(stringOrUndefined(args.userRequest) !== undefined ? { userRequest: stringOrUndefined(args.userRequest) as string } : {}),
+          contextSnapshot: contextSnapshotOf(context, timestamp),
         }
         const autoUserRequest = pickUserRequest(task, undefined, stringOrUndefined(args.userRequest), timestamp)
         return finishDispatch({
@@ -838,6 +868,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
       prompt,
       ...(effectiveNeeds !== undefined ? { capabilityNeeds: effectiveNeeds } : {}),
       ...(stringOrUndefined(args.userRequest) !== undefined ? { userRequest: stringOrUndefined(args.userRequest) as string } : {}),
+      contextSnapshot: contextSnapshotOf(context, now()),
     })
     const timestamp = now()
     if (prior) {
@@ -946,22 +977,47 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
               score: decision.scores.pMax,
             }
           : decision.recommendation
-        // 白名单/归属校验
-        const context = await collectDispatchContext({ ctx: deps.ctx, stores: deps.stores, commanderSessionId: config().commander.sessionId })
-        if (!context.allowedWorkspaceIds.includes(target.workspaceId)) return rejected('invalid_target', `workspace '${target.workspaceId}' is not allowed（请先调 commander_workspace_list 获取已启用工作区 id）`)
-        if (target.mode === 'attach') {
-          // M1R：attach 必须校验「会话存在 + 归属目标工作区 + 未归档」；同会话已有活跃任务时拒绝（避免两个任务并行写入同一会话）。
-          const sessionId = target.sessionId ?? ''
-          if (sessionId === '') return rejected('invalid_target', 'attach target requires sessionId')
-          const workspaceSessions = await collectWorkspaceSessions({ ctx: deps.ctx, stores: deps.stores, workspaceId: target.workspaceId, includeArchived: true })
-          if (workspaceSessions.status === 'not_found') return rejected('invalid_target', `workspace '${target.workspaceId}' 不存在`)
-          const session = workspaceSessions.sessions.find((item) => item.id === sessionId)
-          if (session === undefined) return rejected('invalid_target', `session '${sessionId}' 不存在、已归档、是子代理/teammate 会话或不属于 workspace '${target.workspaceId}'；请用 commander_session_list({workspaceId}) 查看可用根会话`)
-          if (session.archived) return rejected('invalid_target', `session '${sessionId}' 已归档，不能 attach`)
-          if (sessionId === deps.stores.config.get().commander.sessionId) return rejected('invalid_target', '不能 attach 到指挥官自身会话')
-          // 契约 §1.2.4：不检查“已被其它任务占用”，同工作区多任务可 attach 同一会话（记录 assignment，靠 prompt queue 排队）。
-          const conflict = findTargetConflict(context, { workspaceId: target.workspaceId, sessionId, mode: 'attach' })
-          if (conflict !== null) return rejected('invalid_target', conflict.message)
+        // 白名单/归属校验：v0.2.14 优先复用首次 decision 的 context snapshot；
+        // 只做 workspace directory（cheap metadata）与 attach headers-only 校验，不再重读 286 个会话日志。
+        const snapshot = decision.contextSnapshot
+        if (snapshot !== undefined) {
+          try {
+            deps.ctx.logger?.info?.(`[commander] confirm reuses context snapshot target=${target.workspaceId} mode=${target.mode} sessions=${snapshot.sessions.length}`)
+          } catch { /* 日志失败不影响派发 */ }
+          const directory = await collectWorkspaceDirectory({ ctx: deps.ctx, stores: deps.stores })
+          const workspace = directory.find((entry) => entry.id === target.workspaceId)
+          if (workspace === undefined || workspace.allowed !== true) {
+            return rejected('invalid_target', `workspace '${target.workspaceId}' is not allowed（请先调 commander_workspace_list 获取已启用工作区 id）`)
+          }
+          if (target.mode === 'attach') {
+            const sessionId = target.sessionId ?? ''
+            if (sessionId === '') return rejected('invalid_target', 'attach target requires sessionId')
+            // headers-only：存在/归档/归属校验不需要标题或正文，避免整包读日志。
+            const workspaceSessions = await collectWorkspaceSessions({ ctx: deps.ctx, stores: deps.stores, workspaceId: target.workspaceId, includeArchived: true, headersOnly: true })
+            if (workspaceSessions.status === 'not_found') return rejected('invalid_target', `workspace '${target.workspaceId}' 不存在`)
+            const session = workspaceSessions.sessions.find((item) => item.id === sessionId)
+            if (session === undefined) return rejected('invalid_target', `session '${sessionId}' 不存在、已归档、是子代理/teammate 会话或不属于 workspace '${target.workspaceId}'；请用 commander_session_list({workspaceId}) 查看可用根会话`)
+            if (session.archived) return rejected('invalid_target', `session '${sessionId}' 已归档，不能 attach`)
+            if (sessionId === deps.stores.config.get().commander.sessionId) return rejected('invalid_target', '不能 attach 到指挥官自身会话')
+          }
+        } else {
+          // 旧 decision / 兼容路径：没有快照时仍走完整上下文（行为不变）。
+          const context = await collectDispatchContext({ ctx: deps.ctx, stores: deps.stores, commanderSessionId: config().commander.sessionId })
+          if (!context.allowedWorkspaceIds.includes(target.workspaceId)) return rejected('invalid_target', `workspace '${target.workspaceId}' is not allowed（请先调 commander_workspace_list 获取已启用工作区 id）`)
+          if (target.mode === 'attach') {
+            // M1R：attach 必须校验「会话存在 + 归属目标工作区 + 未归档」；同会话已有活跃任务时拒绝（避免两个任务并行写入同一会话）。
+            const sessionId = target.sessionId ?? ''
+            if (sessionId === '') return rejected('invalid_target', 'attach target requires sessionId')
+            const workspaceSessions = await collectWorkspaceSessions({ ctx: deps.ctx, stores: deps.stores, workspaceId: target.workspaceId, includeArchived: true })
+            if (workspaceSessions.status === 'not_found') return rejected('invalid_target', `workspace '${target.workspaceId}' 不存在`)
+            const session = workspaceSessions.sessions.find((item) => item.id === sessionId)
+            if (session === undefined) return rejected('invalid_target', `session '${sessionId}' 不存在、已归档、是子代理/teammate 会话或不属于 workspace '${target.workspaceId}'；请用 commander_session_list({workspaceId}) 查看可用根会话`)
+            if (session.archived) return rejected('invalid_target', `session '${sessionId}' 已归档，不能 attach`)
+            if (sessionId === deps.stores.config.get().commander.sessionId) return rejected('invalid_target', '不能 attach 到指挥官自身会话')
+            // 契约 §1.2.4：不检查“已被其它任务占用”，同工作区多任务可 attach 同一会话（记录 assignment，靠 prompt queue 排队）。
+            const conflict = findTargetConflict(context, { workspaceId: target.workspaceId, sessionId, mode: 'attach' })
+            if (conflict !== null) return rejected('invalid_target', conflict.message)
+          }
         }
         // 确认调用省略 capabilityNeeds 时复用首次落库值；再传则以最新值为准。
         const needsProvided = Array.isArray(args.capabilityNeeds)
