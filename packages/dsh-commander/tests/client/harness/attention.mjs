@@ -198,6 +198,19 @@ check('single custom-only answer overrides option', qPost?.body?.answers?.[0]?.s
 check('multi custom merges with selected option', qPost?.body?.answers?.[1]?.selected?.[0] === '一起改' && qPost?.body?.answers?.[1]?.custom === '多选补充文本', JSON.stringify(qPost?.body?.answers?.[1]))
 
 const dispatchCard = card('dispatch')
+check('dispatch main title shows the task title', dispatchCard?.querySelector('.dshcn-attn-peek-full')?.textContent === '接入审批气泡',
+  String(dispatchCard?.querySelector('.dshcn-attn-peek-full')?.textContent))
+check('dispatch header no longer repeats the task title line', dispatchCard?.querySelector('.dshcn-attn-b-task') === null)
+check('dispatch target line shows workspace + attach session title',
+  dispatchCard?.querySelector('.dshcn-attn-b-target-line b')?.textContent === 'dsh-commander · 附加会话 · 派发目标会话',
+  String(dispatchCard?.querySelector('.dshcn-attn-b-target-line b')?.textContent))
+check('dispatch never renders 新会话 · 新会话', !(dispatchCard?.textContent ?? '').includes('新会话 · 新会话'),
+  dispatchCard?.querySelector('.dshcn-attn-b-candidates')?.textContent ?? '')
+const newModeCandidate = [...(dispatchCard?.querySelectorAll('.dshcn-attn-b-candidate') ?? [])]
+  .find(button => (button.textContent ?? '').includes('支付服务'))
+check('new-mode candidate label is workspace + a single 新会话',
+  (newModeCandidate?.textContent ?? '').includes('支付服务 · 新会话') && !(newModeCandidate?.textContent ?? '').includes('新会话 · 新会话'),
+  String(newModeCandidate?.textContent))
 check('dispatch shows workspace/mode/session', (dispatchCard?.textContent ?? '').includes('dsh-commander') && (dispatchCard?.textContent ?? '').includes('附加会话') && (dispatchCard?.textContent ?? '').includes('派发目标会话'))
 check('dispatch lists candidates and choose-target', (dispatchCard?.textContent ?? '').includes('支付服务') && (dispatchCard?.textContent ?? '').includes('选其他目标'))
 const chooseTarget = [...(dispatchCard?.querySelectorAll('button') ?? [])].find(button => button.textContent?.includes('选其他目标'))

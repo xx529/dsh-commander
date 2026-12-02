@@ -8,6 +8,7 @@
 import * as React from 'react'
 import type { ReactNode } from 'react'
 import type { AttentionItem } from './attention'
+import { dispatchTargetLabel } from './attention'
 import {
   buildAnswerPayload,
   effectiveDraftsForSubmit,
@@ -408,12 +409,10 @@ export function BubbleAttentionPeek({
   const dispatchWorkspaceName = dispatchRecommendation?.workspaceName?.trim()
     || recommendedCandidate?.workspaceName?.trim()
     || copy.unknownWorkspace
-  const dispatchSessionLabel = dispatchRecommendation?.mode === 'attach'
-    ? (dispatchRecommendation.sessionTitle?.trim() || recommendedCandidate?.sessionTitle?.trim() || copy.unnamedSession)
-    : copy.modeNew
+  const dispatchSessionTitle = dispatchRecommendation?.sessionTitle?.trim() || recommendedCandidate?.sessionTitle?.trim()
   const dispatchLabel = dispatchRecommendation === undefined
     ? '—'
-    : `${dispatchWorkspaceName} · ${dispatchRecommendation.mode === 'attach' ? copy.modeAttach : copy.modeNew} · ${dispatchSessionLabel}`
+    : dispatchTargetLabel(dispatchWorkspaceName, dispatchRecommendation.mode, dispatchSessionTitle, copy)
   const dispatchCandidates = pendingDispatch?.candidates ?? []
   React.useEffect(() => {
     if (!targetPicker || customMode !== 'attach' || selectedWorkspaceId === '' || dispatchListSessions === undefined) {
@@ -523,14 +522,10 @@ export function BubbleAttentionPeek({
   }
 
   const shownError = error ?? localError
-  const dispatchTarget = item.dispatch?.recommendation === undefined
-    ? undefined
-    : `${item.dispatch.recommendation.workspaceName ?? item.dispatch.recommendation.workspaceId ?? '—'} / ${item.dispatch.recommendation.mode === 'attach' ? copy.modeAttach : copy.modeNew}`
+  // 派发卡主标题展示任务标题（原先用目标标签，导致「工作区 · 新会话 · 新会话」重复）。
   const title = item.kind === 'question' && view !== undefined
     ? (stacked === true ? view.question : `${taskTitle(item) === undefined ? '' : `${taskTitle(item)} · `}${view.question}`)
-    : item.kind === 'dispatch' && stacked === true && dispatchTarget !== undefined
-      ? dispatchLabel
-      : peekTitle(item, copy)
+    : peekTitle(item, copy)
 
   return (
     <div
@@ -565,7 +560,8 @@ export function BubbleAttentionPeek({
                 ) : null}
               </span>
               <span className="dshcn-attn-b-context">{contextLine(item, copy)}</span>
-              {taskTitle(item) === undefined ? null : <span className="dshcn-attn-b-task">{copy.task} · {taskTitle(item)}</span>}
+              {/* 派发卡的任务标题已经升为主标题，不再在 header 重复一行。 */}
+              {item.kind === 'dispatch' || taskTitle(item) === undefined ? null : <span className="dshcn-attn-b-task">{copy.task} · {taskTitle(item)}</span>}
             </span>
             {item.kind !== 'dispatch' && onOpenSession !== undefined ? (
               <button
@@ -621,9 +617,7 @@ export function BubbleAttentionPeek({
               <div className="dshcn-attn-b-candidates">
                 <span>{copy.candidates}</span>
                 {dispatchCandidates.map((candidate, index) => {
-                  const candidateWorkspace = candidate.workspaceName?.trim() || copy.unknownWorkspace
-                  const candidateSession = candidate.mode === 'attach' ? (candidate.sessionTitle?.trim() || copy.unnamedSession) : copy.modeNew
-                  const label = `${candidateWorkspace} · ${candidate.mode === 'attach' ? copy.modeAttach : copy.modeNew} · ${candidateSession}`
+                  const label = dispatchTargetLabel(candidate.workspaceName, candidate.mode, candidate.sessionTitle, copy)
                   return (
                     <button
                       key={`${candidate.workspaceId ?? 'ws'}-${candidate.sessionId ?? 'new'}-${String(index)}`}

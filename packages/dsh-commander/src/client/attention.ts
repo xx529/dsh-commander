@@ -63,6 +63,22 @@ export interface AttentionItem {
   dispatch?: PendingDispatchView
 }
 
+/**
+ * 派发确认卡上的目标短语：new 模式只出现一次「新会话」（工作区 · 新会话）；
+ * attach 模式用真实会话标题，标题缺失时退回「未命名会话」，不再拼占位会话名。
+ */
+export function dispatchTargetLabel(
+  workspaceName: string | undefined,
+  mode: 'new' | 'attach' | undefined,
+  sessionTitle: string | undefined,
+  copy: { unknownWorkspace: string; modeNew: string; modeAttach: string; unnamedSession: string },
+): string {
+  const workspace = workspaceName?.trim() || copy.unknownWorkspace
+  if (mode !== 'attach') return `${workspace} · ${copy.modeNew}`
+  const title = sessionTitle?.trim()
+  return `${workspace} · ${copy.modeAttach} · ${title !== undefined && title !== '' ? title : copy.unnamedSession}`
+}
+
 /** 派生队列：过滤 dismissed、标记 stale/expired，并按审批>提问>派发、同类型 FIFO 排序。 */
 export function buildAttentionItems(input: {
   approvals: readonly NativeApprovalView[]

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildAttentionItems } from '../../src/client/attention.ts'
+import { buildAttentionItems, dispatchTargetLabel } from '../../src/client/attention.ts'
 
 test('attention queue sorts approval > question > dispatch, FIFO within a kind', () => {
   const now = 10_000
@@ -56,4 +56,13 @@ test('dispatch without decisionId falls back to taskId and recommendation attrib
   assert.equal(items[0]?.workspaceName, 'WS 9')
   assert.equal(items[0]?.sessionId, 's9')
   assert.equal(items[0]?.sessionTitle, 'Session 9')
+})
+
+test('dispatch target label never repeats the new-session placeholder', () => {
+  const copy = { unknownWorkspace: '未识别工作区', modeNew: '新会话', modeAttach: '附加会话', unnamedSession: '未命名会话' }
+  assert.equal(dispatchTargetLabel('dsh-commander', 'new', undefined, copy), 'dsh-commander · 新会话')
+  assert.equal(dispatchTargetLabel('dsh-commander', 'attach', '派发目标会话', copy), 'dsh-commander · 附加会话 · 派发目标会话')
+  assert.equal(dispatchTargetLabel('dsh-commander', 'attach', '  ', copy), 'dsh-commander · 附加会话 · 未命名会话')
+  assert.equal(dispatchTargetLabel(undefined, undefined, undefined, copy), '未识别工作区 · 新会话')
+  assert.equal(dispatchTargetLabel('dsh-commander', 'new', 'ignored', copy), 'dsh-commander · 新会话')
 })
