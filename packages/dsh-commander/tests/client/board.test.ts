@@ -14,7 +14,10 @@ import {
   buildBoardSessionIndex, sessionHighlightChain, boardVisibleTasks,
   BOARD_SESSION_HINT_MAX, boardSessionHint,
   downstreamCounts, groupArchiveByMonthDay, normalizeBoardColumnFr, resizeBoardColumnFr,
+  EMPTY_BOARD_FILTER, boardCapabilityBadge, boardFilterTaskTime, boardFilterTimeBounds,
+  boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, matchesBoardFilter, parseBoardFilterDate,
 } from '../../src/client/board.ts'
+import { WORKSPACE_TONE_COUNT, workspaceColorTone } from '../../src/client/board-colors.ts'
 import type { TaskDetailView, TaskSessionLinkView, TaskView } from '../../src/client/types.ts'
 
 function task(overrides: Partial<TaskView> & { id: string }): TaskView {
@@ -716,4 +719,140 @@ test('pause 按钮只在 running/queued/blocked 且有 primary session 时出现
   assert.equal(blockDisplayText(task({ id: 'm', block: { reason: '让路', code: 'manual' } })), '让路')
   assert.equal(blockDisplayText(task({ id: 'x', block: { reason: '等外部依赖' } })), '等外部依赖')
   assert.equal(blockDisplayText(task({ id: 'f', block: { reason: 'x', code: 'delivery_failed' } })), 'delivery_failed')
+})
+
+
+// ---------------------------------------------------------------------------
+// Board filters (priority × workspace × time, AND-combined, client-only)
+// ---------------------------------------------------------------------------
+
+const FILTER_NOW = new Date(2026, 11, 3, 12, 0, 0).getTime()
+
+function dayOffset(days: number): number {
+  return new Date(2026, 11, 3 + days, 10, 0, 0).getTime()
+}
+
+function filter(overrides: Partial<typeof EMPTY_BOARD_FILTER> = {}): typeof EMPTY_BOARD_FILTER {
+  return { ...EMPTY_BOARD_FILTER, ...overrides }
+}
+
+test('empty board filter is inactive and keeps every task', () => {
+  const rows = [task({ id: 'a', status: 'running' }), task({ id: 'b', status: 'review' })]
+  assert.equal(hasBoardFilter(EMPTY_BOARD_FILTER), false)
+  assert.deepEqual(filterBoardTasks(rows, EMPTY_BOARD_FILTER, FILTER_NOW).map(row => row.id), ['a', 'b'])
+})
+
+test('priority and workspace filters stack with AND', () => {
+  const rows = [
+    task({ id: 'a', status: 'running', priority: 'high', workspaceId: 'ws_1', createdAt: dayOffset(0) }),
+    task({ id: 'b', status: 'running', priority: 'high', workspaceId: 'ws_2', createdAt: dayOffset(0) }),
+    task({ id: 'c', status: 'running', priority: 'low', workspaceId: 'ws_1', createdAt: dayOffset(0) }),
+    task({ id: 'd', status: 'review', workspaceId: 'ws_1', createdAt: dayOffset(0) }),
+  ]
+  assert.deepEqual(filterBoardTasks(rows, filter({ priority: 'high' }), FILTER_NOW).map(row => row.id), ['a', 'b'])
+  // 缺省 priority 按 normal 处理，不会混进 high。
+  assert.deepEqual(filterBoardTasks(rows, filter({ workspaceId: 'ws_1' }), FILTER_NOW).map(row => row.id), ['a', 'c', 'd'])
+  assert.deepEqual(
+    filterBoardTasks(rows, filter({ priority: 'high', workspaceId: 'ws_1' }), FILTER_NOW).map(row => row.id),
+    ['a'],
+  )
+})
+
+test('time presets read the selected field and use a local half-open window', () => {
+  const today = new Date(2026, 11, 3, 9, 0, 0).getTime()
+  const sevenDaysAgo = new Date(2026, 11, 2, 9, 0, 0).getTime()
+  const old = new Date(2026, 10, 1, 9, 0, 0).getTime()
+  const rows = [
+    task({ id: 'created-today', status: 'running', createdAt: today, updatedAt: 1 }),
+    task({ id: 'updated-today', status: 'running', createdAt: old, updatedAt: today }),
+    task({ id: 'created-yesterday', status: 'running', createdAt: sevenDaysAgo, updatedAt: sevenDaysAgo }),
+  ]
+  assert.deepEqual(
+    filterBoardTasks(rows, filter({ timeField: 'created', timeRange: 'today' }), FILTER_NOW).map(row => row.id),
+    ['created-today'],
+  )
+  assert.deepEqual(
+    filterBoardTasks(rows, filter({ timeField: 'updated', timeRange: 'today' }), FILTER_NOW).map(row => row.id),
+    ['updated-today'],
+  )
+  // 今天 + 昨天都在近 7 天窗口内。
+  assert.deepEqual(
+    filterBoardTasks(rows, filter({ timeField: 'created', timeRange: '7d' }), FILTER_NOW).map(row => row.id),
+    ['created-today', 'created-yesterday'],
+  )
+  assert.deepEqual(boardFilterTimeBounds(filter({ timeRange: '7d' }), FILTER_NOW), {
+    from: new Date(2026, 10, 27, 0, 0, 0).getTime(),
+  })
+})
+
+test('custom time range is inclusive on both local dates', () => {
+  const rows = [
+    task({ id: 'before', status: 'running', createdAt: new Date(2026, 10, 30, 23, 59, 0).getTime() }),
+    task({ id: 'first', status: 'running', createdAt: new Date(2026, 11, 1, 0, 0, 0).getTime() }),
+    task({ id: 'last', status: 'running', createdAt: new Date(2026, 11, 2, 23, 59, 0).getTime() }),
+    task({ id: 'after', status: 'running', createdAt: new Date(2026, 11, 3, 0, 0, 0).getTime() }),
+  ]
+  const custom = filter({ timeRange: 'custom', from: '2026-12-01', to: '2026-12-02' })
+  assert.deepEqual(filterBoardTasks(rows, custom, FILTER_NOW).map(row => row.id), ['first', 'last'])
+  assert.equal(parseBoardFilterDate('2026-12-01'), new Date(2026, 11, 1).getTime())
+  assert.equal(parseBoardFilterDate('2026-02-31'), undefined)
+  assert.equal(parseBoardFilterDate('2026-1-1'), undefined)
+  assert.equal(parseBoardFilterDate(''), undefined)
+})
+
+test('time filter falls back between created/updated and excludes rows with no timestamp', () => {
+  const at = dayOffset(0)
+  assert.equal(boardFilterTaskTime(task({ id: 'a', createdAt: at, updatedAt: 5 }), 'created'), at)
+  assert.equal(boardFilterTaskTime(task({ id: 'a', createdAt: undefined, updatedAt: 5 }), 'created'), 5)
+  assert.equal(boardFilterTaskTime(task({ id: 'a', createdAt: 7, updatedAt: undefined }), 'updated'), 7)
+  assert.equal(boardFilterTaskTime(task({ id: 'a', createdAt: undefined, updatedAt: undefined }), 'created'), undefined)
+  assert.equal(matchesBoardFilter(task({ id: 'a', createdAt: undefined, updatedAt: undefined }), filter({ timeRange: 'today' }), FILTER_NOW), false)
+})
+
+test('workspace filter options come from visible board cards, sorted by name', () => {
+  const rows = [
+    task({ id: 'a', status: 'running', workspaceId: 'ws_2' }),
+    task({ id: 'b', status: 'review', workspaceId: 'ws_1' }),
+    task({ id: 'c', status: 'archived', workspaceId: 'ws_3' }),
+    task({ id: 'd', status: 'done' }),
+  ]
+  const options = boardWorkspaceOptions(rows, [{ id: 'ws_1', name: 'Alpha' }, { id: 'ws_2', name: 'Beta' }])
+  assert.deepEqual(options, [{ id: 'ws_1', name: 'Alpha' }, { id: 'ws_2', name: 'Beta' }])
+  // 只有 id 的工作区用 id 兜底展示。
+  assert.deepEqual(boardWorkspaceOptions([task({ id: 'x', status: 'running', workspaceId: 'ws_9' })], []), [
+    { id: 'ws_9', name: 'ws_9' },
+  ])
+})
+
+test('capability badge uses task.capability for running and review alike', () => {
+  const base = { status: 'applied', enabledCount: 2, disabledCount: 3 }
+  const running = boardCapabilityBadge(task({ id: 'r', status: 'running', capability: base }))
+  const review = boardCapabilityBadge(task({ id: 'v', status: 'review', capability: base }))
+  assert.deepEqual(running, { enabled: 2, total: 5, noSelection: false, degraded: false })
+  assert.deepEqual(review, running)
+  assert.equal(boardCapabilityBadge(task({ id: 'n', status: 'running' })), null)
+  assert.equal(boardCapabilityBadge(task({ id: 'n', status: 'running', capability: null })), null)
+  assert.equal(boardCapabilityBadge(task({ id: 'n', status: 'running', capability: { status: 'none' } })), null)
+  // 0/0 只在「显式未选中」或降级时保留，其余隐藏。
+  assert.equal(boardCapabilityBadge(task({ id: 'n', status: 'running', capability: { status: 'applied', enabledCount: 0, disabledCount: 0 } })), null)
+  const noSelection = boardCapabilityBadge(task({
+    id: 'n', status: 'running', capability: { status: 'applied', enabledCount: 0, disabledCount: 0, reason: 'no_capability_selected' },
+  }))
+  assert.equal(noSelection?.noSelection, true)
+  assert.equal(noSelection?.total, 0)
+  const degraded = boardCapabilityBadge(task({
+    id: 'n', status: 'running', capability: { status: 'fallback', enabledCount: 0, disabledCount: 0, degraded: true, reason: 'rank_failed' },
+  }))
+  assert.equal(degraded?.degraded, true)
+  assert.equal(degraded?.reason, 'rank_failed')
+})
+
+test('workspace chip tone is stable per workspace id and varies across workspaces', () => {
+  assert.equal(workspaceColorTone('ws_alpha'), workspaceColorTone('ws_alpha'))
+  assert.equal(workspaceColorTone(undefined), 'unknown')
+  assert.equal(workspaceColorTone('  '), 'unknown')
+  const sample = ['ws_1', 'ws_2', 'ws_3', 'ws_4', 'ws_5', 'ws_6', 'ws_7', 'ws_8']
+  const tones = new Set(sample.map(workspaceColorTone))
+  assert.equal(tones.size, sample.length, `collision: ${sample.map(id => `${id}=${workspaceColorTone(id)}`).join(', ')}`)
+  for (const tone of tones) assert.ok(Number(tone) >= 0 && Number(tone) < WORKSPACE_TONE_COUNT)
 })

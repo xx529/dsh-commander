@@ -37,3 +37,25 @@ export const BOARD_COLOR_CSS_DARK = boardColorCss('dark')
 export function boardColorVar(id: BoardColorId): string {
   return `var(--dshc-col-${id})`
 }
+
+/* ---------------------------------------------------------------------------
+ * 工作区彩色 chip
+ *
+ * 同一 `workspaceId` 永远映射到同一个色板槽位（FNV-1a 哈希，无随机数），
+ * 不同工作区在常用数量内落在不同槽位。具体前后景色由 styles.ts 按
+ * `data-tone` 分别给出浅色/深色两套值，chip 只负责稳定的 tone 选择。
+ * ------------------------------------------------------------------------- */
+
+/** 工作区色板槽位数；改这个值会让已有 chip 换色。 */
+export const WORKSPACE_TONE_COUNT = 8
+
+/** `workspaceId` → 稳定色板槽位（`unknown` 表示没有工作区）。 */
+export function workspaceColorTone(workspaceId: string | undefined): string {
+  if (workspaceId === undefined || workspaceId.trim() === '') return 'unknown'
+  let hash = 0x811c9dc5
+  for (let index = 0; index < workspaceId.length; index += 1) {
+    hash ^= workspaceId.charCodeAt(index)
+    hash = Math.imul(hash, 0x01000193) >>> 0
+  }
+  return String(hash % WORKSPACE_TONE_COUNT)
+}

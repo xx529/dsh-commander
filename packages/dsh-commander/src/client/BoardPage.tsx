@@ -12,15 +12,16 @@ import type { ReactNode } from 'react'
 import type { CommanderStore, CommanderView } from './store'
 import type { ReportMaterialView, TaskAcceptanceView, TaskDetailView, TaskDispatchDetailView, TaskSessionLinkView, TaskView } from './types'
 import {
-  BOARD_COLUMNS, BOARD_PRIORITIES, TASK_STAGES, acceptanceSummary, buildBoardPatch, buildTaskRounds, canAcceptTask, canArchiveTask, canRepairReply,
+  BOARD_COLUMNS, BOARD_PRIORITIES, TASK_STAGES, acceptanceSummary, boardCapabilityBadge, buildBoardPatch, buildTaskRounds, canAcceptTask, canArchiveTask, canRepairReply,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText, dependencyHighlightChain, downstreamCounts,
-  buildBoardSessionIndex, boardSessionHint, sessionHighlightChain, boardVisibleTasks,
+  buildBoardSessionIndex, boardSessionHint, sessionHighlightChain, boardVisibleTasks, boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
   formatBoardTime, formatClockTime, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr,
   archiveCount, priorityLabelKey, resizeBoardColumnFr, shouldCollapseSummary, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, waitingFor,
 } from './board'
-import type { BoardColumnId, TaskRoundView } from './board'
+import type { BoardColumnId, BoardFilter, BoardTimeRange, TaskRoundView } from './board'
+import { workspaceColorTone } from './board-colors'
 import { subscribeBoardColumnFocus } from './board-nav'
-import { candidateProbability, capabilitySummary, capabilityTotal, formatPercent, normalizeProbability } from './dispatch'
+import { candidateProbability, formatPercent, normalizeProbability } from './dispatch'
 import { formatRound, roundNumber } from './locales'
 import { STYLES } from './styles'
 import { isUnnamedSession, sessionDisplayTitle, shortSessionId } from './session-display'
@@ -53,6 +54,156 @@ function storeColumnFr(fr: readonly number[]): void {
 
 /** Locale translate function handed in through the slot inject face. */
 export type Translate = (key: string, vars?: Record<string, string | number>) => string
+
+/** Time range presets rendered in the board filter bar. */
+const BOARD_TIME_RANGES: readonly { id: BoardTimeRange; labelKey: string }[] = [
+  { id: 'all', labelKey: 'board.filter.range.all' },
+  { id: 'today', labelKey: 'board.filter.range.today' },
+  { id: '7d', labelKey: 'board.filter.range.7d' },
+  { id: '30d', labelKey: 'board.filter.range.30d' },
+  { id: 'custom', labelKey: 'board.filter.range.custom' },
+]
+
+/**
+ * Colored workspace chip: same workspace id always gets the same tone
+ * (`workspaceColorTone`), theme-aware colors live in styles.ts.
+ */
+function WorkspaceChip({ workspaceId, name, className }: {
+  workspaceId: string | undefined
+  name: string
+  className?: string
+}): ReactNode {
+  return (
+    <span
+      className={className === undefined ? 'dshc-ws-chip' : `${className} dshc-ws-chip`}
+      data-tone={workspaceColorTone(workspaceId)}
+      title={name}
+    >
+      <i className="dshc-ws-chip-dot" aria-hidden />
+      <span className="dshc-ws-chip-name">{name}</span>
+    </span>
+  )
+}
+
+/** Top filter bar: priority × workspace × time, AND-combined. */
+function BoardFilterBar({ filter, onChange, onClear, workspaces, shown, total, t }: {
+  filter: BoardFilter
+  onChange: (patch: Partial<BoardFilter>) => void
+  onClear: () => void
+  workspaces: readonly { id: string; name: string }[]
+  shown: number
+  total: number
+  t: Translate
+}): ReactNode {
+  const active = hasBoardFilter(filter)
+  const selectedWorkspaceMissing = filter.workspaceId !== '' && !workspaces.some(workspace => workspace.id === filter.workspaceId)
+  return (
+    <div className="dshc-board-filters" role="group" aria-label={t('board.filter.label')}>
+      <span className="dshc-board-filter-title" aria-hidden>
+        <svg viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 5h16l-6.2 7.3v5.2L10 19v-6.7z" />
+        </svg>
+        {t('board.filter.label')}
+      </span>
+
+      <label className="dshc-board-filter-item">
+        <span>{t('board.filter.priority')}</span>
+        <select
+          className="dshc-board-filter-select"
+          value={filter.priority}
+          aria-label={t('board.filter.priority')}
+          onChange={event => { onChange({ priority: event.target.value }) }}
+        >
+          <option value="">{t('board.filter.anyPriority')}</option>
+          {BOARD_PRIORITIES.map(priority => (
+            <option key={priority} value={priority}>{t(priorityLabelKey(priority))}</option>
+          ))}
+        </select>
+      </label>
+
+      <label className="dshc-board-filter-item">
+        <span>{t('board.filter.workspace')}</span>
+        <select
+          className="dshc-board-filter-select"
+          value={filter.workspaceId}
+          aria-label={t('board.filter.workspace')}
+          onChange={event => { onChange({ workspaceId: event.target.value }) }}
+        >
+          <option value="">{t('board.filter.anyWorkspace')}</option>
+          {selectedWorkspaceMissing ? <option value={filter.workspaceId}>{filter.workspaceId}</option> : null}
+          {workspaces.map(workspace => (
+            <option key={workspace.id} value={workspace.id}>{workspace.name}</option>
+          ))}
+        </select>
+      </label>
+
+      <label className="dshc-board-filter-item">
+        <span>{t('board.filter.time')}</span>
+        <select
+          className="dshc-board-filter-select"
+          value={filter.timeField}
+          aria-label={t('board.filter.timeField')}
+          onChange={event => { onChange({ timeField: event.target.value === 'updated' ? 'updated' : 'created' }) }}
+        >
+          <option value="created">{t('board.filter.field.created')}</option>
+          <option value="updated">{t('board.filter.field.updated')}</option>
+        </select>
+      </label>
+
+      <label className="dshc-board-filter-item">
+        <select
+          className="dshc-board-filter-select"
+          value={filter.timeRange}
+          aria-label={t('board.filter.range')}
+          onChange={event => { onChange({ timeRange: (event.target.value as BoardTimeRange) }) }}
+        >
+          {BOARD_TIME_RANGES.map(range => (
+            <option key={range.id} value={range.id}>{t(range.labelKey)}</option>
+          ))}
+        </select>
+      </label>
+
+      {filter.timeRange === 'custom' ? (
+        <React.Fragment>
+          <label className="dshc-board-filter-item">
+            <span>{t('board.filter.from')}</span>
+            <input
+              type="date"
+              className="dshc-board-filter-date"
+              value={filter.from}
+              max={filter.to === '' ? undefined : filter.to}
+              aria-label={t('board.filter.from')}
+              onChange={event => { onChange({ from: event.target.value }) }}
+            />
+          </label>
+          <label className="dshc-board-filter-item">
+            <span>{t('board.filter.to')}</span>
+            <input
+              type="date"
+              className="dshc-board-filter-date"
+              value={filter.to}
+              min={filter.from === '' ? undefined : filter.from}
+              aria-label={t('board.filter.to')}
+              onChange={event => { onChange({ to: event.target.value }) }}
+            />
+          </label>
+        </React.Fragment>
+      ) : null}
+
+      <button
+        type="button"
+        className="dshc-board-filter-clear"
+        disabled={!active}
+        onClick={onClear}
+      >
+        {t('board.filter.clear')}
+      </button>
+      <span className="dshc-board-filter-count" aria-live="polite">
+        {t('board.filter.summary', { shown, total })}
+      </span>
+    </div>
+  )
+}
 
 /** Drawer session row label: `工作区 · 会话标题`（缺工作区名/标题时优雅降级，绝不只剩裸 id）。 */
 function sessionLabel(row: TaskSessionLinkView, t: Translate): string {
@@ -94,6 +245,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   const [hoveredTaskId, setHoveredTaskId] = React.useState<string | null>(null)
   const [expandedDeps, setExpandedDeps] = React.useState<ReadonlySet<string>>(new Set())
   const [focusedColumn, setFocusedColumn] = React.useState<BoardColumnId | null>(null)
+  const [filter, setFilter] = React.useState<BoardFilter>(() => ({ ...EMPTY_BOARD_FILTER }))
   const boardWrapRef = React.useRef<HTMLDivElement | null>(null)
 
   // 看板首次打开：让 Host 在 surface=board 的快照里冷读最多 24 个会话标题；
@@ -123,21 +275,29 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   }, [])
 
   const pendingTaskIds = state.pendingDispatch?.taskId === undefined ? [] : [state.pendingDispatch.taskId]
-  const grouped = groupBoardTasks(state.tasks)
+  // 筛选只作用于渲染视图：任务状态、计数口径与任何写操作都不受影响。
+  const filterActive = hasBoardFilter(filter)
+  const filteredTasks = React.useMemo(() => filterBoardTasks(state.tasks, filter), [state.tasks, filter])
+  const grouped = groupBoardTasks(filteredTasks)
   const workspaceName = (workspaceId: string | undefined): string => workspaceNameOf(state, workspaceId)
+  const workspaceOptions = React.useMemo(
+    () => boardWorkspaceOptions(state.tasks, state.workspaces),
+    [state.tasks, state.workspaces],
+  )
   const taskById = React.useMemo(() => new Map(state.tasks.map(task => [task.id, task])), [state.tasks])
   const downstream = React.useMemo(() => downstreamCounts(state.tasks), [state.tasks])
   // 悬停优先；打开详情抽屉时把该任务的链固定在高亮状态（看板始终开着，抽屉关闭即恢复）。
+  // 筛选后只高亮仍然可见的卡，避免整板被不可见节点淡出。
   const activeTaskId = hoveredTaskId ?? drawer?.taskId ?? null
   const activeChain = React.useMemo(
-    () => (activeTaskId === null ? null : dependencyHighlightChain(state.tasks, activeTaskId)),
-    [activeTaskId, state.tasks],
+    () => (activeTaskId === null ? null : dependencyHighlightChain(filteredTasks, activeTaskId)),
+    [activeTaskId, filteredTasks],
   )
   // 共享会话索引只在快照 tasks/workSessions 变化时重建；悬停只做 O(1) 查组和标题，不按 hover 读会话。
   // 只索引六列里真正渲染的任务，避免「另一张卡在回收站」时误触发整板淡化。
   const sessionIndex = React.useMemo(
-    () => buildBoardSessionIndex(boardVisibleTasks(state.tasks), state.workSessions),
-    [state.tasks, state.workSessions],
+    () => buildBoardSessionIndex(boardVisibleTasks(filteredTasks), state.workSessions),
+    [filteredTasks, state.workSessions],
   )
   const activeSessionChain = React.useMemo(
     () => (activeTaskId === null ? null : sessionHighlightChain(sessionIndex, activeTaskId)),
@@ -157,6 +317,12 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
       else next.add(taskId)
       return next
     })
+  }, [])
+  const changeFilter = React.useCallback((patch: Partial<BoardFilter>): void => {
+    setFilter(current => ({ ...current, ...patch }))
+  }, [])
+  const clearFilter = React.useCallback((): void => {
+    setFilter({ ...EMPTY_BOARD_FILTER })
   }, [])
 
   const beginColumnResize = (event: React.PointerEvent<HTMLSpanElement>, index: number): void => {
@@ -323,6 +489,18 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
       </header>
 
       {tab === 'board' ? (
+        <BoardFilterBar
+          filter={filter}
+          onChange={changeFilter}
+          onClear={clearFilter}
+          workspaces={workspaceOptions}
+          shown={boardVisibleTasks(filteredTasks).length}
+          total={boardVisibleTasks(state.tasks).length}
+          t={t}
+        />
+      ) : null}
+
+      {tab === 'board' ? (
         <div className="dshc-board-columns-wrap" ref={boardWrapRef}>
           <div
             className="dshc-board-columns"
@@ -342,7 +520,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
               </header>
               <div className="dshc-board-column-body">
                 {grouped[column.id].length === 0 ? (
-                  <div className="dshc-board-column-empty">{t('board.column.empty')}</div>
+                  <div className="dshc-board-column-empty">{t(filterActive ? 'board.filter.empty' : 'board.column.empty')}</div>
                 ) : null}
                 {grouped[column.id].map(task => {
                   const inChain = activeChain !== null && activeChain.has(task.id)
@@ -383,10 +561,18 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                       <span className="dshc-board-card-title">{task.title ?? task.id}</span>
                     </div>
                     <div className="dshc-board-card-meta">
-                      <span className="dshc-board-card-workspace">{workspaceName(task.workspaceId)}</span>
-                      <span className="dshc-board-round" data-current={(task.round ?? 1) > 1 ? 'true' : 'false'}>{formatRound(t, task.round)}</span>
-                      <span className="dshc-board-priority" data-priority={task.priority ?? 'normal'}>{t(priorityLabelKey(task.priority))}</span>
-                      {(downstream.get(task.id) ?? 0) > 0 ? <span className="dshc-board-downstream">{t('board.card.downstream', { n: downstream.get(task.id) ?? 0 })}</span> : null}
+                      <span className="dshc-board-card-chip-group">
+                        <WorkspaceChip
+                          className="dshc-board-card-workspace"
+                          workspaceId={task.workspaceId}
+                          name={workspaceName(task.workspaceId)}
+                        />
+                        <span className="dshc-board-priority" data-priority={task.priority ?? 'normal'}>{t(priorityLabelKey(task.priority))}</span>
+                      </span>
+                      <span className="dshc-board-card-meta-tail">
+                        <span className="dshc-board-round">{formatRound(t, task.round)}</span>
+                        {(downstream.get(task.id) ?? 0) > 0 ? <span className="dshc-board-downstream">{t('board.card.downstream', { n: downstream.get(task.id) ?? 0 })}</span> : null}
+                      </span>
                     </div>
                     <DependencyGate
                       task={task}
@@ -410,28 +596,27 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     <div className="dshc-board-card-foot">
                       <span>{formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt)}</span>
                       {(() => {
-                        const capability = capabilitySummary(task)
-                        if (capability === undefined || capability.status === 'none') return null
+                        // 运行中/待验收共用同一数据源（task.capability enabled/total）；缺失则隐藏。
+                        const capability = boardCapabilityBadge(task)
+                        if (capability === null) return null
                         // 降级必须可见，即使 0/0；正常空集显示「未选中能力」，不再隐藏。
-                        if (capability.degraded === true) {
+                        if (capability.degraded) {
                           const detail = [
                             capability.errorCode ?? '',
                             capability.attempts !== undefined ? `attempts=${capability.attempts}` : '',
                           ].filter(item => item !== '').join(' · ')
                           return (
-                            <span className="dshc-cap-degraded" title={t('task.capabilityDegradedHint')}>
+                            <span className="dshc-cap-degraded" data-field="capability" title={t('task.capabilityDegradedHint')}>
                               {`${t('task.capabilityDegraded')}：${capability.reason ?? 'unknown'}${detail === '' ? '' : ` (${detail})`}`}
                             </span>
                           )
                         }
-                        const total = capabilityTotal(capability)
-                        if (total === 0 && capability.reason !== 'no_capability_selected') return null
-                        const count = `${capability.enabledCount}/${total}`
-                        const label = capability.reason === 'no_capability_selected' ? t('task.capabilityNoSelection') : t('task.capability')
+                        const count = `${capability.enabled}/${capability.total}`
+                        const label = capability.noSelection ? t('task.capabilityNoSelection') : t('task.capability')
                         const skipped = capability.unclosableCount !== undefined && capability.unclosableCount > 0
                           ? ` · ${t('task.capabilitySkipped', { count: String(capability.unclosableCount) })}`
                           : ''
-                        return <span title={`${t('task.capabilityHint')}${skipped}`}>{`${label} (${count})`}</span>
+                        return <span data-field="capability" title={`${t('task.capabilityHint')}${skipped}`}>{`${label} (${count})`}</span>
                       })()}
                     </div>
                     <div className="dshc-board-card-actions">
@@ -509,10 +694,10 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           ))}
           </div>
           <DependencyOverlay
-            tasks={state.tasks}
+            tasks={filteredTasks}
             activeTaskId={activeChain === null ? null : activeTaskId}
             wrapRef={boardWrapRef}
-            layoutKey={`${columnFr.join(',')}:${[...expandedDeps].sort().join(',')}:${String(state.rev)}`}
+            layoutKey={`${columnFr.join(',')}:${[...expandedDeps].sort().join(',')}:${String(state.rev)}:${String(filteredTasks.length)}`}
           />
         </div>
       ) : (
@@ -1116,20 +1301,23 @@ function TaskDrawer({
 
           <div className="dshc-d-meta">
             <span className="dshc-d-status" data-status={task.status ?? 'other'}><i aria-hidden />{t(statusLabelKey(task.status))}</span>
-            <span className="dshc-d-round-chip">{formatRound(t, task.round)}</span>
-            <span className="dshc-d-sep">·</span>
-            <span className="dshc-d-workspace">{workspaceNameOf(state, task.workspaceId)} <em>{t('board.drawer.currentWorkspace')}</em></span>
-            <span className="dshc-d-sep">·</span>
-            <select
-              className="dshc-d-priority"
-              value={task.priority ?? 'normal'}
-              aria-label={t('board.field.priority')}
-              onChange={event => { onPriority(task, event.target.value) }}
-            >
-              {BOARD_PRIORITIES.map(priority => (
-                <option key={priority} value={priority}>{t(priorityLabelKey(priority))}</option>
-              ))}
-            </select>
+            <span className="dshc-d-chip-group">
+              <span className="dshc-d-workspace">
+                <WorkspaceChip workspaceId={task.workspaceId} name={workspaceNameOf(state, task.workspaceId)} />
+              </span>
+              <select
+                className="dshc-d-priority"
+                value={task.priority ?? 'normal'}
+                aria-label={t('board.field.priority')}
+                onChange={event => { onPriority(task, event.target.value) }}
+              >
+                {BOARD_PRIORITIES.map(priority => (
+                  <option key={priority} value={priority}>{t(priorityLabelKey(priority))}</option>
+                ))}
+              </select>
+              <em className="dshc-d-current-workspace">{t('board.drawer.currentWorkspace')}</em>
+            </span>
+            <span className="dshc-d-round-note">{formatRound(t, task.round)}</span>
             <span className="dshc-d-sep">·</span>
             <span>{t('board.drawer.workspaceCount', { count: workspaceCount })}</span>
             <span className="dshc-d-sep">·</span>

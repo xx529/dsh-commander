@@ -59,15 +59,21 @@ const snapshot = {
   commanderStatus: 'bound',
   panel: 'absent',
   counts: {},
-  workspaces: [{ id: 'ws_1', name: 'HtDot', path: '/tmp/htdot', allowed: true, summary: '', policy: 'inherit' }],
+  workspaces: [
+    { id: 'ws_1', name: 'HtDot', path: '/tmp/htdot', allowed: true, summary: '', policy: 'inherit' },
+    { id: 'ws_2', name: 'Research', path: '/tmp/research', allowed: true, summary: '', policy: 'inherit' },
+  ],
   // 轮次文案回归：t_r/t_v 带真实轮次，t_q 故意不带（旧代码会显示「第 {round} 轮」）。
+  // 筛选/工作区 chip/能力 badge 回归：两个工作区、四档优先级、running+review 都带 capability。
   tasks: [
-    { id: 't_p', status: 'draft', title: '待派发任务', workspaceId: 'ws_1', updatedAt: 1 },
-    { id: 't_q', status: 'queued', title: '待运行任务', workspaceId: 'ws_1', updatedAt: 1 },
-    { id: 't_r', status: 'running', title: '运行中任务', workspaceId: 'ws_1', updatedAt: 1, round: 2 },
-    { id: 't_b', status: 'blocked', title: '受阻任务', workspaceId: 'ws_1', updatedAt: 1 },
-    { id: 't_v', status: 'review', title: '待验收任务', workspaceId: 'ws_1', updatedAt: 1, round: 3 },
-    { id: 't_d', status: 'done', title: '已验收任务', workspaceId: 'ws_1', updatedAt: 1 },
+    { id: 't_p', status: 'draft', title: '待派发任务', workspaceId: 'ws_1', priority: 'normal', updatedAt: 1, createdAt: 1 },
+    { id: 't_q', status: 'queued', title: '待运行任务', workspaceId: 'ws_1', priority: 'normal', updatedAt: 1, createdAt: 2 },
+    { id: 't_r', status: 'running', title: '运行中任务', workspaceId: 'ws_1', priority: 'high', updatedAt: 1, createdAt: 3, round: 2,
+      capability: { status: 'applied', enabledCount: 3, disabledCount: 2 } },
+    { id: 't_b', status: 'blocked', title: '受阻任务', workspaceId: 'ws_2', priority: 'low', updatedAt: 1, createdAt: 4 },
+    { id: 't_v', status: 'review', title: '待验收任务', workspaceId: 'ws_2', priority: 'urgent', updatedAt: 1, createdAt: 5, round: 3,
+      capability: { status: 'applied', enabledCount: 1, disabledCount: 1 } },
+    { id: 't_d', status: 'done', title: '已验收任务', workspaceId: 'ws_1', priority: 'normal', updatedAt: 1, createdAt: 6 },
   ],
   pendingDispatch: null,
   workSessions: [],
@@ -173,9 +179,77 @@ check('另一列的轮次也显示真实数字', await waitFor(() => cardRound('
 check('无轮次数据降级为「第 — 轮」而不是占位符', await waitFor(() => cardRound('t_q') === '第 — 轮'), cardRound('t_q'))
 check('看板不出现在任何 {round} 字面量', !doc.body.textContent.includes('{round}'))
 
+// ── 卡片轮次去高亮 / 工作区 chip / running 能力 badge ─────────────────────
+check('卡片轮次不再带 data-current 高亮', await waitFor(() =>
+  doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-round')?.getAttribute('data-current') === null))
+const cardWsChip = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-ws-chip`)
+check('运行中卡片也显示能力 (3/5)', await waitFor(() =>
+  doc.querySelector('.dshc-board-card[data-task-id="t_r"] [data-field="capability"]')?.textContent === '能力 (3/5)'),
+  doc.querySelector('.dshc-board-card[data-task-id="t_r"] [data-field="capability"]')?.textContent ?? 'missing')
+check('待验收卡片仍显示能力 (1/2)', await waitFor(() =>
+  doc.querySelector('.dshc-board-card[data-task-id="t_v"] [data-field="capability"]')?.textContent === '能力 (1/2)'))
+check('同一工作区的 chip 使用同一个 tone', cardWsChip('t_p')?.getAttribute('data-tone') === cardWsChip('t_r')?.getAttribute('data-tone')
+  && cardWsChip('t_p')?.getAttribute('data-tone') !== null)
+check('不同工作区的 chip 使用不同 tone', cardWsChip('t_r')?.getAttribute('data-tone') !== cardWsChip('t_v')?.getAttribute('data-tone'))
+check('工作区 chip 有彩色 pill 与省略号名称', (() => {
+  const chip = cardWsChip('t_v')
+  return chip?.classList.contains('dshc-ws-chip') === true && chip.querySelector('.dshc-ws-chip-name')?.textContent === 'Research'
+})())
+
+// ── 元信息排版：工作区 + 优先级成组，轮次不插在中间 ──────────────────────
+check('卡片工作区与优先级 chip 相邻成组', (() => {
+  const group = doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-chip-group')
+  if (group === null) return false
+  const children = [...group.children]
+  return children.length === 2
+    && children[0].classList.contains('dshc-ws-chip')
+    && children[1].classList.contains('dshc-board-priority')
+})())
+check('卡片轮次在 chip 组外、位于行尾组', (() => {
+  const meta = doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-meta')
+  const round = meta?.querySelector('.dshc-board-round')
+  return round !== null && round !== undefined
+    && round.closest('.dshc-board-card-chip-group') === null
+    && round.closest('.dshc-board-card-meta-tail') !== null
+})())
+
+// ── 顶部可叠加筛选：优先级 × 工作区，计数与列同步，清空恢复 ──────────────
+const setFilterSelect = (index, value) => {
+  const select = doc.querySelectorAll('.dshc-board-filters select')[index]
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set
+  setter.call(select, value)
+  select.dispatchEvent(new window.Event('change', { bubbles: true }))
+}
+const boardCardCount = () => doc.querySelectorAll('.dshc-board-card').length
+check('筛选前看板显示全部 6 张卡', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
+setFilterSelect(0, 'high')
+check('按优先级筛选后只剩 high 卡', await waitFor(() => boardCardCount() === 1), String(boardCardCount()))
+check('筛选后列计数同步为 1', await waitFor(() =>
+  doc.querySelector('.dshc-board-column[data-column="running"] .dshc-board-count')?.textContent === '1'))
+check('筛选后待验收列计数同步为 0', await waitFor(() =>
+  doc.querySelector('.dshc-board-column[data-column="review"] .dshc-board-count')?.textContent === '0'))
+check('筛选结果计数显示 1/6', await waitFor(() =>
+  doc.querySelector('.dshc-board-filter-count')?.textContent === '显示 1/6'))
+setFilterSelect(1, 'ws_2')
+check('叠加工作区后无匹配卡', await waitFor(() => boardCardCount() === 0), String(boardCardCount()))
+check('无匹配时列显示筛选空态', await waitFor(() =>
+  doc.querySelector('.dshc-board-column-empty')?.textContent === '无匹配任务'))
+doc.querySelector('.dshc-board-filter-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('清空筛选后恢复 6 张卡', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
+check('清空后按钮回到 disabled', await waitFor(() => doc.querySelector('.dshc-board-filter-clear')?.disabled === true))
+
 doc.querySelector('.dshc-board-card[data-task-id="t_v"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-check('点击卡片打开详情抽屉', await waitFor(() => doc.querySelector('.dshc-d-round-chip') !== null))
-check('详情面板轮次 chip 显示真实数字', await waitFor(() => doc.querySelector('.dshc-d-round-chip')?.textContent === '第 3 轮'), doc.querySelector('.dshc-d-round-chip')?.textContent ?? 'missing')
+check('点击卡片打开详情抽屉', await waitFor(() => doc.querySelector('.dshc-d-round-note') !== null))
+check('详情面板轮次小字显示真实数字', await waitFor(() => doc.querySelector('.dshc-d-round-note')?.textContent === '第 3 轮'), doc.querySelector('.dshc-d-round-note')?.textContent ?? 'missing')
+check('详情面板工作区 chip 与卡片同一 tone', doc.querySelector('.dshc-d-workspace .dshc-ws-chip')?.getAttribute('data-tone') === cardWsChip('t_v')?.getAttribute('data-tone'))
+check('详情面板工作区与优先级在同一 chip 组，轮次在组外', (() => {
+  const group = doc.querySelector('.dshc-d-chip-group')
+  if (group === null) return false
+  return group.querySelector('.dshc-ws-chip') !== null
+    && group.querySelector('.dshc-d-priority') !== null
+    && group.querySelector('.dshc-d-round-note') === null
+    && doc.querySelector('.dshc-d-round-note') !== null
+})())
 const roundTabLabels = [...doc.querySelectorAll('.dshc-d-round-tab')].map(tab => tab.getAttribute('aria-label') ?? tab.getAttribute('title') ?? '')
 check('轮次时间线渲染多轮且都是真实数字', roundTabLabels.some(text => text.includes('第 2 轮')) && roundTabLabels.some(text => text.includes('第 3 轮')), roundTabLabels.join(' | '))
 check('轮次时间线不出现在任何 {round} 字面量', !doc.body.textContent.includes('{round}'))

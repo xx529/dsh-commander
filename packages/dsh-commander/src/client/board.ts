@@ -148,6 +148,185 @@ export function sortColumnTasks(tasks: readonly TaskView[]): TaskView[] {
   return [...tasks].sort(compareTaskCreatedAt)
 }
 
+/* ---------------------------------------------------------------------------
+ * Board filters (priority / workspace / time, AND-combined)
+ *
+ * Client-only view state: filtering never mutates tasks or status semantics; the
+ * same rows feed the columns and their counts, so a filtered board stays
+ * internally consistent. All helpers are pure and take `now` explicitly so the
+ * relative ranges are testable without freezing the clock.
+ * ------------------------------------------------------------------------- */
+
+/** Which timestamp a time filter reads. */
+export type BoardTimeField = 'created' | 'updated'
+/** Quick relative range, or a custom local-date range. */
+export type BoardTimeRange = 'all' | 'today' | '7d' | '30d' | 'custom'
+
+/** Board filter state. Empty string / `all` = that dimension is not constrained. */
+export interface BoardFilter {
+  /** Exact priority, '' = every priority. */
+  priority: string
+  /** Exact workspace id, '' = every workspace. */
+  workspaceId: string
+  timeField: BoardTimeField
+  timeRange: BoardTimeRange
+  /** Custom range start (`YYYY-MM-DD`, local), inclusive. */
+  from: string
+  /** Custom range end (`YYYY-MM-DD`, local), inclusive. */
+  to: string
+}
+
+/** No filters active. */
+export const EMPTY_BOARD_FILTER: BoardFilter = {
+  priority: '',
+  workspaceId: '',
+  timeField: 'created',
+  timeRange: 'all',
+  from: '',
+  to: '',
+}
+
+/** Whether any dimension is constrained (time field alone does not count). */
+export function hasBoardFilter(filter: BoardFilter): boolean {
+  return filter.priority !== '' || filter.workspaceId !== '' || filter.timeRange !== 'all'
+}
+
+/** Parse a local `YYYY-MM-DD` date into the start of that day; undefined when invalid. */
+export function parseBoardFilterDate(value: string): number | undefined {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(value)
+  if (match === null) return undefined
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const date = new Date(year, month - 1, day)
+  // Reject rollovers such as 2026-02-31.
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return undefined
+  return date.getTime()
+}
+
+function startOfLocalDay(at: number): number {
+  const date = new Date(at)
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+}
+
+function shiftLocalDays(at: number, days: number): number {
+  const date = new Date(at)
+  date.setDate(date.getDate() + days)
+  return date.getTime()
+}
+
+/** Resolve the filter's time range into a half-open local `[from, to)` window. */
+export function boardFilterTimeBounds(filter: BoardFilter, now = Date.now()): { from?: number; to?: number } {
+  const today = startOfLocalDay(now)
+  switch (filter.timeRange) {
+    case 'all':
+      return {}
+    case 'today':
+      return { from: today }
+    case '7d':
+      return { from: shiftLocalDays(today, -6) }
+    case '30d':
+      return { from: shiftLocalDays(today, -29) }
+    case 'custom': {
+      const from = parseBoardFilterDate(filter.from)
+      const toStart = parseBoardFilterDate(filter.to)
+      return {
+        ...(from !== undefined ? { from } : {}),
+        ...(toStart !== undefined ? { to: shiftLocalDays(toStart, 1) } : {}),
+      }
+    }
+  }
+}
+
+/** Timestamp a task is filtered by (`created` falls back to updatedAt and vice versa). */
+export function boardFilterTaskTime(task: TaskView, field: BoardTimeField): number | undefined {
+  const created = task.createdAt ?? task.updatedAt
+  const updated = task.updatedAt ?? task.lastActivityAt ?? task.createdAt
+  const value = field === 'created' ? created : updated
+  return value === undefined || !Number.isFinite(value) || value <= 0 ? undefined : value
+}
+
+/** Whether one task passes every active filter dimension (AND). */
+export function matchesBoardFilter(task: TaskView, filter: BoardFilter, now = Date.now()): boolean {
+  if (filter.priority !== '' && (task.priority ?? 'normal') !== filter.priority) return false
+  if (filter.workspaceId !== '' && (task.workspaceId ?? '') !== filter.workspaceId) return false
+  const bounds = boardFilterTimeBounds(filter, now)
+  if (bounds.from === undefined && bounds.to === undefined) return true
+  const at = boardFilterTaskTime(task, filter.timeField)
+  if (at === undefined) return false
+  if (bounds.from !== undefined && at < bounds.from) return false
+  if (bounds.to !== undefined && at >= bounds.to) return false
+  return true
+}
+
+/** Apply the board filters; order is preserved (columns sort afterwards). */
+export function filterBoardTasks(tasks: readonly TaskView[], filter: BoardFilter, now = Date.now()): TaskView[] {
+  if (!hasBoardFilter(filter)) return [...tasks]
+  return tasks.filter(task => matchesBoardFilter(task, filter, now))
+}
+
+/** One workspace option in the filter bar. */
+export interface BoardWorkspaceOption {
+  id: string
+  name: string
+}
+
+/** Workspaces that currently have a visible board card, sorted by display name. */
+export function boardWorkspaceOptions(
+  tasks: readonly TaskView[],
+  workspaces: readonly { id: string; name?: string }[],
+): BoardWorkspaceOption[] {
+  const names = new Map(workspaces.map(workspace => [workspace.id, workspace.name?.trim() ?? '']))
+  const ids: string[] = []
+  for (const task of boardVisibleTasks(tasks)) {
+    const id = task.workspaceId ?? ''
+    if (id !== '' && !ids.includes(id)) ids.push(id)
+  }
+  return ids
+    .map((id) => {
+      const name = names.get(id)
+      return { id, name: name === undefined || name === '' ? id : name }
+    })
+    .sort((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id))
+}
+
+/**
+ * Capability badge data for one board card (running/review share the same source:
+ * `TaskView.capability` enabled/total). `null` = no usable data, render nothing.
+ */
+export interface BoardCapabilityBadge {
+  enabled: number
+  total: number
+  noSelection: boolean
+  degraded: boolean
+  reason?: string
+  errorCode?: string
+  attempts?: number
+  unclosableCount?: number
+}
+
+export function boardCapabilityBadge(task: TaskView): BoardCapabilityBadge | null {
+  const capability = task.capability
+  if (capability === null || capability === undefined || typeof capability !== 'object') return null
+  const status = typeof capability.status === 'string' ? capability.status : 'none'
+  if (status === 'none') return null
+  const enabled = typeof capability.enabledCount === 'number' ? capability.enabledCount : 0
+  const disabled = typeof capability.disabledCount === 'number' ? capability.disabledCount : 0
+  const total = enabled + disabled
+  const noSelection = capability.reason === 'no_capability_selected'
+  if (total === 0 && !noSelection && capability.degraded !== true) return null
+  return {
+    enabled,
+    total,
+    noSelection,
+    degraded: capability.degraded === true,
+    ...(typeof capability.reason === 'string' ? { reason: capability.reason } : {}),
+    ...(typeof capability.errorCode === 'string' ? { errorCode: capability.errorCode } : {}),
+    ...(typeof capability.attempts === 'number' ? { attempts: capability.attempts } : {}),
+    ...(typeof capability.unclosableCount === 'number' ? { unclosableCount: capability.unclosableCount } : {}),
+  }
+}
+
 /** Group snapshot tasks into the six columns (trash excluded; see `trashTasks`). */
 export function groupBoardTasks(tasks: readonly TaskView[]): Record<BoardColumnId, TaskView[]> {
   const grouped: Record<BoardColumnId, TaskView[]> = { proposed: [], queued: [], running: [], blocked: [], review: [], done: [] }

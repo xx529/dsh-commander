@@ -39,13 +39,14 @@ test('ready dependency edges stay visible on the board background', () => {
 })
 
 /**
- * 卡片 meta 行（2026-11-28 用户反馈截图：优先级「普通」被拆成两行）。
+ * 卡片 meta 行（2026-11-28：徽章被拆成两行；2026-12-03 第 2 轮：工作区/优先级成组，
+ * 轮次退到组外行尾）。
  *
- * `.dshc-board-card-meta` 是 `flex-wrap: nowrap`，但 CJK 文本的最小内容宽度只有一个字宽，
- * 徽章没有 `white-space: nowrap` 时会被 flex 压缩到一字一行；同时要 `flex: none`
- * 避免被 workspace 的长名字挤压。列被拖窄时应当由 workspace 省略号让位，不是徽章换行。
+ * 徽章本身仍要 `white-space: nowrap` + `flex: none`，不能压成一字一行；
+ * 工作区 + 优先级用一个 nowrap 组包住，窄列整体换行；轮次/下游放在行尾组，
+ * 由 `margin-left: auto` 贴右，不再插在两个 chip 中间。
  */
-test('board card meta badges never wrap their label', () => {
+test('board card meta chips stay grouped and badges never wrap their label', () => {
   const priority = block(STYLES, '.dshc-board-priority')
   assert.match(priority, /white-space:\s*nowrap;/u)
   assert.match(priority, /flex:\s*none;/u)
@@ -58,9 +59,41 @@ test('board card meta badges never wrap their label', () => {
 
   // meta 行本身必须能收缩：workspace 靠省略号让位，否则徽章会被挤出卡片。
   const meta = block(STYLES, '.dshc-board-card-meta')
+  assert.match(meta, /flex-wrap:\s*wrap;/u)
   assert.match(meta, /min-width:\s*0;/u)
   const workspace = block(STYLES, '.dshc-board-card-workspace')
   assert.match(workspace, /text-overflow:\s*ellipsis;/u)
+
+  // 工作区/优先级是一个不可拆分的组；轮次/下游是独立行尾组。
+  const group = block(STYLES, '.dshc-board-card-chip-group')
+  assert.match(group, /display:\s*inline-flex;/u)
+  assert.match(group, /flex-wrap:\s*nowrap;/u)
+  assert.match(group, /min-width:\s*0;/u)
+  const tail = block(STYLES, '.dshc-board-card-meta-tail')
+  assert.match(tail, /margin-left:\s*auto;/u)
+  assert.match(tail, /white-space:\s*nowrap;/u)
+
+  // 两个 chip 统一高度/内边距/字号/基线，不能再出现 18px 与裸文本混排。
+  for (const selector of ['.dshc-ws-chip', '.dshc-board-priority']) {
+    const chip = block(STYLES, selector)
+    assert.match(chip, /display:\s*inline-flex;/u, selector)
+    assert.match(chip, /align-items:\s*center;/u, selector)
+    assert.match(chip, /height:\s*18px;/u, selector)
+    assert.match(chip, /padding:\s*0 6px;/u, selector)
+    assert.match(chip, /font-size:\s*10px;/u, selector)
+    assert.match(chip, /line-height:\s*16px;/u, selector)
+  }
+})
+
+test('drawer meta keeps the same chip group + de-emphasized round note', () => {
+  assert.match(block(STYLES, '.dshc-d-meta'), /flex-wrap:\s*wrap;/u)
+  const group = block(STYLES, '.dshc-d-chip-group')
+  assert.match(group, /display:\s*inline-flex;/u)
+  assert.match(group, /flex-wrap:\s*nowrap;/u)
+  const note = block(STYLES, '.dshc-d-round-note')
+  assert.match(note, /color:\s*var\(--dsw-alias-label-quaternary\);/u)
+  assert.doesNotMatch(note, /background:/u)
+  assert.equal(STYLES.includes('.dshc-d-round-chip {'), false)
 })
 
 test('waiting dependency edges keep the amber dashed + casing treatment', () => {
@@ -138,4 +171,44 @@ test('six board columns share the capsule color tokens', () => {
   assert.match(block(STYLES, ".dshc-dep-dot[data-status='blocked']"), /var\(--dshc-col-blocked\)/)
   // 列头/卡片不再回退到旧的 brand/state 语义色。
   assert.doesNotMatch(block(STYLES, ".dshc-board-card[data-status='running']"), /dsw-alias-state-success/u)
+})
+
+/**
+ * 看板视觉降噪（2026-12-03 用户反馈）：
+ * 1. 卡片「第 n 轮」不是核心关注点，不再用品牌色高亮；
+ * 2. 工作区改为彩色 chip，同 id 同色、深浅主题都有可读的前后景；
+ * 3. 顶部筛选条可换行且计数靠右。
+ */
+test('card round badge is de-emphasized and never brand-highlighted', () => {
+  const round = block(STYLES, '.dshc-board-round')
+  assert.match(round, /background:\s*none;/u)
+  assert.match(round, /color:\s*var\(--dsw-alias-label-quaternary\);/u)
+  assert.doesNotMatch(round, /brand-primary/u)
+  assert.equal(STYLES.includes(".dshc-board-round[data-current='true']"), false)
+})
+
+test('workspace chips have theme-aware tones and ellipsize long names', () => {
+  const chip = block(STYLES, '.dshc-ws-chip')
+  assert.match(chip, /color:\s*var\(--dshc-ws-fg/u)
+  assert.match(chip, /background:\s*var\(--dshc-ws-bg/u)
+  assert.match(chip, /border:/u)
+  for (let tone = 0; tone < 8; tone += 1) {
+    assert.match(STYLES, new RegExp(`\\.dshc-ws-chip\\[data-tone='${String(tone)}'\\] \\{ --dshc-ws-fg: #[0-9a-f]{6};`, 'u'))
+  }
+  // 深色主题必须重新给一套颜色，不能复用浅色值。
+  const dark = STYLES.slice(STYLES.indexOf('@media (prefers-color-scheme: dark)'))
+  assert.match(dark, /\.dshc-ws-chip\[data-tone='0'\] \{ --dshc-ws-fg: #[0-9a-f]{6};/u)
+  assert.match(dark, /\.dshc-ws-chip\[data-tone='7'\] \{ --dshc-ws-fg: #[0-9a-f]{6};/u)
+  const name = block(STYLES, '.dshc-ws-chip-name')
+  assert.match(name, /text-overflow:\s*ellipsis;/u)
+  assert.match(name, /white-space:\s*nowrap;/u)
+})
+
+test('board filter bar wraps without squeezing columns and right-aligns the result count', () => {
+  const bar = block(STYLES, '.dshc-board-filters')
+  assert.match(bar, /display:\s*flex;/u)
+  assert.match(bar, /flex-wrap:\s*wrap;/u)
+  const count = block(STYLES, '.dshc-board-filter-count')
+  assert.match(count, /margin-left:\s*auto;/u)
+  assert.match(count, /font-variant-numeric:\s*tabular-nums;/u)
 })
