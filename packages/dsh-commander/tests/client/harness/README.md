@@ -12,6 +12,7 @@
 | `peek-actions.mjs` | 审批允许/提问选项+提交/派发采用都能在 336×124 peek 直接完成，全程不展开 card；多卡通过 set_bubble_stack 自适应高度 | 12 |
 | `expired-click.mjs` | staleAt 过期后按钮仍可点；Host 404 显示明确「请求已过期」且不静默收卡 | 4 |
 | `open-session-main.mjs` | 主窗口 bundle：SSE `?client=main`、`native.open-session` → `uiWorkspace.openSession` → ack switched；uiWorkspace 缺失 / 同步抛错 → ack failed；脏帧/重复 requestId 不重复执行 | 10 |
+| `window-ball.mjs` | 原生球窗口（role=ball）：running=3 时 F Canvas 存在、review 不显示球角标、`ui.orbActivity=off` 卸载 Canvas、`commander.config` 推送后设置即时生效 | 6 |
 | `run-harness.mjs` | 依次跑上面全部脚本并汇总退出码 | — |
 
 实测（2026-11-26，气泡活动 + 依赖连线箭头）：`52/52 checks passed`、`197/197 checks passed`、`6/6 checks passed`。

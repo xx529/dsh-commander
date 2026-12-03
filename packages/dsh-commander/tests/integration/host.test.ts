@@ -221,17 +221,21 @@ test('GET /commander/config returns display view and reflects PUT (client settin
 test('浮窗设置：entryEnabled 默认开启，entryPos 保存/清除且越界被拒', async () => {
   const host = await createHost()
   const initial = await invoke(host, 'GET', '/commander/config')
-  const initialBody = initial.body as { config: { ui: { entryEnabled?: boolean; entryPos?: unknown; nativeShell?: boolean } } }
+  const initialBody = initial.body as { config: { ui: { entryEnabled?: boolean; entryPos?: unknown; nativeShell?: boolean; orbActivity?: string; orbIncludeQueued?: boolean } } }
   assert.equal(initialBody.config.ui.entryEnabled, true)
   assert.equal(initialBody.config.ui.nativeShell, true)
+  assert.equal(initialBody.config.ui.orbActivity, 'f')
+  assert.equal(initialBody.config.ui.orbIncludeQueued, false)
   assert.equal(initialBody.config.ui.entryPos, undefined)
   const saved = await invoke(host, 'PUT', '/commander/config', {
-    ui: { entryEnabled: false, entryPos: { x: 0.3, y: 0.4 } }, requestId: 'req_cfg_ui_1',
+    ui: { entryEnabled: false, entryPos: { x: 0.3, y: 0.4 }, orbActivity: 'off', orbIncludeQueued: true }, requestId: 'req_cfg_ui_1',
   })
   assert.equal(saved.status, 200)
-  const savedBody = saved.body as { config: { ui: { entryEnabled: boolean; entryPos: { x: number; y: number } } } }
+  const savedBody = saved.body as { config: { ui: { entryEnabled: boolean; entryPos: { x: number; y: number }; orbActivity: string; orbIncludeQueued: boolean } } }
   assert.equal(savedBody.config.ui.entryEnabled, false)
   assert.deepEqual(savedBody.config.ui.entryPos, { x: 0.3, y: 0.4 })
+  assert.equal(savedBody.config.ui.orbActivity, 'off')
+  assert.equal(savedBody.config.ui.orbIncludeQueued, true)
   const reset = await invoke(host, 'PUT', '/commander/config', { ui: { entryPos: null }, requestId: 'req_cfg_ui_2' })
   assert.equal(reset.status, 200)
   assert.equal((reset.body as { config: { ui: { entryPos: unknown } } }).config.ui.entryPos, null)

@@ -21,7 +21,7 @@ import { DispatchConfirmCard } from './DispatchCard'
 import { buildDispatchActionMessage, decisionIdOf, taskIdOf, taskStatusLabelKey, workspaceLabel } from './dispatch'
 import type { DispatchActionKind, DispatchTarget } from './dispatch'
 import { ApprovalFloatCard } from './ApprovalFloat'
-import { answerPendingApproval, badgeLabelKey, deriveCommanderBadge, isAlreadySettled, selectPendingApprovals } from './approval'
+import { answerPendingApproval, badgeLabelKey, deriveBallBadge, isAlreadySettled, selectPendingApprovals } from './approval'
 import { QuestionCard } from './QuestionCard'
 import { selectPendingQuestions, type PendingQuestionItem, type QuestionAnswerPayload } from './questions'
 import type { PendingApprovalItem, SessionStatusSource } from './approval'
@@ -352,7 +352,8 @@ export function CommanderOverlay({ store, t, openBoard, sessionStatus, openSessi
     counts: state.counts,
     tasks: state.tasks,
   }
-  const badge = deriveCommanderBadge(badgeInput)
+  // 球上不再展示「待验收」数字（2026-12-03）；状态与看板计数不变。
+  const badge = deriveBallBadge(badgeInput)
   // The ball badge counts every actionable item, not just the highest-priority
   // kind; the sheet/FAB use the same number.
   const ballBadge = badge === null ? null : { kind: badge.kind, count: actionableCount > 0 ? actionableCount : badge.count }

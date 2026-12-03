@@ -5,7 +5,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  answerPendingApproval, approvalSummary, badgeLabelKey, deriveBadgeHints, deriveCommanderBadge, isAlreadySettled,
+  answerPendingApproval, approvalSummary, badgeLabelKey, deriveBadgeHints, deriveBallBadge, deriveCommanderBadge, isAlreadySettled,
   isApprovalLike, selectPendingApprovals,
 } from '../../src/client/approval.ts'
 import type { ApprovalPendingLike, SessionStatusMap } from '../../src/client/approval.ts'
@@ -101,6 +101,38 @@ test('deriveCommanderBadge follows the frozen priority order', () => {
   assert.deepEqual(
     deriveCommanderBadge({ hasPendingDispatch: false, approvalCount: 0, counts: {}, tasks: [{ id: 't', status: 'blocked' }] }),
     { kind: 'blocked', count: 1 },
+  )
+})
+
+test('deriveBallBadge never shows the review count on the ball', () => {
+  // 只有待验收：球上不出数字（状态仍在 counts 里）。
+  assert.equal(
+    deriveBallBadge({ hasPendingDispatch: false, approvalCount: 0, counts: { review: 3 } }),
+    null,
+  )
+  // 待验收 + 受阻：review 不再吞掉 blocked，角标退到 blocked。
+  assert.deepEqual(
+    deriveBallBadge({ hasPendingDispatch: false, approvalCount: 0, counts: { review: 3, blocked: 2 } }),
+    { kind: 'blocked', count: 2 },
+  )
+  // 审批/派发优先级不受影响。
+  assert.deepEqual(
+    deriveBallBadge({ hasPendingDispatch: false, approvalCount: 2, counts: { review: 3 } }),
+    { kind: 'approval', count: 2 },
+  )
+  assert.deepEqual(
+    deriveBallBadge({ hasPendingDispatch: true, approvalCount: 2, counts: { review: 3 } }),
+    { kind: 'dispatch', count: 1 },
+  )
+  // 快照缺 counts 时同样按 tasks 兜底。
+  assert.equal(
+    deriveBallBadge({
+      hasPendingDispatch: false,
+      approvalCount: 0,
+      counts: {},
+      tasks: [{ id: 't', status: 'review' }],
+    }),
+    null,
   )
 })
 

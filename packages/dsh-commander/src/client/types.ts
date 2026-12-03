@@ -658,6 +658,10 @@ export interface UiConfig {
   entryPos?: EntryPosition | null
   /** 是否启用 macOS 原生壳（缺省 = 开启；改动需重启 DSH）。 */
   nativeShell?: boolean
+  /** 浮球执行态动效（缺省 f）。 */
+  orbActivity?: 'off' | 'f'
+  /** queued 是否计入卫星数（缺省 false）。 */
+  orbIncludeQueued?: boolean
 }
 
 /** Partial `PUT /commander/config` request body. */

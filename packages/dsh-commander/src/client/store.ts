@@ -242,7 +242,7 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     let sawFrame = false
     const names = [
       'snapshot', 'commander.message', 'commander.status', 'heartbeat', 'binding.updated',
-      'task.updated', 'tasks.changed', 'dispatch.updated', 'capability.applied', 'rotation.updated', 'bye',
+      'task.updated', 'tasks.changed', 'dispatch.updated', 'capability.applied', 'rotation.updated', 'commander.config', 'bye',
       // 窗口页专用：复用这一条 SSE，避免每个 bubble/ball/panel 再开一条。
       'native.approval', 'native.approval.resolved', 'native.question', 'native.question.resolved',
       // 跨窗口「打开会话」：主窗口 Client 收到后调用 uiWorkspace.openSession。

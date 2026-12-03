@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN" data-background="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>浮球 · 任务执行中「卫星环绕」方案预览</title>
+  <link rel="stylesheet" href="./preview.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">dsh-commander · orb redesign · 2026-12-03</div>
+      <h1>浮球任务执行中：卫星环绕</h1>
+      <p>
+        去掉球上的待验收数字后，用「点绕球旋转」表达 running / queued 任务；F 方案把「任务数即卫星数、每颗异轨」作为主角。下面 6 个方向都刻意避开
+        现有推理画圈（单青点贴球缘、4.6s 匀速）：多颗点、倾斜椭圆、近大远小、远侧遮挡、长短拖尾。
+        球体直接复用生产 CSS，轨道/卫星/景深用 Canvas 模拟；只比较动效方向，不是最终运行时。
+      </p>
+    </div>
+    <div class="hero-controls">
+      <button type="button" data-action="play" data-state="playing">暂停</button>
+      <button type="button" data-action="background">深空背景</button>
+      <span class="hint">同一页面连续播放，便于横向比较</span>
+    </div>
+  </header>
+
+  <section class="compare">
+    <div class="compare-item"><span class="dot dot-cyan"></span><b>推理中</b><span>单青点 · 贴球缘画圈 · 现有，保留</span></div>
+    <div class="compare-item"><span class="dot dot-amber"></span><b>任务执行中</b><span>多点 · 倾斜轨道 · 有前后景深 · 本轮新增</span></div>
+    <div class="compare-item"><span class="dot dot-green"></span><b>回合完成</b><span>绿色脉冲 + 声呐 · 现有，保留</span></div>
+  </section>
+
+  <main id="grid" class="grid" aria-label="六个卫星环绕方案"></main>
+
+  <section id="density" class="density" aria-label="F 方案任务密度对照">
+    <div class="density-head">
+      <div>
+        <div class="eyebrow">scheme F · density check</div>
+        <h2>任务数即卫星数 · 1 / 2 / 3 / 5 个 running 任务</h2>
+      </div>
+      <p>每颗卫星一条独立轨道：半径、倾角、椭圆度、速度、相位都不同，不是同一条轨道上放多个点。</p>
+    </div>
+    <div id="density-grid" class="density-grid"></div>
+  </section>
+
+  <footer class="foot">
+    <p>
+      说明：球体复用生产 CSS（4× 放大时去掉了 conic 接缝层，真机 60px 无此问题），
+      轨道/卫星/景深/遮挡由 Canvas 重绘；最终落地可在窗口页用 CSS 3D / DOM + rAF / Canvas 实现。
+      方案 C 标注 100px 窗，其余按当前 76px 窗建模。
+    </p>
+    <p>
+      选型后建议以 <code>ui.orbActivity</code> 开关默认 <code>off</code> 接入；A/B/D/E/F 只改 client 窗口页，
+      方案 C 另需 native 壳扩窗与命中区调整。
+    </p>
+  </footer>
+
+  <script src="./preview.js"></script>
+</body>
+</html>

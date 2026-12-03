@@ -14,6 +14,15 @@ test('invalid config records are rejected', () => {
   assert.equal(isConfigRecord(badJev), false)
 })
 
+test('config record validates orb activity switches', () => {
+  const base = defaultConfigRecord(1)
+  assert.equal(base.ui.orbActivity, 'f')
+  assert.equal(base.ui.orbIncludeQueued, false)
+  assert.equal(isConfigRecord({ ...base, ui: { ...base.ui, orbActivity: 'off', orbIncludeQueued: true } }), true)
+  assert.equal(isConfigRecord({ ...base, ui: { ...base.ui, orbActivity: 'a' } }), false)
+  assert.equal(isConfigRecord({ ...base, ui: { ...base.ui, orbIncludeQueued: 'yes' } }), false)
+})
+
 test('config record validates dispatch confirmation timeout bounds', () => {
   const config = defaultConfigRecord(1) as unknown as { jev: Record<string, unknown> }
   assert.equal(isConfigRecord(defaultConfigRecord(1)), true)

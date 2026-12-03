@@ -4,10 +4,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 import { BubbleApp } from './BubbleApp'
 import { createCommanderStore, connectionLabel } from './store'
-import { deriveCommanderBadge } from './approval'
+import { deriveBallBadge } from './approval'
 import { getShellBridge, shellBoot } from './shell-bridge'
 import { showsPanel } from './window-role'
 import { BoardPage } from './BoardPage'
+import { OrbActivity } from './OrbActivity'
+import { resolveOrbActivity } from './orb-activity'
 import { requestBoardColumnFocus } from './board-nav'
 import { CommanderSettingsSection } from './SettingsSection'
 import { createTranslate } from './locales'
@@ -250,6 +252,10 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
   // 打满 WKWebView per-origin 连接池，导致提交 POST 永久排队。
   useEffect(() => {
     return store.onEvent((event, payload) => {
+      if (event === 'commander.config') {
+        void store.loadConfig()
+        return
+      }
       if (event === 'native.approval') {
         const next = payload as unknown as ApprovalView
         if (typeof next?.id !== 'string') return
@@ -295,13 +301,15 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
     else setSheetOpen(false)
   }, [todoCount])
 
-  const badge = deriveCommanderBadge({
+  // 球上不再展示「待验收」数字（仍保留 review 状态与看板/胶囊计数）。
+  const badge = deriveBallBadge({
     hasPendingDispatch: view.pendingDispatch !== null,
     approvalCount: approvals.length,
     counts: view.counts,
     tasks: view.tasks,
   })
   const badgeCount = (badge?.count ?? 0) + questions.length
+  const orbActivity = resolveOrbActivity({ config: view.config, counts: view.counts, tasks: view.tasks })
   const bound = view.binding !== null
   const sessionId = view.binding?.sessionId ?? ''
   const shortSession = sessionId.length > 14 ? `${sessionId.slice(0, 10)}…${sessionId.slice(-4)}` : sessionId
@@ -422,6 +430,7 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
         <span className="dshcn-orbit" aria-hidden="true">
           <span className="dshcn-satellite" />
         </span>
+        {orbActivity.enabled ? <OrbActivity count={orbActivity.count} /> : null}
         {badgeCount > 0 ? <span className="dshcn-badge">{badgeCount > 99 ? '99+' : badgeCount}</span> : null}
       </button>
     )

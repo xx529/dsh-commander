@@ -76,7 +76,7 @@ export function createInitialState(): CommanderState {
     lastTurnId: null,
     activity: null,
     lastEventAt: 0,
-    ui: { theme: 'follow', entryPosition: 'br', entryEnabled: true, entryPos: null },
+    ui: { theme: 'follow', entryPosition: 'br', entryEnabled: true, entryPos: null, orbActivity: 'f', orbIncludeQueued: false },
     rotation: null,
     formerCommanders: [],
   }
@@ -216,6 +216,9 @@ export function applyEvent(state: CommanderState, frame: SSEFrame): CommanderSta
       const payload = data as { counts?: Record<string, number> }
       return { ...state, rev: nextRev, counts: { ...(payload.counts ?? {}) }, lastEventAt: now }
     }
+    case 'commander.config':
+      // 配置更新由窗口订阅者调用 store.loadConfig() 读取；这里只推进 rev。
+      return { ...state, rev: nextRev, lastEventAt: now }
     case 'task.updated': {
       // Contract §8.4 sends `{task, rev}`; the M2 Host also broadcasts the lighter
       // `{taskId, status, rev}` shape (m2m3 patch §2.4), so merge either form.
@@ -994,6 +997,12 @@ export function mergeUiConfig(current: UiConfig, next: ConfigView | undefined): 
     entryPosition: entryPosition === 'bl' || entryPosition === 'br' ? entryPosition : current.entryPosition ?? 'br',
     entryEnabled: typeof entryEnabled === 'boolean' ? entryEnabled : current.entryEnabled !== false,
     entryPos: entryPos !== undefined ? entryPos : current.entryPos ?? null,
+    orbActivity: next?.ui?.orbActivity === 'off' || next?.ui?.orbActivity === 'f'
+      ? next.ui.orbActivity
+      : current.orbActivity ?? 'f',
+    orbIncludeQueued: typeof next?.ui?.orbIncludeQueued === 'boolean'
+      ? next.ui.orbIncludeQueued
+      : current.orbIncludeQueued === true,
   }
 }
 

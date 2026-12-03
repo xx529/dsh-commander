@@ -558,6 +558,7 @@ ctx.webServer.register({ kind: 'prefix', path: '/commander', handler: dispatch }
 | `binding.updated` | `{binding, commanderStatus, rev}` | 绑定/重绑/损坏 |
 | `rotation.updated` | `{rotation, formerCommanders, rev}` | 轮换开始/提交/失败（R1；见 `rotation-contract-patch.md` §7.3） |
 | `capability.applied` | `{taskId, summary, rev}` | auto 结果落盘 |
+| `commander.config` | `ConfigView`（不含 Jev Key） | `PUT /commander/config` 成功后；窗口页收到后重拉 `/commander/config`，用于 orbActivity 等设置即时生效（2026-12-03 加法式事件） |
 | `heartbeat` | `{t, rev}` | 每 15s（防止代理超时） |
 
 - 重连：Client 断线后**直接重新 `GET /commander/state` 拉快照**（不实现 Last-Event-ID 增量补齐；DSH 页面内 SSE 断线频率低，快照 ≤200 条可接受）。Client 侧以 `rev` 丢弃乱序旧事件。

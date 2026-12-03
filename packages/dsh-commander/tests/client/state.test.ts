@@ -240,6 +240,14 @@ test('normalizeFailure keeps contract codes and fills messages', () => {
   assert.equal(invalid.retryable, false)
 })
 
+test('commander.config advances rev without clobbering snapshot state', () => {
+  const base = createInitialState()
+  const next = applyEvent(base, { event: 'commander.config', data: JSON.stringify({ ui: { orbActivity: 'off' } }), id: '7' })
+  assert.equal(next.rev, 7)
+  assert.equal(next.lastEventAt > 0, true)
+  assert.deepEqual(next.tasks, base.tasks)
+})
+
 test('mergeUiConfig only accepts known enum values', () => {
   const merged = mergeUiConfig({ theme: 'follow', entryPosition: 'br' }, {
     commander: { model: { provider: 'p', model: 'm' } },
@@ -248,10 +256,14 @@ test('mergeUiConfig only accepts known enum values', () => {
   })
   assert.deepEqual(merged, {
     theme: 'dark', entryPosition: 'bl', entryEnabled: false, entryPos: { x: 0.2, y: 0.7 },
+    orbActivity: 'f', orbIncludeQueued: false,
   })
   // 缺失字段回退当前值（entryEnabled 缺省视为开启）
   const guarded = mergeUiConfig({ theme: 'follow', entryPosition: 'br' }, { ui: { theme: 'bogus' as never } })
-  assert.deepEqual(guarded, { theme: 'follow', entryPosition: 'br', entryEnabled: true, entryPos: null })
+  assert.deepEqual(guarded, {
+    theme: 'follow', entryPosition: 'br', entryEnabled: true, entryPos: null,
+    orbActivity: 'f', orbIncludeQueued: false,
+  })
   // 非法 entryPos（越界/非数字）不覆盖当前值；null 表示回到默认角落
   const outOfRange = mergeUiConfig({ theme: 'follow', entryPos: { x: 0.1, y: 0.2 } }, { ui: { entryPos: { x: 9, y: -3 } } })
   assert.deepEqual(outOfRange.entryPos, { x: 1, y: 0 })

@@ -143,6 +143,19 @@ export interface BadgeInput {
   tasks?: readonly TaskView[]
 }
 
+/**
+ * 浮球角标：去掉「待验收」数字（2026-12-03 用户决定）。
+ *
+ * 待验收状态与计数仍在 `counts.review` / 看板 / 悬停胶囊里，只是不再以数字出现在球上。
+ * review 原本优先级高于 blocked：跳过 review 后要补算 blocked，避免角标被 review 吞掉。
+ */
+export function deriveBallBadge(input: BadgeInput): CommanderBadge | null {
+  const badge = deriveCommanderBadge(input)
+  if (badge?.kind !== 'review') return badge
+  const blocked = countOf(input.counts, 'blocked', input.tasks, 'blocked')
+  return blocked > 0 ? { kind: 'blocked', count: blocked } : null
+}
+
 /** Derive the highest-priority badge: dispatch > approval > review > blocked. */
 export function deriveCommanderBadge(input: BadgeInput): CommanderBadge | null {
   if (input.hasPendingDispatch) return { kind: 'dispatch', count: 1 }

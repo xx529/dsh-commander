@@ -95,6 +95,10 @@ export interface ConfigPatch {
     entryPos?: { x: number; y: number } | null
     /** 是否启用 macOS 原生壳。 */
     nativeShell?: boolean
+    /** 浮球执行态动效；只有 off / f 两种已实现值。 */
+    orbActivity?: 'off' | 'f'
+    /** queued 是否计入卫星数。 */
+    orbIncludeQueued?: boolean
   }
   requestId?: string
 }
@@ -240,7 +244,7 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
   }
   if (record.ui !== undefined) {
     const ui = requireObject(record.ui)
-    rejectUnknown(ui, ['theme', 'entryPosition', 'entryEnabled', 'entryPos', 'nativeShell'], 'ui')
+    rejectUnknown(ui, ['theme', 'entryPosition', 'entryEnabled', 'entryPos', 'nativeShell', 'orbActivity', 'orbIncludeQueued'], 'ui')
     const out: NonNullable<ConfigPatch['ui']> = {}
     if (ui.theme !== undefined) {
       if (!UI_THEMES.includes(ui.theme as (typeof UI_THEMES)[number])) throw invalid(`theme must be one of ${UI_THEMES.join('|')}`, 'ui.theme')
@@ -257,6 +261,14 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
     if (ui.entryEnabled !== undefined) {
       if (typeof ui.entryEnabled !== 'boolean') throw invalid('entryEnabled must be a boolean', 'ui.entryEnabled')
       out.entryEnabled = ui.entryEnabled
+    }
+    if (ui.orbActivity !== undefined) {
+      if (ui.orbActivity !== 'off' && ui.orbActivity !== 'f') throw invalid('orbActivity must be one of off|f', 'ui.orbActivity')
+      out.orbActivity = ui.orbActivity
+    }
+    if (ui.orbIncludeQueued !== undefined) {
+      if (typeof ui.orbIncludeQueued !== 'boolean') throw invalid('orbIncludeQueued must be a boolean', 'ui.orbIncludeQueued')
+      out.orbIncludeQueued = ui.orbIncludeQueued
     }
     if (ui.entryPos !== undefined) {
       if (ui.entryPos === null) {

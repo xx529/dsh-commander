@@ -372,6 +372,22 @@ body {
     0 0 0 2px rgba(190, 225, 255, 0.14),
     0 0 13px rgba(170, 215, 255, 0.8);
 }
+.dshcn-activity-canvas {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 76px;
+  height: 76px;
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+/* unread 不隐藏执行态：只压暗，避免“任务还在跑”被“回合完成”盖掉。 */
+.dshcn-ball.is-unread .dshcn-activity-canvas { opacity: 0.55; }
+/* 球体 hover 放大 1.055×，覆盖层反向缩放，避免轨道被 76×76 窗口裁掉。 */
+.dshcn-ball:hover .dshcn-activity-canvas,
+.dshcn-ball.is-hover .dshcn-activity-canvas { transform: scale(0.947); }
+
 .dshcn-satellite::before {
   content: "";
   position: absolute;

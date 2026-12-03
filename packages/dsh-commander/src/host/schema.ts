@@ -130,6 +130,10 @@ export interface ConfigRecord {
     entryPos?: { x: number; y: number } | null
     /** 是否启用 macOS 原生壳（缺省视为开启；旧配置没有该字段）。 */
     nativeShell?: boolean
+    /** 浮球执行态动效（缺省 f；旧配置没有该字段）。 */
+    orbActivity?: 'off' | 'f'
+    /** queued 是否计入卫星数（缺省 false）。 */
+    orbIncludeQueued?: boolean
     hotkey: string
   }
   updatedAt: number
@@ -507,6 +511,8 @@ export const isConfigRecord: Validator<ConfigRecord> = (value) =>
   isEnum(['br', 'bl'] as const)(value.ui.entryPosition) &&
   (value.ui.entryEnabled === undefined || isBool(value.ui.entryEnabled)) &&
   (value.ui.nativeShell === undefined || isBool(value.ui.nativeShell)) &&
+  (value.ui.orbActivity === undefined || isEnum(['off', 'f'] as const)(value.ui.orbActivity)) &&
+  (value.ui.orbIncludeQueued === undefined || isBool(value.ui.orbIncludeQueued)) &&
   (value.ui.entryPos === undefined || value.ui.entryPos === null || (
     isObject(value.ui.entryPos) &&
     isNumber(value.ui.entryPos.x) && value.ui.entryPos.x >= 0 && value.ui.entryPos.x <= 1 &&

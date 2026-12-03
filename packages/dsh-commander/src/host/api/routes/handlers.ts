@@ -477,6 +477,7 @@ export async function handleConfigPut(deps: ApiDeps, body: unknown): Promise<Jso
     }
     return next
   }, nowOf(deps))
+  deps.sse.broadcast('commander.config', configView(config))
   deps.sse.broadcast('snapshot', await snapshotOf(deps))
   return { status: 200, body: { ok: true, config: configView(config), rev: deps.sse.rev } }
 }

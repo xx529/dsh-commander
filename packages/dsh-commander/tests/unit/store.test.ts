@@ -44,6 +44,8 @@ test('config store fills ui defaults for legacy records (entryEnabled/entryPos)'
   assert.equal(config.ui.entryPosition, 'bl')
   assert.equal(config.ui.entryEnabled, true, '缺省视为开启浮窗')
   assert.equal(config.ui.nativeShell, true, '缺省视为开启原生壳')
+  assert.equal(config.ui.orbActivity, 'f', '缺省开启 F 执行态')
+  assert.equal(config.ui.orbIncludeQueued, false, 'queued 默认不计入卫星数')
   assert.equal(config.ui.entryPos, undefined, '没有自由位置时回落到默认角落')
 })
 

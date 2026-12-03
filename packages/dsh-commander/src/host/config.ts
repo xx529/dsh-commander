@@ -65,6 +65,10 @@ export const DEFAULT_UI = {
   entryEnabled: true,
   /** 默认开启 macOS 原生壳（桌面浮窗）；用户可在设置里关闭。 */
   nativeShell: true,
+  /** 浮球执行态动效：默认 F（任务数即卫星数）；用户可切 off。 */
+  orbActivity: 'f' as const,
+  /** 是否把 queued 任务也计入卫星数；默认只算 running。 */
+  orbIncludeQueued: false,
   hotkey: '',
 }
 
@@ -79,6 +83,7 @@ export const REQUEST_ID_MAX = 64
 export const WORKSPACES_ALLOWED_POLICIES = ['inherit', 'auto'] as const
 export const UI_THEMES = ['follow', 'light', 'dark'] as const
 export const UI_ENTRY_POSITIONS = ['br', 'bl'] as const
+export const UI_ORB_ACTIVITIES = ['off', 'f'] as const
 
 // ---------------------------------------------------------------- M1 运行期常量（不写 ConfigRecord 冻结 schema；m1-contract-patch §1.1）
 /** 全确认模式：M1 恒为 false；commander_task_dispatch 首次永远 needs_confirmation。 */

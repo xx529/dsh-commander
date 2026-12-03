@@ -62,6 +62,8 @@ interface UiForm {
   theme: 'follow' | 'light' | 'dark'
   entryEnabled: boolean
   nativeShell: boolean
+  orbActivity: 'off' | 'f'
+  orbIncludeQueued: boolean
 }
 
 /** R1：轮换草稿（generation/generationStartedAt 由 Host 管理，不在这里编辑）。 */
@@ -104,7 +106,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
     autoDispatch: defaults.autoDispatch,
     confirmTimeoutMinutes: defaults.confirmTimeoutMinutes,
   })
-  const [uiForm, setUiForm] = React.useState<UiForm>({ theme: 'follow', entryEnabled: true, nativeShell: true })
+  const [uiForm, setUiForm] = React.useState<UiForm>({ theme: 'follow', entryEnabled: true, nativeShell: true, orbActivity: 'f', orbIncludeQueued: false })
   const [acceptPolicy, setAcceptPolicy] = React.useState(true)
   const [rotationForm, setRotationForm] = React.useState<RotationForm>({ enabled: false, periodDays: 1, includeUserTail: true, toolAudit: true })
   const [workspaces, setWorkspaces] = React.useState<WorkspaceDraft[]>([])
@@ -147,6 +149,8 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
       theme: mergeTheme(config?.ui, current.theme),
       entryEnabled: config?.ui?.entryEnabled !== false,
       nativeShell: config?.ui?.nativeShell !== false,
+      orbActivity: config?.ui?.orbActivity === 'off' ? 'off' : 'f',
+      orbIncludeQueued: config?.ui?.orbIncludeQueued === true,
     }))
     setAcceptPolicy(config?.commander?.allowCommanderAccept !== false)
     setRotationForm({
@@ -398,7 +402,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
 
   const saveUi = (): void => {
     void runSave('ui', () => store.saveConfig({
-      ui: { theme: uiForm.theme, entryEnabled: uiForm.entryEnabled, nativeShell: uiForm.nativeShell },
+      ui: { theme: uiForm.theme, entryEnabled: uiForm.entryEnabled, nativeShell: uiForm.nativeShell, orbActivity: uiForm.orbActivity, orbIncludeQueued: uiForm.orbIncludeQueued },
     }))
   }
 
@@ -960,6 +964,32 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
               <span>{t('settings.appearance.nativeShellEnabled')}</span>
             </div>
             <div className="dshc-card-desc">{t('settings.appearance.nativeShellHint')}</div>
+          </div>
+          <label className="dshc-field">
+            <span>{t('settings.appearance.orbActivity')}</span>
+            <select
+              className="dshc-field-select"
+              value={uiForm.orbActivity}
+              onChange={event => { setUiForm(current => ({ ...current, orbActivity: event.target.value === 'off' ? 'off' : 'f' })) }}
+            >
+              <option value="f">{t('settings.appearance.orbActivity.f')}</option>
+              <option value="off">{t('settings.appearance.orbActivity.off')}</option>
+            </select>
+            <div className="dshc-card-desc">{t('settings.appearance.orbActivityHint')}</div>
+          </label>
+          <div className="dshc-field">
+            <span>{t('settings.appearance.orbIncludeQueued')}</span>
+            <div className="dshc-switch-row">
+              <input
+                type="checkbox"
+                className="dshc-check"
+                checked={uiForm.orbIncludeQueued}
+                aria-label={t('settings.appearance.orbIncludeQueued')}
+                onChange={event => { setUiForm(current => ({ ...current, orbIncludeQueued: event.target.checked })) }}
+              />
+              <span>{t('settings.appearance.orbIncludeQueuedEnabled')}</span>
+            </div>
+            <div className="dshc-card-desc">{t('settings.appearance.orbIncludeQueuedHint')}</div>
           </div>
         </div>
         <div className="dshc-card-desc">{t('settings.appearance.positionHint')}</div>
