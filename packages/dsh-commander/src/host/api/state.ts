@@ -188,18 +188,62 @@ export function countTaskStatuses(tasks: readonly TaskRecord[]): Record<string, 
   return counts
 }
 
-/** 批量解析会话标题（只读；空 id 过滤）。失败/缺失返回空 map，快照其他字段照常下发。 */
-async function resolveSessionTitles(ctx: CordisContext, ids: readonly string[]): Promise<Map<string, string>> {
+/**
+ * 快照标题解析：主会话标题有界冷读，工作会话标题只读缓存。
+ *
+ * 0.2.19 的「共享会话标题」让快照期批量读 ≤400 个标题；冷缓存时
+ * `readSessionTitlesCached` 会为每个未命中读整包会话日志，首次快照可阻塞
+ * Host 30s+（0.2.21 live: titleReads=1774）。这里把启动期成本限死在
+ * `SNAPSHOT_PRIMARY_TITLE_COLD_LIMIT` 个主会话：任务卡标题/悬停优先，
+ * 其余工作会话只用预热/已有缓存，缺失时 Client 已有「未命名会话」兜底。
+ */
+const SNAPSHOT_TITLE_COLD_LIMIT = 24
+/** 启动期只允许一个后台标题补齐任务，避免多次快照叠加。 */
+let titleWarmInFlight: Promise<void> | undefined
+
+const sleepMs = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * 首屏之后分批补读被 coldLimit 跳过的标题：60s 后开始、8 个/批、批间 200ms，且只允许一个任务。
+ * 不 await、不阻塞快照；缓存写入后，后续快照/预热直接命中。
+ */
+function scheduleSkippedTitleWarm(ctx: CordisContext, ids: readonly string[]): void {
+  if (ids.length === 0 || titleWarmInFlight !== undefined) return
+  titleWarmInFlight = (async () => {
+    await sleepMs(60_000)
+    for (let index = 0; index < ids.length; index += 8) {
+      try {
+        await readSessionTitlesCached(ctx, ids.slice(index, index + 8))
+      } catch {
+        // 单个批次失败不影响后续；标题缺失由 Client 兜底。
+      }
+      await sleepMs(200)
+    }
+  })().catch(() => {}).finally(() => { titleWarmInFlight = undefined })
+}
+
+async function resolveSessionTitles(
+  ctx: CordisContext,
+  primaryIds: readonly string[],
+  workIds: readonly string[],
+): Promise<Map<string, string>> {
   const titles = new Map<string, string>()
-  const unique = [...new Set(ids.filter((id) => id !== ''))]
-  if (unique.length === 0) return titles
-  try {
-    // 复用预热/内容缓存：常见路径只做 stat + 缓存命中，不整批重读会话日志。
-    const found = await readSessionTitlesCached(ctx, unique)
+  const add = (found: Map<string, { title: string; updatedAt: number }>): void => {
     for (const [id, value] of found) {
+      if (titles.has(id)) continue
       const title = value.title.trim()
       if (title !== '') titles.set(id, title)
     }
+  }
+  const unique = [...new Set([...primaryIds, ...workIds].filter((id) => id !== ''))]
+  if (unique.length === 0) return titles
+  try {
+    // 主会话在前：最多冷读 24 个标题，保证任务卡/悬停的主标题可用且首屏不阻塞；
+    // 其余 id 交给后台分批补齐（10s 后开始，避免和首屏抢 IO）。
+    add(await readSessionTitlesCached(ctx, unique, {
+      coldLimit: SNAPSHOT_TITLE_COLD_LIMIT,
+      onColdSkipped: (skipped) => scheduleSkippedTitleWarm(ctx, skipped),
+    }))
   } catch {
     /* 标题只影响提示文案，读失败不阻塞快照 */
   }
@@ -228,10 +272,11 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
     .slice(0, WORK_SESSIONS_MAX)
   // 看板悬停提示要「人读得懂」的会话标题：快照期一次批量解析（命中预热/内容缓存则不读日志），
   // Client 悬停只查快照字段，不按 hover 发请求。读不到时字段缺省，Client 兜底「未命名会话」。
-  const sessionTitles = await resolveSessionTitles(deps.ctx, [
-    ...tasks.map((task) => task.primarySessionId ?? ''),
-    ...workLinks.map((link) => link.sessionId),
-  ])
+  const sessionTitles = await resolveSessionTitles(
+    deps.ctx,
+    tasks.map((task) => task.primarySessionId ?? ''),
+    workLinks.map((link) => link.sessionId),
+  )
   return {
     rev: deps.rev,
     serverTime: now(),

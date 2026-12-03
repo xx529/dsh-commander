@@ -1,0 +1,29 @@
+{
+  "limit": 300,
+  "results": [
+    {
+      "mode": "full",
+      "ids": 300,
+      "titles": 300,
+      "ms": 7600,
+      "titleReads": 300,
+      "titleBatches": 1
+    },
+    {
+      "mode": "coldLimit24",
+      "ids": 300,
+      "titles": 24,
+      "ms": 381,
+      "titleReads": 24,
+      "titleBatches": 1
+    },
+    {
+      "mode": "cacheOnly",
+      "ids": 300,
+      "titles": 0,
+      "ms": 2,
+      "titleReads": 0,
+      "titleBatches": 0
+    }
+  ]
+}

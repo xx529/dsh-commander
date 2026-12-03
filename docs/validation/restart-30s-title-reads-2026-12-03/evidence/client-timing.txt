@@ -1,0 +1,15 @@
+# 2026-12-03 10:15 重启的 clientTiming（60s 快照）
+# 来源：GET http://127.0.0.1:53888/commander/health -> clientTiming.payload
+timeOrigin      = 10:15:15.996
+processStarted  = 10:15:16.269
+applyStarted    = 10:15:18.419
+readyAt         = 10:15:20.717
+firstRequestAt  = 10:15:21.410  (+634ms from ready)
+firstSseAt      = 10:15:21.663  (+857ms)
+applyStart      = +7991ms (10:15:23.987)
+applyEnd        = +8302ms (10:15:24.298)  # commander apply 311ms
+connection      = connected at +8799ms (10:15:24.795)
+longTasks top:  513ms @+7396ms, 211ms @+47610ms, 186ms @+8111ms,
+                185ms @+7920ms, 182ms @+51400ms, 100ms @+101ms
+slowResources   = []   # 无 >300ms 的 fetch/XHR/资源
+# 判读：客户端 connection/boot 在 ~8.8s 完成，没有 30–45s 长任务；卡点不在客户端 JS/连接。

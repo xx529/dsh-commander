@@ -106,6 +106,29 @@ test('title cache batches misses once and hits by revision', async () => {
   assert.equal(sessionContentMetrics().titleHits, 2)
 })
 
+test('title cacheOnly 不冷读日志（快照首屏保护）', async () => {
+  resetSessionContentMetrics()
+  const { ctx, counts } = harness({ s1: [titleEvent('A', 1)], s2: [titleEvent('B', 2)] })
+  const titles = await readSessionTitlesCached(ctx, ['s1', 's2'], { cacheOnly: true })
+  assert.equal(titles.size, 0)
+  assert.equal(counts.titleBatches, 0, 'cacheOnly must not start a cold batch')
+  assert.equal(sessionContentMetrics().titleReads, 0)
+})
+
+test('title coldLimit 限制单次冷读数量', async () => {
+  resetSessionContentMetrics()
+  const { ctx, counts } = harness({
+    s1: [titleEvent('A', 1)],
+    s2: [titleEvent('B', 2)],
+    s3: [titleEvent('C', 3)],
+  })
+  const titles = await readSessionTitlesCached(ctx, ['s1', 's2', 's3'], { coldLimit: 2 })
+  assert.equal(titles.size, 2)
+  assert.equal(counts.titleBatches, 1)
+  assert.equal(counts.titleCalls[0]?.length, 2)
+  assert.equal(sessionContentMetrics().titleReads, 2)
+})
+
 test('readSessionContents respects the time budget with bounded concurrency', async () => {
   resetSessionContentMetrics()
   const { ctx, counts } = harness({

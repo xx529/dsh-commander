@@ -578,3 +578,17 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **client 热重载**：安装后 DSH 在现有页面热重载了 client（`timeOrigin` 仍 09:47:37），10:10:31.503 已收到真实 60s 快照：apply 46ms、`connectionAtApply=connected`、longTasks 前 20 总 4948ms/最大 994ms、slowResources 仅两个外部图标。因没有整页重载，这个样本**不能**判首屏 `connection` 基线。
 - **生效方式**：本轮 **只需 Cmd+R 刷新页面**（产生整页 boot 样本；不需要重启）。Client 刷新后 15s/60s 上报。刷新后等 60s 读 `GET /commander/health.clientTiming`：`connection` connected 时间、longtask 总时长/最大单任务、慢资源指向见 `docs/validation/release-v0.2.22-2026-12-03/REPORT.md` §7；缺失时的排查见 §8。
 - **未重启**：未自动重启、未排定时任务、未杀 DSH 进程。
+
+---
+
+## 21. 重启 30–45s 根因：快照期冷读会话标题（2026-12-03，第 3 轮）
+
+**用户线索**：大概率 dsh-commander；「预热/越热」之前没出现。
+
+- **确认方向**：不是预热定时器（live prewarm idle，180s 未到），而是同一批改动里的 **0.2.19「共享会话标题」**。`buildSnapshot` 每次为 ≤200 任务 + ≤200 workSessions 解析标题；`readSessionTitlesCached` 冷未命中即 `readTitleSnapshots` 整包读日志。live `titleReads=1774 / titleBatches=13 / titleHits=612`，1162 个冷读 × 20–30ms ≈ 30–45s；Host 单线程被占住，主 UI session 列表/对话排队。
+- **排除客户端**：clientTiming `applyStart=+7.99s / applyEnd=+8.30s / connected=+8.80s`，最大 longtask 513ms，无 30–45s 任务，`slowResources=[]`。
+- **受控基准**（`tools/dev/bench-snapshot-titles.mjs`，真实 300 会话）：full 7600ms / coldLimit24 381ms / cacheOnly 2ms。
+- **修复**：`readSessionTitlesCached` 新增 `cacheOnly/coldLimit/onColdSkipped`；`buildSnapshot` 首快照最多冷读 **24** 个标题（主会话优先），其余 id **60s 后**后台分批补读（8/批、200ms 间隔，单任务）；新增 `titleSkipped` 指标。主会话标题保留，工作会话缺失时 Client 已有「未命名会话」兜底；180s 预热仍兜底。
+- **验证**：typecheck PASS；全量 **694/694**；build PASS。
+- **复测（需重启一次）**：装新构建+重启后，`/commander/state` 预期 `titleReads≈24`（不再 1774）、`titleSkipped≈300+`，首屏 30–45s → 约 2–5s；预热 `lastAt-scheduledAt≈180s` 不变。
+- **交付**：`docs/validation/restart-30s-title-reads-2026-12-03/REPORT.md`。**未重启 Desktop**。

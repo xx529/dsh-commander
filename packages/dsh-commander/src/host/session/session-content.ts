@@ -101,6 +101,8 @@ export interface SessionContentSnapshot {
 export interface SessionContentMetrics {
   titleBatches: number
   titleReads: number
+  /** 快照期因 coldLimit 跳过、留待后台补读的标题数（0.2.22 起可观测）。 */
+  titleSkipped: number
   contentReads: number
   /** 预热直读持久化 handle 成功次数（0.2.20 起可观测；用于确认直读是否真的生效）。 */
   handleReads: number
@@ -161,6 +163,7 @@ let cacheBytes = 0
 const metrics: SessionContentMetrics = {
   titleBatches: 0,
   titleReads: 0,
+  titleSkipped: 0,
   contentReads: 0,
   handleReads: 0,
   handleFallbacks: 0,
@@ -734,9 +737,19 @@ export async function readSessionContents(
  * 标题批量读取 + revision 缓存：命中不读；未命中一次 readTitleSnapshots（宿主批量），
  * 读后 stat 校验，稳定才写缓存；TTL/maxUses 到期返回旧值并排后台刷新。
  */
+export interface SessionTitleReadOptions {
+  /** true = 只返回缓存命中，未命中直接跳过（快照首屏用，避免冷读整包日志）。 */
+  cacheOnly?: boolean
+  /** 未命中时最多冷读多少个会话标题；其余留待后续快照/预热。 */
+  coldLimit?: number
+  /** 被 coldLimit 跳过的 id（供调用方延后、分批补读，避免启动期一次性冷读）。 */
+  onColdSkipped?: (ids: readonly string[]) => void
+}
+
 export async function readSessionTitlesCached(
   ctx: CordisContext,
   sessionIds: readonly string[],
+  options: SessionTitleReadOptions = {},
 ): Promise<Map<string, { title: string; updatedAt: number }>> {
   const ids = [...new Set(sessionIds.filter((id) => typeof id === 'string' && id !== ''))]
   const result = new Map<string, { title: string; updatedAt: number }>()
@@ -766,14 +779,23 @@ export async function readSessionTitlesCached(
     misses.push(id)
     missInfo.set(id, info)
   }
-  if (misses.length === 0) return result
+  if (misses.length === 0 || options.cacheOnly === true) return result
+  const coldLimit = options.coldLimit === undefined
+    ? misses.length
+    : Math.min(misses.length, Math.max(0, Math.trunc(options.coldLimit)))
+  if (coldLimit === 0) return result
+  const cold = coldLimit >= misses.length ? misses : misses.slice(0, coldLimit)
+  if (cold.length < misses.length) {
+    metrics.titleSkipped += misses.length - cold.length
+    options.onColdSkipped?.(misses.slice(cold.length))
+  }
 
   metrics.titleBatches += 1
-  metrics.titleReads += misses.length
-  const titles = await readSessionTitles(ctx, misses)
-  const after = await Promise.all(misses.map((id) => revisionInfoOf(ctx, id)))
-  for (let index = 0; index < misses.length; index += 1) {
-    const id = misses[index] as string
+  metrics.titleReads += cold.length
+  const titles = await readSessionTitles(ctx, cold)
+  const after = await Promise.all(cold.map((id) => revisionInfoOf(ctx, id)))
+  for (let index = 0; index < cold.length; index += 1) {
+    const id = cold[index] as string
     const found = titles.get(id)
     if (found === undefined) continue
     result.set(id, found)

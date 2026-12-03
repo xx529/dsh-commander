@@ -1,0 +1,11 @@
+# 2026-12-03 10:15 重启时间线（0.2.22 live，只读）
+10:15:16.269  Host 进程启动（health.processStartedAt）
+10:15:18.419  commander apply 开始
+10:15:20.717  Host ready（apply 2.30s）
+10:15:21.410  首个 /commander 请求（ready+634ms）
+10:15:21.663  首个 /commander SSE（ready+857ms）
+10:15:23.987  commander client apply 开始（+7991ms from timeOrigin）
+10:15:24.298  commander client apply 结束（311ms）
+10:15:24.795  connection connected（+8799ms）
+10:15:21–10:16:2x  快照标题冷读：titleReads=1774 / titleBatches=13 / titleHits=612
+10:18:20.7    prewarm 计划开始（ready+180s）；卡顿窗口内预热未运行
