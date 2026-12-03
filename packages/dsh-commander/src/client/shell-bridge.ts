@@ -13,8 +13,7 @@ export interface NativeShellBridge {
   startDragging(): Promise<void>
   /** 打开壳内任务面板（board 模式）并定位到该列；Rust 负责 show/focus + 事件。 */
   openBoard(column: BoardColumnId): Promise<void>
-  /** 快捷输入气泡的窗口高度（76 空态 / 124 常规 / 150 两行胶囊）。 */
-  setBubbleHeight(height: number): Promise<void>
+  /** 快捷输入气泡的窗口高度（76 空态 / 124 常规 / 150 两行胶囊）。 */  setBubbleHeight(height: number): Promise<void>
   /** 壳 → 面板页：打开 board 并定位列（跨 WebView，经 Tauri event）。 */
   onBoardOpen(listener: (column: BoardColumnId) => void): () => void
   /** 用系统浏览器打开 loopback DSH 页面。 */
@@ -148,7 +147,7 @@ export function getShellBridge(): NativeShellBridge {
       void tauri.event
         .listen<string>('commander:board-open', (event) => {
           const column = event.payload
-          if (column === 'proposed' || column === 'queued' || column === 'running' || column === 'blocked' || column === 'review' || column === 'done') {
+          if (column === 'proposed' || column === 'running' || column === 'blocked' || column === 'review' || column === 'done') {
             listener(column)
           }
         })

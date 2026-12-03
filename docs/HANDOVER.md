@@ -323,7 +323,7 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 
 | 阶段 | 范围（源自 `NEXT-PHASE.md` §4） | 状态/建议 |
 |---|---|---|
-| **M2 看板** | 六列/卡片/详情抽屉/人工改动 `board_edits` + 30s 合并注入/归档回收站（停滞徽标 2026-11-24 移除，见 §12）；无状态拖拽 | **已完成 + 2026-11-22 重构通过**（入口=主面板整页 `main` keyed `commander-board`；e2e 25/25 + devops 65 ASSERT + live Host 只读 PASS；live UI 物理点击 UNVERIFIED，见 §5 第 12 条） |
+| **M2 看板** | 五列（2026-12-03 起 queued 并入运行中）/卡片/详情抽屉/人工改动 `board_edits` + 30s 合并注入/归档回收站（停滞徽标 2026-11-24 移除，见 §12）；无状态拖拽 | **已完成 + 2026-11-22 重构通过**（入口=主面板整页 `main` keyed `commander-board`；e2e 25/25 + devops 65 ASSERT + live Host 只读 PASS；live UI 物理点击 UNVERIFIED，见 §5 第 12 条） |
 | **M3 闭环** | `turn/end` 注入、`commander_task_report`、审批悬浮卡、accept/continue、播报 | **已完成 + PASS**（e2e 25/25、单测 201/201、harness 43/43+92/92、live Host 只读 PASS；live 审批卡/accept-rework/角标 UI UNVERIFIED，见 §5 第 12 条；3 个 known limitations 见 §5 第 11 条） |
 | **V6–V8** | V6 审批双处渲染；V7 Host→Client 推送；V8 插件重载 | **未做正式验证轮**（既有事实：M3 已实现审批双处渲染、SSE 实时可用、插件重载流程已验证；仍需按 NEXT-PHASE §3 出一轮正式 V6/V7/V8 记录） |
 45. **功能（2026-11-27 10:xx，用户确认原型后落地：气泡多行 + 锚定 + 输入框优先）**：气泡从「单行 + 40 字符截断」改成「最多 5 行」。① **窗口**：`BUBBLE_HEIGHT 76 → 124`（pill 最高 99 + 上下 12 内边距），`BUBBLE_BALL_INSET=6` 让球心对齐 1 行 pill 中心；`position_bubble` 默认顶边对齐（`y = ball.y - 6`，向下长），`ball.y + 124 + 8 > 屏幕底` 时翻成底边对齐（`y = ball.y + 56 - 124 + 6`，向上长），并新增 `commander:bubble-anchor` 事件。② **文案**：`bubble.ts` 上限 40 → 120 字符，`line-clamp: 5` + 行高 16.2 兜住行数；新增 `bubblePillWidth/ContentWidth/RowsFromHeight/PillHeight/TextMotion` 纯函数（单行交叉 160ms / 多行先出后进）。③ **组件**：`BubbleApp` 去 `key={phase}` 让 pill 常驻，双层文本 + ghost 离场，宽度/高度按测量值缓动 210ms；显隐统一 180ms 弹入 / 150ms 淡出（演完再 `set_bubble(false)`）；输入框优先——打开时气泡先退 100ms、输入框再入，收起反过来（`closeQuick` 延迟 100ms 再发 `set_quick_input(false)`）；订阅锚定事件改 `data-anchor`；jsdom（harness）无 WAAPI 时降级到终态。④ **样式**：窗口顶/底锚定、pill 尺寸由脚本设、尾巴固定 16.5px（底锚 `bottom: 16.5px`）、输入条贴 8；移除 pill/quick-bar 的整块入场 `animation`（改 WAAPI）。⑤ **契约**：`native-shell-contract.md` v0.6；验证 `docs/validation/native-bubble-multiline.md`；原型 `prototype/bubble-transitions/`（含逐帧图与录屏脚本）。验证：`typecheck` PASS；全量 **492/492**；`build` PASS；client harness smoke **52/52** + interact **197/197** + bubble **6/6**；`cargo check` PASS。**部署**：Rust 常量与 `lib/window.js` 都变 → 重装 + 重启 DSH；真机待验项见 validation §4。
@@ -426,7 +426,7 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 ## 11. 任务状态机定案 v1.0 实施（2026-11-22）
 
 - **契约**：`docs/architecture/task-state-machine-final.md`（唯一口径）。实施范围：A 状态机/工具、B 依赖与提醒、C 看板/UI、D 文档/测试。
-- **状态枚举不变**（9 个），看板六列：待派发 / 待运行 / 运行中 / 受阻 / 待验收 / 已验收；取消/归档在回收站；**删除通用状态拖拽**，人只保留 accept/archive/restore/cancel 按钮。
+- **状态枚举不变**（9 个），看板五列：待派发 / 运行中（queued 并入，卡片标「排队中」）/ 受阻 / 待验收 / 已验收；取消/归档在回收站；**删除通用状态拖拽**，人只保留 accept/archive/restore/cancel 按钮。
 - **唯一迁移入口**：`src/host/tasks/state-machine.ts`（迁移图 + actor 权限 + 守卫 + 副作用）。所有写任务状态的入口（dispatch/report/turn/update/accept/archive/restore/cancel）都经它；`src/host/tasks/dependencies.ts` 负责 `dependsOn/ready/waitingFor` 纯函数与 DAG 校验。
 - **工具面**：新增只读 `commander_task_get`；`commander_task_update` 改为 action enum + 必填 `expectedRevision`（stale → `task_stale_revision`，不落盘）；`commander_task_dispatch` 增加 `dependency_unmet` / `pending_dispatch_exists` 守卫；`commander_task_report` 来源仅 queued/running/blocked。
 - **依赖提醒**：`src/host/tasks/notifications.ts`。accept 首次成功 → `[task-unblocked]`（一次一条，dispatch 结算后 pump 下一条；成功写 `dependencyNotifiedAt`）；cancel 成功 / review 来源 archive → `[task-dependency-blocked]`；Host 不自动派发、不自动改后继状态。

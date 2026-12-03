@@ -55,9 +55,26 @@ test('default scope hides recycle bin and counts keys follow scope', () => {
   assert.equal(result.counts.draft, 1)
   assert.equal(result.counts.review, 1)
   assert.equal(result.counts.archived ?? 0, 0)
-  assert.deepEqual(Object.keys(result.columns).sort(), ['blocked', 'done', 'proposed', 'queued', 'review', 'running'])
+  assert.deepEqual(Object.keys(result.columns).sort(), ['blocked', 'done', 'proposed', 'review', 'running'])
   assert.equal(result.columns.proposed, 1)
   assert.equal(result.columns.review, 1)
+})
+
+test('queued tasks count into the running column (five-column display merge)', () => {
+  const queued = makeTask({ id: 'queued', status: 'queued', createdAt: 3_000 })
+  const tasks = [
+    queued,
+    makeTask({ id: 'running', status: 'running', createdAt: 2_000 }),
+    makeTask({ id: 'proposed', status: 'proposed', createdAt: 1_000 }),
+  ]
+  const result = queryTasks({ tasks, filter: parse({}), lookup: lookupFor(tasks) })
+  assert.equal(result.columns.running, 2)
+  assert.equal(result.columns.queued, undefined)
+  assert.equal(result.counts.queued, 1)
+  assert.equal(result.counts.running, 1)
+  const row = buildTaskRow({ task: queued, now: 1, lookup: lookupFor(tasks), workspaceNameById: new Map() })
+  assert.equal(row.column, 'running')
+  assert.equal(row.status, 'queued')
 })
 
 test('includeArchived widens scope to all nine statuses', () => {

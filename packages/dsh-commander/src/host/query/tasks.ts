@@ -1,10 +1,10 @@
 // 任务查询（task-query-design §3/§5/§6）：参数校验 + 过滤/计数/分页 + 列表行投影。
-// 纯函数（无 IO）；时间解析在 time-input.ts，六列映射在 board-columns.ts。
+// 纯函数（无 IO）；时间解析在 time-input.ts，五列映射在 board-columns.ts。
 import { TASK_STATUSES, type Priority, type TaskRecord, type TaskStatus } from '../schema.ts'
 import type { TaskLookup } from '../tasks/dependencies.ts'
 import { dependenciesMet, waitingFor } from '../tasks/dependencies.ts'
 import { clipLine } from '../rotation/brief.ts'
-import { HOST_COLUMN_IDS, HOST_TRASH_STATUSES, hostBoardColumnOf } from './board-columns.ts'
+import { HOST_BOARD_COLUMNS, HOST_COLUMN_IDS, HOST_TRASH_STATUSES, hostBoardColumnOf } from './board-columns.ts'
 import { parseTimeBound } from './time-input.ts'
 
 export const TASK_QUERY_LIMIT_DEFAULT = 20
@@ -213,14 +213,9 @@ export function queryTasks(input: { tasks: readonly TaskRecord[]; filter: TaskQu
   }
 }
 
-const COLUMN_STATUSES: Record<string, readonly string[]> = {
-  proposed: ['draft', 'proposed'],
-  queued: ['queued'],
-  running: ['running'],
-  blocked: ['blocked'],
-  review: ['review'],
-  done: ['done'],
-}
+const COLUMN_STATUSES: Record<string, readonly string[]> = Object.fromEntries(
+  HOST_BOARD_COLUMNS.map((column) => [column.id, column.statuses]),
+)
 
 function columnStatuses(column: string): readonly string[] {
   return COLUMN_STATUSES[column] ?? []

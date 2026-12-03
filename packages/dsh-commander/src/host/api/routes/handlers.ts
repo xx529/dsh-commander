@@ -38,6 +38,7 @@ export async function snapshotOf(deps: ApiDeps, options: { allowTitleColdRead?: 
     ...(deps.getRotation !== undefined ? { rotation: deps.getRotation() } : {}),
     ...(deps.getFormerCommanders !== undefined ? { formerCommanders: deps.getFormerCommanders() } : {}),
     ...(deps.now !== undefined ? { now: deps.now } : {}),
+    ...(deps.taskRuntime !== undefined ? { runtime: deps.taskRuntime } : {}),
     ...(options.allowTitleColdRead === true ? { allowTitleColdRead: true } : {}),
   })
   // M4 加法字段：原生壳状态（Client 用来隐藏页内球；旧字段不变）。

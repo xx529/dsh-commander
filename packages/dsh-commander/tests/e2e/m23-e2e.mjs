@@ -199,6 +199,10 @@ try {
   const detail1 = await stateOf(host, t1)
   writeJson(path.join(M2, '11-task-detail-board-edits.json'), detail1)
   add('M2 GET tasks/:id 含 boardEdits 摘要（≥1）', Array.isArray(detail1?.boardEdits) && detail1.boardEdits.length >= 1, `boardEdits=${detail1?.boardEdits?.length}`)
+  const auditEdit = [...(detail1?.timeline ?? [])].reverse().find(item => item.type === 'edit' && Array.isArray(item.changes) && item.changes.some(change => change.field === 'priority'))
+  add('M2 GET tasks/:id timeline 含结构化 edit（actor + before→after）',
+    auditEdit?.actor === 'user' && auditEdit?.changes?.some(change => change.field === 'priority' && change.before === 'normal' && change.after === 'high') === true,
+    JSON.stringify(auditEdit))
   const editIdReplay = editId()
   const patchReplay1 = await host.send('PATCH', `/commander/board/tasks/${t1}`, { field: 'priority', value: 'normal', editId: editIdReplay, requestId: 'req_m2_patch_rep' })
   const patchReplay2 = await host.send('PATCH', `/commander/board/tasks/${t1}`, { field: 'priority', value: 'normal', editId: editIdReplay, requestId: 'req_m2_patch_rep' })

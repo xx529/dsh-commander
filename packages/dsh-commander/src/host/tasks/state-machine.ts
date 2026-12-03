@@ -181,6 +181,8 @@ export interface TransitionTaskInput {
   mutate?: (current: TaskRecord, at: number, effects: TransitionEffects) => Partial<TaskRecord>
   timelineText?: string | ((current: TaskRecord) => string)
   timelineType?: TaskTimelineItem['type']
+  /** 审计附加字段（actor/差异/原因）；不改变迁移语义。 */
+  timelineExtra?: Partial<Pick<TaskTimelineItem, 'actor' | 'changes' | 'deps' | 'reason'>>
   /** 时间线所属轮次；缺省读任务当前轮。 */
   round?: number
 }
@@ -253,6 +255,7 @@ export async function transitionTask(deps: TransitionTaskDeps, input: Transition
         type: input.timelineType ?? effects.timelineType,
         text,
         round,
+        ...input.timelineExtra,
       }].slice(-100)
     }
     try {

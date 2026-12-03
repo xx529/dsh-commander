@@ -202,6 +202,26 @@ test('commander_task_list includeArchived adds trash to scope, counts and column
   if (realTools !== null) realTools.validateJsonSchemaValue(spec.output.schema, result, 'value')
 })
 
+test('commander_task_list counts queued into the running column and row column', async (t) => {
+  const tasks = [
+    makeTask({ id: 'queued-1', status: 'queued', createdAt: 1_000 }),
+    makeTask({ id: 'running-1', status: 'running', createdAt: 2_000 }),
+  ]
+  const { specs, commanderExec, realTools } = await setup({ tasks })
+  const spec = specs.commander_task_list
+  const result = await spec.execute({}, commanderExec)
+  assert.equal(result.columns.running, 2)
+  assert.equal(result.columns.queued, undefined)
+  assert.equal(result.counts.queued, 1)
+  assert.equal(result.counts.running, 1)
+  assert.equal(result.tasks.find((row: { id: string }) => row.id === 'queued-1').column, 'running')
+  if (realTools !== null) realTools.validateJsonSchemaValue(spec.output.schema, result, 'value')
+  else t.diagnostic('real dsh-tools unavailable; schema shape asserted by compile-time type only')
+  const text = renderText(spec, result)
+  assert.match(text, /"column":"running"/)
+  assert.doesNotMatch(text, /"column":"queued"/)
+})
+
 test('commander_task_list filters by time, title text and reports pending dispatch', async (t) => {
   const tasks = [
     makeTask({ id: 'old', title: '登录修复', createdAt: new Date(2026, 9, 1).getTime() }),

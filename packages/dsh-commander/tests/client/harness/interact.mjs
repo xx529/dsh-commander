@@ -255,8 +255,17 @@ function makeStore() {
         { id: 'mat_file', kind: 'file', title: '兼容性评估.pdf', path: '/tmp/report.pdf', source: 'presented', state: 'ok', meta: { bytes: 2048 } },
       ],
       capabilities: { status: 'applied', enabled: ['a'], disabled: [] },
-      dispatch: { id: 'dec_1', outcome: 'confirmed', finalTarget: { workspaceId: 'ws_1', mode: 'new' }, candidates: [{}] },
-      timeline: [{ at: 1, type: 'dispatch', text: '派发' }, { at: 2, type: 'status', text: '运行中' }],
+      dispatch: { id: 'dec_1', outcome: 'confirmed', createdAt: 4, finalTarget: { workspaceId: 'ws_1', mode: 'new' }, candidates: [{}], userRequest: { text: '给订单导出加个开关', at: 3, source: 'chat' } },
+      timeline: [
+        { at: 1, type: 'created', actor: 'commander', text: '任务已创建（draft）' },
+        { at: 5, type: 'user_edit', actor: 'user', text: '用户改板：title 已更新' },
+        { at: 6, type: 'edit', actor: 'commander', text: '指挥官编辑任务', changes: [{ field: 'title', before: '旧标题', after: '新标题' }, { field: 'priority', before: 'normal', after: 'high' }] },
+        { at: 7, type: 'set_dependencies', actor: 'commander', text: '指挥官更新依赖', deps: { added: ['dep_b'], removed: ['dep_a'] }, changes: [{ field: 'dependsOn', before: ['dep_a'], after: ['dep_b'] }] },
+        { at: 8, type: 'block', actor: 'commander', reason: '等待外部确认', text: '指挥官标记受阻：等待外部确认' },
+        { at: 9, type: 'recover', actor: 'commander', reason: '等待外部确认', text: '从受阻恢复为 running（原受阻原因：等待外部确认）' },
+        { at: 10, type: 'dispatch', text: '派发' },
+        { at: 11, type: 'status', text: '运行中' },
+      ],
       sessions: [{ sessionId: 'sess_1', workspaceName: 'HtDot', sessionTitle: '订单导出改造', status: 'running', role: 'work' }],
       boardEdits: [{ editId: 'edit_1', field: 'status', before: 'review', after: 'blocked', at: 5 }],
     } }),
@@ -828,9 +837,9 @@ const boardStore = makeStore()
 const boardTasks = [
   { id: 'task_p', title: '待确认任务', status: 'proposed', workspaceId: 'ws_1', priority: 'high', updatedAt: 9, acceptanceCount: 0, primarySessionId: 'sess_1', primarySessionTitle: 'block 任务未停止会话复现与定位', dependsOn: ['task_q'], waitingFor: ['task_q'], ready: false },
   { id: 'task_q', title: '待运行任务', status: 'queued', workspaceId: 'ws_1', priority: 'normal', lastActivityAt: 1 },
-  { id: 'task_a', title: '进行中任务', status: 'running', workspaceId: 'ws_1', priority: 'normal', lastActivityAt: 2, primarySessionId: 'sess_repair', capability: { status: 'inherited', enabledCount: 0, disabledCount: 0 } },
+  { id: 'task_a', title: '进行中任务', status: 'running', workspaceId: 'ws_1', priority: 'normal', lastActivityAt: 2, primarySessionId: 'sess_repair', capability: { status: 'inherited', enabledCount: 0, disabledCount: 0 }, runtime: { round: 1, startedAt: Date.now() - 65_000, elapsedMs: 65_000, steps: 7, sessionRunning: false, sessionLive: true, turnStateKnown: true } },
   { id: 'task_b', title: '受阻任务', status: 'blocked', workspaceId: 'ws_1', block: { code: 'delivery_failed', since: 4 } },
-  { id: 'task_r', title: '待验收任务', status: 'review', workspaceId: 'ws_1', acceptanceCount: 2, updatedAt: 5, primarySessionId: 'sess_1', primarySessionTitle: 'block 任务未停止会话复现与定位', capability: { status: 'applied', enabledCount: 3, disabledCount: 2 } },
+  { id: 'task_r', title: '待验收任务', goal: '把订单导出开关做好，覆盖边界用例与回滚路径', status: 'review', workspaceId: 'ws_1', acceptanceCount: 2, updatedAt: 5, primarySessionId: 'sess_1', primarySessionTitle: 'block 任务未停止会话复现与定位', capability: { status: 'applied', enabledCount: 3, disabledCount: 2 } },
   { id: 'task_d', title: '完成的任务', status: 'done', workspaceId: 'ws_1', updatedAt: 3 },
 ]
 boardStore.notify({ tasks: boardTasks, counts: { review: 1, done: 1 }, pendingDispatch: null })
@@ -841,22 +850,31 @@ const boardRoot = createRoot(boardContainer)
 await act(async () => {
   boardRoot.render(React.createElement(board.component, { ...board.options.inject(), store: boardStore, t }))
 })
-check('board renders six columns', boardContainer.querySelectorAll('.dshc-board-column').length === 6,
+check('board renders five columns', boardContainer.querySelectorAll('.dshc-board-column').length === 5,
   String(boardContainer.querySelectorAll('.dshc-board-column').length))
-check('board columns default to equal grid tracks with 5 drag handles',
-  boardContainer.querySelectorAll('.dshc-board-resizer').length === 5
-  && (boardContainer.querySelector('.dshc-board-columns')?.getAttribute('style') ?? '').split('minmax').length - 1 === 6,
+check('board columns default to equal grid tracks with 4 drag handles',
+  boardContainer.querySelectorAll('.dshc-board-resizer').length === 4
+  && (boardContainer.querySelector('.dshc-board-columns')?.getAttribute('style') ?? '').split('minmax').length - 1 === 5,
   boardContainer.querySelector('.dshc-board-columns')?.getAttribute('style'))
 check('board column heads carry the frozen labels',
-  ['board.column.proposed', 'board.column.queued', 'board.column.running', 'board.column.blocked', 'board.column.review', 'board.column.done']
+  ['board.column.proposed', 'board.column.running', 'board.column.blocked', 'board.column.review', 'board.column.done']
     .every(key => boardContainer.textContent.includes(key)))
+check('queued task renders inside the running column with the 排队中 badge', (() => {
+  const card = boardContainer.querySelector('.dshc-board-column[data-column="running"] .dshc-board-card[data-task-id="task_q"]')
+  return card !== null && card.textContent.includes('board.card.queued')
+})(), boardContainer.querySelector('.dshc-board-card[data-task-id="task_q"]')?.textContent ?? 'missing')
 check('board renders cards across columns', boardContainer.querySelectorAll('.dshc-board-card').length === 6)
-check('board card renders the dependency gate', boardContainer.textContent.includes('board.card.prereq')
-  && boardContainer.textContent.includes('board.card.remaining'))
-check('only cards with dependencies render a one-line gate', boardContainer.querySelectorAll('.dshc-dep-gate').length === 1)
-check('cards without dependencies render no dependency block', boardContainer.querySelectorAll('.dshc-dep-spacer').length === 0)
-check('collapsed dependency gate does not render its list', boardContainer.querySelectorAll('.dshc-dep-gate-list').length === 0)
-check('board card renders the downstream count', boardContainer.textContent.includes('board.card.downstream'))
+check('board cards no longer render upstream/downstream counts or the dependency gate',
+  !boardContainer.textContent.includes('board.card.downstream')
+  && !boardContainer.textContent.includes('board.card.prereq')
+  && boardContainer.querySelectorAll('.dshc-dep-gate').length === 0)
+check('running card shows the current-round elapsed time and step count',
+  boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-run')?.textContent.includes('board.card.runStat') === true,
+  String(boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-run')?.textContent))
+check('stopped-turn running card freezes the run timer', (() => {
+  const run = boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-run')
+  return run?.getAttribute('data-running') === 'false'
+})(), String(boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-run')?.getAttribute('data-running')))
 const depCard = boardContainer.querySelector('.dshc-board-card[data-task-id="task_p"]')
 check('board cards carry dependency data attributes', depCard?.getAttribute('data-dep-active') === 'false')
 await act(async () => { depCard.focus() })
@@ -1024,9 +1042,12 @@ check('board shows the capability count when capabilities were applied',
 check('board shows high priority pill',
   boardContainer.querySelector('.dshc-board-priority[data-priority="high"]') !== null)
 const sessionCard = boardContainer.querySelector('.dshc-board-card[data-status="proposed"]')
-const openSessionButton = sessionCard?.querySelector('.dshc-board-card-actions button')
-check('board card offers an open-session action', openSessionButton?.textContent === 'board.action.openSession',
-  String(openSessionButton?.textContent))
+const openSessionButton = sessionCard?.querySelector('.dshc-board-card-actions button[data-action="open-session"]')
+check('board card offers an icon open-session action with a Chinese label',
+  openSessionButton?.getAttribute('aria-label') === 'board.action.openSession'
+  && openSessionButton?.getAttribute('title') === 'board.action.openSession'
+  && openSessionButton?.textContent === '',
+  JSON.stringify({ label: openSessionButton?.getAttribute('aria-label'), text: openSessionButton?.textContent }))
 await act(async () => { openSessionButton?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 check('board card open-session opens the linked session', openedSessions.includes('sess_1'), JSON.stringify(openedSessions))
 
@@ -1039,6 +1060,24 @@ check('drawer renders the chronological feed',
     .every(key => boardContainer.textContent.includes(key)),
   boardContainer.querySelector('.dshc-board-drawer')?.textContent?.slice(0, 240))
 check('drawer shows acceptance text', boardContainer.textContent.includes('导出按钮可见'))
+check('drawer shows a goal empty state when the task has no goal',
+  boardContainer.querySelector('.dshc-board-drawer .dshc-d-goal-empty')?.textContent === 'board.drawer.goalEmpty',
+  String(boardContainer.querySelector('.dshc-board-drawer .dshc-d-goal-empty')?.textContent))
+check('drawer renders an audit actor badge and before → after diff',
+  boardContainer.querySelector('.dshc-board-drawer .dshc-d-actor[data-actor="user"]') !== null
+  && [...boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-diff li')].some(row => row.textContent.includes('board.priority.normal') && row.textContent.includes('board.priority.high')),
+  String(boardContainer.querySelector('.dshc-board-drawer .dshc-d-diff')?.textContent))
+check('drawer renders a title before → after diff',
+  [...boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-diff li')].some(row => row.textContent.includes('旧标题') && row.textContent.includes('新标题')),
+  String(boardContainer.querySelector('.dshc-board-drawer .dshc-d-diff')?.textContent))
+check('drawer renders dependency add/remove objects',
+  [...boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-diff-deps')].some(row => row.textContent.includes('+ dep_b') && row.textContent.includes('− dep_a')),
+  String(boardContainer.querySelector('.dshc-board-drawer .dshc-d-diff-deps')?.textContent))
+check('drawer renders block and recover rows with the reason',
+  boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-round-ev[data-kind="block"]').length === 1
+  && boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-round-ev[data-kind="recover"]').length === 1
+  && [...boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-round-ev[data-kind="block"],.dshc-board-drawer .dshc-d-round-ev[data-kind="recover"]')].every(row => row.textContent.includes('等待外部确认')),
+  String(boardContainer.querySelector('.dshc-board-drawer')?.textContent?.slice(0, 400)))
 const conclusionCard = boardContainer.querySelector('.dshc-d-conclusion')
 check('drawer shows the commander_task_report summary in a conclusion card',
   conclusionCard?.querySelector('.dshc-d-conclusion-text')?.textContent?.includes('本轮完成导出修复') === true,
@@ -1139,15 +1178,20 @@ await act(async () => {
   boardStore.notify({ tasks: tasksBeforeMulti, counts: { review: 1, done: 1 }, pendingDispatch: null })
 })
 
+// 悬停操作顺序固定：打开会话 → 暂停会话 → 补投回报 → 取消（accept/archive 在这四个之后）。
+check('card actions keep the fixed order open → pause → repair → cancel',
+  JSON.stringify([...cardEl('task_a').querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action')))
+  === JSON.stringify(['open-session', 'pause', 'repair-reply', 'cancel']),
+  JSON.stringify([...cardEl('task_a').querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action'))))
+
 // Review 卡片 hover 快捷验收：一次点击直接 POST，不打开详情抽屉。
 const quickAcceptCard = cardEl('task_r')
-const quickAcceptButton = [...quickAcceptCard.querySelectorAll('.dshc-board-card-actions button')]
-  .find(button => button.textContent === 'board.action.quickAccept')
-check('review card hover offers a one-click accept action', quickAcceptButton !== undefined,
-  JSON.stringify([...quickAcceptCard.querySelectorAll('.dshc-board-card-actions button')].map(button => button.textContent)))
+const quickAcceptButton = quickAcceptCard.querySelector('.dshc-board-card-actions button[data-action="accept"]')
+check('review card hover offers a one-click accept icon action', quickAcceptButton !== null
+  && quickAcceptButton.getAttribute('aria-label') === 'board.action.quickAccept',
+  JSON.stringify([...quickAcceptCard.querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action'))))
 const nonReviewQuickAccept = ['task_p', 'task_a', 'task_b', 'task_d']
-  .some(id => [...cardEl(id).querySelectorAll('.dshc-board-card-actions button')]
-    .some(button => button.textContent === 'board.action.quickAccept'))
+  .some(id => cardEl(id).querySelector('.dshc-board-card-actions button[data-action="accept"]') !== null)
 check('quick accept is only offered on review cards', nonReviewQuickAccept === false)
 const acceptsBeforeQuick = boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length
 await act(async () => { quickAcceptButton.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
@@ -1158,16 +1202,37 @@ check('quick accept posts /accept without opening the detail drawer',
 
 // running 卡「补投回报」：一次点击直接调用 Host 恢复入口，不打开详情。
 const repairCard = cardEl('task_a')
-const repairButton = [...repairCard.querySelectorAll('.dshc-board-card-actions button')]
-  .find(button => button.textContent === 'board.action.repairReply')
-check('running card hover offers a replay-report action', repairButton !== undefined,
-  JSON.stringify([...repairCard.querySelectorAll('.dshc-board-card-actions button')].map(button => button.textContent)))
+const repairButton = repairCard.querySelector('.dshc-board-card-actions button[data-action="repair-reply"]')
+check('running card with a stopped turn offers a replay-report icon action', repairButton !== null
+  && repairButton.getAttribute('aria-label') === 'board.action.repairReply',
+  JSON.stringify([...repairCard.querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action'))))
 const nonRunningRepair = ['task_p', 'task_q', 'task_b', 'task_r', 'task_d']
-  .some(id => [...cardEl(id).querySelectorAll('.dshc-board-card-actions button')]
-    .some(button => button.textContent === 'board.action.repairReply'))
-check('replay-report action is only offered on running cards with a session', nonRunningRepair === false)
+  .some(id => cardEl(id).querySelector('.dshc-board-card-actions button[data-action="repair-reply"]') !== null)
+check('replay-report action is only offered when a running task has a stopped turn', nonRunningRepair === false)
+// 正常在跑（回合未结束）时不显示补投回报。
+await act(async () => {
+  boardStore.notify({
+    tasks: boardTasks.map(row => (row.id === 'task_a'
+      ? { ...row, runtime: { ...row.runtime, sessionRunning: true, endedAt: undefined } }
+      : row)),
+    counts: { review: 1, done: 1 }, pendingDispatch: null,
+  })
+})
+check('normal running card does not offer replay-report', cardEl('task_a').querySelector('.dshc-board-card-actions button[data-action="repair-reply"]') === null)
+check('normal running card keeps the timer live',
+  cardEl('task_a').querySelector('.dshc-board-card-run')?.getAttribute('data-running') === 'true')
+await act(async () => {
+  boardStore.notify({
+    tasks: boardTasks.map(row => (row.id === 'task_a'
+      ? { ...row, runtime: { ...row.runtime, sessionRunning: false, endedAt: Date.now() } }
+      : row)),
+    counts: { review: 1, done: 1 }, pendingDispatch: null,
+  })
+})
+check('stopped-turn running card shows replay-report again', cardEl('task_a').querySelector('.dshc-board-card-actions button[data-action="repair-reply"]') !== null)
 const repairsBefore = boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.repairReply === 'task_a').length
-await act(async () => { repairButton.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+const repairButtonAgain = cardEl('task_a').querySelector('.dshc-board-card-actions button[data-action="repair-reply"]')
+await act(async () => { repairButtonAgain?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
 check('replay-report posts the Host repair route without opening the detail drawer',
   boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.repairReply === 'task_a').length === repairsBefore + 1
@@ -1196,6 +1261,20 @@ check('review drawer shows the five-step stepper',
     && reviewDrawer.textContent.includes('board.drawer.stage.proposed')
     && reviewDrawer.textContent.includes('board.drawer.stage.done'))
 check('review drawer renders the now marker', reviewDrawer.textContent.includes('board.drawer.now'))
+const reviewGoal = reviewDrawer.querySelector('.dshc-d-goal-text')
+check('review drawer shows the full task goal',
+  reviewGoal?.textContent?.includes('把订单导出开关做好') === true,
+  String(reviewGoal?.textContent))
+check('review drawer shows userRequest with source and audit-only note',
+  reviewDrawer.querySelector('.dshc-d-goal-request')?.textContent.includes('board.drawer.userRequest') === true
+  && reviewDrawer.querySelector('.dshc-d-goal-request .dshc-d-round-source')?.textContent === 'board.drawer.source.chat'
+  && reviewDrawer.textContent.includes('board.drawer.userRequestNote'))
+check('review drawer audit rows show operator and before → after diff',
+  reviewDrawer.querySelector('.dshc-d-actor[data-actor="commander"]') !== null
+  && [...reviewDrawer.querySelectorAll('.dshc-d-diff li')].some(row => row.textContent.includes('normal') && row.textContent.includes('high')),
+  String(reviewDrawer.querySelector('.dshc-d-diff')?.textContent))
+check('version audit entry exposes the same persisted timeline',
+  reviewDrawer.querySelector('.dshc-d-debug pre')?.textContent.includes('"type": "edit"') === true)
 const acceptsBeforeDrawer = boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length
 await act(async () => { findButton(reviewDrawer, 'board.action.accept').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
@@ -1243,8 +1322,8 @@ await act(async () => {
 const cardP = boardContainer.querySelectorAll('.dshc-board-card')[0]
 check('board cards are not draggable (no status drag)', cardP.getAttribute('draggable') === null)
 const patchesBefore = boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.boardPatch).length
-const cancelButton = [...cardP.querySelectorAll('button')].find(button => button.textContent === 'board.action.cancel')
-check('board card offers a cancel action', cancelButton !== undefined)
+const cancelButton = cardP.querySelector('.dshc-board-card-actions button[data-action="cancel"]')
+check('board card offers an icon cancel action', cancelButton !== null && cancelButton.getAttribute('aria-label') === 'board.action.cancel')
 await act(async () => { cancelButton.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
 check('cancel calls POST /commander/tasks/:id/cancel',

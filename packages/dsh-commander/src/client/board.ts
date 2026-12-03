@@ -10,8 +10,8 @@ import type {
   TaskSessionLinkView, TaskTimelineView, TaskView,
 } from './types'
 
-/** Board column identifiers (six fixed columns + trash tab; task-state-machine-final §8.1). */
-export type BoardColumnId = 'proposed' | 'queued' | 'running' | 'blocked' | 'review' | 'done'
+/** Board column identifiers (five fixed columns + trash tab; task-state-machine-final §8.1). */
+export type BoardColumnId = 'proposed' | 'running' | 'blocked' | 'review' | 'done'
 /** Special bucket rendered as a tab/drawer instead of a column. */
 export type BoardBucket = BoardColumnId | 'trash' | 'unknown'
 
@@ -24,11 +24,14 @@ export interface BoardColumn {
   statuses: readonly string[]
 }
 
-/** The six columns in product order. There is no drag/drop: status moves through tools/human routes. */
+/**
+ * The five columns in product order. There is no drag/drop: status moves
+ * through tools/human routes. `queued` is a display merge into 运行中; the
+ * state machine keeps it as a distinct status.
+ */
 export const BOARD_COLUMNS: readonly BoardColumn[] = [
   { id: 'proposed', labelKey: 'board.column.proposed', statuses: ['draft', 'proposed'] },
-  { id: 'queued', labelKey: 'board.column.queued', statuses: ['queued'] },
-  { id: 'running', labelKey: 'board.column.running', statuses: ['running'] },
+  { id: 'running', labelKey: 'board.column.running', statuses: ['queued', 'running'] },
   { id: 'blocked', labelKey: 'board.column.blocked', statuses: ['blocked'] },
   { id: 'review', labelKey: 'board.column.review', statuses: ['review'] },
   { id: 'done', labelKey: 'board.column.done', statuses: ['done'] },
@@ -44,16 +47,17 @@ export interface BoardColumnCount {
 }
 
 /**
- * Aggregate snapshot tasks into the six board columns.
+ * Aggregate snapshot tasks into the five board columns.
  *
- * Draft+proposed share 待派发; cancelled/archived (trash) and unknown statuses
- * are excluded, matching what the board renders. Zero counts are kept so the
- * caller can decide to hide them; the badge component only renders non-zero.
+ * Draft+proposed share 待派发; queued+running share 运行中. Cancelled/archived
+ * (trash) and unknown statuses are excluded, matching what the board renders.
+ * Zero counts are kept so the caller can decide to hide them; the badge
+ * component only renders non-zero.
  * @param tasks - snapshot task rows (`state.tasks`, refreshed by the store SSE).
- * @returns six entries in product order.
+ * @returns five entries in product order.
  */
 export function boardColumnCounts(tasks: readonly Pick<TaskView, 'status'>[]): BoardColumnCount[] {
-  const counts: Record<BoardColumnId, number> = { proposed: 0, queued: 0, running: 0, blocked: 0, review: 0, done: 0 }
+  const counts: Record<BoardColumnId, number> = { proposed: 0, running: 0, blocked: 0, review: 0, done: 0 }
   for (const task of tasks) {
     const column = boardColumnOf(task.status)
     if (column === 'trash' || column === 'unknown') continue
@@ -327,9 +331,9 @@ export function boardCapabilityBadge(task: TaskView): BoardCapabilityBadge | nul
   }
 }
 
-/** Group snapshot tasks into the six columns (trash excluded; see `trashTasks`). */
+/** Group snapshot tasks into the five columns (trash excluded; see `trashTasks`). */
 export function groupBoardTasks(tasks: readonly TaskView[]): Record<BoardColumnId, TaskView[]> {
-  const grouped: Record<BoardColumnId, TaskView[]> = { proposed: [], queued: [], running: [], blocked: [], review: [], done: [] }
+  const grouped: Record<BoardColumnId, TaskView[]> = { proposed: [], running: [], blocked: [], review: [], done: [] }
   for (const task of tasks) {
     const column = boardColumnOf(task.status)
     if (column === 'trash' || column === 'unknown') continue
@@ -356,9 +360,32 @@ export function canAcceptTask(task: TaskView): boolean {
   return task.status === 'review'
 }
 
-/** 补投回报只对卡在 running 且有当前轮主会话的任务提供（Host 仍会校验回合是否已结束）。 */
+/**
+ * 补投回报只对卡在 running 且「回合已停」的任务提供。
+ *
+ * 不能只看任务状态：running 期间回合结束（报告注入前）才是人工兜底场景；正常在跑时不显示。
+ * `turnStateKnown=false`（旧宿主/读不到会话事件）一律不显示，避免凭 lastActivityAt 猜。
+ */
 export function canRepairReply(task: TaskView): boolean {
-  return task.status === 'running' && (task.primarySessionId ?? '') !== ''
+  return task.status === 'running'
+    && (task.primarySessionId ?? '') !== ''
+    && task.runtime?.round === taskRoundOf(task)
+    && task.runtime.turnStateKnown === true
+    && task.runtime.sessionRunning === false
+}
+
+/**
+ * 卡片当前轮统计的文案时长（已运行 X 分 Y 秒）。
+ * 与 `formatBoardTime` 不同：这是相对时长，不是绝对时间。
+ */
+export function formatRunDuration(ms: number, t: (key: string, vars?: Record<string, string | number>) => string): string {
+  const total = Math.max(0, Math.floor((Number.isFinite(ms) ? ms : 0) / 1000))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = total % 60
+  if (hours > 0) return t('board.duration.hms', { h: hours, m: minutes, s: seconds })
+  if (minutes > 0) return t('board.duration.ms', { m: minutes, s: seconds })
+  return t('board.duration.s', { s: seconds })
 }
 
 /** Restore is allowed for archived tasks only. */
@@ -418,6 +445,12 @@ const TIMELINE_KINDS: Readonly<Record<string, TaskFeedKind>> = {
   report: 'report',
   status: 'status',
   user_edit: 'user_edit',
+  // 新审计事件（2026-12-03）：编辑归入人工改动 feed，其余暂按状态行渲染。
+  edit: 'user_edit',
+  set_dependencies: 'status',
+  block: 'status',
+  recover: 'status',
+  cancel: 'status',
   accept: 'accept',
   rework: 'rework',
 }
@@ -556,6 +589,11 @@ export function buildTaskFeed(task: TaskView, detail: TaskDetailView): TaskFeedE
 /** Five-step progress shown in the drawer header: 待派发 → 待运行 → 运行中 → 待验收 → 已验收. */
 export type TaskStage = 'proposed' | 'queued' | 'running' | 'review' | 'done'
 export const TASK_STAGES: readonly TaskStage[] = ['proposed', 'queued', 'running', 'review', 'done']
+
+/** 当前轮次（展示与 runtime 对齐用；旧快照缺省 1，不把 `round ?? 1` 散落在 JSX）。 */
+export function taskRoundOf(task: Pick<TaskView, 'round'>): number {
+  return typeof task.round === 'number' && Number.isFinite(task.round) && task.round >= 1 ? Math.trunc(task.round) : 1
+}
 
 /** Map the frozen status machine onto the five drawer steps (blocked overlays the running step). */
 export function taskStage(status: string | undefined): TaskStage {
@@ -907,7 +945,7 @@ export function dependencyHighlightChain(tasks: readonly TaskView[], taskId: str
   return null
 }
 
-/** 看板六列实际渲染的任务：cancelled/archived/未知状态不在列里，不参与悬停关联。 */
+/** 看板五列实际渲染的任务：cancelled/archived/未知状态不在列里，不参与悬停关联。 */
 export function boardVisibleTasks(tasks: readonly TaskView[]): TaskView[] {
   return tasks.filter((task) => {
     const column = boardColumnOf(task.status)
@@ -1068,13 +1106,13 @@ export function dependencyEdgePath(from: BoardCardBox, to: BoardCardBox): string
   return `M ${formatPathPoint(sx)} ${formatPathPoint(sy)} C ${formatPathPoint(sx + control)} ${formatPathPoint(sy)}, ${formatPathPoint(tx - control)} ${formatPathPoint(ty)}, ${formatPathPoint(tx)} ${formatPathPoint(ty)}`
 }
 
-/** 看板列宽：默认六列等分；拖动只改相邻两列的 fr 比例。 */
-export const BOARD_COLUMN_COUNT = 6
+/** 看板列宽：默认五列等分；拖动只改相邻两列的 fr 比例。 */
+export const BOARD_COLUMN_COUNT = 5
 export const BOARD_COLUMN_MIN_PX = 180
 export const BOARD_COLUMN_FR_STORAGE_KEY = 'dshc:board-column-fr:v1'
-export const DEFAULT_BOARD_COLUMN_FR: readonly number[] = [1, 1, 1, 1, 1, 1]
+export const DEFAULT_BOARD_COLUMN_FR: readonly number[] = [1, 1, 1, 1, 1]
 
-/** localStorage 读回的列宽必须是 6 个正数，否则回落默认等分。 */
+/** localStorage 读回的列宽必须是 5 个正数，否则回落默认等分。 */
 export function normalizeBoardColumnFr(value: unknown): number[] | null {
   if (!Array.isArray(value) || value.length !== BOARD_COLUMN_COUNT) return null
   const numbers: number[] = []

@@ -221,7 +221,7 @@ export const commanderDomain = defineDomain({
 
 > **R1（2026-11-19，加法式）**：`sessions` 记录增加 `status='retired'`、可选 `generation/retiredAt`；被轮换退役的指挥官会话**保留记录与会话**，不自动归档、不删除，可用 `mode:'select'` 绑回。契约见 `docs/architecture/rotation-contract-patch.md`。
 
-**没有 `taskEvents` 表，也没有投影。** 时间线是任务记录里的一个数组，最多 100 条，超过后折叠为摘要；这是展示与审计，不是重建来源。
+**没有 `taskEvents` 表，也没有投影。** 时间线是任务记录里的一个数组，最多 100 条，超过后折叠为摘要；这是展示与审计，不是重建来源。2026-12-03 起 timeline 项可带 `actor/changes/deps/reason` 结构化审计字段（加法式），归档不再压缩历史；详见 `docs/architecture/task-audit-timeline-contract-patch.md`。
 
 ### 3.3 契约
 
@@ -446,7 +446,7 @@ interface BoardEditRecord {
 
 ### 4.0 状态机与统一迁移入口（定案 v1.0）
 
-状态枚举仍为 9 个：`draft/proposed/queued/running/blocked/review/done/cancelled/archived`。看板六列只做显示合并，不新增状态；`done/archived` 只能走人专用路由。所有任务状态写入必须经过 `src/host/tasks/state-machine.ts` 的唯一迁移入口（迁移图 + actor 权限 + 守卫 + 副作用），不允许各写入口自行 `if`。
+状态枚举仍为 9 个：`draft/proposed/queued/running/blocked/review/done/cancelled/archived`。看板五列只做显示合并（queued 并入运行中，卡片标「排队中」），不新增状态；`done/archived` 只能走人专用路由。所有任务状态写入必须经过 `src/host/tasks/state-machine.ts` 的唯一迁移入口（迁移图 + actor 权限 + 守卫 + 副作用），不允许各写入口自行 `if`。
 
 | From → To | 唯一入口 | 守卫 |
 |---|---|---|

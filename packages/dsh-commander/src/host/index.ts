@@ -34,6 +34,7 @@ import { sessionContentMetrics } from './session/session-content.ts'
 import { createDispatchTimeoutNotifier, type DispatchTimeoutNotifier } from './dispatch/timeout.ts'
 import { agentSessionIdOf, createCommanderTools } from './tools/index.ts'
 import { createWorkStatusTracker } from './trigger/status.ts'
+import { createTaskRuntimeTracker, type TaskRuntimeTracker } from './query/task-runtime.ts'
 import { createRotationService } from './rotation/service.ts'
 import { setSessionToolAudit } from './rotation/tool-audit.ts'
 import { migrateCommanderSchedules } from './schedule/migration.ts'
@@ -94,10 +95,19 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   const { initialized } = await stores.config.ensureInitialized()
 
   // 3) M1：dispatch 服务（全确认/内存决策）——先于 binding 创建，供 tools/onBound 使用
+  /** 当前轮运行统计（SSE 步骤增量也要带 runtime；快照构建前会先水合）。 */
+  let taskRuntime: TaskRuntimeTracker | undefined
   /** 任务变化统一推送：整行 `task.updated` + 当前 `tasks.changed` 计数（面板头部 chip 不跟盘会过期）。 */
   const broadcastTaskChange = (task: TaskRecord): void => {
+    const runtime = task.status === 'running' ? taskRuntime?.get(task.id) : undefined
+    const currentRuntime = runtime !== undefined && runtime.round === (task.round ?? 1) ? runtime : undefined
     sse.broadcast('task.updated', {
-      task: buildTaskView(task, { lookup: (id) => stores.tasks.get(id), tasks: stores.tasks.list(), ...(dispatchService.currentPending()?.taskId !== undefined ? { pendingDispatchTaskId: dispatchService.currentPending()?.taskId as string } : {}) }),
+      task: buildTaskView(task, {
+        lookup: (id) => stores.tasks.get(id),
+        tasks: stores.tasks.list(),
+        ...(dispatchService.currentPending()?.taskId !== undefined ? { pendingDispatchTaskId: dispatchService.currentPending()?.taskId as string } : {}),
+        ...(currentRuntime !== undefined ? { runtime: currentRuntime } : {}),
+      }),
       rev: sse.rev,
     })
     sse.broadcast('tasks.changed', { counts: countTaskStatuses(stores.tasks.list()), rev: sse.rev })
@@ -154,6 +164,18 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   }
   const status: CommanderStatusState = { busy: false, lastTurnId: null, activity: null }
   const sse = createSseHub()
+  // 当前轮运行统计：turn/start|step/start|turn/end 增量更新，变化后推轻量 task.updated。
+  taskRuntime = createTaskRuntimeTracker({
+    ctx,
+    stores,
+    now: () => Date.now(),
+    onRuntime: (taskId) => {
+      const task = stores.tasks.get(taskId)
+      if (task !== undefined) broadcastTaskChange(task)
+    },
+  })
+  ctx.effect(() => taskRuntime?.subscribe() ?? (() => {}))
+  ctx.effect(() => () => taskRuntime?.dispose())
 
   // 5) 投递器（懒 resume 由 sessionController.prompt 完成；失败 markBroken）
   const deliverer = createDeliverer({ ctx, binding, isBusy: () => status.busy, logger })
@@ -500,6 +522,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     getPendingDispatch: () => dispatchService.currentPending(),
     boardService,
     taskActions,
+    ...(taskRuntime !== undefined ? { taskRuntime } : {}),
     repairTaskReply: (taskId) => injector.repair(taskId),
     materialAssets,
     sessionImages,

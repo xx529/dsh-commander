@@ -156,7 +156,7 @@ test('round navigator never squeezes round chips', () => {
 })
 
 
-test('six board columns share the capsule color tokens', () => {
+test('five board columns share the capsule color tokens', () => {
   // 同一套 token 同时供气泡胶囊、列头、卡片、状态胶囊使用。
   for (const [id, pair] of Object.entries(BOARD_COLUMN_COLORS)) {
     assert.ok(STYLES.includes(`--dshc-col-${id}: ${pair.light};`), `missing light token ${id}`)
@@ -165,10 +165,14 @@ test('six board columns share the capsule color tokens', () => {
   assert.match(block(STYLES, '.dshc-board-column-title::before'), /var\(--dshc-col,/)
   assert.match(block(STYLES, '.dshc-board-count'), /var\(--dshc-col,/)
   assert.match(block(STYLES, ".dshc-board-card[data-status='running']"), /var\(--dshc-col-running\)/)
-  assert.match(block(STYLES, ".dshc-board-card[data-status='queued']"), /var\(--dshc-col-queued\)/)
+  // queued 不是独立列：卡片沿用运行中列色，只用「排队中」徽标区分。
+  assert.match(block(STYLES, ".dshc-board-card[data-status='queued']"), /var\(--dshc-col-running\)/)
+  assert.match(block(STYLES, ".dshc-board-badge[data-tone='queued']"), /var\(--dshc-col-running\)/)
   assert.match(block(STYLES, ".dshc-board-card[data-status='done']"), /var\(--dshc-col-done\)/)
   assert.match(block(STYLES, ".dshc-chip[data-status='review']"), /var\(--dshc-col-review\)/)
   assert.match(block(STYLES, ".dshc-dep-dot[data-status='blocked']"), /var\(--dshc-col-blocked\)/)
+  // 旧六列的 queued 色 token 已退役，避免「列里没有、颜色里还有」。
+  assert.equal(STYLES.includes('--dshc-col-queued'), false)
   // 列头/卡片不再回退到旧的 brand/state 语义色。
   assert.doesNotMatch(block(STYLES, ".dshc-board-card[data-status='running']"), /dsw-alias-state-success/u)
 })
@@ -212,4 +216,47 @@ test('board filter bar wraps without squeezing columns and right-aligns the resu
   const count = block(STYLES, '.dshc-board-filter-count')
   assert.match(count, /margin-left:\s*auto;/u)
   assert.match(count, /font-variant-numeric:\s*tabular-nums;/u)
+})
+
+/**
+ * 2026-12-03 卡片 hover/focus 返工：hover 只轻微抬升 + 边框提亮，不改底色色相；
+ * 左侧状态色条不能被 hover/依赖高亮覆盖；键盘 focus-visible 用 2px 强调环。
+ */
+test('card hover lifts and brightens borders without recoloring the card or left status bar', () => {
+  const hover = block(STYLES, '.dshc-board-card:hover')
+  assert.doesNotMatch(hover, /background/u)
+  assert.doesNotMatch(hover, /(^|[^-])border-color:/u)
+  assert.match(hover, /transform:\s*translateY\(-1px\);/u)
+  assert.match(hover, /border-top-color:\s*var\(--dsw-alias-border-l3\);/u)
+  assert.match(hover, /border-right-color:\s*var\(--dsw-alias-border-l3\);/u)
+  assert.match(hover, /border-bottom-color:\s*var\(--dsw-alias-border-l3\);/u)
+
+  const focus = block(STYLES, '.dshc-board-card:focus-visible')
+  assert.match(focus, /outline:\s*2px solid var\(--dsw-alias-border-selected\);/u)
+  assert.match(focus, /outline-offset:\s*2px;/u)
+
+  // 依赖高亮只染三边，不再整卡换底色/覆盖左侧状态条。
+  for (const selector of [".dshc-board-card[data-dep-chain='true']", ".dshc-board-card[data-dep-active='true']"]) {
+    const dep = block(STYLES, selector)
+    assert.doesNotMatch(dep, /background:/u, selector)
+    assert.doesNotMatch(dep, /(^|[^-])border-color:/u, selector)
+    assert.doesNotMatch(dep, /border-left-color:/u, selector)
+  }
+})
+
+test('card actions reserve height, hide by default, and expose icon buttons on hover/focus', () => {
+  const actions = block(STYLES, '.dshc-board-card-actions')
+  assert.match(actions, /min-height:\s*20px;/u)
+  assert.match(actions, /opacity:\s*0;/u)
+  assert.match(actions, /pointer-events:\s*none;/u)
+
+  const reveal = block(STYLES, '.dshc-board-card:hover .dshc-board-card-actions,\n.dshc-board-card:focus-visible .dshc-board-card-actions,\n.dshc-board-card:focus-within .dshc-board-card-actions')
+  assert.match(reveal, /opacity:\s*1;/u)
+  assert.match(reveal, /pointer-events:\s*auto;/u)
+
+  const icon = block(STYLES, '.dshc-board-card-icon')
+  assert.match(icon, /width:\s*22px;/u)
+  assert.match(icon, /height:\s*20px;/u)
+  assert.match(block(STYLES, '.dshc-board-card-icon:focus-visible'), /outline:\s*2px solid/u)
+  assert.match(block(STYLES, '.dshc-board-card-run'), /font-variant-numeric:\s*tabular-nums;/u)
 })

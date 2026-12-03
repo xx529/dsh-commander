@@ -25,6 +25,7 @@ import { transitionTask, isTerminalStatus } from '../tasks/state-machine.ts'
 import type { DependencyNotifier } from '../tasks/notifications.ts'
 import { hasPendingDependents, isReady, validateDependsOn, waitingFor, dependentsOf } from '../tasks/dependencies.ts'
 import { performAccept, performBlock } from '../tasks/actions.ts'
+import { buildDependencyTimeline, buildEditTimeline } from '../tasks/audit.ts'
 
 export const COMMANDER_TOOL_NAMES = ['commander_task_create', 'commander_task_get', 'commander_task_update', 'commander_task_accept', 'commander_task_dispatch', 'commander_task_list', 'commander_task_report', 'commander_workspace_list', 'commander_workspace_update', 'commander_session_list'] as const
 export type CommanderToolName = (typeof COMMANDER_TOOL_NAMES)[number]
@@ -294,7 +295,6 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     additionalProperties: false,
     properties: {
       proposed: { type: 'number' },
-      queued: { type: 'number' },
       running: { type: 'number' },
       blocked: { type: 'number' },
       review: { type: 'number' },
@@ -459,7 +459,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           acceptance: [],
           ...(depends.dependsOn.length > 0 ? { dependsOn: depends.dependsOn } : {}),
           ...(capabilityNeeds !== undefined && capabilityNeeds.length > 0 ? { capabilityNeeds } : {}),
-          timeline: [{ at: timestamp, type: 'created' as const, text: '任务已创建（draft）' }],
+          timeline: [{ at: timestamp, type: 'created' as const, actor: 'commander' as const, text: '任务已创建（draft）' }],
           version: 1,
           createdAt: timestamp,
           updatedAt: timestamp,
@@ -787,17 +787,31 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           }
           try {
             const updated = await deps.stores.tasks.update(taskId, (current) => {
-              const { capabilityNeeds: _oldNeeds, ...rest } = current
-              void _oldNeeds
+              const { capabilityNeeds: oldNeeds, ...rest } = current
+              const nextProgress = progress !== undefined
+                ? { label: progress.label as string, ...(typeof progress.pct === 'number' ? { pct: progress.pct } : {}), at: timestamp }
+                : undefined
+              const nextNeeds = capabilityNeeds !== undefined && capabilityNeeds.length > 0 ? capabilityNeeds : undefined
+              const changes = [
+                ...(title !== undefined ? [{ field: 'title', before: current.title, after: title }] : []),
+                ...(priorityRaw !== undefined ? [{ field: 'priority', before: current.priority, after: priorityRaw }] : []),
+                ...(progress !== undefined ? [{ field: 'progress', before: current.progress, after: nextProgress }] : []),
+                ...(capabilityNeeds !== undefined ? [{ field: 'capabilityNeeds', before: oldNeeds ?? [], after: nextNeeds ?? [] }] : []),
+              ]
               return {
                 ...rest,
                 ...(title !== undefined ? { title } : {}),
                 ...(priorityRaw !== undefined ? { priority: priorityRaw as Priority } : {}),
-                ...(progress !== undefined ? { progress: { label: progress.label as string, ...(typeof progress.pct === 'number' ? { pct: progress.pct } : {}), at: timestamp } } : {}),
-                ...(capabilityNeeds !== undefined && capabilityNeeds.length > 0 ? { capabilityNeeds } : {}),
+                ...(nextProgress !== undefined ? { progress: nextProgress } : {}),
+                ...(nextNeeds !== undefined ? { capabilityNeeds: nextNeeds } : {}),
                 updatedAt: timestamp,
                 lastActivityAt: timestamp,
-                timeline: appendTimeline(current.timeline, { at: timestamp, type: 'user_edit', text: `指挥官编辑任务元数据（action=edit）` }),
+                timeline: appendTimeline(current.timeline, buildEditTimeline({
+                  at: timestamp,
+                  actor: 'commander',
+                  prefix: '指挥官编辑任务',
+                  changes,
+                })),
               }
             }, expectedRevision)
             deps.onTaskChanged?.(updated)
@@ -816,17 +830,23 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           try {
             const updated = await deps.stores.tasks.update(taskId, (current) => {
               const {
-                dependsOn: _oldDependsOn,
+                dependsOn: oldDependsOn,
                 dependencyNotifiedAt: _oldNotifiedAt,
                 ...rest
               } = current
-              void _oldDependsOn
               void _oldNotifiedAt
               return {
                 ...rest,
                 ...(depends.dependsOn.length > 0 ? { dependsOn: depends.dependsOn } : {}),
                 updatedAt: timestamp,
-                timeline: appendTimeline(current.timeline, { at: timestamp, type: 'user_edit', text: `依赖更新为 ${depends.dependsOn.join(',') || '无'}` }),
+                timeline: appendTimeline(current.timeline, buildDependencyTimeline({
+                  at: timestamp,
+                  actor: 'commander',
+                  prefix: '指挥官更新依赖',
+                  before: oldDependsOn ?? [],
+                  after: depends.dependsOn,
+                  titleOf: (id) => lookup(id)?.title,
+                })),
               }
             }, expectedRevision)
             deps.onTaskChanged?.(updated)
@@ -879,7 +899,12 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             to: 'cancelled',
             actor: 'commander_tool',
             expectedVersion: expectedRevision,
+            timelineType: 'cancel',
             timelineText: `指挥官取消任务${stop.stopped.length > 0 ? `；已停止 ${stop.stopped.length} 个关联会话` : ''}`,
+            timelineExtra: {
+              actor: 'commander',
+              changes: [{ field: 'status', before: task.status, after: 'cancelled' }],
+            },
           })
           if (!transition.ok) {
             if (transition.code === 'version_conflict') return failure('task_stale_revision', 'task version changed; call commander_task_get again')
@@ -895,12 +920,19 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           return failure('invalid_request', 'recoverTo must be proposed|review|running')
         }
         if (task.status !== 'blocked') return failure('invalid_status', `recover is only allowed from blocked, current ${task.status}`)
+        const blockReason = task.block?.reason
         const transition = await transitionTask({ stores: deps.stores, now, ...(deps.onTaskChanged !== undefined ? { onTaskChanged: deps.onTaskChanged } : {}) }, {
           taskId,
           to: recoverTo,
           actor: 'commander_tool',
           expectedVersion: expectedRevision,
-          timelineText: `从受阻恢复为 ${recoverTo}`,
+          timelineType: 'recover',
+          timelineText: `从受阻恢复为 ${recoverTo}${blockReason !== undefined && blockReason !== '' ? `（原受阻原因：${blockReason}）` : ''}`,
+          timelineExtra: {
+            actor: 'commander',
+            changes: [{ field: 'status', before: 'blocked', after: recoverTo }],
+            ...(blockReason !== undefined && blockReason !== '' ? { reason: blockReason } : {}),
+          },
         })
         if (!transition.ok) return failure(transition.code, transition.message)
         await deps.dependencyNotifier?.afterTasksChanged?.(taskId)
@@ -909,16 +941,16 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     })
     const commander_task_dispatch = wrap({
       name: 'commander_task_dispatch',
-      description: 'Dispatch a task. First call always returns needs_confirmation with decisionId; confirm by calling again with decisionId + confirmTarget. `prompt` is the working session message you write yourself: the Host sends it verbatim (no template, no prefix, no clipping) — include task title/goal/acceptance hints/constraints/previous-round summary yourself. Required on the first call; on confirm you may omit it to reuse the one stored with the confirmation card. When the target is a NEW session, pass `sessionTitle`: a 10–15 字 summary the Host pins as that session\'s title (attach never renames an existing session).',
+      description: 'Dispatch a task. First call always returns needs_confirmation with decisionId; confirm by calling again with decisionId + confirmTarget. `prompt` is the working session message you write yourself: the Host sends it verbatim (no template, no prefix, no clipping) — include task title/goal/acceptance hints/constraints/previous-round summary yourself. Required on the first call; on confirm you may omit it to reuse the one stored with the confirmation card. When the target is a NEW session, pass `sessionTitle`: a 10–15-character summary the Host pins as that session\'s title (attach never renames an existing session).',
       parameters: {
         taskId: { type: 'string', required: true },
         candidate: { type: 'object', additionalProperties: true, description: '{workspaceId, mode:"new"|"attach", sessionId?}' },
         decisionId: { type: 'string', description: 'decision id returned by needs_confirmation' },
         confirmTarget: { type: 'object', additionalProperties: true, description: '{workspaceId, mode:"new"|"attach", sessionId?}' },
-        prompt: { type: 'string', description: '工作会话收到的第一条消息全文（你自己写；Host 原样投递，不加模板、不截断）。首次调用必填，确认调用可省略' },
-        sessionTitle: { type: 'string', description: '新建工作会话的标题（仅 mode="new" 生效）：用 10–15 字概括本轮工作，最多 40 字；Host 会把它钉成新会话标题。attach 不会修改已有会话标题；省略则保持默认。首次调用或确认调用传均可（确认时传则覆盖）' },
-        capabilityNeeds: { type: 'array', items: { type: 'string' }, description: 'natural language capability hints (≤40 chars/项)' },
-        userRequest: { type: 'string', description: '用户原话（只用于展示/审计，不写进 prompt，≤2000 chars）' },
+        prompt: { type: 'string', description: 'Full text of the first message the work session receives (you write it; the Host delivers it verbatim — no template, no truncation). Required on the first call; may be omitted on the confirm call' },
+        sessionTitle: { type: 'string', description: 'Title for a new work session (only when mode="new"): summarize this round of work in 10–15 characters, max 40 characters; the Host pins it as the new session\'s title. attach never renames an existing session; omit to keep the default. May be passed on the first or the confirm call (confirm overrides)' },
+        capabilityNeeds: { type: 'array', items: { type: 'string' }, description: 'natural language capability hints (≤40 chars/item)' },
+        userRequest: { type: 'string', description: 'User\'s original words (display/audit only, not written into prompt; ≤2000 chars)' },
         requestId: { type: 'string', required: true },
       },
       output: {
@@ -1500,7 +1532,14 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             ...(nextStatus === 'blocked' ? { block: { reason: summary, code: 'report_blocked', since: at } } : {}),
             lastActivityAt: at,
             updatedAt: at,
-            timeline: appendTimeline(current.timeline, { at, type: 'report', round: currentRound, text: `整理报告：outcome=${outcome}，验收 ${acceptance.length} 条（证据不足 ${insufficient.length}），材料 ${materialResult.materials.length} 项${stoppedSuffix}` }),
+            timeline: appendTimeline(current.timeline, {
+              at,
+              type: 'report',
+              round: currentRound,
+              actor: 'commander',
+              ...(nextStatus === 'blocked' ? { reason: summary } : {}),
+              text: `整理报告：outcome=${outcome}，验收 ${acceptance.length} 条（证据不足 ${insufficient.length}），材料 ${materialResult.materials.length} 项${stoppedSuffix}`,
+            }),
           }), task.version)
           deps.onTaskChanged?.(updated)
           return {
@@ -1521,6 +1560,10 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             round: currentRound,
             timelineType: 'report',
             timelineText: `整理报告：outcome=${outcome}，验收 ${acceptance.length} 条（证据不足 ${insufficient.length}），材料 ${materialResult.materials.length} 项${stoppedSuffix}`,
+            timelineExtra: {
+              actor: 'commander',
+              ...(nextStatus === 'blocked' ? { reason: summary } : {}),
+            },
             ...(nextStatus === 'blocked' ? { context: { blockReason: summary } } : { context: { acceptanceCount: acceptance.length } }),
             mutate: (current, reportAt) => ({
               ...reportFields(current),

@@ -134,8 +134,8 @@ dispatchable = (status === 'draft' || status === 'proposed' || status === 'revie
   "counts": {               // 命中集按状态分解；键集合随 scope 变化（默认 7 键，不含回收站）
     "draft": 0, "proposed": 3, "queued": 1, "running": 2, "blocked": 1, "review": 5, "done": 25
   },
-  "columns": {              // 命中集按六列分解；默认 6 键，含回收站时为 7 键（trash）
-    "proposed": 3, "queued": 1, "running": 2, "blocked": 1, "review": 5, "done": 25
+  "columns": {              // 命中集按五列分解；默认 5 键，含回收站时为 6 键（trash）
+    "proposed": 3, "running": 3, "blocked": 1, "review": 5, "done": 25
   },
 
   "pendingDispatch": { "taskId": "task_x", "expiresAt": 1764001800000 },  // 仅存在未决确认时出现；全局单卡
@@ -153,7 +153,7 @@ dispatchable = (status === 'draft' || status === 'proposed' || status === 'revie
 | `id` | string | 派发 / 更新用 |
 | `title` | string | 未截断（render 截断） |
 | `status` | TaskStatus | |
-| `column` | `proposed\|queued\|running\|blocked\|review\|done\|trash` | 六列口径 |
+| `column` | `proposed\|running\|blocked\|review\|done\|trash` | 五列口径（queued 计入 running） |
 | `priority` | Priority | |
 | `workspaceId` | string | |
 | `workspaceName` | string | 展示用；取自**已启用**工作区目录，找不到（已停用/删除）回退 `workspaceId` |
@@ -301,11 +301,11 @@ sessions: [{"sessionId":"s-1","title":"…","age":"42m","archived":false}]
 | `tasks.ts` | `queryTasks({tasks, filter, now, lookup})` → `{total, counts, columns, page}`；单次遍历 |
 | `workspaces.ts` | `listWorkspaces({directory})` → 过滤 `allowed === true` + 名称排序 + `sessionCount` |
 | `sessions.ts` | `listSessions({ctx, stores, workspaceRef, filter})` → 解析工作区（含 cwd 前缀归属）→ 复用 `collectWorkspaceSessions` → 排序分页 |
-| `board-columns.ts` | Host 版六列映射（见下） |
+| `board-columns.ts` | Host 版五列映射（见下；queued 并入 running） |
 
 - 行投影复用：`dependenciesMet`/`waitingFor`（`tasks/dependencies.ts`）、`clipLine`/`formatRelativeTime`（`rotation/brief.ts`）、`collectWorkspaceDirectory`（`dispatch/candidates.ts:395`）、`collectWorkspaceSessions`（`:198`）、`resolveWorkspaceReference`（`:444`）。（`stale` 派生随看板停滞徽标于 2026-11-24 移除。）
 - **根会话判据（D9）**：在 `session-records.ts` 新增单一谓词 `isRootSession(session)` = `!isChild && parentSessionId === undefined && id !== 指挥官会话`；`NormalizedSession` 增加 `parentSessionId?: string`（真实 header 的 `parentSession` 目前只被读取未使用，见 `.../session/session-records.ts:59-80`；flat 兼容形状已有 `parentSessionId`）。该谓词同时用于工具与 HTTP `GET /commander/sessions`，保证「确认卡候选」与「工具结果」一致——口径只此一处，核实后要收窄也只改一处。现有 fake/归一测试需补 `parentSession` 形状。
-- 六列映射：`tsconfig.host.json` 的 `rootDir` 限定 `src/host`，**不能 import client**。按 i18n 双字典的做法：Host 写一份 + drift 测试 `tests/unit/board-columns-drift.test.ts` 同时 import `src/client/board.ts` 与 Host 版，断言 `statuses`/`trash` 一致。
+- 五列映射：`tsconfig.host.json` 的 `rootDir` 限定 `src/host`，**不能 import client**。按 i18n 双字典的做法：Host 写一份 + drift 测试 `tests/unit/board-columns-drift.test.ts` 同时 import `src/client/board.ts` 与 Host 版，断言 `statuses`/`trash` 一致。2026-12-03 起 queued 并入 running 列（状态计数 `counts.queued` 仍保留）。
 - 工具注册一次、`when: commanderOnly` 放行；每个 `execute` 仍做 `ensureCommanderScope` 二次校验。
 - schema：`additionalProperties: false` 到底；`oneOf` 覆盖错误 variant；渲染函数按 §6/§9/§10。
 - 性能：任务单次 `list()` 一次遍历；会话按工作区批量读（`readSessionsByIds`，单次上限沿用 800/1000），不读正文。
@@ -320,7 +320,7 @@ unit：
 - session list：`workspaceId` 必填（缺失 → `invalid_request`）；id/名称/路径/cwd 子目录四种解析；未启用或不存在 → `unknown_workspace`；歧义 → `invalid_request` + 候选 id；只出根会话（排除 subagent / teammate / 指挥官）；`q`、`includeArchived`、时间过滤、分页。
 - schema：真实 validator（沿用 `tryLoadRealTools`）校验四种成功体 + 错误体。
 - render：四个工具均含 id 与分页字段；空结果有摘要行。
-- drift：Host 六列映射与 client 一致。
+- drift：Host 五列映射与 client 一致。
 
 integration：
 - 四工具只读（查询前后 `version` 不变、无写盘）。

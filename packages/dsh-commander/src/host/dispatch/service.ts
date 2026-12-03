@@ -339,7 +339,13 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           to: 'blocked',
           actor: 'host_dispatch',
           context: { blockReason: spawn.message },
+          timelineType: 'block',
           timelineText: `派发失败：${spawn.message}`,
+          timelineExtra: {
+            actor: 'host',
+            changes: [{ field: 'status', before: input.task.status, after: 'blocked' }],
+            reason: spawn.message,
+          },
           mutate: (_current, at) => ({ block: { reason: spawn.message, code: spawn.code, since: at } }),
         },
       )
@@ -439,9 +445,8 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
         at,
         type: prior ? 'continue' as const : 'dispatch' as const,
         round: nextRound,
-        text: prior
-          ? `第 ${nextRound} 轮继续派发到 ${input.target.workspaceId}（${input.target.mode}）· ${outcome}`
-          : `派发到 ${input.target.workspaceId}（${input.target.mode}）· ${outcome}`,
+        actor: 'host' as const,
+        text: `第 ${nextRound} 轮派发到「${deps.stores.workspaces.get(input.target.workspaceId)?.name ?? input.target.workspaceId}」（${input.target.mode}）· ${outcome}`,
         sessionId: spawn.sessionId,
       }].slice(-100),
       updatedAt: at,
@@ -744,7 +749,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
             const updated = await deps.stores.tasks.update(task.id, (current) => ({
               ...current,
               ...(needsProvided ? { capabilityNeeds: effectiveNeeds ?? [] } : {}),
-              timeline: [...current.timeline, { at: timestamp, type: 'dispatch' as const, round: targetRound, text: `needs_confirmation ${decision.decisionId}（工作区名称/路径歧义，候选 ${ambiguousCandidates.length}）` }].slice(-100),
+              timeline: [...current.timeline, { at: timestamp, type: 'dispatch' as const, round: targetRound, actor: 'host' as const, text: `needs_confirmation ${decision.decisionId}（工作区名称/路径歧义，候选 ${ambiguousCandidates.length}）` }].slice(-100),
               updatedAt: timestamp,
               lastActivityAt: timestamp,
             }), task.version)
@@ -758,6 +763,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
                 actor: 'host_dispatch',
                 round: targetRound,
                 timelineText: `needs_confirmation ${decision.decisionId}（工作区名称/路径歧义，候选 ${ambiguousCandidates.length}）`,
+                timelineExtra: { actor: 'host' },
                 ...(needsProvided
                   ? { mutate: () => ({ capabilityNeeds: effectiveNeeds ?? [] }) }
                   : {}),
@@ -919,7 +925,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
       const updated = await deps.stores.tasks.update(task.id, (current) => ({
         ...current,
         ...(needsProvided ? { capabilityNeeds: effectiveNeeds ?? [] } : {}),
-        timeline: [...current.timeline, { at: timestamp, type: 'dispatch' as const, round: targetRound, text: `needs_confirmation ${decision.decisionId}（候选 ${computed.candidates.length}，reason=${reason}）` }].slice(-100),
+        timeline: [...current.timeline, { at: timestamp, type: 'dispatch' as const, round: targetRound, actor: 'host' as const, text: `needs_confirmation ${decision.decisionId}（候选 ${computed.candidates.length}，reason=${reason}）` }].slice(-100),
         updatedAt: timestamp,
         lastActivityAt: timestamp,
       }), task.version)
@@ -933,6 +939,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           actor: 'host_dispatch',
           round: targetRound,
           timelineText: `needs_confirmation ${decision.decisionId}（候选 ${computed.candidates.length}，reason=${reason}）`,
+          timelineExtra: { actor: 'host' },
           ...(needsProvided
             ? { mutate: () => ({ capabilityNeeds: effectiveNeeds ?? [] }) }
             : {}),

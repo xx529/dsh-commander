@@ -89,6 +89,16 @@ const snapshot = {
 const requests = []
 // 详情抽屉：t_v 有第 2/3 轮派发记录，用于验证轮次时间线。
 const detailOf = {
+  t_q: {
+    ok: true,
+    rev: 1,
+    task: snapshot.tasks.find(row => row.id === 't_q'),
+    dispatches: [],
+    timeline: [{ type: 'created', at: 1_000, text: '创建任务' }],
+    acceptance: [],
+    sessions: [],
+    boardEdits: [],
+  },
   t_v: {
     ok: true,
     rev: 1,
@@ -162,6 +172,36 @@ check('focused column is 运行中', await waitFor(() => {
   const title = doc.querySelector('.dshc-board-column[data-column="running"] .dshc-board-column-title')?.textContent ?? ''
   return title.includes('运行中')
 }), doc.querySelector('.dshc-board-column[data-column="running"] .dshc-board-column-title')?.textContent ?? 'missing')
+
+// ── 五列口径 + queued 呈现 ─────────────────────────────────────────────
+check('board renders exactly five columns', doc.querySelectorAll('.dshc-board-column').length === 5,
+  [...doc.querySelectorAll('.dshc-board-column')].map(node => node.dataset.column).join(','))
+check('no queued column is rendered', doc.querySelector('.dshc-board-column[data-column="queued"]') === null)
+check('queued task renders inside the running column', (() => {
+  const card = doc.querySelector('.dshc-board-column[data-column="running"] .dshc-board-card[data-task-id="t_q"]')
+  return card !== null && card.getAttribute('data-status') === 'queued'
+})(), doc.querySelector('.dshc-board-card[data-task-id="t_q"]')?.parentElement?.parentElement?.getAttribute('data-column') ?? 'missing')
+check('queued card carries the 排队中 badge', (() => {
+  const badge = doc.querySelector('.dshc-board-card[data-task-id="t_q"] .dshc-board-badge[data-tone="queued"]')
+  return badge?.textContent === '排队中'
+})(), doc.querySelector('.dshc-board-card[data-task-id="t_q"] .dshc-board-badge[data-tone="queued"]')?.textContent ?? 'missing')
+check('running card does not carry the 排队中 badge',
+  doc.querySelector('.dshc-board-card[data-task-id="t_r"] .dshc-board-badge[data-tone="queued"]') === null)
+
+// 详情页：queued 必须表达「待运行」，不能误报为已在跑。
+doc.querySelector('.dshc-board-card[data-task-id="t_q"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('queued detail shows 待运行 status', await waitFor(() =>
+  doc.querySelector('.dshc-d-status')?.textContent === '待运行'),
+  doc.querySelector('.dshc-d-status')?.textContent ?? 'missing')
+check('queued detail hint says waiting for the turn to start', await waitFor(() =>
+  doc.querySelector('.dshc-d-now p')?.textContent === '已派发，等待回合开始'),
+  doc.querySelector('.dshc-d-now p')?.textContent ?? 'missing')
+check('queued detail progress marks 待运行 as the active stage', (() => {
+  const step = doc.querySelector('.dshc-d-steps li[data-stage="queued"]')
+  return step?.getAttribute('data-state') === 'active'
+})(), doc.querySelector('.dshc-d-steps li[data-stage="queued"]')?.getAttribute('data-state') ?? 'missing')
+doc.querySelector('.dshc-board-mask')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('queued detail closes again', await waitFor(() => doc.querySelector('.dshc-board-drawer') === null))
 
 emitBoardOpen('review')
 check('a second board-open re-focuses the new column', await waitFor(() =>

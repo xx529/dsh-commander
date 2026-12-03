@@ -5,7 +5,6 @@
  * 轨道随机生成后由调用方按 taskId 持有，卫星生命周期内不换轨；任务结束才释放。
  * 不写任务状态、不改计数逻辑。
  */
-import { boardColumnCounts } from './board.ts'
 import type { ConfigView, TaskView } from './types'
 
 /** 卫星上限：同时最多 5 颗。 */
@@ -187,10 +186,9 @@ export function resolveOrbActivity(input: OrbActivityInput): OrbActivityState {
   const mode = input.config?.ui?.orbActivity
   const enabled = mode !== 'off'
   const includeQueued = input.config?.ui?.orbIncludeQueued === true
-  // 快照缺 counts 时用 boardColumnCounts 兜底。
-  const derived = boardColumnCounts(input.tasks)
-  const fallback = (id: 'running' | 'queued'): number =>
-    derived.find(column => column.id === id)?.count ?? 0
+  // 快照缺 counts 时按状态原样兜底：queued 不是「运行中」，不能借看板合并口径。
+  const fallback = (status: 'running' | 'queued'): number =>
+    input.tasks.filter(task => task.status === status).length
   const running = readCount(input.counts.running, fallback('running'))
   const queued = readCount(input.counts.queued, fallback('queued'))
   const total = Math.min(ORB_ACTIVITY_MAX, running + (includeQueued ? queued : 0))

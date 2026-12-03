@@ -13,10 +13,12 @@
  *   5. attention.mjs — jsdom on lib/window.js: peek→card→approval single-click allow,
  *                     question draft survives collapse, batch question POST.
  *   6. approval-reject.mjs — single-click reject posts once and closes the card.
- *   7. counts.mjs   — hover quick bubble: 玉衡胶囊 (0 hidden), SSE updates,
- *                     click → open_board (shell panel), empty 76 / wrap 150.
+ *   7. counts.mjs   — hover quick bubble: 五列玉衡胶囊 (0 hidden, queued merged
+ *                     into running), SSE updates, click → open_board (shell
+ *                     panel), empty 76 / wrap 150.
  *   8. board-panel.mjs — role=panel: commander:board-open switches to board and
- *                     focuses the requested column (no DSH / no extra SSE).
+ *                     focuses the requested five-column id (no DSH / no extra
+ *                     SSE); queued card sits in running with the 排队中 badge.
  *
  * Optional runtime deps (react, react-dom, jsdom) are resolved from
  * `DSH_COMMANDER_HARNESS_MODULES` or from the package node_modules — they are

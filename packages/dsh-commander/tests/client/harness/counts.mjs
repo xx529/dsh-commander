@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * 悬停气泡六列计数 harness（方案 A 玉衡胶囊 + 壳内任务面板）。
+ * 悬停气泡五列计数 harness（方案 A 玉衡胶囊 + 壳内任务面板）。
  *
  * 锁本轮验收：
- *   - 六枚胶囊（3px 色脊 + 数字），0 的列不渲染；左侧标题默认「任务 N」、悬停切列名；
- *   - 气泡高度：空 76 / 常规 124 / 六列 3 位数 150；
+ *   - 五枚胶囊（3px 色脊 + 数字），0 的列不渲染；左侧标题默认「任务 N」、悬停切列名；
+ *   - queued 并入运行中：running 胶囊数字 = queued + running；
+ *   - 气泡高度：空 76 / 常规 124 / 五列 3 位数 150；
  *   - 点胶囊 → invoke('open_board', {column})，不 POST /commander/native/board、不 invoke('focus_dsh')；
  *   - SSE `task.updated` 实时更新计数、0 列消失；
  *   - 全程每窗 1 条 EventSource。
@@ -165,7 +166,11 @@ function createWorld(tasks) {
 
   emitQuick(true)
   check('hover opens the quick input', await waitFor(() => doc.querySelector('.dshcn-quick-bar') !== null))
-  check('five non-zero columns render as capsules', await waitFor(() => caps().length === 5), caps().map(node => node.dataset.column).join(','))
+  check('four non-zero columns render as capsules', await waitFor(() => caps().length === 4), caps().map(node => node.dataset.column).join(','))
+  check('queued is merged into the running capsule (2 queued + 3 running = 5)', (() => {
+    const running = doc.querySelector('.dshcn-cap[data-column="running"]')
+    return running?.textContent === '5' && doc.querySelector('.dshcn-cap[data-column="queued"]') === null
+  })(), doc.querySelector('.dshcn-cap[data-column="running"]')?.textContent ?? 'missing')
   check('zero column (blocked) is not rendered', doc.querySelector('.dshcn-cap[data-column="blocked"]') === null)
   check('head defaults to 任务 9', await waitFor(() => head() === '任务9'), head())
   const group = doc.querySelector('.dshcn-counts')
@@ -189,20 +194,20 @@ function createWorld(tasks) {
   running?.focus()
   check('hover/focus switches the head to the column label only', await waitFor(() => head() === '运行中'), head())
   check('column label is outside the capsule (no label node inside the hovered cap)',
-    running?.querySelectorAll('span').length === 0 && running?.textContent === '3',
+    running?.querySelectorAll('span').length === 0 && running?.textContent === '5',
     running?.innerHTML ?? 'missing')
   check('head is a sibling of the capsule row, not inside it',
     doc.querySelector('.dshcn-caps .dshcn-count-head') === null
       && doc.querySelector('.dshcn-count-head + .dshcn-caps') !== null)
   check('hovered head no longer repeats the count as a second line',
     doc.querySelector('.dshcn-count-head b') === null)
-  check('capsule keeps the three-digit design anatomy', running?.querySelector('b')?.textContent === '3')
+  check('capsule keeps the three-digit design anatomy', running?.querySelector('b')?.textContent === '5')
 
-  // SSE 更新：新增受阻 → 出现第 6 枚；再 archived → 消失（0 不占位）。
+  // SSE 更新：新增受阻 → 出现第 5 枚；再 archived → 消失（0 不占位）。
   pushTask({ id: 't_blocked', status: 'blocked' })
-  check('SSE task.updated adds the blocked capsule', await waitFor(() => caps().length === 6), caps().map(node => node.dataset.column).join(','))
+  check('SSE task.updated adds the blocked capsule', await waitFor(() => caps().length === 5), caps().map(node => node.dataset.column).join(','))
   pushTask({ id: 't_blocked', status: 'archived' })
-  check('SSE archive removes it again (0 hidden)', await waitFor(() => caps().length === 5), caps().map(node => node.dataset.column).join(','))
+  check('SSE archive removes it again (0 hidden)', await waitFor(() => caps().length === 4), caps().map(node => node.dataset.column).join(','))
 
   running?.click()
   check('click shows the loading spinner before opening', await waitFor(() => doc.querySelector('.dshcn-cap.is-loading') !== null))
@@ -228,7 +233,7 @@ function createWorld(tasks) {
   window.close()
 }
 
-// ---- 六列都是 3 位数：换行加高到 150 ---------------------------------------
+// ---- 五列都是 3 位数：换行加高到 150 ---------------------------------------
 {
   const tasks = []
   for (const status of ['draft', 'queued', 'running', 'blocked', 'review', 'done']) {
@@ -238,7 +243,7 @@ function createWorld(tasks) {
   const { window, doc, FakeEventSource, emitQuick, heights } = world
   check('many: one EventSource', await waitFor(() => FakeEventSource.all.length === 1))
   emitQuick(true)
-  check('many: six capsules render', await waitFor(() => doc.querySelectorAll('.dshcn-cap').length === 6), String(doc.querySelectorAll('.dshcn-cap').length))
+  check('many: five capsules render', await waitFor(() => doc.querySelectorAll('.dshcn-cap').length === 5), String(doc.querySelectorAll('.dshcn-cap').length))
   check('many: bubble height request is 150 (wrap, no truncation)', await waitFor(() => heights().includes(150)), heights().join(','))
   window.close()
 }

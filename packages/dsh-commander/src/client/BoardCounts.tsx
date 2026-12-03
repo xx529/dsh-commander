@@ -1,9 +1,10 @@
 /**
- * 浮球悬停气泡里的六列任务计数 · 方案 A「玉衡胶囊」。
+ * 浮球悬停气泡里的五列任务计数 · 方案 A「玉衡胶囊」。
  *
- * 六枚低饱和玻璃胶囊：3px 色脊 + 数字；左侧标题默认「任务 N」，悬停/聚焦某列时
+ * 五枚低饱和玻璃胶囊：3px 色脊 + 数字；左侧标题默认「任务 N」，悬停/聚焦某列时
  * 切成「运行中 3」这类列名。0 的列不渲染；点击胶囊先显示 300ms spinner，成功后才收起气泡。
- * 颜色与看板共用 `board-colors.ts` 的六色 token（深/浅主题由 CSS 变量切换）。
+ * 颜色与看板共用 `board-colors.ts` 的五色 token（深/浅主题由 CSS 变量切换）。
+ * queued 不是独立列：已并入运行中，计数按 `boardColumnCounts` 合并。
  */
 import { useState } from 'react'
 import type { ReactNode } from 'react'
@@ -23,7 +24,7 @@ export interface BoardCountsProps {
 
 const delay = (ms: number): Promise<void> => new Promise(resolve => { window.setTimeout(resolve, ms) })
 
-/** 六列计数胶囊；全部为 0 时返回 null（不显示空徽标）。 */
+/** 五列计数胶囊；全部为 0 时返回 null（不显示空徽标）。 */
 export function BoardCounts({ counts, label, totalLabel, groupLabel, onOpen }: BoardCountsProps): ReactNode {
   const [hovered, setHovered] = useState<BoardColumnId | null>(null)
   const [opening, setOpening] = useState<BoardColumnId | null>(null)

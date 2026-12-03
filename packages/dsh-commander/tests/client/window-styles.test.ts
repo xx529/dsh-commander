@@ -249,12 +249,15 @@ test('bubble window anchors to the top by default and flips to the bottom near t
 })
 
 
-test('quick capsule colors reuse the board six-color tokens', () => {
+test('quick capsule colors reuse the board five-color tokens', () => {
   for (const [id, pair] of Object.entries(BOARD_COLUMN_COLORS)) {
     assert.ok(WINDOW_STYLES.includes(`--dshc-col-${id}: ${pair.light};`), `missing light token ${id}`)
     assert.ok(WINDOW_STYLES.includes(`--dshc-col-${id}: ${pair.dark};`), `missing dark token ${id}`)
     assert.match(block(WINDOW_STYLES, `.dshcn-cap[data-column="${id}"]`), new RegExp(`var\\(--dshc-col-${id}\\)`))
   }
+  // queued 并入运行中后不再有独立胶囊/色 token。
+  assert.equal(WINDOW_STYLES.includes('.dshcn-cap[data-column="queued"]'), false)
+  assert.equal(WINDOW_STYLES.includes('--dshc-col-queued'), false)
   const cap = block(WINDOW_STYLES, '.dshcn-cap')
   assert.match(cap, /height:\s*26px;/u)
   assert.match(cap, /display:\s*inline-flex;/u)
@@ -288,6 +291,8 @@ test('native shell exposes open_board + 76px empty quick height; old DSH path is
   assert.match(source, /const BUBBLE_QUICK_MIN_HEIGHT: f64 = 76\.0;/u)
   assert.match(source, /fn open_board\(/u)
   assert.match(source, /commander:board-open/u)
+  // 五列校验：queued 已并入 running，不再作为可定位列。
+  assert.match(source, /const BOARD_COLUMNS: \[&str; 5\] = \["proposed", "running", "blocked", "review", "done"\];/u)
   assert.match(source, /pending_board/u)
   assert.match(source, /fn set_bubble_height\(/u)
   assert.equal(source.includes('focus_dsh'), false, 'focus_dsh must be gone')

@@ -98,20 +98,20 @@ test('bubble text motion: single-line crossfades, multi-row goes sequential', ()
 })
 
 
-test('quick bubble height: 76 empty, 124 base, 150 when all six columns hit 3 digits', () => {
+test('quick bubble height: 76 empty, 124 base, 150 when all five columns hit 3 digits', () => {
   assert.equal(BUBBLE_QUICK_EMPTY_HEIGHT, 76)
   assert.equal(BUBBLE_QUICK_BASE_HEIGHT, 124)
   assert.equal(BUBBLE_QUICK_WRAP_HEIGHT, 150)
   const zero = [
-    { count: 0 }, { count: 0 }, { count: 0 }, { count: 0 }, { count: 0 }, { count: 0 },
+    { count: 0 }, { count: 0 }, { count: 0 }, { count: 0 }, { count: 0 },
   ]
   assert.equal(quickBubbleHeight(zero), 76)
   // 有 pending 卡时不要把空计数气泡收窄，避免和卡态抢高度。
   assert.equal(quickBubbleHeight(zero, true), 124)
   assert.equal(quickBubbleHeight([{ count: 1 }, { count: 0 }]), 124)
-  // 只有一列 3 位数仍能一行放下；六列都到 3 位数才换行加高。
+  // 只有一列 3 位数仍能一行放下；五列都到 3 位数才换行加高。
   assert.equal(quickBubbleHeight([{ count: 120 }, { count: 1 }]), 124)
-  assert.equal(quickBubbleHeight([{ count: 120 }, { count: 100 }, { count: 100 }, { count: 100 }, { count: 100 }, { count: 100 }]), 150)
+  assert.equal(quickBubbleHeight([{ count: 120 }, { count: 100 }, { count: 100 }, { count: 100 }, { count: 100 }]), 150)
 })
 
 test('stackSurfaceHeight: 1/2/3 卡加 dock 不压扁，超上限才夹住', () => {

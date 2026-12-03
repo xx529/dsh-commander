@@ -14,6 +14,7 @@
  * contract under Node's type stripper (importing `index.tsx` would pull TSX in).
  */
 import type { Disposer, SlotsService, SlotComponent } from './types'
+import type { BoardColumnId } from './board'
 // Explicit `.ts` extension: this module is also imported directly by
 // `tests/client/nav.test.ts` under Node's ESM resolver.
 import { NS } from './locales.ts'
@@ -65,11 +66,12 @@ export function registerBoardNav({ slots, t, component }: BoardNavDeps): Dispose
  * 计数点击来自壳内气泡的 `commander:board-open` 事件；看板页
  * 可能尚未挂载（`main` 面板按需选择），所以没有订阅者时先把目标列存为
  * pending，页面首次订阅时立即消费。模块级状态，同一 client bundle 内共享。
+ * 列 id 只有五个：queued 并入 running，不再作为可定位列。
  */
-type BoardColumnId = 'proposed' | 'queued' | 'running' | 'blocked' | 'review' | 'done'
+type BoardColumnFocusListener = (column: BoardColumnId) => void
 
 let pendingColumn: BoardColumnId | null = null
-const columnFocusListeners = new Set<(column: BoardColumnId) => void>()
+const columnFocusListeners = new Set<BoardColumnFocusListener>()
 
 /** 请求看板页滚动/高亮到某一列；页面未挂载时排队等待。 */
 export function requestBoardColumnFocus(column: BoardColumnId): void {
@@ -82,7 +84,7 @@ export function requestBoardColumnFocus(column: BoardColumnId): void {
 }
 
 /** 看板页挂载时订阅；若已有 pending 定位请求，立即回调一次。 */
-export function subscribeBoardColumnFocus(listener: (column: BoardColumnId) => void): Disposer {
+export function subscribeBoardColumnFocus(listener: BoardColumnFocusListener): Disposer {
   columnFocusListeners.add(listener)
   const queued = pendingColumn
   if (queued !== null) {

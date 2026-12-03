@@ -69,7 +69,7 @@ export async function handleWorkSessionEvent(deps: WorkStatusDeps, sessionId: st
       // queued/blocked → running 也走统一迁移入口（清 block；状态真变化才写时间线）。
       const transition = await transitionTask(
         { stores: deps.stores, now: () => at, ...(deps.onTaskChanged !== undefined ? { onTaskChanged: deps.onTaskChanged } : {}) },
-        { taskId: task.id, to: 'running', actor: 'host_turn', timelineText: '工作会话回合开始' },
+        { taskId: task.id, to: 'running', actor: 'host_turn', timelineText: '工作会话回合开始', timelineExtra: { actor: 'host', changes: [{ field: 'status', before: task.status, after: 'running' }] } },
       )
       // manual blocked 不自动恢复：任务保持 blocked，返回给调用方的 taskStatus 不能谎报 running。
       if (transition.ok) taskStatus = transition.task.status as 'running' | 'queued'
@@ -147,7 +147,7 @@ export function createWorkStatusTracker(deps: WorkStatusDeps): WorkStatusTracker
     }
     const transition = await transitionTask(
       { stores: deps.stores, now: () => at, ...(deps.onTaskChanged !== undefined ? { onTaskChanged: deps.onTaskChanged } : {}) },
-      { taskId, to: 'running', actor: 'host_turn', timelineText: '工作会话回合开始' },
+      { taskId, to: 'running', actor: 'host_turn', timelineText: '工作会话回合开始', timelineExtra: { actor: 'host', changes: [{ field: 'status', before: task.status, after: 'running' }] } },
     )
     if (!transition.ok) return null
     const existing = deps.stores.sessions.list().find((item) => item.sessionId === sessionId && item.taskId === taskId)

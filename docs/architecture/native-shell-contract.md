@@ -173,17 +173,17 @@ ACL：`build.rs` 的 `app_manifest.commands` 加入 `set_bubble`、`set_bubble_h
 - 超时 10 分钟 → `cancelled`；壳退出/心跳失败 → 所有未决 `cancelled`。
 - 已知取舍：一旦接管，DSH 主窗的官方审批卡不再显示该请求；壳崩溃只能拒绝，不能回落给 DSH（waterfall 已越过其他应答者）。这是 P1 的显式边界。
 
-### 5.3 浮球悬停气泡六列计数（方案 A「玉衡胶囊」+ 壳内任务面板，2026-12-01 第 3 轮）
+### 5.3 浮球悬停气泡五列计数（方案 A「玉衡胶囊」+ 壳内任务面板，2026-12-01 第 3 轮；2026-12-03 五列）
 
 入口沿用现有「悬停 0.8s 唤起快捷输入」气泡，不新增窗口、不新增 SSE 连接：
 
 | 项 | 契约 |
 |---|---|
-| 数据 | 窗口页从快照 `tasks` 聚合六列（`draft+proposed` 合并为待派发；`cancelled/archived` 不计），随既有 `task.updated`/`tasks.changed` SSE 实时刷新 |
-| 渲染 | 六枚低饱和玻璃胶囊（约 36×26，3px 色脊 + 数字）；只渲染 `count > 0`，0 不占位；左侧标题默认「任务 N」，悬停/聚焦某列切成「运行中 3」这类列名 |
-| 颜色 | `src/client/board-colors.ts` 单一来源的六色 token（深/浅两套）；气泡胶囊、看板列头色点/计数、卡片左边框、状态胶囊、依赖点共用；运行中用青蓝、已验收用成功绿，避免撞色 |
-| 高度 | `invoke('set_bubble_height', { height })`：76（无待处理卡且无计数）/ 124（常规）/ 150（六列都到 3 位数，两行胶囊，不截断）；Rust 只改尺寸并按球重定位，不改 quick 的交互/焦点语义 |
-| 点击 | 气泡页 `invoke('open_board', { column })`；Rust 校验六列 id → `set_window_mode('board')` 显示/聚焦壳 `panel` 窗口 → 向 panel 页 `emit_to('commander:board-open', column)`；panel 页 `WindowApp` 切 board 并复用列定位信号滚动/高亮（约 2.6s） |
+| 数据 | 窗口页从快照 `tasks` 聚合五列（`draft+proposed` 合并为待派发；`queued+running` 合并为运行中；`cancelled/archived` 不计），随既有 `task.updated`/`tasks.changed` SSE 实时刷新 |
+| 渲染 | 五枚低饱和玻璃胶囊（约 36×26，3px 色脊 + 数字）；只渲染 `count > 0`，0 不占位；左侧标题默认「任务 N」，悬停/聚焦某列切成「运行中 3」这类列名 |
+| 颜色 | `src/client/board-colors.ts` 单一来源的五色 token（深/浅两套）；气泡胶囊、看板列头色点/计数、卡片左边框、状态胶囊、依赖点共用；queued 卡片沿用运行中列色，仅加「排队中」徽标 |
+| 高度 | `invoke('set_bubble_height', { height })`：76（无待处理卡且无计数）/ 124（常规）/ 150（五列都到 3 位数，两行胶囊，不截断）；Rust 只改尺寸并按球重定位，不改 quick 的交互/焦点语义 |
+| 点击 | 气泡页 `invoke('open_board', { column })`；Rust 校验五列 id → `set_window_mode('board')` 显示/聚焦壳 `panel` 窗口 → 向 panel 页 `emit_to('commander:board-open', column)`；panel 页 `WindowApp` 切 board 并复用列定位信号滚动/高亮（约 2.6s） |
 | 首开/多屏 | 面板页未加载完时列定位存 `pending_board`，`on_page_load` 后补发；450ms 再补发一次覆盖监听刚挂载。面板首次 frame 以**球所在显示器**为锚点（`ball_window.current_monitor`）；用户本次运行内移动过面板则沿用内存 frame |
 | 失败/边界 | `open_board` 失败只在气泡里提示「无法打开任务面板，请重试」，不回退 DSH；不调用 `focus_dsh`、不走 DSH `selectPanel`、不广播 `native.board` |
 | 悬停保持 | 快捷输入打开期间，原生轮询把光标在**气泡窗**或球窗 8px 透明边内也视为「未离开」，否则页面按「离开球 + 空输入」自动收起，数字点不到；0.8s 自动唤起仍只看球圆 |

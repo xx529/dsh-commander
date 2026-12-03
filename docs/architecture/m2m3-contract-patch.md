@@ -5,7 +5,7 @@
 > 依据：`docs/NEXT-PHASE.md` §4（M2/M3）、`docs/PRODUCT-DESIGN.md` §6/§9/§11/§13、`docs/ARCHITECTURE.md` §3（记录）/§4（工具）/§6（状态机）、`docs/architecture/implementation-plan.md`、`m1-contract-patch.md`、`m0-contract-patch.md`。
 > 约束：不改冻结决策/判据/冻结文档；不写实现代码；**用户决策**保持 `autoDispatch=false` 全确认模式，M1-5 指标豁免（V5 FAIL 仍保留，不得表述为 PASS）。
 >
-> **2026-11-22 定案更新**：任务状态机/工具/看板口径以 `docs/architecture/task-state-machine-final.md` v1.0 为准。本文中「五列」「看板 PATCH 可改 status」「commander_task_update 可传 status」「rework 直接 review→running」等表述已被取代；当前实现为六列、无拖拽、action enum + expectedRevision、人专用 cancel/archive/restore/accept。
+> **2026-11-22 定案更新**：任务状态机/工具/看板口径以 `docs/architecture/task-state-machine-final.md` v1.0 为准。本文中「五列」「看板 PATCH 可改 status」「commander_task_update 可传 status」「rework 直接 review→running」等表述已被取代；当前实现为五列（2026-12-03 起 queued 并入运行中）、无拖拽、action enum + expectedRevision、人专用 cancel/archive/restore/accept。
 
 ---
 
@@ -87,6 +87,8 @@ target=workspaceId:<ws>;mode:attach;sessionId:<sid>
 
 ### 2.2 六列映射（唯一，2026-11-22 定案）
 
+> 历史口径：2026-12-03 起 `queued` 并入「运行中」列（卡片标「排队中」），现行五列见 `task-state-machine-final.md` §8.1；下表保留当时定案记录。
+
 | 列 | 任务状态 | 排序 |
 |---|---|---|
 | 待派发 | `draft`、`proposed` | 六列统一：`createdAt` 升序（最早在上），同毫秒按 `id` 升序；`pendingDispatch` 仍高亮但不置顶；waitingFor 显示「等待 A 验收」 |
@@ -130,7 +132,7 @@ target=workspaceId:<ws>;mode:attach;sessionId:<sid>
 ```
 - `field ∈ {'priority','title'}`；`value` 按字段校验（priority ∈ low/normal/high/urgent；title 1..200）。
 - `field='status'` 一律 `invalid_request`（400，或兼容实现 409）；状态推进走 `/accept|archive|restore|cancel` 与 commander 工具，**不再接受拖拽改状态**。
-- 写：一次 `tasks.update`（priority/title + `updatedAt` + timeline `{type:'user_edit'}`）；**另写 `board_edits` 一条** `{v:1,id:editId,taskId,field,before,after,actor:'user',at}`；`version` 乐观并发（冲突重试 ≤3 次）。
+- 写：一次 `tasks.update`（priority/title + `updatedAt` + timeline `{type:'edit', actor:'user', changes:[{field,before,after}]}`；2026-12-03 起；旧记录仍有 `user_edit`）；**另写 `board_edits` 一条** `{v:1,id:editId,taskId,field,before,after,actor:'user',at}`；`version` 乐观并发（冲突重试 ≤3 次）。
 - **异步注入指挥官**（§2.6）：本路由**不等待注入**；返回：
 ```json
 { "ok": true, "task": { …更新后的任务摘要+详情字段… }, "boardEdit": { "editId": "…", "injectedAt": null }, "rev": 61 }
@@ -142,7 +144,7 @@ target=workspaceId:<ws>;mode:attach;sessionId:<sid>
 
 ### 2.5 归档 / 恢复
 
-- `POST /commander/tasks/:id/archive`：允许源状态 `review|done|cancelled`；写 `status='archived'`、`archivedFrom=<原状态>`、`archivedAt=now`、清 pending、timeline 压成一条摘要；`review` 来源还要提醒依赖它的 draft/proposed 后继（`[task-dependency-blocked]`）；其他源状态 → `conflict`。
+- `POST /commander/tasks/:id/archive`：允许源状态 `review|done|cancelled`；写 `status='archived'`、`archivedFrom=<原状态>`、`archivedAt=now`、清 pending、追加归档摘要（**2026-12-03 修订**：不再压缩既有 timeline，审计历史保留，见 `task-audit-timeline-contract-patch.md`）；`review` 来源还要提醒依赖它的 draft/proposed 后继（`[task-dependency-blocked]`）；其他源状态 → `conflict`。
 - `POST /commander/tasks/:id/restore`：仅 archived；按 `archivedFrom` 回 `review/done`，缺省/cancelled 来源回 `draft`；清 `archivedAt/archivedFrom/pendingInstruction/dependencyNotifiedAt`。
 - `POST /commander/tasks/:id/cancel`：非终态 → cancelled；先停 running/queued 工作会话，失败不落状态；清 pending/block 并提醒依赖它的后继。
 - `GET /commander/archive?limit=50&cursor=<updatedAt>`：回收站列表（`archived|cancelled`，按 `updatedAt` 倒序），返回 `{tasks:[摘要], nextCursor}`；只读。

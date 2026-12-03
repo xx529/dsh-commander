@@ -10,12 +10,12 @@
 import * as React from 'react'
 import type { ReactNode } from 'react'
 import type { CommanderStore, CommanderView } from './store'
-import type { ReportMaterialView, TaskAcceptanceView, TaskDetailView, TaskDispatchDetailView, TaskSessionLinkView, TaskView } from './types'
+import type { ReportMaterialView, TaskAcceptanceView, TaskDetailView, TaskDispatchDetailView, TaskRuntimeView, TaskSessionLinkView, TaskTimelineChangeView, TaskTimelineView, TaskView } from './types'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, TASK_STAGES, acceptanceSummary, boardCapabilityBadge, buildBoardPatch, buildTaskRounds, canAcceptTask, canArchiveTask, canRepairReply,
-  BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText, dependencyHighlightChain, downstreamCounts,
+  BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText, dependencyHighlightChain,
   buildBoardSessionIndex, boardSessionHint, sessionHighlightChain, boardVisibleTasks, boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
-  formatBoardTime, formatClockTime, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr,
+  formatBoardTime, formatClockTime, formatRunDuration, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   archiveCount, priorityLabelKey, resizeBoardColumnFr, shouldCollapseSummary, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, waitingFor,
 } from './board'
 import type { BoardColumnId, BoardFilter, BoardTimeRange, TaskRoundView } from './board'
@@ -27,9 +27,9 @@ import { STYLES } from './styles'
 import { isUnnamedSession, sessionDisplayTitle, shortSessionId } from './session-display'
 import { AcceptanceMaterialChips, MaterialFileSheet, MaterialLightbox, MaterialsSection, isPreviewableImage, openMaterialLink } from './Materials'
 import { ArchivePane } from './ArchivePane'
-import { DependencyGate, DependencyOverlay } from './BoardDependencies'
+import { DependencyOverlay } from './BoardDependencies'
 
-/** 读取已保存的列宽；没有/损坏时回到六列等分。 */
+/** 读取已保存的列宽；没有/损坏时回到五列等分。 */
 function readStoredColumnFr(): number[] {
   try {
     if (typeof window === 'undefined' || window.localStorage === null) return [...DEFAULT_BOARD_COLUMN_FR]
@@ -83,6 +83,69 @@ function WorkspaceChip({ name, tone, className }: {
       <i className="dshc-ws-chip-dot" aria-hidden />
       <span className="dshc-ws-chip-name">{name}</span>
     </span>
+  )
+}
+
+/** 卡片操作图标：只做装饰，语义由按钮的 aria-label/title 提供。 */
+type BoardCardIconName = 'open' | 'pause' | 'repair' | 'cancel' | 'accept' | 'archive'
+
+function BoardCardIcon({ name }: { name: BoardCardIconName }): ReactNode {
+  const paths: Record<BoardCardIconName, ReactNode> = {
+    open: <><path d="M14 4h6v6" /><path d="M20 4l-9 9" /><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" /></>,
+    pause: <><path d="M9 5v14" /><path d="M15 5v14" /></>,
+    repair: <><path d="M20 12a8 8 0 1 1-2.34-5.66" /><path d="M20 4v6h-6" /></>,
+    cancel: <><path d="M6 6l12 12" /><path d="M18 6L6 18" /></>,
+    accept: <path d="M5 12l4 4L19 6" />,
+    archive: <><path d="M4 7h16" /><path d="M6 7v12h12V7" /><path d="M9 11h6" /></>,
+  }
+  return (
+    <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+      {paths[name]}
+    </svg>
+  )
+}
+
+/** 悬停操作按钮：图标 + 中文 title/aria-label；纯图标，不渲染可见文字。 */
+function BoardCardAction({ action, icon, label, onClick }: {
+  action: string
+  icon: BoardCardIconName
+  label: string
+  onClick: () => void
+}): ReactNode {
+  return (
+    <button
+      type="button"
+      className="dshc-board-card-icon"
+      data-action={action}
+      title={label}
+      aria-label={label}
+      onClick={event => { event.stopPropagation(); onClick() }}
+    >
+      <BoardCardIcon name={icon} />
+    </button>
+  )
+}
+
+/** 当前轮「已运行 X 分 Y 秒 · N 步」：按 startedAt 本地自增，endedAt 存在时冻结。 */
+function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }): ReactNode {
+  const ticking = runtime.sessionRunning && runtime.endedAt === undefined
+  const [now, setNow] = React.useState(() => Date.now())
+  React.useEffect(() => {
+    if (!ticking) return undefined
+    setNow(Date.now())
+    const timer = window.setInterval(() => { setNow(Date.now()) }, 1_000)
+    return () => { window.clearInterval(timer) }
+  }, [ticking, runtime.round, runtime.startedAt])
+  const end = runtime.endedAt ?? (ticking ? now : undefined)
+  const elapsed = end === undefined ? runtime.elapsedMs : Math.max(0, end - runtime.startedAt)
+  return (
+    <div className="dshc-board-card-run" data-running={ticking ? 'true' : 'false'}>
+      <svg viewBox="0 0 24 24" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M12 7.5V12l3 2" />
+      </svg>
+      <span>{t('board.card.runStat', { duration: formatRunDuration(elapsed, t), steps: runtime.steps })}</span>
+    </div>
   )
 }
 
@@ -244,7 +307,6 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   columnFrRef.current = columnFr
   const [resizingColumns, setResizingColumns] = React.useState(false)
   const [hoveredTaskId, setHoveredTaskId] = React.useState<string | null>(null)
-  const [expandedDeps, setExpandedDeps] = React.useState<ReadonlySet<string>>(new Set())
   const [focusedColumn, setFocusedColumn] = React.useState<BoardColumnId | null>(null)
   const [filter, setFilter] = React.useState<BoardFilter>(() => ({ ...EMPTY_BOARD_FILTER }))
   const boardWrapRef = React.useRef<HTMLDivElement | null>(null)
@@ -293,8 +355,6 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   const workspaceTone = (workspaceId: string | undefined): number | undefined => (
     workspaceTones.get(workspaceId ?? '')
   )
-  const taskById = React.useMemo(() => new Map(state.tasks.map(task => [task.id, task])), [state.tasks])
-  const downstream = React.useMemo(() => downstreamCounts(state.tasks), [state.tasks])
   // 悬停优先；打开详情抽屉时把该任务的链固定在高亮状态（看板始终开着，抽屉关闭即恢复）。
   // 筛选后只高亮仍然可见的卡，避免整板被不可见节点淡出。
   const activeTaskId = hoveredTaskId ?? drawer?.taskId ?? null
@@ -303,7 +363,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     [activeTaskId, filteredTasks],
   )
   // 共享会话索引只在快照 tasks/workSessions 变化时重建；悬停只做 O(1) 查组和标题，不按 hover 读会话。
-  // 只索引六列里真正渲染的任务，避免「另一张卡在回收站」时误触发整板淡化。
+  // 只索引五列里真正渲染的任务，避免「另一张卡在回收站」时误触发整板淡化。
   const sessionIndex = React.useMemo(
     () => buildBoardSessionIndex(boardVisibleTasks(filteredTasks), state.workSessions),
     [filteredTasks, state.workSessions],
@@ -319,14 +379,6 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   )
   // 切到回收站时清掉悬停态，避免回到看板时残留一条旧链。
   React.useEffect(() => { setHoveredTaskId(null) }, [tab])
-  const toggleDeps = React.useCallback((taskId: string): void => {
-    setExpandedDeps(current => {
-      const next = new Set(current)
-      if (next.has(taskId)) next.delete(taskId)
-      else next.add(taskId)
-      return next
-    })
-  }, [])
   const changeFilter = React.useCallback((patch: Partial<BoardFilter>): void => {
     setFilter(current => ({ ...current, ...patch }))
   }, [])
@@ -564,7 +616,11 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                       if (next instanceof Node && event.currentTarget.contains(next)) return
                       setHoveredTaskId(current => (current === task.id ? null : current))
                     }}
-                    onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDrawer(task.id) } }}
+                    onKeyDown={event => {
+                      // 卡片内图标按钮自己处理键盘；否则 Enter/Space 会先冒泡成「打开详情」。
+                      if (event.target !== event.currentTarget) return
+                      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDrawer(task.id) }
+                    }}
                   >
                     <div className="dshc-board-card-head">
                       <span className="dshc-board-card-title">{task.title ?? task.id}</span>
@@ -580,23 +636,18 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                       </span>
                       <span className="dshc-board-card-meta-tail">
                         <span className="dshc-board-round">{formatRound(t, task.round)}</span>
-                        {(downstream.get(task.id) ?? 0) > 0 ? <span className="dshc-board-downstream">{t('board.card.downstream', { n: downstream.get(task.id) ?? 0 })}</span> : null}
                       </span>
                     </div>
-                    <DependencyGate
-                      task={task}
-                      taskById={taskById}
-                      t={t}
-                      expanded={expandedDeps.has(task.id)}
-                      onToggle={() => { toggleDeps(task.id) }}
-                    />
                     {(() => {
                       const pending = hasPendingDispatch(task, pendingTaskIds)
                       const badges: ReactNode[] = []
                       if (pending) badges.push(<span key="pending" className="dshc-board-badge" data-tone="pending">{t('board.card.pendingConfirm')}</span>)
                       if (task.pendingContinue === true) badges.push(<span key="continue" className="dshc-board-badge" data-tone="continue">{t('board.card.continueDispatch')}</span>)
+                      // 状态机仍保留 queued（排队中），但它并入「运行中」列：用徽标区分，不另开列。
+                      if (task.status === 'queued') badges.push(<span key="queued" className="dshc-board-badge" data-tone="queued">{t('board.card.queued')}</span>)
                       return badges.length === 0 ? null : <div className="dshc-board-card-badges">{badges}</div>
                     })()}
+                    {task.status === 'running' && task.runtime !== undefined && task.runtime.round === taskRoundOf(task) ? <BoardRunStat runtime={task.runtime} t={t} /> : null}
                     {task.block?.reason === undefined && task.block?.code === undefined ? null : (
                       <div className="dshc-board-card-block">
                         {`${t('board.card.blocked')}：${blockDisplayText(task) ?? ''}`}
@@ -628,60 +679,54 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                         return <span data-field="capability" title={`${t('task.capabilityHint')}${skipped}`}>{`${label} (${count})`}</span>
                       })()}
                     </div>
-                    <div className="dshc-board-card-actions">
+                    <div className="dshc-board-card-actions" role="group" aria-label={t('board.card.actions')}>
                       {task.primarySessionId === undefined || openSession === undefined ? null : (
-                        <button
-                          type="button"
-                          className="dshc-msg-toggle"
-                          onClick={event => { event.stopPropagation(); openSession(task.primarySessionId ?? '') }}
-                        >
-                          {t('board.action.openSession')}
-                        </button>
+                        <BoardCardAction
+                          action="open-session"
+                          icon="open"
+                          label={t('board.action.openSession')}
+                          onClick={() => { openSession(task.primarySessionId ?? '') }}
+                        />
                       )}
                       {canPauseTask(task) ? (
-                        <button
-                          type="button"
-                          className="dshc-msg-toggle"
-                          onClick={event => { event.stopPropagation(); pauseTask(task) }}
-                        >
-                          {t('board.action.pause')}
-                        </button>
-                      ) : null}
-                      {canCancelTask(task) ? (
-                        <button
-                          type="button"
-                          className="dshc-msg-toggle"
-                          onClick={event => { event.stopPropagation(); cancelTask(task) }}
-                        >
-                          {t('board.action.cancel')}
-                        </button>
+                        <BoardCardAction
+                          action="pause"
+                          icon="pause"
+                          label={t('board.action.pause')}
+                          onClick={() => { pauseTask(task) }}
+                        />
                       ) : null}
                       {canRepairReply(task) ? (
-                        <button
-                          type="button"
-                          className="dshc-msg-toggle"
-                          onClick={event => { event.stopPropagation(); void store.repairTaskReply(task.id) }}
-                        >
-                          {t('board.action.repairReply')}
-                        </button>
+                        <BoardCardAction
+                          action="repair-reply"
+                          icon="repair"
+                          label={t('board.action.repairReply')}
+                          onClick={() => { void store.repairTaskReply(task.id) }}
+                        />
+                      ) : null}
+                      {canCancelTask(task) ? (
+                        <BoardCardAction
+                          action="cancel"
+                          icon="cancel"
+                          label={t('board.action.cancel')}
+                          onClick={() => { cancelTask(task) }}
+                        />
                       ) : null}
                       {canAcceptTask(task) ? (
-                        <button
-                          type="button"
-                          className="dshc-msg-toggle"
-                          onClick={event => { event.stopPropagation(); acceptTask(task) }}
-                        >
-                          {t('board.action.quickAccept')}
-                        </button>
+                        <BoardCardAction
+                          action="accept"
+                          icon="accept"
+                          label={t('board.action.quickAccept')}
+                          onClick={() => { acceptTask(task) }}
+                        />
                       ) : null}
                       {canArchiveTask(task) ? (
-                        <button
-                          type="button"
-                          className="dshc-msg-toggle"
-                          onClick={event => { event.stopPropagation(); archiveTask(task) }}
-                        >
-                          {t('board.action.archive')}
-                        </button>
+                        <BoardCardAction
+                          action="archive"
+                          icon="archive"
+                          label={t('board.action.archive')}
+                          onClick={() => { archiveTask(task) }}
+                        />
                       ) : null}
                     </div>
                   </article>
@@ -706,7 +751,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
             tasks={filteredTasks}
             activeTaskId={activeChain === null ? null : activeTaskId}
             wrapRef={boardWrapRef}
-            layoutKey={`${columnFr.join(',')}:${[...expandedDeps].sort().join(',')}:${String(state.rev)}:${String(filteredTasks.length)}`}
+            layoutKey={`${columnFr.join(',')}:${String(state.rev)}:${String(filteredTasks.length)}`}
           />
         </div>
       ) : (
@@ -772,6 +817,9 @@ const EDIT_FIELD_KEYS: Readonly<Record<string, string>> = {
   status: 'board.field.status',
   priority: 'board.field.priority',
   title: 'board.field.title',
+  progress: 'board.field.progress',
+  capabilityNeeds: 'board.field.capabilityNeeds',
+  dependsOn: 'board.field.dependsOn',
 }
 
 function editFieldKey(field: string | undefined): string {
@@ -783,6 +831,11 @@ function formatEditValue(field: string | undefined, value: unknown, t: Translate
   if (typeof value === 'string') {
     if (field === 'status') return t(statusLabelKey(value))
     if (field === 'priority') return t(priorityLabelKey(value))
+    return value === '' ? '—' : value
+  }
+  if (Array.isArray(value)) {
+    if (value.length === 0) return '—'
+    return value.map(item => typeof item === 'string' ? item : stringifyEditValue(item)).join('、')
   }
   return stringifyEditValue(value)
 }
@@ -818,6 +871,11 @@ function roundEventLabel(type: string | undefined, t: Translate): string {
     case 'created': return t('board.drawer.feed.created')
     case 'status': return t('board.drawer.feed.status')
     case 'user_edit': return t('board.drawer.feed.edit')
+    case 'edit': return t('board.drawer.feed.modified')
+    case 'set_dependencies': return t('board.drawer.feed.dependencies')
+    case 'block': return t('board.drawer.feed.block')
+    case 'recover': return t('board.drawer.feed.recover')
+    case 'cancel': return t('board.drawer.feed.cancel')
     case 'accept': return t('board.drawer.feed.accept')
     case 'session_stop': return t('board.drawer.feed.sessionStop')
     case 'rework': return t('board.drawer.feed.rework')
@@ -825,6 +883,64 @@ function roundEventLabel(type: string | undefined, t: Translate): string {
     case 'continue_request': return t('board.drawer.feed.continueRequest')
     default: return t('board.drawer.feed.status')
   }
+}
+
+type TimelineActor = 'user' | 'commander' | 'host'
+
+/** 旧记录没有 actor：只从明确的中文前缀回退推断，猜不出就不显示。 */
+function timelineActorOf(item: TaskTimelineView): TimelineActor | undefined {
+  if (item.actor !== undefined) return item.actor
+  const text = item.text ?? ''
+  if (text.startsWith('用户') || text.startsWith('看板')) return 'user'
+  if (text.startsWith('指挥官') || text.startsWith('整理报告')) return 'commander'
+  if (item.type === 'created') return 'commander'
+  if (item.type === 'dispatch' || item.type === 'continue' || item.type === 'session_stop') return 'host'
+  return undefined
+}
+
+function ActorBadge({ item, t }: { item: TaskTimelineView; t: Translate }): ReactNode {
+  const actor = timelineActorOf(item)
+  if (actor === undefined) return null
+  return <span className="dshc-d-actor" data-actor={actor}>{t(`board.drawer.actor.${actor}`)}</span>
+}
+
+function ChangeRows({ changes, t, state }: {
+  changes: readonly TaskTimelineChangeView[]
+  t: Translate
+  state: CommanderView
+}): ReactNode {
+  const rows = changes.filter(change => change !== undefined && (change.field ?? '') !== '')
+  if (rows.length === 0) return null
+  return (
+    <ul className="dshc-d-diff">
+      {rows.map((change, index) => {
+        const field = change.field
+        if (field === 'dependsOn') {
+          const before = Array.isArray(change.before) ? change.before : []
+          const after = Array.isArray(change.after) ? change.after : []
+          const added = after.filter(id => !before.includes(id))
+          const removed = before.filter(id => !after.includes(id))
+          const titleOf = (id: string): string => state.tasks.find(row => row.id === id)?.title ?? id
+          return (
+            <li key={`change_${String(index)}`} data-field={field} className="dshc-d-diff-deps">
+              <span>{t(editFieldKey(field))}</span>
+              {added.length === 0 ? null : <span className="dshc-d-diff-added">{`+ ${added.map(titleOf).join('、')}`}</span>}
+              {removed.length === 0 ? null : <span className="dshc-d-diff-removed">{`− ${removed.map(titleOf).join('、')}`}</span>}
+              {added.length === 0 && removed.length === 0 ? <span>—</span> : null}
+            </li>
+          )
+        }
+        return (
+          <li key={`change_${String(index)}`} data-field={field}>
+            <span>{t(editFieldKey(field))}</span>
+            <b>{formatEditValue(field, change.before, t)}</b>
+            <i aria-hidden>{'→'}</i>
+            <b>{formatEditValue(field, change.after, t)}</b>
+          </li>
+        )
+      })}
+    </ul>
+  )
 }
 
 function RoundEvent({ kind, at, label, extra, children }: {
@@ -918,8 +1034,14 @@ function RoundSection({ round, task, state, t, openSession, acceptanceRef, expan
   const timeRange = roundTimeRange(round)
   const created = round.timeline.find(item => item.type === 'created')
   const reportEvent = [...round.timeline].reverse().find(item => item.type === 'report')
+  const auditEditItems = round.timeline.filter(item => item.type === 'user_edit' || item.type === 'edit')
+  const matchedEditTimes = new Set(auditEditItems.map(item => item.at))
+  // 旧 Host 只在 boardEdits 里存 diff、timeline 文案含糊：同 at 的 edit 行用 boardEdits 补差异，
+  // 没有对应 timeline 的（更旧数据）才单独成行，避免同一改动出现两条历史。
+  const legacyEdits = round.edits.filter(edit => !matchedEditTimes.has(edit.at))
   const simple = round.timeline.filter(item => {
     if (item.type === 'created' || item.type === 'dispatch' || item.type === 'report' || item.type === 'continue') return false
+    if (item.type === 'user_edit' || item.type === 'edit') return false
     if (item.type === 'continue_request' && round.userRequest !== undefined) return false
     return true
   })
@@ -943,7 +1065,7 @@ function RoundSection({ round, task, state, t, openSession, acceptanceRef, expan
       {expanded ? (
         <div className="dshc-d-round-events">
           {created === undefined ? null : (
-            <RoundEvent kind="created" at={created.at} label={roundEventLabel('created', t)}>
+            <RoundEvent kind="created" at={created.at} label={roundEventLabel('created', t)} extra={<ActorBadge item={created} t={t} />}>
               <p className="dshc-d-round-text">{roundEventText(created, t)}</p>
             </RoundEvent>
           )}
@@ -966,13 +1088,23 @@ function RoundSection({ round, task, state, t, openSession, acceptanceRef, expan
               kind="dispatch"
               at={dispatch.createdAt}
               label={t('board.drawer.feed.dispatch')}
-              extra={<span className="dshc-d-round-target">{target}</span>}
+              extra={
+                <>
+                  <span className="dshc-d-actor" data-actor="host">{t('board.drawer.actor.host')}</span>
+                  <span className="dshc-d-round-target">{target}</span>
+                </>
+              }
             >
               <DispatchBriefBlock dispatch={dispatch} t={t} workspaceName={workspaceId => workspaceNameOf(state, workspaceId)} />
             </RoundEvent>
           )}
           {round.sessions.length === 0 ? null : (
-            <RoundEvent kind="session" at={dispatch?.createdAt ?? round.startedAt} label={t('board.drawer.workSession')}>
+            <RoundEvent
+              kind="session"
+              at={dispatch?.createdAt ?? round.startedAt}
+              label={t('board.drawer.workSession')}
+              extra={<span className="dshc-d-actor" data-actor="host">{t('board.drawer.actor.host')}</span>}
+            >
               <div className="dshc-d-round-sessions">
                 {round.sessions.map((row, index) => (
                   <DrawerSessionCard
@@ -993,14 +1125,19 @@ function RoundSection({ round, task, state, t, openSession, acceptanceRef, expan
               kind="report"
               at={reportEvent?.at ?? round.endedAt}
               label={t('board.drawer.feed.report')}
-              extra={round.acceptance.length === 0 && materials.length === 0
-                ? undefined
-                : (
-                  <span className="dshc-d-round-report-badges">
-                    {round.acceptance.length === 0 ? null : <span className="dshc-d-round-ok">{`${String(summary.evidence)}/${String(summary.total)} ${t('board.drawer.evidenceShort')}`}</span>}
-                    {materials.length === 0 ? null : <span className="dshc-d-mat-badge">{t('board.drawer.materialsShort', { count: String(materials.length) })}</span>}
-                  </span>
-                  )}
+              extra={
+                <>
+                  <span className="dshc-d-actor" data-actor="commander">{t('board.drawer.actor.commander')}</span>
+                  {round.acceptance.length === 0 && materials.length === 0
+                    ? null
+                    : (
+                      <span className="dshc-d-round-report-badges">
+                        {round.acceptance.length === 0 ? null : <span className="dshc-d-round-ok">{`${String(summary.evidence)}/${String(summary.total)} ${t('board.drawer.evidenceShort')}`}</span>}
+                        {materials.length === 0 ? null : <span className="dshc-d-mat-badge">{t('board.drawer.materialsShort', { count: String(materials.length) })}</span>}
+                      </span>
+                      )}
+                </>
+              }
             >
               <div ref={round.isCurrent ? node => { acceptanceRef.current = node } : undefined}>
                 {round.reportSummary === undefined ? null : (
@@ -1018,16 +1155,53 @@ function RoundSection({ round, task, state, t, openSession, acceptanceRef, expan
               </div>
             </RoundEvent>
           )}
-          {round.edits.map((edit, index) => (
-            <RoundEvent key={`round_${String(round.round)}_edit_${String(index)}`} kind="user_edit" at={edit.at} label={t('board.drawer.feed.edit')}>
-              <p className="dshc-d-round-text">
-                {`${t(editFieldKey(edit.field))}：${formatEditValue(edit.field, edit.before, t)} → ${formatEditValue(edit.field, edit.after, t)}`}
-              </p>
+          {auditEditItems.map((item, index) => {
+            const boardEdit = round.edits.find(edit => edit.at === item.at)
+            const changes: readonly TaskTimelineChangeView[] = (item.changes?.length ?? 0) > 0
+              ? (item.changes ?? [])
+              : boardEdit === undefined
+                ? []
+                : [{ field: boardEdit.field ?? '', before: boardEdit.before, after: boardEdit.after }]
+            return (
+              <RoundEvent
+                key={`round_${String(round.round)}_audit_edit_${String(index)}`}
+                kind={item.type ?? 'edit'}
+                at={item.at}
+                label={roundEventLabel(item.type, t)}
+                extra={<ActorBadge item={item} t={t} />}
+              >
+                {changes.length === 0
+                  ? <p className="dshc-d-round-text">{roundEventText(item, t)}</p>
+                  : <ChangeRows changes={changes} t={t} state={state} />}
+              </RoundEvent>
+            )
+          })}
+          {legacyEdits.map((edit, index) => (
+            <RoundEvent
+              key={`round_${String(round.round)}_legacy_edit_${String(index)}`}
+              kind="user_edit"
+              at={edit.at}
+              label={t('board.drawer.feed.edit')}
+              extra={<span className="dshc-d-actor" data-actor="user">{t('board.drawer.actor.user')}</span>}
+            >
+              <ChangeRows
+                changes={[{ field: edit.field ?? '', before: edit.before, after: edit.after }]}
+                t={t}
+                state={state}
+              />
             </RoundEvent>
           ))}
           {simple.map((item, index) => (
-            <RoundEvent key={`round_${String(round.round)}_simple_${String(index)}`} kind={item.type ?? 'status'} at={item.at} label={roundEventLabel(item.type, t)}>
-              <p className="dshc-d-round-text">{roundEventText(item, t)}</p>
+            <RoundEvent
+              key={`round_${String(round.round)}_simple_${String(index)}`}
+              kind={item.type ?? 'status'}
+              at={item.at}
+              label={roundEventLabel(item.type, t)}
+              extra={<ActorBadge item={item} t={t} />}
+            >
+              {item.type === 'set_dependencies' && (item.changes?.length ?? 0) > 0
+                ? <ChangeRows changes={item.changes ?? []} t={t} state={state} />
+                : <p className="dshc-d-round-text">{roundEventText(item, t)}</p>}
             </RoundEvent>
           ))}
         </div>
@@ -1092,6 +1266,7 @@ function TaskDrawer({
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [expandedHistory, setExpandedHistory] = React.useState<Set<number>>(new Set())
   const [currentCollapsed, setCurrentCollapsed] = React.useState(false)
+  const [goalExpanded, setGoalExpanded] = React.useState(false)
   const [railOverflow, setRailOverflow] = React.useState<'none' | 'start' | 'end' | 'both'>('none')
   const bodyRef = React.useRef<HTMLDivElement | null>(null)
   const acceptanceRef = React.useRef<HTMLElement | null>(null)
@@ -1106,6 +1281,7 @@ function TaskDrawer({
     setMenuOpen(false)
     setExpandedHistory(new Set())
     setCurrentCollapsed(false)
+    setGoalExpanded(false)
   }, [drawer.taskId])
 
   // Every task opens at its beginning (oldest round); the current review sits at the bottom.
@@ -1217,6 +1393,12 @@ function TaskDrawer({
   }
 
   const detail = drawer.detail
+  const goalText = (task.goal ?? '').trim()
+  const goalLong = (task.goal ?? '').length > 240
+  const latestRequest = [...(detail.dispatches ?? [])]
+    .reverse()
+    .find(row => row.userRequest?.text !== undefined && row.userRequest.text !== '')
+    ?? (detail.dispatch?.userRequest?.text !== undefined && detail.dispatch.userRequest.text !== '' ? detail.dispatch : undefined)
   const canOpenPrimary = task.primarySessionId !== undefined && task.primarySessionId !== '' && openSession !== undefined
   const canArchive = canArchiveTask(task)
   const canCancel = canCancelTask(task)
@@ -1227,8 +1409,10 @@ function TaskDrawer({
       case 'review':
         return t('board.drawer.waitingReview')
       case 'running':
-      case 'queued':
         return t('board.drawer.inProgress')
+      case 'queued':
+        // queued 已并入看板「运行中」列，但详情不能误报为已在跑。
+        return t('board.drawer.waitingToRun')
       case 'blocked':
         return blockDisplayText(task) ?? t('board.drawer.blockedHint')
       case 'done':
@@ -1405,7 +1589,16 @@ function TaskDrawer({
             )}
             <details className="dshc-d-debug">
               <summary>{t('board.drawer.version', { version: task.version ?? 0 })}</summary>
-              <pre>{JSON.stringify({ dependsOn: task.dependsOn ?? [], waitingFor: waitingFor(task), ready: task.ready === true, pendingDispatch: task.pendingDispatch === true }, null, 2)}</pre>
+              <pre>{JSON.stringify({
+                version: task.version ?? 0,
+                updatedAt: task.updatedAt ?? null,
+                dependsOn: task.dependsOn ?? [],
+                waitingFor: waitingFor(task),
+                ready: task.ready === true,
+                pendingDispatch: task.pendingDispatch === true,
+                // 与上方 timeline 同一份 Host 持久化数据（tasks.timeline），只有这一份历史。
+                timeline: detail.timeline ?? [],
+              }, null, 2)}</pre>
             </details>
           </div>
 
@@ -1438,6 +1631,31 @@ function TaskDrawer({
         </header>
 
         <div className="dshc-d-body" ref={bodyRef}>
+          <section className="dshc-d-goal" aria-label={t('board.drawer.goal')}>
+            <div className="dshc-d-goal-head">
+              <b>{t('board.drawer.goal')}</b>
+              {!goalLong ? null : (
+                <button type="button" className="dshc-d-link" onClick={() => { setGoalExpanded(value => !value) }}>
+                  {goalExpanded ? t('board.drawer.goalCollapse') : t('board.drawer.goalExpand')}
+                </button>
+              )}
+            </div>
+            {goalText === ''
+              ? <p className="dshc-d-goal-empty">{t('board.drawer.goalEmpty')}</p>
+              : <p className="dshc-d-goal-text" data-open={goalExpanded ? 'true' : 'false'}>{task.goal}</p>}
+            {latestRequest === undefined ? null : (
+              <div className="dshc-d-goal-request">
+                <div className="dshc-d-goal-request-head">
+                  <span>{t('board.drawer.userRequest')}</span>
+                  <span className="dshc-d-round-source">
+                    {t(latestRequest.userRequest?.source === 'board' ? 'board.drawer.source.board' : 'board.drawer.source.chat')}
+                  </span>
+                  <span className="dshc-d-goal-request-note">{t('board.drawer.userRequestNote')}</span>
+                </div>
+                <blockquote className="dshc-d-user-quote">{latestRequest.userRequest?.text}</blockquote>
+              </div>
+            )}
+          </section>
           <div className="dshc-d-rounds-body">
             {rounds.map(round => (
               <RoundSection
@@ -1783,6 +2001,12 @@ function stringifyEditValue(value: unknown): string {
   if (value === undefined || value === null) return '—'
   if (typeof value === 'string') return value === '' ? '—' : value
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  if (typeof value === 'object') {
+    const record = value as Record<string, unknown>
+    if (typeof record.label === 'string') {
+      return typeof record.pct === 'number' ? `${record.label} ${Math.round(record.pct * 100)}%` : record.label
+    }
+  }
   return '…'
 }
 

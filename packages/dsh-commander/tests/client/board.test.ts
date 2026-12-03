@@ -24,11 +24,12 @@ function task(overrides: Partial<TaskView> & { id: string }): TaskView {
   return { status: 'draft', updatedAt: 1_000, ...overrides }
 }
 
-test('six columns map the frozen statuses and trash is separate', () => {
-  assert.deepEqual(BOARD_COLUMNS.map(column => column.id), ['proposed', 'queued', 'running', 'blocked', 'review', 'done'])
+test('five columns map the frozen statuses and trash is separate', () => {
+  assert.deepEqual(BOARD_COLUMNS.map(column => column.id), ['proposed', 'running', 'blocked', 'review', 'done'])
   assert.equal(boardColumnOf('draft'), 'proposed')
   assert.equal(boardColumnOf('proposed'), 'proposed')
-  assert.equal(boardColumnOf('queued'), 'queued')
+  // 2026-12-03：queued 并入运行中列，状态机仍保留 queued。
+  assert.equal(boardColumnOf('queued'), 'running')
   assert.equal(boardColumnOf('running'), 'running')
   assert.equal(boardColumnOf('blocked'), 'blocked')
   assert.equal(boardColumnOf('review'), 'review')
@@ -70,8 +71,8 @@ test('groupBoardTasks sorts every column by createdAt ascending', () => {
   ])
   // 最早的创建时间在最上；待确认卡（pendingDispatch）不再置顶，仅保留高亮。
   assert.deepEqual(grouped.proposed.map(row => row.id), ['p2', 'p3', 'p1'])
-  assert.deepEqual(grouped.queued.map(row => row.id), ['q1', 'q2'])
-  assert.deepEqual(grouped.running.map(row => row.id), ['r1', 'r2'])
+  // queued 与 running 同列，沿用列内 createdAt 升序，不把 queued 特殊置顶/置底。
+  assert.deepEqual(grouped.running.map(row => row.id), ['r1', 'q1', 'r2', 'q2'])
   assert.deepEqual(grouped.blocked.map(row => row.id), ['b2', 'b1'])
   assert.deepEqual(grouped.review.map(row => row.id), ['v2', 'v1'])
   assert.deepEqual(grouped.done.map(row => row.id), ['d1'])
@@ -99,11 +100,19 @@ test('quick accept is offered only for review cards (with or without dependents)
   }
 })
 
-test('补投回报只对 running 且有当前轮主会话的任务显示', () => {
-  assert.equal(canRepairReply(task({ id: 't', status: 'running', primarySessionId: 'session-1' })), true)
-  assert.equal(canRepairReply(task({ id: 't', status: 'running' })), false)
+test('补投回报只在 running 且 Host 确认回合已停时显示', () => {
+  const runtime = (sessionRunning: boolean, turnStateKnown = true) => ({
+    round: 1, startedAt: 1, elapsedMs: 10, steps: 2, sessionRunning, sessionLive: true, turnStateKnown,
+  })
+  assert.equal(canRepairReply(task({ id: 't', status: 'running', primarySessionId: 'session-1', runtime: runtime(false) })), true)
+  // 正常在跑：不显示。
+  assert.equal(canRepairReply(task({ id: 't', status: 'running', primarySessionId: 'session-1', runtime: runtime(true) })), false)
+  // 读不到会话事件：不凭 lastActivityAt 猜。
+  assert.equal(canRepairReply(task({ id: 't', status: 'running', primarySessionId: 'session-1', runtime: runtime(false, false) })), false)
+  // 旧 Host 没有 runtime：不显示。
+  assert.equal(canRepairReply(task({ id: 't', status: 'running', primarySessionId: 'session-1' })), false)
   for (const status of ['draft', 'proposed', 'queued', 'blocked', 'review', 'done', 'cancelled', 'archived']) {
-    assert.equal(canRepairReply(task({ id: 't', status, primarySessionId: 'session-1' })), false, status)
+    assert.equal(canRepairReply(task({ id: 't', status, primarySessionId: 'session-1', runtime: runtime(false) })), false, status)
   }
 })
 
@@ -664,33 +673,33 @@ test('dependencyEdgePath never anchors on a card corner and never emits NaN', ()
 })
 
 
-test('board columns default to six equal tracks and resize keeps the sum', () => {
+test('board columns default to five equal tracks and resize keeps the sum', () => {
   const base = [...DEFAULT_BOARD_COLUMN_FR]
-  assert.equal(base.length, 6)
+  assert.equal(base.length, 5)
   const next = resizeBoardColumnFr(base, 0, 120, 1200)
-  assert.equal(next.length, 6)
-  assert.ok(Math.abs(next.reduce((sum, value) => sum + value, 0) - 6) < 1e-9)
+  assert.equal(next.length, 5)
+  assert.ok(Math.abs(next.reduce((sum, value) => sum + value, 0) - 5) < 1e-9)
   assert.ok((next[0] ?? 0) > 1 && (next[1] ?? 0) < 1)
   // 拖到最左：两列都不低于 180px 换算的 fr，总和不变。
   const clamped = resizeBoardColumnFr(base, 0, -10_000, 1200)
-  const minFr = (180 * 6) / 1200
+  const minFr = (180 * 5) / 1200
   assert.ok((clamped[0] ?? 0) >= minFr - 1e-9)
   assert.ok((clamped[1] ?? 0) >= minFr - 1e-9)
-  assert.ok(Math.abs(clamped.reduce((sum, value) => sum + value, 0) - 6) < 1e-9)
+  assert.ok(Math.abs(clamped.reduce((sum, value) => sum + value, 0) - 5) < 1e-9)
   // 最后一个列没有右分隔条；无宽度时不计算。
-  assert.deepEqual(resizeBoardColumnFr(base, 5, 100, 1200), base)
+  assert.deepEqual(resizeBoardColumnFr(base, 4, 100, 1200), base)
   assert.deepEqual(resizeBoardColumnFr(base, 0, 100, 0), base)
 })
 
-test('normalizeBoardColumnFr accepts only six positive numbers', () => {
-  assert.deepEqual(normalizeBoardColumnFr([1, 1, 1, 1, 1, 1]), [1, 1, 1, 1, 1, 1])
-  assert.equal(normalizeBoardColumnFr([1, 1, 1, 1, 1]), null)
-  assert.equal(normalizeBoardColumnFr([1, 1, 1, 1, 1, 0]), null)
+test('normalizeBoardColumnFr accepts only five positive numbers', () => {
+  assert.deepEqual(normalizeBoardColumnFr([1, 1, 1, 1, 1]), [1, 1, 1, 1, 1])
+  assert.equal(normalizeBoardColumnFr([1, 1, 1, 1]), null)
+  assert.equal(normalizeBoardColumnFr([1, 1, 1, 1, 0]), null)
   assert.equal(normalizeBoardColumnFr('nope'), null)
-  assert.equal(normalizeBoardColumnFr([1, 1, 1, 1, 1, Number.NaN]), null)
+  assert.equal(normalizeBoardColumnFr([1, 1, 1, 1, Number.NaN]), null)
 })
 
-test('hover bubble counts merge draft+proposed and exclude trash/unknown', () => {
+test('hover bubble counts merge draft+proposed, queued+running, and exclude trash/unknown', () => {
   const counts = boardColumnCounts([
     task({ id: 'd1', status: 'draft' }),
     task({ id: 'p1', status: 'proposed' }),
@@ -704,10 +713,10 @@ test('hover bubble counts merge draft+proposed and exclude trash/unknown', () =>
     task({ id: 'u1', status: 'weird' }),
   ])
   assert.deepEqual(counts.map(item => [item.id, item.count]), [
-    ['proposed', 2], ['queued', 1], ['running', 1], ['blocked', 1], ['review', 1], ['done', 1],
+    ['proposed', 2], ['running', 2], ['blocked', 1], ['review', 1], ['done', 1],
   ])
-  // 无任务时六列都为 0；调用方据此不渲染任何徽标。
-  assert.deepEqual(boardColumnCounts([]).map(item => item.count), [0, 0, 0, 0, 0, 0])
+  // 无任务时五列都为 0；调用方据此不渲染任何徽标。
+  assert.deepEqual(boardColumnCounts([]).map(item => item.count), [0, 0, 0, 0, 0])
 })
 
 test('pause 按钮只在 running/queued/blocked 且有 primary session 时出现；manual 受阻展示原因', () => {

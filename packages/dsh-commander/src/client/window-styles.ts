@@ -1246,7 +1246,7 @@ ${BOARD_COLOR_CSS_LIGHT}
 
 /* ---------- B · Layered Focus（平铺卡落地） ---------- */
 .dshcn-attn-peek { --attn: var(--dshc-col-review, #F2C15C); }
-.dshcn-attn-peek[data-kind="question"] { --attn: var(--dshc-col-queued, #74A9FF); }
+.dshcn-attn-peek[data-kind="question"] { --attn: #78a9ff; }
 .dshcn-attn-peek[data-kind="dispatch"] { --attn: #C3A6FF; }
 .dshcn-attn-stripe { background: var(--attn); }
 .dshcn-attn-kind { color: var(--attn); }
@@ -1341,7 +1341,7 @@ ${BOARD_COLOR_CSS_LIGHT}
 }
 /* 方案 A 玉衡胶囊：3px 色脊 + 数字；0 的列不渲染。
    列名只在胶囊组左侧的单行标签里出现（不进入胶囊），胶囊本体尺寸固定。
-   颜色全部走 board-colors.ts 的六色 token（看板卡片/列头同一套）。 */
+   颜色全部走 board-colors.ts 的五色 token（看板卡片/列头同一套）。 */
 .dshcn-counts {
   /* 自带的深色玻璃对比底：不依赖壁纸亮度；与输入框同宽 312 / 同左右内边距（10/8），
      内容收缩后靠右对齐（align-self: flex-end），左侧留白。 */
@@ -1404,7 +1404,6 @@ ${BOARD_COLOR_CSS_LIGHT}
 }
 @keyframes dshcn-cap-spin { to { transform: rotate(360deg); } }
 .dshcn-cap[data-column="proposed"] { --dshc-col: var(--dshc-col-proposed); }
-.dshcn-cap[data-column="queued"] { --dshc-col: var(--dshc-col-queued); }
 .dshcn-cap[data-column="running"] { --dshc-col: var(--dshc-col-running); }
 .dshcn-cap[data-column="blocked"] { --dshc-col: var(--dshc-col-blocked); }
 .dshcn-cap[data-column="review"] { --dshc-col: var(--dshc-col-review); }

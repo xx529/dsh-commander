@@ -171,6 +171,21 @@ export interface TaskCapabilitySummary {
   unclosableCount?: number
 }
 
+/** 当前轮运行统计（Host 加法字段；旧宿主缺省）。 */
+export interface TaskRuntimeView {
+  round: number
+  startedAt: number
+  endedAt?: number
+  elapsedMs: number
+  steps: number
+  /** 当前轮最后一个回合是否仍在执行。 */
+  sessionRunning: boolean
+  /** 主会话是否仍挂在宿主 sessions 服务里。 */
+  sessionLive: boolean
+  /** 是否从会话事件确认过回合状态；false = 未知，不显示「补投回报」。 */
+  turnStateKnown: boolean
+}
+
 export interface TaskView {
   id: string
   title?: string
@@ -212,6 +227,8 @@ export interface TaskView {
   acceptNote?: { text?: string; at?: number; round?: number }
   /** 该任务是否有未决派发确认。 */
   pendingDispatch?: boolean
+  /** 当前轮运行统计（仅 running；Host 加法字段）。 */
+  runtime?: TaskRuntimeView
   [key: string]: unknown
 }
 
@@ -489,11 +506,26 @@ export interface TaskDispatchDetailView {
   userRequest?: { text?: string; at?: number; source?: 'chat' | 'board' }
 }
 
+/** One structured audit diff carried by a timeline row. */
+export interface TaskTimelineChangeView {
+  field?: string
+  before?: unknown
+  after?: unknown
+}
+
 /** Timeline row inside `GET /commander/tasks/:id`. */
 export interface TaskTimelineView {
   at?: number
   type?: string
   text?: string
+  /** 操作者：人 / 指挥官 / Host（旧记录缺省）。 */
+  actor?: 'user' | 'commander' | 'host'
+  /** 字段级差异；有值时优先于文案渲染 before → after。 */
+  changes?: TaskTimelineChangeView[]
+  /** set_dependencies 的增删对象。 */
+  deps?: { added?: string[]; removed?: string[] }
+  /** block/recover 原因。 */
+  reason?: string
   sessionId?: string
   seq?: number
   round?: number

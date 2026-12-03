@@ -12,6 +12,7 @@ import { capabilitySummary } from '../dispatch/capability.ts'
 import type { FormerCommander, RotationView } from '../rotation/service.ts'
 import { isReady, waitingFor, hasPendingDependents } from '../tasks/dependencies.ts'
 import { readSessionTitlesCached } from '../session/session-content.ts'
+import type { TaskRoundRuntime } from '../query/task-runtime.ts'
 
 export interface WorkspaceView {
   id: string
@@ -35,7 +36,7 @@ export interface TaskView {
   primarySessionId?: string
   /** 主会话标题（只读派生；读不到/未加载/已删除时不带该字段，Client 兜底「未命名会话」）。 */
   primarySessionTitle?: string
-  /** 任务创建时间；看板六列按此升序（同毫秒按 id）。 */
+  /** 任务创建时间；看板五列按此升序（同毫秒按 id）。 */
   createdAt: number
   sessionCount: number
   acceptanceCount: number
@@ -54,6 +55,8 @@ export interface TaskView {
   acceptedBy?: 'user' | 'commander'
   /** 全局单确认卡：该任务是否有未决确认。 */
   pendingDispatch: boolean
+  /** 当前轮运行统计（running 任务才有；加法字段）。 */
+  runtime?: TaskRoundRuntime
 }
 
 export interface CommanderSnapshot {
@@ -98,6 +101,11 @@ export interface SnapshotDeps {
   formerCommanders?: FormerCommander[]
   /** 只有看板首次打开（surface=board）才允许快照冷读标题；启动/SSE 快照只读缓存。 */
   allowTitleColdRead?: boolean
+  /** 当前轮运行统计（可选；缺省时 TaskView 不带 runtime 字段，旧宿主兼容）。 */
+  runtime?: {
+    ensure(task: TaskRecord): Promise<TaskRoundRuntime | undefined>
+    get(taskId: string): TaskRoundRuntime | undefined
+  }
 }
 
 const STATUS_KEYS = ['draft', 'proposed', 'queued', 'running', 'blocked', 'review', 'done', 'cancelled', 'archived'] as const
@@ -149,7 +157,7 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
 }
 
 /** 任务记录 → 看板行（snapshot 与 SSE `task.updated` 共用，保证两端字段一致）。 */
-export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string> }): TaskView {
+export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime }): TaskView {
   const lookup = dependencies?.lookup ?? (() => undefined)
   const waiting = waitingFor(task, lookup)
   const primarySessionTitle = task.primarySessionId === undefined
@@ -180,6 +188,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
     hasPendingDependents: hasPendingDependents(dependencies?.tasks ?? [], task.id),
     ...(task.acceptedBy !== undefined ? { acceptedBy: task.acceptedBy } : {}),
     pendingDispatch: dependencies?.pendingDispatchTaskId === task.id,
+    ...(dependencies?.runtime !== undefined ? { runtime: dependencies.runtime } : {}),
   }
 }
 
@@ -263,6 +272,13 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
     .filter((task) => task.status !== 'archived')
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, SNAPSHOT_TASKS_MAX)
+  // 当前轮运行统计：只对 running 任务读一次会话事件水合；失败不影响快照（runtime 缺省）。
+  if (deps.runtime !== undefined) {
+    await Promise.allSettled(
+      tasks.filter((task) => task.status === 'running' && (task.primarySessionId ?? '') !== '')
+        .map((task) => deps.runtime?.ensure(task)),
+    )
+  }
   const counts = countTaskStatuses(allTasks)
   const lookup = (id: string): TaskRecord | undefined => allTasks.find((task) => task.id === id)
   const pendingDispatchTaskId = (deps.pendingDispatch as { taskId?: unknown } | null | undefined)?.taskId
@@ -290,7 +306,13 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
     commanderStatus: deps.binding.status,
     panel: panelPresence(deps.ctx),
     counts,
-    tasks: tasks.map((task) => buildTaskView(task, { lookup, tasks: allTasks, sessionTitles, ...(pendingTaskId !== undefined ? { pendingDispatchTaskId: pendingTaskId } : {}) })),
+    tasks: tasks.map((task) => buildTaskView(task, {
+      lookup,
+      tasks: allTasks,
+      sessionTitles,
+      ...(pendingTaskId !== undefined ? { pendingDispatchTaskId: pendingTaskId } : {}),
+      ...(task.status === 'running' && deps.runtime?.get(task.id) !== undefined && deps.runtime.get(task.id)?.round === (task.round ?? 1) ? { runtime: deps.runtime.get(task.id) as TaskRoundRuntime } : {}),
+    })),
     archiveSummary,
     workSessions: workLinks.map((link) => {
       const title = sessionTitles.get(link.sessionId)

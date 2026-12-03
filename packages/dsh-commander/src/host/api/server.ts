@@ -117,6 +117,11 @@ export interface ApiDeps {
   getFormerCommanders?: () => FormerCommander[]
   /** 换代/绑定后把旧 commander 名下的 schedule 迁到新会话（与 RotationService 共用同一实现）。 */
   migrateSchedules?: (input: ScheduleMigrationInput) => Promise<ScheduleMigrationResult>
+  /** 当前轮运行统计（看板卡片时长/步数 + 补投回报可见性；加法字段）。 */
+  taskRuntime?: {
+    ensure(task: import('../schema.ts').TaskRecord): Promise<import('../query/task-runtime.ts').TaskRoundRuntime | undefined>
+    get(taskId: string): import('../query/task-runtime.ts').TaskRoundRuntime | undefined
+  }
 }
 
 export interface IdempotencyEntry {

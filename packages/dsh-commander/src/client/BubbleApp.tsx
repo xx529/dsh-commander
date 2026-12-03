@@ -264,9 +264,9 @@ function QuickInput(props: {
   hasAttention: boolean
   /** 有卡平铺时由 stack 统一管理窗口高度，输入条不再 set_bubble_height。 */
   manageHeight?: boolean
-  /** 有卡平铺时只显示输入条，不重复六列计数。 */
+  /** 有卡平铺时只显示输入条，不重复五列计数。 */
   showCounts?: boolean
-  /** 列名（`board.column.*`），六列计数徽标用。 */
+  /** 列名（`board.column.*`），五列计数徽标用。 */
   t: (key: string) => string
   onClose: () => void
 }) {
@@ -278,11 +278,11 @@ function QuickInput(props: {
   const barRef = useRef<HTMLSpanElement | null>(null)
   const bound = view.binding !== null
   const sending = view.sending
-  // 与看板同一口径：draft+proposed 合并，cancelled/archived 不计；SSE 改 tasks 即刷新。
+  // 与看板同一口径：draft+proposed 合并，queued 并入 running，cancelled/archived 不计；SSE 改 tasks 即刷新。
   const counts = useMemo(() => boardColumnCounts(view.tasks), [view.tasks])
   const bubbleHeight = quickBubbleHeight(counts, hasAttention)
 
-  // 空态 76 / 常规 124 / 六列 3 位数两行 150；原生窗随之 resize（不截断数字）。
+  // 空态 76 / 常规 124 / 五列 3 位数两行 150；原生窗随之 resize（不截断数字）。
   useEffect(() => {
     if (!bridge.available || !manageHeight) return
     void Promise.resolve(bridge.setBubbleHeight(bubbleHeight)).catch(() => {})

@@ -14,6 +14,7 @@ import { transitionTask, restoreTargetOf } from '../tasks/state-machine.ts'
 import type { DependencyNotifier } from '../tasks/notifications.ts'
 import { stopTaskSessions } from '../tasks/stop-sessions.ts'
 import { performBlock } from '../tasks/actions.ts'
+import { buildEditTimeline } from '../tasks/audit.ts'
 
 export type BoardField = 'priority' | 'title'
 
@@ -235,7 +236,17 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
         }
         before = task.priority
         after = value
-        next = { ...task, priority: value, updatedAt: at, timeline: appendTimeline(task.timeline, { at, type: 'user_edit', text: `用户改板：priority ${task.priority} → ${value}` }) }
+        next = {
+          ...task,
+          priority: value,
+          updatedAt: at,
+          timeline: appendTimeline(task.timeline, buildEditTimeline({
+            at,
+            actor: 'user',
+            prefix: '用户改板',
+            changes: [{ field: 'priority', before: task.priority, after: value }],
+          })),
+        }
       } else {
         const value = typeof input.value === 'string' ? input.value : ''
         if (value.length < 1 || value.length > BOARD_TITLE_MAX) {
@@ -243,7 +254,17 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
         }
         before = task.title
         after = value
-        next = { ...task, title: value, updatedAt: at, timeline: appendTimeline(task.timeline, { at, type: 'user_edit', text: '用户改板：title 已更新' }) }
+        next = {
+          ...task,
+          title: value,
+          updatedAt: at,
+          timeline: appendTimeline(task.timeline, buildEditTimeline({
+            at,
+            actor: 'user',
+            prefix: '用户改板',
+            changes: [{ field: 'title', before: task.title, after: value }],
+          })),
+        }
       }
       const updated = await writeTask(taskId, () => next)
       if (updated === null) return { ok: false, conflict: true, message: 'task version conflict' }
@@ -276,7 +297,12 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
         taskId,
         to: 'cancelled',
         actor: 'user_cancel',
+        timelineType: 'cancel',
         timelineText: `用户取消任务${stop.stopped.length > 0 ? `；已停止 ${stop.stopped.length} 个关联会话` : ''}`,
+        timelineExtra: {
+          actor: 'user',
+          changes: [{ field: 'status', before: task.status, after: 'cancelled' }],
+        },
       })
       if (!transition.ok) return { ok: false, conflict: true, message: transition.message }
       // 取消成功：依赖它的仍可派发的后继会收到 [task-dependency-blocked]（Host 不改后继状态）。
@@ -307,6 +333,7 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
             timeline: appendTimeline(current.timeline, {
               at,
               type: 'status',
+              actor: 'user',
               text: `用户暂停会话${stop.stopped.length > 0 ? `；已停止 ${stop.stopped.length} 个关联会话` : ''}`,
             }),
           }), task.version)
@@ -343,14 +370,8 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
         to: 'archived',
         actor: 'user_archive',
         timelineText: `已归档（原状态 ${source}）`,
-        mutate: (current, at) => {
-          const kept = current.timeline.filter((item) => item.type === 'created').slice(0, 1)
-          const last = current.timeline.length > 0 ? current.timeline[current.timeline.length - 1] : undefined
-          return {
-            archivedAt: at,
-            timeline: [...kept, ...(last !== undefined && last.type !== 'created' ? [last] : []), { at, type: 'status' as const, text: `已归档（原状态 ${source}）` }].slice(-100),
-          }
-        },
+        timelineExtra: { actor: 'user' },
+        mutate: (_current, at) => ({ archivedAt: at }),
       })
       if (!transition.ok) return { ok: false, conflict: true, message: transition.message }
       if (!transition.changed) return { ok: true, task: transition.task, duplicate: true }
@@ -368,7 +389,9 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
         taskId,
         to: target,
         actor: 'user_restore',
+        timelineType: 'status',
         timelineText: `从回收站恢复为 ${target}`,
+        timelineExtra: { actor: 'user' },
       })
       if (!transition.ok) return { ok: false, conflict: true, message: transition.message }
       // 恢复为 draft 可能让任务重新 ready（依赖已满足）。

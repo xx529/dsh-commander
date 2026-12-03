@@ -83,6 +83,10 @@ export async function performAccept(deps: AcceptDeps, taskId: string, options: A
     timelineType: 'accept',
     round,
     timelineText,
+    timelineExtra: {
+      actor: byCommander ? 'commander' : 'user',
+      changes: [{ field: 'status', before: 'review', after: 'done' }],
+    },
     mutate: (_current, at) => ({
       acceptedBy: byCommander ? ('commander' as const) : ('user' as const),
       ...(noteText !== '' ? { acceptNote: { text: noteText, at, round } } : {}),
@@ -154,7 +158,13 @@ export async function performBlock(deps: BlockDeps, taskId: string, options: Blo
       actor: options.actor ?? 'commander_tool',
       context: { blockReason: reason },
       ...(options.expectedVersion !== undefined ? { expectedVersion: options.expectedVersion } : {}),
+      timelineType: 'block',
       timelineText: `${prefix}：${reason}${stoppedSuffix}${keptSuffix}`,
+      timelineExtra: {
+        actor: options.actor === 'user_block' ? 'user' : 'commander',
+        changes: [{ field: 'status', before: task.status, after: 'blocked' }],
+        reason,
+      },
       mutate: (_current, at) => ({ block: { reason, code: 'manual', since: at } }),
     },
   )
@@ -246,6 +256,7 @@ export function createTaskActions(deps: TaskActionDeps) {
           at,
           type: 'continue_request',
           round: (current.round ?? 1) + 1,
+          actor: 'user',
           text: `用户请求继续派发：${text.slice(0, 200)}`,
         }),
       }))

@@ -334,6 +334,28 @@ test('task.updated upserts and tasks.changed refreshes counts', () => {
   assert.deepEqual(state.counts, { running: 2, queued: 0 })
 })
 
+test('task.updated merges current-round runtime fields from SSE step events', () => {
+  let state = applySnapshot(createInitialState(), snapshot({
+    rev: 1,
+    tasks: [{ id: 'task_1', status: 'running', updatedAt: 1 }],
+  }))
+  const runtime = { round: 2, startedAt: 1_000, elapsedMs: 5_000, steps: 3, sessionRunning: true, sessionLive: true, turnStateKnown: true }
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ task: { id: 'task_1', runtime }, rev: 2 }),
+    id: '2',
+  })
+  assert.deepEqual(state.tasks[0]?.runtime, runtime)
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ task: { id: 'task_1', runtime: { ...runtime, steps: 4, sessionRunning: false, endedAt: 6_000, elapsedMs: 5_000 } }, rev: 3 }),
+    id: '3',
+  })
+  assert.equal(state.tasks[0]?.runtime?.steps, 4)
+  assert.equal(state.tasks[0]?.runtime?.sessionRunning, false)
+  assert.equal(state.tasks[0]?.runtime?.endedAt, 6_000)
+})
+
 test('task.updated drops a stale session title only when primarySessionId changes', () => {
   let state = applySnapshot(createInitialState(), snapshot({
     rev: 1,

@@ -6,7 +6,7 @@
 
 ## 当前状态（2026-11-22）
 
-- **M0 / M1 / M1R / M2 / M3 已实现并通过验收**：M0 悬浮球+面板+绑定、M1 工具/全确认派发、M1R 自定义 attach、M2 看板（六列/详情抽屉/人工改动/取消/归档/恢复）、M3 闭环（turn/end 注入、`commander_task_report`、审批悬浮卡、accept/continue、播报）；**任务状态机定案 v1.0** 已实现：统一迁移入口、`commander_task_get`、`commander_task_update` action enum + expectedRevision、`dependsOn`/ready 依赖编排与 `[task-unblocked]`/`[task-dependency-blocked]` 提醒（契约 `docs/architecture/task-state-machine-final.md`）。
+- **M0 / M1 / M1R / M2 / M3 已实现并通过验收**：M0 悬浮球+面板+绑定、M1 工具/全确认派发、M1R 自定义 attach、M2 看板（五列/详情抽屉/人工改动/取消/归档/恢复；2026-12-03 起 queued 并入运行中）、M3 闭环（turn/end 注入、`commander_task_report`、审批悬浮卡、accept/continue、播报）；**任务状态机定案 v1.0** 已实现：统一迁移入口、`commander_task_get`、`commander_task_update` action enum + expectedRevision、`dependsOn`/ready 依赖编排与 `[task-unblocked]`/`[task-dependency-blocked]` 提醒（契约 `docs/architecture/task-state-machine-final.md`）。
 - **M5 多轮追加派发已实现**：review 任务可继续派发（round+1、上一轮验收进历史、默认原会话/可换工作区）；看板「返工」统一为「继续派发请求」→ 通知指挥官再派发；详情按轮展示用户原话与派发 brief 原文，看板卡显示「第 N 轮」。契约见 `docs/architecture/m5-continue-dispatch.md`。
 - **报告材料（方案 A）已实现**：每轮「整理报告」的结论下新增「依据与材料」，支持外链、本地文档、本地/远程图片；`commander_task_report` 显式材料 + 工作会话 `present` 自动归并 + 最后回复中的 Markdown 链接/图片自动抓取，本地图片走签名资产路由。契约见 `docs/architecture/materials-contract-patch.md`。
 - **派发确认超时可配置**：设置 → 指挥官 →「派发与 Jev」可改「派发确认超时（分钟）」（默认 30，整数 1–1440；`PUT /commander/config` 的 `jev.confirmTimeoutMinutes`）。到点只向指挥官注入提醒、不自动派发、不硬失效；保存后新确认卡立即生效（已弹出的卡保持原超时），无需重启。
@@ -63,7 +63,7 @@ node tools/dev/verify-live-m0.mjs --url '<带 token 的页面 URL>'   # live 健
 ```
 packages/dsh-commander/     # 唯一插件包（双半 bundle）
   src/host/                 # Host：domain/stores、/commander 路由+SSE、统一状态机、派发/依赖提醒、turn/end 注入、工具
-  src/client/               # Client：shell.overlay 球+面板、main keyed 六列看板、设置页、审批悬浮卡
+  src/client/               # Client：shell.overlay 球+面板、main keyed 五列看板、设置页、审批悬浮卡
   tests/                    # unit / integration / client(harness) / e2e
   lib/                      # 构建产物（lib/host/**、lib/client.js）
 tools/                      # 构建/校验/隔离复现/验收脚本（dev/、validation/、eval/）
@@ -80,7 +80,7 @@ research/                   # 调研笔记；第三方 clone（awesome/jarvis/st
 |---|---|
 | [`docs/PRODUCT-DESIGN.md`](docs/PRODUCT-DESIGN.md) | 产品设计 v1.8：职责边界、Jev 派发、看板、验收、设置页、数据模型 |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 架构 v2.4：双半插件、记录模型、状态机、工具、注入 |
-| [`docs/architecture/task-state-machine-final.md`](docs/architecture/task-state-machine-final.md) | **任务状态机定案 v1.0**：9 状态/迁移矩阵/工具/依赖/六列看板 |
+| [`docs/architecture/task-state-machine-final.md`](docs/architecture/task-state-machine-final.md) | **任务状态机定案 v1.0**：9 状态/迁移矩阵/工具/依赖/五列看板 |
 | [`docs/NEXT-PHASE.md`](docs/NEXT-PHASE.md) | 阶段范围/验收/停止条件（含冻结决策） |
 | [`docs/HANDOVER.md`](docs/HANDOVER.md) | **开发交接**：现状/快速上手/契约/坑/剩余项/开发约定 |
 | [`docs/architecture/implementation-plan.md`](docs/architecture/implementation-plan.md) | 实现蓝图与 M0–M3 契约（含 m0/m1/m2m3 补丁） |

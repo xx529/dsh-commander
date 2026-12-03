@@ -12,7 +12,7 @@
 ## 0. 一页结论
 
 1. **状态枚举不变**：继续用 9 个状态 `draft / proposed / queued / running / blocked / review / done / cancelled / archived`。用户口径的「待派发」「待运行」「运行中」「待验收」「已验收」全部有对应状态，问题只在看板合并显示和写入口失守。
-2. **看板改六列**：待派发 / 待运行 / 运行中 / 受阻 / 待验收 / 已验收；取消/归档放回收站。**不再提供通用状态拖拽**。
+2. **看板五列**（2026-12-03 调整）：待派发 / 运行中（含 queued，卡片标「排队中」）/ 受阻 / 待验收 / 已验收；取消/归档放回收站。状态枚举与迁移不变。**不再提供通用状态拖拽**。
 3. **状态推进由 commander 工具 + Host 事件完成**：
    - `commander_task_dispatch`：派发、续派、spawn 失败；
    - `turn/start`：机械进入 `running`；
@@ -31,7 +31,7 @@
 ### 1.1 本期范围
 
 - 单任务状态机与迁移校验。
-- 看板六列、文案、详情抽屉、取消/归档/恢复/验收入口。
+- 看板五列、文案、详情抽屉、取消/归档/恢复/验收入口。
 - 工具语义收口：`commander_task_create` / `commander_task_get` / `commander_task_list` / `commander_task_update` / `commander_task_dispatch` / `commander_task_report`。
 - 任务间依赖：`dependsOn`、`ready`、派发守卫、验收后提醒、就绪队列。
 - 现有 7 张表不变；只给 `TaskRecord` 加可选字段。
@@ -54,7 +54,7 @@
 |---|---|---|---|
 | `draft` | 建任务／草案 | 已建卡，尚未发起派发 | 待派发 |
 | `proposed` | 待派发 | 已发起派发，等待确认或派发落地 | 待派发 |
-| `queued` | 待运行 | 派发已落地（会话 + link + brief），等待 `turn/start` | 待运行 |
+| `queued` | 待运行 | 派发已落地（会话 + link + brief），等待 `turn/start` | 运行中（「排队中」标记） |
 | `running` | 运行中 | 工作会话已开始回合；包含回合之间 | 运行中 |
 | `blocked` | 受阻 | 异常：spawn/投递失败、无进展、人工受阻 | 受阻 |
 | `review` | 待验收 | 报告已整理，等待人验收 | 待验收 |
@@ -437,19 +437,20 @@ export function checkTransition(task: TaskRecord, to: TaskStatus, ctx: Transitio
 | `src/host/dispatch/service.ts` | 依赖/单卡守卫；确认写循环重读 status/round/deps；spawn 失败重试 |
 | `src/host/trigger/status.ts` | queued/blocked→running 走迁移；清 block；状态变化写 timeline |
 | `src/host/api/routes/handlers.ts` | 新增 `/cancel`；accept/archive/restore 校验；board PATCH 只留 priority/title |
-| `src/client/board.ts` / `BoardPage.tsx` / `locales.ts` / `styles.ts` | 六列、无拖拽、取消按钮、依赖 badge、抽屉五段、中英文案 |
+| `src/client/board.ts` / `BoardPage.tsx` / `locales.ts` / `styles.ts` | 五列、无拖拽、取消按钮、依赖 badge、抽屉五段、中英文案 |
 
 ---
 
 ## 8. 看板与文案
 
-### 8.1 六列
+### 8.1 五列
+
+> 2026-12-03 用户决策：queued 并入「运行中」列展示（卡片加「排队中」标记），状态机、dispatch 与存储结构不变。详情页仍按「待运行」表达，避免误报为已在跑。
 
 | 列 | 状态 | 卡片要点 | 操作 |
 |---|---|---|---|
 | 待派发 | `draft`、`proposed` | 草案 chip；待确认高亮；无卡提示「需重新发起派发」；依赖 badge「等待 A 验收」 | 取消；详情 |
-| 待运行 | `queued` | 已派发，等待回合开始 | 取消；打开会话 |
-| 运行中 | `running` | 最近活动；轮次；会话数 | 取消；打开会话 |
+| 运行中 | `running`、`queued` | queued 卡片带「排队中」徽标（仅 queued）；其余按运行中卡片呈现 | 取消；打开会话 |
 | 受阻 | `blocked` | `block.reason` | 取消；详情 |
 | 待验收 | `review` | 验收条数/证据不足；继续派发 badge | 验收通过/继续派发/归档/取消 |
 | 已验收 | `done` | 验收时间；只读 | 归档 |
@@ -473,13 +474,13 @@ export function checkTransition(task: TaskRecord, to: TaskStatus, ctx: Transitio
 | `task.status.cancelled` | 已取消 |
 | `task.status.archived` | 已归档 |
 | `board.column.proposed` | 待派发 |
-| `board.column.queued` | 待运行 |
 | `board.column.running` | 运行中 |
 | `board.column.blocked` | 受阻 |
 | `board.column.review` | 待验收 |
 | `board.column.done` | 已验收 |
+| `board.card.queued` | 排队中 |
 
-英文同步：`Draft / Pending dispatch / Waiting to run / Running / Blocked / Ready for review / Accepted / Cancelled / Archived`。
+英文同步：状态文案保留 `Draft / Pending dispatch / Waiting to run / Running / Blocked / Ready for review / Accepted / Cancelled / Archived`；看板列英文为 `Pending dispatch / Running / Blocked / Ready for review / Accepted`，queued 卡徽标为 `Queued`。
 
 ### 8.3 抽屉
 
@@ -545,7 +546,7 @@ archivedFrom?: TaskStatus     // archive 时记录，restore 用
 |---|---|---|
 | A | 迁移表 + state-machine + schema 字段 + 纯函数测试 | 1d |
 | B | commander_task_get + commander_task_update action/CAS + dispatch/commander_task_report 守卫 + 依赖/就绪队列 + accept 提醒 | 2–2.5d |
-| C | 六列看板、无拖拽、取消/验收/归档按钮、依赖 badge、文案、抽屉 | 1d |
+| C | 五列看板、无拖拽、取消/验收/归档按钮、依赖 badge、文案、抽屉 | 1d |
 | D | 集成/e2e、文档、build | 1d |
 | **合计** | | **5–5.5d** |
 
@@ -559,13 +560,13 @@ archivedFrom?: TaskStatus     // archive 时记录，restore 用
 | integration | 看板 PATCH status 400/409；`/cancel` 先停会话，失败不落状态；accept/archive/restore 目标状态与 archivedAt |
 | integration | dispatch：deps 未满足拒绝且无确认卡；另一任务 pending 拒绝；确认/accept 竞态不覆盖终态 |
 | integration | accept A → `[task-unblocked]` B；多依赖最后一个 accept 才提醒；就绪队列一次一条；重复 accept 不重复提醒；A 取消/非 done 归档 → `[task-dependency-blocked]`；改依赖后 ready 补提醒 |
-| client | 六列分组/排序；无拖拽；依赖/待确认/继续派发 badge；取消按钮只对非终态；抽屉五段；locale 两份 |
+| client | 五列分组/排序（queued 并入运行中）；无拖拽；依赖/待确认/排队中/继续派发 badge；取消按钮只对非终态；抽屉五段；locale 两份 |
 | e2e | A→B→C；A→(B∥C)→D；顺序跨工作区多轮；`proposed→queued→running→review→done` 全链路 |
-| 手动 | live：六列、依赖提醒、单确认卡、取消停会话、归档/恢复 |
+| 手动 | live：五列、依赖提醒、单确认卡、取消停会话、归档/恢复 |
 
 验收标准：
 
-1. 六列可见，标签与用户口径一致；不能通过看板拖拽改状态。
+1. 五列可见，标签与用户口径一致；queued 在运行中列内标「排队中」；不能通过看板拖拽改状态。
 2. 任何写入口无法产生 §3 之外的迁移；非法操作返回明确错误。
 3. `commander_task_update` 只能 action，且 `expectedRevision` 过期不落盘。
 4. `commander_task_dispatch` 是 `proposed/queued` 唯一入口；未满足依赖不生成确认卡。
@@ -581,7 +582,7 @@ archivedFrom?: TaskStatus     // archive 时记录，restore 用
 | # | 决策 |
 |---|---|
 | 1 | 保留 9 状态，不新增状态；Task Group/子任务本期不做 |
-| 2 | 看板六列；取消/归档进回收站 |
+| 2 | 看板五列（queued 并入运行中）；取消/归档进回收站 |
 | 3 | 取消通用状态拖拽；人只保留 accept/archive/restore/cancel |
 | 4 | `commander_task_update` 改 action enum + `expectedRevision`，不再接受 `status` |
 | 5 | 新增只读 `commander_task_get`；`commander_task_list` 返回 version/ready |

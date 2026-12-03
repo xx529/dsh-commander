@@ -603,7 +603,7 @@ fn spawn_hover_watcher(app: AppHandle) {
                 let radius = BALL_SIZE / 2.0 - 8.0; // 球体 60px，不含窗口 8px inset
                 let inside_ball = (mouse.x - cx).powi(2) + (mouse.y - cy).powi(2) <= radius * radius;
                 let state = handle.state::<AppState>();
-                // 快捷输入打开后，光标移进气泡窗（点六列计数）也算「还在球附近」，
+                // 快捷输入打开后，光标移进气泡窗（点五列计数）也算「还在球附近」，
                 // 否则页面会按「离开球 + 空输入」立即收起，数字点不到。
                 let quick_open = state.quick_open.load(Ordering::SeqCst);
                 let inside_bubble = quick_open
@@ -1285,8 +1285,9 @@ fn open_external(url: String) -> Result<(), String> {
     status.map_err(|error| error.to_string()).map(|_| ())
 }
 
-/// 六列任务 id（与 Host/client 的 board columns 对齐）。
-const BOARD_COLUMNS: [&str; 6] = ["proposed", "queued", "running", "blocked", "review", "done"];
+/// 五列任务 id（与 Host/client 的 board columns 对齐）。
+/// queued 已并入 running：它不是可定位列，旧客户端传 "queued" 会被拒绝。
+const BOARD_COLUMNS: [&str; 5] = ["proposed", "running", "blocked", "review", "done"];
 
 fn is_board_column(column: &str) -> bool {
     BOARD_COLUMNS.contains(&column)
@@ -1328,7 +1329,7 @@ fn open_board(app: AppHandle, column: String) -> Result<(), String> {
     Ok(())
 }
 
-/// 快捷输入气泡高度：76（空态）/124（常规）/150（六列 3 位数两行）。
+/// 快捷输入气泡高度：76（空态）/124（常规）/150（五列 3 位数两行）。
 /// 只调整窗口尺寸并贴球重定位；不改 click-through/焦点语义（quick 仍是可交互态）。
 #[tauri::command]
 fn set_bubble_height(app: AppHandle, height: f64) -> Result<(), String> {
@@ -1349,4 +1350,18 @@ fn set_bubble_height(app: AppHandle, height: f64) -> Result<(), String> {
 #[tauri::command]
 fn quit(app: AppHandle) {
     app.exit(0);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn board_columns_are_five_and_queued_is_not_locatable() {
+        assert_eq!(BOARD_COLUMNS.len(), 5);
+        assert_eq!(BOARD_COLUMNS, ["proposed", "running", "blocked", "review", "done"]);
+        assert!(is_board_column("running"));
+        assert!(!is_board_column("queued"));
+        assert!(!is_board_column("weird"));
+    }
 }

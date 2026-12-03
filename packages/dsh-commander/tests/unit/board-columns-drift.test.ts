@@ -1,4 +1,5 @@
-// 六列映射双实现漂移测试：Host 版（工具输出）必须与 Client 版（看板 UI）逐项一致。
+// 五列映射双实现漂移测试：Host 版（工具输出）必须与 Client 版（看板 UI）逐项一致。
+// 2026-12-03：queued 并入运行中列；状态机与记录结构不变。
 // 背景：tsconfig.host.json 的 rootDir=src/host，Host 不能 import client，因此两份实现 + 这条测试（同 i18n 双字典做法）。
 import test from 'node:test'
 import assert from 'node:assert/strict'

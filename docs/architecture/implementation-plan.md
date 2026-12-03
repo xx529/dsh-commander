@@ -81,7 +81,7 @@
     │       ├── index.tsx            # dsh.client 入口：apply + slots
     │       ├── overlay.tsx          # 球 + 面板（M0 空面板）
     │       ├── settings/            # 设置页四组（M0 骨架）
-    │       ├── board/               # M2：main keyed `commander-board` 整页（看板六列/卡片/详情抽屉/回收站）
+    │       ├── board/               # M2：main keyed `commander-board` 整页（看板五列/卡片/详情抽屉/回收站）
     │       ├── approval/            # M3：shell.overlay 审批悬浮卡（读 pendingInteraction，不注册第二 answerer）
     │       ├── state.ts             # SSE 客户端 + 视图状态
     │       └── api.ts               # /commander/message + SSE 客户端（不直连 ctx.remote.session；见补丁 §1）
@@ -289,7 +289,7 @@ export const commanderDomain = defineDomain({
 5. **key 归一化**（`sanitizeKey`）：保留 `[a-zA-Z0-9_-]`，其余字符替换为 `-`；若发生替换，追加 `--` + `sha1(raw)` 前 8 位 hex 防碰撞；结果仍匹配 `[a-zA-Z0-9_-]+`。id 生成规则：`task_`+时间戳36进制+6位随机、`cmd_`/`edit_` 同法；`decisionId = 'dec_' + sha256(taskId + '\u0000' + requestId).slice(0,24)`（确定性，便于幂等回放）。
 6. **timeline 上限**：≤100 条；超过时把最旧 20 条压成一条 `{type:'status', text:'…（已折叠 N 条）'}` 摘要，保留首条 `created`。
 7. **崩溃恢复**：记录本身完整；未完成工具调用由调用方重试；注入失败按 `lastInjected` 补一次；`dispatches` 终态记录即幂等回放源。
-8. **归档**：`tasks.status='archived'` 时 timeline 压成 1 条摘要，记录保留。
+8. **归档**：`tasks.status='archived'` 时追加一条归档摘要；**2026-12-03 修订**：不再压缩既有 timeline（审计历史保留，上限仍 ≤100），见 `task-audit-timeline-contract-patch.md` §1。
 
 ### 4.4 存储目录与路由
 
@@ -492,7 +492,7 @@ ctx.webServer.register({ kind: 'prefix', path: '/commander', handler: dispatch }
 | M1 | `GET /commander/tasks/:id` | 任务详情（含 dispatch、capabilities、timeline；M2 起补 `boardEdits`/`archivedAt`） | 否 |
 | M1 | `POST /commander/jev/test` | 派发 Jev 连通性（服务端发一次探针） | 否 |
 | M2 | `PATCH /commander/board/tasks/:id` | 人工改看板 `{field:'status'|'priority'|'title', value, editId, requestId}` → 写 tasks + `board_edits` → 30s 合并注入 `[board-edit]`；`done/archived` 拒绝 | 是 |
-| M2 | `POST /commander/tasks/:id/archive` | 归档（review/done/cancelled → archived，timeline 压一条） | 是 |
+| M2 | `POST /commander/tasks/:id/archive` | 归档（review/done/cancelled → archived，追加归档摘要；2026-12-03 起保留审计 timeline） | 是 |
 | M2 | `POST /commander/tasks/:id/restore` | 回收站恢复（archived → draft，唯一口径） | 是 |
 | M2 | `GET /commander/archive?limit=&cursor=` | 回收站列表（archived/cancelled，只读） | 否 |
 | M3 | `POST /commander/tasks/:id/accept` | **唯一验收入口**（人专用） | 是 |
@@ -790,7 +790,7 @@ commander_task_dispatch(args)
 | **M1-4** 面板不可用：回退 inherit，派发仍成功并记录 fallback | `capability.ts` fallback | 隔离环境禁用面板 → 派发成功 + `capability.status='fallback'` + `reason` | 同上 |
 | **M1-5** ~~50 案例指标达标~~ **按用户决策豁免**（V5 FAIL 保留、M1 全确认；以"默认每次确认"替代 auto 门禁） | —（不设） | 证据引用用户决策与 `docs/validation/V0-GATE.md`；**不得表述为 V5 PASS** | `docs/validation/m1-e2e.md` 附决策引用 |
 
-| **M2-1** 看板整页与六列/详情抽屉 | `client/board/*`（`main` keyed `commander-board`）+ `api/state` 派生字段 + `GET /commander/tasks/:id` | 面板「看板」→ `ctx.layout.selectPanel('commander-board')`；六列映射与计数正确（无状态拖拽）；**默认主面板整页，右侧栏 tab 本轮不实现**；详情抽屉含 dispatch/capability/acceptance/sessions/timeline/boardEdits | `docs/validation/m2-accept.md` |
+| **M2-1** 看板整页与五列/详情抽屉 | `client/board/*`（`main` keyed `commander-board`）+ `api/state` 派生字段 + `GET /commander/tasks/:id` | 面板「看板」→ `ctx.layout.selectPanel('commander-board')`；五列映射与计数正确（queued 并入运行中；无状态拖拽）；**默认主面板整页，右侧栏 tab 本轮不实现**；详情抽屉含 dispatch/capability/acceptance/sessions/timeline/boardEdits | `docs/validation/m2-accept.md` |
 | **M2-2** 一条命令从 `proposed` 走到 `queued/running` | `dispatch` + 看板投影 | e2e：建卡→确认派发→queued→`turn/start`→running；看板卡片落列正确 | 同上（dispatches/tasks 证据） |
 | **M2-3** 重启后看板不变 | `tasks` 域 + 快照重建 | 重启 Host → `/commander/state` 与重启前一致（任务/状态/列/计数） | 同上（重启前后快照 JSON） |
 | **M2-4** 人工改看板 → 指挥官收到 `[board-edit]` 且不重复注入 | `api/routes/board` + `board_edits` + 30s 合并注入 | PATCH 一次/多次（30s 内合并）→ 指挥官会话恰好 1 条 `[board-edit]`（injectionKey/injectedAt 证据）；非法迁移 `conflict`；archive/restore 正常；看板/详情/工具行不含 `stale` 字段 | `docs/validation/m2-accept.md` |

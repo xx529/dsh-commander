@@ -251,10 +251,29 @@ export interface CapabilityPlan {
   at: number
 }
 
+/** 审计事件的操作者；旧记录缺省，客户端按文案回退推断。 */
+export type TaskTimelineActor = 'user' | 'commander' | 'host'
+
+/** 一次改动的字段差异（before/after 原样落库；客户端负责本地化展示）。 */
+export interface TaskTimelineChange {
+  field: string
+  before?: unknown
+  after?: unknown
+}
+
 export interface TaskTimelineItem {
   at: number
   type: 'created' | 'dispatch' | 'session_stop' | 'report' | 'status' | 'user_edit' | 'accept' | 'rework' | 'continue' | 'continue_request'
+    | 'edit' | 'set_dependencies' | 'block' | 'recover' | 'cancel'
   text: string
+  /** 操作者：人 / 指挥官 / Host。审计展示用，不参与状态机。 */
+  actor?: TaskTimelineActor
+  /** 结构化差异；有值时客户端优先按字段渲染 before → after。 */
+  changes?: TaskTimelineChange[]
+  /** set_dependencies 的增删对象（taskId；文案里另带标题）。 */
+  deps?: { added?: string[]; removed?: string[] }
+  /** block/recover 的原因。 */
+  reason?: string
   sessionId?: string
   seq?: number
   /** 所属轮次；旧记录缺省按 1 或由客户端按上下文推断。 */
@@ -556,11 +575,23 @@ export const isAcceptanceItem: Validator<AcceptanceItem> = (value) =>
   isOptional(isObject)(value.derivedFrom) &&
   isEnum(['evidence_present', 'insufficient'] as const)(value.state)
 
+export const isTimelineChange: Validator<TaskTimelineChange> = (value) =>
+  isObject(value) && isString(value.field, 1, 64)
+
 export const isTimelineItem: Validator<TaskTimelineItem> = (value) =>
   isObject(value) &&
   isNumber(value.at) &&
-  isEnum(['created', 'dispatch', 'session_stop', 'report', 'status', 'user_edit', 'accept', 'rework', 'continue', 'continue_request'] as const)(value.type) &&
+  isEnum([
+    'created', 'dispatch', 'session_stop', 'report', 'status', 'user_edit', 'accept', 'rework', 'continue', 'continue_request',
+    'edit', 'set_dependencies', 'block', 'recover', 'cancel',
+  ] as const)(value.type) &&
   isString(value.text) &&
+  isOptional(isEnum(['user', 'commander', 'host'] as const))(value.actor) &&
+  isOptional(isArrayOf(isTimelineChange))(value.changes) &&
+  isOptional((v) => isObject(v)
+    && isOptional(isArrayOf(isString))(v.added)
+    && isOptional(isArrayOf(isString))(v.removed))(value.deps) &&
+  isOptional(isString)(value.reason) &&
   isOptional(isString)(value.sessionId) &&
   isOptional(isNumber)(value.seq) &&
   (value.round === undefined || (isInt(value.round) && value.round >= 1))
