@@ -79,6 +79,8 @@ export interface ApiDeps {
   prewarm?: Pick<SessionPrewarm, 'trigger' | 'metrics'>
   /** 启动时间线：宿主 apply 起点/ready/first request/SSE；health 只读回显，便于重启后定位首屏卡点。 */
   timeline?: { applyStartedAt: number; readyAt: number; firstRequestAt: number; firstSseAt: number }
+  /** 客户端首屏探针（POST /commander/client-timing）；health 只读回显最近一次快照。 */
+  clientTiming?: { receivedAt: number; payload: unknown }
   /** M4：原生壳窗口页（token 校验后返回内联 HTML）。 */
   windowPage?: { token: string; html(requestUrl: string): string | null }
   /** M4：原生壳进程状态（health 加法字段）。 */
@@ -269,6 +271,26 @@ export function createCommanderApi(deps: ApiDeps) {
         && String(req.headers.accept ?? '').includes('text/event-stream')) {
         deps.timeline.firstSseAt = Date.now()
       }
+    }
+    // 客户端首屏计时探针（诊断）：只保存在内存，health 回显最近一次。
+    if (method === 'POST' && path === '/commander/client-timing') {
+      try {
+        const body = await readOptionalJson(req)
+        const encoded = JSON.stringify(body ?? null)
+        if (encoded.length > 32_768) {
+          sendJson(res, 413, errorBody(new ApiError('invalid_request', 'client timing payload too large')))
+          return
+        }
+        if (deps.clientTiming !== undefined) {
+          deps.clientTiming.receivedAt = Date.now()
+          deps.clientTiming.payload = body
+        }
+        sendJson(res, 200, { ok: true })
+      } catch (error) {
+        const apiError = toApiError(error)
+        sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
+      }
+      return
     }
     // M4 原生壳会话窗口：只读会话 transcript。
     if (method === 'GET' && path === '/commander/session-transcript') {

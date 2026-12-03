@@ -1,0 +1,10 @@
+# Desktop 客户端 bundle 规模（2026-12-03 只读统计）
+# bootstrap（immediately=true）: 9 个，1.8MB
+# application: 18 个，15.7MB
+# 合计: 27 个，17.5MB
+# Node vm.Script 仅编译 26 个 bundle（18.0MB）耗时 124ms —— 说明“下载+编译”本身不是 30s 主因。
+# 大包：dsh-diff-approval 4.0MB / dsh-mermaid-smooth 3.4MB / @xmanrui/dsh-im 1.8MB /
+#       dsh-better-sidebar 1.8MB / dsh-univer-office 1.1MB / dsh-context 0.9MB /
+#       dsh-capability-settings 0.9MB。
+# 候选网络型 boot 插件：dsh-better-sidebar（3 个 new WebSocket、10 处 await fetch）、
+#       dsh-remote（relay/SSH）、@xmanrui/dsh-im（IM）。

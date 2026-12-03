@@ -86,6 +86,18 @@ test('apply registers one prefix route and boots with panel absent', async () =>
   assert.equal(host.webServer.registrations.length, 0)
 })
 
+test('client timing probe is stored and echoed in health', async () => {
+  const host = await createHost()
+  const payload = { phase: '15s', applyStart: 10, longTasks: [{ start: 20, duration: 30000 }] }
+  const write = await invoke(host, 'POST', '/commander/client-timing', payload)
+  assert.equal(write.status, 200)
+  const health = await invoke(host, 'GET', '/commander/health')
+  const body = health.body as { clientTiming?: { payload?: unknown; receivedAt?: number } }
+  assert.deepEqual(body.clientTiming?.payload, payload)
+  assert.ok((body.clientTiming?.receivedAt ?? 0) > 0)
+  disposeAll(host.ctx)
+})
+
 test('panel with wrong shape (jev.rank/apply not functions) degrades to panel:absent at integration level (M7)', async () => {
   const storage = createFakeStorageDomain()
   const webServer = createFakeWebServer()

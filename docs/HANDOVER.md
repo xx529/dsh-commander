@@ -549,3 +549,17 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **验证**：typecheck PASS；全量 **691/691**；build PASS。
 - **重启后判据**：`lastAt-scheduledAt≈180000`；`handleReads≈target && handleFallbacks=0` → 直读生效，53s 是解析成本，下一步做 startup topN/分页限速；`handleFallbacks>0` → 看 `lastHandleError` 修回退；若首屏仍卡 40–100s，用 `firstRequestAt/firstSseAt` 对齐 `applyRecord resume` 继续查客户端 boot/会话恢复。
 - **交付**：`docs/validation/prewarm-restart-0.2.20-2026-12-03/REPORT.md`（含 evidence/ 时间线与 live 指标）。**未重启用户 Desktop**。
+
+---
+
+## 20. 0.2.21 重启 30s：预热已排除，锁定主客户端 connection/baseline（2026-12-03）
+
+**用户口径**：0.2.21 重启后仍要等约 30s 才出工作区 session 列表和对话记录；预热已 180s。
+
+- **live 时间线**：process 09:47:37.302 → apply 09:47:39.406 → ready 09:47:41.586（apply 2.18s）→ 首个 `/commander` 请求 09:47:42.220（+634ms）/ SSE 09:47:42.443（+857ms）→ **最后会话 resume 09:48:28（+46s）**；预热 09:50:41.6–09:51:14.7（+180s，duration 33143ms，handleReads 275/fallbacks 0）。**预热与卡顿窗口不重叠**。
+- **排除项**：Host ready、commander bootstrap、预热、直读回退（handleFallbacks=0）。18MB 客户端 bundle 编译仅 124ms；空窗内无批量会话/投影文件读取，Host 基本空闲。
+- **剩余候选**：① DSH 主 UI `connection` baseline（`session_projcache` 1350 JSON/121.9MB，列表若全量下发 projections 可解释 30–45s）；② application 批插件 boot（`dsh-better-sidebar` 3 WS/10 await fetch、`dsh-remote` relay/SSH、`@xmanrui/dsh-im`）。
+- **本轮改动（诊断）**：`src/client/boot-timing.ts` 记录 apply/navigation/`connection` 状态迁移/longtask/慢资源，15s/60s POST `/commander/client-timing`；host 内存保存并在 `GET /commander/health.clientTiming` 回显。**未改 attach 卡片/预热直读**。
+- **验证**：typecheck PASS；全量 **692/692**；build PASS。
+- **最小采集**：装新构建后 **Cmd+R 刷新**（无需重启），等 60s 读 health.clientTiming：`connected`≈45s → baseline；connected<1s + longtask/慢资源 → 插件；`slowResources` 指 `/api` → DSH baseline/投影裁剪。
+- **交付**：`docs/validation/restart-30s-0.2.21-2026-12-03/REPORT.md`。**未重启用户 Desktop**。

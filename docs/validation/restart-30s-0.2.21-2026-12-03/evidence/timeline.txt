@@ -1,0 +1,21 @@
+# 0.2.21 重启时间线（2026-12-03，只读）
+# 来源：GET /commander/health（timeline + prewarm metrics）、进程 ps lstart、
+#       macOS unified log、~/.dsh/logs/dsh-capability-diag.jsonl、session.lock mtime、
+#       Chromium Code Cache/Preferences mtime。
+
+09:47:36      DeepSeek Harness 主进程启动（ps lstart；health.processStartedAt=09:47:37.302）
+09:47:37      Electron Renderer 启动（pid 83676）；Host 进程 83699 启动
+09:47:39.406  commander apply 开始（health.timeline.applyStartedAt）
+09:47:41.586  Host ready（health.timeline.readyAt；apply 用时 2.18s）
+09:47:41.586  prewarm.scheduledAt（ready 同刻）
+09:47:42.220  首个 /commander 请求（ready+634ms）
+09:47:42.443  首个 /commander SSE（ready+857ms）
+09:47:42-45   Chromium Code Cache/js 写入 4 个小文件
+09:47:47      Desktop Preferences mtime（主窗口几何保存）
+09:47:49      Session Storage 写入（页面状态）
+09:47:49-09:48:27  约 38s 无 App 数据写入；无会话/投影批量读取迹象
+09:48:12      Host 进程一次网络活动（unified log nw_path_libinfo）
+09:48:27      session-633d15f9... 的 session.lock / session.v4.jsonl.zstd mtime
+09:48:28      session-633d15f9... applyRecord resume（最后会话恢复，ready+46s）
+09:50:41.595  prewarm 开始（scheduledAt + 180009ms）
+09:51:14.738  prewarm 结束（durationMs=33143；target=303/loaded=303）

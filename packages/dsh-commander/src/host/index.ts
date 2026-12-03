@@ -67,6 +67,8 @@ const loggerOf = (ctx: CordisContext) => ctx.logger ?? {}
 export async function apply(ctx: CordisContext, _config: CommanderPluginConfig = {}): Promise<void> {
   /** 启动时间线（health 只读回显；便于重启后区分「客户端 boot 慢」与「预热争抢」）。 */
   const bootTimeline = { applyStartedAt: Date.now(), readyAt: 0, firstRequestAt: 0, firstSseAt: 0 }
+  /** 客户端首屏计时探针（内存；health 回显）。 */
+  const clientTiming = { receivedAt: 0, payload: undefined as unknown }
   const logger = loggerOf(ctx)
   const storageDomain = ctx.get('storageDomain') as StorageDomainService | undefined
   if (storageDomain === undefined || typeof storageDomain.open !== 'function') {
@@ -511,6 +513,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     }),
     prewarm: sessionPrewarm,
     timeline: bootTimeline,
+    clientTiming,
     windowPage,
     nativeShellStatus: () => shellSupervisor.status().phase,
     nativeShellPid: () => shellSupervisor.status().pid,

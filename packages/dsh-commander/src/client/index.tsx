@@ -18,6 +18,7 @@ import { BoardPage } from './BoardPage'
 import { BoardNavIcon } from './BoardNavIcon'
 import { BOARD_NAV_ORDER, BOARD_PANEL_ID as BOARD_KEY, registerBoardNav } from './board-nav'
 import { createCommanderStore } from './store'
+import { startBootTiming } from './boot-timing'
 import { DICTIONARIES, NS, fallbackTranslate, wrapTranslate } from './locales'
 import type {
   ClientContext, ClientLocaleService, LayoutService, SlotComponent,
@@ -63,6 +64,8 @@ export function apply(ctx: ClientContext): void {
 /** Actual registration; split out so `apply` can guard it with try/catch. */
 function applyClient(ctx: ClientContext): void {
   console.info('[dsh-commander] client apply begin')
+  // 首屏诊断：记录 connection 状态/长任务/慢资源，POST 到 /commander/client-timing。
+  try { startBootTiming(ctx) } catch { /* 诊断失败不影响产品 */ }
 
   const store = createCommanderStore({ baseUrl: '', clientRole: 'main' })
   const locale = readLocale(ctx)

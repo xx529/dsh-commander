@@ -375,6 +375,10 @@ export async function handleHealth(deps: ApiDeps): Promise<JsonResult> {
           processStartedAt: Date.now() - Math.round(process.uptime() * 1000),
         },
       }),
+      // 客户端首屏探针：connection 状态迁移、longtask、慢资源（last 15s/60s 快照）。
+      ...(deps.clientTiming === undefined || deps.clientTiming.receivedAt === 0 ? {} : {
+        clientTiming: { receivedAt: deps.clientTiming.receivedAt, payload: deps.clientTiming.payload },
+      }),
     },
   }
 }
