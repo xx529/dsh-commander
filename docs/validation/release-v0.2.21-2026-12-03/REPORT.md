@@ -60,6 +60,24 @@
 
 安装后观察到运行中的 Host 已重新 apply（`/commander/health` 出现 `timeline`：`applyStartedAt=readyAt=09:42:08`，`processStartedAt=09:07:45`；`state.metrics.sessionCache.prewarm.delayMs=180000`），但原生壳/Client 仍以重启后加载为准，交付口径仍是**用户手动重启生效**。
 
+### 5.1 安装后 live 旁证（未重启，Host 已重新 apply）
+
+2026-12-03 09:45:24 读取当前 live（`http://127.0.0.1:58040`）：
+
+```json
+{"status":"success","scheduledAt":1796262128614,"lastAt":1796262308607,
+ "endedAt":1796262323505,"delayMs":180000,"target":299,"loaded":299,
+ "attempted":299,"durationMs":14898,"truncated":false,"readFailures":0,
+ "handleReads":299,"handleFallbacks":0,"lastHandleError":null}
+```
+
+- `lastAt - scheduledAt = 179993ms`（≈180s）；
+- `target = loaded = attempted = 299`，`durationMs = 14898ms`，无回退；
+- `handleReads = 299 = target`，`handleFallbacks = 0`；
+- `/commander/health.timeline` 已出现：`applyStartedAt/readyAt=09:42:08`、`firstRequestAt=09:42:09`、`firstSseAt=09:42:09`、`processStartedAt=09:07:45`。
+
+> 这是 Host 半已加载 0.2.21 后的旁证；用户重启后应复跑 §6 的同一读取，数值会随新一轮启动重置。
+
 ## 6. 重启后逐项复测
 
 设重启后 Web 端口为 `PORT`（以浏览器地址为准，重启后端口可能变化）。
