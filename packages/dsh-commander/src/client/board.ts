@@ -177,6 +177,11 @@ export function canAcceptTask(task: TaskView): boolean {
   return task.status === 'review'
 }
 
+/** 补投回报只对卡在 running 且有当前轮主会话的任务提供（Host 仍会校验回合是否已结束）。 */
+export function canRepairReply(task: TaskView): boolean {
+  return task.status === 'running' && (task.primarySessionId ?? '') !== ''
+}
+
 /** Restore is allowed for archived tasks only. */
 export function canRestoreTask(task: TaskView): boolean {
   return task.status === 'archived'

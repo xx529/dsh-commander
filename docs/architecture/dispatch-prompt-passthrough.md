@@ -82,7 +82,7 @@ commander_task_dispatch({
 | `src/host/dispatch/spawn.ts` | `SpawnInput.prompt: string`；删除 `round/instruction/previousSummary/previousAcceptance/sameSession`；`controller.prompt` 的 text 就是 `input.prompt` |
 | `src/host/dispatch/service.ts` | `DispatchTaskArgs.prompt`；删除 `mergeInstruction`；`PendingDecision.prompt`；`finishDispatch` 记录 `DispatchRecord.brief = prompt 原文`；首派/自动/歧义三条建卡路径都要求并保存 `prompt`；确认路径 `args.prompt ?? decision.prompt` |
 | `src/host/dispatch/decisions.ts` | `PendingDecision.instruction` → `prompt?: string`（内存，TTL 30m，重启即失效） |
-| `src/host/schema.ts` | `DispatchRecord.instruction` 删除；`brief` 语义改为「实际发给工作会话的消息原文」 |
+| `src/host/schema.ts` | `DispatchRecord.instruction` 删除；`brief` 语义改为「实际发给工作会话的消息原文」；新增可选 `requestId`（= 本轮 `sessionController.prompt` 的 requestId，供同一会话多任务按 turn 归属） |
 | `src/host/tools/index.ts` | 参数/schema/render/execute 调整；`commander_task_get` 扩字段 |
 | `src/host/session/prompt.ts` | 指挥官 system prompt 改写（§5） |
 | `src/host/tasks/{actions,notifications}.ts` | `[task-continue]` / `[task-unblocked]` 提示文案改为「自己写 prompt，含批注原文」 |
@@ -91,6 +91,7 @@ commander_task_dispatch({
 
 - 工作会话收到的第一条消息 == `prompt` 原文（逐字符相同：含前后空白、多行、>8KB 均不裁剪）。
 - `DispatchRecord.brief` == 该原文（看板「派发内容」直接展示它）。
+- `DispatchRecord.requestId` == 本轮 `sessionController.prompt` 的 requestId；工作会话 `user/message.source.rpcId` 会原样带上它（旧记录无此字段，归属时回退 brief 原文）。
 - 不追加 marker、不追加 `taskId/decisionId/sessionId` 元数据、不追加「约束」句。
 
 ---

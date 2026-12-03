@@ -709,6 +709,34 @@ export async function handleTaskPause(deps: ApiDeps, taskId: string): Promise<Js
   return { status: 200, body: { ok: true, task: taskSummary(deps, result.task), duplicate: result.duplicate, rev: deps.sse.rev } }
 }
 
+/**
+ * POST /commander/tasks/:id/repair-reply（人专用「补投回报」）：
+ * running 任务且当前轮会话最后一轮已结束 → 重投带正确 taskId 的 [session-reply]；
+ * 只重投，不写任务状态（仍由指挥官 commander_task_report 收尾）。
+ */
+export async function handleTaskRepairReply(deps: ApiDeps, taskId: string): Promise<JsonResult> {
+  if (deps.repairTaskReply === undefined) throw new ApiError('internal', 'reply repair is unavailable')
+  const result = await deps.repairTaskReply(taskId)
+  if (result.status === 'injected') {
+    return {
+      status: 200,
+      body: { ok: true, taskId: result.taskId, sessionId: result.sessionId, turnId: result.turnId, seq: result.seq, truncated: result.truncated, duplicate: false },
+    }
+  }
+  if (result.reason === 'task_missing') throw new ApiError('not_found', `task '${taskId}' not found`)
+  if (result.reason === 'delivery_failed') throw new ApiError('delivery_failed', '补投完成回报失败：指挥官会话不可投递，请稍后重试或检查绑定')
+  if (result.reason === 'duplicate') {
+    return { status: 200, body: { ok: true, taskId, duplicate: true } }
+  }
+  const messages: Record<'not_running' | 'no_session' | 'no_reply' | 'turn_running', string> = {
+    not_running: '只有 running 任务需要补投回报；该任务当前不是 running',
+    no_session: '任务没有当前轮主会话，无法补投',
+    no_reply: '没有找到该任务的派发记录或工作会话回复，无法补投；可改用暂停/受阻流程',
+    turn_running: '该任务的回合仍在运行，等结束或停止后再补投',
+  }
+  throw new ApiError('conflict', messages[result.reason])
+}
+
 /** POST /commander/tasks/:id/continue（M5 人专用：只写批注并通知指挥官，不改状态）；/rework 为兼容别名。 */
 export async function handleTaskContinue(deps: ApiDeps, taskId: string, body: unknown): Promise<JsonResult> {
   if (deps.taskActions === undefined) throw new ApiError('internal', 'task actions are unavailable')

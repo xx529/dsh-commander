@@ -20,6 +20,7 @@ import { attachSessionQuestions } from './session-questions.ts'
 import { deriveDecisionId } from '../store/base.ts'
 import { dependenciesMet, waitingFor } from '../tasks/dependencies.ts'
 import { transitionTask } from '../tasks/state-machine.ts'
+import { occupyingTask, sessionBusyMessage } from '../tasks/session-occupancy.ts'
 
 export interface DispatchTarget {
   workspaceId: string
@@ -306,6 +307,12 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
     const userRequest = input.userRequest ?? pickUserRequest(input.task, input.decision.userRequest, undefined, input.decision.createdAt)
     // attach 永不改已有会话标题：只有新建会话才把标题交给 spawn/落库。
     const sessionTitle = input.target.mode === 'new' ? (input.sessionTitle ?? input.decision.sessionTitle) : undefined
+    // 防呆（2026-12-03）：同会话已有其它 queued/running 任务时拒绝 attach，避免两个任务共用一个
+    // prompt 队列且 sessions link 被覆盖，后派/先派的 turn 归属错乱。同任务 review 续派不受影响。
+    if (input.target.mode === 'attach' && (input.target.sessionId ?? '') !== '') {
+      const occupant = occupyingTask(deps.stores, input.target.sessionId as string, input.task.id)
+      if (occupant !== undefined) return rejected('invalid_target', sessionBusyMessage(input.target.sessionId as string, occupant))
+    }
     const spawn = await spawnDispatch({
       ctx: deps.ctx,
       stores: deps.stores,
@@ -380,6 +387,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
       round: nextRound,
       kind: prior ? 'continue' : 'initial',
       brief: spawn.prompt,
+      requestId: input.requestId,
       ...(sessionTitle !== undefined ? { sessionTitle } : {}),
       ...(userRequest !== undefined ? { userRequest } : {}),
     }
@@ -774,6 +782,11 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
     if (requestedCandidate !== null && !context.allowedWorkspaceIds.includes(requestedCandidate.workspaceId)) {
       return rejected('invalid_target', `workspace '${requestedCandidate.workspaceId}' is not allowed（请先调 commander_workspace_list 获取已启用工作区 id）`)
     }
+    // 显式 attach / review 续派默认回原会话：目标会话已被别的任务占用时快速失败，不生成无用的确认卡。
+    if (requestedCandidate !== null && requestedCandidate.mode === 'attach' && (requestedCandidate.sessionId ?? '') !== '') {
+      const occupant = occupyingTask(deps.stores, requestedCandidate.sessionId as string, task.id)
+      if (occupant !== undefined) return rejected('invalid_target', sessionBusyMessage(requestedCandidate.sessionId as string, occupant))
+    }
     const jev = await requestJev(context, task, { skipSessionStage: explicitNew })
     const mapped: MappedAnswers = jev.ok && jev.answers !== undefined
       ? mapJevAnswers(jev.answers, jev.wIndex, jev.sIndex)
@@ -1049,7 +1062,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
             if (session === undefined) return rejected('invalid_target', `session '${sessionId}' 不存在、已归档、是子代理/teammate 会话或不属于 workspace '${target.workspaceId}'；请用 commander_session_list({workspaceId}) 查看可用根会话`)
             if (session.archived) return rejected('invalid_target', `session '${sessionId}' 已归档，不能 attach`)
             if (sessionId === deps.stores.config.get().commander.sessionId) return rejected('invalid_target', '不能 attach 到指挥官自身会话')
-            // 契约 §1.2.4：不检查“已被其它任务占用”，同工作区多任务可 attach 同一会话（记录 assignment，靠 prompt queue 排队）。
+            // 2026-12-03 防呆：同会话已有其它 queued/running 任务时由 finishDispatch 拒绝 attach；同任务续派/占用方 review 允许。
             const conflict = findTargetConflict(context, { workspaceId: target.workspaceId, sessionId, mode: 'attach' })
             if (conflict !== null) return rejected('invalid_target', conflict.message)
           }

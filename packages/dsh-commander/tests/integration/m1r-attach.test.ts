@@ -225,20 +225,57 @@ test('M1R attach validation: missing session / cross workspace / archived are re
   if (archived.status === 'rejected') assert.match(archived.message, /已归档/)
 })
 
-test('M1R attach: same session may be attached by multiple tasks (contract §1.2.4, no lock)', async () => {
+test('M1R attach: 同会话已有其它 running/queued 任务时拒绝 attach（2026-12-03 防呆）', async () => {
   const { stores, dispatch } = await setup()
   await stores.sessions.upsert({ v: 1, sessionId: 'session-a1', workspaceId: 'ws-a', taskId: 'task_other', role: 'work', mode: 'attach', createdAt: 1, status: 'running' })
   await stores.tasks.put({
     v: 1, id: 'task_other', title: 'other', goal: 'g', status: 'running', workspaceId: 'ws-a', priority: 'normal',
-    commandId: '', assignments: ['session-a1'], acceptance: [], timeline: [], version: 1, createdAt: 1, updatedAt: 1, lastActivityAt: 1,
+    commandId: '', assignments: ['session-a1'], primarySessionId: 'session-a1', acceptance: [], timeline: [], version: 1, createdAt: 1, updatedAt: 1, lastActivityAt: 1,
   })
   const first = await dispatchWith(dispatch, { taskId: 'task_1', candidate: { workspaceId: 'ws-a', mode: 'attach', sessionId: 'session-a1' }, requestId: 'req_multi_1' })
+  assert.equal(first.status, 'rejected')
+  if (first.status === 'rejected') {
+    assert.equal(first.code, 'invalid_target')
+    assert.match(first.message, /task_other/)
+    assert.match(first.message, /running/)
+  }
+  assert.equal(stores.tasks.get('task_1')?.status, 'draft')
+  assert.equal(stores.tasks.get('task_1')?.primarySessionId, undefined)
+})
+
+test('M1R attach: 占用方是 review（会话空闲）时仍允许，且不覆盖对方 assignment', async () => {
+  const { stores, dispatch } = await setup()
+  await stores.sessions.upsert({ v: 1, sessionId: 'session-a1', workspaceId: 'ws-a', taskId: 'task_other', role: 'work', mode: 'attach', createdAt: 1, status: 'idle' })
+  await stores.tasks.put({
+    v: 1, id: 'task_other', title: 'other', goal: 'g', status: 'review', workspaceId: 'ws-a', priority: 'normal',
+    commandId: '', assignments: ['session-a1'], primarySessionId: 'session-a1', acceptance: [], timeline: [], version: 1, createdAt: 1, updatedAt: 1, lastActivityAt: 1,
+  })
+  const first = await dispatchWith(dispatch, { taskId: 'task_1', candidate: { workspaceId: 'ws-a', mode: 'attach', sessionId: 'session-a1' }, requestId: 'req_multi_3' })
   if (first.status !== 'needs_confirmation') return assert.fail('expected needs_confirmation')
-  const result = await dispatchWith(dispatch, { taskId: 'task_1', decisionId: first.decisionId, confirmTarget: first.recommendation, requestId: 'req_multi_2' })
-  assert.equal(result.status, 'dispatched') // 不因其它任务占用而拒绝
+  const result = await dispatchWith(dispatch, { taskId: 'task_1', decisionId: first.decisionId, confirmTarget: first.recommendation, requestId: 'req_multi_4' })
+  assert.equal(result.status, 'dispatched')
   assert.deepEqual(stores.tasks.get('task_1')?.assignments, ['session-a1'])
-  // 已有任务的 assignment 不应被覆盖
   assert.deepEqual(stores.tasks.get('task_other')?.assignments, ['session-a1'])
+})
+
+test('M1R attach: 确认前占用方转 running 时 finishDispatch 仍拒绝（权威护栏）', async () => {
+  const { stores, dispatch } = await setup()
+  await stores.tasks.put({
+    v: 1, id: 'task_other', title: 'other', goal: 'g', status: 'review', workspaceId: 'ws-a', priority: 'normal',
+    commandId: '', assignments: ['session-a1'], primarySessionId: 'session-a1', acceptance: [], timeline: [], version: 1, createdAt: 1, updatedAt: 1, lastActivityAt: 1,
+  })
+  const first = await dispatchWith(dispatch, { taskId: 'task_1', candidate: { workspaceId: 'ws-a', mode: 'attach', sessionId: 'session-a1' }, requestId: 'req_multi_5' })
+  if (first.status !== 'needs_confirmation') return assert.fail('expected needs_confirmation')
+  // 生成确认卡后，对方开始跑（模拟 review→queued/running）；确认时仍必须拒绝。
+  const current = stores.tasks.get('task_other')
+  assert.ok(current !== undefined)
+  await stores.tasks.put({ ...current, status: 'running', version: current.version + 1 })
+  const result = await dispatchWith(dispatch, { taskId: 'task_1', decisionId: first.decisionId, confirmTarget: first.recommendation, requestId: 'req_multi_6' })
+  assert.equal(result.status, 'rejected')
+  if (result.status === 'rejected') {
+    assert.equal(result.code, 'invalid_target')
+    assert.match(result.message, /task_other/)
+  }
 })
 
 test('M1R attach: decision replay idempotent and expired decision rejected', async () => {

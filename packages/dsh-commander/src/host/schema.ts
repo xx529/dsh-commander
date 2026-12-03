@@ -355,6 +355,11 @@ export interface DispatchRecord {
   kind?: 'initial' | 'continue'
   /** 实际发给工作会话的消息原文（= commander_task_dispatch.prompt，Host 原样投递、零拼接零截断）。 */
   brief?: string
+  /**
+   * 本轮投递给 sessionController.prompt 的 requestId；旧记录缺省。
+   * 工作会话的 `user/message.source.rpcId` 会原样带上它，用于同一会话多任务时按 turn 精确归属。
+   */
+  requestId?: string
   /** 新建工作会话的标题（仅 mode=new 且指挥官传了 sessionTitle 时存在；attach 永不写）。 */
   sessionTitle?: string
   /** 触发本轮派发的用户原话。 */
@@ -694,6 +699,7 @@ export const isDispatchRecord: Validator<DispatchRecord> = (value) =>
   (value.round === undefined || (isInt(value.round) && value.round >= 1)) &&
   (value.kind === undefined || isEnum(['initial', 'continue'] as const)(value.kind)) &&
   isOptional(isString)(value.brief) &&
+  isOptional(isString)(value.requestId) &&
   isOptional(isObject)(value.userRequest)
 
 export const isSessionLinkRecord: Validator<SessionLinkRecord> = (value) =>

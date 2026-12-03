@@ -9,12 +9,13 @@
 import type { HostObservable } from './types'
 import type {
   ApiFailure, ArchiveListResult, ArchiveQuery, BindingRequest, BoardPatchRequest, BoardPatchResult, ChatMessage, ConfigPatch, ConfigView,
-  ConnectionPhase, EntryPosition, JevTestResult, RotationResult, ScheduleMigrationView, SendResult, SessionListResult, TaskDetailView, TaskView, UiConfig, WorkspacePatch,
+  ConnectionPhase, EntryPosition, JevTestResult, RepairReplyResult, RotationResult, ScheduleMigrationView, SendResult, SessionListResult, TaskDetailView, TaskView, UiConfig, WorkspacePatch,
   WorkspaceView, WriteResult,
 } from './types'
 import {
   MESSAGE_MAX_CHARS, POLL_INTERVAL_MS, apiUrl, applyEvent, applySnapshot, commanderStreamUrl, createInitialState, fetchSnapshot, parseFrameData,
   acceptTask as requestAcceptTask, archiveTask as requestArchiveTask, cancelTask as requestCancelTask, pauseTask as requestPauseTask, fetchArchive, fetchSessions, fetchTaskDetail,
+  repairTaskReply as requestRepairTaskReply,
   mergeMessages, mergeUiConfig,
   newRequestId, normalizeFailure, patchBoardTask as requestBoardPatch, postBinding, postJevTest, postMessage, postRotation, putConfig,
   putWorkspaces, requestJson, restoreTask as requestRestoreTask, reworkTask as requestReworkTask, upsertTask,
@@ -126,6 +127,8 @@ export interface CommanderStore extends HostObservable<CommanderView> {
   cancelTask(taskId: string): Promise<WriteResult<TaskView>>
   /** `POST /commander/tasks/:id/pause` — human-only stop current work session; running/queued → blocked. */
   pauseTask(taskId: string): Promise<WriteResult<TaskView>>
+  /** `POST /commander/tasks/:id/repair-reply` — re-inject the last reply for a stuck running task (no status change). */
+  repairTaskReply(taskId: string): Promise<WriteResult<RepairReplyResult>>
   /** `POST /commander/tasks/:id/rework` — human-only review→running with a comment. */
   reworkTask(taskId: string, comment?: string): Promise<WriteResult<TaskView>>
   /** `GET /commander/archive?limit=&cursor=&q=&status=&workspaceId=&from=&to=` — trash list. */
@@ -679,6 +682,21 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     return { ok: true, data: result.data }
   }
 
+  /** 补投回报：只重投最后一轮 [session-reply]，任务状态仍由指挥官 report 收尾。 */
+  async function repairTaskReply(taskId: string): Promise<WriteResult<RepairReplyResult>> {
+    const result = await requestRepairTaskReply(baseUrl, taskId)
+    if (result.ok === false) {
+      const failure = result.status === 404 || result.status === 405
+        ? { ok: false as const, code: 'route_missing', message: '补投接口不可用（请升级 dsh-commander Host 后重试）' }
+        : result.failure
+      notice('error', failure.message, failure)
+      return { ok: false, failure }
+    }
+    if (result.data.duplicate === true) notice('ok', '该轮完成回报已投递过，无需重复补投')
+    else notice('ok', '已补投完成回报，等待指挥官整理验收')
+    return { ok: true, data: result.data }
+  }
+
   async function rotateCommander(force = false): Promise<WriteResult<RotationResult>> {
     const result = await postRotation(baseUrl, force)
     if (result.ok === false) {
@@ -781,6 +799,7 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     acceptTask,
     cancelTask,
     pauseTask,
+    repairTaskReply,
     reworkTask,
     rotateCommander,
     clearNotice,

@@ -1,10 +1,13 @@
 // M3 turn/end 最后回复注入（m2m3-contract-patch §3.1）。
 // 触发：work 会话 + 有任务绑定 + reason 允许集 + 无未配对 approval/asked + userQuestions.active 为空。
-// 去重 `<sessionId>:<turnId>:<lastSeq>`（写 SessionLinkRecord.lastInjected，先投递成功再写）；
-// 头 6KB + 尾 2KB 截断（含元数据行整条 ≤ INJECTION_TEXT_MAX）；忙时同 session 合并为一条；不写任务记录、不轮询、不注入审批内容。
+// 归属：同一会话可承载多个任务（sessions link 只存最后一个），按 prompt/turn 解析到正确 task
+//（source.rpcId → DispatchRecord.requestId；旧记录兜底 brief 原文；再兜底唯一活跃任务/link）。
+// 去重按 taskId（link 正好指向该任务时仍写 lastInjected）；头 6KB + 尾 2KB 截断；忙时同 session 按 turn 排队；
+// 不写任务记录、不轮询、不注入审批内容。
 import { INJECTION_HEAD_MAX, INJECTION_REASONS, INJECTION_RETRY_MAX, INJECTION_TEXT_MAX } from '../config.ts'
 import type { SessionLinkRecord } from '../schema.ts'
 import type { StoreSet } from '../store/index.ts'
+import { findTaskTurn, resolveTurnTask } from './attribution.ts'
 
 export interface InjectionEventLike {
   seq?: number
@@ -51,7 +54,17 @@ export type InjectionOutcome =
   | { status: 'deduped'; sessionId: string }
   | { status: 'skipped'; sessionId: string; reason: 'not_work_session' | 'reason_not_allowed' | 'pending_interaction' | 'no_turn' | 'commander_session' | 'no_text' | 'task_inactive' }
 
+/** 「补投回报」结果：只重投回复，不改任务状态（仍由指挥官 commander_task_report 收尾）。 */
+export type RepairOutcome =
+  | { status: 'injected'; taskId: string; sessionId: string; turnId: string; seq: number; truncated: boolean }
+  | { status: 'skipped'; taskId: string; reason: 'task_missing' | 'not_running' | 'no_session' | 'no_reply' | 'turn_running' | 'duplicate' | 'delivery_failed' }
+
 export const EMPTY_REPLY_TEXT = '[session-reply] 本轮无文本回复'
+
+/** 同一会话排队上限：防止指挥官长时间忙时内存无限增长（超出丢最旧）。 */
+const PENDING_MAX_PER_SESSION = 20
+/** 进程内按 taskId 去重表上限。 */
+const INJECTED_TASK_MAX = 256
 
 /** 截断标记最长约 28 字符（`\n…[truncated N chars]…\n`），预留 32 保证整段不超预算。 */
 const TRUNCATION_MARKER_RESERVE = 32
@@ -83,7 +96,6 @@ export function buildInjectionText(input: { text: string; taskId: string; sessio
 }
 
 const asString = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined)
-const asNumber = (value: unknown): number | undefined => (typeof value === 'number' && Number.isFinite(value) ? value : undefined)
 
 function eventTypeOf(event: InjectionEventLike): string {
   return asString(event.type) ?? ''
@@ -133,18 +145,43 @@ export function createTurnReplyInjector(deps: TurnReplyInjectorDeps) {
   const mergeWindowMs = deps.mergeWindowMs ?? 0
   const metrics: InjectionMetrics = { injections: 0, deduped: 0, pendingSkipped: 0, injectFailures: 0, projectionUnavailable: 0 }
   const inflight = new Set<string>()
-  const pending = new Map<string, { session: unknown; event: InjectionEventLike }>()
+  /** 同一会话可能在一轮里产生多条 turn/end（共会话多任务）：按 turn 排队，不能只留最后一条。 */
+  const pending = new Map<string, Array<{ session: unknown; event: InjectionEventLike }>>()
+  /** 进程内按 taskId 去重：link 被别的任务覆盖后，不能被 link.lastInjected 认错。 */
+  const lastInjectedByTask = new Map<string, { turnId: string; seq: number }>()
   const timers = new Set<ReturnType<typeof setTimeout>>()
   let disposed = false
 
   const workLinkOf = (sessionId: string): SessionLinkRecord | undefined =>
-    deps.stores.sessions.list().find((link) => {
-      if (link.sessionId !== sessionId || link.role !== 'work' || link.taskId === '') return false
-      const task = deps.stores.tasks.get(link.taskId)
-      if (task === undefined) return false
-      // M5：旧轮次会话的 turn/end 不再注入当前任务。
-      return (link.round ?? 1) >= (task.round ?? 1)
-    })
+    deps.stores.sessions.list().find((link) => link.sessionId === sessionId && link.role === 'work')
+
+  const rememberInjected = (taskId: string, turnId: string, seq: number): void => {
+    lastInjectedByTask.set(taskId, { turnId, seq })
+    while (lastInjectedByTask.size > INJECTED_TASK_MAX) {
+      const first = lastInjectedByTask.keys().next()
+      if (first.done === true) break
+      lastInjectedByTask.delete(first.value)
+    }
+  }
+
+  const alreadyInjected = (taskId: string, turnId: string, seq: number, link: SessionLinkRecord | undefined): boolean => {
+    const memory = lastInjectedByTask.get(taskId)
+    if (memory !== undefined && memory.turnId === turnId && memory.seq >= seq) return true
+    if (link !== undefined && link.taskId === taskId && link.lastInjected !== undefined) {
+      return link.lastInjected.turnId === turnId && (link.lastInjected.seq ?? -1) >= seq
+    }
+    return false
+  }
+
+  const markInjected = async (taskId: string, link: SessionLinkRecord | undefined, turnId: string, seq: number, at: number): Promise<void> => {
+    rememberInjected(taskId, turnId, seq)
+    // 只原子改 lastInjected：turn/end 的状态跟踪会并发把 status 写回 idle，整条 upsert 会用旧 running 覆盖它。
+    // link 已被别的任务覆盖时不再写，避免把 A 的 turn 当成 B 的已注入记录。
+    if (link === undefined || link.taskId !== taskId) return
+    await deps.stores.sessions.patch(link.workspaceId, link.sessionId, (current) => (
+      current.taskId === taskId ? { ...current, lastInjected: { turnId, seq, at } } : current
+    ))
+  }
 
   const sessionEvents = async (sessionId: string): Promise<InjectionEventLike[]> => {
     if (deps.getSessionEvents === undefined) return []
@@ -192,14 +229,32 @@ export function createTurnReplyInjector(deps: TurnReplyInjectorDeps) {
     if (sessionId === '' || sessionId === deps.commanderSessionId()) return { status: 'skipped', sessionId, reason: 'commander_session' }
     if (disposed) return { status: 'skipped', sessionId, reason: 'no_turn' }
     const link = workLinkOf(sessionId)
-    if (link === undefined) return { status: 'skipped', sessionId, reason: 'not_work_session' }
+    const events = await sessionEvents(sessionId)
+    const turnId = String(event.data?.turn ?? event.seq ?? now())
+    const resolution = resolveTurnTask({
+      stores: deps.stores,
+      sessionId,
+      events,
+      turnId,
+      ...(link !== undefined ? { linkTaskId: link.taskId } : {}),
+    })
+    if (resolution === undefined) {
+      // 保持旧语义：有 link 但任务已终态/未派发时是 task_inactive；否则不是工作会话。
+      if (link !== undefined) {
+        const linkedTask = deps.stores.tasks.get(link.taskId)
+        if (linkedTask !== undefined) return { status: 'skipped', sessionId, reason: 'task_inactive' }
+      }
+      return { status: 'skipped', sessionId, reason: 'not_work_session' }
+    }
+    const task = resolution.task
+    if (resolution.via === 'link') {
+      deps.logger?.warn?.(`[commander] injection attribution fell back to session link: session=${sessionId} task=${task.id} turn=${turnId}`)
+    }
     // 只监控「进行中 / 待验收」的任务：验收完成、归档、取消，或尚未派发（draft/proposed/queued/blocked）的
     // 工作会话都不再打扰指挥官（用户 2026-11-18 口径）。
-    const task = deps.stores.tasks.get(link.taskId)
-    if (task === undefined || (task.status !== 'running' && task.status !== 'review')) {
+    if (task.status !== 'running' && task.status !== 'review') {
       return { status: 'skipped', sessionId, reason: 'task_inactive' }
     }
-    const events = await sessionEvents(sessionId)
     if (isPendingApproval(events)) {
       metrics.pendingSkipped += 1
       return { status: 'skipped', sessionId, reason: 'pending_interaction' }
@@ -208,63 +263,84 @@ export function createTurnReplyInjector(deps: TurnReplyInjectorDeps) {
       metrics.pendingSkipped += 1
       return { status: 'skipped', sessionId, reason: 'pending_interaction' }
     }
-    const turnId = String(event.data?.turn ?? event.seq ?? now())
     const assistantEvents = events
       .filter((item) => eventTypeOf(item) === 'assistant/message')
       .filter((item) => String(item.data?.turn ?? '') === turnId || event.data?.turn === undefined)
       .sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))
     const lastAssistant = assistantEvents.length > 0 ? assistantEvents[assistantEvents.length - 1] : undefined
     const lastSeq = lastAssistant?.seq ?? event.seq ?? 0
-    if (link.lastInjected !== undefined && link.lastInjected.turnId === turnId && (link.lastInjected.seq ?? -1) >= lastSeq) {
+    if (alreadyInjected(task.id, turnId, lastSeq, link)) {
       metrics.deduped += 1
       return { status: 'deduped', sessionId }
     }
     const text = lastAssistant !== undefined ? textOfAssistantEvent(lastAssistant) : ''
-    const built = buildInjectionText({ text, taskId: link.taskId, sessionId, turnId, seq: lastSeq })
-    const requestId = `inject-${link.taskId}-${turnId}-${lastSeq}`
-    const delivered = await attemptDelivery(built.text, requestId, { sessionId, taskId: link.taskId })
+    const built = buildInjectionText({ text, taskId: task.id, sessionId, turnId, seq: lastSeq })
+    const requestId = `inject-${task.id}-${turnId}-${lastSeq}`
+    const delivered = await attemptDelivery(built.text, requestId, { sessionId, taskId: task.id })
     const at = now()
-    // 只原子改 lastInjected：turn/end 的状态跟踪会并发把 status 写回 idle，整条 upsert 会用旧 running 覆盖它。
-    const markInjected = (): Promise<unknown> => deps.stores.sessions.patch(link.workspaceId, link.sessionId, (current) => ({
-      ...current,
-      lastInjected: { turnId, seq: lastSeq, at },
-    }))
     if (delivered) {
       metrics.injections += 1
-      await markInjected()
-      return { status: 'injected', sessionId, taskId: link.taskId, turnId, seq: lastSeq, truncated: built.truncated }
+      await markInjected(task.id, link, turnId, lastSeq, at)
+      return { status: 'injected', sessionId, taskId: task.id, turnId, seq: lastSeq, truncated: built.truncated }
     }
     metrics.injectFailures += 1
-    // 补一次后无论成败写 lastInjected，避免风暴。
-    await markInjected()
+    // 补一次后无论成败写去重，避免风暴。
+    await markInjected(task.id, link, turnId, lastSeq, at)
     return { status: 'skipped', sessionId, reason: 'no_turn' }
   }
 
+  const enqueue = (sessionId: string, session: unknown, event: InjectionEventLike): void => {
+    const list = pending.get(sessionId) ?? []
+    const turnKey = String(event.data?.turn ?? event.seq ?? '')
+    const existing = list.findIndex((item) => String(item.event.data?.turn ?? item.event.seq ?? '') === turnKey)
+    if (existing >= 0) list[existing] = { session, event }
+    else list.push({ session, event })
+    if (list.length > PENDING_MAX_PER_SESSION) list.splice(0, list.length - PENDING_MAX_PER_SESSION)
+    pending.set(sessionId, list)
+  }
+
+  let flushingPromise: Promise<void> | null = null
   const flushPending = async (): Promise<void> => {
-    for (const [sessionId, item] of [...pending]) {
-      pending.delete(sessionId)
-      if (inflight.has(sessionId)) {
-        pending.set(sessionId, item)
-        continue
-      }
-      inflight.add(sessionId)
-      try {
-        await deliverNow(item.session, item.event)
-      } finally {
-        inflight.delete(sessionId)
-        if (mergeWindowMs === 0) {
-          const queued = pending.get(sessionId)
-          if (queued !== undefined) {
+    // 单飞：已有 flush 在跑时复用同一个 promise，显式 flush()/并发 handle 不会拿到“空完成”。
+    if (flushingPromise !== null) return flushingPromise
+    flushingPromise = (async () => {
+      // 循环直到没有可处理的会话：处理期间新入队的同会话事件也要接上，不能留到下一次触发。
+      let progressed = true
+      while (progressed && !disposed) {
+        progressed = false
+        for (const sessionId of [...pending.keys()]) {
+          if (inflight.has(sessionId)) continue
+          const list = pending.get(sessionId)
+          if (list === undefined || list.length === 0) {
             pending.delete(sessionId)
-            void flushPending()
+            continue
+          }
+          inflight.add(sessionId)
+          try {
+            while (list.length > 0 && !disposed) {
+              const item = list.shift()
+              if (item === undefined) break
+              progressed = true
+              await deliverNow(item.session, item.event)
+            }
+          } finally {
+            inflight.delete(sessionId)
+            if (list.length === 0) pending.delete(sessionId)
           }
         }
       }
+    })()
+    try {
+      await flushingPromise
+    } finally {
+      flushingPromise = null
     }
   }
 
   const scheduleFlush = (): void => {
     if (mergeWindowMs <= 0) {
+      // 忙时也尽快 flush：投递侧（agent followup / prompt queue）自己会排队；这里若等到下一次
+      // turn/end 才 flush，指挥官空闲后可能永久滞留 pending。
       void flushPending()
       return
     }
@@ -286,29 +362,55 @@ export function createTurnReplyInjector(deps: TurnReplyInjectorDeps) {
         return { status: 'skipped', sessionId, reason: 'reason_not_allowed' }
       }
       if (inflight.has(sessionId) || (deps.isBusy?.() === true)) {
-        pending.set(sessionId, { session, event }) // 忙/在途：同 session 合并为最新一条
+        enqueue(sessionId, session, event) // 忙/在途：同 session 按 turn 排队，避免多任务丢回复
         scheduleFlush()
         return { status: 'skipped', sessionId, reason: 'no_turn' }
       }
       inflight.add(sessionId)
+      let outcome: InjectionOutcome
       try {
-        const outcome = await deliverNow(session, event)
-        const queued = pending.get(sessionId)
-        if (queued !== undefined) scheduleFlush()
-        return outcome
+        outcome = await deliverNow(session, event)
       } finally {
         inflight.delete(sessionId)
+        if (pending.size > 0) scheduleFlush()
       }
+      return outcome
     },
     /** 测试/关闭用：把 pending 全部投递。 */
     async flush(): Promise<void> {
       await flushPending()
+    },
+    /**
+     * 人手动「补投回报」：任务 running 且当前轮主会话最后一轮已结束，重投带正确 taskId 的
+     * [session-reply] 给指挥官。只读会话事件 + 投递，不写任务状态。
+     */
+    async repair(taskId: string): Promise<RepairOutcome> {
+      const task = deps.stores.tasks.get(taskId)
+      if (task === undefined) return { status: 'skipped', taskId, reason: 'task_missing' }
+      if (task.status !== 'running') return { status: 'skipped', taskId, reason: 'not_running' }
+      const sessionId = task.primarySessionId ?? ''
+      if (sessionId === '') return { status: 'skipped', taskId, reason: 'no_session' }
+      const events = await sessionEvents(sessionId)
+      const found = findTaskTurn({ stores: deps.stores, taskId, events })
+      if (found === undefined) return { status: 'skipped', taskId, reason: 'no_reply' }
+      if (!found.ended) return { status: 'skipped', taskId, reason: 'turn_running' }
+      const link = workLinkOf(sessionId)
+      if (alreadyInjected(taskId, found.turnId, found.seq, link)) return { status: 'skipped', taskId, reason: 'duplicate' }
+      const built = buildInjectionText({ text: found.text, taskId, sessionId, turnId: found.turnId, seq: found.seq })
+      // 确定性 requestId：deliverer 对上下文注入按 requestId 10 分钟内幂等，重复点击不会刷屏。
+      const requestId = `repair-${taskId}-${found.turnId}-${found.seq}`
+      const delivered = await attemptDelivery(built.text, requestId, { sessionId, taskId })
+      if (!delivered) return { status: 'skipped', taskId, reason: 'delivery_failed' }
+      metrics.injections += 1
+      await markInjected(taskId, link, found.turnId, found.seq, now())
+      return { status: 'injected', taskId, sessionId, turnId: found.turnId, seq: found.seq, truncated: built.truncated }
     },
     dispose(): void {
       disposed = true
       for (const timer of timers) clearTimeout(timer)
       timers.clear()
       pending.clear()
+      lastInjectedByTask.clear()
     },
   }
 }

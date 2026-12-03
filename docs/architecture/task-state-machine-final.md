@@ -69,7 +69,7 @@
 3. `queued` 必须有 `primarySessionId`，且由 `commander_task_dispatch` 写入。
 4. `blocked` 必须有 `block.reason`。
 5. 终态 `done/cancelled/archived` 只能走专用出口（archive/restore）；工具不能写。
-6. 一个任务同一时刻只有一个当前轮主会话；同一会话可被多个任务 attach，按 prompt queue 排队。
+6. 一个任务同一时刻只有一个当前轮主会话；同一会话可被多个任务顺序 attach（占用方已 review/空闲）。若会话已有其它 `queued/running` 任务，dispatch 必须拒绝 attach（`invalid_target`），不得依赖 prompt queue 硬塞；`sessions` link 只存最后一个任务，完成回报按 prompt/turn 归属（2026-12-03）。
 7. 状态迁移只更新任务记录一条，追加 timeline；不写事件表/投影。
 8. 任何任务状态变化都必须经统一迁移入口；新增写入口必须先改本文。
 

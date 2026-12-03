@@ -7,7 +7,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, boardColumnCounts, TASK_STAGES, acceptanceSummary, boardColumnOf, buildBoardPatch, buildTaskFeed, buildTaskRounds,
-  canAcceptTask, canArchiveTask, canCancelTask, canPauseTask, blockDisplayText, canRestoreTask, formatBoardTime, formatClockTime, formatDayLabel, groupBoardTasks,
+  canAcceptTask, canArchiveTask, canCancelTask, canPauseTask, canRepairReply, blockDisplayText, canRestoreTask, formatBoardTime, formatClockTime, formatDayLabel, groupBoardTasks,
   hasPendingDispatch, newBoardRequestId, newEditId, priorityLabelKey, sameLocalDay, shouldCollapseSummary,
   sortColumnTasks, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
@@ -93,6 +93,14 @@ test('quick accept is offered only for review cards (with or without dependents)
   assert.equal(canAcceptTask(task({ id: 't', status: 'review', hasPendingDependents: true })), true)
   for (const status of ['draft', 'proposed', 'queued', 'running', 'blocked', 'done', 'cancelled', 'archived']) {
     assert.equal(canAcceptTask(task({ id: 't', status })), false, status)
+  }
+})
+
+test('补投回报只对 running 且有当前轮主会话的任务显示', () => {
+  assert.equal(canRepairReply(task({ id: 't', status: 'running', primarySessionId: 'session-1' })), true)
+  assert.equal(canRepairReply(task({ id: 't', status: 'running' })), false)
+  for (const status of ['draft', 'proposed', 'queued', 'blocked', 'review', 'done', 'cancelled', 'archived']) {
+    assert.equal(canRepairReply(task({ id: 't', status, primarySessionId: 'session-1' })), false, status)
   }
 })
 

@@ -228,6 +228,7 @@ function makeStore() {
     restoreTask: async (taskId) => { sent.push({ restore: taskId }); return { ok: true, data: { id: taskId, status: 'draft' } } },
     acceptTask: async (taskId) => { sent.push({ accept: taskId }); return { ok: true, data: { id: taskId, status: 'done' } } },
     reworkTask: async (taskId, comment) => { sent.push({ rework: taskId, comment }); return { ok: true, data: { id: taskId, status: 'running' } } },
+    repairTaskReply: async (taskId) => { sent.push({ repairReply: taskId }); return { ok: true, data: { taskId, duplicate: false, sessionId: 'sess_repair' } } },
     loadArchive: async (query = {}) => {
       archiveQueries.push(query)
       const tasks = [
@@ -827,7 +828,7 @@ const boardStore = makeStore()
 const boardTasks = [
   { id: 'task_p', title: '待确认任务', status: 'proposed', workspaceId: 'ws_1', priority: 'high', updatedAt: 9, acceptanceCount: 0, primarySessionId: 'sess_1', primarySessionTitle: 'block 任务未停止会话复现与定位', dependsOn: ['task_q'], waitingFor: ['task_q'], ready: false },
   { id: 'task_q', title: '待运行任务', status: 'queued', workspaceId: 'ws_1', priority: 'normal', lastActivityAt: 1 },
-  { id: 'task_a', title: '进行中任务', status: 'running', workspaceId: 'ws_1', priority: 'normal', lastActivityAt: 2, capability: { status: 'inherited', enabledCount: 0, disabledCount: 0 } },
+  { id: 'task_a', title: '进行中任务', status: 'running', workspaceId: 'ws_1', priority: 'normal', lastActivityAt: 2, primarySessionId: 'sess_repair', capability: { status: 'inherited', enabledCount: 0, disabledCount: 0 } },
   { id: 'task_b', title: '受阻任务', status: 'blocked', workspaceId: 'ws_1', block: { code: 'delivery_failed', since: 4 } },
   { id: 'task_r', title: '待验收任务', status: 'review', workspaceId: 'ws_1', acceptanceCount: 2, updatedAt: 5, primarySessionId: 'sess_1', primarySessionTitle: 'block 任务未停止会话复现与定位', capability: { status: 'applied', enabledCount: 3, disabledCount: 2 } },
   { id: 'task_d', title: '完成的任务', status: 'done', workspaceId: 'ws_1', updatedAt: 3 },
@@ -1153,6 +1154,23 @@ await act(async () => { quickAcceptButton.dispatchEvent(new window.MouseEvent('c
 await act(async () => {})
 check('quick accept posts /accept without opening the detail drawer',
   boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length === acceptsBeforeQuick + 1
+  && boardContainer.querySelector('.dshc-board-drawer') === null)
+
+// running 卡「补投回报」：一次点击直接调用 Host 恢复入口，不打开详情。
+const repairCard = cardEl('task_a')
+const repairButton = [...repairCard.querySelectorAll('.dshc-board-card-actions button')]
+  .find(button => button.textContent === 'board.action.repairReply')
+check('running card hover offers a replay-report action', repairButton !== undefined,
+  JSON.stringify([...repairCard.querySelectorAll('.dshc-board-card-actions button')].map(button => button.textContent)))
+const nonRunningRepair = ['task_p', 'task_q', 'task_b', 'task_r', 'task_d']
+  .some(id => [...cardEl(id).querySelectorAll('.dshc-board-card-actions button')]
+    .some(button => button.textContent === 'board.action.repairReply'))
+check('replay-report action is only offered on running cards with a session', nonRunningRepair === false)
+const repairsBefore = boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.repairReply === 'task_a').length
+await act(async () => { repairButton.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
+check('replay-report posts the Host repair route without opening the detail drawer',
+  boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.repairReply === 'task_a').length === repairsBefore + 1
   && boardContainer.querySelector('.dshc-board-drawer') === null)
 
 // M3: review drawer accept + rework (human-only routes).

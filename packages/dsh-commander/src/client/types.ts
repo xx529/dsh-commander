@@ -558,6 +558,16 @@ export interface BoardPatchResult {
   rev?: number
 }
 
+/** Response of `POST /commander/tasks/:id/repair-reply`（补投回报，不改任务状态）。 */
+export interface RepairReplyResult {
+  taskId: string
+  duplicate?: boolean
+  sessionId?: string
+  turnId?: string
+  seq?: number
+  truncated?: boolean
+}
+
 /** Query of `GET /commander/archive` (m2m3-contract-patch §2.5.1). */
 export interface ArchiveQuery {
   limit?: number

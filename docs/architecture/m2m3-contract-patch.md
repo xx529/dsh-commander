@@ -51,7 +51,7 @@
 1. `sessionId` 非空；`GET` 同源只读校验会话存在；**不能是 commander 自身会话**（`config.commander.sessionId`）。
 2. 会话为**顶层普通会话**（非 subagent/team 子会话）且**非归档**。
 3. 会话的 cwd 属于 `target.workspaceId`（`workspacePath` 前缀/精确匹配按 workspace 记录；隔离环境无 registry 时允许按 workspaceId 记录，见 M0 兼容口径）。
-4. **不检查"是否已被其它任务占用"**：同一工作区多任务 attach 同一会话是允许的；Host 记录 `task.assignments`/`sessions` link（多任务可指向同一 sessionId）；**不引入并发锁**，消息按 `sessionController.prompt(mode:'queue')` 排队（"queued" 语义由会话队列保证）。
+4. **attach 占用护栏（2026-12-03）**：同一工作区允许多任务**顺序**复用同一会话（占用方已 `review`/空闲），但若同会话已有其它 `queued/running` 任务，`commander_task_dispatch` 必须在 `firstCall` 与 `finishDispatch` 两处拒绝（`invalid_target`，文案带占用任务 id/状态）；同任务 review 续派（`excludeTaskId` 命中）与 `new` 不受影响。`sessions` link 仍只存最后一个任务，完成回报按 prompt/turn 归属（见 §3.1）。
 5. attach **不调用能力面板**（沿用会话已有配置；`capabilities = {policy:'inherit', executor:'capability-panel', status:'inherited'}` 或直接不写 plan）；失败码 `invalid_target`（原因见 message）。
 6. attach 成功：`sessions` link `{role:'work', mode:'attach', status:'queued'}` + `task.assignments` 去重追加；`primarySessionId` 设为该会话（同任务改派时更新，旧 assignment 保留）。
 
@@ -224,8 +224,10 @@ GET /commander/archive?limit=60&cursor=<updatedAt>
   taskId=<id> sessionId=<id> turnId=<n> seq=<n> truncated=<bool>
   ```
 - **截断**：整条注入（`[session-reply] ` 正文 + 截断标记 + `---` 元数据行）≤8192 字符（= 投递上限 `PROMPT_TEXT_MAX`，超了会被投递校验拒绝、长回复永远注不进）：正文超预算时保留头 6144 + `\n…[truncated N chars]…\n` + 尾（剩余预算，约 2KB 减标记与元数据行占用），`truncated:true`（与消息通道口径一致）。
-- **去重**：键 `<sessionId>:<turnId>:<lastSeq>`；`SessionLinkRecord.lastInjected={turnId,seq,at}`；先投递成功再写；投递失败允许补一次（补一次后无论成败写 lastInjected，避免风暴）。写用 `sessions.patch(...)` 只改 `lastInjected`，不得整条 upsert（会覆盖同 turn/end 写入的 `status:'idle'`）。
-- **合并/忙**：指挥官忙时排队，同 session 连续停止合并为一条（替换未发出的同 session 项）；不同 session 不合并。
+- **归属（2026-12-03）**：同一 work 会话可承载多个任务，而 `sessions` link 只存最后一个 taskId。注入不再只读 link：按 turn 的 prompt 做 `source.rpcId → DispatchRecord.requestId → taskId` 精确归属，旧记录回退 `brief` 原文，再回退唯一活跃任务/link；任务状态门禁按**归属后的任务**判断。
+- **去重**：键 `<taskId>:<turnId>:<lastSeq>`；link 正好指向该任务时仍写 `SessionLinkRecord.lastInjected={turnId,seq,at}`，否则只写进程内 `lastInjectedByTask`（不把 A 的 turn 写成 B 的已注入记录）；先投递成功再写；投递失败允许补一次（补一次后无论成败写去重，避免风暴）。写用 `sessions.patch(...)` 只改 `lastInjected`，不得整条 upsert（会覆盖同 turn/end 写入的 `status:'idle'`）。
+- **合并/忙**：指挥官忙时**按 turn 排队**（同 turn 去重），不再“同 session 只留最后一条”，避免共会话两卡丢一条；不同 session 互不影响。
+- **补投回报（人专用，2026-12-03）**：`POST /commander/tasks/:id/repair-reply`。仅接受 `running` 且当前轮 `primarySessionId` 的任务；按 requestId/brief 找回该任务最后一轮已结束的 turn，重投同格式 `[session-reply]`（taskId 正确、确定性 requestId 幂等）；回合未结束 409，不写任务状态，仍由 `commander_task_report` 收尾。
 - **投递形态（2026-11-18 起）**：上下文注入，不是用户消息。live 指挥官 Agent 上 `agent.followup({role:'user', content:[{type:'text', text:'<system-reminder>\n…\n</system-reminder>'}], source:{kind:'commander-session-reply', form:'relay', senderSessionId:<工作会话>}})`：DSH 聊天显示「收到执行请求 / 这条通知触发了本轮回复」的上下文卡（可展开看原文），模型 prompt 里是 `<system-reminder>` 提醒；不再产生用户气泡。会话未 live 时回退 `sessionController.prompt(mode:'queue')` 保证仍能触发一轮。
 - **不注入**：审批/提问全文、tool/result、进度、中间流式；**不写任务记录**（注入本身不落任务 timeline；指挥官整理时才写）；**不轮询**（无 scheduler）。
 - 观测：内存计数 `injections/deduped/pendingSkipped/injectFailures` 进快照 `metrics`。

@@ -500,6 +500,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     getPendingDispatch: () => dispatchService.currentPending(),
     boardService,
     taskActions,
+    repairTaskReply: (taskId) => injector.repair(taskId),
     materialAssets,
     sessionImages,
     onTaskSettled: invalidatePendingForTask,

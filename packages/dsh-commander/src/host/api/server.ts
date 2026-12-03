@@ -30,6 +30,7 @@ import {
   handleTaskCancel,
   handleTaskPause,
   handleTaskContinue,
+  handleTaskRepairReply,
   handleMessagePost,
   handlePrewarmTrigger,
   handleRotation,
@@ -71,6 +72,8 @@ export interface ApiDeps {
   boardService?: BoardService
   /** M3：人专用 accept/rework 动作。 */
   taskActions?: TaskActions
+  /** M3：人专用「补投回报」（running 卡卡住时重投最后一轮 [session-reply]，不改任务状态）。 */
+  repairTaskReply?: (taskId: string) => Promise<import('../trigger/injection.ts').RepairOutcome>
   /** M5：任务结算（accept/archive）后清理未决派发确认。 */
   onTaskSettled?: (taskId: string) => void
   /** M3：注入 metrics（快照）。 */
@@ -610,13 +613,13 @@ export function createCommanderApi(deps: ApiDeps) {
       }
       return
     }
-    // M2/M3/M5 动态路由：POST /commander/tasks/:id/(archive|restore|accept|cancel|pause|continue|rework)
-    const actionMatch = method === 'POST' ? /^\/commander\/tasks\/([^/]+)\/(archive|restore|accept|cancel|pause|continue|rework)$/.exec(path) : null
+    // M2/M3/M5 动态路由：POST /commander/tasks/:id/(archive|restore|accept|cancel|pause|continue|rework|repair-reply)
+    const actionMatch = method === 'POST' ? /^\/commander\/tasks\/([^/]+)\/(archive|restore|accept|cancel|pause|continue|rework|repair-reply)$/.exec(path) : null
     if (actionMatch !== null) {
       try {
         const body = await readOptionalJson(req) // body 可选（{} 或无 body）
         const taskId = decodeURIComponent(actionMatch[1] as string)
-        const action = actionMatch[2] as 'archive' | 'restore' | 'accept' | 'cancel' | 'pause' | 'continue' | 'rework'
+        const action = actionMatch[2] as 'archive' | 'restore' | 'accept' | 'cancel' | 'pause' | 'continue' | 'rework' | 'repair-reply'
         const result = action === 'archive' || action === 'restore'
           ? await handleTaskAction(deps, taskId, action)
           : action === 'accept'
@@ -625,7 +628,9 @@ export function createCommanderApi(deps: ApiDeps) {
               ? await handleTaskCancel(deps, taskId)
               : action === 'pause'
                 ? await handleTaskPause(deps, taskId)
-                : await handleTaskContinue(deps, taskId, body)
+                : action === 'repair-reply'
+                  ? await handleTaskRepairReply(deps, taskId)
+                  : await handleTaskContinue(deps, taskId, body)
         sendJson(res, result.status, result.body)
       } catch (error) {
         const apiError = toApiError(error)

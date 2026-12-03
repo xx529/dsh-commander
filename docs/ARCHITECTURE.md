@@ -813,7 +813,7 @@ stateDiagram-v2
 
 1. `done` 只能从 `review` 进入，且只能由人 accept；`archived` 只能由人 archive/restore。
 2. `review` 至少 1 条 acceptance；`queued` 必须有 primarySessionId；`blocked` 必须有 reason；`blocked→proposed` 仅 round 1 且无验收历史。
-3. 一个任务同一时刻一个当前轮主会话；改派新增 assignment；同一会话可被多个任务 attach。
+3. 一个任务同一时刻一个当前轮主会话；改派新增 assignment；同一会话可被多个任务**顺序** attach（占用方已 review/空闲）；若已有其它 queued/running 任务则 dispatch 拒绝 attach（2026-12-03）。
 4. 所有状态写入经统一迁移入口；`commander_task_update` 只接受 action enum + `expectedRevision`，不接受裸 status。
 5. `dependsOn` ≤5、无环；dispatch 前置检查 `dependenciesMet`；accept/cancel/archive 只提醒 commander，Host 不自动派发、不自动改后继状态。
 6. 审批/提问不写入任务记录。

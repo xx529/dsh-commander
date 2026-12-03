@@ -637,3 +637,16 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **热重载样本**：安装后同一 Host 进程重新 apply（10:45:40.510，processStartedAt 不变）；live `prewarm.status=disabled`、`scheduledAt/lastAt=0`、`titleReads=0/titleSkipped=0`。干净首屏仍以手动重启为准。
 - **未重启**：未自动重启、未排定时任务、未杀 DSH 进程。完整记录见 `docs/validation/release-v0.2.24-2026-12-03/REPORT.md`。
 - **复测预期（手动重启后）**：`prewarm.status=disabled`、`scheduledAt=0/lastAt=0`；启动 `titleReads=0`；打开看板后 `titleReads≈≤24`；`clientTiming.connected<10s`；手动 `POST /commander/cache/prewarm` 仍可用。
+
+---
+
+## 24. 多任务共会话：完成回报按 prompt/turn 归属 + attach 防呆 + 补投回报（2026-12-03）
+
+**事故（task_mx6duakj5a0e82）**：同一会话 `session-c9ff354b` 先派 `task_mx6blee6528f77`（turn 1），后派 `task_mx6bsk0p3f6021`（turn 2）。`sessions` link 键是 `workspaceId__sessionId`，后派 attach 覆盖了先派 link；turn 1 结束时 injector 只读 link（指向后派 queued）→ `task_inactive` 跳过，先派卡永远 running。会话事件实证：turn 1 start seq 5 / prompt seq 9（rpcId `dispatch-20261203-quick-accept-2`）/ end seq 471；turn 2 start 472 / prompt 475 / end 912。
+
+- **归属**：新增 `src/host/trigger/attribution.ts`；injector 按 turn 的 prompt 归属：`user/message.source.rpcId` → `DispatchRecord.requestId`（新字段）→ 旧记录回退 `brief` 原文 → 唯一活跃任务 → link 兜底。任务状态门禁按归属后的任务判断。
+- **去重/排队**：link 指向该任务时仍写 `lastInjected`；否则进程内 `lastInjectedByTask`。忙时同会话按 turn 排队（同 turn 去重），不再只留最后一条。
+- **防呆**：新增 `src/host/tasks/session-occupancy.ts`；同会话已有其它 `queued/running` 任务时 attach 直接拒绝（`invalid_target`，带占用任务 id/状态）；`firstCall` 与 `finishDispatch` 双重校验，同任务续派/占用方 review/new 不受影响。
+- **恢复**：`POST /commander/tasks/:id/repair-reply`（人专用）+ 看板 running 卡 hover「补投回报」；只把该任务最后一轮 `[session-reply]` 重投给指挥官，不写任务状态；回合未结束 409，重复点击 10 分钟内由 requestId 幂等。
+- **验证**：typecheck PASS；全量 **711/711**；`build` PASS；m1r e2e **34/34**、m23 e2e **26/26**；client harness 全 PASS（interact **227/227**，含 running 卡「补投回报」）。新增归属单测（rpcId/brief/single/link、findTaskTurn）、共会话注入单测（两卡归属/去重/排队/补投）、apply 集成（两卡都 report 进 review + repair 路由 200/409/404）、m1r attach 防呆。
+- **部署**：Host + 新文件（`trigger/attribution.ts`、`tasks/session-occupancy.ts`）→ `pnpm --filter dsh-commander build` 后**重装 + 重启 DSH**（快照式安装只重启不生效）；Client 按钮需硬刷新。

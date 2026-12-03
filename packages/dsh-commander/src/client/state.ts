@@ -13,7 +13,7 @@ import type {
   ArchiveListResult, ArchiveQuery, BoardEditView, BoardPatchRequest, BoardPatchResult, ConfigPatch, ConfigView, ConnectionPhase,
   HttpResult, JevConfig, JevTestResult, PendingDispatchView, SessionListResult, SessionOptionView, TaskDetailView,
   TaskView, EntryPosition, UiConfig, WorkSessionView, WorkspacePatch, WorkspaceView, WriteResult,
-  RotationView, FormerCommander, RotationResult, ScheduleMigrationView,
+  RotationView, FormerCommander, RotationResult, ScheduleMigrationView, RepairReplyResult,
 } from './types'
 
 /** Maximum number of Host messages the panel keeps in memory (snapshot cap). */
@@ -725,6 +725,27 @@ export async function acceptTask(baseUrl: string, taskId: string, note?: string)
     return { ok: false, status: result.status, failure: { ok: false, code: 'internal', message: '验收响应缺少任务数据' } }
   }
   return { ok: true, status: result.status, data: task }
+}
+
+/** `POST /commander/tasks/:id/repair-reply` — re-inject the last [session-reply] for a stuck running task. */
+export async function repairTaskReply(baseUrl: string, taskId: string): Promise<HttpResult<RepairReplyResult>> {
+  const result = await requestJson<Record<string, unknown>>(
+    apiUrl(baseUrl, `/commander/tasks/${encodeURIComponent(taskId)}/repair-reply`),
+    { method: 'POST', body: {} },
+  )
+  if (!result.ok) return result
+  return {
+    ok: true,
+    status: result.status,
+    data: {
+      taskId,
+      duplicate: result.data.duplicate === true,
+      ...(typeof result.data.sessionId === 'string' ? { sessionId: result.data.sessionId } : {}),
+      ...(typeof result.data.turnId === 'string' ? { turnId: result.data.turnId } : {}),
+      ...(typeof result.data.seq === 'number' ? { seq: result.data.seq } : {}),
+      ...(typeof result.data.truncated === 'boolean' ? { truncated: result.data.truncated } : {}),
+    },
+  }
 }
 
 /** `POST /commander/tasks/:id/cancel` — human-only non-terminal → cancelled; Host stops sessions first. */

@@ -7,7 +7,7 @@
  *  2) attach 派发：commander_task_create → commander_task_dispatch 首次 needs_confirmation → confirmTarget{mode:'attach',sessionId}
  *     → dispatched、task queued/running、sessions link role=work/mode=attach、assignments/primarySessionId 正确、未新建会话。
  *  3) attach 不调用能力面板（fake panel rank/apply 计数 delta=0）。
- *  4) 同会话多任务 attach 允许（契约 §1.2.4，不因占用拒绝）。
+ *  4) 同会话已有其它 running/queued 任务时 attach 拒绝（2026-12-03 防呆；同一 decision 可改派新会话）。
  *  5) 拒绝：不存在会话 / 跨工作区 / 指挥官自身会话 → invalid_target；拒绝后 decision 仍可用，valid attach 成功。
  *  6) archived 会话拒绝：e2e 无归档 fixture（DSH 隔离 host 无公开归档 API）→ 记录 UNVERIFIED，由集成测试 m1r-attach.test.ts 覆盖。
  *
@@ -330,17 +330,27 @@ try {
   const sessionsCountAfterAttach = (await host.get(`/commander/sessions?workspaceId=${encodeURIComponent(wsAId)}`)).body?.sessions?.length ?? -1
   add('attach 未新建会话（controller.create 计数与列表数均不变）', sessionsCreatedAfter === sessionsCreatedBefore && sessionsCountAfterAttach === sessionsCountBeforeAttach, `created before=${sessionsCreatedBefore} after=${sessionsCreatedAfter}; list before=${sessionsCountBeforeAttach} after=${sessionsCountAfterAttach}`)
 
-  // ================================================================ 4) 同会话多任务 attach（契约 §1.2.4）
+  // ================================================================ 4) 同会话已承载 running 任务 → attach 拒绝（2026-12-03 防呆）
   const task3 = await createTask(host)
   const task3Id = task3?.id ?? ''
   const pending3 = await firstDispatch(host, task3Id)
+  const occupiedBefore = (host.stdout.match(/Rejected: invalid_target/g) ?? []).length
   await confirm(host, task3Id, pending3?.decisionId ?? '', wsAId, 'attach', sessionA1)
-  const detail3 = await host.waitFor(async () => {
+  const detail3 = await stateOf(host, task3Id)
+  writeJson('31-task3-second-attach.json', detail3)
+  add('同会话已承载 running 任务时第二次 attach 被拒绝（invalid_target 带占用任务）',
+    (host.stdout.match(/Rejected: invalid_target/g) ?? []).length > occupiedBefore
+    && detail3?.task?.status === 'proposed'
+    && (detail3?.sessions ?? []).length === 0,
+    `status=${detail3?.task?.status} sessions=${(detail3?.sessions ?? []).length}`)
+  // 同一 decision 改派新会话（不占 sessionA1/A2），清掉 pending 供 task4 使用。
+  await confirm(host, task3Id, pending3?.decisionId ?? '', wsAId, 'new')
+  const detail3b = await host.waitFor(async () => {
     const d = await stateOf(host, task3Id)
     return d?.task?.status === 'queued' || d?.task?.status === 'running' ? d : null
   }, { timeoutMs: 30000 })
-  writeJson('31-task3-second-attach.json', detail3)
-  add('同会话第二个任务 attach 允许（不因占用拒绝）', detail3 !== null && (detail3?.task?.assignments ?? []).includes(sessionA1), `status=${detail3?.task?.status} assignments=${JSON.stringify(detail3?.task?.assignments)}`)
+  writeJson('32-task3-reassign-new.json', detail3b)
+  add('拒绝后同一 decision 仍可改派新会话', detail3b !== null && detail3b?.task?.primarySessionId !== undefined && detail3b?.task?.primarySessionId !== sessionA1 && detail3b?.task?.primarySessionId !== sessionA2, `status=${detail3b?.task?.status} session=${detail3b?.task?.primarySessionId}`)
 
   // ================================================================ 5) 拒绝分支 + decision 可用
   const task4 = await createTask(host)

@@ -12,7 +12,7 @@ import type { ReactNode } from 'react'
 import type { CommanderStore, CommanderView } from './store'
 import type { ReportMaterialView, TaskAcceptanceView, TaskDetailView, TaskDispatchDetailView, TaskSessionLinkView, TaskView } from './types'
 import {
-  BOARD_COLUMNS, BOARD_PRIORITIES, TASK_STAGES, acceptanceSummary, buildBoardPatch, buildTaskRounds, canAcceptTask, canArchiveTask,
+  BOARD_COLUMNS, BOARD_PRIORITIES, TASK_STAGES, acceptanceSummary, buildBoardPatch, buildTaskRounds, canAcceptTask, canArchiveTask, canRepairReply,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText, dependencyHighlightChain, downstreamCounts,
   buildBoardSessionIndex, boardSessionHint, sessionHighlightChain, boardVisibleTasks,
   formatBoardTime, formatClockTime, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr,
@@ -460,6 +460,15 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                           onClick={event => { event.stopPropagation(); cancelTask(task) }}
                         >
                           {t('board.action.cancel')}
+                        </button>
+                      ) : null}
+                      {canRepairReply(task) ? (
+                        <button
+                          type="button"
+                          className="dshc-msg-toggle"
+                          onClick={event => { event.stopPropagation(); void store.repairTaskReply(task.id) }}
+                        >
+                          {t('board.action.repairReply')}
                         </button>
                       ) : null}
                       {canAcceptTask(task) ? (
