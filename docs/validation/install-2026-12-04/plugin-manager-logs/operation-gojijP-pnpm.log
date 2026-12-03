@@ -1,0 +1,12 @@
+? Verifying lockfile against supply-chain policies (592 entries)...
+✓ Lockfile passes supply-chain policies (592 entries in 7.4s)
+Lockfile is up to date, resolution step is skipped
+Packages: +1
++
+Progress: resolved 0, reused 1, downloaded 0, added 0
+Progress: resolved 0, reused 1, downloaded 0, added 1, done
+
+dependencies:
+- dsh-commander 0.2.30
+
+Done in 8.7s using pnpm v11.28.5

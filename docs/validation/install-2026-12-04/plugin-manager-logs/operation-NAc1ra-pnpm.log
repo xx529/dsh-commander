@@ -1,0 +1,16 @@
+? Verifying lockfile against supply-chain policies (591 entries)...
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Progress: resolved 32, reused 9, downloaded 0, added 0
+✓ Lockfile passes supply-chain policies (591 entries in 5.9s)
+[WARN] HEAD https://codeload.github.com/xx529/dsh-shell-cmd/tar.gz/v0.3.19 error (UND_ERR_CONNECT_TIMEOUT). Will retry in 10 seconds. 2 retries left.
+Progress: resolved 32, reused 10, downloaded 0, added 0
+[WARN] Issues with peer dependencies found. Run "pnpm peers check" to list them.
+Packages: +6 -64
+++++++----------------------------------------------------------------
+Progress: resolved 592, reused 16, downloaded 0, added 0
+Progress: resolved 592, reused 16, downloaded 0, added 6, done
+
+dependencies:
++ dsh-commander dsh-commander@file:../../../Documents/GitHub/dsh-commander/packages/dsh-commander
+
+Done in 25.5s using pnpm v11.28.5

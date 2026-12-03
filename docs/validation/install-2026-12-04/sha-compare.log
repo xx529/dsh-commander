@@ -1,0 +1,31 @@
+# 安装与 SHA 对照日志  (2026-12-04 00:04:13 CST)
+
+## 1. 版本
+- dsh-commander 0.2.30  (/Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander)
+- dsh-trace-inspect 0.12.19  (/Users/lzx/.dsh/profiles/desktop/node_modules/dsh-trace-inspect)
+
+## 2. 关键产物 SHA（repo vs installed）
+FILE                                                       REPO               INSTALLED          RESULT
+commander/lib/host/index.js                                c6108825e2c0ecbe c6108825e2c0ecbe OK
+commander/lib/client.js                                    8f805238201df9ae 8f805238201df9ae OK
+commander/lib/window.js                                    29ab97366045d372 29ab97366045d372 OK
+commander/native/dist/darwin-arm64/dsh-commander-shell     1c5c6e67e7ae7155 1c5c6e67e7ae7155 OK
+trace-inspect/lib/index.js                                 1ea03d4064be728b 1ea03d4064be728b OK
+trace-inspect/lib/desc-inject.js                           46c080d33bfd65ba 46c080d33bfd65ba OK
+trace-inspect/lib/client.js                                407284a33363a48a 407284a33363a48a OK
+
+## 3. 全量逐文件对比（lib + native/dist）
+- IDENTICAL  /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib
+- IDENTICAL  /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/native/dist
+- IDENTICAL  /Users/lzx/Documents/GitHub/dsh-trace-inspect/lib
+
+## 4. 安装副本批次标记抽查（已解码 \u 转义）
+<stdin>:5: DeprecationWarning: invalid escape sequence '\s'
+<stdin>:5: DeprecationWarning: invalid escape sequence '\/'
+- commander "排队中": 2
+- commander "补投回报": 3
+- commander "已运行": 3
+- commander host TaskView.runtime: 10
+- commander host timeline: 1
+- trace "正在读取…": 1
+- trace "正在读取事件流…": 1

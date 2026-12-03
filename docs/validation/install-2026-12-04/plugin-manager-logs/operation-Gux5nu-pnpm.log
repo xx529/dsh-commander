@@ -1,0 +1,15 @@
+? Verifying lockfile against supply-chain policies (590 entries)...
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Progress: resolved 32, reused 9, downloaded 0, added 0
+Progress: resolved 32, reused 10, downloaded 0, added 0
+Progress: resolved 592, reused 10, downloaded 0, added 0
+[WARN] Issues with peer dependencies found. Run "pnpm peers check" to list them.
+Packages: +6 -64
+++++++----------------------------------------------------------------
+Progress: resolved 592, reused 16, downloaded 0, added 6, done
+✓ Lockfile passes supply-chain policies (590 entries in 6.7s)
+
+dependencies:
++ dsh-trace-inspect dsh-trace-inspect@file:../../../Documents/GitHub/dsh-trace-inspect(dsh-better-sidebar@0.32.1(@deepseek-ai/schemastery@3.19.0)(react@18.3.1))(react@18.3.1)
+
+Done in 7.3s using pnpm v11.28.5
