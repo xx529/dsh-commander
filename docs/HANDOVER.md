@@ -622,3 +622,18 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **验证**：typecheck PASS；全量 **694/694**；build PASS；测试覆盖默认关、schedule 不跑、手动仍成功、启动快照无标题、surface=board 才有标题。
 - **复测（需重启）**：`prewarm.status=disabled`、`scheduledAt=0/lastAt=0`；启动 `titleReads=0`；打开看板后 `titleReads≈≤24`；首屏不再被 Host 冷读占住。
 - **交付**：`docs/validation/prewarm-off-first-use-2026-12-03/REPORT.md`。**未重启 Desktop**。
+
+---
+
+## 23. 0.2.24 发布与安装：默认停用启动预热（2026-12-03）
+
+**本轮目标**：把 `3af1499`（默认停用启动预热 + 标题缓存看板首次使用构建）打成 `0.2.24` 并装到当前 Desktop profile，不重启用户 Desktop。
+
+- **纳入范围**：仅 `3af1499` + 版本提交 `1f1595f`（仅 package.json）；分支 `release/0.2.24`，tag `v0.2.24`，Release 3 资产已上传并下载回验。
+- **门禁**：typecheck PASS；全量 **694/694**；build/build:native PASS；verify-bundle `ok: true`。
+- **三产物 SHA**：client `3b613dbd…`、window `945cb81f…`、native `35d1ef9f…`；仓库=tarball=安装副本逐项一致。
+- **发布包**：`dsh-commander-0.2.24-release.tgz` SHA256 `9d245f7d…`（~2.6MB，103 files，`scripts.prepare` 已移除，无 client.cjs）。
+- **安装**：0.2.24，路径 `~/.dsh/profiles/desktop/node_modules/dsh-commander`；旧包备份 `/tmp/dsh-commander-before-0.2.24-20261203-104110/dsh-commander`；返回 `restart-required`（`unmanaged-plugin`）。
+- **热重载样本**：安装后同一 Host 进程重新 apply（10:45:40.510，processStartedAt 不变）；live `prewarm.status=disabled`、`scheduledAt/lastAt=0`、`titleReads=0/titleSkipped=0`。干净首屏仍以手动重启为准。
+- **未重启**：未自动重启、未排定时任务、未杀 DSH 进程。完整记录见 `docs/validation/release-v0.2.24-2026-12-03/REPORT.md`。
+- **复测预期（手动重启后）**：`prewarm.status=disabled`、`scheduledAt=0/lastAt=0`；启动 `titleReads=0`；打开看板后 `titleReads≈≤24`；`clientTiming.connected<10s`；手动 `POST /commander/cache/prewarm` 仍可用。
