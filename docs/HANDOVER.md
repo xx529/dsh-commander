@@ -575,5 +575,6 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **三产物**：client `78e172cf…`（探针新增；0.2.21 为 `93b91275…`）、window `98768dc9…`、shell `35d1ef9f…`。
 - **发布包**：`dsh-commander-0.2.22-release.tgz` SHA256 `411550ba…`（2,809,525B，`scripts.prepare` 已移除）。
 - **安装**：0.2.22，路径 `~/.dsh/profiles/desktop/node_modules/dsh-commander`；旧包备份 `/tmp/dsh-commander-before-0.2.22-20261203-1010/dsh-commander`；安装返回 `restart-required`（`unmanaged-plugin`），但 Host 已在同一进程重新 apply（`processStartedAt` 不变，新 apply 10:09:30.358），`POST /commander/client-timing` 已返回 200/413。
-- **生效方式**：本轮 **只需 Cmd+R 刷新页面**；Client 刷新后 15s/60s 上报。刷新后等 60s 读 `GET /commander/health.clientTiming`：`connection` connected 时间、longtask 总时长/最大单任务、慢资源指向见 `docs/validation/release-v0.2.22-2026-12-03/REPORT.md` §7；缺失时的排查见 §8。
+- **client 热重载**：安装后 DSH 在现有页面热重载了 client（`timeOrigin` 仍 09:47:37），10:10:31.503 已收到真实 60s 快照：apply 46ms、`connectionAtApply=connected`、longTasks 前 20 总 4948ms/最大 994ms、slowResources 仅两个外部图标。因没有整页重载，这个样本**不能**判首屏 `connection` 基线。
+- **生效方式**：本轮 **只需 Cmd+R 刷新页面**（产生整页 boot 样本；不需要重启）。Client 刷新后 15s/60s 上报。刷新后等 60s 读 `GET /commander/health.clientTiming`：`connection` connected 时间、longtask 总时长/最大单任务、慢资源指向见 `docs/validation/release-v0.2.22-2026-12-03/REPORT.md` §7；缺失时的排查见 §8。
 - **未重启**：未自动重启、未排定时任务、未杀 DSH 进程。

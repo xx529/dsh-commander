@@ -98,15 +98,34 @@ DSH_COMMANDER_HARNESS_MODULES=/tmp/dshc-harness-modules/node_modules \
 - 探针路由已在 live 生效：
   - 超 32KB `POST /commander/client-timing` → **413** `client timing payload too large`（证明新 Host 路由在线，且未写脏数据）。
   - 小型 `POST` → **200** `{"ok":true}`；`GET /commander/health.clientTiming.receivedAt = 1796263793173`（10:09:53.173），payload 原样回显。
-- 安装后的 `lib/client.js` 含 `client-timing` 探针代码；当前浏览器里仍是旧 client，**Cmd+R 后**才会加载 0.2.22 的 client 并开始 15s/60s 上报。
+- 安装后的 `lib/client.js` 含 `client-timing` 探针代码。
 
-> 当前 `health.clientTiming` 里是安装回验用的 `{"phase":"15s","probe":"install-echo-check",…}`。Cmd+R 后 15s 会被真实 15s 快照覆盖，60s 再被 60s 快照覆盖。
+### 6.1 安装后真实快照已到：client 插件被热重载，但这不是整页 boot 样本
 
-### 6.1 为什么本轮只需 Cmd+R
+安装完成后，DSH 还在**现有页面**里热重载了 client 插件（`timeOrigin` 仍是 `1796262457087` = 09:47:37.087，没有整页重载）：
+
+- client 探针 `applyStart = 1314424ms`（10:09:31.511），`applyEnd = 1314470`（apply 46ms）；
+- 15s 快照随后发出（已被覆盖），60s 快照 `receivedAt = 1796263831503`（10:10:31.503）已落进 `health.clientTiming`，**不再是 install-echo-check**。
+
+本次真实 60s payload 摘要：
+
+| 字段 | 值 | 说明 |
+|---|---|---|
+| `phase` | `60s` | |
+| `navigation` | responseEnd 41 / DCL 73 / load 73 / duration 73 ms | 这是 09:47:37 那次**原始页面加载**的 navigation，不是本次热重载 |
+| `connectionAtApply` | `connected` | 热重载时页面早已连接 |
+| `connectionTransitions` | `[{at:1314425,state:"connected"}]` | 只记录到 connected，**没有 connecting→connected 的基线** |
+| `longTasks`（前 20 条） | 总 4948ms，最大 994ms | 含 `buffered:true` 带出的页面历史长任务；994ms 在 10:09:09.9、645ms 在 10:10:29.7 |
+| `slowResources` | `dsh-context.dev/r/powercontext` 1602ms（img）、`cdn.simpleicons.org/deepseek` 1496ms（other） | 均为外部图标/图片，未指向 `/api` |
+
+**判读**：这证明探针端到端可用、client 插件热重载成功；但因为页面没有重载，`connection` 在 apply 前就是 `connected`，**不能回答「首屏 connection baseline 是否慢」**。必须 **Cmd+R 整页刷新**让探针从页面 boot 开始观察 `connecting→connected`，再等 60s 读 60s 快照。
+
+### 6.2 为什么本轮只需 Cmd+R
 
 - Host 半已随 `remove_bundle` → `install_bundle` 在运行中重新 apply，新路由/health 字段已可访问（上文 413/200/回显为证）。
-- 本次改动未触碰 `dsh.client`、`inject` 等 boot 字段，也没有新增 Host 侧 `lib/` 文件需要进程重新 import 的路径；Client 半是页面加载时取 `lib/client.js`，刷新即换新。
-- 因此不需要重启 DSH。若之后修改了 client manifest/boot 字段或安装结果要求重启，再按 `docs/HANDOVER.md` 的规则由用户手动重启。
+- Client 半也已被 DSH 热重载拿到新探针；但 `connection` 基线需要**整页重载**才能从 `connecting` 开始记录，所以诊断动作仍是 Cmd+R，而不是重启 DSH。
+- 本次改动未触碰 `dsh.client`、`inject` 等 boot 字段，也没有新增 Host 侧 `lib/` 文件需要进程重新 import 的路径。
+- 若之后修改了 client manifest/boot 字段或安装结果要求重启，再按 `docs/HANDOVER.md` 的规则由用户手动重启。
 
 ## 7. 判读表（Cmd+R 后等 60s 读 `health.clientTiming`）
 
@@ -175,7 +194,7 @@ PY
 
 4. **确认浏览器能力**：`connection` 是软依赖，取不到时 `connectionAtApply/connectionTransitions` 缺省，但 payload 仍会 POST；`longtask` 在 Safari 不可用，`longTasks` 为空不是故障。
 
-5. **health 有 `clientTiming` 但 payload 是 `install-echo-check`**：说明页面还没刷新或还没到 15s；等 15s 后重读。
+5. **health 有 `clientTiming` 但看起来不是首屏样本**：若 `connectionAtApply=="connected"` 且 `timeOrigin` 是旧页面加载时间（本次为 09:47:37），说明是插件热重载样本；Cmd+R 整页刷新后重读。若 payload 仍是 `install-echo-check`，说明页面还没加载新 client 或还没到 15s；等 15s 后重读。
 
 6. **health 完全没有 `clientTiming` 键**：Host 端 `receivedAt` 仍为 0，等价于没收到任何成功 POST；按 1→2→3 顺序查。若 1 返回 200 且 Network 也无 POST，检查页面是否被浏览器拦截了同源 POST（CSP/扩展），或当前标签页是否是 DSH Web 而非原生壳窗口。
 
