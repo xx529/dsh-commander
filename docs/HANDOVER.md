@@ -650,3 +650,17 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **恢复**：`POST /commander/tasks/:id/repair-reply`（人专用）+ 看板 running 卡 hover「补投回报」；只把该任务最后一轮 `[session-reply]` 重投给指挥官，不写任务状态；回合未结束 409，重复点击 10 分钟内由 requestId 幂等。
 - **验证**：typecheck PASS；全量 **711/711**；`build` PASS；m1r e2e **34/34**、m23 e2e **26/26**；client harness 全 PASS（interact **227/227**，含 running 卡「补投回报」）。新增归属单测（rpcId/brief/single/link、findTaskTurn）、共会话注入单测（两卡归属/去重/排队/补投）、apply 集成（两卡都 report 进 review + repair 路由 200/409/404）、m1r attach 防呆。
 - **部署**：Host + 新文件（`trigger/attribution.ts`、`tasks/session-occupancy.ts`）→ `pnpm --filter dsh-commander build` 后**重装 + 重启 DSH**（快照式安装只重启不生效）；Client 按钮需硬刷新。
+
+---
+
+## 25. 0.2.25 发布与安装：多任务共会话修复（2026-12-03）
+
+**本轮目标**：把多任务共会话修复（完成回报按 prompt/turn 归属 + attach 防呆 + 补投回报）打成 `0.2.25` 并装到当前 Desktop profile，不重启用户 Desktop。
+
+- **纳入范围**：修复提交 `a5aec66`（28 files；Host/Client/测试/文档）+ 版本提交 `666eedc`（仅 package.json）；无关 WIP（`WindowApp.tsx`/`approval.ts`/`approval.test.ts`/`orb-activity`）未提交、未打包。
+- **发布**：分支 `release/0.2.25`；tag `v0.2.25`（tag object `85a3775…` → `666eedc`）；Release https://github.com/xx529/dsh-commander/releases/tag/v0.2.25；tarball SHA `6213415a…`（2.7MB/83 files，`prepare` 已移除）。
+- **门禁**：typecheck PASS；全量 **711/711**；build/build:native PASS；verify-bundle `ok: true`；m1r e2e 34/34、m23 e2e 26/26、harness interact 227/227。
+- **三产物 SHA**：client `45b7e6c4…`、window `fd052f24…`、shell `35d1ef9f…`（未变）；安装副本与 tarball/仓库逐项一致。
+- **安装**：0.2.25，路径 `~/.dsh/profiles/desktop/node_modules/dsh-commander`；旧包备份 `/tmp/dsh-commander-before-0.2.25-20261203-115042/dsh-commander`；返回 `restart-required`（`unmanaged-plugin`）。
+- **未重启**：未自动重启、未排定时任务、未杀 DSH 进程。生效需**重装 + 手动重启**；Client 按钮需硬刷新。
+- **复测**：见 `docs/validation/release-v0.2.25-2026-12-03/REPORT.md`（attach 拒绝带占用 id/状态、两卡分别进 review、补投回报可用）。
