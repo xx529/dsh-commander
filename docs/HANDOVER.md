@@ -563,3 +563,17 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **验证**：typecheck PASS；全量 **692/692**；build PASS。
 - **最小采集**：装新构建后 **Cmd+R 刷新**（无需重启），等 60s 读 health.clientTiming：`connected`≈45s → baseline；connected<1s + longtask/慢资源 → 插件；`slowResources` 指 `/api` → DSH baseline/投影裁剪。
 - **交付**：`docs/validation/restart-30s-0.2.21-2026-12-03/REPORT.md`。**未重启用户 Desktop**。
+
+---
+
+## 21. 0.2.22 发布与安装：首屏计时探针上线（2026-12-03）
+
+**本轮目标**：把 `e5bea08` 的客户端首屏计时探针打成 `0.2.22` 并装到 Desktop profile（`task_mx6wxiqs4c1642`），不重启用户 Desktop。
+
+- **纳入范围**：`v0.2.21..e5bea08` 仅探针提交；发布提交 `fb2d69a`（仅 `package.json` 0.2.22）；tag `v0.2.22`；Release 3 资产已上传并下载回验。
+- **门禁**：typecheck PASS；全量 **692/692**；build（host/client/window）PASS；build:native PASS（0.68s，5 个既有 warning）；client harness PASS。
+- **三产物**：client `78e172cf…`（探针新增；0.2.21 为 `93b91275…`）、window `98768dc9…`、shell `35d1ef9f…`。
+- **发布包**：`dsh-commander-0.2.22-release.tgz` SHA256 `411550ba…`（2,809,525B，`scripts.prepare` 已移除）。
+- **安装**：0.2.22，路径 `~/.dsh/profiles/desktop/node_modules/dsh-commander`；旧包备份 `/tmp/dsh-commander-before-0.2.22-20261203-1010/dsh-commander`；安装返回 `restart-required`（`unmanaged-plugin`），但 Host 已在同一进程重新 apply（`processStartedAt` 不变，新 apply 10:09:30.358），`POST /commander/client-timing` 已返回 200/413。
+- **生效方式**：本轮 **只需 Cmd+R 刷新页面**；Client 刷新后 15s/60s 上报。刷新后等 60s 读 `GET /commander/health.clientTiming`：`connection` connected 时间、longtask 总时长/最大单任务、慢资源指向见 `docs/validation/release-v0.2.22-2026-12-03/REPORT.md` §7；缺失时的排查见 §8。
+- **未重启**：未自动重启、未排定时任务、未杀 DSH 进程。
