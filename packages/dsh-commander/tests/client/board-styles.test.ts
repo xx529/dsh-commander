@@ -11,7 +11,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { STYLES } from '../../src/client/styles.ts'
-import { BOARD_COLUMN_COLORS } from '../../src/client/board-colors.ts'
+import { BOARD_COLUMN_COLORS, WORKSPACE_TONE_COUNT } from '../../src/client/board-colors.ts'
 
 /** 取一个选择器的声明块（选择器按 `选择器 {` 精确匹配）。 */
 function block(css: string, selector: string): string {
@@ -192,13 +192,14 @@ test('workspace chips have theme-aware tones and ellipsize long names', () => {
   assert.match(chip, /color:\s*var\(--dshc-ws-fg/u)
   assert.match(chip, /background:\s*var\(--dshc-ws-bg/u)
   assert.match(chip, /border:/u)
-  for (let tone = 0; tone < 8; tone += 1) {
+  for (let tone = 0; tone < WORKSPACE_TONE_COUNT; tone += 1) {
     assert.match(STYLES, new RegExp(`\\.dshc-ws-chip\\[data-tone='${String(tone)}'\\] \\{ --dshc-ws-fg: #[0-9a-f]{6};`, 'u'))
   }
+  assert.ok(WORKSPACE_TONE_COUNT >= 12, 'palette must be at least 12 tones')
   // 深色主题必须重新给一套颜色，不能复用浅色值。
   const dark = STYLES.slice(STYLES.indexOf('@media (prefers-color-scheme: dark)'))
   assert.match(dark, /\.dshc-ws-chip\[data-tone='0'\] \{ --dshc-ws-fg: #[0-9a-f]{6};/u)
-  assert.match(dark, /\.dshc-ws-chip\[data-tone='7'\] \{ --dshc-ws-fg: #[0-9a-f]{6};/u)
+  assert.match(dark, new RegExp(`\\.dshc-ws-chip\\[data-tone='${String(WORKSPACE_TONE_COUNT - 1)}'\\] \\{ --dshc-ws-fg: #[0-9a-f]{6};`, 'u'))
   const name = block(STYLES, '.dshc-ws-chip-name')
   assert.match(name, /text-overflow:\s*ellipsis;/u)
   assert.match(name, /white-space:\s*nowrap;/u)

@@ -17,7 +17,7 @@ import {
   EMPTY_BOARD_FILTER, boardCapabilityBadge, boardFilterTaskTime, boardFilterTimeBounds,
   boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, matchesBoardFilter, parseBoardFilterDate,
 } from '../../src/client/board.ts'
-import { WORKSPACE_TONE_COUNT, workspaceColorTone } from '../../src/client/board-colors.ts'
+import { WORKSPACE_TONE_COUNT, assignWorkspaceTones, workspacePreferredTone } from '../../src/client/board-colors.ts'
 import type { TaskDetailView, TaskSessionLinkView, TaskView } from '../../src/client/types.ts'
 
 function task(overrides: Partial<TaskView> & { id: string }): TaskView {
@@ -847,12 +847,29 @@ test('capability badge uses task.capability for running and review alike', () =>
   assert.equal(degraded?.reason, 'rank_failed')
 })
 
-test('workspace chip tone is stable per workspace id and varies across workspaces', () => {
-  assert.equal(workspaceColorTone('ws_alpha'), workspaceColorTone('ws_alpha'))
-  assert.equal(workspaceColorTone(undefined), 'unknown')
-  assert.equal(workspaceColorTone('  '), 'unknown')
-  const sample = ['ws_1', 'ws_2', 'ws_3', 'ws_4', 'ws_5', 'ws_6', 'ws_7', 'ws_8']
-  const tones = new Set(sample.map(workspaceColorTone))
-  assert.equal(tones.size, sample.length, `collision: ${sample.map(id => `${id}=${workspaceColorTone(id)}`).join(', ')}`)
-  for (const tone of tones) assert.ok(Number(tone) >= 0 && Number(tone) < WORKSPACE_TONE_COUNT)
+test('workspace tones resolve hash collisions and stay stable for the same set', () => {
+  // 真实看板曾出现三个工作区都映射到 8 色板同一槽位（dsh-commander / dsh-quick-action / Research）。
+  const commander = '425e43bd-708a-4781-828f-a4d9cb7350e8'
+  const quickAction = '28a9ad76-7f02-4f6c-a5d3-ef12c5ea43e5'
+  const research = 'c5980907-a6e6-4552-9f3f-10e336f9fbf2'
+  // 前两个 id 在 12 色板里仍首选同一槽位，必须靠顺延区分。
+  assert.equal(workspacePreferredTone(commander), workspacePreferredTone(quickAction))
+  const ids = [commander, quickAction, research]
+  const tones = assignWorkspaceTones(ids)
+  assert.equal(new Set(tones.values()).size, 3, `collision: ${[...tones].map(([id, tone]) => `${id}=${tone}`).join(', ')}`)
+  for (const tone of tones.values()) assert.ok(tone >= 0 && tone < WORKSPACE_TONE_COUNT)
+
+  // 顺序不同、重复 id、空 id 不影响结果；同一组工作区刷新/重开颜色不变。
+  const reversed = assignWorkspaceTones([research, quickAction, commander, quickAction, undefined, '', '  '])
+  assert.deepEqual([...reversed.entries()].sort(), [...tones.entries()].sort())
+  assert.equal(assignWorkspaceTones([commander]).get(commander), workspacePreferredTone(commander))
+})
+
+test('workspace tone assignment never loops or leaves the palette when exhausted', () => {
+  const ids = Array.from({ length: WORKSPACE_TONE_COUNT + 4 }, (_, index) => `ws_${String(index).padStart(2, '0')}`)
+  const tones = assignWorkspaceTones(ids)
+  assert.equal(tones.size, ids.length)
+  const used = new Set(tones.values())
+  assert.equal(used.size, WORKSPACE_TONE_COUNT)
+  for (const tone of tones.values()) assert.ok(tone >= 0 && tone < WORKSPACE_TONE_COUNT)
 })

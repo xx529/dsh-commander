@@ -19,7 +19,7 @@ import {
   archiveCount, priorityLabelKey, resizeBoardColumnFr, shouldCollapseSummary, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, waitingFor,
 } from './board'
 import type { BoardColumnId, BoardFilter, BoardTimeRange, TaskRoundView } from './board'
-import { workspaceColorTone } from './board-colors'
+import { assignWorkspaceTones } from './board-colors'
 import { subscribeBoardColumnFocus } from './board-nav'
 import { candidateProbability, formatPercent, normalizeProbability } from './dispatch'
 import { formatRound, roundNumber } from './locales'
@@ -68,15 +68,16 @@ const BOARD_TIME_RANGES: readonly { id: BoardTimeRange; labelKey: string }[] = [
  * Colored workspace chip: same workspace id always gets the same tone
  * (`workspaceColorTone`), theme-aware colors live in styles.ts.
  */
-function WorkspaceChip({ workspaceId, name, className }: {
-  workspaceId: string | undefined
+function WorkspaceChip({ name, tone, className }: {
   name: string
+  /** 由 assignWorkspaceTones 统一分配；卡片与抽屉必须传同一份结果。 */
+  tone: number | undefined
   className?: string
 }): ReactNode {
   return (
     <span
       className={className === undefined ? 'dshc-ws-chip' : `${className} dshc-ws-chip`}
-      data-tone={workspaceColorTone(workspaceId)}
+      data-tone={tone === undefined ? 'unknown' : String(tone)}
       title={name}
     >
       <i className="dshc-ws-chip-dot" aria-hidden />
@@ -283,6 +284,14 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   const workspaceOptions = React.useMemo(
     () => boardWorkspaceOptions(state.tasks, state.workspaces),
     [state.tasks, state.workspaces],
+  )
+  // 配色按「全部任务工作区」一次性分配（不随筛选变化），卡片与抽屉共用这份结果。
+  const workspaceTones = React.useMemo(
+    () => assignWorkspaceTones(state.tasks.map(task => task.workspaceId)),
+    [state.tasks],
+  )
+  const workspaceTone = (workspaceId: string | undefined): number | undefined => (
+    workspaceTones.get(workspaceId ?? '')
   )
   const taskById = React.useMemo(() => new Map(state.tasks.map(task => [task.id, task])), [state.tasks])
   const downstream = React.useMemo(() => downstreamCounts(state.tasks), [state.tasks])
@@ -564,8 +573,8 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                       <span className="dshc-board-card-chip-group">
                         <WorkspaceChip
                           className="dshc-board-card-workspace"
-                          workspaceId={task.workspaceId}
                           name={workspaceName(task.workspaceId)}
+                          tone={workspaceTone(task.workspaceId)}
                         />
                         <span className="dshc-board-priority" data-priority={task.priority ?? 'normal'}>{t(priorityLabelKey(task.priority))}</span>
                       </span>
@@ -717,6 +726,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           drawer={drawer}
           task={drawerTask}
           state={state}
+          workspaceTones={workspaceTones}
           openSession={openSession}
           onClose={() => { setDrawer(null) }}
           onArchive={archiveTask}
@@ -1058,12 +1068,13 @@ function PendingContinueCard({ text, at, t }: { text: string; at?: number | unde
 
 /** Right-side task detail drawer (scheme D: title first, then round-by-round review). */
 function TaskDrawer({
-  t, drawer, task, state, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onAccept, onRework,
+  t, drawer, task, state, workspaceTones, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onAccept, onRework,
 }: {
   t: Translate
   drawer: DrawerState
   task: TaskView | undefined
   state: CommanderView
+  workspaceTones: ReadonlyMap<string, number>
   openSession: ((sessionId: string) => void) | undefined
   onClose: () => void
   onArchive: (task: TaskView) => void
@@ -1303,7 +1314,7 @@ function TaskDrawer({
             <span className="dshc-d-status" data-status={task.status ?? 'other'}><i aria-hidden />{t(statusLabelKey(task.status))}</span>
             <span className="dshc-d-chip-group">
               <span className="dshc-d-workspace">
-                <WorkspaceChip workspaceId={task.workspaceId} name={workspaceNameOf(state, task.workspaceId)} />
+                <WorkspaceChip name={workspaceNameOf(state, task.workspaceId)} tone={workspaceTones.get(task.workspaceId ?? '')} />
               </span>
               <select
                 className="dshc-d-priority"

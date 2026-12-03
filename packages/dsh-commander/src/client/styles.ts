@@ -7,7 +7,7 @@
  * and dark themes follow the host automatically; spacing, radii, and motion
  * are fixed values consistent with the host's controls.
  */
-import { BOARD_COLOR_CSS_DARK, BOARD_COLOR_CSS_LIGHT } from './board-colors.ts'
+import { BOARD_COLOR_CSS_DARK, BOARD_COLOR_CSS_LIGHT, WORKSPACE_COLOR_CSS_DARK, WORKSPACE_COLOR_CSS_LIGHT } from './board-colors.ts'
 
 export const STYLES = `
 .dshc-root { font-family: inherit; color: var(--dsw-alias-label-primary); pointer-events: none; }
@@ -617,7 +617,7 @@ ${BOARD_COLOR_CSS_DARK}
   margin-left: auto; white-space: nowrap;
 }
 .dshc-board-card-workspace { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* 工作区彩色 chip：同 workspaceId 同色（tone 由 board-colors 稳定哈希），深浅主题各一套。 */
+/* 工作区彩色 chip：同 workspaceId 同色（tone 由 board-colors 稳定分配），深浅主题各一套。 */
 .dshc-ws-chip {
   display: inline-flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 auto;
   box-sizing: border-box; height: 18px; padding: 0 6px; border-radius: 999px;
@@ -627,28 +627,14 @@ ${BOARD_COLOR_CSS_DARK}
 }
 .dshc-ws-chip-dot { flex: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .dshc-ws-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dshc-ws-chip[data-tone='0'] { --dshc-ws-fg: #1d4ed8; --dshc-ws-bg: #e8f0ff; --dshc-ws-bd: #b9cdfa; }
-.dshc-ws-chip[data-tone='1'] { --dshc-ws-fg: #0f766e; --dshc-ws-bg: #e6f7f4; --dshc-ws-bd: #a6ded6; }
-.dshc-ws-chip[data-tone='2'] { --dshc-ws-fg: #b45309; --dshc-ws-bg: #fdf1e3; --dshc-ws-bd: #f0cfa5; }
-.dshc-ws-chip[data-tone='3'] { --dshc-ws-fg: #6d28d9; --dshc-ws-bg: #f1ebff; --dshc-ws-bd: #d3c2fb; }
-.dshc-ws-chip[data-tone='4'] { --dshc-ws-fg: #be123c; --dshc-ws-bg: #fdecef; --dshc-ws-bd: #f7bcc7; }
-.dshc-ws-chip[data-tone='5'] { --dshc-ws-fg: #15803d; --dshc-ws-bg: #e9f8ed; --dshc-ws-bd: #b4e2c0; }
-.dshc-ws-chip[data-tone='6'] { --dshc-ws-fg: #0369a1; --dshc-ws-bg: #e6f4fd; --dshc-ws-bd: #abd6f0; }
-.dshc-ws-chip[data-tone='7'] { --dshc-ws-fg: #c2410c; --dshc-ws-bg: #fff0e8; --dshc-ws-bd: #f6c9b3; }
+${WORKSPACE_COLOR_CSS_LIGHT}
 .dshc-ws-chip[data-tone='unknown'] {
   --dshc-ws-fg: var(--dsw-alias-label-tertiary);
   --dshc-ws-bg: var(--dsw-alias-bg-layer-2);
   --dshc-ws-bd: var(--dsw-alias-border-l1);
 }
 @media (prefers-color-scheme: dark) {
-  .dshc-ws-chip[data-tone='0'] { --dshc-ws-fg: #9db8ff; --dshc-ws-bg: #1b2b52; --dshc-ws-bd: #2f4677; }
-  .dshc-ws-chip[data-tone='1'] { --dshc-ws-fg: #7ee0d4; --dshc-ws-bg: #10312f; --dshc-ws-bd: #21524d; }
-  .dshc-ws-chip[data-tone='2'] { --dshc-ws-fg: #f1c07c; --dshc-ws-bg: #3a2a15; --dshc-ws-bd: #5c4423; }
-  .dshc-ws-chip[data-tone='3'] { --dshc-ws-fg: #c8b0ff; --dshc-ws-bg: #2b1f4a; --dshc-ws-bd: #463571; }
-  .dshc-ws-chip[data-tone='4'] { --dshc-ws-fg: #f7a6b8; --dshc-ws-bg: #3a1c25; --dshc-ws-bd: #5c2e3b; }
-  .dshc-ws-chip[data-tone='5'] { --dshc-ws-fg: #86dc9f; --dshc-ws-bg: #15301f; --dshc-ws-bd: #275039; }
-  .dshc-ws-chip[data-tone='6'] { --dshc-ws-fg: #8cc9ef; --dshc-ws-bg: #122b3a; --dshc-ws-bd: #22485e; }
-  .dshc-ws-chip[data-tone='7'] { --dshc-ws-fg: #f3ac82; --dshc-ws-bg: #3a2115; --dshc-ws-bd: #5c3624; }
+  ${WORKSPACE_COLOR_CSS_DARK}
 }
 .dshc-board-priority {
   display: inline-flex; align-items: center; flex: none; white-space: nowrap;

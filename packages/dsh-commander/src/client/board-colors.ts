@@ -41,21 +41,82 @@ export function boardColorVar(id: BoardColorId): string {
 /* ---------------------------------------------------------------------------
  * 工作区彩色 chip
  *
- * 同一 `workspaceId` 永远映射到同一个色板槽位（FNV-1a 哈希，无随机数），
- * 不同工作区在常用数量内落在不同槽位。具体前后景色由 styles.ts 按
- * `data-tone` 分别给出浅色/深色两套值，chip 只负责稳定的 tone 选择。
+ * 12 色色板；`assignWorkspaceTones` 按 workspaceId 稳定排序后依次分配：
+ * 先用 FNV-1a 哈希取首选槽位，冲突时顺延到下一个未用槽位。同一组工作区
+ * 刷新/重开颜色不变，且当前看板内的不同工作区不会因为哈希碰撞共用一色。
+ * 具体前后景色由 styles.ts 从 WORKSPACE_COLOR_CSS_* 注入，深浅主题各一套。
  * ------------------------------------------------------------------------- */
 
-/** 工作区色板槽位数；改这个值会让已有 chip 换色。 */
-export const WORKSPACE_TONE_COUNT = 8
+export interface WorkspaceToneColors {
+  fg: string
+  bg: string
+  bd: string
+}
 
-/** `workspaceId` → 稳定色板槽位（`unknown` 表示没有工作区）。 */
-export function workspaceColorTone(workspaceId: string | undefined): string {
-  if (workspaceId === undefined || workspaceId.trim() === '') return 'unknown'
+export interface WorkspaceTone {
+  light: WorkspaceToneColors
+  dark: WorkspaceToneColors
+}
+
+/** 12 个区分明确的色相家族；顺序变化会让既有 chip 换色。 */
+export const WORKSPACE_TONES: readonly WorkspaceTone[] = [
+  { light: { fg: '#1d4ed8', bg: '#e8f0ff', bd: '#b9cdfa' }, dark: { fg: '#9db8ff', bg: '#1b2b52', bd: '#2f4677' } }, // blue
+  { light: { fg: '#0f766e', bg: '#e6f7f4', bd: '#a6ded6' }, dark: { fg: '#7ee0d4', bg: '#10312f', bd: '#21524d' } }, // teal
+  { light: { fg: '#b45309', bg: '#fdf1e3', bd: '#f0cfa5' }, dark: { fg: '#f1c07c', bg: '#3a2a15', bd: '#5c4423' } }, // amber
+  { light: { fg: '#6d28d9', bg: '#f1ebff', bd: '#d3c2fb' }, dark: { fg: '#c8b0ff', bg: '#2b1f4a', bd: '#463571' } }, // violet
+  { light: { fg: '#be123c', bg: '#fdecef', bd: '#f7bcc7' }, dark: { fg: '#f7a6b8', bg: '#3a1c25', bd: '#5c2e3b' } }, // rose
+  { light: { fg: '#15803d', bg: '#e9f8ed', bd: '#b4e2c0' }, dark: { fg: '#86dc9f', bg: '#15301f', bd: '#275039' } }, // green
+  { light: { fg: '#0369a1', bg: '#e6f4fd', bd: '#abd6f0' }, dark: { fg: '#8cc9ef', bg: '#122b3a', bd: '#22485e' } }, // cyan
+  { light: { fg: '#c2410c', bg: '#fff0e8', bd: '#f6c9b3' }, dark: { fg: '#f3ac82', bg: '#3a2115', bd: '#5c3624' } }, // orange
+  { light: { fg: '#4d7c0f', bg: '#f3f9e6', bd: '#d8e9a8' }, dark: { fg: '#c9e87e', bg: '#26330f', bd: '#3f5220' } }, // lime
+  { light: { fg: '#a21caf', bg: '#fcebfd', bd: '#f1c2f5' }, dark: { fg: '#f0a8f5', bg: '#351532', bd: '#542350' } }, // fuchsia
+  { light: { fg: '#4338ca', bg: '#ececff', bd: '#c7c9ff' }, dark: { fg: '#b3b9ff', bg: '#20284a', bd: '#384070' } }, // indigo
+  { light: { fg: '#92400e', bg: '#faf0e7', bd: '#e7cdb4' }, dark: { fg: '#e0b083', bg: '#332417', bd: '#4f3825' } }, // brown
+]
+
+export const WORKSPACE_TONE_COUNT = WORKSPACE_TONES.length
+
+/** 生成 12 条 `data-tone` 规则；浅/深主题各一套。 */
+export function workspaceToneCss(theme: 'light' | 'dark'): string {
+  return WORKSPACE_TONES
+    .map((tone, index) => `.dshc-ws-chip[data-tone='${String(index)}'] { --dshc-ws-fg: ${tone[theme].fg}; --dshc-ws-bg: ${tone[theme].bg}; --dshc-ws-bd: ${tone[theme].bd}; }`)
+    .join('\n')
+}
+
+export const WORKSPACE_COLOR_CSS_LIGHT = workspaceToneCss('light')
+export const WORKSPACE_COLOR_CSS_DARK = workspaceToneCss('dark')
+
+/** FNV-1a 哈希后落到色板槽位；只作为分配首选，不直接当作最终颜色。 */
+export function workspacePreferredTone(workspaceId: string): number {
   let hash = 0x811c9dc5
   for (let index = 0; index < workspaceId.length; index += 1) {
     hash ^= workspaceId.charCodeAt(index)
     hash = Math.imul(hash, 0x01000193) >>> 0
   }
-  return String(hash % WORKSPACE_TONE_COUNT)
+  return hash % WORKSPACE_TONE_COUNT
+}
+
+/**
+ * 当前看板工作区的确定性配色：id 去重、排序后逐个分配。
+ *
+ * 同一组工作区无论快照顺序/刷新/重开都得到相同结果；哈希冲突时顺延到
+ * 下一个未用槽位。工作区数超过色板时只能重复，但不会死循环。
+ */
+export function assignWorkspaceTones(workspaceIds: readonly (string | undefined)[]): ReadonlyMap<string, number> {
+  const ids = [...new Set(workspaceIds.map(id => id?.trim() ?? '').filter(id => id !== ''))]
+    .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))
+  const used = new Set<number>()
+  const assigned = new Map<string, number>()
+  for (const id of ids) {
+    const preferred = workspacePreferredTone(id)
+    let tone = preferred
+    for (let step = 0; step < WORKSPACE_TONE_COUNT && used.has(tone); step += 1) {
+      tone = (tone + 1) % WORKSPACE_TONE_COUNT
+    }
+    // 色板耗尽时退回首选槽位（允许重复，但绝不越界/死循环）。
+    if (used.has(tone)) tone = preferred
+    used.add(tone)
+    assigned.set(id, tone)
+  }
+  return assigned
 }
