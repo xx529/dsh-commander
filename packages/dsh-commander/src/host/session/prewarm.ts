@@ -146,13 +146,14 @@ export function createSessionPrewarm(deps: SessionPrewarmDeps): SessionPrewarm {
     unref(retryTimer)
   }
 
-  const run = async (runId: string): Promise<void> => {
+  const run = async (runId: string, manual = false): Promise<void> => {
     const config = resolveSessionCacheConfig(configOf())
     metrics.enabled = config.prewarmEnabled
     metrics.runId = runId
     metrics.status = 'running'
     metrics.endedAt = 0
-    if (disposed || !config.prewarmEnabled) {
+    // 启动预热受 prewarmEnabled 控制；手动触发不受开关影响（开关默认关，手动入口仍可用）。
+    if (disposed || (!manual && !config.prewarmEnabled)) {
       metrics.status = disposed ? 'skipped' : 'disabled'
       metrics.skipped += 1
       return
@@ -280,29 +281,27 @@ export function createSessionPrewarm(deps: SessionPrewarmDeps): SessionPrewarm {
     }
   }
 
-  const startRun = (runId: string): Promise<void> => {
+  const startRun = (runId: string, manual = false): Promise<void> => {
     if (inFlight !== undefined) return inFlight
     metrics.runId = runId
     metrics.status = 'running'
-    inFlight = run(runId).finally(() => { inFlight = undefined })
+    inFlight = run(runId, manual).finally(() => { inFlight = undefined })
     return inFlight
   }
 
-  const runNow = (): Promise<void> => startRun(newRunId())
+  /** 手动/测试立即跑一轮；启动定时器走 startRun(..., false)。 */
+  const runNow = (): Promise<void> => startRun(newRunId(), true)
 
   const trigger = (): SessionPrewarmTriggerResult => {
     if (disposed) return { runId: '', status: 'disposed', joined: false }
     if (inFlight !== undefined) return { runId: metrics.runId, status: 'joined', joined: true }
     const config = resolveSessionCacheConfig(configOf())
     metrics.enabled = config.prewarmEnabled
-    if (!config.prewarmEnabled) {
-      metrics.status = 'disabled'
-      return { runId: '', status: 'disabled', joined: false }
-    }
+    // 手动触发不受启动开关影响：默认关也能一次性预热。
     const runId = newRunId()
     metrics.scheduledAt = Date.now()
     metrics.delayMs = 0
-    void startRun(runId)
+    void startRun(runId, true)
     return { runId, status: 'running', joined: false }
   }
 
@@ -310,13 +309,16 @@ export function createSessionPrewarm(deps: SessionPrewarmDeps): SessionPrewarm {
     if (disposed) return
     const config = resolveSessionCacheConfig(configOf())
     metrics.enabled = config.prewarmEnabled
-    if (!config.prewarmEnabled) return
+    if (!config.prewarmEnabled) {
+      metrics.status = 'disabled'
+      return
+    }
     const delay = deps.delayMs ?? config.prewarmDelayMs
     metrics.scheduledAt = Date.now()
     metrics.delayMs = delay
     timer = setTimeout(() => {
       timer = undefined
-      void runNow()
+      void startRun(newRunId(), false)
     }, Math.max(0, delay))
     unref(timer)
   }

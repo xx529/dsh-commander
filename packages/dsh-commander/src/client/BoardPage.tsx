@@ -96,6 +96,10 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   const [focusedColumn, setFocusedColumn] = React.useState<BoardColumnId | null>(null)
   const boardWrapRef = React.useRef<HTMLDivElement | null>(null)
 
+  // 看板首次打开：让 Host 在 surface=board 的快照里冷读最多 24 个会话标题；
+  // 启动/SSE 快照默认只读缓存，避免重启时批量冷读整包日志。
+  React.useEffect(() => { void store.refresh('board') }, [store])
+
   // 浮球计数徽标 → 打开/定位列：滚动到该列并短暂高亮，不动任务数据。
   React.useEffect(() => {
     let timer: number | undefined

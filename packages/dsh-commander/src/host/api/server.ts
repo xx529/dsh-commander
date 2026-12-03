@@ -533,6 +533,18 @@ export function createCommanderApi(deps: ApiDeps) {
         }
         return
       }
+      try {
+        // 启动/SSE 快照默认只读标题缓存；只有看板首次打开（surface=board）才允许冷读 ≤24 个。
+        const raw = String(req.url ?? '')
+        const index = raw.indexOf('?')
+        const query = index >= 0 ? new URLSearchParams(raw.slice(index + 1)) : new URLSearchParams()
+        const result = await handleStateJson(deps, { allowTitleColdRead: query.get('surface') === 'board' })
+        sendJson(res, result.status, result.body)
+      } catch (error) {
+        const apiError = toApiError(error)
+        sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
+      }
+      return
     }
     // M1R 动态路由：GET /commander/sessions?workspaceId=…（只读会话列表）
     if (method === 'GET' && path === '/commander/sessions') {

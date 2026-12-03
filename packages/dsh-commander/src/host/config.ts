@@ -161,15 +161,13 @@ export const SESSION_CACHE_TTL_MAX_MS = 2 * 60 * 60_000
  */
 export const SESSION_CACHE_MAX_USES = 40
 /**
- * 启动后台预热默认：开启；延迟 180s 错峰；每工作区最近 60 个根会话；并发 3；总预算 5 分钟。
- * 延迟从 30s 上调到 180s：0.2.20 实测页面壳 09:07:55 起、最后一次会话恢复/能力应用
- * 09:08:35–40、内容图标 09:09:33；30s 的预热（09:08:20–09:09:13）正好压住内容窗口。
- * 180s 让首屏、会话恢复和客户端 boot 先完成（2026-12-03 二次启动慢排查）。
- * 60 由 40 上调：真实数据里 topN=40 只覆盖 226/293（67 个候选要 attach 时整包读标题）。
- * v0.2.18 默认 `prewarmScope='all'` 直接对齐候选集；topN=60 是有界模式的默认截取数，
- * 适合候选极多/IO 紧张的机器。
+ * 启动后台预热默认：**关闭**（2026-12-03 用户要求）。Host ready 后不再自动 schedule/扫描全量会话；
+ * 会话缓存改为首次使用（看板打开/attach/手动触发）按需构建。
+ * 显式 `sessionCache.prewarmEnabled=true` 可恢复启动预热；手动 `POST /commander/cache/prewarm`
+ * 不受该开关影响，仍可用于一次性预热。
+ * 延迟/预算/topN 保留：开启后仍按原参数运行（延迟 180s、5 分钟预算、并发 3、topN 60）。
  */
-export const SESSION_CACHE_PREWARM_ENABLED = true
+export const SESSION_CACHE_PREWARM_ENABLED = false
 export const SESSION_CACHE_PREWARM_DELAY_MS = 180_000
 export const SESSION_CACHE_PREWARM_TOP_N = 60
 /**
@@ -227,7 +225,7 @@ export function resolveSessionCacheConfig(config: SessionCacheConfig | undefined
     maxUses: intIn(config?.maxUses, SESSION_CACHE_MAX_USES, 1, 1_000),
     maxEntries: intIn(config?.maxEntries, SESSION_CONTENT_CACHE_MAX_ENTRIES, 16, 4_096),
     maxBytes: intIn(config?.maxBytes, SESSION_CONTENT_CACHE_MAX_BYTES, 256 * 1024, 256 * 1024 * 1024),
-    prewarmEnabled: config?.prewarmEnabled !== false,
+    prewarmEnabled: config?.prewarmEnabled ?? SESSION_CACHE_PREWARM_ENABLED,
     prewarmDelayMs: intIn(config?.prewarmDelayMs, SESSION_CACHE_PREWARM_DELAY_MS, 0, 10 * 60_000),
     prewarmTopN: intIn(config?.prewarmTopN, SESSION_CACHE_PREWARM_TOP_N, 1, SESSION_CONTENT_TOP_N_MAX),
     prewarmScope: config?.prewarmScope === 'topN' || config?.prewarmScope === 'all' ? config.prewarmScope : SESSION_CACHE_PREWARM_SCOPE,

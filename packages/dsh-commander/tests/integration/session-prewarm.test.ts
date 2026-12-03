@@ -113,6 +113,8 @@ test('prewarmTopN defaults to 60 and reports the candidate/target gap', async ()
   assert.equal(metrics.candidates - metrics.target, 2, 'gap is observable')
   assert.equal(resolveSessionCacheConfig(undefined).prewarmScope, 'all', 'default aligns with candidates')
   assert.equal(resolveSessionCacheConfig(undefined).prewarmTopN, 60)
+  assert.equal(resolveSessionCacheConfig(undefined).prewarmEnabled, false, 'startup prewarm is off by default')
+  assert.equal(resolveSessionCacheConfig({ prewarmEnabled: true }).prewarmEnabled, true, 'explicit enable still works')
   assert.equal(resolveSessionCacheConfig(undefined).prewarmDelayMs, 180_000, 'starts after the desktop first screen and last-session restore')
   assert.equal(resolveSessionCacheConfig({ prewarmDelayMs: 0 }).prewarmDelayMs, 0, 'explicit override still wins')
   prewarm.dispose()
@@ -199,16 +201,25 @@ test('manual trigger shares the single-flight lock and grows cache entries', asy
   prewarm.dispose()
 })
 
-test('trigger is disabled when prewarmEnabled=false', async () => {
+test('startup schedule is disabled by default but manual trigger still works', async () => {
   resetSessionContentMetrics()
-  const { stores, ctx } = await setup()
+  const { stores, ctx, counts } = await setup()
   const prewarm = createSessionPrewarm({ ctx, stores, config: () => ({ ...config, prewarmEnabled: false }) })
-  const result = prewarm.trigger()
-  assert.equal(result.status, 'disabled')
-  assert.equal(result.runId, '')
-  await sleep(10)
-  assert.equal(prewarm.metrics().runs, 0)
+  prewarm.schedule()
+  await sleep(20)
+  assert.equal(prewarm.metrics().runs, 0, 'disabled startup must not schedule a run')
   assert.equal(prewarm.metrics().status, 'disabled')
+  const result = prewarm.trigger()
+  assert.equal(result.status, 'running')
+  assert.ok(result.runId.length > 0)
+  for (let index = 0; index < 100; index += 1) {
+    if (prewarm.metrics().status === 'success') break
+    await sleep(5)
+  }
+  assert.equal(prewarm.metrics().status, 'success')
+  assert.equal(prewarm.metrics().runs, 1)
+  assert.equal(prewarm.metrics().enabled, false)
+  assert.equal(counts.readSession.length, 4)
   prewarm.dispose()
 })
 

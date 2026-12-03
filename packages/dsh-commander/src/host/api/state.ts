@@ -96,6 +96,8 @@ export interface SnapshotDeps {
   /** R1：轮换视图与退役指挥官。 */
   rotation?: RotationView
   formerCommanders?: FormerCommander[]
+  /** 只有看板首次打开（surface=board）才允许快照冷读标题；启动/SSE 快照只读缓存。 */
+  allowTitleColdRead?: boolean
 }
 
 const STATUS_KEYS = ['draft', 'proposed', 'queued', 'running', 'blocked', 'review', 'done', 'cancelled', 'archived'] as const
@@ -226,6 +228,7 @@ async function resolveSessionTitles(
   ctx: CordisContext,
   primaryIds: readonly string[],
   workIds: readonly string[],
+  allowColdRead: boolean,
 ): Promise<Map<string, string>> {
   const titles = new Map<string, string>()
   const add = (found: Map<string, { title: string; updatedAt: number }>): void => {
@@ -238,12 +241,14 @@ async function resolveSessionTitles(
   const unique = [...new Set([...primaryIds, ...workIds].filter((id) => id !== ''))]
   if (unique.length === 0) return titles
   try {
-    // 主会话在前：最多冷读 24 个标题，保证任务卡/悬停的主标题可用且首屏不阻塞；
-    // 其余 id 交给后台分批补齐（10s 后开始，避免和首屏抢 IO）。
-    add(await readSessionTitlesCached(ctx, unique, {
-      coldLimit: SNAPSHOT_TITLE_COLD_LIMIT,
-      onColdSkipped: (skipped) => scheduleSkippedTitleWarm(ctx, skipped),
-    }))
+    // 启动/SSE 快照：只读缓存，绝不冷读整包日志（这是 30–45s 卡顿的来源）。
+    // 只有看板首次打开（surface=board）才允许冷读最多 24 个标题；其余后台补齐。
+    add(await readSessionTitlesCached(ctx, unique, allowColdRead
+      ? {
+          coldLimit: SNAPSHOT_TITLE_COLD_LIMIT,
+          onColdSkipped: (skipped) => scheduleSkippedTitleWarm(ctx, skipped),
+        }
+      : { cacheOnly: true }))
   } catch {
     /* 标题只影响提示文案，读失败不阻塞快照 */
   }
@@ -276,6 +281,7 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
     deps.ctx,
     tasks.map((task) => task.primarySessionId ?? ''),
     workLinks.map((link) => link.sessionId),
+    deps.allowTitleColdRead === true,
   )
   return {
     rev: deps.rev,

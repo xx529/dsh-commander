@@ -1,0 +1,6 @@
+# 2026-12-03 10:29 重启（0.2.23，端口 57724）启动窗口指标
+clientTiming: applyStart=+8423ms, applyEnd=+8731ms, connected=+9123ms,
+              max longtask 528ms, slowResources=[]  -> 客户端连接不是 30s 卡点
+prewarm: status=idle, scheduledAt=readyAt, delayMs=180000, lastAt=0 -> 预热未运行
+sessionCache: titleBatches=40, titleReads=890, titleSkipped=2375,
+              titleHits=4355, cacheEntries=152  -> 24/快照限额被 40 次快照叠加成 890 次冷读

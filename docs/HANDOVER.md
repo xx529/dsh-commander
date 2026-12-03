@@ -607,3 +607,18 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **生效方式**：修复在 Host 半，**需用户手动重启 Desktop**；刷新页面不重建 Host。安装后虽有一次进程内 apply（`applyStartedAt` 10:26:25.936，state 已出现 `titleSkipped`），但首个 state 请求 23.9s、随后 5–6.7s，属热重载交叠样本，不能替代干净重启验收。
 - **复测**：手动重启约 30s 后 `GET /commander/state`，`titleReads` 首个快照 24（按 ≤24/快照累积）、`titleSkipped` 300+、首屏 2–5s、`prewarm.lastAt-scheduledAt≈180s`；仍慢看 `health.clientTiming`。
 - **未重启**：未自动重启、未排定时任务、未杀 DSH 进程。完整记录见 `docs/validation/release-v0.2.23-2026-12-03/REPORT.md`。
+
+---
+
+## 22. 停用启动预热 + 会话缓存首次使用构建（2026-12-03）
+
+**用户要求**：重启仍卡「连接中」/空白；干脆不做启动预热，不行恢复首次使用构建缓存。
+
+- **停用前 live（0.2.23, 57724）**：client connected≈9.1s、无 30s longtask；prewarm idle（180s 未到）；但 `titleBatches=40/titleReads=890/titleSkipped=2375` —— 每快照 24 的限额被 40 次快照叠加，标题冷读仍占 Host。
+- **改动**：
+  - `SESSION_CACHE_PREWARM_ENABLED=false`；`schedule()` 关闭时直接 `status=disabled`，不排 timer/不扫描。显式 `sessionCache.prewarmEnabled=true` 可恢复启动预热。
+  - **手动 `POST /commander/cache/prewarm` 不受开关影响**，默认关也能一次性预热（`run(manual=true)`）。
+  - `GET /commander/state` 启动/SSE/轮询快照标题改为 **cacheOnly**；只有看板首次打开 `?surface=board` 才允许 ≤24 冷读 + 60s 后台分批补；`BoardPage` 挂载调用 `store.refresh('board')`。
+- **验证**：typecheck PASS；全量 **694/694**；build PASS；测试覆盖默认关、schedule 不跑、手动仍成功、启动快照无标题、surface=board 才有标题。
+- **复测（需重启）**：`prewarm.status=disabled`、`scheduledAt=0/lastAt=0`；启动 `titleReads=0`；打开看板后 `titleReads≈≤24`；首屏不再被 Host 冷读占住。
+- **交付**：`docs/validation/prewarm-off-first-use-2026-12-03/REPORT.md`。**未重启 Desktop**。

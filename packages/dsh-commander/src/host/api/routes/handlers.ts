@@ -24,7 +24,7 @@ export interface JsonResult { status: number; body: unknown }
 
 const nowOf = (deps: ApiDeps): number => (deps.now ?? (() => Date.now()))()
 
-export async function snapshotOf(deps: ApiDeps): Promise<CommanderSnapshot> {
+export async function snapshotOf(deps: ApiDeps, options: { allowTitleColdRead?: boolean } = {}): Promise<CommanderSnapshot> {
   const snapshot = await buildSnapshot({
     ctx: deps.ctx,
     stores: deps.stores,
@@ -38,6 +38,7 @@ export async function snapshotOf(deps: ApiDeps): Promise<CommanderSnapshot> {
     ...(deps.getRotation !== undefined ? { rotation: deps.getRotation() } : {}),
     ...(deps.getFormerCommanders !== undefined ? { formerCommanders: deps.getFormerCommanders() } : {}),
     ...(deps.now !== undefined ? { now: deps.now } : {}),
+    ...(options.allowTitleColdRead === true ? { allowTitleColdRead: true } : {}),
   })
   // M4 加法字段：原生壳状态（Client 用来隐藏页内球；旧字段不变）。
   return deps.nativeShellStatus === undefined ? snapshot : { ...snapshot, nativeShell: deps.nativeShellStatus() }
@@ -383,8 +384,8 @@ export async function handleHealth(deps: ApiDeps): Promise<JsonResult> {
   }
 }
 
-export async function handleStateJson(deps: ApiDeps): Promise<JsonResult> {
-  return { status: 200, body: { ok: true, ...(await snapshotOf(deps)) } }
+export async function handleStateJson(deps: ApiDeps, options: { allowTitleColdRead?: boolean } = {}): Promise<JsonResult> {
+  return { status: 200, body: { ok: true, ...(await snapshotOf(deps, options)) } }
 }
 
 /** 可展示 config 视图：不含 Jev Key 明文；绑定字段只读回显。 */

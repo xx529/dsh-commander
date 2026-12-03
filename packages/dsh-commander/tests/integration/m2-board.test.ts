@@ -6,6 +6,7 @@ import { createStores } from '../../src/host/store/index.ts'
 import { commanderDomainSpec } from '../../src/host/domain.ts'
 import { defaultWorkspaceRecord, type TaskRecord } from '../../src/host/schema.ts'
 import { createFakeCtx, createFakeSessionController, createFakeSessionQuery, createFakeStorageDomain, createFakeWebServer, createFakeWorkspaceRegistry } from '../fakes/fakes.ts'
+import { resetSessionContentMetrics } from '../../src/host/session/session-content.ts'
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -193,6 +194,7 @@ test('task detail adds boardEdits/archivedAt; state excludes archived + archiveS
 })
 
 test('state snapshot carries readable session titles so hover needs no session read', async () => {
+  resetSessionContentMetrics()
   const host = await setup({
     mergeMs: 20,
     services: {
@@ -212,7 +214,14 @@ test('state snapshot carries readable session titles so hover needs no session r
       v: 1, sessionId: 'sess_other_round', workspaceId: 'ws-a', taskId: 'task_titled',
       role: 'work', mode: 'new', createdAt: 1, status: 'idle', round: 1,
     })
-    const state = await host.webServer.invoke('GET', '/commander/state')
+    // 启动快照默认只读缓存：不冷读标题，避免重启时批量读整包日志。
+    const startup = await host.webServer.invoke('GET', '/commander/state')
+    assert.equal(startup.status, 200)
+    const startupBody = startup.body as { tasks: Array<{ id: string; primarySessionTitle?: string }> }
+    assert.equal(startupBody.tasks.find((task) => task.id === 'task_titled')?.primarySessionTitle, undefined)
+
+    // 看板首次打开（surface=board）才允许冷读 ≤24 个标题。
+    const state = await host.webServer.invoke('GET', '/commander/state?surface=board')
     assert.equal(state.status, 200)
     const body = state.body as {
       tasks: Array<{ id: string; primarySessionId?: string; primarySessionTitle?: string }>

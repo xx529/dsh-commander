@@ -96,7 +96,8 @@ export interface CommanderStore extends HostObservable<CommanderView> {
    * 打满 WKWebView 的 per-origin 连接数，导致 POST 永远排队（2026-12-01 实机事故）。
    */
   onEvent(listener: (event: string, data: Record<string, unknown>) => void): () => void
-  refresh(): Promise<void>
+  /** 重新拉取快照；`surface='board'` 表示看板首次打开，Host 允许冷读 ≤24 个标题。 */
+  refresh(surface?: 'board'): Promise<void>
   send(text: string): Promise<SendResult>
   /**
    * 指令类注入（如派发确认卡）：走同一个 `POST /commander/message`，
@@ -202,12 +203,12 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
 
   // -- snapshot refresh -----------------------------------------------------
 
-  async function refresh(): Promise<void> {
+  async function refresh(surface?: 'board'): Promise<void> {
     if (disposed) return
     refreshController?.abort()
     const controller = new AbortController()
     refreshController = controller
-    const result = await fetchSnapshot(baseUrl, controller.signal)
+    const result = await fetchSnapshot(baseUrl, controller.signal, surface)
     if (disposed || result.ok === false) return
     publish(applySnapshotKeepingPending(state, result.data))
   }

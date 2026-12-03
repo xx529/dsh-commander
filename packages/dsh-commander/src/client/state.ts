@@ -450,10 +450,15 @@ function defaultFailureMessage(code: string): string {
   }
 }
 
-/** `GET /commander/state` as a plain JSON snapshot. */
-export async function fetchSnapshot(baseUrl: string, signal?: AbortSignal): Promise<HttpResult<CommanderSnapshot>> {
+/** `GET /commander/state` as a plain JSON snapshot；surface=board 表示看板首次打开（允许冷读标题）。 */
+export async function fetchSnapshot(
+  baseUrl: string,
+  signal?: AbortSignal,
+  surface?: 'board',
+): Promise<HttpResult<CommanderSnapshot>> {
+  const path = surface === 'board' ? '/commander/state?surface=board' : '/commander/state'
   const result = await requestJson<Record<string, unknown>>(
-    apiUrl(baseUrl, '/commander/state'),
+    apiUrl(baseUrl, path),
     signal === undefined ? {} : { signal },
   )
   if (!result.ok) return result
