@@ -127,6 +127,39 @@ export class RandomOrbitFactory {
   }
 }
 
+/** 球体半径（76px 窗、球 60px）。 */
+export const ORB_BALL_RADIUS = 30
+
+export interface OrbDepthAppearance {
+  /** 0=远侧，1=近侧；用于连续的近大远小。 */
+  depth: number
+  /** 0=正面/球外，1=球体正背面深处；用于连续压暗而不是布尔遮挡。 */
+  shadow: number
+}
+
+function clamp01(value: number): number {
+  return Math.max(0, Math.min(1, value))
+}
+
+function smoothstep(value: number): number {
+  const t = clamp01(value)
+  return t * t * (3 - 2 * t)
+}
+
+/**
+ * 连续景深：只依赖 z 与投影点到球心的距离，不在正/背分界或球缘做布尔跳变。
+ * `z` 为轨道深度（-r..r），`distance` 为投影点到球心的距离。
+ */
+export function orbitDepthAppearance(z: number, orbitRadius: number, distance: number): OrbDepthAppearance {
+  const depth = clamp01((z / orbitRadius + 1) / 2)
+  const backness = clamp01(-z / orbitRadius)
+  const inside = clamp01((ORB_BALL_RADIUS - distance) / (ORB_BALL_RADIUS * 0.55))
+  return {
+    depth,
+    shadow: smoothstep(backness) * smoothstep(inside),
+  }
+}
+
 export interface OrbActivityInput {
   config: ConfigView | null
   counts: Record<string, number>

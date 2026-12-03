@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ORB_ACTIVITY_MAX, RandomOrbitFactory, type OrbActivityOrbit } from './orb-activity'
+import { ORB_ACTIVITY_MAX, RandomOrbitFactory, orbitDepthAppearance, type OrbActivityOrbit } from './orb-activity'
 
 const WINDOW_SIZE = 76
 const CENTER = WINDOW_SIZE / 2
@@ -42,8 +42,8 @@ interface Projected {
   z: number
   p: number
   depth: number
-  /** 在球体背面且投影落在球内：不做硬遮挡，画成透过玻璃球的暗影。 */
-  behind: boolean
+  /** 连续暗影 0..1；替代正/背布尔量，避免尺寸/透明度跳变。 */
+  shadow: number
 }
 
 function orbitPoint(orbit: OrbActivityOrbit, theta: number): Projected {
@@ -57,13 +57,14 @@ function orbitPoint(orbit: OrbActivityOrbit, theta: number): Projected {
   const p = 1 + z * PERSPECTIVE
   const sx = CENTER + x * p
   const sy = CENTER + y * p
+  const appearance = orbitDepthAppearance(z, orbit.r, Math.hypot(sx - CENTER, sy - CENTER))
   return {
     x: sx,
     y: sy,
     z,
     p,
-    depth: (z / orbit.r + 1) / 2,
-    behind: z < 0 && Math.hypot(sx - CENTER, sy - CENTER) < BALL_RADIUS * 0.985,
+    depth: appearance.depth,
+    shadow: appearance.shadow,
   }
 }
 
@@ -126,12 +127,12 @@ function drawTrail(
     const ratio = k / samples
     const point = orbitPoint(orbit, theta - orbit.dir * orbit.trail * ratio)
     const taper = (1 - ratio) ** 1.7
-    const behindScale = point.behind ? 0.28 : 1
+    const shadowScale = 1 - point.shadow * 0.72
     ctx.beginPath()
     ctx.moveTo(prev.x, prev.y)
     ctx.lineTo(point.x, point.y)
-    ctx.strokeStyle = rgba(orbit.color, alpha * taper * 0.5 * behindScale)
-    ctx.lineWidth = Math.max(0.25, dotRadius * 0.8 * (0.25 + taper * 0.75) * point.p * (point.behind ? 0.7 : 1))
+    ctx.strokeStyle = rgba(orbit.color, alpha * taper * 0.5 * shadowScale)
+    ctx.lineWidth = Math.max(0.25, dotRadius * 0.8 * (0.25 + taper * 0.75) * point.p * (1 - point.shadow * 0.3))
     ctx.lineCap = 'round'
     ctx.stroke()
     prev = point
@@ -148,9 +149,14 @@ function drawSatellite(
   const theta = (orbit.phase + orbit.dir * (timeSeconds / orbit.period)) * TAU
   drawTrail(ctx, orbit, theta, orbit.dotR * visibility, visibility, 10)
   const point = orbitPoint(orbit, theta)
-  const behind = point.behind
-  const radius = orbit.dotR * (0.72 + point.depth * 0.5) * point.p * (0.55 + visibility * 0.45) * (behind ? 0.8 : 1)
-  const alpha = visibility * (0.45 + point.depth * 0.55) * (behind ? 0.52 : 1)
+  const radius = orbit.dotR
+    * (0.98 + point.depth * 0.04)
+    * point.p
+    * (0.55 + visibility * 0.45)
+    * (1 - point.shadow * 0.02)
+  const alpha = visibility
+    * (0.65 + point.depth * 0.35)
+    * (1 - point.shadow * 0.48)
   drawGlowDot(ctx, point.x, point.y, radius, orbit.color, orbit.glow, alpha)
 }
 

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  ORB_ACTIVITY_MAX, RandomOrbitFactory, createOrbit, orbitsTooSimilar, resolveOrbActivity,
+  ORB_ACTIVITY_MAX, ORB_BALL_RADIUS, RandomOrbitFactory, createOrbit, orbitDepthAppearance, orbitsTooSimilar, resolveOrbActivity,
 } from '../../src/client/orb-activity.ts'
 
 function seeded(seed: number): () => number {
@@ -88,4 +88,33 @@ test('new orbits avoid active and recent history tracks', () => {
   assert.equal(active.slice(0, 2).some(existing => orbitsTooSimilar(existing, next)), false)
   const signatures = new Set(active.map(orbit => `${orbit.r}/${orbit.squash}/${orbit.roll}/${orbit.period}/${orbit.dir}/${orbit.phase}`))
   assert.equal(signatures.size, active.length)
+})
+
+
+test('depth appearance is continuous across front/back and the ball edge', () => {
+  const radius = 30
+  const samples = 240
+  let previous = orbitDepthAppearance(-radius, radius, 0)
+  for (let index = 1; index <= samples; index += 1) {
+    const z = -radius + (2 * radius * index) / samples
+    const current = orbitDepthAppearance(z, radius, 0)
+    assert.ok(Math.abs(current.depth - previous.depth) < 0.01, `depth jump at z=${z}`)
+    assert.ok(Math.abs(current.shadow - previous.shadow) < 0.02, `shadow jump at z=${z}`)
+    previous = current
+  }
+  // 正/背分界 z=0：没有布尔跳变。
+  const front = orbitDepthAppearance(1e-6, radius, 0)
+  const back = orbitDepthAppearance(-1e-6, radius, 0)
+  assert.ok(Math.abs(front.depth - back.depth) < 1e-5)
+  assert.ok(Math.abs(front.shadow - back.shadow) < 1e-5)
+  // 球缘内外：暗影从 0 平滑升起，不在边缘瞬间变暗。
+  let edgePrevious = orbitDepthAppearance(-radius, radius, ORB_BALL_RADIUS + 2)
+  for (let index = 1; index <= 80; index += 1) {
+    const distance = ORB_BALL_RADIUS + 2 - (4 * index) / 80
+    const current = orbitDepthAppearance(-radius, radius, distance)
+    assert.ok(Math.abs(current.shadow - edgePrevious.shadow) < 0.03, `edge jump at d=${distance}`)
+    edgePrevious = current
+  }
+  assert.equal(orbitDepthAppearance(radius, radius, 0).shadow, 0)
+  assert.ok(orbitDepthAppearance(-radius, radius, 0).shadow > 0.99)
 })
