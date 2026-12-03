@@ -592,3 +592,18 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **验证**：typecheck PASS；全量 **694/694**；build PASS。
 - **复测（需重启一次）**：装新构建+重启后，`/commander/state` 预期 `titleReads≈24`（不再 1774）、`titleSkipped≈300+`，首屏 30–45s → 约 2–5s；预热 `lastAt-scheduledAt≈180s` 不变。
 - **交付**：`docs/validation/restart-30s-title-reads-2026-12-03/REPORT.md`。**未重启 Desktop**。
+
+---
+
+## 22. 0.2.23 发布与安装：首屏标题冷读限额（2026-12-03）
+
+**本轮目标**：把 `54d510e` 的首屏标题冷读限额修复打成 `0.2.23` 并装到 Desktop profile（`task_mx6xk0x23bf6d5`），不重启用户 Desktop。
+
+- **纳入范围**：`v0.2.22..54d510e` 的代码差异仅 `state.ts` / `session-content.ts` / 单测；发布提交 `23d442e`（仅 `package.json` 0.2.23）；tag `v0.2.23`；Release 3 资产已上传并下载回验。
+- **门禁**：typecheck PASS；全量 **694/694**；build（host/client/window）PASS；build:native PASS（0.60s，5 个既有 warning）；`verify-bundle` PASS。
+- **三产物**：client `78e172cf…`、window `98768dc9…`、shell `35d1ef9f…`（均与 0.2.22 相同）；Host `state.js` `6ea1de50…`、`session-content.js` `6448e86c…`。
+- **发布包**：`dsh-commander-0.2.23-release.tgz` SHA256 `c7ec84da…`（2,810,384B，81 files，`scripts.prepare` 已移除）。
+- **安装**：0.2.23，路径 `~/.dsh/profiles/desktop/node_modules/dsh-commander`；旧包备份 `/tmp/dsh-commander-before-0.2.23-20261203-1025/dsh-commander`；安装返回 `restart-required`（`unmanaged-plugin`）。
+- **生效方式**：修复在 Host 半，**需用户手动重启 Desktop**；刷新页面不重建 Host。安装后虽有一次进程内 apply（`applyStartedAt` 10:26:25.936，state 已出现 `titleSkipped`），但首个 state 请求 23.9s、随后 5–6.7s，属热重载交叠样本，不能替代干净重启验收。
+- **复测**：手动重启约 30s 后 `GET /commander/state`，`titleReads` 首个快照 24（按 ≤24/快照累积）、`titleSkipped` 300+、首屏 2–5s、`prewarm.lastAt-scheduledAt≈180s`；仍慢看 `health.clientTiming`。
+- **未重启**：未自动重启、未排定时任务、未杀 DSH 进程。完整记录见 `docs/validation/release-v0.2.23-2026-12-03/REPORT.md`。
