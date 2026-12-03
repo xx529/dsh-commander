@@ -102,6 +102,12 @@ export interface SessionContentMetrics {
   titleBatches: number
   titleReads: number
   contentReads: number
+  /** 预热直读持久化 handle 成功次数（0.2.20 起可观测；用于确认直读是否真的生效）。 */
+  handleReads: number
+  /** 预热直读不可用/失败而回退 readSession 的次数。 */
+  handleFallbacks: number
+  /** 最近一次回退原因（截断，便于下次重启定位）。 */
+  lastHandleError?: string
   /** 未过期的 title/content 命中总数（fresh 命中；与 staleHits 构成命中分布）。 */
   freshHits: number
   titleHits: number
@@ -156,6 +162,8 @@ const metrics: SessionContentMetrics = {
   titleBatches: 0,
   titleReads: 0,
   contentReads: 0,
+  handleReads: 0,
+  handleFallbacks: 0,
   freshHits: 0,
   titleHits: 0,
   contentHits: 0,
@@ -258,6 +266,10 @@ function cacheSet(entry: Omit<CacheEntry, 'bytes' | 'cachedAt' | 'uses'> & { cac
 export function resetSessionContentMetrics(): void {
   for (const key of Object.keys(metrics) as Array<keyof SessionContentMetrics>) {
     if (key === 'cacheEntries' || key === 'cacheBytes' || key === 'refreshQueueDepth' || key === 'refreshActive') continue
+    if (key === 'lastHandleError') {
+      delete metrics.lastHandleError
+      continue
+    }
     metrics[key] = 0
   }
   cache.clear()
@@ -328,22 +340,34 @@ async function readSnapshotViaPersistence(
   sessionId: string,
 ): Promise<{ session?: { createdAt?: number }; events?: SessionEventLike[] } | undefined> {
   const persistence = ctx.get('sessionPersistence') as SessionPersistenceReadService | undefined
-  if (typeof persistence?.open !== 'function') return undefined
+  if (typeof persistence?.open !== 'function') {
+    metrics.handleFallbacks += 1
+    metrics.lastHandleError = 'sessionPersistence.open unavailable'
+    return undefined
+  }
   // live 会话不读持久化：内存内容可能领先已落盘内容。
   const sessions = ctx.get('sessions') as { get?: (id: string) => unknown } | undefined
   try {
     const live = await Promise.resolve(sessions?.get?.(sessionId))
-    if (live !== undefined && live !== null) return undefined
+    if (live !== undefined && live !== null) {
+      metrics.handleFallbacks += 1
+      metrics.lastHandleError = 'live session'
+      return undefined
+    }
   } catch {
     // 服务不可用：按非 live 处理，直读失败会回退。
   }
   let handle: SessionPersistenceReadHandle | undefined
   try {
     handle = await persistence.open(sessionId, 'read')
-  } catch {
+  } catch (error) {
+    metrics.handleFallbacks += 1
+    metrics.lastHandleError = `open failed: ${String((error as Error)?.message ?? error).slice(0, 160)}`
     return undefined
   }
   if (handle === undefined || typeof handle.read !== 'function') {
+    metrics.handleFallbacks += 1
+    metrics.lastHandleError = 'handle.read unavailable'
     try {
       await handle?.close?.()
     } catch {
@@ -355,8 +379,11 @@ async function readSnapshotViaPersistence(
     const result = await handle.read(0)
     const events = Array.isArray(result?.events) ? result.events as SessionEventLike[] : []
     const createdAt = handle.header?.createdAt
+    metrics.handleReads += 1
     return { session: { createdAt: typeof createdAt === 'number' ? createdAt : 0 }, events }
-  } catch {
+  } catch (error) {
+    metrics.handleFallbacks += 1
+    metrics.lastHandleError = `read failed: ${String((error as Error)?.message ?? error).slice(0, 160)}`
     return undefined
   } finally {
     try {

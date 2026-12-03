@@ -77,6 +77,8 @@ export interface ApiDeps {
   getMetrics?: () => { injections: number; deduped: number; pendingSkipped: number; injectFailures: number; projectionUnavailable: number; sessionCache?: Record<string, unknown> }
   /** 会话读取缓存预热器（手动触发 POST /commander/cache/prewarm；与启动预热同一实例/单飞锁）。 */
   prewarm?: Pick<SessionPrewarm, 'trigger' | 'metrics'>
+  /** 启动时间线：宿主 apply 起点/ready/first request/SSE；health 只读回显，便于重启后定位首屏卡点。 */
+  timeline?: { applyStartedAt: number; readyAt: number; firstRequestAt: number; firstSseAt: number }
   /** M4：原生壳窗口页（token 校验后返回内联 HTML）。 */
   windowPage?: { token: string; html(requestUrl: string): string | null }
   /** M4：原生壳进程状态（health 加法字段）。 */
@@ -261,6 +263,13 @@ export function createCommanderApi(deps: ApiDeps) {
     const method = methodOf(req)
     const path = pathOf(req)
     const key = `${method} ${path}`
+    if (deps.timeline !== undefined) {
+      if (deps.timeline.firstRequestAt === 0) deps.timeline.firstRequestAt = Date.now()
+      if (deps.timeline.firstSseAt === 0 && path === '/commander/state'
+        && String(req.headers.accept ?? '').includes('text/event-stream')) {
+        deps.timeline.firstSseAt = Date.now()
+      }
+    }
     // M4 原生壳会话窗口：只读会话 transcript。
     if (method === 'GET' && path === '/commander/session-transcript') {
       try {

@@ -72,7 +72,16 @@ test('apply registers one prefix route and boots with panel absent', async () =>
   assert.equal(host.webServer.registrations[0]?.path, '/commander')
   const health = await invoke(host, 'GET', '/commander/health')
   assert.equal(health.status, 200)
-  assert.deepEqual(health.body, { ok: true, version: '0.1.0', panel: 'absent', binding: 'unbound', nativeShell: 'disabled', nativeShellPid: null })
+  const { timeline, ...healthRest } = health.body as {
+    timeline?: { applyStartedAt: number; processStartedAt: number; readyAt: number; firstRequestAt: number; firstSseAt: number }
+    [key: string]: unknown
+  }
+  assert.deepEqual(healthRest, { ok: true, version: '0.1.0', panel: 'absent', binding: 'unbound', nativeShell: 'disabled', nativeShellPid: null })
+  assert.ok(timeline !== undefined, 'health exposes the boot timeline')
+  assert.ok(timeline.processStartedAt <= timeline.applyStartedAt)
+  assert.ok(timeline.applyStartedAt <= timeline.readyAt)
+  assert.ok(timeline.readyAt <= timeline.firstRequestAt)
+  assert.equal(timeline.firstSseAt, 0, 'health request is not an SSE connection')
   disposeAll(host.ctx)
   assert.equal(host.webServer.registrations.length, 0)
 })

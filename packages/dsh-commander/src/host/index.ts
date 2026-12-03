@@ -65,6 +65,8 @@ const loggerOf = (ctx: CordisContext) => ctx.logger ?? {}
  * - domain open 失败 → 原样抛出（含 domain 名）。
  */
 export async function apply(ctx: CordisContext, _config: CommanderPluginConfig = {}): Promise<void> {
+  /** 启动时间线（health 只读回显；便于重启后区分「客户端 boot 慢」与「预热争抢」）。 */
+  const bootTimeline = { applyStartedAt: Date.now(), readyAt: 0, firstRequestAt: 0, firstSseAt: 0 }
   const logger = loggerOf(ctx)
   const storageDomain = ctx.get('storageDomain') as StorageDomainService | undefined
   if (storageDomain === undefined || typeof storageDomain.open !== 'function') {
@@ -508,6 +510,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       sessionCache: { ...sessionContentMetrics(), prewarm: sessionPrewarm.metrics() },
     }),
     prewarm: sessionPrewarm,
+    timeline: bootTimeline,
     windowPage,
     nativeShellStatus: () => shellSupervisor.status().phase,
     nativeShellPid: () => shellSupervisor.status().pid,
@@ -538,6 +541,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     sessionPrewarm.schedule()
     return () => sessionPrewarm.dispose()
   })
+  bootTimeline.readyAt = Date.now()
 
   // boot 关键证据以 /commander/health 为准（implementation-plan §8.2）；web 组合下 logger.info 可能不落 stdout，
   // 需要肉眼可见时设 COMMANDER_BOOT_LOG=warn（devops smoke 用），默认 info 不产生噪音。

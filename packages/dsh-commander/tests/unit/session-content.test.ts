@@ -161,6 +161,8 @@ test('prewarm 读取优先走持久化 handle，跳过 readSession 的全库 lis
   assert.deepEqual(content?.questions, ['直读提问'])
   assert.equal(content?.createdAt, 5)
   assert.deepEqual(counts, { readSession: 0, open: 1, read: 1, close: 1 })
+  assert.equal(sessionContentMetrics().handleReads, 1)
+  assert.equal(sessionContentMetrics().handleFallbacks, 0)
 })
 
 test('readSessionContentsDetailed 把 preferPersistenceHandle 透传到单会话读取', async () => {
@@ -212,6 +214,9 @@ test('持久化 handle 不可用时回退 readSession（语义不变）', async 
   const content = await readSessionContent(ctx, 's1', { preferPersistenceHandle: true })
   assert.equal(content?.title, '回退标题')
   assert.deepEqual(counts, { readSession: 1, open: 1 })
+  assert.equal(sessionContentMetrics().handleReads, 0)
+  assert.ok(sessionContentMetrics().handleFallbacks >= 1)
+  assert.match(sessionContentMetrics().lastHandleError ?? '', /open failed/)
 })
 
 test('live 会话不直读持久化，仍走 readSession 的内存快照', async () => {

@@ -1,0 +1,23 @@
+# 0.2.20 Desktop 重启时间线（2026-12-03，只读采集）
+# 来源：
+#   - macOS unified log: log show --start '2026-12-03 09:07:30' --end '2026-12-03 09:10:30' --predicate 'process CONTAINS "DeepSeek" OR process CONTAINS "dsh"'
+#   - ~/.dsh/profiles/desktop/cordis.yml / ~/.dsh/commander/native/startup.json mtime
+#   - ~/Library/Application Support/@deepseek-ai/dsh-desktop/Code Cache/js mtime
+#   - ~/.dsh/logs/dsh-capability-diag.jsonl (applyRecord resume)
+#   - /commander/state metrics.sessionCache.prewarm
+
+09:07:44.490  DeepSeek Harness 主进程启动 (pid 64801)
+09:07:45.117  AppKit Restoring windows
+09:07:45.285  Electron Renderer 64811 启动
+09:07:45      cordis.yml mtime（profile 组合/宿主 boot）
+09:07:50.5    Host ready（由 prewarm.lastAt 1796260100505 - 30000ms 反推）
+09:07:50.6    dsh-commander native shell 进程 64892 启动
+09:07:50.923  dsh-commander-shell（球窗）WebPageProxy loadRequest（不是主窗口）
+09:07:51-54   Chromium Code Cache/js 写入 4 个文件（页面/壳页 JS 编译缓存）
+09:07:55      Desktop Preferences mtime（主窗口几何保存；窗口已创建/显示）
+09:07:56      commander native/startup.json mtime（球窗 fallback-5）
+09:08:14      Code Cache/js/index-dir/the-real-index 写入
+09:08:20.505  prewarm 开始（scheduledAt≈09:07:50.5 + 30s）
+09:08:35-40   session-915b0889 applyRecord resume（34 units，约 4.7s）→ 最后一次会话恢复/能力应用
+09:09:13.827  prewarm 结束（durationMs=53322）
+09:09:33      Cache_Data 写入 cdn.simpleicons.org/zilliz（工作区/会话图标）

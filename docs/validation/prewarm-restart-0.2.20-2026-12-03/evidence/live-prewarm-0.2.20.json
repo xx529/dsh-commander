@@ -1,0 +1,26 @@
+{
+  "capturedAt": "2026-12-03T09:28:25+08:00",
+  "serverTime": 1796261305882,
+  "prewarm": {
+    "enabled": true,
+    "status": "success",
+    "runId": "prewarm-mx6uvvyx-1",
+    "runs": 1,
+    "successes": 1,
+    "failures": 0,
+    "skipped": 0,
+    "candidates": 301,
+    "sessions": 301,
+    "target": 301,
+    "scope": "all",
+    "attempted": 301,
+    "loaded": 301,
+    "skippedNoStat": 0,
+    "readFailures": 0,
+    "budgetMs": 300000,
+    "truncated": false,
+    "durationMs": 53322,
+    "lastAt": 1796260100505,
+    "retries": 0
+  }
+}

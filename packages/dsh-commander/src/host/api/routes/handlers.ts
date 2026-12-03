@@ -368,6 +368,13 @@ export async function handleHealth(deps: ApiDeps): Promise<JsonResult> {
       // M4 加法字段：原生壳进程状态（旧客户端忽略即可）。
       ...(deps.nativeShellStatus === undefined ? {} : { nativeShell: deps.nativeShellStatus() }),
       ...(deps.nativeShellPid === undefined ? {} : { nativeShellPid: deps.nativeShellPid() }),
+      // 启动时间线（重启后对照 prewarm.scheduledAt/lastAt/endedAt）：进程起点、apply 起点、ready、首请求、首个 SSE。
+      ...(deps.timeline === undefined ? {} : {
+        timeline: {
+          ...deps.timeline,
+          processStartedAt: Date.now() - Math.round(process.uptime() * 1000),
+        },
+      }),
     },
   }
 }

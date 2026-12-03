@@ -44,6 +44,12 @@ export interface SessionPrewarmMetrics {
   readFailures: number
   /** 本次运行使用的总预算。 */
   budgetMs: number
+  /** 定时器排定时刻（手动触发的 runNow 为 0）；用于回推宿主 ready 与启动时间线。 */
+  scheduledAt: number
+  /** 本轮实际延迟（schedule 时的 delayMs；手动触发为 0）。 */
+  delayMs: number
+  /** 本轮结束时刻（含失败/跳过）。 */
+  endedAt: number
   /** 预算耗尽且仍有未处理会话时为 true。 */
   truncated: boolean
   durationMs: number
@@ -111,6 +117,9 @@ export function createSessionPrewarm(deps: SessionPrewarmDeps): SessionPrewarm {
     skippedNoStat: 0,
     readFailures: 0,
     budgetMs: SESSION_CACHE_PREWARM_BUDGET_MS,
+    scheduledAt: 0,
+    delayMs: 0,
+    endedAt: 0,
     truncated: false,
     durationMs: 0,
     lastAt: 0,
@@ -142,6 +151,7 @@ export function createSessionPrewarm(deps: SessionPrewarmDeps): SessionPrewarm {
     metrics.enabled = config.prewarmEnabled
     metrics.runId = runId
     metrics.status = 'running'
+    metrics.endedAt = 0
     if (disposed || !config.prewarmEnabled) {
       metrics.status = disposed ? 'skipped' : 'disabled'
       metrics.skipped += 1
@@ -259,6 +269,7 @@ export function createSessionPrewarm(deps: SessionPrewarmDeps): SessionPrewarm {
       scheduleRetry()
     } finally {
       metrics.durationMs = Date.now() - startedAt
+      metrics.endedAt = Date.now()
       const cache = sessionContentMetrics()
       logger?.info?.(
         `[commander] session-cache prewarm done runId=${runId} scope=${metrics.scope} candidates=${metrics.candidates} target=${metrics.target} attempted=${metrics.attempted} `
@@ -289,6 +300,8 @@ export function createSessionPrewarm(deps: SessionPrewarmDeps): SessionPrewarm {
       return { runId: '', status: 'disabled', joined: false }
     }
     const runId = newRunId()
+    metrics.scheduledAt = Date.now()
+    metrics.delayMs = 0
     void startRun(runId)
     return { runId, status: 'running', joined: false }
   }
@@ -299,6 +312,8 @@ export function createSessionPrewarm(deps: SessionPrewarmDeps): SessionPrewarm {
     metrics.enabled = config.prewarmEnabled
     if (!config.prewarmEnabled) return
     const delay = deps.delayMs ?? config.prewarmDelayMs
+    metrics.scheduledAt = Date.now()
+    metrics.delayMs = delay
     timer = setTimeout(() => {
       timer = undefined
       void runNow()

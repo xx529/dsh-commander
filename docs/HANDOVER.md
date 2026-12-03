@@ -536,3 +536,16 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **对照（真实 `~/.dsh/sessions`，297 会话）**：旧路径预热 **47.5s** / 启动窗口列表探针 **593ms**；新路径 **13.3s** / **138ms**（4.3x）；无延迟同条件 **62.7s → 13.8s**。direct 基准用 `zstd -dc`，13.3s 为上界；live 预计回落到 ~10–15s。
 - **验证**：`typecheck` PASS；全量 **684/684**；`build` PASS。新增直读/回退/live/批量透传与预热直读集成断言；新增 `tools/dev/bench-prewarm-startup.mjs` 可复现基准。
 - **部署**：`pnpm --filter dsh-commander build` 已跑；**安装 + 重启由用户执行**（本 agent 未重启）。重启后约 40s 读 `GET /commander/state` 的 `prewarm.durationMs/lastAt` 复核；预期 `lastAt≈ready+30s`、`durationMs≈10–15s`、`loaded=target`。
+
+---
+
+## 19. 0.2.20 重启仍卡：预热窗口与内容窗口重叠（2026-12-03）
+
+**用户口径**：0.2.20 已装（直读 + 30s 延迟），重启仍要卡一段时间才加载出内容。
+
+- **0.2.20 live 时间线**：主进程 09:07:44.5 → Host ready 09:07:50.5 → Chromium 缓存 09:07:51–54 / 窗口几何 09:07:55 → **最后一次会话 applyRecord resume 09:08:35–40** → **内容图标 09:09:33**；预热 **09:08:20.5–09:09:13.8（53.3s / 301 会话）**。30s 延迟落在内容窗口内，预热与会话恢复/渲染争抢。
+- **指标**：`target=301/loaded=301/durationMs=53322/lastAt=09:08:20.505`，`lastAt-30s≈ready`；直读是否生效无法从 0.2.20 指标区分（53.3s/301=177ms/会话，受控直读 13.3s/297）。
+- **改动**：`prewarmDelayMs` 默认 **30_000 → 180_000**；`prewarm` metrics 加 `scheduledAt/delayMs/endedAt`；`SessionContentMetrics` 加 `handleReads/handleFallbacks/lastHandleError`；`/commander/health.timeline` 加 `processStartedAt/applyStartedAt/readyAt/firstRequestAt/firstSseAt`。**未再改直读实现**，先用计数器判定 0.2.20 直读是否生效。
+- **验证**：typecheck PASS；全量 **691/691**；build PASS。
+- **重启后判据**：`lastAt-scheduledAt≈180000`；`handleReads≈target && handleFallbacks=0` → 直读生效，53s 是解析成本，下一步做 startup topN/分页限速；`handleFallbacks>0` → 看 `lastHandleError` 修回退；若首屏仍卡 40–100s，用 `firstRequestAt/firstSseAt` 对齐 `applyRecord resume` 继续查客户端 boot/会话恢复。
+- **交付**：`docs/validation/prewarm-restart-0.2.20-2026-12-03/REPORT.md`（含 evidence/ 时间线与 live 指标）。**未重启用户 Desktop**。
