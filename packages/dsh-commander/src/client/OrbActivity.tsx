@@ -1,28 +1,29 @@
 /**
  * 浮球执行态（方案 F）Canvas 覆盖层。
  *
- * - 卫星数 = running 任务数（封顶 5），每颗一条独立轨道；
- * - 420ms 淡入/淡出；球后卫星被球体遮挡；
+ * - 卫星数 = running 任务数（封顶 5），每颗卫星按 taskId 绑定一条随机独立轨道；
+ * - 新卫星出现时随机生成轨道，并避开在场/最近历史轨道；生命周期内不换轨；
+ * - 卫星点 2026-12-03 第 4 轮加大（3.05–3.5）；420ms 淡入/淡出；球后遮挡；
  * - 页面隐藏停 rAF；prefers-reduced-motion 只画一帧；
  * - 只读快照，不写任务状态/计数。
  */
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ORB_ACTIVITY_MAX, ORB_ACTIVITY_ORBITS, type OrbActivityOrbit } from './orb-activity'
+import { ORB_ACTIVITY_MAX, RandomOrbitFactory, type OrbActivityOrbit } from './orb-activity'
 
 const WINDOW_SIZE = 76
 const CENTER = WINDOW_SIZE / 2
 const BALL_RADIUS = 30
-const PERSPECTIVE = 0.0025
+const PERSPECTIVE = 0.0021
 const FADE_MS = 420
 const TAU = Math.PI * 2
 
-interface VisualState {
-  from: number
-  target: number
-  changedAt: number
-  started: boolean
-  frame: number
+interface SatelliteState {
+  id: string
+  orbit: OrbActivityOrbit
+  appearAt: number
+  /** null = 在场；数字 = 开始淡出的时间。 */
+  leaveAt: number | null
 }
 
 function hexRgb(hex: string): [number, number, number] {
@@ -41,7 +42,8 @@ interface Projected {
   z: number
   p: number
   depth: number
-  hidden: boolean
+  /** 在球体背面且投影落在球内：不做硬遮挡，画成透过玻璃球的暗影。 */
+  behind: boolean
 }
 
 function orbitPoint(orbit: OrbActivityOrbit, theta: number): Projected {
@@ -61,7 +63,7 @@ function orbitPoint(orbit: OrbActivityOrbit, theta: number): Projected {
     z,
     p,
     depth: (z / orbit.r + 1) / 2,
-    hidden: z < 0 && Math.hypot(sx - CENTER, sy - CENTER) < BALL_RADIUS * 0.985,
+    behind: z < 0 && Math.hypot(sx - CENTER, sy - CENTER) < BALL_RADIUS * 0.985,
   }
 }
 
@@ -75,8 +77,8 @@ function strokeRing(ctx: CanvasRenderingContext2D, orbit: OrbActivityOrbit, half
     if (i === 0) ctx.moveTo(point.x, point.y)
     else ctx.lineTo(point.x, point.y)
   }
-  ctx.strokeStyle = rgba(orbit.color, 0.2 * alpha)
-  ctx.lineWidth = 0.55
+  ctx.strokeStyle = rgba(orbit.glow, 0.22 * alpha)
+  ctx.lineWidth = 0.6
   ctx.stroke()
 }
 
@@ -90,10 +92,10 @@ function drawGlowDot(
   alpha: number,
 ): void {
   if (radius <= 0.04 || alpha <= 0.01) return
-  const haloRadius = radius * 5
+  const haloRadius = radius * 3.6
   const halo = ctx.createRadialGradient(x, y, 0, x, y, haloRadius)
-  halo.addColorStop(0, rgba(glow, alpha * 0.55))
-  halo.addColorStop(0.3, rgba(glow, alpha * 0.18))
+  halo.addColorStop(0, rgba(glow, alpha * 0.5))
+  halo.addColorStop(0.32, rgba(glow, alpha * 0.17))
   halo.addColorStop(1, rgba(glow, 0))
   ctx.fillStyle = halo
   ctx.beginPath()
@@ -105,7 +107,7 @@ function drawGlowDot(
   ctx.arc(x, y, radius, 0, TAU)
   ctx.fill()
 
-  ctx.fillStyle = rgba('#ffffff', alpha * 0.74)
+  ctx.fillStyle = rgba('#ffffff', alpha * 0.78)
   ctx.beginPath()
   ctx.arc(x - radius * 0.2, y - radius * 0.22, radius * 0.4, 0, TAU)
   ctx.fill()
@@ -123,27 +125,20 @@ function drawTrail(
   for (let k = 1; k <= samples; k += 1) {
     const ratio = k / samples
     const point = orbitPoint(orbit, theta - orbit.dir * orbit.trail * ratio)
-    if (prev.hidden && point.hidden) {
-      prev = point
-      continue
-    }
-    if (point.hidden) {
-      prev = point
-      continue
-    }
     const taper = (1 - ratio) ** 1.7
+    const behindScale = point.behind ? 0.28 : 1
     ctx.beginPath()
     ctx.moveTo(prev.x, prev.y)
     ctx.lineTo(point.x, point.y)
-    ctx.strokeStyle = rgba(orbit.color, alpha * taper * 0.55)
-    ctx.lineWidth = Math.max(0.2, dotRadius * 1.15 * (0.25 + taper * 0.75) * point.p)
+    ctx.strokeStyle = rgba(orbit.color, alpha * taper * 0.5 * behindScale)
+    ctx.lineWidth = Math.max(0.25, dotRadius * 0.8 * (0.25 + taper * 0.75) * point.p * (point.behind ? 0.7 : 1))
     ctx.lineCap = 'round'
     ctx.stroke()
     prev = point
   }
 }
 
-function drawOrbit(
+function drawSatellite(
   ctx: CanvasRenderingContext2D,
   orbit: OrbActivityOrbit,
   timeSeconds: number,
@@ -153,13 +148,13 @@ function drawOrbit(
   const theta = (orbit.phase + orbit.dir * (timeSeconds / orbit.period)) * TAU
   drawTrail(ctx, orbit, theta, orbit.dotR * visibility, visibility, 10)
   const point = orbitPoint(orbit, theta)
-  if (point.hidden) return
-  const radius = orbit.dotR * (0.7 + point.depth * 0.5) * point.p * (0.55 + visibility * 0.45)
-  const alpha = visibility * (0.42 + point.depth * 0.58)
+  const behind = point.behind
+  const radius = orbit.dotR * (0.72 + point.depth * 0.5) * point.p * (0.55 + visibility * 0.45) * (behind ? 0.8 : 1)
+  const alpha = visibility * (0.45 + point.depth * 0.55) * (behind ? 0.52 : 1)
   drawGlowDot(ctx, point.x, point.y, radius, orbit.color, orbit.glow, alpha)
 }
 
-function drawFrame(canvas: HTMLCanvasElement, state: VisualState, now: number, fixed: boolean): void {
+function drawFrame(canvas: HTMLCanvasElement, satellites: SatelliteState[], now: number, fixed: boolean): void {
   const ctx = canvas.getContext('2d')
   if (ctx === null) return
   const dpr = Math.min(2, window.devicePixelRatio || 1)
@@ -171,27 +166,26 @@ function drawFrame(canvas: HTMLCanvasElement, state: VisualState, now: number, f
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, WINDOW_SIZE, WINDOW_SIZE)
 
-  const target = state.target
-  const from = state.from
-  if (target === 0 && from === 0) return
+  // reduced-motion：不留淡出帧，直接移除已离开的卫星。
+  if (fixed) {
+    for (let index = satellites.length - 1; index >= 0; index -= 1) {
+      if (satellites[index]?.leaveAt !== null) satellites.splice(index, 1)
+    }
+  }
 
-  const progress = fixed || from === target
-    ? 1
-    : Math.min(1, Math.max(0, (now - state.changedAt) / FADE_MS))
-  const limit = Math.max(from, target)
-  const minCount = Math.min(from, target)
-  const visibility = ORB_ACTIVITY_ORBITS.map((_orbit, index) => {
-    if (index >= limit) return 0
-    if (index < minCount) return 1
-    return target > from ? progress : 1 - progress
-  })
+  const entries: { orbit: OrbActivityOrbit; visibility: number }[] = []
+  for (const satellite of satellites) {
+    const appear = fixed ? 1 : Math.min(1, Math.max(0, (now - satellite.appearAt) / FADE_MS))
+    const leave = fixed || satellite.leaveAt === null
+      ? 0
+      : Math.min(1, Math.max(0, (now - satellite.leaveAt) / FADE_MS))
+    const visibility = appear * (1 - leave)
+    if (visibility > 0.001) entries.push({ orbit: satellite.orbit, visibility })
+  }
+  if (entries.length === 0) return
 
   // 后半个轨道先画，再用 destination-out 把球体区域擦掉，让 DOM 球体透出来。
-  for (let index = 0; index < limit; index += 1) {
-    const vis = visibility[index] ?? 0
-    const orbit = ORB_ACTIVITY_ORBITS[index]
-    if (orbit !== undefined && vis > 0.01) strokeRing(ctx, orbit, 'back', 0.55 * vis)
-  }
+  for (const entry of entries) strokeRing(ctx, entry.orbit, 'back', 0.55 * entry.visibility)
   ctx.save()
   ctx.globalCompositeOperation = 'destination-out'
   ctx.fillStyle = '#000'
@@ -201,30 +195,37 @@ function drawFrame(canvas: HTMLCanvasElement, state: VisualState, now: number, f
   ctx.restore()
 
   // 前半个轨道与卫星画在球体之上。
-  for (let index = 0; index < limit; index += 1) {
-    const vis = visibility[index] ?? 0
-    const orbit = ORB_ACTIVITY_ORBITS[index]
-    if (orbit !== undefined && vis > 0.01) strokeRing(ctx, orbit, 'front', vis)
-  }
+  for (const entry of entries) strokeRing(ctx, entry.orbit, 'front', entry.visibility)
   const seconds = now / 1000
-  for (let index = 0; index < limit; index += 1) {
-    const orbit = ORB_ACTIVITY_ORBITS[index]
-    if (orbit !== undefined) drawOrbit(ctx, orbit, seconds, visibility[index] ?? 0)
-  }
+  for (const entry of entries) drawSatellite(ctx, entry.orbit, seconds, entry.visibility)
 
-  if (progress >= 1) state.from = target
+  // 淡出结束后释放状态；任务再次出现时会重新随机一条轨道。
+  if (!fixed) {
+    for (let index = satellites.length - 1; index >= 0; index -= 1) {
+      const satellite = satellites[index]
+      if (satellite !== undefined && satellite.leaveAt !== null && now - satellite.leaveAt >= FADE_MS) {
+        satellites.splice(index, 1)
+      }
+    }
+  }
 }
 
 export interface OrbActivityProps {
-  count: number
+  /** 当前 running（可选 queued）任务 id，按稳定顺序；最多 5 个。 */
+  taskIds: readonly string[]
 }
 
 /** 浮球上的执行态覆盖层；父组件只在 orbActivity 开启时渲染。 */
-export function OrbActivity({ count }: OrbActivityProps): ReactNode {
+export function OrbActivity({ taskIds }: OrbActivityProps): ReactNode {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const visual = useRef<VisualState>({ from: 0, target: 0, changedAt: 0, started: false, frame: 0 })
+  const satellites = useRef<SatelliteState[]>([])
+  const factory = useRef<RandomOrbitFactory | null>(null)
+  const frame = useRef(0)
   const reduced = useRef(false)
   const [visible, setVisible] = useState(() => typeof document === 'undefined' || !document.hidden)
+  const taskKey = taskIds.slice(0, ORB_ACTIVITY_MAX).join('\u0000')
+
+  if (factory.current === null) factory.current = new RandomOrbitFactory()
 
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
@@ -240,42 +241,58 @@ export function OrbActivity({ count }: OrbActivityProps): ReactNode {
   useEffect(() => {
     const canvas: HTMLCanvasElement | null = canvasRef.current
     if (canvas === null) return
-    const state = visual.current
-    const target = Math.min(ORB_ACTIVITY_MAX, Math.max(0, Math.round(count)))
-    if (!state.started) {
-      state.started = true
-      state.from = target
-      state.target = target
-      state.changedAt = performance.now()
-    } else if (target !== state.target) {
-      state.from = state.target
-      state.target = target
-      state.changedAt = performance.now()
+    const now = performance.now()
+    const active = taskIds.slice(0, ORB_ACTIVITY_MAX)
+    const activeIds = new Set(active)
+
+    // 离开的任务：保留轨道，420ms 淡出后再移除。
+    for (const satellite of satellites.current) {
+      if (!activeIds.has(satellite.id) && satellite.leaveAt === null) satellite.leaveAt = now
+    }
+    // 新任务：随机一条轨道；已有任务保持原轨道。
+    for (const id of active) {
+      const existing = satellites.current.find(item => item.id === id)
+      if (existing !== undefined) {
+        if (existing.leaveAt !== null) {
+          existing.leaveAt = null
+          existing.appearAt = now
+        }
+        continue
+      }
+      const activeOrbits = satellites.current
+        .filter(item => item.leaveAt === null)
+        .map(item => item.orbit)
+      satellites.current.push({
+        id,
+        orbit: (factory.current as RandomOrbitFactory).next(activeOrbits),
+        appearAt: now,
+        leaveAt: null,
+      })
     }
 
     if (reduced.current) {
-      drawFrame(canvas, state, performance.now(), true)
+      drawFrame(canvas, satellites.current, now, true)
       return
     }
     if (!visible) return
 
-    const tick = (now: number): void => {
-      drawFrame(canvas, state, now, false)
-      if (state.target === 0 && state.from === 0) {
-        state.frame = 0
+    const tick = (time: number): void => {
+      drawFrame(canvas, satellites.current, time, false)
+      if (satellites.current.length === 0) {
+        frame.current = 0
         return
       }
-      state.frame = requestAnimationFrame(tick)
+      frame.current = requestAnimationFrame(tick)
     }
-    if (state.frame === 0) state.frame = requestAnimationFrame(tick)
+    if (frame.current === 0) frame.current = requestAnimationFrame(tick)
 
     return () => {
-      if (state.frame !== 0) {
-        cancelAnimationFrame(state.frame)
-        state.frame = 0
+      if (frame.current !== 0) {
+        cancelAnimationFrame(frame.current)
+        frame.current = 0
       }
     }
-  }, [count, visible])
+  }, [taskKey, visible])
 
   return <canvas ref={canvasRef} className="dshcn-activity-canvas" aria-hidden="true" />
 }

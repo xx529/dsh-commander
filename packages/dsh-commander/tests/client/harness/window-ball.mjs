@@ -91,6 +91,7 @@ const bound = await waitFor(() => first.window.document.querySelector('.dshcn-ba
 check('ball binds the snapshot and shows 3 running tasks', bound)
 const canvas = first.window.document.querySelector('.dshcn-activity-canvas')
 check('F renders the activity canvas when running > 0', canvas !== null)
+check('reasoning white orbit is removed', first.window.document.querySelector('.dshcn-orbit') === null && first.window.document.querySelector('.dshcn-satellite') === null)
 check('review count no longer renders a ball badge', first.window.document.querySelector('.dshcn-badge') === null)
 first.setOrbActivity('off')
 check('settings switch applies live via commander.config', await waitFor(() => first.window.document.querySelector('.dshcn-activity-canvas') === null))

@@ -427,10 +427,7 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
           <span className="dshcn-sonar dshcn-sonar-1" />
           <span className="dshcn-sonar dshcn-sonar-2" />
         </span>
-        <span className="dshcn-orbit" aria-hidden="true">
-          <span className="dshcn-satellite" />
-        </span>
-        {orbActivity.enabled ? <OrbActivity count={orbActivity.count} /> : null}
+        {orbActivity.enabled ? <OrbActivity taskIds={orbActivity.taskIds} /> : null}
         {badgeCount > 0 ? <span className="dshcn-badge">{badgeCount > 99 ? '99+' : badgeCount}</span> : null}
       </button>
     )

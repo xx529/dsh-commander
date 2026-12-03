@@ -331,47 +331,6 @@ body {
     inset 0 1px 1px rgba(190, 220, 255, 0.18),
     inset 0 0 12px rgba(111, 227, 255, 0.3);
 }
-/* working：青色卫星沿球缘环行 + 淡轨道。卫星半径压在球缘内（68 窗内），
- * hover 1.055 也不会被窗口裁掉；气泡只保留「正在思考」文字，不再放 loading。 */
-.dshcn-ball[data-busy="true"] .dshcn-rim {
-  box-shadow:
-    inset 0 2px 6px rgba(255, 255, 255, 0.16),
-    inset 0 0 14px rgba(170, 215, 250, 0.3);
-}
-.dshcn-orbit {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: block;
-  border-radius: 50%;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 180ms ease;
-  animation: dshcn-orbit-spin 4.6s linear infinite;
-  animation-play-state: paused;
-}
-.dshcn-ball[data-busy="true"] .dshcn-orbit { opacity: 1; animation-play-state: running; }
-.dshcn-ball.is-unread .dshcn-orbit { opacity: 0; animation-play-state: paused; }
-.dshcn-orbit::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  border: 1px solid rgba(190, 225, 255, 0.16);
-}
-.dshcn-satellite {
-  position: absolute;
-  left: 50%;
-  top: 3px;
-  width: 8px;
-  height: 8px;
-  margin-left: -4px;
-  border-radius: 50%;
-  background: #d6ecff;
-  box-shadow:
-    0 0 0 2px rgba(190, 225, 255, 0.14),
-    0 0 13px rgba(170, 215, 255, 0.8);
-}
 .dshcn-activity-canvas {
   position: absolute;
   left: -8px;
@@ -387,18 +346,6 @@ body {
 /* 球体 hover 放大 1.055×，覆盖层反向缩放，避免轨道被 76×76 窗口裁掉。 */
 .dshcn-ball:hover .dshcn-activity-canvas,
 .dshcn-ball.is-hover .dshcn-activity-canvas { transform: scale(0.947); }
-
-.dshcn-satellite::before {
-  content: "";
-  position: absolute;
-  right: 6px;
-  top: 2px;
-  width: 13px;
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, rgba(180, 220, 255, 0.32));
-  filter: blur(1px);
-}
 
 /* unread：完成提示收起后，绿色脉冲核心 + 双层声呐，直到点击浮球查看。 */
 .dshcn-ball.is-unread .dshcn-rim {
@@ -420,10 +367,6 @@ body {
   animation: dshcn-sonar-out 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
 }
 .dshcn-ball.is-unread .dshcn-sonar-2 { animation-delay: 0.6s; }
-@keyframes dshcn-orbit-spin {
-  to { transform: rotate(360deg); }
-}
-
 .dshcn-ball[data-bound="false"] .dshcn-orb-surface {
   background: radial-gradient(80% 80% at 50% 42%, #2a303a 0%, #161a21 68%, #0d1015 100%);
 }
@@ -440,8 +383,6 @@ body {
 .dshcn-ball[data-conn="reconnecting"] .dshcn-orb-surface { filter: saturate(0.12) brightness(0.72); }
 .dshcn-ball[data-conn="offline"] .dshcn-orb-surface *,
 .dshcn-ball[data-conn="reconnecting"] .dshcn-orb-surface * { animation-play-state: paused; }
-.dshcn-ball[data-conn="offline"] .dshcn-orbit,
-.dshcn-ball[data-conn="reconnecting"] .dshcn-orbit { animation-play-state: paused; }
 
 @keyframes dshcn-core-breathe {
   0%, 100% { opacity: 0.68; transform: scale(0.92); }

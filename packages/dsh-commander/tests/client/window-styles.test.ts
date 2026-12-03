@@ -110,16 +110,13 @@ test('pulse surface feathers its edge instead of painting a hard ring', () => {
   assert.match(surface, /transparent 100%\)/u, 'the outer edge should be transparent')
 })
 
-test('working uses the orbiting satellite; unread uses the pulse core + sonar', () => {
+test('reasoning orbit is gone; unread keeps the pulse core + sonar', () => {
   const css = WINDOW_STYLES
   assert.equal(css.includes('@keyframes dshcn-ball-pulse'), false, 'old busy halo keyframes must be gone')
   assert.equal(css.includes('@keyframes dshcn-ball-ring'), false, 'old busy ring keyframes must be gone')
-  // working：卫星轨道可见；unread：轨道隐藏。
-  assert.match(block(css, '.dshcn-orbit'), /dshcn-orbit-spin/u)
-  assert.match(block(css, '.dshcn-orbit'), /opacity:\s*0;/u)
-  assert.match(block(css, '.dshcn-ball[data-busy="true"] .dshcn-orbit'), /opacity:\s*1;/u)
-  assert.match(block(css, '.dshcn-ball[data-busy="true"] .dshcn-orbit'), /animation-play-state:\s*running;/u)
-  assert.match(block(css, '.dshcn-ball.is-unread .dshcn-orbit'), /opacity:\s*0;/u)
+  // 2026-12-03：推理中的白色环绕（orbit + satellite）已移除，只保留「正在思考」文案。
+  assert.equal(css.includes('dshcn-orbit'), false, 'reasoning orbit must be gone')
+  assert.equal(css.includes('dshcn-satellite'), false, 'reasoning satellite must be gone')
   // unread：绿色核心脉冲 + 双层声呐；busy 不再跑核心/声呐。
   assert.match(block(css, '.dshcn-ball.is-unread .dshcn-core'), /animation:\s*dshcn-core-pulse 1\.4s/u)
   assert.match(block(css, '.dshcn-ball.is-unread .dshcn-sonar'), /animation:\s*dshcn-sonar-out 1\.8s/u)
@@ -154,6 +151,8 @@ test('panel shadow fits the 6px window margin', () => {
 test('ball drops the flag and the status dot; B uses core + sonar', () => {
   const source = readFileSync(new URL('../../src/client/WindowApp.tsx', import.meta.url), 'utf8')
   assert.equal(source.includes('dshcn-flag'), false, 'flag must be gone')
+  assert.equal(source.includes('dshcn-orbit'), false, 'reasoning orbit must be gone')
+  assert.equal(source.includes('dshcn-satellite'), false, 'reasoning satellite must be gone')
   assert.equal((source.match(/dshcn-dot/gu) ?? []).length, 1, 'only the panel header keeps the connection dot')
   assert.match(source, /dshcn-orb-surface/u)
   assert.match(source, /dshcn-core/u)
@@ -171,10 +170,8 @@ test('unread ball pulses green and the working satellite stays cyan', () => {
   const sonar = block(css, '.dshcn-ball.is-unread .dshcn-sonar')
   assert.match(sonar, /dshcn-sonar-out/u)
   assert.match(block(css, '.dshcn-ball.is-unread .dshcn-sonar-2'), /animation-delay:\s*0\.6s;/u)
-  assert.match(block(css, '.dshcn-ball.is-unread .dshcn-orbit'), /opacity:\s*0;/u)
-  const satellite = block(css, '.dshcn-satellite')
-  assert.match(satellite, /background:\s*#d6ecff;/u)
-  assert.match(block(css, '.dshcn-orbit::before'), /rgba\(190, 225, 255/u)
+  assert.equal(css.includes('dshcn-orbit'), false, 'reasoning orbit must not return')
+  assert.equal(css.includes('dshcn-satellite'), false, 'reasoning satellite must not return')
 })
 
 test('ball uses a liquid metal shell with specular and directional rim', () => {
