@@ -1025,7 +1025,7 @@ function dispatchBody(item: AttentionItem, copy: AttentionCopy): ReactNode {
   const target = pending?.recommendation
   const targetLabel = target === undefined
     ? '—'
-    : `${target.workspaceName ?? target.workspaceId ?? '—'} / ${target.mode === 'attach' ? copy.modeAttach : copy.modeNew}`
+    : dispatchTargetLabel(target.workspaceName ?? target.workspaceId, target.mode, target.sessionTitle, copy)
   return (
     <>
       <div className="dshcn-attn-title">{pending?.taskTitle ?? item.taskTitle ?? copy.dispatchTitle}</div>

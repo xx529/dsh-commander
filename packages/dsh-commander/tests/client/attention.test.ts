@@ -61,8 +61,11 @@ test('dispatch without decisionId falls back to taskId and recommendation attrib
 test('dispatch target label never repeats the new-session placeholder', () => {
   const copy = { unknownWorkspace: '未识别工作区', modeNew: '新会话', modeAttach: '附加会话', unnamedSession: '未命名会话' }
   assert.equal(dispatchTargetLabel('dsh-commander', 'new', undefined, copy), 'dsh-commander · 新会话')
-  assert.equal(dispatchTargetLabel('dsh-commander', 'attach', '派发目标会话', copy), 'dsh-commander · 附加会话 · 派发目标会话')
-  assert.equal(dispatchTargetLabel('dsh-commander', 'attach', '  ', copy), 'dsh-commander · 附加会话 · 未命名会话')
+  assert.equal(dispatchTargetLabel('dsh-commander', 'attach', '派发目标会话', copy), 'dsh-commander · 派发目标会话')
+  assert.equal(dispatchTargetLabel('dsh-commander', 'attach', '  ', copy), 'dsh-commander · 未命名会话')
   assert.equal(dispatchTargetLabel(undefined, undefined, undefined, copy), '未识别工作区 · 新会话')
   assert.equal(dispatchTargetLabel('dsh-commander', 'new', 'ignored', copy), 'dsh-commander · 新会话')
+  // attach 行不再出现「附加会话」占位；new 模式只有一次「新会话」。
+  assert.equal(dispatchTargetLabel('dsh-commander', 'attach', '派发目标会话', copy).includes(copy.modeAttach), false)
+  assert.equal(dispatchTargetLabel('dsh-commander', 'new', undefined, copy).split(copy.modeNew).length - 1, 1)
 })
