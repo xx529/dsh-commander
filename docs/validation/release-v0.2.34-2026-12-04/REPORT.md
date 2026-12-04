@@ -13,7 +13,7 @@
 | 功能提交 | `03974f30e3b4eb508e04b45bd97b166c62bab3a6`（`feat(client): better-sidebar 快捷入口「任务看板」卡片（仅指挥官会话）`） |
 | 版本提交 | `d487dbe0d14ff841db0bb1a845c537c26357dd3a`（`chore: release v0.2.34`，仅 `packages/dsh-commander/package.json`） |
 | Tag | annotated `v0.2.34`（tag object `276f36161ba48306b5f39e2efb3251ff5c3f4235`，指向 `d487dbe`） |
-| master / release 分支 | `c987d29601b9c621e1259ebcf80c9342041d0d6d`（合并 v0.2.33 发布文档后快进；未 force push） |
+| 代码 head（master / release 分支） | `c987d29601b9c621e1259ebcf80c9342041d0d6d`（合并 v0.2.33 发布文档后快进；未 force push；本报告作为其上的 docs 提交推送） |
 | Release | https://github.com/xx529/dsh-commander/releases/tag/v0.2.34 |
 
 Release 资产：
