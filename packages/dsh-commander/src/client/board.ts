@@ -332,15 +332,163 @@ export function boardCapabilityBadge(task: TaskView): BoardCapabilityBadge | nul
 }
 
 /** Group snapshot tasks into the five columns (trash excluded; see `trashTasks`). */
-export function groupBoardTasks(tasks: readonly TaskView[]): Record<BoardColumnId, TaskView[]> {
+export function groupBoardTasks(tasks: readonly TaskView[], read: BoardReadMap = {}): Record<BoardColumnId, TaskView[]> {
   const grouped: Record<BoardColumnId, TaskView[]> = { proposed: [], running: [], blocked: [], review: [], done: [] }
   for (const task of tasks) {
     const column = boardColumnOf(task.status)
     if (column === 'trash' || column === 'unknown') continue
     grouped[column].push(task)
   }
-  for (const column of BOARD_COLUMNS) grouped[column.id] = sortColumnTasks(grouped[column.id])
+  for (const column of BOARD_COLUMNS) {
+    // 待验收列：未读优先，组内仍按创建时间升序；其它列不受已读状态影响。
+    grouped[column.id] = column.id === 'review'
+      ? sortReviewColumnTasks(grouped[column.id], read)
+      : sortColumnTasks(grouped[column.id])
+  }
   return grouped
+}
+
+/* ---------------------------------------------------------------------------
+ * 待验收未读（Client-only，localStorage）
+ *
+ * 需要回答的问题只有一个：任务「本次进入 review」发生在用户「最后一次打开详情」之后吗？
+ * 「本次进入 review」没有独立 Host 字段，这里用「首次观察到该任务以 (round, status=review)
+ * 出现时的 updatedAt」作为锚点，并按 taskId 持久化：
+ *   - 同一轮内 updatedAt 再变（改优先级/标题、续派批注）不会刷新锚点，避免已读回退成未读；
+ *   - 续派会把 round +1，新轮首次进入 review 时自然产生新锚点 → 重新未读；
+ *   - 运行中打开过详情不算读过本次验收：那时锚点尚未存在，进入 review 时锚点晚于 lastSeenAt。
+ * 打开详情时记录 lastSeenAt + 当时轮次；判断只看 lastSeenAt 是否早于锚点。
+ * ------------------------------------------------------------------------- */
+
+/** 单任务本地已读记录。 */
+export interface BoardTaskReadRecord {
+  /** 最后一次打开详情的时间（客户端毫秒）；缺省 = 从未打开。 */
+  lastSeenAt?: number
+  /** 本次待验收锚点所属轮次。 */
+  reviewRound?: number
+  /** 本次进入待验收的锚点时间（首次观察到的 Host updatedAt）。 */
+  reviewEnteredAt?: number
+}
+
+/** taskId → 已读记录。 */
+export type BoardReadMap = Readonly<Record<string, BoardTaskReadRecord>>
+
+/** localStorage key（只存界面偏好，损坏时整表丢弃）。 */
+export const BOARD_READ_STORAGE_KEY = 'dshc:board-read:v1'
+
+/** localStorage 最小接口，方便 Node 单测注入假实现（Client 不引入 DOM 类型依赖）。 */
+export interface BoardReadStorage {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+function defaultBoardReadStorage(): BoardReadStorage | undefined {
+  if (typeof window === 'undefined') return undefined
+  const storage = window.localStorage as BoardReadStorage | null | undefined
+  return storage ?? undefined
+}
+
+/** 解析并校验本地已读表；非对象/非法时间戳条目直接丢弃。 */
+export function parseBoardReadMap(raw: string | null): BoardReadMap {
+  if (raw === null || raw === '') return {}
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return {}
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {}
+  const map: Record<string, BoardTaskReadRecord> = {}
+  for (const [taskId, value] of Object.entries(parsed as Record<string, unknown>)) {
+    if (taskId === '' || typeof value !== 'object' || value === null || Array.isArray(value)) continue
+    const row = value as Record<string, unknown>
+    const record: BoardTaskReadRecord = {}
+    for (const key of ['lastSeenAt', 'reviewRound', 'reviewEnteredAt'] as const) {
+      const item = row[key]
+      if (typeof item === 'number' && Number.isFinite(item)) record[key] = item
+    }
+    if (Object.keys(record).length > 0) map[taskId] = record
+  }
+  return map
+}
+
+/** 读取本地已读表；localStorage 不可用/损坏时返回空表。 */
+export function readStoredBoardRead(storage: BoardReadStorage | undefined = defaultBoardReadStorage()): BoardReadMap {
+  try {
+    return parseBoardReadMap(storage?.getItem(BOARD_READ_STORAGE_KEY) ?? null)
+  } catch {
+    return {}
+  }
+}
+
+/** 写入本地已读表；失败静默（只影响标识，不影响任务数据）。 */
+export function storeBoardRead(map: BoardReadMap, storage: BoardReadStorage | undefined = defaultBoardReadStorage()): void {
+  try {
+    storage?.setItem(BOARD_READ_STORAGE_KEY, JSON.stringify(map))
+  } catch {
+    /* localStorage 不可用时仅本次会话生效 */
+  }
+}
+
+/** 任务的时间兜底：旧快照可能缺 updatedAt。 */
+function boardTaskTime(task: Pick<TaskView, 'createdAt' | 'updatedAt' | 'lastActivityAt'>): number {
+  return task.updatedAt ?? task.lastActivityAt ?? task.createdAt ?? 0
+}
+
+/**
+ * 为「本轮首次以 review 出现」的任务冻结进入待验收的时间锚点。
+ * 同一 (taskId, round) 一旦有锚点就不再改；返回原引用表示无变化（避免无谓 re-render）。
+ */
+export function reconcileReviewAnchors(tasks: readonly TaskView[], read: BoardReadMap): BoardReadMap {
+  let next: Record<string, BoardTaskReadRecord> | null = null
+  for (const task of tasks) {
+    if (task.status !== 'review') continue
+    const round = taskRoundOf(task)
+    const prior = read[task.id]
+    if (prior?.reviewRound === round && prior.reviewEnteredAt !== undefined) continue
+    if (next === null) next = { ...read }
+    next[task.id] = { ...prior, reviewRound: round, reviewEnteredAt: boardTaskTime(task) }
+  }
+  return next ?? read
+}
+
+/** 打开详情 = 查看：记录最后查看时间与轮次；review 卡片同时补齐本轮锚点。 */
+export function markBoardTaskSeen(read: BoardReadMap, task: Pick<TaskView, 'id' | 'status' | 'round' | 'createdAt' | 'updatedAt' | 'lastActivityAt'>, at: number): BoardReadMap {
+  const round = taskRoundOf(task)
+  const prior = read[task.id]
+  const record: BoardTaskReadRecord = { ...prior, lastSeenAt: at }
+  if (task.status === 'review') {
+    record.reviewRound = round
+    record.reviewEnteredAt = prior?.reviewRound === round && prior.reviewEnteredAt !== undefined
+      ? prior.reviewEnteredAt
+      : boardTaskTime(task)
+  }
+  return { ...read, [task.id]: record }
+}
+
+/**
+ * 待验收卡是否未读：本次 review 锚点晚于最后一次打开详情。
+ * 非 review 状态一律返回 false（标识只出现在待验收列）。
+ */
+export function isReviewTaskUnread(
+  task: Pick<TaskView, 'status' | 'round' | 'createdAt' | 'updatedAt' | 'lastActivityAt'>,
+  record: BoardTaskReadRecord | undefined,
+): boolean {
+  if (task.status !== 'review') return false
+  if (record?.lastSeenAt === undefined) return true
+  if (record.reviewRound !== taskRoundOf(task)) return true
+  return record.lastSeenAt < (record.reviewEnteredAt ?? boardTaskTime(task))
+}
+
+/** 待验收列排序：未读在前，各自按创建时间升序（同毫秒按 id，保持稳定）。 */
+export function sortReviewColumnTasks(tasks: readonly TaskView[], read: BoardReadMap): TaskView[] {
+  const unread: TaskView[] = []
+  const seen: TaskView[] = []
+  for (const task of tasks) {
+    if (isReviewTaskUnread(task, read[task.id])) unread.push(task)
+    else seen.push(task)
+  }
+  return [...unread.sort(compareTaskCreatedAt), ...seen.sort(compareTaskCreatedAt)]
 }
 
 /** Trash rows from a snapshot/counts fallback (archived|cancelled), same creation order. */

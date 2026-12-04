@@ -6,10 +6,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  BOARD_COLUMNS, BOARD_PRIORITIES, boardColumnCounts, TASK_STAGES, acceptanceSummary, boardColumnOf, buildBoardPatch, buildTaskFeed, buildTaskRounds,
+  BOARD_COLUMNS, BOARD_PRIORITIES, BOARD_READ_STORAGE_KEY, boardColumnCounts, TASK_STAGES, acceptanceSummary, boardColumnOf, buildBoardPatch, buildTaskFeed, buildTaskRounds,
   canAcceptTask, canArchiveTask, canCancelTask, canPauseTask, canRepairReply, blockDisplayText, canRestoreTask, formatBoardTime, formatClockTime, formatDayLabel, formatRunDurationCompact, groupBoardTasks,
-  hasPendingDispatch, newBoardRequestId, newEditId, priorityLabelKey, sameLocalDay, shouldCollapseSummary,
-  sortColumnTasks, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
+  hasPendingDispatch, isReviewTaskUnread, markBoardTaskSeen, newBoardRequestId, newEditId, parseBoardReadMap, priorityLabelKey, readStoredBoardRead,
+  reconcileReviewAnchors, sameLocalDay, shouldCollapseSummary,
+  sortColumnTasks, sortReviewColumnTasks, statusLabelKey, storeBoardRead, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
   buildBoardSessionIndex, sessionHighlightChain, boardVisibleTasks,
   BOARD_SESSION_HINT_MAX, boardSessionHint,
@@ -163,6 +164,111 @@ test('sortColumnTasks falls back to updatedAt when an old snapshot omits created
     task({ id: 'older', status: 'done', updatedAt: 1 }),
   ])
   assert.deepEqual(sorted.map(row => row.id), ['older', 'newer'])
+})
+
+// ---------------------------------------------------------------------------
+// 待验收未读：进入 review 的锚点 / 续派后重新未读 / 未读优先排序
+// ---------------------------------------------------------------------------
+
+test('review unread: never seen or seen before this review entry counts as unread', () => {
+  const review = task({ id: 'v', status: 'review', round: 2, createdAt: 5, updatedAt: 100 })
+  assert.equal(isReviewTaskUnread(review, undefined), true)
+  // 运行中（本轮进入 review 之前）打开过详情，不算读过本次验收。
+  assert.equal(isReviewTaskUnread(review, { lastSeenAt: 90, reviewRound: 2, reviewEnteredAt: 100 }), true)
+  // 进入 review 之后打开过 → 已读；同一时刻也算已读。
+  assert.equal(isReviewTaskUnread(review, { lastSeenAt: 100, reviewRound: 2, reviewEnteredAt: 100 }), false)
+  assert.equal(isReviewTaskUnread(review, { lastSeenAt: 110, reviewRound: 2, reviewEnteredAt: 100 }), false)
+  // 非待验收状态不显示未读标识。
+  assert.equal(isReviewTaskUnread(task({ id: 'r', status: 'running' }), undefined), false)
+})
+
+test('re-dispatch (round +1) makes the review card unread again, then reading clears it', () => {
+  const prior = { lastSeenAt: 110, reviewRound: 2, reviewEnteredAt: 100 }
+  const nextRound = task({ id: 'v', status: 'review', round: 3, createdAt: 5, updatedAt: 200 })
+  // 上一轮已读，但新一次进入待验收 → 未读。
+  assert.equal(isReviewTaskUnread(nextRound, prior), true)
+  const anchored = reconcileReviewAnchors([nextRound], { v: prior })
+  assert.equal(anchored.v?.reviewRound, 3)
+  assert.equal(anchored.v?.reviewEnteredAt, 200)
+  assert.equal(isReviewTaskUnread(nextRound, anchored.v), true)
+  // 打开详情后已读。
+  const seen = markBoardTaskSeen(anchored, nextRound, 210)
+  assert.equal(isReviewTaskUnread(nextRound, seen.v), false)
+  // 同一轮内 updatedAt 再变（改优先级/标题、续派批注）不能把已读翻回未读。
+  const edited = { ...nextRound, updatedAt: 999 }
+  assert.equal(isReviewTaskUnread(edited, seen.v), false)
+  // 再续派一轮仍会重新未读。
+  const round4 = task({ id: 'v', status: 'review', round: 4, createdAt: 5, updatedAt: 300 })
+  assert.equal(isReviewTaskUnread(round4, seen.v), true)
+})
+
+test('reconcileReviewAnchors freezes one anchor per round and ignores non-review rows', () => {
+  const first = task({ id: 'v', status: 'review', round: 1, updatedAt: 100 })
+  const map = reconcileReviewAnchors([first], {})
+  assert.equal(map.v?.reviewEnteredAt, 100)
+  // 同一轮 updatedAt 变化不刷新锚点，返回原引用。
+  const later = task({ id: 'v', status: 'review', round: 1, updatedAt: 500 })
+  assert.equal(reconcileReviewAnchors([later], map), map)
+  assert.equal(map.v?.reviewEnteredAt, 100)
+  // 非 review 行不建立/不改写锚点。
+  const running = task({ id: 'v', status: 'running', round: 1, updatedAt: 900 })
+  assert.equal(reconcileReviewAnchors([running], map), map)
+  // 新轮建立新锚点。
+  const nextRound = task({ id: 'v', status: 'review', round: 2, updatedAt: 700 })
+  const advanced = reconcileReviewAnchors([nextRound], map)
+  assert.equal(advanced.v?.reviewRound, 2)
+  assert.equal(advanced.v?.reviewEnteredAt, 700)
+})
+
+test('sortReviewColumnTasks puts unread first, then creation-ascending within each group', () => {
+  const read = {
+    // 已读：进入 review 后打开过。
+    a: { lastSeenAt: 50, reviewRound: 1, reviewEnteredAt: 40 },
+    // 未读：最后一次打开早于本轮进入 review。
+    b: { lastSeenAt: 10, reviewRound: 1, reviewEnteredAt: 20 },
+    // 已读：更早创建的卡。
+    d: { lastSeenAt: 50, reviewRound: 1, reviewEnteredAt: 40 },
+  }
+  const rows = [
+    task({ id: 'a', status: 'review', round: 1, createdAt: 30, updatedAt: 100 }),
+    task({ id: 'b', status: 'review', round: 1, createdAt: 10, updatedAt: 100 }),
+    task({ id: 'c', status: 'review', round: 1, createdAt: 20, updatedAt: 100 }),
+    task({ id: 'd', status: 'review', round: 1, createdAt: 5, updatedAt: 100 }),
+  ]
+  // 未读组 b(10) → c(20)；已读组 d(5) → a(30)。
+  assert.deepEqual(sortReviewColumnTasks(rows, read).map(row => row.id), ['b', 'c', 'd', 'a'])
+  // 进入分列后，只有待验收列应用未读优先；运行中列仍按创建时间升序。
+  const grouped = groupBoardTasks([
+    ...rows,
+    task({ id: 'r2', status: 'running', createdAt: 8, updatedAt: 100 }),
+    task({ id: 'r1', status: 'running', createdAt: 1, updatedAt: 100 }),
+  ], read)
+  assert.deepEqual(grouped.review.map(row => row.id), ['b', 'c', 'd', 'a'])
+  assert.deepEqual(grouped.running.map(row => row.id), ['r1', 'r2'])
+})
+
+test('board read state storage round-trips and drops corrupt entries', () => {
+  const memory = new Map<string, string>()
+  const storage = {
+    getItem: (key: string) => memory.get(key) ?? null,
+    setItem: (key: string, value: string) => { memory.set(key, value) },
+  }
+  const map = { v: { lastSeenAt: 110, reviewRound: 2, reviewEnteredAt: 100 } }
+  storeBoardRead(map, storage)
+  assert.equal(memory.get(BOARD_READ_STORAGE_KEY), JSON.stringify(map))
+  assert.deepEqual(readStoredBoardRead(storage), map)
+  // localStorage 不可用时静默返回空表 / 忽略写入。
+  assert.deepEqual(readStoredBoardRead(undefined), {})
+  assert.deepEqual(parseBoardReadMap('not json'), {})
+  assert.deepEqual(parseBoardReadMap('null'), {})
+  assert.deepEqual(parseBoardReadMap(JSON.stringify({
+    badType: [],
+    salvage: { lastSeenAt: 'x', reviewRound: 2 },
+    onlyEntered: { reviewEnteredAt: 5 },
+  })), {
+    salvage: { reviewRound: 2 },
+    onlyEntered: { reviewEnteredAt: 5 },
+  })
 })
 
 // ---------------------------------------------------------------------------

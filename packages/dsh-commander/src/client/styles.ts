@@ -673,6 +673,9 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 .dshc-board-badge[data-tone='ready'] { color: var(--dsw-alias-state-success-primary); border-color: var(--dsw-alias-state-success-primary); }
 .dshc-board-badge[data-tone='continue'] { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
 .dshc-board-badge[data-tone='queued'] { color: var(--dshc-col-running); border-color: var(--dshc-col-running); }
+/* 待验收未读：小角标 + 卡片描边轻提示；不抢待确认/继续派发等动作徽标。 */
+.dshc-board-badge[data-tone='unread'] { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
+.dshc-board-card[data-unread='true'] { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, var(--dsw-alias-border-l1)); }
 /* 第三段：底行 = 时长 · 步数 · 绝对时间 | 能力；hover 能力让位给右下角操作。 */
 .dshc-board-card-foot {
   display: flex; align-items: center; gap: 8px; min-height: 14px; padding-top: 6px;

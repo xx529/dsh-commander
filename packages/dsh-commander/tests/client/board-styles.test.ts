@@ -307,3 +307,14 @@ test('card no longer renders status text or a left status bar', () => {
   assert.equal(STYLES.includes('.dshc-board-card-badges'), false)
   assert.doesNotMatch(block(STYLES, '.dshc-board-card'), /border-left/u)
 })
+
+test('unread review marker is a small badge plus a subtle card outline', () => {
+  // 角标沿用 9px 徽标 shell；用品牌色而不是状态色，避免与阻塞/优先级抢语义。
+  const badge = block(STYLES, ".dshc-board-badge[data-tone='unread']")
+  assert.match(badge, /color:\s*var\(--dsw-alias-brand-primary\);/u)
+  assert.match(badge, /border-color:\s*var\(--dsw-alias-brand-primary\);/u)
+  // 卡片只加一圈淡描边；不做左侧状态条（状态仍由泳道承担）。
+  const card = block(STYLES, ".dshc-board-card[data-unread='true']")
+  assert.match(card, /border-color:\s*color-mix\(/u)
+  assert.doesNotMatch(card, /border-left/u)
+})

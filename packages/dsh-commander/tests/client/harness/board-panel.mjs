@@ -219,6 +219,18 @@ check('另一列的轮次也显示真实数字', await waitFor(() => cardRound('
 check('无轮次数据降级为「第 — 轮」而不是占位符', await waitFor(() => cardRound('t_q') === '第 — 轮'), cardRound('t_q'))
 check('看板不出现在任何 {round} 字面量', !doc.body.textContent.includes('{round}'))
 
+// ── 待验收未读：首次进入 review 无已读记录 → 角标；打开详情后清除 ──────────
+check('待验收卡首次出现时标记未读', await waitFor(() =>
+  doc.querySelector('.dshc-board-card[data-task-id="t_v"]')?.getAttribute('data-unread') === 'true'))
+check('未读角标文案为「未读」', await waitFor(() =>
+  doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-badge[data-tone="unread"]')?.textContent === '未读'),
+  doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-badge[data-tone="unread"]')?.textContent ?? 'missing')
+check('非待验收卡不显示未读角标', (() => {
+  const card = doc.querySelector('.dshc-board-card[data-task-id="t_r"]')
+  return card?.getAttribute('data-unread') === 'false'
+    && card?.querySelector('.dshc-board-badge[data-tone="unread"]') === null
+})())
+
 // ── 卡片三段结构：轮次进胶囊行，工作区/优先级/轮次同排 ───────────────────
 check('卡片轮次不再带 data-current 高亮', await waitFor(() =>
   doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-round')?.getAttribute('data-current') === null))
@@ -279,6 +291,20 @@ check('清空后按钮回到 disabled', await waitFor(() => doc.querySelector('.
 
 doc.querySelector('.dshc-board-card[data-task-id="t_v"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('点击卡片打开详情抽屉', await waitFor(() => doc.querySelector('.dshc-d-round-note') !== null))
+check('打开详情后未读角标立即消失', await waitFor(() =>
+  doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-badge[data-tone="unread"]') === null
+  && doc.querySelector('.dshc-board-card[data-task-id="t_v"]')?.getAttribute('data-unread') === 'false'))
+check('打开详情写入 lastSeenAt（localStorage 持久化）', (() => {
+  try {
+    const raw = window.localStorage.getItem('dshc:board-read:v1')
+    if (raw === null) return false
+    const seen = JSON.parse(raw).t_v
+    return typeof seen?.lastSeenAt === 'number' && seen.lastSeenAt > 0
+      && seen.reviewRound === 3 && typeof seen.reviewEnteredAt === 'number'
+  } catch {
+    return false
+  }
+})())
 check('详情面板轮次小字显示真实数字', await waitFor(() => doc.querySelector('.dshc-d-round-note')?.textContent === '第 3 轮'), doc.querySelector('.dshc-d-round-note')?.textContent ?? 'missing')
 check('详情面板工作区 chip 与卡片同一 tone', doc.querySelector('.dshc-d-workspace .dshc-ws-chip')?.getAttribute('data-tone') === cardWsChip('t_v')?.getAttribute('data-tone'))
 check('详情面板工作区与优先级在同一 chip 组，轮次在组外', (() => {

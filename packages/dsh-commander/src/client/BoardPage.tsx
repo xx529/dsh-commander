@@ -16,9 +16,10 @@ import {
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText, dependencyHighlightChain,
   buildBoardSessionIndex, boardSessionHint, sessionHighlightChain, boardVisibleTasks, boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
   formatBoardTime, formatClockTime, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
-  archiveCount, priorityLabelKey, resizeBoardColumnFr, shouldCollapseSummary, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, waitingFor,
+  archiveCount, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
+  shouldCollapseSummary, statusLabelKey, storeBoardRead, taskStage, taskStageBlocked, taskTerminal, waitingFor,
 } from './board'
-import type { BoardColumnId, BoardFilter, BoardTimeRange, TaskRoundView } from './board'
+import type { BoardColumnId, BoardFilter, BoardReadMap, BoardTimeRange, TaskRoundView } from './board'
 import { assignWorkspaceTones } from './board-colors'
 import { subscribeBoardColumnFocus } from './board-nav'
 import { candidateProbability, formatPercent, normalizeProbability } from './dispatch'
@@ -312,6 +313,11 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [tab, setTab] = React.useState<'board' | 'trash'>('board')
   const [drawer, setDrawer] = React.useState<DrawerState | null>(null)
+  // 待验收未读：本地已读表（lastSeenAt + 每次进入 review 的锚点）。只影响标识与列内排序。
+  const [readState, setReadState] = React.useState<BoardReadMap>(() => readStoredBoardRead())
+  // effect 与点击事件可能在同一帧交错；用 ref 保证两边都基于最新表写入，避免互相覆盖。
+  const readStateRef = React.useRef<BoardReadMap>(readState)
+  readStateRef.current = readState
   const [columnFr, setColumnFr] = React.useState<number[]>(() => readStoredColumnFr())
   const columnFrRef = React.useRef<number[]>(columnFr)
   columnFrRef.current = columnFr
@@ -324,6 +330,16 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   // 看板首次打开：让 Host 在 surface=board 的快照里冷读最多 24 个会话标题；
   // 启动/SSE 快照默认只读缓存，避免重启时批量冷读整包日志。
   React.useEffect(() => { void store.refresh('board') }, [store])
+
+  // 为「本轮首次以 review 出现」的任务冻结进入待验收的锚点并落 localStorage。
+  // 同一轮内 updatedAt 再变不会刷新锚点；续派 round+1 后首次回到 review 会得到新锚点。
+  React.useEffect(() => {
+    const next = reconcileReviewAnchors(state.tasks, readStateRef.current)
+    if (next === readStateRef.current) return
+    readStateRef.current = next
+    storeBoardRead(next)
+    setReadState(next)
+  }, [state.tasks, readState])
 
   // 浮球计数徽标 → 打开/定位列：滚动到该列并短暂高亮，不动任务数据。
   React.useEffect(() => {
@@ -351,7 +367,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   // 筛选只作用于渲染视图：任务状态、计数口径与任何写操作都不受影响。
   const filterActive = hasBoardFilter(filter)
   const filteredTasks = React.useMemo(() => filterBoardTasks(state.tasks, filter), [state.tasks, filter])
-  const grouped = groupBoardTasks(filteredTasks)
+  const grouped = groupBoardTasks(filteredTasks, readState)
   const workspaceName = (workspaceId: string | undefined): string => workspaceNameOf(state, workspaceId)
   const workspaceOptions = React.useMemo(
     () => boardWorkspaceOptions(state.tasks, state.workspaces),
@@ -433,6 +449,14 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   }
 
   const openDrawer = (taskId: string): void => {
+    // 打开详情即视为「查看」：记录 lastSeenAt，未读卡立即转为已读并回到已读分组。
+    const row = state.tasks.find(item => item.id === taskId)
+    if (row !== undefined) {
+      const next = markBoardTaskSeen(readStateRef.current, row, Date.now())
+      readStateRef.current = next
+      storeBoardRead(next)
+      setReadState(next)
+    }
     setDrawer({ phase: 'loading', taskId })
     void store.getTaskDetail(taskId).then(result => {
       if (result.ok) {
@@ -601,7 +625,10 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   const cardTime = formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt)
                   // 只有当前轮的运行数据才进底行；旧轮 runtime 不冒充本轮。
                   const showsRun = task.status === 'running' && task.runtime !== undefined && task.runtime.round === taskRoundOf(task)
+                  // 未读标识只属于待验收列：本次进入 review 后还没打开过详情。
+                  const unread = column.id === 'review' && isReviewTaskUnread(task, readState[task.id])
                   const cardBadges: ReactNode[] = []
+                  if (unread) cardBadges.push(<span key="unread" className="dshc-board-badge" data-tone="unread" title={t('board.card.unreadHint')}>{t('board.card.unread')}</span>)
                   if (hasPendingDispatch(task, pendingTaskIds)) cardBadges.push(<span key="pending" className="dshc-board-badge" data-tone="pending">{t('board.card.pendingConfirm')}</span>)
                   if (task.pendingContinue === true) cardBadges.push(<span key="continue" className="dshc-board-badge" data-tone="continue">{t('board.card.continueDispatch')}</span>)
                   // 状态机仍保留 queued（排队中），但它并入「运行中」列：用徽标区分，不另开列。
@@ -612,6 +639,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     className="dshc-board-card"
                     data-task-id={task.id}
                     data-status={task.status ?? ''}
+                    data-unread={unread ? 'true' : 'false'}
                     data-pending-dispatch={hasPendingDispatch(task, pendingTaskIds) ? 'true' : 'false'}
                     title={inSession && task.primarySessionId !== undefined
                       ? t('board.card.sharedSessionHint', { id: task.primarySessionId })
