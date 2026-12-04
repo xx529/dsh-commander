@@ -486,7 +486,7 @@ ctx.webServer.register({ kind: 'prefix', path: '/commander', handler: dispatch }
 | M0 | `POST /commander/message` | 面板消息唯一通道：`{text(≤8192),requestId,injection?}` → 校验绑定；普通消息 `sessionController.prompt({mode:'queue'})`，`injection:'dispatch-confirm'` 走上下文注入；返回 `{messageId,accepted,queued,busy,injection?,rev}`（见补丁 §1.3） | 否（不落 domain） |
 | M0 | `PUT /commander/config` | 设置页保存（指挥官模型/agentPreset、Jev、外观、`sessionCache` 预热/缓存参数） | 是 |
 | M0 | `POST /commander/cache/prewarm` | 手动触发会话缓存预热（无 body；与启动预热共享单飞锁；立即返回 `{ok,runId,status:'running'\|'joined'\|'disabled'\|'disposed',joined,metrics}`；鉴权与 `GET /commander/state` 一致） | 否 |
-| M0 | `PUT /commander/workspaces` | 白名单/摘要/能力策略保存（数组整体替换） | 是 |
+| M0 | `PUT /commander/workspaces` | 白名单/摘要/能力策略/固定权限模式保存（数组整体替换） | 是 |
 | M0 | `POST /commander/binding` | `{mode:'new'\|'select', workspaceId?, sessionId?}` | 是 |
 | M1R | `GET /commander/sessions?workspaceId=…&limit=` | 自定义确认 attach 的只读会话列表（顶层非归档非子 agent） | 否 |
 | M1 | `GET /commander/tasks/:id` | 任务详情（含 dispatch、capabilities、timeline；M2 起补 `boardEdits`/`archivedAt`） | 否 |
@@ -521,7 +521,7 @@ ctx.webServer.register({ kind: 'prefix', path: '/commander', handler: dispatch }
   "panel": "present",
   "counts": { "draft": 0, "proposed": 1, "queued": 0, "running": 2, "blocked": 0, "review": 0, "done": 3 },
   "tasks": [ { "id": "task_…", "title": "…", "status": "running", "workspaceId": "htdot", "priority": "normal", "primarySessionId": "sess_y", "sessionCount": 1, "capability": { "status": "applied", "enabledCount": 3, "disabledCount": 12, "durationMs": 240 }, "updatedAt": 1763… } ],
-  "workspaces": [ { "id": "htdot", "name": "HtDot", "path": "/abs", "allowed": true, "summary": "电商后台…", "policy": "inherit", "lastSelection": null } ],
+  "workspaces": [ { "id": "htdot", "name": "HtDot", "path": "/abs", "allowed": true, "summary": "电商后台…", "policy": "inherit", "permissionPreset": "", "lastSelection": null } ],
   "pendingDispatch": { "decisionId": "dec_…", "taskId": "task_…", "recommendation": { "workspaceId": "htdot", "mode": "new" }, "pMax": 0.62, "reason": "low_confidence" },
   "messages": [
     { "messageId": "req_7f3c…", "role": "user", "text": "…", "at": 1763450000000, "order": 41, "truncated": false },

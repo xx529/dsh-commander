@@ -42,6 +42,17 @@ test('workspace record validator bounds summary and policy', () => {
   assert.equal(isWorkspaceRecord({ ...record, capabilityPolicy: { mode: 'bogus' } }), false)
 })
 
+test('workspace record validator accepts only the three DSH permission presets', () => {
+  const record = { v: 1, id: 'ws', name: 'WS', path: '/tmp/ws', allowed: true, summary: '', summarySource: 'manual', capabilityPolicy: { mode: 'inherit' } }
+  // 缺省 = 不设置（沿用宿主默认）
+  assert.equal(isWorkspaceRecord(record), true)
+  for (const preset of ['read-only', 'workspace-write', 'danger-full-access']) {
+    assert.equal(isWorkspaceRecord({ ...record, permissionPreset: preset }), true)
+  }
+  assert.equal(isWorkspaceRecord({ ...record, permissionPreset: 'custom' }), false)
+  assert.equal(isWorkspaceRecord({ ...record, permissionPreset: '' }), false)
+})
+
 test('task record validator checks status enum and timeline', () => {
   const task = {
     v: 1,

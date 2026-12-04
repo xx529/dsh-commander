@@ -73,6 +73,17 @@ test('validateWorkspacesBody rejects duplicates/unknown policy', () => {
   assert.equal(code(() => validateWorkspacesBody({ workspaces: [{ id: 'a', allowed: true, policy: 'auto2' }] })), 'invalid_request')
 })
 
+test('validateWorkspacesBody accepts the three permission presets and treats empty as unset', () => {
+  for (const preset of ['read-only', 'workspace-write', 'danger-full-access']) {
+    assert.equal(validateWorkspacesBody({ workspaces: [{ id: 'a', allowed: true, permissionPreset: preset }] }).workspaces[0]?.permissionPreset, preset)
+  }
+  assert.equal(validateWorkspacesBody({ workspaces: [{ id: 'a', allowed: true }] }).workspaces[0]?.permissionPreset, '')
+  assert.equal(validateWorkspacesBody({ workspaces: [{ id: 'a', allowed: true, permissionPreset: '' }] }).workspaces[0]?.permissionPreset, '')
+  for (const bogus of ['custom', 'auto', 'readonly', 1, null]) {
+    assert.equal(code(() => validateWorkspacesBody({ workspaces: [{ id: 'a', allowed: true, permissionPreset: bogus }] })), 'invalid_request')
+  }
+})
+
 test('validateBindingBody enforces oneOf arms', () => {
   assert.equal(validateBindingBody({ mode: 'new', workspaceId: 'w' }).mode, 'new')
   assert.equal(validateBindingBody({ mode: 'select', sessionId: 's' }).mode, 'select')

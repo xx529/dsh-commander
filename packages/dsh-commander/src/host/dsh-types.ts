@@ -146,6 +146,12 @@ export interface WorkspaceRegistryService {
   archivedSessionIds?: readonly string[]
 }
 
+/** permissionPresets 软依赖（dsh-permission-presets）：只用到 resolve/set 两个 Host 方法。 */
+export interface PermissionPresetsService {
+  resolve?(name: string): unknown
+  set?(session: unknown, name: string): void
+}
+
 /** capabilityPanel 软依赖（M0 只读 present/absent；M1 用 jev.rank/apply）。 */
 export interface CapabilityPanelService {
   jev?: {

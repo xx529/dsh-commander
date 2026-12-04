@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import {
   MESSAGE_LIMIT, applyEvent, applySnapshot, compareMessages, createInitialState, createSSEParser,
   defaultJevConfig, mergeMessages, mergeUiConfig, newRequestId, normalizeContextPct, normalizeEntryPos, normalizeFailure,
-  normalizeSessionList, normalizeSessions, normalizeStatus, normalizeTaskDetail, parseSSEBlock,
+  normalizeSessionList, normalizeSessions, normalizeStatus, normalizeTaskDetail, normalizeWorkspacePermissionPreset, parseSSEBlock,
 } from '../../src/client/state.ts'
 import type { ChatMessage, CommanderMessage, CommanderSnapshot } from '../../src/client/types.ts'
 
@@ -504,4 +504,18 @@ test('normalizeSessions tolerates a missing title/createdAt (task-66)', () => {
   assert.equal(sessions[1]?.title, '有标题')
   assert.equal(sessions[1]?.createdAt, 1_700_000_100_000)
   assert.equal(sessions[1]?.contextPct, 42)
+})
+
+test('workspace snapshot normalizes permissionPreset to a known preset or empty', () => {
+  const normalized = applySnapshot(createInitialState(), snapshot({
+    workspaces: [
+      { id: 'a', permissionPreset: 'read-only' },
+      { id: 'b', permissionPreset: 'bogus' },
+      { id: 'c' },
+    ] as unknown as CommanderSnapshot['workspaces'],
+  }))
+  assert.deepEqual(normalized.workspaces.map((row) => row.permissionPreset), ['read-only', '', ''])
+  assert.equal(normalizeWorkspacePermissionPreset('danger-full-access'), 'danger-full-access')
+  assert.equal(normalizeWorkspacePermissionPreset('custom'), '')
+  assert.equal(normalizeWorkspacePermissionPreset(undefined), '')
 })

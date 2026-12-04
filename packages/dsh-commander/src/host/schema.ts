@@ -139,6 +139,10 @@ export interface ConfigRecord {
   updatedAt: number
 }
 
+/** 工作区固定权限模式：DSH permission preset 的三个名字；字段缺省 = 不设置（沿用宿主默认）。 */
+export const WORKSPACE_PERMISSION_PRESETS = ['read-only', 'workspace-write', 'danger-full-access'] as const
+export type WorkspacePermissionPreset = (typeof WORKSPACE_PERMISSION_PRESETS)[number]
+
 export interface WorkspaceRecord {
   v: 1
   id: string
@@ -148,6 +152,8 @@ export interface WorkspaceRecord {
   summary: string
   summarySource: 'manual' | 'model'
   summaryUpdatedAt?: number
+  /** 仅 mode=new 派发时写入新会话的权限预设；缺省 = 不调用 set，沿用宿主默认。 */
+  permissionPreset?: WorkspacePermissionPreset
   capabilityPolicy: {
     mode: 'inherit' | 'auto'
     lastSelection?: {
@@ -550,6 +556,7 @@ export const isWorkspaceRecord: Validator<WorkspaceRecord> = (value) =>
   isString(value.summary, 0, 500) &&
   isEnum(['manual', 'model'] as const)(value.summarySource) &&
   isOptional(isNumber)(value.summaryUpdatedAt) &&
+  isOptional(isEnum(WORKSPACE_PERMISSION_PRESETS))(value.permissionPreset) &&
   isObject(value.capabilityPolicy) &&
   isEnum(['inherit', 'auto'] as const)(value.capabilityPolicy.mode) &&
   isOptional(isObject)(value.capabilityPolicy.lastSelection)

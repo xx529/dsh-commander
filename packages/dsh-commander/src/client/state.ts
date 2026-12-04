@@ -12,7 +12,7 @@ import type {
   CommanderActivity,
   ArchiveListResult, ArchiveQuery, BoardEditView, BoardPatchRequest, BoardPatchResult, ConfigPatch, ConfigView, ConnectionPhase,
   HttpResult, JevConfig, JevTestResult, PendingDispatchView, SessionListResult, SessionOptionView, TaskDetailView,
-  TaskView, EntryPosition, UiConfig, WorkSessionView, WorkspacePatch, WorkspaceView, WriteResult,
+  TaskView, EntryPosition, UiConfig, WorkSessionView, WorkspacePatch, WorkspacePermissionPreset, WorkspaceView, WriteResult,
   RotationView, FormerCommander, RotationResult, ScheduleMigrationView, RepairReplyResult,
 } from './types'
 
@@ -949,11 +949,21 @@ export function normalizeStatus(status: unknown, binding: CommanderBinding | nul
   return binding === null ? 'unbound' : 'unknown'
 }
 
+/** 把任意快照值收敛到三个 DSH 预设名或 ''（不设置）。 */
+export function normalizeWorkspacePermissionPreset(value: unknown): '' | WorkspacePermissionPreset {
+  return value === 'read-only' || value === 'workspace-write' || value === 'danger-full-access' ? value : ''
+}
+
 function normalizeWorkspaces(workspaces: WorkspaceView[] | undefined): WorkspaceView[] {
   if (!Array.isArray(workspaces)) return []
   return workspaces
     .filter((row): row is WorkspaceView => row !== null && typeof row === 'object' && typeof row.id === 'string')
-    .map((row): WorkspaceView => ({ ...row, allowed: row.allowed === true, policy: row.policy === 'auto' ? 'auto' : 'inherit' }))
+    .map((row): WorkspaceView => ({
+      ...row,
+      allowed: row.allowed === true,
+      policy: row.policy === 'auto' ? 'auto' : 'inherit',
+      permissionPreset: normalizeWorkspacePermissionPreset(row.permissionPreset),
+    }))
     .sort((a, b) => (a.name ?? a.id).localeCompare(b.name ?? b.id))
 }
 

@@ -21,6 +21,7 @@ import {
   type SessionCacheConfig,
 } from '../config.ts'
 import { ApiError } from './errors.ts'
+import { WORKSPACE_PERMISSION_PRESETS, type WorkspacePermissionPreset } from '../schema.ts'
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isString = (value: unknown, min = 0, max = Number.MAX_SAFE_INTEGER): value is string => typeof value === 'string' && value.length >= min && value.length <= max
@@ -288,7 +289,14 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
 }
 
 // ---------------------------------------------------------------- PUT /commander/workspaces
-export interface WorkspacePatchItem { id: string; allowed: boolean; summary: string; policy: 'inherit' | 'auto' }
+export interface WorkspacePatchItem {
+  id: string
+  allowed: boolean
+  summary: string
+  policy: 'inherit' | 'auto'
+  /** '' = 不设置（沿用宿主默认）；其余为 DSH permission preset。 */
+  permissionPreset: '' | WorkspacePermissionPreset
+}
 export interface WorkspacesBody { workspaces: WorkspacePatchItem[]; requestId?: string }
 export function validateWorkspacesBody(body: unknown): WorkspacesBody {
   const record = requireObject(body)
@@ -299,7 +307,7 @@ export function validateWorkspacesBody(body: unknown): WorkspacesBody {
   const seen = new Set<string>()
   const items: WorkspacePatchItem[] = record.workspaces.map((raw, index) => {
     const item = requireObject(raw)
-    rejectUnknown(item, ['id', 'allowed', 'summary', 'policy'], `workspaces[${index}]`)
+    rejectUnknown(item, ['id', 'allowed', 'summary', 'policy', 'permissionPreset'], `workspaces[${index}]`)
     if (!isString(item.id, 1, 128)) throw invalid('id must be 1..128 chars', `workspaces[${index}].id`)
     if (seen.has(item.id)) throw invalid(`duplicate workspace id '${item.id}'`, `workspaces[${index}].id`)
     seen.add(item.id)
@@ -308,7 +316,17 @@ export function validateWorkspacesBody(body: unknown): WorkspacesBody {
     if (!isString(summary, 0, WORKSPACE_SUMMARY_MAX)) throw invalid(`summary must be ≤${WORKSPACE_SUMMARY_MAX} chars`, `workspaces[${index}].summary`)
     const policy = item.policy === undefined ? 'inherit' : item.policy
     if (!WORKSPACES_ALLOWED_POLICIES.includes(policy as (typeof WORKSPACES_ALLOWED_POLICIES)[number])) throw invalid('policy must be inherit|auto', `workspaces[${index}].policy`)
-    return { id: item.id, allowed: item.allowed, summary, policy: policy as 'inherit' | 'auto' }
+    const permissionPreset = item.permissionPreset === undefined ? '' : item.permissionPreset
+    if (permissionPreset !== '' && !WORKSPACE_PERMISSION_PRESETS.includes(permissionPreset as WorkspacePermissionPreset)) {
+      throw invalid(`permissionPreset must be one of ${WORKSPACE_PERMISSION_PRESETS.join('|')} or empty`, `workspaces[${index}].permissionPreset`)
+    }
+    return {
+      id: item.id,
+      allowed: item.allowed,
+      summary,
+      policy: policy as 'inherit' | 'auto',
+      permissionPreset: permissionPreset as '' | WorkspacePermissionPreset,
+    }
   })
   return { workspaces: items, ...(requestId !== null ? { requestId } : {}) }
 }

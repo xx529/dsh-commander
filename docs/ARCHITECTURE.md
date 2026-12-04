@@ -210,7 +210,7 @@ export const commanderDomain = defineDomain({
 | 表 | key | 内容 | 保留 |
 |---|---|---|---|
 | `config` | `singleton` | 指挥官绑定、模型、Jev、UI | 永久 |
-| `workspaces` | `workspaceId` | 白名单、摘要、能力策略 | 永久 |
+| `workspaces` | `workspaceId` | 白名单、摘要、能力策略、固定权限模式 | 永久 |
 | `commands` | `commandId` | 用户原话、会话、seq | 与任务同寿命 |
 | `tasks` | `taskId` | **权威任务记录**（状态 + 有界时间线） | 归档后 90 天 |
 | `dispatches` | `decisionId` | 候选、Jev 输出、最终选择 | 1 年 |
@@ -270,6 +270,7 @@ interface WorkspaceRecord {
   summary: string
   summarySource: 'manual' | 'model'
   summaryUpdatedAt?: number
+  permissionPreset?: 'read-only' | 'workspace-write' | 'danger-full-access'  // 仅 mode=new 派发时写入；缺省=不设置，沿用宿主默认
   capabilityPolicy: {
     mode: 'inherit' | 'auto'          // 继承 / 自动选择（由能力面板执行）
     lastSelection?: {
@@ -590,15 +591,17 @@ interface BoardEditRecord {
 
 ```text
 1. sessionController.create({ workspaceId, agentPreset })  → sessionId
-2. capabilityPanel.jev.rank({ sessionId, draft, cwd })      → plan
-3. capabilityPanel.jev.apply({ sessionId, plan, cwd })      → { enabled, disabled, elapsedMs }
-4. sessionController.prompt({ sessionId, mode:'queue', content: prompt })   // prompt = commander_task_dispatch.prompt 原文，Host 零拼接零截断（2026-11-26）
+2. 若工作区配置了 permissionPreset：ctx.permissionPresets.set(session, preset)   // 缺省不调用，沿用宿主默认
+3. capabilityPanel.jev.rank({ sessionId, draft, cwd })      → plan
+4. capabilityPanel.jev.apply({ sessionId, plan, cwd })      → { enabled, disabled, elapsedMs }
+5. sessionController.prompt({ sessionId, mode:'queue', content: prompt })   // prompt = commander_task_dispatch.prompt 原文，Host 零拼接零截断（2026-11-26）
 ```
 
 - `draft` 里包含指挥官润色后的能力需求（例如「需要浏览器自动化、单测」）与任务目标。
 - 面板自己决定启用哪些、阈值、分片、工具/技能/MCP 的口径；指挥官不解读 plan。
 - `apply` 失败或面板不可用（v0.2.9）：先退避重试总 3 次；仍失败 → **回退工作区默认能力（不增不减）**并继续派发，记录 `status=fallback`、`degraded=true`、`reason`/`failedStage`/`attempts`/`errorCode`；看板/`commander_task_get` 可见。
-- 派发到已有会话不使用策略（不调用面板），沿用该会话已有配置。
+- 派发到已有会话不使用策略（不调用面板、不调用 `permissionPresets.set`），沿用该会话已有配置。
+- 工作区固定权限模式失败（服务缺失/预设未知/set 抛错）→ fail-closed：不投递 prompt，按既有派发失败路径写 blocked。
 - 结果写入 `CapabilityPlan` 与 `WorkspaceRecord.capabilityPolicy.lastSelection`，确认卡/任务详情只展示摘要（启用/禁用数、耗时、fallback 原因）。
 
 ### 4.4 其他工具

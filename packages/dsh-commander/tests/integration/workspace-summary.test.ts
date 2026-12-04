@@ -17,7 +17,7 @@ const WORKSPACES = [
   { id: 'ws-b', name: 'Beta', path: '/tmp/b' },
 ]
 
-type WorkspaceRecordLike = { summary?: string; summarySource?: string; allowed?: boolean; capabilityPolicy?: { mode?: string } }
+type WorkspaceRecordLike = { summary?: string; summarySource?: string; allowed?: boolean; permissionPreset?: string; capabilityPolicy?: { mode?: string } }
 
 const recordsOf = (storage: ReturnType<typeof createFakeStorageDomain>): Map<string, WorkspaceRecordLike> => {
   const medium = storage.mediums.get('commander')
@@ -107,5 +107,30 @@ test('指挥官工具写摘要后向已连接的设置页广播整帧 snapshot',
   const frames = sse.events.join('')
   assert.match(frames, /event: snapshot/)
   assert.match(frames, /"summary":"指挥官广播摘要"/)
+  disposeAll(ctx)
+})
+
+test('PUT /commander/workspaces persists the workspace permission preset and clears it when unset', async () => {
+  const { ctx, storage, invoke } = await setup()
+  const saved = await invoke('PUT', '/commander/workspaces', {
+    workspaces: [{ id: 'ws-a', allowed: true, permissionPreset: 'read-only' }],
+    requestId: 'req_ws_permission_1',
+  })
+  assert.equal(saved.status, 200)
+  assert.equal(recordsOf(storage).get('ws-a')?.permissionPreset, 'read-only')
+  const state = await invoke('GET', '/commander/state')
+  const row = (state.body as { workspaces: Array<{ id: string; permissionPreset: string }> }).workspaces.find((item) => item.id === 'ws-a')
+  assert.equal(row?.permissionPreset, 'read-only')
+
+  // 不设置 = 字段缺省（沿用宿主默认）；整体替换会清掉旧值。
+  const cleared = await invoke('PUT', '/commander/workspaces', {
+    workspaces: [{ id: 'ws-a', allowed: true }],
+    requestId: 'req_ws_permission_2',
+  })
+  assert.equal(cleared.status, 200)
+  assert.equal(recordsOf(storage).get('ws-a')?.permissionPreset, undefined)
+  const stateAfter = await invoke('GET', '/commander/state')
+  const rowAfter = (stateAfter.body as { workspaces: Array<{ id: string; permissionPreset: string }> }).workspaces.find((item) => item.id === 'ws-a')
+  assert.equal(rowAfter?.permissionPreset, '')
   disposeAll(ctx)
 })

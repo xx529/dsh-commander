@@ -510,6 +510,7 @@ export async function handleWorkspacesPut(deps: ApiDeps, body: unknown): Promise
       summary: item.summary,
       summarySource: 'manual',
       ...(item.summary !== '' ? { summaryUpdatedAt: nowOf(deps) } : {}),
+      ...(item.permissionPreset !== '' ? { permissionPreset: item.permissionPreset } : {}),
       capabilityPolicy: { ...record.capabilityPolicy, mode: item.policy },
     }
   })

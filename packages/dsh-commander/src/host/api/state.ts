@@ -5,7 +5,7 @@ import type { CommanderActivity } from '../session/commander-events.ts'
 import type { BindingView, CommanderStatus } from '../session/binding.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { CordisContext, WorkspaceRegistryService } from '../dsh-types.ts'
-import type { TaskRecord, WorkspaceRecord } from '../schema.ts'
+import type { TaskRecord, WorkspacePermissionPreset, WorkspaceRecord } from '../schema.ts'
 import { WORK_SESSIONS_MAX } from '../config.ts'
 import { panelPresence } from './panel.ts'
 import { capabilitySummary } from '../dispatch/capability.ts'
@@ -21,6 +21,8 @@ export interface WorkspaceView {
   allowed: boolean
   summary: string
   policy: 'inherit' | 'auto'
+  /** '' = 不设置（沿用宿主默认）。这是工作区配置值，不是会话当前真实策略。 */
+  permissionPreset: '' | WorkspacePermissionPreset
   lastSelection: null
 }
 
@@ -137,6 +139,7 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
       allowed: record?.allowed ?? false,
       summary: record?.summary ?? '',
       policy: record?.capabilityPolicy.mode ?? 'inherit',
+      permissionPreset: record?.permissionPreset ?? '',
       lastSelection: null,
     })
   }
@@ -149,6 +152,7 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
       allowed: record.allowed,
       summary: record.summary,
       policy: record.capabilityPolicy.mode,
+      permissionPreset: record.permissionPreset ?? '',
       lastSelection: null,
     })
   }

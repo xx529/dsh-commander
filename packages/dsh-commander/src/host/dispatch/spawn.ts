@@ -2,12 +2,20 @@
 // 契约：m1-contract-patch §1.6；session.create 二选一（M0-H1 合同）；prompt 保留 receiver + AbortSignal（M0 教训）。
 // 2026-11-26 起：工作会话首条消息 = 指挥官给的 prompt，Host 原样透传（零拼接、零截断，见 dispatch-prompt-passthrough.md）。
 import type { CordisContext, SessionControllerService } from '../dsh-types.ts'
-import type { CapabilityPlan, TaskRecord } from '../schema.ts'
+import type { CapabilityPlan, TaskRecord, WorkspacePermissionPreset } from '../schema.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { ConfirmationCandidate } from './candidates.ts'
 import { runAutoCapability } from './capability.ts'
+import { applyPermissionPreset } from '../session/permission.ts'
 
-export type SpawnErrorCode = 'session_create_failed' | 'delivery_failed' | 'invalid_target' | 'unknown_task'
+export type SpawnErrorCode =
+  | 'session_create_failed'
+  | 'delivery_failed'
+  | 'invalid_target'
+  | 'unknown_task'
+  | 'permission_service_missing'
+  | 'permission_preset_unknown'
+  | 'permission_apply_failed'
 
 export interface SpawnInput {
   ctx: CordisContext
@@ -20,6 +28,11 @@ export interface SpawnInput {
   prompt: string
   /** 新会话标题（仅 mode=new 时使用；attach 忽略，永不改已有会话标题）。 */
   sessionTitle?: string
+  /**
+   * 仅 mode=new 生效的权限预设。当前 C 方案由工作区配置提供；
+   * 预留该字段便于后续 per-dispatch 覆盖（B 方案），attach 一律忽略。
+   */
+  permissionPreset?: WorkspacePermissionPreset
   capabilityNeeds?: string[]
   now?: () => number
   /** 测试注入：会话创建/prompt。 */
@@ -93,6 +106,16 @@ export async function spawnDispatch(input: SpawnInput): Promise<SpawnResult | Sp
       sessionCreated = true
     } catch (error) {
       return { ok: false, code: 'session_create_failed', message: String((error as Error)?.message ?? error).slice(0, 300) }
+    }
+    // C 方案：工作区固定权限模式。只在 create 成功后、首条 prompt 前写一次；
+    // 字段缺省 = 不设置，完全不做 set（沿用宿主默认）；attach 不进这个分支。
+    const permissionPreset = input.permissionPreset
+      ?? (input.target.workspaceId !== '' ? input.stores.workspaces.get(input.target.workspaceId)?.permissionPreset : undefined)
+    if (permissionPreset !== undefined) {
+      const applied = applyPermissionPreset({ ctx: input.ctx, sessionId, preset: permissionPreset })
+      if (!applied.ok) {
+        return { ok: false, code: applied.code, message: applied.message, sessionId }
+      }
     }
     // 新会话标题：create 不接受 title（见 rotation 补丁 §5.4），另调 rename 以 user 来源钉住，
     // 后续首次用户消息触发的自动标题不会覆盖。失败/旧宿主无 rename 只 warn，不阻断派发。

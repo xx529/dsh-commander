@@ -226,7 +226,7 @@ Client 心跳看门狗：Host 每 15s 发 heartbeat；连续 45s 收不到任何
 {
   "requestId": "req_ws_01",
   "workspaces": [
-    { "id": "htdot-project", "allowed": true, "summary": "电商后台：订单、结算、导出链路", "policy": "inherit" },
+    { "id": "htdot-project", "allowed": true, "summary": "电商后台：订单、结算、导出链路", "policy": "inherit", "permissionPreset": "workspace-write" },
     { "id": "dsh-capability-settings", "allowed": true, "summary": "", "policy": "auto" }
   ]
 }
@@ -239,14 +239,15 @@ Client 心跳看门狗：Host 每 15s 发 heartbeat；连续 45s 收不到任何
 | `allowed` | boolean | 必填 |
 | `summary` | string | ≤500 字符；默认 `""`（空=未配置摘要，确认卡提示"未配置摘要"） |
 | `policy` | enum | `inherit\|auto`，默认 `inherit`（M0 仅存储；auto 的行为 M1 才执行） |
+| `permissionPreset` | enum | `read-only\|workspace-write\|danger-full-access`，默认 `""`（不设置=沿用宿主默认；仅 `mode=new` 派发时写入新会话，attach 不改） |
 
 **响应 `200`**
 
 ```json
-{ "ok": true, "workspaces": [ { "id": "…", "name": "…", "path": "…", "allowed": true, "summary": "…", "policy": "inherit" } ], "rev": 46 }
+{ "ok": true, "workspaces": [ { "id": "…", "name": "…", "path": "…", "allowed": true, "summary": "…", "policy": "inherit", "permissionPreset": "" } ], "rev": 46 }
 ```
 
-- 语义：**整体替换**白名单/摘要/策略；未出现的已存工作区记录被删除（回到"未配置"默认：allowed=false、summary=""、policy=inherit）。前端保存前应提交完整列表。
+- 语义：**整体替换**白名单/摘要/能力策略/权限模式；未出现的已存工作区记录被删除（回到"未配置"默认：allowed=false、summary=""、policy=inherit、permissionPreset 缺省）。前端保存前应提交完整列表。
 - `GET /commander/state` 的 `workspaces` = 注册表全部工作区 × 已存配置（未存 → 默认值），按 `name` 升序；`lastSelection` 只读（M1 写入）。
 - M0 不校验"至少 1 个 allowed"（M1 派发前才提示"无可用工作区"）。
 

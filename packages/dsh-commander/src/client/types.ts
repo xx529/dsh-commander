@@ -144,6 +144,9 @@ export interface CommanderBinding {
   agentPreset?: string
 }
 
+/** DSH permission preset 的三个名字（工作区固定权限模式）。 */
+export type WorkspacePermissionPreset = 'read-only' | 'workspace-write' | 'danger-full-access'
+
 /** Workspace row as exposed by `GET /commander/state`. */
 export interface WorkspaceView {
   id: string
@@ -152,6 +155,8 @@ export interface WorkspaceView {
   allowed?: boolean
   summary?: string
   policy?: 'inherit' | 'auto'
+  /** '' / 缺省 = 不设置（沿用宿主默认）。这是工作区配置值，不是会话当前真实策略。 */
+  permissionPreset?: '' | WorkspacePermissionPreset
   lastSelection?: unknown
 }
 
@@ -746,6 +751,8 @@ export interface WorkspacePatch {
   allowed: boolean
   summary?: string
   policy?: 'inherit' | 'auto'
+  /** '' = 不设置（沿用宿主默认）。 */
+  permissionPreset?: '' | WorkspacePermissionPreset
 }
 
 /** `POST /commander/binding` request body (one of the two modes). */

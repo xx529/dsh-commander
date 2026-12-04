@@ -8,13 +8,13 @@
  */
 import * as React from 'react'
 import type { ReactNode } from 'react'
-import type { BindingRequest, ConfigView, SessionOptionView, UiConfig, WorkspaceView, WriteResult } from './types'
+import type { BindingRequest, ConfigView, SessionOptionView, UiConfig, WorkspacePermissionPreset, WorkspaceView, WriteResult } from './types'
 import {
   describeBindingFailure, formatRelativeActivity, formatSessionCreatedAt, isUnnamedSession, sessionDisplayTitle,
   shortSessionId,
 } from './session-display'
 import type { CommanderStore, CommanderView } from './store'
-import { defaultJevConfig } from './state'
+import { defaultJevConfig, normalizeWorkspacePermissionPreset } from './state'
 import { STYLES } from './styles'
 
 /** Face the plugin injects into the settings section entry. */
@@ -36,6 +36,8 @@ interface WorkspaceDraft {
   allowed: boolean
   summary: string
   policy: 'inherit' | 'auto'
+  /** '' = 不设置（沿用宿主默认）。 */
+  permissionPreset: '' | WorkspacePermissionPreset
 }
 
 interface CommanderForm {
@@ -310,6 +312,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
       allowed: row.allowed,
       summary: row.summary,
       policy: row.policy,
+      permissionPreset: row.permissionPreset,
     }))))
   }
 
@@ -776,6 +779,20 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
                   <option value="auto">{t('settings.workspace.auto')}</option>
                 </select>
               </label>
+              <label className="dshc-field">
+                <span>{t('settings.workspace.permission')}</span>
+                <select
+                  className="dshc-field-select"
+                  value={row.permissionPreset}
+                  onChange={event => { updateWorkspace(row.id, { permissionPreset: normalizeWorkspacePermissionPreset(event.target.value) }) }}
+                >
+                  <option value="">{t('settings.workspace.permissionDefault')}</option>
+                  <option value="read-only">{t('settings.workspace.permissionReadOnly')}</option>
+                  <option value="workspace-write">{t('settings.workspace.permissionWorkspaceWrite')}</option>
+                  <option value="danger-full-access">{t('settings.workspace.permissionFullAccess')}</option>
+                </select>
+                <span className="dshc-field-hint">{t('settings.workspace.permissionHint')}</span>
+              </label>
             </div>
           </div>
         ))}
@@ -1056,6 +1073,7 @@ function toDraft(row: WorkspaceView): WorkspaceDraft {
     allowed: row.allowed === true,
     summary: row.summary ?? '',
     policy: row.policy === 'auto' ? 'auto' : 'inherit',
+    permissionPreset: normalizeWorkspacePermissionPreset(row.permissionPreset),
   }
 }
 

@@ -24,7 +24,7 @@ const dispatchWith = (service: Pick<DispatchService, 'dispatchTask'>, args: Disp
 
 
 interface SetupOptions {
-  allowed?: Array<{ id: string; policy?: 'inherit' | 'auto' }>
+  allowed?: Array<{ id: string; policy?: 'inherit' | 'auto'; permissionPreset?: 'read-only' | 'workspace-write' | 'danger-full-access' }>
   jevOk?: boolean
   panel?: unknown
   jevCall?: (config: { endpoint: string; model: string; envVar: string; timeoutMs: number }, body: unknown) => Promise<JevCallResult>
@@ -60,6 +60,16 @@ async function setup(options: SetupOptions = {}) {
     ],
   )
   const controller = createFakeSessionController()
+  const permission = {
+    calls: [] as Array<{ preset: string; session: unknown }>,
+    resolve(name: string): unknown {
+      if (!['read-only', 'workspace-write', 'danger-full-access'].includes(name)) throw new Error(`unknown preset ${name}`)
+      return { sandbox: name }
+    },
+    set(session: unknown, preset: string): void {
+      permission.calls.push({ preset, session })
+    },
+  }
   const queryStats = { listSessions: 0, titleCalls: [] as string[][], readSession: [] as string[] }
   const baseQuery = createFakeSessionQuery([{ id: 's-1', workspaceId: 'ws-a', title: 'session one', updatedAt: 5 }])
   const query = {
@@ -95,12 +105,19 @@ async function setup(options: SetupOptions = {}) {
       sessions: query,
       sessionQuery: query,
       sessionController: controller,
+      agents: { get: (sessionId: string) => ({ id: sessionId, session: { id: sessionId } }) },
+      permissionPresets: permission,
       ...(options.panel !== undefined ? { capabilityPanel: options.panel } : {}),
     },
   })
   const records = allowed.map((item) => {
     const record = defaultWorkspaceRecord({ id: item.id, name: item.id, path: `/tmp/${item.id}` })
-    return { ...record, allowed: true, capabilityPolicy: { mode: item.policy ?? 'inherit' } }
+    return {
+      ...record,
+      allowed: true,
+      capabilityPolicy: { mode: item.policy ?? 'inherit' },
+      ...(item.permissionPreset !== undefined ? { permissionPreset: item.permissionPreset } : {}),
+    }
   })
   await stores.workspaces.replaceAll(records)
   if (options.autoDispatch === true) {
@@ -135,7 +152,7 @@ async function setup(options: SetupOptions = {}) {
     capabilitySleep: options.capabilitySleep ?? (async () => {}),
     onPendingDispatch: (pending) => pendingEvents.push(pending),
   })
-  return { storage, domain, stores, ctx, controller, dispatch, pendingEvents, queryStats, taskId: 'task_1' }
+  return { storage, domain, stores, ctx, controller, permission, dispatch, pendingEvents, queryStats, taskId: 'task_1' }
 }
 
 test('first commander_task_dispatch call always returns needs_confirmation (全确认)', async () => {
@@ -1157,4 +1174,48 @@ test('autoDispatch path also pins sessionTitle on the new session', async () => 
   assert.equal(result.status, 'dispatched')
   if (result.status !== 'dispatched') return
   assert.deepEqual(controller.renames.filter((item) => item.sessionId === result.sessionId), [{ sessionId: result.sessionId, title: '自动派发的会话标题' }])
+})
+
+test('new dispatch applies the workspace permission preset after create (and before prompt)', async () => {
+  const { dispatch, controller, permission } = await setup({ allowed: [{ id: 'ws-a', permissionPreset: 'read-only' }] })
+  const first = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    candidate: { workspaceId: 'ws-a', mode: 'new' },
+    requestId: 'req_perm_new_1',
+  })
+  assert.equal(first.status, 'needs_confirmation')
+  if (first.status !== 'needs_confirmation') return
+  const confirmed = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    decisionId: first.decisionId,
+    confirmTarget: { workspaceId: 'ws-a', mode: 'new' },
+    requestId: 'req_perm_new_2',
+  })
+  assert.equal(confirmed.status, 'dispatched')
+  assert.equal(controller.created.length, 1)
+  assert.equal(permission.calls.length, 1)
+  assert.equal(permission.calls[0]?.preset, 'read-only')
+  assert.equal((permission.calls[0]?.session as { id?: string }).id, 'session-fake-1')
+  assert.equal(controller.prompts.length, 1)
+})
+
+test('new dispatch without a workspace permission preset makes zero set calls', async () => {
+  const { dispatch, controller, permission } = await setup({ allowed: [{ id: 'ws-a' }] })
+  const first = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    candidate: { workspaceId: 'ws-a', mode: 'new' },
+    requestId: 'req_perm_none_1',
+  })
+  assert.equal(first.status, 'needs_confirmation')
+  if (first.status !== 'needs_confirmation') return
+  const confirmed = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    decisionId: first.decisionId,
+    confirmTarget: { workspaceId: 'ws-a', mode: 'new' },
+    requestId: 'req_perm_none_2',
+  })
+  assert.equal(confirmed.status, 'dispatched')
+  assert.equal(controller.created.length, 1)
+  assert.equal(permission.calls.length, 0)
+  assert.equal(controller.prompts.length, 1)
 })

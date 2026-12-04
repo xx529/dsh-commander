@@ -707,6 +707,17 @@ await act(async () => { findButton(appearanceCard, 'settings.appearance.save')?.
 check('appearance save sends entryEnabled=false', configPatches.some(patch => patch?.ui?.entryEnabled === false), JSON.stringify(configPatches))
 check('settings shows bound session id', settingsContainer.textContent.includes('sess_1') === true)
 check('settings shows workspace row', settingsContainer.textContent.includes('HtDot') === true)
+const workspaceCard = [...settingsContainer.querySelectorAll('section.dshc-card')]
+  .find(card => card.textContent.includes('settings.group.workspace'))
+const permissionLabel = [...settingsContainer.querySelectorAll('label.dshc-field')]
+  .find(label => label.textContent.includes('settings.workspace.permission'))
+const permissionSelect = permissionLabel?.querySelector('select')
+check('settings workspace exposes the permission mode select', permissionSelect !== undefined)
+check('settings permission control sits inside the workspaces card', workspaceCard?.contains(permissionSelect) === true)
+check('settings permission select defaults to unset (host default)', permissionSelect?.value === '')
+check('settings permission select offers all three DSH presets',
+  [...(permissionSelect?.querySelectorAll('option') ?? [])].map(option => option.value).join(',') === ',read-only,workspace-write,danger-full-access',
+  [...(permissionSelect?.querySelectorAll('option') ?? [])].map(option => option.value).join(','))
 check('settings notes confirmation-only dispatch', settingsContainer.textContent.includes('settings.jev.note') === true)
 const timeoutLabel = [...settingsContainer.querySelectorAll('label.dshc-field')]
   .find(label => label.textContent.includes('settings.jev.confirmTimeout'))
