@@ -303,6 +303,13 @@ export const REPORT_MATERIAL_PATH_MAX = 1024
 export const REPORT_IMAGE_MAX_BYTES = 8 * 1024 * 1024
 /** 本地文档只做元数据校验；超过该大小仍可记录为 too_large，不阻塞报告。 */
 export const REPORT_FILE_MAX_BYTES = 50 * 1024 * 1024
+/**
+ * 文件预览一次最多读入的文本字节数（256 KiB）。超过只截断展示并提示，
+ * 不把大文件整份塞进详情响应；下载走独立路由。
+ */
+export const REPORT_PREVIEW_TEXT_MAX_BYTES = 256 * 1024
+/** 预览下载路由允许的最大字节数（与材料记录上限一致，避免一次请求占满内存）。 */
+export const REPORT_PREVIEW_DOWNLOAD_MAX_BYTES = REPORT_FILE_MAX_BYTES
 /** commander_task_report 一次返回的丢弃/截断原因上限。 */
 export const REPORT_MATERIAL_WARNINGS_MAX = 10
 /** M3：rework 批注上限。 */

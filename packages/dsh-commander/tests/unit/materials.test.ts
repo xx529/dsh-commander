@@ -10,6 +10,7 @@ import { createStores } from '../../src/host/store/index.ts'
 import { commanderDomainSpec } from '../../src/host/domain.ts'
 import { createFakeStorageDomain } from '../fakes/fakes.ts'
 import type { AcceptanceItem, TaskRecord } from '../../src/host/schema.ts'
+import { REPORT_FILE_MAX_BYTES, REPORT_PREVIEW_TEXT_MAX_BYTES } from '../../src/host/config.ts'
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=', 'base64')
 const PDF = Buffer.from('%PDF-1.4\n% test\n1 0 obj\n<<>>\nendobj\n', 'utf8')
@@ -217,4 +218,102 @@ test('extracted Markdown link lists separated by Chinese punctuation do not leak
   assert.deepEqual(new Set(urls).size, 5)
   assert.equal(result.materials.some((material) => material.title === '演进指南 2.9 节'), true)
   assert.equal(result.materials.some((material) => material.title === '11-17 Flutter 博客'), true)
+})
+
+test('material preview serves text, truncates large files and rejects binary/download paths', async () => {
+  const dir = await tempDir()
+  try {
+    const md = join(dir, 'README.md')
+    const html = join(dir, 'index.html')
+    const txt = join(dir, 'notes.txt')
+    const big = join(dir, 'big.txt')
+    const binary = join(dir, 'fake.txt')
+    const pdf = join(dir, 'report.pdf')
+    const png = join(dir, 'shot.png')
+    await writeFile(md, '# 标题\n\n- 条目一\n- 条目二\n')
+    await writeFile(html, '<h1>预览</h1>')
+    await writeFile(txt, 'plain text')
+    await writeFile(big, 'x'.repeat(REPORT_PREVIEW_TEXT_MAX_BYTES + 32))
+    await writeFile(binary, Buffer.from([0x00, 0x01, 0x02, 0x03]))
+    await writeFile(pdf, PDF)
+    await writeFile(png, PNG)
+    const domain = await createFakeStorageDomain().open(commanderDomainSpec)
+    const stores = createStores(domain)
+    const task: TaskRecord = {
+      v: 1, id: 'task_mat_preview', title: '预览', goal: 'g', status: 'review', workspaceId: 'ws-a', priority: 'normal',
+      commandId: '', assignments: [], acceptance: [], timeline: [], version: 1, createdAt: 1, updatedAt: 1, lastActivityAt: 1,
+      reportMaterials: [
+        { id: 'mat_md', kind: 'file', title: 'README.md', path: md, source: 'presented', state: 'ok' },
+        { id: 'mat_html', kind: 'file', title: 'index.html', path: html, source: 'presented', state: 'ok' },
+        { id: 'mat_txt', kind: 'file', title: 'notes.txt', path: txt, source: 'presented', state: 'ok' },
+        { id: 'mat_big', kind: 'file', title: 'big.txt', path: big, source: 'presented', state: 'ok' },
+        { id: 'mat_binary', kind: 'file', title: 'fake.txt', path: binary, source: 'presented', state: 'ok' },
+        { id: 'mat_pdf', kind: 'file', title: 'report.pdf', path: pdf, source: 'presented', state: 'ok' },
+        { id: 'mat_too_large', kind: 'file', title: 'huge.bin', path: join(dir, 'huge.bin'), source: 'presented', state: 'too_large', meta: { bytes: REPORT_FILE_MAX_BYTES + 1 } },
+        { id: 'mat_png', kind: 'image', title: 'shot.png', path: png, source: 'presented', state: 'ok' },
+      ],
+    }
+    await stores.tasks.put(task)
+    const assets = createMaterialAssets({ stores, origin: () => 'http://127.0.0.1:1234' })
+    const material = (id: string): NonNullable<TaskRecord['reportMaterials']>[number] =>
+      task.reportMaterials?.find((item) => item.id === id) as NonNullable<TaskRecord['reportMaterials']>[number]
+    const signatureOf = (id: string): string => {
+      const url = assets.previewUrl('task_mat_preview', material(id))
+      assert.ok(url !== undefined, `previewUrl missing for ${id}`)
+      assert.match(url, /\/commander\/tasks\/task_mat_preview\/materials\/[^/]+\/preview\?sig=/)
+      return new URL(url).searchParams.get('sig') ?? ''
+    }
+
+    assert.equal(assets.previewUrl('task_mat_preview', material('mat_png')), undefined, 'images keep the image route')
+    assert.equal(assets.previewUrl('task_mat_preview', material('mat_too_large')) === undefined, false)
+
+    const mdPreview = await assets.preview('task_mat_preview', 'mat_md', signatureOf('mat_md'))
+    assert.equal(mdPreview?.previewable, true)
+    if (mdPreview?.previewable === true) {
+      assert.equal(mdPreview.text, '# 标题\n\n- 条目一\n- 条目二\n')
+      assert.equal(mdPreview.truncated, false)
+      assert.equal(mdPreview.mime, 'text/markdown')
+    }
+    const htmlPreview = await assets.preview('task_mat_preview', 'mat_html', signatureOf('mat_html'))
+    assert.equal(htmlPreview?.previewable, true)
+    if (htmlPreview?.previewable === true) assert.match(htmlPreview.text, /<h1>预览<\/h1>/u)
+
+    const bigPreview = await assets.preview('task_mat_preview', 'mat_big', signatureOf('mat_big'))
+    assert.equal(bigPreview?.previewable, true)
+    if (bigPreview?.previewable === true) {
+      assert.equal(bigPreview.truncated, true)
+      assert.equal(bigPreview.text.length, REPORT_PREVIEW_TEXT_MAX_BYTES)
+    }
+
+    const binaryPreview = await assets.preview('task_mat_preview', 'mat_binary', signatureOf('mat_binary'))
+    assert.equal(binaryPreview?.previewable, false)
+    if (binaryPreview?.previewable === false) assert.equal(binaryPreview.reason, 'binary')
+
+    const pdfPreview = await assets.preview('task_mat_preview', 'mat_pdf', signatureOf('mat_pdf'))
+    assert.equal(pdfPreview?.previewable, false)
+    if (pdfPreview?.previewable === false) {
+      assert.equal(pdfPreview.reason, 'binary')
+      assert.equal(pdfPreview.mime, 'application/pdf')
+    }
+
+    const tooLargePreview = await assets.preview('task_mat_preview', 'mat_too_large', signatureOf('mat_too_large'))
+    assert.equal(tooLargePreview?.previewable, false)
+    if (tooLargePreview?.previewable === false) assert.equal(tooLargePreview.reason, 'too_large')
+
+    const download = await assets.download('task_mat_preview', 'mat_md', signatureOf('mat_md'))
+    assert.ok(download !== undefined && !('tooLarge' in download))
+    if (download !== undefined && !('tooLarge' in download)) {
+      assert.equal(download.bytes.toString('utf8'), '# 标题\n\n- 条目一\n- 条目二\n')
+      assert.equal(download.mime, 'text/markdown')
+      assert.equal(download.filename, 'README.md')
+    }
+    const tooLargeDownload = await assets.download('task_mat_preview', 'mat_too_large', signatureOf('mat_too_large'))
+    assert.ok(tooLargeDownload !== undefined && 'tooLarge' in tooLargeDownload)
+
+    assert.equal(await assets.preview('task_mat_preview', 'mat_md', 'bad'), undefined)
+    assert.equal(await assets.preview('task_other', 'mat_md', signatureOf('mat_md')), undefined)
+    assert.equal(await assets.preview('task_mat_preview', 'mat_png', 'bad'), undefined)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 })

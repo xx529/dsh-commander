@@ -1,9 +1,11 @@
-// 方案 A：报告级「依据与材料」UI（图片缩略图 / 链接 / 文档 / 图片灯箱 / 文件动作单）。
-// 只接收任务详情里的 ReportMaterialView；链接外开，文档先复制路径，图片走 Host 签名 imageUrl。
+// 方案 A：报告级「依据与材料」UI（图片缩略图 / 链接 / 文档预览 / 图片灯箱 / 文件预览弹层）。
+// 只接收任务详情里的 ReportMaterialView；链接外开，文档走 Host 签名 previewUrl 按类型渲染。
 import * as React from 'react'
 import type { ReactNode } from 'react'
 import type { ReportMaterialView } from './types'
 import { getShellBridge } from './shell-bridge'
+import { MarkdownText, markdownLabels } from './markdown'
+import { materialDownloadUrl, previewFallbackOf, previewRendererFor, previewTypeLabel, svgDataUrl } from './material-preview'
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string
 
@@ -312,36 +314,167 @@ export function MaterialLightbox({ images, index, t, onChange, onClose }: {
   )
 }
 
-export function MaterialFileSheet({ material, t, onClose }: { material: ReportMaterialView; t: Translate; onClose: () => void }): ReactNode {
-  const [copied, setCopied] = React.useState(false)
+interface MaterialPreviewPayload {
+  previewable?: boolean
+  reason?: 'binary' | 'too_large'
+  text?: string
+  truncated?: boolean
+  bytes?: number
+  mime?: string
+  filename?: string
+}
+
+type MaterialPreviewState =
+  | { status: 'loading' }
+  | { status: 'ready'; text: string; truncated: boolean }
+  | { status: 'fallback'; reason: 'missing' | 'too_large' | 'binary' | 'no_url' | 'error' }
+
+/**
+ * 本地文档预览弹层：点击材料卡后直接读 Host 预览接口，按扩展名渲染
+ * Markdown / HTML(iframe sandbox) / SVG 图片 / 文本代码；二进制与过大文件明确兜底。
+ */
+export function MaterialPreviewDialog({ material, t, onClose }: { material: ReportMaterialView; t: Translate; onClose: () => void }): ReactNode {
   const path = material.path ?? material.url ?? ''
+  const renderer = previewRendererFor(material.path ?? material.url, material.meta?.mime)
+  const immediate = previewFallbackOf(material)
+  const downloadUrl = materialDownloadUrl(material)
+  const [state, setState] = React.useState<MaterialPreviewState>(() => {
+    if (immediate !== undefined) return { status: 'fallback', reason: immediate }
+    if (renderer === 'unsupported') return { status: 'fallback', reason: 'binary' }
+    return { status: 'loading' }
+  })
+  const [copiedPath, setCopiedPath] = React.useState(false)
+  const [copiedContent, setCopiedContent] = React.useState(false)
+  const [zoomed, setZoomed] = React.useState(false)
+
   React.useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => { if (event.key === 'Escape') onClose() }
+    if (immediate !== undefined || renderer === 'unsupported' || material.previewUrl === undefined) return
+    let cancelled = false
+    const controller = typeof AbortController === 'undefined' ? undefined : new AbortController()
+    const load = async (): Promise<void> => {
+      try {
+        const response = await fetch(material.previewUrl as string, {
+          credentials: 'same-origin',
+          cache: 'no-store',
+          ...(controller !== undefined ? { signal: controller.signal } : {}),
+        })
+        if (!response.ok) throw new Error(`HTTP ${String(response.status)}`)
+        const payload = (await response.json()) as MaterialPreviewPayload
+        if (cancelled) return
+        if (payload.previewable === false) {
+          setState({ status: 'fallback', reason: payload.reason === 'too_large' ? 'too_large' : 'binary' })
+          return
+        }
+        if (typeof payload.text !== 'string') {
+          setState({ status: 'fallback', reason: 'error' })
+          return
+        }
+        setState({ status: 'ready', text: payload.text, truncated: payload.truncated === true })
+      } catch {
+        if (!cancelled) setState({ status: 'fallback', reason: 'error' })
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+      controller?.abort()
+    }
+  }, [immediate, renderer, material.previewUrl])
+
+  React.useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      if (zoomed) setZoomed(false)
+      else onClose()
+    }
     window.addEventListener('keydown', onKey)
     return () => { window.removeEventListener('keydown', onKey) }
-  }, [onClose])
+  }, [onClose, zoomed])
+
+  const fallbackText = (reason: 'missing' | 'too_large' | 'binary' | 'no_url' | 'error'): string => {
+    if (reason === 'missing') return t('board.drawer.materialMissing')
+    if (reason === 'too_large') return t('board.drawer.materialPreviewTooLarge')
+    if (reason === 'binary') return t('board.drawer.materialPreviewBinary', { type: previewTypeLabel(material) || t('board.drawer.materialUnsupported') })
+    return t('board.drawer.materialPreviewFailed')
+  }
+  const typeLabel = previewTypeLabel(material)
+  const svgSrc = state.status === 'ready' && renderer === 'image' ? svgDataUrl(state.text) : undefined
+  const readyText = state.status === 'ready' ? state.text : ''
+  const canCopyContent = readyText !== '' && (renderer === 'text' || renderer === 'markdown')
+
   return (
-    <div className="dshc-d-fs" role="dialog" aria-modal="true" aria-label={material.title ?? t('board.drawer.materials')}>
-      <button type="button" className="dshc-d-fs-scrim" aria-label={t('board.drawer.materialClose')} onClick={onClose} />
-      <div className="dshc-d-fs-card">
-        <span className="dshc-d-fs-grip" aria-hidden />
-        <header className="dshc-d-fs-head">
-          <span className="dshc-d-mat-icon" data-kind="file"><MaterialIcon kind="file" /></span>
-          <span className="dshc-d-fs-main">
-            <b>{material.title ?? t('board.drawer.materials')}</b>
-            <small>{materialMeta(material, t)}</small>
+    <div className="dshc-d-pv" role="dialog" aria-modal="true" aria-label={`${t('board.drawer.materialPreview')}: ${material.title ?? ''}`}>
+      <button type="button" className="dshc-d-pv-scrim" aria-label={t('board.drawer.materialClose')} onClick={onClose} />
+      <div className="dshc-d-pv-card">
+        <header className="dshc-d-pv-head">
+          <span className="dshc-d-mat-icon" data-kind={renderer === 'image' ? 'image' : 'file'}>
+            <MaterialIcon kind={renderer === 'image' ? 'image' : 'file'} />
           </span>
-          <button type="button" className="dshc-d-lb-close" onClick={onClose} aria-label={t('board.drawer.materialClose')}><MaterialIcon kind="close" /></button>
+          <span className="dshc-d-pv-main">
+            <b>{material.title ?? t('board.drawer.materials')}</b>
+            <small>{[materialMeta(material, t), typeLabel].filter((part) => part !== '').join(' · ')}</small>
+          </span>
+          {canCopyContent ? (
+            <button
+              type="button"
+              className="dshc-d-pv-tool"
+              onClick={() => { void copyMaterialText(readyText).then((ok) => { setCopiedContent(ok) }) }}
+            >
+              <MaterialIcon kind="copy" />
+              {copiedContent ? t('board.drawer.materialContentCopied') : t('board.drawer.materialCopyContent')}
+            </button>
+          ) : null}
+          <button type="button" className="dshc-d-pv-close" onClick={onClose} aria-label={t('board.drawer.materialClose')}><MaterialIcon kind="close" /></button>
         </header>
-        <div className="dshc-d-fs-path">{path === '' ? '—' : path}</div>
-        <div className="dshc-d-fs-actions">
-          <button type="button" className="dshc-d-fs-btn" onClick={() => { void copyMaterialText(path).then((ok) => { setCopied(ok) }) }}>
-            <MaterialIcon kind="copy" />{copied ? t('board.drawer.materialCopied') : t('board.drawer.materialCopyPath')}
-          </button>
-          <button type="button" className="dshc-d-fs-btn primary" onClick={onClose}>{t('board.drawer.materialClose')}</button>
+        <div className="dshc-d-pv-body" data-renderer={renderer} data-state={state.status}>
+          {state.status === 'loading' ? <p className="dshc-d-pv-note">{t('board.drawer.materialPreviewLoading')}</p> : null}
+          {state.status === 'fallback' ? (
+            <div className="dshc-d-pv-fallback">
+              <span className="dshc-d-pv-fallback-icon"><MaterialIcon kind={renderer === 'image' ? 'image' : 'file'} /></span>
+              <b>{fallbackText(state.reason)}</b>
+              <code className="dshc-d-pv-path">{path === '' ? '—' : path}</code>
+              <p className="dshc-d-pv-hint">{t('board.drawer.materialFileHint')}</p>
+            </div>
+          ) : null}
+          {state.status === 'ready' ? (
+            <>
+              {state.truncated ? <p className="dshc-d-pv-trunc">{t('board.drawer.materialPreviewTruncated')}</p> : null}
+              {renderer === 'markdown' ? (
+                <div className="dshc-d-pv-md"><MarkdownText text={state.text} labels={markdownLabels(t)} omitHtml /></div>
+              ) : null}
+              {renderer === 'html' ? (
+                <>
+                  <p className="dshc-d-pv-hint">{t('board.drawer.materialHtmlNote')}</p>
+                  <iframe className="dshc-d-pv-html" sandbox="" referrerPolicy="no-referrer" srcDoc={state.text} title={material.title ?? t('board.drawer.materialPreview')} />
+                </>
+              ) : null}
+              {renderer === 'text' ? <pre className="dshc-d-pv-code">{state.text}</pre> : null}
+              {renderer === 'image' && svgSrc !== undefined ? (
+                <button type="button" className="dshc-d-pv-image" onClick={() => { setZoomed(true) }} aria-label={t('board.drawer.materialZoom')}>
+                  <img src={svgSrc} alt={material.title ?? ''} />
+                </button>
+              ) : null}
+            </>
+          ) : null}
         </div>
-        <p className="dshc-d-fs-note">{t('board.drawer.materialFileHint')}</p>
+        <footer className="dshc-d-pv-foot">
+          <code className="dshc-d-pv-foot-path" title={path}>{path === '' ? '—' : path}</code>
+          <div className="dshc-d-pv-actions">
+            <button type="button" className="dshc-d-pv-btn" onClick={() => { void copyMaterialText(path).then((ok) => { setCopiedPath(ok) }) }}>
+              <MaterialIcon kind="copy" />{copiedPath ? t('board.drawer.materialCopied') : t('board.drawer.materialCopyPath')}
+            </button>
+            {downloadUrl === undefined ? null : (
+              <a className="dshc-d-pv-btn" href={downloadUrl} download={true}>{t('board.drawer.materialDownload')}</a>
+            )}
+            <button type="button" className="dshc-d-pv-btn primary" onClick={onClose}>{t('board.drawer.materialClose')}</button>
+          </div>
+        </footer>
       </div>
+      {zoomed && svgSrc !== undefined ? (
+        <div className="dshc-d-pv-zoom" role="dialog" aria-modal="true" aria-label={t('board.drawer.materialZoom')} onClick={() => { setZoomed(false) }}>
+          <img src={svgSrc} alt={material.title ?? ''} />
+        </div>
+      ) : null}
     </div>
   )
 }

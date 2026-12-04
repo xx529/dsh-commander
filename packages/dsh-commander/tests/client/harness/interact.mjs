@@ -252,7 +252,12 @@ function makeStore() {
       reportMaterials: [
         { id: 'mat_img', kind: 'image', title: '配置截图', path: '/tmp/shot.png', imageUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=', source: 'presented', state: 'ok', acceptanceIds: ['acc_1'], meta: { bytes: 1024 } },
         { id: 'mat_link', kind: 'link', title: '官方发布记录', url: 'https://docs.z.ai/release-notes', source: 'commander', state: 'unverified' },
-        { id: 'mat_file', kind: 'file', title: '兼容性评估.pdf', path: '/tmp/report.pdf', source: 'presented', state: 'ok', meta: { bytes: 2048 } },
+        { id: 'mat_file', kind: 'file', title: '兼容性评估.pdf', path: '/tmp/report.pdf', source: 'presented', state: 'ok', meta: { bytes: 2048 }, previewUrl: 'data:application/json,' + encodeURIComponent(JSON.stringify({ ok: true, previewable: false, reason: 'binary', bytes: 2048, mime: 'application/pdf' })) },
+        {
+          id: 'mat_md', kind: 'file', title: 'README.md', path: '/tmp/README.md', source: 'presented', state: 'ok',
+          meta: { bytes: 42, mime: 'text/markdown' },
+          previewUrl: 'data:application/json,' + encodeURIComponent(JSON.stringify({ ok: true, previewable: true, text: '# 预览标题\n\n- 条目一\n- 条目二', truncated: false, bytes: 42, mime: 'text/markdown' })),
+        },
       ],
       capabilities: { status: 'applied', enabled: ['a'], disabled: [] },
       dispatch: { id: 'dec_1', outcome: 'confirmed', createdAt: 4, finalTarget: { workspaceId: 'ws_1', mode: 'new' }, candidates: [{}], userRequest: { text: '给订单导出加个开关', at: 3, source: 'chat' } },
@@ -1120,9 +1125,9 @@ const materialsBlock = boardContainer.querySelector('.dshc-d-mat')
 check('drawer renders the report materials block',
   materialsBlock !== null && materialsBlock.textContent?.includes('board.drawer.materials') === true,
   String(materialsBlock?.textContent?.slice(0, 160)))
-check('materials block shows one image and two list rows',
+check('materials block shows one image and three list rows',
   materialsBlock?.querySelectorAll('.dshc-d-mat-shot').length === 1
-    && materialsBlock?.querySelectorAll('.dshc-d-mat-row').length === 2)
+    && materialsBlock?.querySelectorAll('.dshc-d-mat-row').length === 3)
 check('acceptance item shows a linked material chip',
   materialsBlock?.parentElement?.querySelectorAll('.dshc-d-mat-chip').length === 1,
   String(materialsBlock?.parentElement?.querySelectorAll('.dshc-d-mat-chip').length))
@@ -1142,14 +1147,31 @@ await act(async () => {
   fileMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 })
 await act(async () => {})
-check('clicking a local document opens the file action sheet',
-  boardContainer.querySelector('.dshc-d-fs') !== null
-    && boardContainer.querySelector('.dshc-d-fs')?.textContent?.includes('兼容性评估') === true)
+check('clicking an unsupported document opens the preview dialog with a fallback',
+  boardContainer.querySelector('.dshc-d-pv') !== null
+    && boardContainer.querySelector('.dshc-d-pv')?.textContent?.includes('兼容性评估') === true
+    && boardContainer.querySelector('.dshc-d-pv')?.textContent?.includes('board.drawer.materialPreviewBinary') === true,
+  String(boardContainer.querySelector('.dshc-d-pv')?.textContent?.slice(0, 200)))
 await act(async () => {
-  boardContainer.querySelector('.dshc-d-fs .dshc-d-fs-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+  boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 })
 await act(async () => {})
-check('file action sheet closes', boardContainer.querySelector('.dshc-d-fs') === null)
+check('preview dialog closes', boardContainer.querySelector('.dshc-d-pv') === null)
+const markdownMaterialRow = [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])]
+  .find(row => row.textContent?.includes('README.md'))
+await act(async () => {
+  markdownMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
+check('markdown material previews rendered content instead of only a path',
+  boardContainer.querySelector('.dshc-d-pv-md')?.textContent?.includes('预览标题') === true
+    && boardContainer.querySelector('.dshc-d-pv-md')?.textContent?.includes('条目一') === true,
+  String(boardContainer.querySelector('.dshc-d-pv-md')?.textContent))
+await act(async () => {
+  boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await act(async () => {})
+check('markdown preview dialog closes', boardContainer.querySelector('.dshc-d-pv') === null)
 
 const drawerSession = [...boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-session')]
   .find(row => row.textContent.includes('订单导出改造'))

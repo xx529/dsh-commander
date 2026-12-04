@@ -114,6 +114,49 @@ test('GET material asset route serves a signed local image', async () => {
   }
 })
 
+test('GET material preview route returns text JSON and a download attachment', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-commander-route-preview-'))
+  try {
+    const readme = join(dir, 'README.md')
+    await writeFile(readme, '# 预览标题\n\n- 一\n- 二\n')
+    const realReadme = await realpath(readme)
+    const host = await createAppliedHost()
+    const task = host.stores.tasks.get('task_route_1')
+    assert.ok(task !== undefined)
+    await host.stores.tasks.put({
+      ...task,
+      reportMaterials: [{ id: 'mat_route_md', kind: 'file', title: 'README.md', path: realReadme, source: 'presented', state: 'ok' }],
+      version: task.version + 1,
+      updatedAt: task.updatedAt + 1,
+    })
+    const detail = await host.webServer.invoke('GET', '/commander/tasks/task_route_1')
+    const previewUrl = (detail.body as { reportMaterials?: Array<{ previewUrl?: string }> }).reportMaterials?.[0]?.previewUrl
+    assert.ok(previewUrl !== undefined)
+    assert.match(previewUrl as string, /\/commander\/tasks\/task_route_1\/materials\/mat_route_md\/preview\?sig=/)
+    const url = new URL(previewUrl as string)
+    const preview = await host.webServer.invoke('GET', `${url.pathname}${url.search}`)
+    assert.equal(preview.status, 200)
+    const body = preview.body as { ok?: boolean; previewable?: boolean; text?: string; truncated?: boolean; mime?: string }
+    assert.equal(body.ok, true)
+    assert.equal(body.previewable, true)
+    assert.equal(body.text, '# 预览标题\n\n- 一\n- 二\n')
+    assert.equal(body.truncated, false)
+    assert.equal(body.mime, 'text/markdown')
+
+    const download = await host.webServer.invoke('GET', `${url.pathname}${url.search}&download=1`)
+    assert.equal(download.status, 200)
+    const headers = (download as { headers?: Record<string, string> }).headers ?? {}
+    assert.equal(headers['content-type'], 'text/markdown')
+    assert.match(headers['content-disposition'] ?? '', /^attachment; filename="README.md"$/u)
+    assert.equal(download.text, '# 预览标题\n\n- 一\n- 二\n')
+
+    const bad = await host.webServer.invoke('GET', `${url.pathname}?sig=bad`)
+    assert.equal(bad.status, 404)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
 test('POST /commander/jev/test without configured key returns ok:false and never echoes a key', async () => {
   const host = await createAppliedHost()
   const previous = process.env.JEV_TEST_MISSING_ENV

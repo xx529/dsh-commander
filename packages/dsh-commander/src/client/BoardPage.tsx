@@ -26,7 +26,7 @@ import { candidateProbability, formatPercent, normalizeProbability } from './dis
 import { formatRound, roundNumber } from './locales'
 import { STYLES } from './styles'
 import { isUnnamedSession, sessionDisplayTitle, shortSessionId } from './session-display'
-import { AcceptanceMaterialChips, MaterialFileSheet, MaterialLightbox, MaterialsSection, isPreviewableImage, openMaterialLink } from './Materials'
+import { AcceptanceMaterialChips, MaterialLightbox, MaterialPreviewDialog, MaterialsSection, isPreviewableImage, openMaterialLink } from './Materials'
 import { ArchivePane } from './ArchivePane'
 import { DependencyOverlay } from './BoardDependencies'
 
@@ -1268,7 +1268,7 @@ function RoundSection({ round, task, state, t, openSession, acceptanceRef, expan
         />
       ) : null}
       {expanded && fileMaterial !== null ? (
-        <MaterialFileSheet material={fileMaterial} t={t} onClose={() => { setFileMaterial(null) }} />
+        <MaterialPreviewDialog material={fileMaterial} t={t} onClose={() => { setFileMaterial(null) }} />
       ) : null}
     </section>
   )

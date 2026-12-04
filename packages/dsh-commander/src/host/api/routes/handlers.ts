@@ -45,10 +45,15 @@ export async function snapshotOf(deps: ApiDeps, options: { allowTitleColdRead?: 
   return deps.nativeShellStatus === undefined ? snapshot : { ...snapshot, nativeShell: deps.nativeShellStatus() }
 }
 
-/** 任务详情里的材料投影：本地图片补签名 imageUrl；远程/文档不加。 */
+/** 任务详情里的材料投影：本地图片补签名 imageUrl，本地文档补签名 previewUrl。 */
 function materialViewOf(deps: ApiDeps, taskId: string, material: import('../../schema.ts').ReportMaterial): Record<string, unknown> {
   const imageUrl = deps.materialAssets?.url(taskId, material)
-  return { ...material, ...(imageUrl !== undefined ? { imageUrl } : {}) }
+  const previewUrl = deps.materialAssets?.previewUrl(taskId, material)
+  return {
+    ...material,
+    ...(imageUrl !== undefined ? { imageUrl } : {}),
+    ...(previewUrl !== undefined ? { previewUrl } : {}),
+  }
 }
 
 /** 当前全局未决确认卡的任务 id（快照 pendingDispatch 只允许一张卡）。 */

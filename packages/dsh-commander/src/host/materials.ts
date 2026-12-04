@@ -15,9 +15,61 @@ const MIME_BY_EXT: Readonly<Record<string, string>> = {
   '.svg': 'image/svg+xml',
   '.pdf': 'application/pdf',
   '.txt': 'text/plain',
+  '.text': 'text/plain',
+  '.log': 'text/plain',
   '.md': 'text/markdown',
+  '.markdown': 'text/markdown',
+  '.mdx': 'text/markdown',
   '.json': 'application/json',
+  '.jsonc': 'application/json',
+  '.json5': 'application/json',
   '.csv': 'text/csv',
+  '.tsv': 'text/tab-separated-values',
+  '.html': 'text/html',
+  '.htm': 'text/html',
+  '.xml': 'application/xml',
+  '.css': 'text/css',
+  '.scss': 'text/x-scss',
+  '.less': 'text/x-less',
+  '.js': 'text/javascript',
+  '.mjs': 'text/javascript',
+  '.cjs': 'text/javascript',
+  '.jsx': 'text/javascript',
+  '.ts': 'text/typescript',
+  '.tsx': 'text/typescript',
+  '.vue': 'text/plain',
+  '.svelte': 'text/plain',
+  '.yaml': 'application/yaml',
+  '.yml': 'application/yaml',
+  '.toml': 'application/toml',
+  '.ini': 'text/plain',
+  '.conf': 'text/plain',
+  '.cfg': 'text/plain',
+  '.env': 'text/plain',
+  '.sh': 'text/x-shellscript',
+  '.bash': 'text/x-shellscript',
+  '.zsh': 'text/x-shellscript',
+  '.py': 'text/x-python',
+  '.rb': 'text/x-ruby',
+  '.go': 'text/x-go',
+  '.rs': 'text/x-rust',
+  '.java': 'text/x-java',
+  '.kt': 'text/plain',
+  '.c': 'text/x-c',
+  '.h': 'text/x-c',
+  '.cc': 'text/x-c++',
+  '.cpp': 'text/x-c++',
+  '.hpp': 'text/x-c++',
+  '.cs': 'text/plain',
+  '.php': 'text/plain',
+  '.swift': 'text/plain',
+  '.dart': 'text/plain',
+  '.lua': 'text/plain',
+  '.sql': 'text/plain',
+  '.graphql': 'text/plain',
+  '.gql': 'text/plain',
+  '.proto': 'text/plain',
+  '.dockerfile': 'text/plain',
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   '.xls': 'application/vnd.ms-excel',
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -25,6 +77,25 @@ const MIME_BY_EXT: Readonly<Record<string, string>> = {
   '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   '.zip': 'application/zip',
 }
+
+/** 可直接按文本预览的扩展名（Markdown/HTML/源码/配置等）。 */
+const TEXT_PREVIEW_EXTENSIONS: ReadonlySet<string> = new Set([
+  '.md', '.markdown', '.mdx', '.txt', '.text', '.log',
+  '.json', '.jsonc', '.json5', '.csv', '.tsv',
+  '.html', '.htm', '.xml', '.css', '.scss', '.less',
+  '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.vue', '.svelte',
+  '.yaml', '.yml', '.toml', '.ini', '.conf', '.cfg', '.env',
+  '.sh', '.bash', '.zsh', '.fish', '.ps1',
+  '.py', '.rb', '.go', '.rs', '.java', '.kt', '.kts',
+  '.c', '.h', '.cc', '.cpp', '.hpp', '.cs', '.php', '.swift', '.dart', '.lua', '.r',
+  '.sql', '.graphql', '.gql', '.proto', '.dockerfile',
+])
+
+/** 没有扩展名但通常可按文本预览的文件名（小写比较）。 */
+const TEXT_PREVIEW_BASENAMES: ReadonlySet<string> = new Set([
+  'dockerfile', 'makefile', 'license', 'readme', 'changelog', 'procfile',
+  '.gitignore', '.gitattributes', '.npmrc', '.editorconfig', '.env',
+])
 
 export interface LocalFileInfo {
   /** realpath 后的绝对路径；后续只应使用它。 */
@@ -47,6 +118,41 @@ export function mimeOfPath(path: string): string | undefined {
 
 export function isImagePath(path: string): boolean {
   return IMAGE_EXTENSIONS.has(extname(path).toLowerCase())
+}
+
+/** 是否可按文本预览：先看扩展名，再退回 MIME（text/*、json/xml/yaml 等）。 */
+export function isTextPreviewPath(path: string, mime?: string): boolean {
+  const ext = extname(path).toLowerCase()
+  if (TEXT_PREVIEW_EXTENSIONS.has(ext)) return true
+  if (ext === '' && TEXT_PREVIEW_BASENAMES.has(basename(path).toLowerCase())) return true
+  if (mime === undefined) return false
+  const type = mime.toLowerCase()
+  return type.startsWith('text/')
+    || type === 'application/json'
+    || type === 'application/xml'
+    || type === 'application/xhtml+xml'
+    || type === 'application/javascript'
+    || type === 'application/yaml'
+    || type === 'application/x-yaml'
+    || type === 'application/toml'
+}
+
+/** 是否按图片预览（含 SVG；SVG 走文本读取后在客户端转 data URL）。 */
+export function isSvgPath(path: string): boolean {
+  return extname(path).toLowerCase() === '.svg'
+}
+
+/** 文件预览的展示类型：客户端据此选 Markdown/HTML/图片/文本渲染器。 */
+export type PreviewKind = 'markdown' | 'html' | 'image' | 'text' | 'unsupported'
+
+export function previewKindOfPath(path: string, mime?: string): PreviewKind {
+  const ext = extname(path).toLowerCase()
+  if (ext === '.md' || ext === '.markdown' || ext === '.mdx') return 'markdown'
+  if (ext === '.html' || ext === '.htm') return 'html'
+  if (isImagePath(path) || isSvgPath(path)) return 'image'
+  if (isTextPreviewPath(path, mime)) return 'text'
+  if (mime !== undefined && mime.toLowerCase().startsWith('image/')) return 'image'
+  return 'unsupported'
 }
 
 /** 只接受 http(s)、无凭据的 URL；返回规范化字符串。 */

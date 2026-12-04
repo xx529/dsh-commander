@@ -442,6 +442,48 @@ export function createCommanderApi(deps: ApiDeps) {
       res.end(html)
       return
     }
+    // 方案 A：报告材料本地文档预览（签名 URL；默认返回截断文本 JSON，download=1 返回附件）。
+    const materialPreviewMatch = method === 'GET' ? /^\/commander\/tasks\/([^/]+)\/materials\/([^/]+)\/preview$/.exec(path) : null
+    if (materialPreviewMatch !== null && deps.materialAssets !== undefined) {
+      try {
+        const raw = String(req.url ?? '')
+        const queryIndex = raw.indexOf('?')
+        const query = queryIndex >= 0 ? new URLSearchParams(raw.slice(queryIndex + 1)) : new URLSearchParams()
+        const taskId = decodeURIComponent(materialPreviewMatch[1] as string)
+        const materialId = decodeURIComponent(materialPreviewMatch[2] as string)
+        const signature = query.get('sig') ?? ''
+        if (query.get('download') === '1') {
+          const download = await deps.materialAssets.download(taskId, materialId, signature)
+          if (download === undefined) {
+            sendJson(res, 404, errorBody(new ApiError('not_found', 'material is missing or the signature is invalid')))
+            return
+          }
+          if ('tooLarge' in download) {
+            sendJson(res, 413, errorBody(new ApiError('invalid_request', `file is too large to download (${String(download.bytes)} bytes); open it by path instead`)))
+            return
+          }
+          res.statusCode = 200
+          res.setHeader('Content-Type', download.mime)
+          res.setHeader('Content-Length', String(download.bytes.byteLength))
+          res.setHeader('Cache-Control', 'private, max-age=60')
+          res.setHeader('X-Content-Type-Options', 'nosniff')
+          res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'")
+          res.setHeader('Content-Disposition', `attachment; filename="${download.filename.replace(/[^\x20-\x7e]/g, '_')}"`)
+          res.end(download.bytes)
+          return
+        }
+        const preview = await deps.materialAssets.preview(taskId, materialId, signature)
+        if (preview === undefined) {
+          sendJson(res, 404, errorBody(new ApiError('not_found', 'material is missing or the signature is invalid')))
+          return
+        }
+        sendJson(res, 200, { ok: true, ...preview })
+      } catch (error) {
+        const apiError = toApiError(error)
+        sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
+      }
+      return
+    }
     // 方案 A：报告材料本地图片（签名 URL；只读、只服务 image 材料）。
     const materialMatch = method === 'GET' ? /^\/commander\/tasks\/([^/]+)\/materials\/([^/]+)$/.exec(path) : null
     if (materialMatch !== null && deps.materialAssets !== undefined) {

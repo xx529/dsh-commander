@@ -446,6 +446,8 @@ export interface ReportMaterialView {
   meta?: { mime?: string; bytes?: number }
   /** 本地图片的 Host 签名 URL；远程图片仍用 url。 */
   imageUrl?: string
+  /** 本地文档的 Host 签名预览 URL；下载复用同一 URL + `download=1`。 */
+  previewUrl?: string
 }
 
 /** M5: one archived acceptance round inside `GET /commander/tasks/:id`. */
