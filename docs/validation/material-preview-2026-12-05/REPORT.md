@@ -64,7 +64,7 @@
 | `build`（host + client + window） | **PASS** |
 | 全量 client harness（16 脚本） | **PASS**；`interact.mjs` **247/247**（含 PDF 兜底弹层、Markdown 实际渲染、弹层关闭） |
 | 新增用例 | 渲染器映射（md/html/图片/文本/不支持）、缺失/过大/无 URL 兜底、下载 URL、SVG data URL；Host 文本/截断/二进制/下载/坏签名；预览路由 JSON + 附件 |
-| 三产物 SHA | `client.js 34dec9062437cf8c6b0df90fa1ea0c52f1c8dbe38c7c3056fea26076b515f643`；`window.js ba64bc122f55caa3e914a9837e588c48c7dff4ccc4a5619cc50a5a6ca2ecc0aa`；native shell `1c5c6e67e7ae715537d386ae223568c8b4331c174a581144f17931aa5e52f4c2`（本轮未改 native，与 0.2.39 一致） |
+| 三产物 SHA | `client.js 34dec9062437cf8c6b0df90fa1ea0c52f1c8dbe38c7c3056fea26076b515f643`；`window.js ba64bc122f55caa3e914a9837e588c48c7dff4ccc4a5619cc50a5a6ca2ecc0aa`；native shell `ae37eb796e27bc6314118d27940bea8e5ede9c67f756085554b6ac7a0e056d46`（native 源码本轮未改，沿用 v0.2.39 发布产物） |
 
 ## 6. 验证步骤（手动）
 
@@ -74,3 +74,38 @@
 4. 点 PDF/ZIP 卡：显示「PDF 文件无法直接预览」+ 路径 + 复制 + 下载；点下载应保存文件。
 5. 用 >256 KiB 的文本验证截断提示；把材料文件删掉后重开预览应显示读取失败兜底。
 6. 关闭：右上角 ×、底部「关闭」、Esc、点遮罩均可返回任务详情。
+
+
+## 7. 发布与 Desktop 安装
+
+| 项 | 值 |
+|---|---|
+| 功能提交 | `989be9b`（`feat(materials): 任务材料点击按类型直接预览（md/html/图片/文本）`） |
+| 版本提交 / 代码 head | `a2147af`（`chore: release v0.2.40`） |
+| Tag | annotated `v0.2.40`（tag object `2dec997890a7b33c0cd39f1d0e11e6bf3e3f0adc`，指向 `a2147af`） |
+| Release | https://github.com/xx529/dsh-commander/releases/tag/v0.2.40 |
+
+资产：
+
+| 资产 | 大小 | SHA-256 |
+|---|---|---|
+| `dsh-commander-0.2.40-release.tgz` | 2,858,734 | `a547c24fde2bd8b68e31914fce92f806cd05af69e2b6a8f44df7304a3eec0822` |
+| `dsh-commander-shell-darwin-arm64` | 5,783,248 | `ae37eb796e27bc6314118d27940bea8e5ede9c67f756085554b6ac7a0e056d46` |
+| `dsh-commander-shell-darwin-arm64.sha256` | 99 | 内容同上 |
+
+Tarball 内校验（与仓库构建逐项一致）：
+
+- `package.json` version=`0.2.40`，**无 `scripts.prepare`**；86 files，无 `lib/client.cjs`；
+- `lib/client.js` = `34dec906…5f643`；
+- `lib/window.js` = `ba64bc12…c0aa`；
+- `lib/host/api/material-assets.js` 含 `previewUrl/readTextHead`；
+- native shell = `ae37eb79…56d46`（native 源码未改，沿用 v0.2.39 产物，未使用本地临时重建的 1c5c6e67）。
+
+`git ls-remote`：`refs/tags/v0.2.40^{}` 与 `refs/heads/master` 均为 `a2147af`；快进推送，未 force push。
+
+Desktop profile 安装：
+
+- 旧包备份：`/tmp/dsh-commander-before-0.2.40-20261205-0017/dsh-commander`（0.2.39）。
+- `plugin_manager remove_bundle` + `install_bundle` Release tarball；安装 0.2.40，返回 **`restart-required`（`unmanaged-plugin`）**。
+- 安装副本核对：`client.js` / `window.js` / native shell 三个 SHA 与仓库、tarball 逐项一致。
+- **未自动重启 DSH、未排定时任务、未杀进程**；Host 改动需用户手动重启，Client 需硬刷新。
