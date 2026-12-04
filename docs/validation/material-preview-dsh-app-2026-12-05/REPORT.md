@@ -115,4 +115,44 @@ previewUrl(taskId, material) {
 
 下载：真实 HTTP 测试断言 `Content-Disposition: attachment` 与内容；harness 断言下载链接是 `/commander/...&download=1`。
 
-## 6. 发布与安装（待本轮发布后补）
+## 6. 发布与 Desktop 安装
+
+| 项 | 值 |
+|---|---|
+| 功能提交 | `718fa2c`（`fix(materials): 预览改走同源相对路径，修复 dsh-app 下 fetch 被 CORS 拦截`） |
+| 版本提交 / 代码 head | `4f26060`（`chore: release v0.2.41`） |
+| Tag | annotated `v0.2.41`（tag object `00eb7b2063bdbd6e8b2258deba55df82d4e03d1b`，指向 `4f26060`） |
+| Release | https://github.com/xx529/dsh-commander/releases/tag/v0.2.41 |
+
+资产：
+
+| 资产 | 大小 | SHA-256 |
+|---|---|---|
+| `dsh-commander-0.2.41-release.tgz` | 2,859,095 | `1a9b78afc13022546122fe9f2a2be5c358c9fd1bb3bcb17785ff50656bc37630` |
+| `dsh-commander-shell-darwin-arm64` | 5,783,248 | `ae37eb796e27bc6314118d27940bea8e5ede9c67f756085554b6ac7a0e056d46` |
+| `dsh-commander-shell-darwin-arm64.sha256` | 99 | 内容同上 |
+
+Tarball 内校验（与仓库构建逐项一致）：
+
+- `package.json` version=`0.2.41`，**无 `scripts.prepare`**；86 files，无 `lib/client.cjs`；
+- `lib/client.js` = `acce04e3…266a1`；
+- `lib/window.js` = `79b0a0d5…3f4db`；
+- `lib/host/api/material-assets.js` 的 `previewUrl` 返回 `materialPath('file', …)`（相对路径）；
+- native shell = `ae37eb79…56d46`（native 源码未改，沿用 v0.2.39/0.2.40 产物）。
+
+`git ls-remote`：`refs/tags/v0.2.41^{}` 与 `refs/heads/master` 均为 `4f26060`；快进推送，未 force push。
+
+Desktop profile 安装：
+
+- 旧包备份：`/tmp/dsh-commander-before-0.2.41-20261205-0111/dsh-commander`（0.2.40）。
+- `plugin_manager remove_bundle` + `install_bundle` Release tarball；安装 0.2.41，返回 **`restart-required`（`unmanaged-plugin`）**。
+- 安装副本核对：`client.js` / `window.js` / native shell 三个 SHA 与仓库、tarball 逐项一致；`lib/host/api/material-assets.js` 已含相对路径。
+- **未自动重启 DSH、未排定时任务、未杀进程**；Host 改动需用户手动重启，Client 需硬刷新。
+
+## 7. 用户重启后的验证步骤
+
+1. 重启 DSH（不要只刷新页面；Host 路由代码在进程内）。
+2. 硬刷新 Web 页面。
+3. 打开 `task_mx95zb1u534fe0` 的任务详情 → 历史轮次「依据与材料」→ 点 `REPORT.md`：应直接看到渲染后的 Markdown 正文，不再出现「读取失败」。
+4. 分别点 HTML/纯文本/图片/缺失文件材料，确认五类行为；点「下载」应保存原文件。
+5. 如需现场核对请求：在 DevTools Network 里预览请求应为 **`/commander/tasks/.../preview?sig=...`（相对路径）**，不是 `http://127.0.0.1:PORT/...`。
