@@ -39,50 +39,58 @@ test('ready dependency edges stay visible on the board background', () => {
 })
 
 /**
- * 卡片 meta 行（2026-11-28：徽章被拆成两行；2026-12-03 第 2 轮：工作区/优先级成组，
- * 轮次退到组外行尾）。
- *
- * 徽章本身仍要 `white-space: nowrap` + `flex: none`，不能压成一字一行；
- * 工作区 + 优先级用一个 nowrap 组包住，窄列整体换行；轮次/下游放在行尾组，
- * 由 `margin-left: auto` 贴右，不再插在两个 chip 中间。
+ * 卡片三段结构（2026-12-04 A v3）：
+ * 标题行 → 胶囊行（工作区 / 优先级 / 轮次）→ 底行。
+ * 三项共用同一套 18px chip shell；胶囊行不换行，工作区可收缩省略。
  */
-test('board card meta chips stay grouped and badges never wrap their label', () => {
-  const priority = block(STYLES, '.dshc-board-priority')
-  assert.match(priority, /white-space:\s*nowrap;/u)
-  assert.match(priority, /flex:\s*none;/u)
+test('board card chips share one 18px shell in a single non-wrapping row', () => {
+  const row = block(STYLES, '.dshc-board-card-chips')
+  assert.match(row, /display:\s*flex;/u)
+  assert.match(row, /align-items:\s*center;/u)
+  assert.match(row, /gap:\s*4px;/u)
+  assert.match(row, /min-width:\s*0;/u)
+  assert.match(row, /overflow:\s*hidden;/u)
+  assert.match(row, /white-space:\s*nowrap;/u)
 
-  const round = block(STYLES, '.dshc-board-round')
-  assert.match(round, /white-space:\s*nowrap;/u)
-
-  const downstream = block(STYLES, '.dshc-board-downstream')
-  assert.match(downstream, /white-space:\s*nowrap;/u)
-
-  // meta 行本身必须能收缩：workspace 靠省略号让位，否则徽章会被挤出卡片。
-  const meta = block(STYLES, '.dshc-board-card-meta')
-  assert.match(meta, /flex-wrap:\s*wrap;/u)
-  assert.match(meta, /min-width:\s*0;/u)
-  const workspace = block(STYLES, '.dshc-board-card-workspace')
-  assert.match(workspace, /text-overflow:\s*ellipsis;/u)
-
-  // 工作区/优先级是一个不可拆分的组；轮次/下游是独立行尾组。
-  const group = block(STYLES, '.dshc-board-card-chip-group')
-  assert.match(group, /display:\s*inline-flex;/u)
-  assert.match(group, /flex-wrap:\s*nowrap;/u)
-  assert.match(group, /min-width:\s*0;/u)
-  const tail = block(STYLES, '.dshc-board-card-meta-tail')
-  assert.match(tail, /margin-left:\s*auto;/u)
-  assert.match(tail, /white-space:\s*nowrap;/u)
-
-  // 两个 chip 统一高度/内边距/字号/基线，不能再出现 18px 与裸文本混排。
-  for (const selector of ['.dshc-ws-chip', '.dshc-board-priority']) {
-    const chip = block(STYLES, selector)
-    assert.match(chip, /display:\s*inline-flex;/u, selector)
-    assert.match(chip, /align-items:\s*center;/u, selector)
-    assert.match(chip, /height:\s*18px;/u, selector)
-    assert.match(chip, /padding:\s*0 6px;/u, selector)
-    assert.match(chip, /font-size:\s*10px;/u, selector)
-    assert.match(chip, /line-height:\s*16px;/u, selector)
+  // 三枚胶囊必须来自同一个 shell，而不是各自一套尺寸。
+  const shell = block(STYLES, ':is(.dshc-ws-chip, .dshc-board-priority, .dshc-board-round)')
+  for (const decl of [
+    /display:\s*inline-flex;/u,
+    /align-items:\s*center;/u,
+    /height:\s*18px;/u,
+    /padding:\s*0 6px;/u,
+    /border-radius:\s*999px;/u,
+    /border:\s*1px solid;/u,
+    /font-size:\s*10px;/u,
+    /line-height:\s*16px;/u,
+  ]) {
+    assert.match(shell, decl, String(decl))
   }
+
+  // 工作区可收缩并省略；优先级/轮次固定不换行。
+  const workspace = block(STYLES, '.dshc-board-card-workspace')
+  assert.match(workspace, /flex:\s*0 1 auto;/u)
+  assert.match(workspace, /min-width:\s*0;/u)
+  assert.match(block(STYLES, '.dshc-ws-chip-name'), /text-overflow:\s*ellipsis;/u)
+  assert.match(block(STYLES, '.dshc-board-priority'), /flex:\s*none;/u)
+  assert.match(block(STYLES, '.dshc-board-round'), /flex:\s*none;/u)
+  assert.match(block(STYLES, '.dshc-board-round'), /font-variant-numeric:\s*tabular-nums;/u)
+
+  // 旧的两行 meta 组已退役，避免结构回退。
+  assert.equal(STYLES.includes('.dshc-board-card-meta {'), false)
+  assert.equal(STYLES.includes('.dshc-board-card-meta-tail'), false)
+  assert.equal(STYLES.includes('.dshc-board-card-chip-group'), false)
+})
+
+test('card priority chips use semantic tints and round stays neutral', () => {
+  assert.match(block(STYLES, ".dshc-board-priority[data-priority='high']"), /state-warn-primary/u)
+  assert.match(block(STYLES, ".dshc-board-priority[data-priority='urgent']"), /state-error-primary/u)
+  assert.match(block(STYLES, ".dshc-board-priority[data-priority='low']"), /label-quaternary/u)
+  const normal = block(STYLES, '.dshc-board-priority')
+  assert.match(normal, /background:\s*var\(--dsw-alias-bg-layer-2\);/u)
+  const round = block(STYLES, '.dshc-board-round')
+  assert.match(round, /background:\s*var\(--dsw-alias-bg-layer-2\);/u)
+  assert.doesNotMatch(round, /brand-primary/u)
 })
 
 test('drawer meta keeps the same chip group + de-emphasized round note', () => {
@@ -164,29 +172,29 @@ test('five board columns share the capsule color tokens', () => {
   }
   assert.match(block(STYLES, '.dshc-board-column-title::before'), /var\(--dshc-col,/)
   assert.match(block(STYLES, '.dshc-board-count'), /var\(--dshc-col,/)
-  assert.match(block(STYLES, ".dshc-board-card[data-status='running']"), /var\(--dshc-col-running\)/)
-  // queued 不是独立列：卡片沿用运行中列色，只用「排队中」徽标区分。
-  assert.match(block(STYLES, ".dshc-board-card[data-status='queued']"), /var\(--dshc-col-running\)/)
+  // A v3：状态只由泳道列头表达，卡内不再有状态色条。
+  const card = block(STYLES, '.dshc-board-card')
+  assert.match(card, /border:\s*1px solid var\(--dsw-alias-border-l1\);/u)
+  assert.doesNotMatch(card, /border-left:\s*3px/u)
+  assert.equal(STYLES.includes(".dshc-board-card[data-status='running'] {"), false)
+  // queued 不是独立列：并入运行中列，只保留「排队中」徽标。
   assert.match(block(STYLES, ".dshc-board-badge[data-tone='queued']"), /var\(--dshc-col-running\)/)
-  assert.match(block(STYLES, ".dshc-board-card[data-status='done']"), /var\(--dshc-col-done\)/)
   assert.match(block(STYLES, ".dshc-chip[data-status='review']"), /var\(--dshc-col-review\)/)
   assert.match(block(STYLES, ".dshc-dep-dot[data-status='blocked']"), /var\(--dshc-col-blocked\)/)
   // 旧六列的 queued 色 token 已退役，避免「列里没有、颜色里还有」。
   assert.equal(STYLES.includes('--dshc-col-queued'), false)
-  // 列头/卡片不再回退到旧的 brand/state 语义色。
-  assert.doesNotMatch(block(STYLES, ".dshc-board-card[data-status='running']"), /dsw-alias-state-success/u)
 })
 
 /**
  * 看板视觉降噪（2026-12-03 用户反馈）：
- * 1. 卡片「第 n 轮」不是核心关注点，不再用品牌色高亮；
+ * 1. 卡片「第 n 轮」不是核心关注点，不再用品牌色高亮（A v3 改为中性胶囊）；
  * 2. 工作区改为彩色 chip，同 id 同色、深浅主题都有可读的前后景；
  * 3. 顶部筛选条可换行且计数靠右。
  */
-test('card round badge is de-emphasized and never brand-highlighted', () => {
+test('card round chip stays neutral and never brand-highlighted', () => {
   const round = block(STYLES, '.dshc-board-round')
-  assert.match(round, /background:\s*none;/u)
-  assert.match(round, /color:\s*var\(--dsw-alias-label-quaternary\);/u)
+  assert.match(round, /background:\s*var\(--dsw-alias-bg-layer-2\);/u)
+  assert.match(round, /color:\s*var\(--dsw-alias-label-tertiary\);/u)
   assert.doesNotMatch(round, /brand-primary/u)
   assert.equal(STYLES.includes(".dshc-board-round[data-current='true']"), false)
 })
@@ -195,7 +203,9 @@ test('workspace chips have theme-aware tones and ellipsize long names', () => {
   const chip = block(STYLES, '.dshc-ws-chip')
   assert.match(chip, /color:\s*var\(--dshc-ws-fg/u)
   assert.match(chip, /background:\s*var\(--dshc-ws-bg/u)
-  assert.match(chip, /border:/u)
+  assert.match(chip, /border-color:\s*var\(--dshc-ws-bd/u)
+  // 1px 边框本体来自三项共用的 chip shell。
+  assert.match(block(STYLES, ':is(.dshc-ws-chip, .dshc-board-priority, .dshc-board-round)'), /border:\s*1px solid;/u)
   for (let tone = 0; tone < WORKSPACE_TONE_COUNT; tone += 1) {
     assert.match(STYLES, new RegExp(`\\.dshc-ws-chip\\[data-tone='${String(tone)}'\\] \\{ --dshc-ws-fg: #[0-9a-f]{6};`, 'u'))
   }
@@ -244,19 +254,56 @@ test('card hover lifts and brightens borders without recoloring the card or left
   }
 })
 
-test('card actions reserve height, hide by default, and expose icon buttons on hover/focus', () => {
+test('card actions overlay the foot right side without reserving height', () => {
   const actions = block(STYLES, '.dshc-board-card-actions')
-  assert.match(actions, /min-height:\s*20px;/u)
+  assert.match(actions, /position:\s*absolute;/u)
+  assert.match(actions, /right:\s*7px;/u)
+  assert.match(actions, /bottom:\s*5px;/u)
   assert.match(actions, /opacity:\s*0;/u)
   assert.match(actions, /pointer-events:\s*none;/u)
+  // A v3：操作不再占一行 20px 空位，hover 才接管底行右端。
+  assert.doesNotMatch(actions, /min-height/u)
 
   const reveal = block(STYLES, '.dshc-board-card:hover .dshc-board-card-actions,\n.dshc-board-card:focus-visible .dshc-board-card-actions,\n.dshc-board-card:focus-within .dshc-board-card-actions')
   assert.match(reveal, /opacity:\s*1;/u)
   assert.match(reveal, /pointer-events:\s*auto;/u)
+
+  const cap = block(STYLES, '.dshc-board-card-cap')
+  assert.match(cap, /margin-left:\s*auto;/u)
+  const capFade = block(STYLES, '.dshc-board-card:hover .dshc-board-card-cap,\n.dshc-board-card:focus-visible .dshc-board-card-cap,\n.dshc-board-card:focus-within .dshc-board-card-cap')
+  assert.match(capFade, /opacity:\s*0;/u)
 
   const icon = block(STYLES, '.dshc-board-card-icon')
   assert.match(icon, /width:\s*22px;/u)
   assert.match(icon, /height:\s*20px;/u)
   assert.match(block(STYLES, '.dshc-board-card-icon:focus-visible'), /outline:\s*2px solid/u)
   assert.match(block(STYLES, '.dshc-board-card-run'), /font-variant-numeric:\s*tabular-nums;/u)
+})
+
+test('card foot merges run duration and steps, hiding only absolute time in narrow containers', () => {
+  const foot = block(STYLES, '.dshc-board-card-foot')
+  assert.match(foot, /display:\s*flex;/u)
+  assert.match(foot, /min-height:\s*14px;/u)
+  assert.match(foot, /border-top:\s*1px solid var\(--dsw-alias-border-l1\);/u)
+  assert.match(block(STYLES, '.dshc-board-card-run-group'), /flex:\s*none;/u)
+  assert.match(block(STYLES, '.dshc-board-card-when'), /font-variant-numeric:\s*tabular-nums;/u)
+
+  const card = block(STYLES, '.dshc-board-card')
+  assert.match(card, /container-type:\s*inline-size;/u)
+  assert.match(card, /container-name:\s*card;/u)
+
+  const at = STYLES.indexOf('@container card (max-width: 205px)')
+  assert.ok(at >= 0, 'missing narrow container query')
+  const narrow = STYLES.slice(at, at + 260)
+  assert.match(narrow, /\.dshc-board-card-when/u)
+  assert.match(narrow, /data-when-sep='true'/u)
+  // 只收绝对时间；时长/步数必须留着。
+  assert.doesNotMatch(narrow, /\.dshc-board-card-run\b/u)
+  assert.doesNotMatch(narrow, /\.dshc-board-card-steps\b/u)
+})
+
+test('card no longer renders status text or a left status bar', () => {
+  assert.equal(STYLES.includes('.dshc-board-card-status'), false)
+  assert.equal(STYLES.includes('.dshc-board-card-badges'), false)
+  assert.doesNotMatch(block(STYLES, '.dshc-board-card'), /border-left/u)
 })

@@ -375,6 +375,19 @@ export function canRepairReply(task: TaskView): boolean {
 }
 
 /**
+ * 卡片底行的紧凑运行时长（`5:15` / `1:05:03`），语言无关、`tabular-nums` 友好。
+ * 完整文案（「5 分 15 秒」）仍走 `formatRunDuration`，只用于 tooltip。
+ */
+export function formatRunDurationCompact(ms: number): string {
+  const total = Math.max(0, Math.floor((Number.isFinite(ms) ? ms : 0) / 1000))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = String(total % 60).padStart(2, '0')
+  if (hours > 0) return `${String(hours)}:${String(minutes).padStart(2, '0')}:${seconds}`
+  return `${String(minutes)}:${seconds}`
+}
+
+/**
  * 卡片当前轮统计的文案时长（已运行 X 分 Y 秒）。
  * 与 `formatBoardTime` 不同：这是相对时长，不是绝对时间。
  */

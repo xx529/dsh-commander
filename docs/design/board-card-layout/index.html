@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>看板任务卡 · 信息排版重排 · 三个方向</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="proto.css" />
+<style>
+  .quote { margin-bottom: 4px; }
+  h2:first-of-type { margin-top: 38px; }
+  .sec-note { color: var(--text-4); font-size: 11.5px; margin: 0 0 4px; }
+  .round-note { margin-top: 12px; padding: 11px 14px; display: flex; gap: 10px; flex-wrap: wrap;
+    border: 1px solid var(--border-2); border-radius: 9px; background: rgba(255, 255, 255, .025);
+    color: var(--text-3); font-size: 12px; line-height: 1.6; }
+  .round-note b { color: var(--text-1); font-weight: 600; flex: none; }
+  .round-note span { flex: 1 1 640px; }
+</style>
+</head>
+<body data-page="index">
+<div class="page">
+
+  <header class="top">
+    <div>
+      <div class="kicker">dsh-commander · 设计原型 · 第 3 轮（最新）</div>
+      <h1>看板任务卡：信息层级与对齐重排</h1>
+      <p class="lede">同一张任务卡、同一份数据，三种排版方向 + 现状对照。A 已更新到 v3：三段结构，工作区 / 优先级 / 轮次统一为 18px 胶囊，运行时长与步数合并；B/C 保留第 1 轮形态作对照。</p>
+    </div>
+    <div class="stamp">
+      <span class="pill"><i></i>设计原型 · 未改生产代码</span>
+      <div style="margin-top:8px">2026-12-04 · 第 3 轮 · 入口 index.html</div>
+    </div>
+  </header>
+
+  <div class="quote">
+    <b>用户反馈（第 1 轮）：</b>标题占两行；下一行左侧状态 pill「进行中」+ 工作区 + 优先级「普通」，右侧「第 1 轮」；再下一行「已运行 5 分 15 秒 · 24 步」；再下一行左「12/04 10:39」右「能力 (12/212)」；底部一排操作图标。元素多、层级弱、左右对齐散、底部图标孤立。
+  </div>
+
+  <div class="round-note">
+    <b>第 2 轮批注（已落到 A）</b>
+    <span>① 卡内不展示状态，泳道已表达，属于重复；② 优先级与轮次缺失，要补回。A 的调整：删掉状态点与状态色条，优先级 / 轮次常驻。B/C 本轮未改，仍保留状态表达，只作对照。</span>
+  </div>
+
+  <div class="round-note">
+    <b>第 3 轮批注（最新，已落到 A）</b>
+    <span>① 运行时长与步数合并；② 工作区恢复彩色胶囊；③ 工作区 / 优先级 / 轮次统一为同一套 chip；④ 结构固定为「标题行 / 胶囊行 / 底行」。A 已更新到 v3，状态仍不在卡内展示。</span>
+  </div>
+
+  <h2>0 · 同一份数据，四种排版<em>下面的卡片全部由 proto.js 用同一份数据渲染</em></h2>
+  <p class="sub">列宽统一 300px（真实看板在 1440 宽窗口下约 270–300px）。只渲染主卡，方便逐项对比。A 为第 3 轮版本；鼠标悬停可看操作入口。</p>
+
+  <div class="compare">
+    <div class="slot">
+      <div class="cap-top">
+        <h4><span class="tag">现状</span>五行堆叠</h4>
+        <div class="stats"><span>单卡 <b data-h="cur">—</b>px</span><span>常驻行数 <b>5</b></span></div>
+      </div>
+      <div data-mount="cur:300:primary"></div>
+      <p class="cap-desc">标题 2 行 → 状态 / 工作区 / 优先级 / 轮次 → 运行时长 → 时间 / 能力 → 操作。左右锚点 3 个，底部操作单独占 20px 空行。</p>
+    </div>
+    <div class="slot">
+      <div class="cap-top">
+        <h4><span class="tag">A v3</span>分层清晰</h4>
+        <div class="stats"><span>单卡 <b data-h="a">—</b>px</span><span>常驻行数 <b>3</b></span></div>
+      </div>
+      <div data-mount="a:300:primary"></div>
+      <p class="cap-desc">标题行 / 胶囊行（工作区 · 优先级 · 第 N 轮）/ 底行（5:15 · 24 步 · 时间 | 能力 / 操作）。三项标签同规格；操作在 hover 时接管底行右端。</p>
+    </div>
+    <div class="slot">
+      <div class="cap-top">
+        <h4><span class="tag">B</span>高密度扫视</h4>
+        <div class="stats"><span>单卡 <b data-h="b">—</b>px</span><span>常驻行数 <b>2</b></span></div>
+      </div>
+      <div data-mount="b:300:primary"></div>
+      <p class="cap-desc">固定 64px：标题 + 计时一行，工作区 / 轮次 / 步数 / 能力 / 时间按固定列宽排成数字行，跨卡对齐。</p>
+    </div>
+    <div class="slot">
+      <div class="cap-top">
+        <h4><span class="tag">C</span>焦点强化</h4>
+        <div class="stats"><span>单卡 <b data-h="c">—</b>px</span><span>常驻行数 <b>3</b></span></div>
+      </div>
+      <div data-mount="c:300:primary"></div>
+      <p class="cap-desc">状态 + 已运行时长做主视觉；时间、能力、轮次收进 hover 元信息条。注意力集中在「在干什么」。</p>
+    </div>
+  </div>
+
+  <h2>1 · 三个方向的取舍<em>悬停态截图在每张卡片下方（B 为默认态，便于看数字行）</em></h2>
+  <p class="sub">A v3 用统一胶囊承载工作区 / 优先级 / 轮次，时长与步数合并到底行；B/C 仍用色点 / 文字 / 状态表达，作为对照。三案共同：操作 hover 才出现、标题不设最小高度。</p>
+
+  <div class="directions">
+    <div class="dir">
+      <div class="dir-head">
+        <div class="row"><span class="tag">A v3</span><span style="color:var(--text-4);font-size:10.5px">推荐 · 最新</span></div>
+        <h3>分层清晰 v3</h3>
+        <p>三段结构：标题行 / 胶囊行（工作区 · 优先级 · 第 N 轮）/ 底行（时长 · 步数 · 时间 | 能力 / 操作）。</p>
+      </div>
+      <a class="shot" href="variant-a-layered.html"><img src="shots/a-card.png" alt="方案 A v3 悬停态截图" /></a>
+      <div class="dir-body">
+        <dl>
+          <dt>适合</dt><dd>日常主力看板：既要读需求，也要管状态</dd>
+          <dt>代价</dt><dd>状态完全依赖泳道；胶囊行比文字行高约 2px</dd>
+          <dt>成本</dt><dd>低：只改卡片 JSX 与 CSS，不动数据</dd>
+        </dl>
+        <a class="go" href="variant-a-layered.html">打开可交互原型 →</a>
+      </div>
+    </div>
+
+    <div class="dir">
+      <div class="dir-head">
+        <div class="row"><span class="tag">B</span></div>
+        <h3>高密度扫视</h3>
+        <p>固定高度 + 固定列宽，把卡片压成可竖向扫的表格。</p>
+      </div>
+      <a class="shot" href="variant-b-dense.html"><img src="shots/b-card.png" alt="方案 B 悬停态截图" /></a>
+      <div class="dir-body">
+        <dl>
+          <dt>适合</dt><dd>大屏值班、几十张卡并行、只看状态与耗时</dd>
+          <dt>代价</dt><dd>标题只 1 行必截断；数字无标签，需要学习</dd>
+          <dt>成本</dt><dd>中：要处理 badge / 受阻原因等条件行</dd>
+        </dl>
+        <a class="go" href="variant-b-dense.html">打开可交互原型 →</a>
+      </div>
+    </div>
+
+    <div class="dir">
+      <div class="dir-head">
+        <div class="row"><span class="tag">C</span></div>
+        <h3>焦点强化</h3>
+        <p>状态与运行时长做主视觉，次要信息收进 hover 条。</p>
+      </div>
+      <a class="shot" href="variant-c-focus.html"><img src="shots/c-card.png" alt="方案 C 悬停态截图" /></a>
+      <div class="dir-body">
+        <dl>
+          <dt>适合</dt><dd>盯着「哪张在跑、跑了多久」的监控视角</dd>
+          <dt>代价</dt><dd>时间 / 能力要 hover 才能看，批量管理变慢</dd>
+          <dt>成本</dt><dd>中：多一条 hover 浮层与动画，需 reduced-motion</dd>
+        </dl>
+        <a class="go" href="variant-c-focus.html">打开可交互原型 →</a>
+      </div>
+    </div>
+  </div>
+
+  <h2>2 · 窄列压力测试<em>列宽 240px，接近 BOARD_COLUMN_MIN_PX = 180 的最坏情况</em></h2>
+  <p class="sub">真实看板 5 列并排时很容易压到 240px 以下。A v3 仍放得下三枚胶囊，底行先收起绝对时间；B 整列隐藏轮次 / 步数；C 收起工作区名，耗时数字保留。</p>
+  <div class="compare">
+    <div class="slot" style="width:240px">
+      <div class="cap-top"><h4><span class="tag">A</span>240px</h4></div>
+      <div data-mount="a:240"></div>
+      <p class="cap-desc">三枚胶囊都在；底行只留「5:15 · 24 步」，绝对时间让位；标题仍 2 行。</p>
+    </div>
+    <div class="slot" style="width:240px">
+      <div class="cap-top"><h4><span class="tag">B</span>240px</h4></div>
+      <div data-mount="b:240"></div>
+      <p class="cap-desc">整列隐藏轮次 / 步数，数字行剩工作区 · 能力 · 时间。</p>
+    </div>
+    <div class="slot" style="width:240px">
+      <div class="cap-top"><h4><span class="tag">C</span>240px</h4></div>
+      <div data-mount="c:240"></div>
+      <p class="cap-desc">耗时数字仍可读，底部只留步数，工作区整组隐藏。</p>
+    </div>
+  </div>
+
+  <h2>3 · 对比结论</h2>
+  <table class="t">
+    <thead>
+      <tr><th style="width:132px">维度</th><th>现状</th><th>A v3 · 分层</th><th>B · 高密度</th><th>C · 焦点</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>纵向层级</td><td>5 行 + 1 行空操作位</td><td><b>3 段</b>：标题 / 胶囊 / 底行</td><td><b>2 行</b>，固定 64px</td><td>3 行，状态/耗时为主</td></tr>
+      <tr><td>单卡高度（300px 列）</td><td>149px</td><td><b>113px</b></td><td><b>64px</b></td><td>112px</td></tr>
+      <tr><td>3 张卡占用</td><td>442px</td><td>338px</td><td><b>208px</b></td><td>311px</td></tr>
+      <tr><td>标签形态</td><td>工作区胶囊 + 优先级胶囊 + 轮次纯文字</td><td><b>三项统一 18px 胶囊</b></td><td>色点 + 文字 + 数字列</td><td>色点 + 文字 + 状态行</td></tr>
+      <tr><td>左右锚点</td><td>轮次、能力贴右，图标另起一行</td><td><b>1 个</b>（底行右端）</td><td><b>2 列</b>（右上计时 / 右对齐数字）</td><td><b>1 个</b>（右上耗时）</td></tr>
+      <tr><td>扫视效率</td><td>低：卡片高、信息平权</td><td>中高：标题与元信息分层</td><td><b>最高</b>：一屏约多 1 倍</td><td>中：焦点强但细节要 hover</td></tr>
+      <tr><td>读需求</td><td>好（标题 2 行）</td><td><b>好</b>（标题 2 行、13px）</td><td>差（标题 1 行截断）</td><td>好（标题 2 行、13px）</td></tr>
+            <tr><td>状态可见性</td><td>胶囊 + 色条 + 列头，三重重复</td><td><b>无（泳道表达）</b></td><td>点 + 色条，最省</td><td><b>状态词 + 状态带，最强</b></td></tr>
+      <tr><td>优先级 / 轮次</td><td>优先级胶囊 + 轮次贴右</td><td><b>胶囊常驻</b>（普通 / 第 1 轮也显示）</td><td>标题行优先级 + 数字列轮次</td><td>状态行优先级 + 轮次（第 1 轮隐藏）</td></tr>
+      <tr><td>操作可达性</td><td>常驻空位，hover 出现</td><td>hover 接管底行右端</td><td>hover 覆盖数字列</td><td>hover 元信息条右端</td></tr>
+      <tr><td>窄列 240px</td><td>换行、元素错位</td><td>先收绝对时间；三项胶囊保留，工作区名可省略</td><td>整列隐藏，不散</td><td>依次降级，结构不散</td></tr>
+      <tr><td>改造成本</td><td>—</td><td><b>低</b></td><td>中</td><td>中</td></tr>
+    </tbody>
+  </table>
+
+  <div class="verdict">
+    <div class="box rec">
+      <h3>推荐 · A v3 分层清晰</h3>
+      <p>A 最直接地解决「乱」：三段结构（标题 / 胶囊 / 底行）让每一段只做一件事。第 3 轮把工作区、优先级、轮次统一成 18px 胶囊，时长与步数合并到底行，状态继续交给泳道；标题 2 行、能力、时间都保留。实现只需要改卡片 JSX 与 CSS。</p>
+      <ul>
+        <li>默认落地 A v3；把 C 的 hover 元信息条作为 A 的可选增强（不单独做一版）。</li>
+        <li>B 不作为默认：1 行标题会牺牲「读需求」，更适合以后做成「紧凑模式」开关。</li>
+        <li>C 的顶部状态带与耗时大字，可以在 A 上做 2–3px 的微调，不必整体切换。</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>为什么不是 B / C</h3>
+      <p>B 把「乱」换成了「密」：对齐问题解决了，但长标题被截断，数字失去标签，读需求的场景变差。C 把「乱」换成了「藏」：焦点最强，但时间与能力要 hover 才看得到，不适合批量管理。</p>
+      <p style="margin-top:10px">如果用户的主场景是「大屏盯运行」，顺序应改为 B &gt; A &gt; C；如果是「读需求 + 管状态」，A 明显最优。</p>
+    </div>
+  </div>
+
+  <h2>4 · 后续落地要改的文件</h2>
+  <table class="t">
+    <thead><tr><th style="width:330px">文件</th><th>改动</th></tr></thead>
+    <tbody>
+      <tr><td><span class="code">packages/dsh-commander/src/client/BoardPage.tsx</span></td><td>卡片 JSX 固定三段：标题 / 胶囊行 / 底行；工作区沿用现有 chip，优先级与轮次用同规格 chip；时长与步数合并；删除状态节点与左侧色条；queued 保留「排队中」徽标。</td></tr>
+      <tr><td><span class="code">packages/dsh-commander/src/client/styles.ts</span></td><td><span class="code">.dshc-board-card</span> 段落（约 584–700 行）：新增 18px chip 规格与优先级 / 轮次配色、底行时间组、容器查询降级、hover 操作让位。</td></tr>
+      <tr><td><span class="code">packages/dsh-commander/src/client/locales.ts</span></td><td>zh / en 两份同改：紧凑时长（5:15）、步数、能力 tooltip、操作 aria-label 不受影响。</td></tr>
+      <tr><td><span class="code">packages/dsh-commander/src/client/board.ts</span></td><td>如采用紧凑时长，新增 <span class="code">formatRunDurationCompact</span>（m:ss）；<span class="code">formatBoardTime</span> 保持。</td></tr>
+      <tr><td><span class="code">packages/dsh-commander/tests/client/</span></td><td>补卡片渲染断言（信息项、操作 hover 可见、窄列类名）与 locales 双侧 key 测试。</td></tr>
+    </tbody>
+  </table>
+  <p class="sec-note" style="margin-top:10px">本轮只产出原型与截图，没有改上述任何生产文件；不需要重装 / 重启 DSH。</p>
+
+  <h2>5 · 打开方式</h2>
+  <p class="sub">
+    直接双击 <span class="code">docs/design/board-card-layout/index.html</span>（或三张 variant 页）即可，无构建、无依赖、无网络请求。<br />
+    变体页支持地址栏参数：<span class="code">?w=240</span> 列宽、<span class="code">&amp;state=hover</span> 强制悬停态（截图用）、<span class="code">&amp;ui=0</span> 隐藏控制条。<br />
+    重新生成截图：<span class="code">bash docs/design/board-card-layout/shots.sh</span>（需要本机 Chrome）。旧版本截图保留在 <span class="code">shots/a-v1-*.png</span> 与 <span class="code">shots/a-v2-*.png</span>，便于对比。
+  </p>
+
+  <footer>
+    <span>dsh-commander · 看板任务卡排版重排 · 2026-12-04</span>
+    <span>原型目录：docs/design/board-card-layout/</span>
+    <a href="README.md">README</a>
+    <a href="variant-a-layered.html">A</a>
+    <a href="variant-b-dense.html">B</a>
+    <a href="variant-c-focus.html">C</a>
+  </footer>
+</div>
+
+<script src="proto.js"></script>
+<script>
+  // 实际量一下每张卡的高度，写回对比文案（避免手写数字漂移）。
+  document.querySelectorAll('[data-h]').forEach(el => {
+    const board = el.closest('.slot')?.querySelector('.board')
+    const card = board?.querySelector('.card')
+    if (card) el.textContent = String(Math.round(card.getBoundingClientRect().height))
+  })
+  // 供 shots.sh 读取真实页面高度
+  requestAnimationFrame(() => {
+    document.documentElement.setAttribute(
+      'data-page-height',
+      String(Math.ceil(document.documentElement.scrollHeight)),
+    )
+  })
+</script>
+</body>
+</html>

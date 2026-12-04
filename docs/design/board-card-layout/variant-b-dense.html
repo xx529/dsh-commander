@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>方案 B · 高密度扫视 · 看板任务卡排版原型</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="proto.css" />
+<style>
+  body { padding: 26px 28px 64px; }
+  .page { max-width: 1040px; padding: 0; }
+  .toolbar { margin: 16px 0 0; }
+  .stage { margin-top: 24px; }
+</style>
+</head>
+<body data-page="variant" data-variant="b" data-force="false">
+<div class="page">
+  <header class="top">
+    <div>
+      <div class="kicker"><a href="index.html" style="text-decoration:none">← 返回三案对比</a> · 方案 B · 第 2 轮未改</div>
+      <h1>高密度扫视：固定 64px，表格化对齐</h1>
+      <p class="lede">每张卡固定两行：标题 + 计时；下面一条固定列宽的数字行（工作区 · 轮次 · 步数 · 能力 · 时间）。等宽数字 + 固定轨道，跨卡竖向对齐，适合大屏批量扫。</p>
+    </div>
+    <div class="stamp">
+      <span class="pill"><i></i>设计原型 · 不改生产代码</span>
+      <div style="margin-top:8px">2026-12-04 · 单卡固定 64px</div>
+    </div>
+  </header>
+
+  <div class="toolbar" id="toolbar" hidden>
+    <span class="grp"><span>列宽</span>
+      <span class="seg">
+        <button type="button" data-w="240">240</button>
+        <button type="button" data-w="300">300</button>
+        <button type="button" data-w="340">340</button>
+        <button type="button" data-w="420">420</button>
+      </span>
+    </span>
+    <span class="grp"><span>状态</span>
+      <span class="seg">
+        <button type="button" data-state="default">默认</button>
+        <button type="button" data-state="hover">悬停</button>
+      </span>
+    </span>
+    <span class="hint">也可以用地址栏参数：<kbd>?w=240</kbd> <kbd>&amp;state=hover</kbd> <kbd>&amp;ui=0</kbd></span>
+  </div>
+
+  <div class="stage">
+    <div>
+      <div id="board"></div>
+      <p class="board-note" id="board-note"></p>
+      <p class="board-note">把列宽切到 240 看降级：轮次 / 步数整列隐藏，只留工作区、能力、时间。</p>
+    </div>
+
+    <aside class="side">
+      <div class="block">
+        <h3>解决的「乱」</h3>
+        <ul>
+          <li>高度从 ~149px 固定到 <b>64px</b>，同样一屏能多扫一倍卡。</li>
+          <li>行 2 用固定轨道（<b>1fr / 34 / 32 / 58 / 30</b>），数字右对齐 + tabular-nums，跨卡形成竖线。</li>
+          <li>「待确认 / 排队中」顶替右上角计时位，<b>不撑高、不换行</b>。</li>
+          <li>操作图标 hover 时浮在数字行右端，盖住最不重要的能力列，不额外占高。</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>取舍</h3>
+        <ul>
+          <li>标题只留 1 行，长标题必截断（完整标题在 <span class="code">title</span> 与抽屉里）。</li>
+          <li>轮次 / 步数 / 能力只给值不给标签，含义靠列位置与 tooltip，新用户有学习成本。</li>
+          <li>适合批量扫与值班；不适合逐条读需求。</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>交互与可落地性</h3>
+        <ul>
+          <li>实现最接近现状 DOM：只是把「meta / run / foot / actions」四行合成两行 grid。</li>
+          <li>固定高度要处理 badge、受阻原因等条件行：受阻原因建议只留 <b>title</b> 或行内 1 行省略。</li>
+          <li>改：<span class="code">BoardPage.tsx</span> 卡片 JSX + <span class="code">styles.ts</span>；需要 1 个紧凑轮次文案。</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+<script src="proto.js"></script>
+</body>
+</html>

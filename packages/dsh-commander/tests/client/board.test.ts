@@ -7,7 +7,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, boardColumnCounts, TASK_STAGES, acceptanceSummary, boardColumnOf, buildBoardPatch, buildTaskFeed, buildTaskRounds,
-  canAcceptTask, canArchiveTask, canCancelTask, canPauseTask, canRepairReply, blockDisplayText, canRestoreTask, formatBoardTime, formatClockTime, formatDayLabel, groupBoardTasks,
+  canAcceptTask, canArchiveTask, canCancelTask, canPauseTask, canRepairReply, blockDisplayText, canRestoreTask, formatBoardTime, formatClockTime, formatDayLabel, formatRunDurationCompact, groupBoardTasks,
   hasPendingDispatch, newBoardRequestId, newEditId, priorityLabelKey, sameLocalDay, shouldCollapseSummary,
   sortColumnTasks, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
@@ -134,6 +134,18 @@ test('label helpers and priorities cover the contract enums', () => {
   assert.equal(statusLabelKey(undefined), 'task.status.other')
   assert.equal(formatBoardTime(0), '')
   assert.ok(formatBoardTime(1_700_000_000_000).length > 0)
+})
+
+test('formatRunDurationCompact renders m:ss (and h:mm:ss) for the card foot', () => {
+  assert.equal(formatRunDurationCompact(0), '0:00')
+  assert.equal(formatRunDurationCompact(7_000), '0:07')
+  assert.equal(formatRunDurationCompact(315_000), '5:15')
+  assert.equal(formatRunDurationCompact(3_599_000), '59:59')
+  assert.equal(formatRunDurationCompact(3_903_000), '1:05:03')
+  // 秒数补零、分钟不补零；负数/非有限值归零，避免卡片出现 NaN。
+  assert.equal(formatRunDurationCompact(61_000), '1:01')
+  assert.equal(formatRunDurationCompact(-1), '0:00')
+  assert.equal(formatRunDurationCompact(Number.NaN), '0:00')
 })
 
 test('sortColumnTasks is creation-ascending with id as stable tie-break', () => {

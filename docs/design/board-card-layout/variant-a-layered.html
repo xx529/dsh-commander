@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:," />
+<title>方案 A v3 · 分层清晰 · 看板任务卡排版原型</title>
+<link rel="stylesheet" href="proto.css" />
+<style>
+  body { padding: 26px 28px 64px; }
+  .page { max-width: 1040px; padding: 0; }
+  .toolbar { margin: 16px 0 0; }
+  .stage { margin-top: 24px; }
+</style>
+</head>
+<body data-page="variant" data-variant="a" data-force="false">
+<div class="page">
+  <header class="top">
+    <div>
+      <div class="kicker"><a href="index.html" style="text-decoration:none">← 返回三案对比</a> · 方案 A · 第 3 轮</div>
+      <h1>分层清晰 v3：三段结构 + 统一胶囊标签</h1>
+      <p class="lede">标题行 → 胶囊标签行（工作区 / 优先级 / 第 N 轮）→ 底部信息（时长 · 步数 · 时间、能力 / 操作）。工作区维持彩色胶囊，三类标签共用同一套 18px chip 规格。</p>
+    </div>
+    <div class="stamp">
+      <span class="pill"><i></i>设计原型 · 不改生产代码</span>
+      <div style="margin-top:8px">2026-12-04 · A v3 · 卡宽 240 / 300 / 340 / 420</div>
+    </div>
+  </header>
+
+  <div class="toolbar" id="toolbar" hidden>
+    <span class="grp"><span>列宽</span>
+      <span class="seg">
+        <button type="button" data-w="240">240</button>
+        <button type="button" data-w="300">300</button>
+        <button type="button" data-w="340">340</button>
+        <button type="button" data-w="420">420</button>
+      </span>
+    </span>
+    <span class="grp"><span>状态</span>
+      <span class="seg">
+        <button type="button" data-state="default">默认</button>
+        <button type="button" data-state="hover">悬停</button>
+      </span>
+    </span>
+    <span class="hint">也可以用地址栏参数：<kbd>?w=240</kbd> <kbd>&amp;state=hover</kbd> <kbd>&amp;ui=0</kbd></span>
+  </div>
+
+  <div class="stage">
+    <div>
+      <div id="board"></div>
+      <p class="board-note" id="board-note"></p>
+      <p class="board-note">悬停任意卡片：底行右侧的能力计数让位给操作图标，卡片高度不变。</p>
+    </div>
+
+    <aside class="side">
+      <div class="block">
+        <h3>三段结构</h3>
+        <ul>
+          <li><b>标题行</b>：标题 2 行；右侧只放「待确认 / 继续派发 / 排队中」这类需要动作的徽标。</li>
+          <li><b>胶囊标签行</b>：工作区 · 优先级 · 第 N 轮，三枚同规格 chip 排成一组。</li>
+          <li><b>底部信息</b>：左边「时长 · 步数 · 时间」，右边「能力」，hover 时能力让位给操作图标。</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>chip 规格（三项共用）</h3>
+        <ul>
+          <li>高 <b>18px</b>、圆角 <b>999px</b>、内边距 <b>0 6px</b>、字号 <b>10px</b> / 行高 16px、边框 1px、间距 4px。</li>
+          <li>工作区沿用现有 12 色 tone（fg / bg / bd）并保留 5px 色点；优先级普通/低为中性底，高为琥珀底，紧急为红底；轮次中性底、tabular-nums。</li>
+          <li>三项都<b>不换行</b>；工作区 chip 可收缩并省略号，优先级 / 轮次固定。</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>第 3 轮改了什么</h3>
+        <ul>
+          <li>运行时长与步数合并成 <code>5:15 · 24 步</code>，绝对时间跟在同组尾部，不再分散。</li>
+          <li>工作区从色点恢复为<b>彩色胶囊</b>；优先级、轮次从文字升级为同规格胶囊。</li>
+          <li>状态仍然卡内不展示，由泳道表达；<code>queued</code> 并入运行中列，保留「排队中」徽标作为补偿。</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>取舍与降级</h3>
+        <ul>
+          <li>胶囊行比纯文字行高约 2px（18px vs 16px），单卡从 111px 到 113px。</li>
+          <li>窄列（内容宽度 &lt; 205px）先收起底行的绝对时间，保留「时长 · 步数」；工作区 chip 仍可完整显示到 240px。</li>
+          <li>三项胶囊都在时，第二段会比文字版更抢眼；如果觉得过重，可以只给工作区上色、另两枚保持中性（当前就是这套规则）。</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+<script src="proto.js"></script>
+</body>
+</html>

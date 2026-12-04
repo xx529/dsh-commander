@@ -108,6 +108,13 @@ test('board/approval/system copy is actually localized (spot checks)', () => {
   assert.equal(DICTIONARIES.zh['board.column.running'], '运行中')
   assert.equal(DICTIONARIES.zh['board.card.queued'], '排队中')
   assert.equal(DICTIONARIES.en['board.card.queued'], 'Queued')
+  // A v3 卡片底行/胶囊 tooltip：zh/en 两侧都要落地，缺一侧 live 会直出 key。
+  assert.equal(DICTIONARIES.zh['board.card.steps'], '{steps} 步')
+  assert.equal(DICTIONARIES.en['board.card.steps'], '{steps} steps')
+  assert.equal(DICTIONARIES.zh['board.card.workspaceHint'], '工作区：{name}')
+  assert.equal(DICTIONARIES.en['board.card.workspaceHint'], 'Workspace: {name}')
+  assert.equal(DICTIONARIES.zh['board.card.priorityHint'], '优先级：{priority}')
+  assert.equal(DICTIONARIES.en['board.card.priorityHint'], 'Priority: {priority}')
   assert.equal(DICTIONARIES.zh['board.drawer.waitingToRun'], '已派发，等待回合开始')
   assert.equal(DICTIONARIES.zh['board.priority.normal'], '普通')
   assert.equal(DICTIONARIES.zh['board.drawer.title'], '任务详情')

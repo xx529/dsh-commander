@@ -582,9 +582,10 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-column-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
 .dshc-board-column-empty { padding: 16px 0; text-align: center; font-size: 11.5px; color: var(--dsw-alias-label-quaternary); }
 .dshc-board-card {
-  min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px;
+  position: relative; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px;
   background: var(--dsw-alias-card-fill); border: 1px solid var(--dsw-alias-border-l1);
-  border-left: 3px solid var(--dsw-alias-border-l3); cursor: pointer; outline: none;
+  container-type: inline-size; container-name: card;
+  cursor: pointer; outline: none;
   transition: transform .14s cubic-bezier(.4,0,.2,1), border-color .14s ease, box-shadow .14s ease;
 }
 /* hover 只做轻微抬升 + 三边提亮：不改背景色相、不覆盖左侧状态色条。 */
@@ -600,41 +601,32 @@ ${BOARD_COLOR_CSS_DARK}
   outline: 2px solid var(--dsw-alias-border-selected);
   outline-offset: 2px;
 }
-.dshc-board-card[data-status='draft'], .dshc-board-card[data-status='proposed'] { border-left-color: var(--dshc-col-proposed); }
-.dshc-board-card[data-status='queued'] { border-left-color: var(--dshc-col-running); }
-.dshc-board-card[data-status='running'] { border-left-color: var(--dshc-col-running); }
-.dshc-board-card[data-status='blocked'] { border-left-color: var(--dshc-col-blocked); }
-.dshc-board-card[data-status='review'] { border-left-color: var(--dshc-col-review); }
-.dshc-board-card[data-status='done'] { border-left-color: var(--dshc-col-done); }
+/* 状态只由泳道列头承担：卡片不再有左侧状态色条/状态词。 */
 .dshc-board-card[data-pending-dispatch='true'] { box-shadow: inset 0 0 0 1px var(--dsw-alias-border-selected); }
-.dshc-board-card-head { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+/* 第一段：标题行；徽标只在需要动作时出现（待确认 / 继续派发 / 排队中）。 */
+.dshc-board-card-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .dshc-board-card-title {
-  flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; line-height: 1.4; min-height: 2.8em;
+  flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; line-height: 1.4;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
 }
-.dshc-board-card-meta {
-  display: flex; align-items: center; flex-wrap: wrap; min-width: 0;
-  column-gap: 6px; row-gap: 4px;
-  font-size: 10.5px; color: var(--dsw-alias-label-tertiary);
+.dshc-board-card-flags { display: inline-flex; align-items: center; gap: 4px; flex: none; margin-top: 2px; }
+/* 第二段：工作区 / 优先级 / 第 N 轮，三枚同规格胶囊；不换行，工作区可收缩省略。 */
+.dshc-board-card-chips {
+  display: flex; align-items: center; gap: 4px; min-width: 0;
+  overflow: hidden; white-space: nowrap;
 }
-/* 工作区 + 优先级是一个不可拆分的 chip 组：窄列整体换行，不让轮次/下游文本插进来。 */
-.dshc-board-card-chip-group {
-  display: inline-flex; align-items: center; gap: 5px; min-width: 0;
-  flex: 0 1 auto; flex-wrap: nowrap;
+/* 三项共用同一套 18px chip shell；工作区沿用 dshc-ws-chip 的 12 色 tone。 */
+:is(.dshc-ws-chip, .dshc-board-priority, .dshc-board-round) {
+  display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box;
+  height: 18px; padding: 0 6px; border-radius: 999px; border: 1px solid;
+  font-size: 10px; line-height: 16px; white-space: nowrap;
 }
-/* 轮次与下游计数是次要信息，统一贴行尾；宽度不够时整组换到下一行。 */
-.dshc-board-card-meta-tail {
-  display: inline-flex; align-items: center; gap: 6px; flex: none;
-  margin-left: auto; white-space: nowrap;
-}
-.dshc-board-card-workspace { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshc-board-card-workspace { flex: 0 1 auto; min-width: 0; max-width: 150px; }
 /* 工作区彩色 chip：同 workspaceId 同色（tone 由 board-colors 稳定分配），深浅主题各一套。 */
 .dshc-ws-chip {
-  display: inline-flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1 auto;
-  box-sizing: border-box; height: 18px; padding: 0 6px; border-radius: 999px;
-  border: 1px solid var(--dshc-ws-bd, var(--dsw-alias-border-l1));
+  min-width: 0; flex: 0 1 auto;
+  border-color: var(--dshc-ws-bd, var(--dsw-alias-border-l1));
   background: var(--dshc-ws-bg, var(--dsw-alias-bg-layer-2)); color: var(--dshc-ws-fg, var(--dsw-alias-label-secondary));
-  font-size: 10px; line-height: 16px; white-space: nowrap;
 }
 .dshc-ws-chip-dot { flex: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .dshc-ws-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -647,35 +639,73 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 @media (prefers-color-scheme: dark) {
   ${WORKSPACE_COLOR_CSS_DARK}
 }
+/* 优先级胶囊用同一套 shell 换语义色：普通中性、低更暗、高琥珀 tint、紧急红 tint。 */
 .dshc-board-priority {
-  display: inline-flex; align-items: center; flex: none; white-space: nowrap;
-  box-sizing: border-box; height: 18px; padding: 0 6px; border-radius: 999px;
-  border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2);
-  font-size: 10px; line-height: 16px;
+  flex: none; border-color: var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-tertiary);
 }
-.dshc-board-priority[data-priority='high'] { color: var(--dsw-alias-state-warn-primary); }
-.dshc-board-priority[data-priority='urgent'] { color: var(--dsw-alias-state-error-primary); }
-.dshc-board-priority[data-priority='low'] { color: var(--dsw-alias-label-quaternary); }
-.dshc-board-card-status { margin-left: auto; }
+.dshc-board-priority[data-priority='low'] {
+  color: var(--dsw-alias-label-quaternary); border-color: var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base);
+}
+.dshc-board-priority[data-priority='high'] {
+  color: var(--dsw-alias-state-warn-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 42%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 13%, transparent);
+}
+.dshc-board-priority[data-priority='urgent'] {
+  color: var(--dsw-alias-state-error-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 42%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 13%, transparent);
+}
+/* 轮次胶囊：中性底 + tabular-nums，不做品牌色高亮。 */
+.dshc-board-round {
+  flex: none; border-color: var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-tertiary); font-variant-numeric: tabular-nums;
+}
 .dshc-board-card-block { font-size: 10.5px; color: var(--dsw-alias-state-error-primary); overflow-wrap: anywhere; }
-.dshc-board-card-badges { display: flex; flex-wrap: wrap; gap: 4px; }
 .dshc-board-badge {
-  font-size: 9.5px; line-height: 16px; padding: 0 6px; border-radius: 999px;
+  display: inline-flex; align-items: center; height: 15px; padding: 0 5px; border-radius: 999px;
   border: 1px solid var(--dsw-alias-border-l2); color: var(--dsw-alias-label-tertiary);
+  font-size: 9px; line-height: 13px; white-space: nowrap; flex: none;
 }
 .dshc-board-badge[data-tone='pending'] { color: var(--dsw-alias-state-warn-primary); border-color: var(--dsw-alias-state-warn-primary); }
 .dshc-board-badge[data-tone='waiting'] { color: var(--dsw-alias-label-secondary); }
 .dshc-board-badge[data-tone='ready'] { color: var(--dsw-alias-state-success-primary); border-color: var(--dsw-alias-state-success-primary); }
 .dshc-board-badge[data-tone='continue'] { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
 .dshc-board-badge[data-tone='queued'] { color: var(--dshc-col-running); border-color: var(--dshc-col-running); }
-.dshc-board-card-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; color: var(--dsw-alias-label-quaternary); }
+/* 第三段：底行 = 时长 · 步数 · 绝对时间 | 能力；hover 能力让位给右下角操作。 */
+.dshc-board-card-foot {
+  display: flex; align-items: center; gap: 8px; min-height: 14px; padding-top: 6px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+  font-size: 10px; color: var(--dsw-alias-label-quaternary);
+}
+.dshc-board-card-run-group {
+  display: inline-flex; align-items: center; gap: 5px; min-width: 0;
+  overflow: hidden; white-space: nowrap; flex: none;
+}
+.dshc-board-card-steps { color: var(--dsw-alias-label-tertiary); font-variant-numeric: tabular-nums; }
+.dshc-board-card-when { color: var(--dsw-alias-label-quaternary); font-variant-numeric: tabular-nums; }
+.dshc-board-card-sep { color: var(--dsw-alias-label-quaternary); }
+.dshc-board-card-cap {
+  margin-left: auto; flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px;
+  overflow: hidden; white-space: nowrap; transition: opacity .12s ease;
+}
+.dshc-board-card:hover .dshc-board-card-cap,
+.dshc-board-card:focus-visible .dshc-board-card-cap,
+.dshc-board-card:focus-within .dshc-board-card-cap { opacity: 0; }
+/* 窄列（内容宽度 < 205px）先收起绝对时间，保住「时长 · 步数」。 */
+@container card (max-width: 205px) {
+  .dshc-board-card-when, .dshc-board-card-sep[data-when-sep='true'] { display: none; }
+}
 .dshc-cap-degraded { color: var(--dsw-alias-state-warn-primary); font-weight: 600; }
 .dshc-d-capability { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .dshc-d-capability[data-degraded='true'] { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--dsw-alias-state-warn-primary); background: var(--dsw-alias-state-warning-secondary, transparent); }
 .dshc-d-capability-hint { color: var(--dsw-alias-label-tertiary); }
-/* 操作图标平时隐藏但保留 20px 高度（不产生 hover 跳高）；键盘 Tab 仍可聚焦，focus-within 时显示。 */
+/* 操作图标不占常驻高度：绝对定位在底行右端，hover/focus 时接管能力计数的位置。 */
 .dshc-board-card-actions {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 2px; min-height: 20px;
+  position: absolute; right: 7px; bottom: 5px; z-index: 2;
+  display: flex; align-items: center; gap: 1px; padding-left: 6px;
+  background: linear-gradient(90deg, transparent, var(--dsw-alias-card-fill) 22%);
   opacity: 0; pointer-events: none; transition: opacity .15s cubic-bezier(.4,0,.2,1);
 }
 .dshc-board-card:hover .dshc-board-card-actions,
@@ -689,13 +719,13 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 .dshc-board-card-icon:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
 .dshc-board-card-icon:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
 .dshc-board-card-run {
-  display: flex; align-items: center; gap: 4px; min-width: 0;
-  font-size: 10px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums;
+  display: inline-flex; align-items: center; gap: 3px; min-width: 0;
+  color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums;
 }
-.dshc-board-card-run svg { flex: none; opacity: .75; }
+.dshc-board-card-run svg { flex: none; opacity: .7; }
 .dshc-board-card-run span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dshc-board-card[data-dep-dim='true'], .dshc-board-card[data-session-dim='true'] { opacity: .3; }
-/* 依赖高亮只染上/右/下三边，左侧状态色条始终保留原色；不再改底色。 */
+/* 依赖高亮只染上/右/下三边，卡片边框保持 1px；不再改底色。 */
 .dshc-board-card[data-dep-chain='true'] {
   border-top-color: color-mix(in srgb, var(--dshc-board-accent) 55%, transparent);
   border-right-color: color-mix(in srgb, var(--dshc-board-accent) 55%, transparent);
@@ -1440,10 +1470,6 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 }
 
 /* ------------------------------------------------------------------ M5 多轮详情 */
-.dshc-board-round {
-  padding: 0; border-radius: 0; background: none; color: var(--dsw-alias-label-quaternary);
-  font-size: 9.5px; line-height: 16px; white-space: nowrap;
-}
 .dshc-d-head { position: relative; }
 .dshc-d-head-actions { position: absolute; top: 10px; right: 12px; z-index: 2; margin: 0; }
 .dshc-d-title { margin-top: 18px; padding-right: 64px; font-size: 19px; }

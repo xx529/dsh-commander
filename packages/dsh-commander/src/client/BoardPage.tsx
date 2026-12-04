@@ -15,7 +15,7 @@ import {
   BOARD_COLUMNS, BOARD_PRIORITIES, TASK_STAGES, acceptanceSummary, boardCapabilityBadge, buildBoardPatch, buildTaskRounds, canAcceptTask, canArchiveTask, canRepairReply,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText, dependencyHighlightChain,
   buildBoardSessionIndex, boardSessionHint, sessionHighlightChain, boardVisibleTasks, boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
-  formatBoardTime, formatClockTime, formatRunDuration, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
+  formatBoardTime, formatClockTime, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   archiveCount, priorityLabelKey, resizeBoardColumnFr, shouldCollapseSummary, statusLabelKey, taskStage, taskStageBlocked, taskTerminal, waitingFor,
 } from './board'
 import type { BoardColumnId, BoardFilter, BoardTimeRange, TaskRoundView } from './board'
@@ -68,17 +68,19 @@ const BOARD_TIME_RANGES: readonly { id: BoardTimeRange; labelKey: string }[] = [
  * Colored workspace chip: same workspace id always gets the same tone
  * (`workspaceColorTone`), theme-aware colors live in styles.ts.
  */
-function WorkspaceChip({ name, tone, className }: {
+function WorkspaceChip({ name, tone, className, title }: {
   name: string
   /** 由 assignWorkspaceTones 统一分配；卡片与抽屉必须传同一份结果。 */
   tone: number | undefined
   className?: string
+  /** 悬停提示；缺省用工作区名，卡片传「工作区：{name}」。 */
+  title?: string
 }): ReactNode {
   return (
     <span
       className={className === undefined ? 'dshc-ws-chip' : `${className} dshc-ws-chip`}
       data-tone={tone === undefined ? 'unknown' : String(tone)}
-      title={name}
+      title={title ?? name}
     >
       <i className="dshc-ws-chip-dot" aria-hidden />
       <span className="dshc-ws-chip-name">{name}</span>
@@ -126,7 +128,7 @@ function BoardCardAction({ action, icon, label, onClick }: {
   )
 }
 
-/** 当前轮「已运行 X 分 Y 秒 · N 步」：按 startedAt 本地自增，endedAt 存在时冻结。 */
+/** 底行运行时组：紧凑时长 `5:15` + `24 步`；完整文案只做 tooltip，窄列先收绝对时间。 */
 function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }): ReactNode {
   const ticking = runtime.sessionRunning && runtime.endedAt === undefined
   const [now, setNow] = React.useState(() => Date.now())
@@ -139,13 +141,21 @@ function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }
   const end = runtime.endedAt ?? (ticking ? now : undefined)
   const elapsed = end === undefined ? runtime.elapsedMs : Math.max(0, end - runtime.startedAt)
   return (
-    <div className="dshc-board-card-run" data-running={ticking ? 'true' : 'false'}>
-      <svg viewBox="0 0 24 24" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-        <circle cx="12" cy="12" r="8.5" />
-        <path d="M12 7.5V12l3 2" />
-      </svg>
-      <span>{t('board.card.runStat', { duration: formatRunDuration(elapsed, t), steps: runtime.steps })}</span>
-    </div>
+    <React.Fragment>
+      <span
+        className="dshc-board-card-run"
+        data-running={ticking ? 'true' : 'false'}
+        title={t('board.card.runStat', { duration: formatRunDuration(elapsed, t), steps: runtime.steps })}
+      >
+        <svg viewBox="0 0 24 24" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M12 7.5V12l3 2" />
+        </svg>
+        <span>{formatRunDurationCompact(elapsed)}</span>
+      </span>
+      <span className="dshc-board-card-sep" aria-hidden>·</span>
+      <span className="dshc-board-card-steps">{t('board.card.steps', { steps: runtime.steps })}</span>
+    </React.Fragment>
   )
 }
 
@@ -588,6 +598,14 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   const inSession = activeSessionChain !== null && activeSessionChain.has(task.id)
                   // 淡化按「任一关系命中」判定：依赖链之外的会话卡不能被依赖高亮淡掉。
                   const related = inChain || inSession
+                  const cardTime = formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt)
+                  // 只有当前轮的运行数据才进底行；旧轮 runtime 不冒充本轮。
+                  const showsRun = task.status === 'running' && task.runtime !== undefined && task.runtime.round === taskRoundOf(task)
+                  const cardBadges: ReactNode[] = []
+                  if (hasPendingDispatch(task, pendingTaskIds)) cardBadges.push(<span key="pending" className="dshc-board-badge" data-tone="pending">{t('board.card.pendingConfirm')}</span>)
+                  if (task.pendingContinue === true) cardBadges.push(<span key="continue" className="dshc-board-badge" data-tone="continue">{t('board.card.continueDispatch')}</span>)
+                  // 状态机仍保留 queued（排队中），但它并入「运行中」列：用徽标区分，不另开列。
+                  if (task.status === 'queued') cardBadges.push(<span key="queued" className="dshc-board-badge" data-tone="queued">{t('board.card.queued')}</span>)
                   return (
                   <article
                     key={task.id}
@@ -624,37 +642,35 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   >
                     <div className="dshc-board-card-head">
                       <span className="dshc-board-card-title">{task.title ?? task.id}</span>
+                      {cardBadges.length === 0 ? null : <span className="dshc-board-card-flags">{cardBadges}</span>}
                     </div>
-                    <div className="dshc-board-card-meta">
-                      <span className="dshc-board-card-chip-group">
-                        <WorkspaceChip
-                          className="dshc-board-card-workspace"
-                          name={workspaceName(task.workspaceId)}
-                          tone={workspaceTone(task.workspaceId)}
-                        />
-                        <span className="dshc-board-priority" data-priority={task.priority ?? 'normal'}>{t(priorityLabelKey(task.priority))}</span>
+                    <div className="dshc-board-card-chips">
+                      <WorkspaceChip
+                        className="dshc-board-card-workspace"
+                        name={workspaceName(task.workspaceId)}
+                        tone={workspaceTone(task.workspaceId)}
+                        title={t('board.card.workspaceHint', { name: workspaceName(task.workspaceId) })}
+                      />
+                      <span
+                        className="dshc-board-priority"
+                        data-priority={task.priority ?? 'normal'}
+                        title={t('board.card.priorityHint', { priority: t(priorityLabelKey(task.priority)) })}
+                      >
+                        {t(priorityLabelKey(task.priority))}
                       </span>
-                      <span className="dshc-board-card-meta-tail">
-                        <span className="dshc-board-round">{formatRound(t, task.round)}</span>
-                      </span>
+                      <span className="dshc-board-round" title={formatRound(t, task.round)}>{formatRound(t, task.round)}</span>
                     </div>
-                    {(() => {
-                      const pending = hasPendingDispatch(task, pendingTaskIds)
-                      const badges: ReactNode[] = []
-                      if (pending) badges.push(<span key="pending" className="dshc-board-badge" data-tone="pending">{t('board.card.pendingConfirm')}</span>)
-                      if (task.pendingContinue === true) badges.push(<span key="continue" className="dshc-board-badge" data-tone="continue">{t('board.card.continueDispatch')}</span>)
-                      // 状态机仍保留 queued（排队中），但它并入「运行中」列：用徽标区分，不另开列。
-                      if (task.status === 'queued') badges.push(<span key="queued" className="dshc-board-badge" data-tone="queued">{t('board.card.queued')}</span>)
-                      return badges.length === 0 ? null : <div className="dshc-board-card-badges">{badges}</div>
-                    })()}
-                    {task.status === 'running' && task.runtime !== undefined && task.runtime.round === taskRoundOf(task) ? <BoardRunStat runtime={task.runtime} t={t} /> : null}
                     {task.block?.reason === undefined && task.block?.code === undefined ? null : (
                       <div className="dshc-board-card-block">
                         {`${t('board.card.blocked')}：${blockDisplayText(task) ?? ''}`}
                       </div>
                     )}
                     <div className="dshc-board-card-foot">
-                      <span>{formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt)}</span>
+                      <span className="dshc-board-card-run-group">
+                        {showsRun ? <BoardRunStat runtime={task.runtime as TaskRuntimeView} t={t} /> : null}
+                        {showsRun && cardTime !== '' ? <span className="dshc-board-card-sep" data-when-sep="true" aria-hidden>·</span> : null}
+                        {cardTime === '' ? null : <span className="dshc-board-card-when">{cardTime}</span>}
+                      </span>
                       {(() => {
                         // 运行中/待验收共用同一数据源（task.capability enabled/total）；缺失则隐藏。
                         const capability = boardCapabilityBadge(task)
@@ -666,8 +682,10 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                             capability.attempts !== undefined ? `attempts=${capability.attempts}` : '',
                           ].filter(item => item !== '').join(' · ')
                           return (
-                            <span className="dshc-cap-degraded" data-field="capability" title={t('task.capabilityDegradedHint')}>
-                              {`${t('task.capabilityDegraded')}：${capability.reason ?? 'unknown'}${detail === '' ? '' : ` (${detail})`}`}
+                            <span className="dshc-board-card-cap" data-field="capability" data-degraded="true" title={t('task.capabilityDegradedHint')}>
+                              <span className="dshc-cap-degraded">
+                                {`${t('task.capabilityDegraded')}：${capability.reason ?? 'unknown'}${detail === '' ? '' : ` (${detail})`}`}
+                              </span>
                             </span>
                           )
                         }
@@ -676,7 +694,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                         const skipped = capability.unclosableCount !== undefined && capability.unclosableCount > 0
                           ? ` · ${t('task.capabilitySkipped', { count: String(capability.unclosableCount) })}`
                           : ''
-                        return <span data-field="capability" title={`${t('task.capabilityHint')}${skipped}`}>{`${label} (${count})`}</span>
+                        return <span className="dshc-board-card-cap" data-field="capability" title={`${t('task.capabilityHint')}${skipped}`}>{`${label} (${count})`}</span>
                       })()}
                     </div>
                     <div className="dshc-board-card-actions" role="group" aria-label={t('board.card.actions')}>

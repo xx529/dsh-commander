@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>方案 C · 焦点强化 · 看板任务卡排版原型</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="proto.css" />
+<style>
+  body { padding: 26px 28px 64px; }
+  .page { max-width: 1040px; padding: 0; }
+  .toolbar { margin: 16px 0 0; }
+  .stage { margin-top: 24px; }
+</style>
+</head>
+<body data-page="variant" data-variant="c" data-force="false">
+<div class="page">
+  <header class="top">
+    <div>
+      <div class="kicker"><a href="index.html" style="text-decoration:none">← 返回三案对比</a> · 方案 C · 第 2 轮未改</div>
+      <h1>焦点强化：先看出「这张卡在干什么」</h1>
+      <p class="lede">状态与已运行时长成为第一视觉（15px 等宽数字），标题第二；时间、能力计数、轮次收进 hover 时从卡顶滑出的元信息条，平时不占版面。</p>
+    </div>
+    <div class="stamp">
+      <span class="pill"><i></i>设计原型 · 不改生产代码</span>
+      <div style="margin-top:8px">2026-12-04 · 顶部状态带 + hover 元信息条</div>
+    </div>
+  </header>
+
+  <div class="toolbar" id="toolbar" hidden>
+    <span class="grp"><span>列宽</span>
+      <span class="seg">
+        <button type="button" data-w="240">240</button>
+        <button type="button" data-w="300">300</button>
+        <button type="button" data-w="340">340</button>
+        <button type="button" data-w="420">420</button>
+      </span>
+    </span>
+    <span class="grp"><span>状态</span>
+      <span class="seg">
+        <button type="button" data-state="default">默认</button>
+        <button type="button" data-state="hover">悬停</button>
+      </span>
+    </span>
+    <span class="hint">也可以用地址栏参数：<kbd>?w=240</kbd> <kbd>&amp;state=hover</kbd> <kbd>&amp;ui=0</kbd></span>
+  </div>
+
+  <div class="stage">
+    <div>
+      <div id="board"></div>
+      <p class="board-note" id="board-note"></p>
+      <p class="board-note">悬停任意卡片：顶部滑出「更新时间 · 能力 · 轮次 + 操作」，状态行暂时让位。</p>
+    </div>
+
+    <aside class="side">
+      <div class="block">
+        <h3>解决的「乱」</h3>
+        <ul>
+          <li>卡片有了唯一的视觉焦点：<b>状态 + 已运行 5:15</b>，一眼看出哪张在跑、跑了多久。</li>
+          <li>能力计数、创建时间、轮次从常驻信息里消失，只在 hover 元信息条出现。</li>
+          <li>顶部 2px 状态进度带（仅 running 流动）把「活动感」从文字里拿出来，减少一行文字。</li>
+          <li>操作图标进入 hover 条右端，与状态/元信息同一水平线。</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>取舍</h3>
+        <ul>
+          <li>批量管理时看不到时间/能力，要 hover 才能读到，<b>牺牲扫视效率换取焦点</b>。</li>
+          <li>状态行与列头语义重复，只在「跨列查看 / 搜索结果」时有额外价值。</li>
+          <li>动画需遵守 <span class="code">prefers-reduced-motion</span>；静态截图会损失一点现场感。</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>交互与可落地性</h3>
+        <ul>
+          <li>hover 条是<b>卡内绝对定位</b>，不超出卡片，因此不会被列 body 的 overflow 裁掉，也不需要 portal。</li>
+          <li>卡片高度只比 A 多 6–8px，仍是三行视觉。</li>
+          <li>改：<span class="code">BoardPage.tsx</span> 卡片 JSX + <span class="code">styles.ts</span>；动画加进现有 CSS。</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</div>
+<script src="proto.js"></script>
+</body>
+</html>

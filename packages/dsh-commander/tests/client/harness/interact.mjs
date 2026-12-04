@@ -868,9 +868,14 @@ check('board cards no longer render upstream/downstream counts or the dependency
   !boardContainer.textContent.includes('board.card.downstream')
   && !boardContainer.textContent.includes('board.card.prereq')
   && boardContainer.querySelectorAll('.dshc-dep-gate').length === 0)
-check('running card shows the current-round elapsed time and step count',
-  boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-run')?.textContent.includes('board.card.runStat') === true,
+check('running card shows the compact elapsed time in the foot',
+  /^\d+:\d{2}(?::\d{2})?$/u.test(boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-run')?.textContent ?? ''),
   String(boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-run')?.textContent))
+check('running card shows the step count in the same run group',
+  boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-steps')?.textContent === 'board.card.steps',
+  String(boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-steps')?.textContent))
+check('running card keeps the absolute time in the foot',
+  boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-when') !== null)
 check('stopped-turn running card freezes the run timer', (() => {
   const run = boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-run')
   return run?.getAttribute('data-running') === 'false'

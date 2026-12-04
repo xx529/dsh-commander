@@ -219,7 +219,7 @@ check('另一列的轮次也显示真实数字', await waitFor(() => cardRound('
 check('无轮次数据降级为「第 — 轮」而不是占位符', await waitFor(() => cardRound('t_q') === '第 — 轮'), cardRound('t_q'))
 check('看板不出现在任何 {round} 字面量', !doc.body.textContent.includes('{round}'))
 
-// ── 卡片轮次去高亮 / 工作区 chip / running 能力 badge ─────────────────────
+// ── 卡片三段结构：轮次进胶囊行，工作区/优先级/轮次同排 ───────────────────
 check('卡片轮次不再带 data-current 高亮', await waitFor(() =>
   doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-round')?.getAttribute('data-current') === null))
 const cardWsChip = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-ws-chip`)
@@ -236,21 +236,20 @@ check('工作区 chip 有彩色 pill 与省略号名称', (() => {
   return chip?.classList.contains('dshc-ws-chip') === true && chip.querySelector('.dshc-ws-chip-name')?.textContent === 'Research'
 })())
 
-// ── 元信息排版：工作区 + 优先级成组，轮次不插在中间 ──────────────────────
-check('卡片工作区与优先级 chip 相邻成组', (() => {
-  const group = doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-chip-group')
-  if (group === null) return false
-  const children = [...group.children]
-  return children.length === 2
+// ── 胶囊行：工作区 → 优先级 → 轮次，三枚同组；旧 meta 行已退役 ─────────
+check('卡片胶囊行按工作区/优先级/轮次排列', (() => {
+  const row = doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-chips')
+  if (row === null) return false
+  const children = [...row.children]
+  return children.length === 3
     && children[0].classList.contains('dshc-ws-chip')
     && children[1].classList.contains('dshc-board-priority')
+    && children[2].classList.contains('dshc-board-round')
 })())
-check('卡片轮次在 chip 组外、位于行尾组', (() => {
-  const meta = doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-meta')
-  const round = meta?.querySelector('.dshc-board-round')
-  return round !== null && round !== undefined
-    && round.closest('.dshc-board-card-chip-group') === null
-    && round.closest('.dshc-board-card-meta-tail') !== null
+check('卡片不再渲染旧的 meta 行/状态节点', (() => {
+  const card = doc.querySelector('.dshc-board-card[data-task-id="t_v"]')
+  return card?.querySelector('.dshc-board-card-meta') === null
+    && card?.querySelector('.dshc-board-card-status') === null
 })())
 
 // ── 顶部可叠加筛选：优先级 × 工作区，计数与列同步，清空恢复 ──────────────
