@@ -73,4 +73,47 @@ GET /commander/tasks/:taskId/materials/:materialId/open/<相对路径>?sig=<HMAC
 | 缺失文件 | 明确兜底，不发起请求 |
 | 二进制/办公 | 明确提示 + 下载 + 复制路径 |
 
-## 6. 发布与安装（待发布后补）
+## 6. 发布与 Desktop 安装
+
+| 项 | 值 |
+|---|---|
+| 功能提交 | `f7a69d0`（`feat(materials): HTML 材料改为系统浏览器打开，新增签名静态打开页`） |
+| 版本提交 / 代码 head | `218cd0b`（`chore: release v0.2.42`） |
+| Tag | annotated `v0.2.42`（tag object `fde74fd3086ecadc48d67802400b5adb3e423040`，指向 `218cd0b`） |
+| Release | https://github.com/xx529/dsh-commander/releases/tag/v0.2.42 |
+
+资产：
+
+| 资产 | 大小 | SHA-256 |
+|---|---|---|
+| `dsh-commander-0.2.42-release.tgz` | 2,862,207 | `bfa766f225af8bd37f11333399cd1c3732b97af0d232bd4a2e3dade633bd4213` |
+| `dsh-commander-shell-darwin-arm64` | 5,783,248 | `ae37eb796e27bc6314118d27940bea8e5ede9c67f756085554b6ac7a0e056d46` |
+| `dsh-commander-shell-darwin-arm64.sha256` | 99 | 内容同上 |
+
+Tarball 内校验（与仓库构建逐项一致）：
+
+- `package.json` version=`0.2.42`，**无 `scripts.prepare`**；86 files，无 `lib/client.cjs`；
+- `lib/client.js` = `b4645b86…3ec04`；
+- `lib/window.js` = `ee098209…9aaba`；
+- `lib/host/api/material-assets.js` 含 `openPathOf` / `openUrl`（相对 `/open/<basename>` + 绝对 openUrl）；
+- native shell = `ae37eb79…56d46`（native 源码未改，沿用既有产物）。
+
+`git ls-remote`：`refs/tags/v0.2.42^{}` 与 `refs/heads/master` 均为 `218cd0b`；快进推送，未 force push。
+
+Desktop profile 安装：
+
+- 旧包备份：`/tmp/dsh-commander-before-0.2.42-20261205-0132/dsh-commander`（0.2.41）。
+- `plugin_manager remove_bundle` + `install_bundle` Release tarball；安装 0.2.42，返回 **`restart-required`（`unmanaged-plugin`）**。
+- 安装副本核对：三个产物 SHA 与仓库、tarball 一致；Host 已含 open 路由实现。
+- **未自动重启 DSH、未排定时任务、未杀进程**；Host 改动需用户手动重启，Client 需硬刷新。
+
+## 7. 用户重启后的验证步骤
+
+1. **先硬刷新页面**：新 Client 已把 HTML 点击改为浏览器打开；若 Host 仍是 0.2.41，会因没有 `openUrl` 显示「无法在浏览器中打开」兜底。
+2. **手动重启 DSH**：Host 切到 0.2.42，开始返回 HTML `openUrl`。
+3. 打开含 HTML 材料的任务详情，点 `index.html`/`gallery.html`：
+   - 系统默认浏览器应打开该页；页面内 CSS/图片/JS 正常；
+   - 任务详情弹层显示「已在浏览器中打开」，**没有内联 iframe**；
+   - 弹层保留下载/复制路径。
+4. 若浏览器未弹出：弹层应显示「无法在浏览器中打开」+ 下载 + 复制路径（不是静默失败）。
+5. 回归：Markdown/纯文本/图片/SVG/缺失文件行为不变；下载仍可用。
