@@ -261,15 +261,23 @@ test('card hover lifts and brightens borders without recoloring the card or left
  * 2026-12-04 用户反馈「任务卡 hover/focus 时少了左侧色块」：
  * 那块色其实是 v0.2.31 及更早的 `border-left: 3px` 状态色条（A v3 为不重复状态删掉）。
  * 恢复方式：静态隐藏，hover / 键盘聚焦时由 ::before 在左缘浮出 3px 状态色条。
+ *
+ * 2026-12-04 二次反馈「色条跟边框没衔接」：色条必须是一整层覆盖边框盒、圆角继承卡片，
+ * 再用渐变只留左侧 3px；不能是 3px 宽 + 10px 圆角的小盒子（CSS 会把圆角压成 3px，
+ * 上下端跑出卡片圆角、左边框亮线露出）。
  */
 test('card reveals the 3px status bar only on hover or keyboard focus', () => {
   const bar = block(STYLES, '.dshc-board-card::before')
   assert.match(bar, /position:\s*absolute;/u)
-  // left/top/bottom 各外扩 1px 压住原 1px 边框：外沿与旧 border-left: 3px 一致。
-  assert.match(bar, /inset:\s*-1px auto -1px -1px;/u)
-  assert.match(bar, /width:\s*3px;/u)
-  assert.match(bar, /border-radius:\s*10px 0 0 10px;/u)
-  assert.match(bar, /background:\s*var\(--dshc-card-status,\s*transparent\);/u)
+  // 上下左右各外扩 1px：伪元素盒 = 卡片边框盒，能压住左侧 1px 边框。
+  assert.match(bar, /inset:\s*-1px;/u)
+  // 圆角继承卡片：色条外沿与左边框是同一条 10px 曲线（不能写死 10px 0 0 10px 的小盒子几何）。
+  assert.match(bar, /border-radius:\s*inherit;/u)
+  // 只保留左侧 3px：整层渐变硬切，而不是 width:3px 的窄盒。
+  assert.match(bar, /linear-gradient\(90deg,\s*var\(--dshc-card-status,\s*transparent\) 0 3px,\s*transparent 3px\)/u)
+  assert.doesNotMatch(bar, /width:\s*3px/u)
+  // 卡片本体仍是 10px 圆角，色条靠 inherit 跟随。
+  assert.match(block(STYLES, '.dshc-board-card'), /border-radius:\s*10px;/u)
   // 静态态必须看不见：状态常驻只由泳道列头表达（A v3）。
   assert.match(bar, /opacity:\s*0;/u)
   assert.match(bar, /pointer-events:\s*none;/u)

@@ -605,11 +605,13 @@ ${BOARD_COLOR_CSS_DARK}
 }
 /* A v3：状态由泳道列头承担，卡内静态不显示状态色条/状态词。
    hover / 键盘聚焦时在左缘浮出 3px 状态色条：只提示“正在看的这张卡”，
-   静态不占视觉、不与泳道重复；几何复刻 v0.2.31 的 border-left: 3px。 */
+   静态不占视觉、不与泳道重复；几何复刻 v0.2.31 的 border-left: 3px。
+   实现要点：伪元素铺满整个边框盒（inset:-1px 抵消 1px border），圆角继承卡片，
+   再用 90deg 渐变只保留左侧 3px。若改回“3px 宽的小盒子 + 10px 圆角”，CSS 会把
+   圆角按宽度压成 3px，上下端就会跑出卡片圆角、并在左边框处露缝。 */
 .dshc-board-card::before {
-  content: ''; position: absolute; inset: -1px auto -1px -1px; width: 3px;
-  border-radius: 10px 0 0 10px;
-  background: var(--dshc-card-status, transparent);
+  content: ''; position: absolute; inset: -1px; border-radius: inherit;
+  background: linear-gradient(90deg, var(--dshc-card-status, transparent) 0 3px, transparent 3px);
   opacity: 0; pointer-events: none; transition: opacity .14s ease;
 }
 .dshc-board-card:hover::before,
