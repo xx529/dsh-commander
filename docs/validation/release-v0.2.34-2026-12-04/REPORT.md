@@ -1,5 +1,7 @@
 # dsh-commander v0.2.34 发布与 Desktop 安装记录（2026-12-04）
 
+> **后续修复（v0.2.35）**：本文描述的侧栏卡片点击行为（切主面板 + 关页签）已被 v0.2.35 修正为「在右侧栏页签内直接渲染 BoardPage，不触碰主区域」。修复说明见 [`../board-card-sidebar-fix-2026-12-04/REPORT.md`](../board-card-sidebar-fix-2026-12-04/REPORT.md)。
+
 > 工作区：`/Users/lzx/Documents/GitHub/dsh-commander`（发布构建在干净 worktree `/tmp/dshc-release-v0.2.34`，从 tag `v0.2.33` 切出）。
 > 版本：**0.2.34**（patch；新功能：better-sidebar 快捷入口「任务看板」，仅指挥官会话显示）。
 > 安装结果：Desktop profile 已装 **0.2.34**，plugin_manager 返回 `restart-required`；**未自动重启**，由用户手动重启。
