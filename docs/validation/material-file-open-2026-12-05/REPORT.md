@@ -104,7 +104,50 @@ Host 校验 token 与材料后，用 `node:child_process.execFile` **参数数�
 | 缺失文件 | 明确兜底，不发起请求 |
 | 二进制 / 办公 | 明确提示 + 下载 + 复制路径 |
 
-## 7. 发布与安装（待发布后补）
+## 7. 发布与 Desktop 安装
+
+| 项 | 值 |
+|---|---|
+| 功能提交 | `6ac4a33`（`feat(materials): HTML 改用 file:// 系统打开，移除结果弹层`） |
+| 版本提交 / 代码 head | `44a15db`（`chore: release v0.2.43`） |
+| Tag | annotated `v0.2.43`（tag object `eb7a9b262c23cf6fd7760b24826128868ea24800`，指向 `44a15db`） |
+| Release | https://github.com/xx529/dsh-commander/releases/tag/v0.2.43 |
+
+资产：
+
+| 资产 | 大小 | SHA-256 |
+|---|---|---|
+| `dsh-commander-0.2.43-release.tgz` | 2,861,209 | `dc367f4889ee29582db1559093ed60b0c82a0354a1d6bb6bb4b7d7fb847c6790` |
+| `dsh-commander-shell-darwin-arm64` | 5,783,248 | `ae37eb796e27bc6314118d27940bea8e5ede9c67f756085554b6ac7a0e056d46` |
+| `dsh-commander-shell-darwin-arm64.sha256` | 99 | 内容同上 |
+
+Tarball 内校验（与仓库构建逐项一致）：
+
+- `package.json` version=`0.2.43`，**无 `scripts.prepare`**；86 files，无 `lib/client.cjs`；
+- `lib/client.js` = `96b52c51…e4820`；
+- `lib/window.js` = `484ea06b…7d828`；
+- `lib/host/api/material-assets.js` 含 `openCommandForPlatform` / `fileOpenPath` / `open-file`；
+- native shell = `ae37eb79…56d46`（native 源码未改，沿用既有产物）。
+
+`git ls-remote`：`refs/tags/v0.2.43^{}` 与 `refs/heads/master` 均为 `44a15db`；快进推送，未 force push。
+
+Desktop profile 安装：
+
+- 旧包备份：`/tmp/dsh-commander-before-0.2.43-20261205-0152/dsh-commander`（0.2.42）。
+- `plugin_manager remove_bundle` + `install_bundle` Release tarball；安装 0.2.43，返回 **`restart-required`（`unmanaged-plugin`）**。
+- 安装副本核对：三个产物 SHA 与仓库、tarball 一致；Host 已含 file-open 实现。
+- **未自动重启 DSH、未排定时任务、未杀进程**；Host 改动需用户手动重启，Client 需硬刷新。
+
+## 8. 用户重启后的验证步骤
+
+1. **必须先手动重启 DSH**（Host 新增 `open-file` 路由与 token；只刷新页面不会生效）。
+2. 硬刷新 Web 页面。
+3. 打开含 HTML 材料的任务详情，点 `gallery.html` / `index.html`：
+   - 系统默认程序（通常是浏览器）打开 `file:///…/gallery.html`；
+   - 样式、图片、JS 与直接双击打开一致；
+   - **任务详情不再出现任何「已在浏览器中打开」结果窗口**。
+4. 若打开失败：材料区下方只出现一行黄色提示「无法在浏览器中打开…」，6 秒后自动消失；下载/复制路径仍可用。
+5. 回归：Markdown/纯文本/图片/SVG/缺失文件行为不变；下载仍可用。
 
 补充 `file://` 验证（Chrome headless，同一份 `gallery.html` + `styles.css` + `app.js` + `dot.png`）：
 
