@@ -172,11 +172,12 @@ test('five board columns share the capsule color tokens', () => {
   }
   assert.match(block(STYLES, '.dshc-board-column-title::before'), /var\(--dshc-col,/)
   assert.match(block(STYLES, '.dshc-board-count'), /var\(--dshc-col,/)
-  // A v3：状态只由泳道列头表达，卡内不再有状态色条。
+  // A v3：状态常驻只由泳道列头表达，卡内静态无状态色条。
   const card = block(STYLES, '.dshc-board-card')
   assert.match(card, /border:\s*1px solid var\(--dsw-alias-border-l1\);/u)
   assert.doesNotMatch(card, /border-left:\s*3px/u)
-  assert.equal(STYLES.includes(".dshc-board-card[data-status='running'] {"), false)
+  // 卡片的悬停色条也复用同一套泳道 token（不是另造颜色）。
+  assert.match(block(STYLES, ".dshc-board-card[data-status='running']"), /--dshc-card-status:\s*var\(--dshc-col-running\);/u)
   // queued 不是独立列：并入运行中列，只保留「排队中」徽标。
   assert.match(block(STYLES, ".dshc-board-badge[data-tone='queued']"), /var\(--dshc-col-running\)/)
   assert.match(block(STYLES, ".dshc-chip[data-status='review']"), /var\(--dshc-col-review\)/)
@@ -230,12 +231,14 @@ test('board filter bar wraps without squeezing columns and right-aligns the resu
 
 /**
  * 2026-12-03 卡片 hover/focus 返工：hover 只轻微抬升 + 边框提亮，不改底色色相；
- * 左侧状态色条不能被 hover/依赖高亮覆盖；键盘 focus-visible 用 2px 强调环。
+ * 键盘 focus-visible 用 2px 强调环；左缘状态色条交给 ::before 单独浮出，
+ * hover 规则本身不得 background / 整体 border-color 覆盖它。
  */
 test('card hover lifts and brightens borders without recoloring the card or left status bar', () => {
   const hover = block(STYLES, '.dshc-board-card:hover')
   assert.doesNotMatch(hover, /background/u)
   assert.doesNotMatch(hover, /(^|[^-])border-color:/u)
+  assert.doesNotMatch(hover, /border-left/u)
   assert.match(hover, /transform:\s*translateY\(-1px\);/u)
   assert.match(hover, /border-top-color:\s*var\(--dsw-alias-border-l3\);/u)
   assert.match(hover, /border-right-color:\s*var\(--dsw-alias-border-l3\);/u)
@@ -253,6 +256,45 @@ test('card hover lifts and brightens borders without recoloring the card or left
     assert.doesNotMatch(dep, /border-left-color:/u, selector)
   }
 })
+
+/**
+ * 2026-12-04 用户反馈「任务卡 hover/focus 时少了左侧色块」：
+ * 那块色其实是 v0.2.31 及更早的 `border-left: 3px` 状态色条（A v3 为不重复状态删掉）。
+ * 恢复方式：静态隐藏，hover / 键盘聚焦时由 ::before 在左缘浮出 3px 状态色条。
+ */
+test('card reveals the 3px status bar only on hover or keyboard focus', () => {
+  const bar = block(STYLES, '.dshc-board-card::before')
+  assert.match(bar, /position:\s*absolute;/u)
+  // left/top/bottom 各外扩 1px 压住原 1px 边框：外沿与旧 border-left: 3px 一致。
+  assert.match(bar, /inset:\s*-1px auto -1px -1px;/u)
+  assert.match(bar, /width:\s*3px;/u)
+  assert.match(bar, /border-radius:\s*10px 0 0 10px;/u)
+  assert.match(bar, /background:\s*var\(--dshc-card-status,\s*transparent\);/u)
+  // 静态态必须看不见：状态常驻只由泳道列头表达（A v3）。
+  assert.match(bar, /opacity:\s*0;/u)
+  assert.match(bar, /pointer-events:\s*none;/u)
+
+  const reveal = block(STYLES, '.dshc-board-card:hover::before,\n.dshc-board-card:focus-visible::before,\n.dshc-board-card:focus-within::before')
+  assert.match(reveal, /opacity:\s*1;/u)
+
+  // 卡片状态色条复用泳道 token；queued 并入运行中列，不另造颜色。
+  const expected: Array<[string, string]> = [
+    ['draft', 'proposed'],
+    ['proposed', 'proposed'],
+    ['queued', 'running'],
+    ['running', 'running'],
+    ['blocked', 'blocked'],
+    ['review', 'review'],
+    ['done', 'done'],
+  ]
+  for (const [status, token] of expected) {
+    const rule = block(STYLES, `.dshc-board-card[data-status='${status}']`)
+    assert.match(rule, new RegExp(`--dshc-card-status:\\s*var\\(--dshc-col-${token}\\);`, 'u'), status)
+  }
+  // 色条只在伪元素里，静态卡片本体仍不得有 border-left。
+  assert.doesNotMatch(block(STYLES, '.dshc-board-card'), /border-left/u)
+})
+
 
 test('card actions overlay the foot right side without reserving height', () => {
   const actions = block(STYLES, '.dshc-board-card-actions')
@@ -302,7 +344,8 @@ test('card foot merges run duration and steps, hiding only absolute time in narr
   assert.doesNotMatch(narrow, /\.dshc-board-card-steps\b/u)
 })
 
-test('card no longer renders status text or a left status bar', () => {
+test('card renders no static status text or left status bar', () => {
+  // 状态词与常驻色条已删除；色条只在 hover/focus 的 ::before 里出现（见上一条用例）。
   assert.equal(STYLES.includes('.dshc-board-card-status'), false)
   assert.equal(STYLES.includes('.dshc-board-card-badges'), false)
   assert.doesNotMatch(block(STYLES, '.dshc-board-card'), /border-left/u)

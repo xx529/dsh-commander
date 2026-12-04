@@ -590,7 +590,7 @@ ${BOARD_COLOR_CSS_DARK}
   cursor: pointer; outline: none;
   transition: transform .14s cubic-bezier(.4,0,.2,1), border-color .14s ease, box-shadow .14s ease;
 }
-/* hover 只做轻微抬升 + 三边提亮：不改背景色相、不覆盖左侧状态色条。 */
+/* hover 只做轻微抬升 + 三边提亮：不改背景色相；左缘状态色条由 ::before 单独浮出。 */
 .dshc-board-card:hover {
   transform: translateY(-1px);
   border-top-color: var(--dsw-alias-border-l3);
@@ -603,7 +603,25 @@ ${BOARD_COLOR_CSS_DARK}
   outline: 2px solid var(--dsw-alias-border-selected);
   outline-offset: 2px;
 }
-/* 状态只由泳道列头承担：卡片不再有左侧状态色条/状态词。 */
+/* A v3：状态由泳道列头承担，卡内静态不显示状态色条/状态词。
+   hover / 键盘聚焦时在左缘浮出 3px 状态色条：只提示“正在看的这张卡”，
+   静态不占视觉、不与泳道重复；几何复刻 v0.2.31 的 border-left: 3px。 */
+.dshc-board-card::before {
+  content: ''; position: absolute; inset: -1px auto -1px -1px; width: 3px;
+  border-radius: 10px 0 0 10px;
+  background: var(--dshc-card-status, transparent);
+  opacity: 0; pointer-events: none; transition: opacity .14s ease;
+}
+.dshc-board-card:hover::before,
+.dshc-board-card:focus-visible::before,
+.dshc-board-card:focus-within::before { opacity: 1; }
+.dshc-board-card[data-status='draft'] { --dshc-card-status: var(--dshc-col-proposed); }
+.dshc-board-card[data-status='proposed'] { --dshc-card-status: var(--dshc-col-proposed); }
+.dshc-board-card[data-status='queued'] { --dshc-card-status: var(--dshc-col-running); }
+.dshc-board-card[data-status='running'] { --dshc-card-status: var(--dshc-col-running); }
+.dshc-board-card[data-status='blocked'] { --dshc-card-status: var(--dshc-col-blocked); }
+.dshc-board-card[data-status='review'] { --dshc-card-status: var(--dshc-col-review); }
+.dshc-board-card[data-status='done'] { --dshc-card-status: var(--dshc-col-done); }
 .dshc-board-card[data-pending-dispatch='true'] { box-shadow: inset 0 0 0 1px var(--dsw-alias-border-selected); }
 /* 第一段：标题行；徽标只在需要动作时出现（待确认 / 继续派发 / 排队中）。 */
 .dshc-board-card-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
