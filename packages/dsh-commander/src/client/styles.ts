@@ -582,6 +582,8 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-column-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
 .dshc-board-column-empty { padding: 16px 0; text-align: center; font-size: 11.5px; color: var(--dsw-alias-label-quaternary); }
 .dshc-board-card {
+  /* 标题单行行高（12.5px × 1.4）；徽标容器复用同一值，保证与标题首行垂直居中。 */
+  --dshc-board-title-line: 17.5px;
   position: relative; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px;
   background: var(--dsw-alias-card-fill); border: 1px solid var(--dsw-alias-border-l1);
   container-type: inline-size; container-name: card;
@@ -606,10 +608,11 @@ ${BOARD_COLOR_CSS_DARK}
 /* 第一段：标题行；徽标只在需要动作时出现（待确认 / 继续派发 / 排队中）。 */
 .dshc-board-card-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .dshc-board-card-title {
-  flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; line-height: 1.4;
+  flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; line-height: var(--dshc-board-title-line);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
 }
-.dshc-board-card-flags { display: inline-flex; align-items: center; gap: 4px; flex: none; margin-top: 2px; }
+/* 徽标容器高度 = 标题首行行高，badge 在容器内居中：单行/两行标题都钉在右上角首行。 */
+.dshc-board-card-flags { display: inline-flex; align-items: center; gap: 4px; flex: none; height: var(--dshc-board-title-line); }
 /* 第二段：工作区 / 优先级 / 第 N 轮，三枚同规格胶囊；不换行，工作区可收缩省略。 */
 .dshc-board-card-chips {
   display: flex; align-items: center; gap: 4px; min-width: 0;

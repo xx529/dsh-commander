@@ -318,3 +318,26 @@ test('unread review marker is a small badge plus a subtle card outline', () => {
   assert.match(card, /border-color:\s*color-mix\(/u)
   assert.doesNotMatch(card, /border-left/u)
 })
+
+test('unread badge centers on the title first line for one- and two-line titles', () => {
+  // 标题与徽标容器共用同一个行高变量：容器高度 = 标题首行行高，badge 在容器内居中。
+  // 旧实现用 margin-top: 2px 估算，字号/行高一旦变化角标就会偏上/偏下。
+  const card = block(STYLES, '.dshc-board-card')
+  assert.match(card, /--dshc-board-title-line:\s*17\.5px;/u)
+
+  const title = block(STYLES, '.dshc-board-card-title')
+  assert.match(title, /font-size:\s*12\.5px;/u)
+  assert.match(title, /line-height:\s*var\(--dshc-board-title-line\);/u)
+
+  const flags = block(STYLES, '.dshc-board-card-flags')
+  assert.match(flags, /display:\s*inline-flex;/u)
+  assert.match(flags, /align-items:\s*center;/u)
+  assert.match(flags, /height:\s*var\(--dshc-board-title-line\);/u)
+  assert.doesNotMatch(flags, /margin-top/u)
+  assert.doesNotMatch(flags, /align-self/u)
+
+  // 标题换到第二行时徽标仍贴首行右上（head 顶部对齐），不会被拉到两行中线。
+  assert.match(block(STYLES, '.dshc-board-card-head'), /align-items:\s*flex-start;/u)
+  // 未读仍是 15px 小胶囊，由容器负责居中，而不是自己撑高。
+  assert.match(block(STYLES, '.dshc-board-badge'), /height:\s*15px;/u)
+})
