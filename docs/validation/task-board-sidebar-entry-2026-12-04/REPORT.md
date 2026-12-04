@@ -1,5 +1,7 @@
 # better-sidebar 快捷入口「任务看板」卡片（仅指挥官会话）· 实现与验证报告
 
+> **修订（2026-12-04，v0.2.35）**：v0.2.34 的「点击卡片 → `layout.selectPanel('commander-board')` + 关闭临时页签」实现有严重回归（主区域被切走且无返回入口），已在 v0.2.35 改为**在右侧栏页签内直接渲染 BoardPage**，不再触碰主区域。修复说明见 [`../board-card-sidebar-fix-2026-12-04/REPORT.md`](../board-card-sidebar-fix-2026-12-04/REPORT.md)。
+
 > 日期：2026-12-04（Asia/Shanghai）
 > 结论：**可行，已实现**。typecheck / 789 单测 / client 构建 / 全量 client harness 全绿；随 v0.2.34 发布并安装到 Desktop profile（安装记录见 `docs/validation/release-v0.2.34-2026-12-04/`）。
 > 发布线：v0.2.33 → v0.2.34；验证在干净 worktree `/tmp/dshc-release-v0.2.34`（从 tag `v0.2.33` 切出）完成。
@@ -81,7 +83,7 @@ registration()  // 注销描述符 → 原生类型 + guide 卡片一起消失
 - 描述符 `order: 60`（排在内置入口之后）、`single: true`（重复点击聚焦已有页签）、`id: 'commander-board'`
   （与 commander 的 `main` keyed 面板 key 同名，语义一致）。
 
-### 3.3 点击行为
+### 3.3 点击行为（v0.2.34 历史实现，v0.2.35 已修正）
 
 卡片点击 → 宿主打开页签 → 代理页 `useEffect`：
 

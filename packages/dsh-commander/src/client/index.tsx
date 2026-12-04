@@ -28,6 +28,9 @@ import type {
 import { createLazySessionStatus, createOpenSession } from './lazy-services'
 import { installOpenSessionChannel } from './open-session-channel'
 
+// Harness 用：直接构造卡片描述符并渲染右侧栏内容（不经过宿主）。
+export { createBoardCard }
+
 /**
  * Required services. `locale` is a hard requirement, not an optional one:
  * Cordis throws on reading an uninjected service (`cannot get property "locale"
@@ -168,17 +171,15 @@ function applyClient(ctx: ClientContext): void {
   })
 
   // better-sidebar 开始页的「任务看板」快捷入口（可选依赖，缺席时静默跳过）。
-  // 只在右侧栏当前会话 == 指挥官绑定会话时注册；切换会话会注销/重注册，
-  // 这是 better-sidebar guide entry 没有 per-session 显隐钩子的唯一公开路径。
+  // 只在右侧栏当前会话 == 指挥官绑定会话时注册；切换会话会注销/重注册。
+  // 卡片内容渲染在右侧栏页签里（BoardPage），不碰主区域。
   let boardCardInstalled = false
   try {
-    if (openBoard !== undefined) {
-      ctx.effect(
-        () => installBoardCard({ ctx, store, descriptor: createBoardCard({ openBoard, t }) }),
-        'commander: better-sidebar board card',
-      )
-      boardCardInstalled = true
-    }
+    ctx.effect(
+      () => installBoardCard({ ctx, store, descriptor: createBoardCard({ store, t, openSession }) }),
+      'commander: better-sidebar board card',
+    )
+    boardCardInstalled = true
   } catch (error) {
     console.error('[dsh-commander] better-sidebar board card install failed', error)
   }

@@ -7,8 +7,9 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
-  BOARD_CARD_ID, BOARD_CARD_ORDER, createBoardCardBinding, installBoardCard, isCommanderSessionOnScreen, openBoardFromCard,
+  BOARD_CARD_ID, BOARD_CARD_ORDER, createBoardCardBinding, installBoardCard, isCommanderSessionOnScreen,
 } from '../../src/client/board-card.ts'
 import { DICTIONARIES } from '../../src/client/locales.ts'
 
@@ -212,33 +213,20 @@ test('inject 抛错时不让插件启动失败', () => {
   assert.doesNotThrow(() => { dispose() })
 })
 
-test('openBoardFromCard：先切看板主面板，再用宿主控制器关掉临时页签', () => {
-  const calls: string[] = []
-  const closed: string[] = []
-  openBoardFromCard({
-    openBoard: () => { calls.push('board') },
-    tabId: 'tab-7',
-    ctx: { get: (name: string) => (name === 'sidebarRight' ? { close: (id: string) => { closed.push(id) } } : undefined) },
-  })
-  assert.deepEqual(calls, ['board'])
-  assert.deepEqual(closed, ['tab-7'], '临时页签必须被关掉，右侧栏不留空壳')
+test('卡片模块不触碰主面板：无 selectPanel / 无 sidebarRight.close', () => {
+  // 回归护栏：v0.2.34 的卡片曾在点击后调用 layout.selectPanel('commander-board')，
+  // 把主区域从会话切到看板且无法返回。新实现只在右侧栏页签里渲染 BoardPage。
+  for (const file of ['board-card.ts', 'BoardCardEntry.tsx']) {
+    const source = readFileSync(new URL(`../../src/client/${file}`, import.meta.url), 'utf8')
+    assert.ok(!/\.selectPanel\s*\(/.test(source), `${file} 不得调用 layout.selectPanel`)
+    assert.ok(!/['"]sidebarRight['"]/.test(source), `${file} 不得通过 ctx.get('sidebarRight') 操作右侧栏控制器`)
+  }
 })
 
-test('openBoardFromCard：sidebarRight 缺席或抛错时仍切看板且不抛', () => {
-  let opened = 0
-  assert.doesNotThrow(() => {
-    openBoardFromCard({ openBoard: () => { opened += 1 }, tabId: 'tab-8' })
-  })
-  assert.equal(opened, 1)
-
-  assert.doesNotThrow(() => {
-    openBoardFromCard({
-      openBoard: () => { opened += 1 },
-      tabId: 'tab-9',
-      ctx: { get: () => { throw new Error('without inject') } },
-    })
-  })
-  assert.equal(opened, 2)
+test('卡片内容直接渲染 BoardPage 容器，而不是主面板代理', () => {
+  const source = readFileSync(new URL('../../src/client/BoardCardEntry.tsx', import.meta.url), 'utf8')
+  assert.ok(source.includes("<BoardPage"), '右侧栏页签内必须直接渲染 BoardPage')
+  assert.ok(source.includes("data-commander-board-sidebar"), '右侧栏容器需带稳定标记，便于验收定位')
 })
 
 test('卡片文案在中英文字典里都有且非空', () => {

@@ -13,6 +13,8 @@
  *
  * 注册/注销都通过 better-sidebar 的公开服务（`ctx.betterSidebar.registerTab`
  * 返回 disposer），不触碰其它插件源码。better-sidebar 缺席时整个模块静默降级。
+ * 卡片内容在 `BoardCardEntry.tsx` 里直接渲染 `BoardPage`（右侧栏页签内），
+ * 不调用 `layout.selectPanel`，主区域始终保持当前会话/面板。
  *
  * 本文件保持无 JSX / 无 React import，便于 `node --test` 直接加载。
  */
@@ -28,16 +30,10 @@ export const BOARD_CARD_ID = 'commander-board'
  */
 export const BOARD_CARD_ORDER = 60
 
-/** 本插件用到的 better-sidebar `TabComponentProps` 子集。 */
+/** 本插件用到的 better-sidebar `TabComponentProps` 子集（内容不依赖页签 id）。 */
 export interface BoardCardComponentProps {
-  /** 打开的页签记录；点击后立刻用它关闭这个临时页签。 */
+  /** 打开的页签记录（better-sidebar 传入）。 */
   tab: { id: string }
-  /** better-sidebar 的 client context（用于取宿主的 `sidebarRight` 控制器）。 */
-  ctx?: {
-    get?<T = unknown>(name: string, strict?: boolean): T | undefined
-  }
-  /** 页签所属会话（本卡片只在指挥官会话注册，因此恒等于绑定会话）。 */
-  scope?: { sessionId?: string }
 }
 
 /** `ctx.betterSidebar.registerTab` 接受的描述符（结构子集，避免 import 对方包）。 */
@@ -164,30 +160,6 @@ export function createBoardCardBinding(deps: BoardCardBindingDeps): Disposer {
     } catch (error) {
       report('[dsh-commander] board card: unregister failed', error)
     }
-  }
-}
-
-/**
- * 卡片点击后的动作：先切主区域到看板，再关掉这次的临时页签。
- *
- * 抽成纯函数便于单测（组件里只在 `useEffect` 调一次）。关页签走宿主公开
- * 控制器 `ctx.sidebarRight.close(tabId)`；控制器缺席或抛错都吞掉——主区域
- * 已经切到看板，右侧栏残留一行占位不影响功能。
- * @param input.openBoard - 切到 commander 看板主面板。
- * @param input.tabId - 本次点击打开的右侧栏页签 id。
- * @param input.ctx - 右侧栏页签组件拿到的 client context。
- */
-export function openBoardFromCard(input: {
-  openBoard: () => void
-  tabId?: string | undefined
-  ctx?: BoardCardComponentProps['ctx'] | undefined
-}): void {
-  input.openBoard()
-  try {
-    const host = input.ctx?.get?.('sidebarRight', false) as { close?: (tabId: string) => void } | undefined
-    if (typeof input.tabId === 'string' && input.tabId !== '') host?.close?.(input.tabId)
-  } catch {
-    // 右侧栏缺席/已卸载：保留静态提示即可。
   }
 }
 

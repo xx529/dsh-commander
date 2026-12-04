@@ -1,43 +1,29 @@
 /**
- * 「任务看板」快捷入口卡片在右侧栏里的临时代理页。
+ * 「任务看板」快捷入口卡片的右侧栏内容页。
  *
- * 卡片点击由宿主直接打开一个 better-sidebar 页签（向导卡片固定走
- * `openTab(kind, { replaceTab: true })`，插件的 `createTab` 拦不住）。本组件
- * 在挂载后：
- *   1. 把主区域切到 commander 的 `main` 看板面板（复用现有 BoardPage）；
- *   2. 关掉这个临时页签，避免右侧栏留下一个空壳。
+ * 点击开始页卡片时，better-sidebar/宿主直接在**右侧栏**打开这个页签；本组件
+ * 就地把 `BoardPage` 渲染在页签里，**不触碰主区域**：
+ *   - 从不调用 `layout.selectPanel`（主区保留当前会话/当前面板）；
+ *   - 不关闭页签，用户可以像其它侧栏页一样用页签的 × 手动关闭，随时回到会话。
  *
- * 具体动作在 `openBoardFromCard`（纯函数、可单测）里。
+ * 右侧栏较窄时，看板五列按 `BOARD_COLUMN_MIN_PX`（180px）最小宽度横向滚动。
  */
-import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import type { BoardCardComponentProps, BoardCardDescriptor } from './board-card'
-import { BOARD_CARD_ID, BOARD_CARD_ORDER, openBoardFromCard } from './board-card'
+import { BOARD_CARD_ID, BOARD_CARD_ORDER } from './board-card'
 import { BoardNavIcon } from './BoardNavIcon'
+import { BoardPage } from './BoardPage'
+import type { CommanderStore } from './store'
+import type { Translate } from './session-display'
 
 /** 建卡依赖。 */
 export interface CreateBoardCardDeps {
-  /** 切到 commander 的看板主面板（`layout.selectPanel('commander-board')`）。 */
-  openBoard: () => void
+  /** commander store（看板数据源）。 */
+  store: CommanderStore
   /** 命名空间绑定的翻译函数。 */
-  t: (key: string) => string
-}
-
-/** 面内容：切换动作在 effect 里执行，渲染的只是一帧占位。 */
-function BoardCardEntry(props: BoardCardComponentProps & { openBoard: () => void; t: (key: string) => string }): ReactNode {
-  useEffect(() => {
-    openBoardFromCard({ openBoard: props.openBoard, tabId: props.tab?.id, ctx: props.ctx })
-    // 只在挂载时执行一次：卡片页签就是一次性的入口代理。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  return (
-    <div
-      role="status"
-      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', minHeight: 80, padding: 16, color: 'inherit', opacity: 0.72, fontSize: 12.5 }}
-    >
-      {props.t('sidebar.board.opening')}
-    </div>
-  )
+  t: Translate
+  /** 打开 DSH 会话（看板卡片/抽屉里的「打开会话」）。 */
+  openSession?: ((sessionId: string) => void) | undefined
 }
 
 /**
@@ -45,11 +31,14 @@ function BoardCardEntry(props: BoardCardComponentProps & { openBoard: () => void
  *
  * `title`/`description` 是函数：better-sidebar 在渲染时求值，切换语言无需重新
  * 注册。`single: true` 让重复点击聚焦已有页签；`order` 排在内置项之后。
- * @param deps - 切板函数与翻译函数。
+ * @param deps - store、翻译函数与会话打开动作。
  * @returns 可直接传给 `registerTab` 的描述符。
  */
 export function createBoardCard(deps: CreateBoardCardDeps): BoardCardDescriptor {
-  const { openBoard, t } = deps
+  const { store, t, openSession } = deps
+  // BoardPage 的 main 面板版本用 closeBoard 回退主区；侧栏页签没有主区可回退，
+  // 这里只提供类型所需的空实现（页签自身由 × 关闭）。
+  const closeBoard = (): void => {}
   return {
     id: BOARD_CARD_ID,
     title: () => t('sidebar.board.title'),
@@ -57,6 +46,18 @@ export function createBoardCard(deps: CreateBoardCardDeps): BoardCardDescriptor 
     icon: (size: number) => <BoardNavIcon size={size} />,
     order: BOARD_CARD_ORDER,
     single: true,
-    component: (props: BoardCardComponentProps) => <BoardCardEntry {...props} openBoard={openBoard} t={t} />,
+    component: (_props: BoardCardComponentProps): ReactNode => (
+      <div
+        data-commander-board-sidebar="true"
+        style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}
+      >
+        <BoardPage
+          store={store}
+          t={t}
+          closeBoard={closeBoard}
+          {...(openSession === undefined ? {} : { openSession })}
+        />
+      </div>
+    ),
   }
 }
