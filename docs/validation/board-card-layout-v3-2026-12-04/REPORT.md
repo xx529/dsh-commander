@@ -53,6 +53,6 @@ $ DSH_COMMANDER_HARNESS_MODULES=/tmp/dshc-harness-modules/node_modules \
 
 ## 4. 生效方式
 
-- 仓库已重新构建 `lib/client.js`；**live profile 是安装快照，仓库构建不会自动写进 `~/.dsh`**。
-- 如需在 live 看板看到新版，需要你按既有流程**重新发布/重装 profile**，然后硬刷新 Web 页面。本次只改 Client 既有文件、未改 Host、未新增 `lib/` 文件，因此不需要因为 Host 变更而重启 DSH；若安装器返回 `restart-required`，再按你的时机手动重启。
-- 未自动重启 DSH，未改其它插件或宿主代码。
+- 已发布 **v0.2.32** 并安装到当前 Desktop profile（详见 [`release-v0.2.32-2026-12-04`](../release-v0.2.32-2026-12-04/REPORT.md)）；安装器返回 `restart-required`，**需要你手动重启 DSH**，重启后硬刷新 Web 页面。
+- 本次只改 Client 既有文件、未改 Host、未新增 `lib/` 文件；未自动重启 DSH，未改其它插件或宿主代码。
+- 其它未完成任务的改动（权限策略 C 方案等）未混入本次提交、构建与安装包。
