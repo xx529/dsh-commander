@@ -310,6 +310,8 @@ export const REPORT_FILE_MAX_BYTES = 50 * 1024 * 1024
 export const REPORT_PREVIEW_TEXT_MAX_BYTES = 256 * 1024
 /** 预览下载路由允许的最大字节数（与材料记录上限一致，避免一次请求占满内存）。 */
 export const REPORT_PREVIEW_DOWNLOAD_MAX_BYTES = REPORT_FILE_MAX_BYTES
+/** HTML 材料在浏览器打开时，单个静态资源（CSS/JS/图片/字体）的上限。 */
+export const REPORT_HTML_ASSET_MAX_BYTES = 16 * 1024 * 1024
 /** commander_task_report 一次返回的丢弃/截断原因上限。 */
 export const REPORT_MATERIAL_WARNINGS_MAX = 10
 /** M3：rework 批注上限。 */

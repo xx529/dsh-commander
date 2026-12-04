@@ -7,7 +7,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  materialDownloadUrl, materialExtension, materialPreviewRequestUrl, previewFallbackOf, previewRendererFor, previewTypeLabel, svgDataUrl,
+  htmlOpenTarget, materialDownloadUrl, materialExtension, materialPreviewRequestUrl, previewFallbackOf, previewRendererFor, previewTypeLabel, svgDataUrl,
 } from '../../src/client/material-preview.ts'
 import type { ReportMaterialView } from '../../src/client/types.ts'
 
@@ -106,4 +106,27 @@ test('preview request URL stays same-origin even if an older Host returns an abs
   const dataUrl = 'data:application/json,%7B%7D'
   assert.equal(materialPreviewRequestUrl(fileMaterial({ previewUrl: dataUrl })), dataUrl)
   assert.equal(materialDownloadUrl(fileMaterial({ previewUrl: dataUrl })), `${dataUrl}?download=1`)
+})
+
+
+test('HTML opens through the available browser channel, never an inline renderer', () => {
+  const absolute = 'http://127.0.0.1:54701/commander/tasks/t/materials/m/open/index.html?sig=open'
+  // Desktop 主窗口：绝对 http URL 交给 Electron shell.openExternal。
+  assert.deepEqual(
+    htmlOpenTarget(absolute, { protocol: 'dsh-app:', bridgeAvailable: false }),
+    { channel: 'system-browser', url: absolute },
+  )
+  // 原生壳：open_external 只接受 loopback http。
+  assert.deepEqual(
+    htmlOpenTarget(absolute, { protocol: 'http:', bridgeAvailable: true }),
+    { channel: 'native-shell', url: absolute },
+  )
+  // 普通浏览器：同源相对路径新标签。
+  assert.deepEqual(
+    htmlOpenTarget(absolute, { protocol: 'http:', bridgeAvailable: false }),
+    { channel: 'window', url: '/commander/tasks/t/materials/m/open/index.html?sig=open' },
+  )
+  // dsh-app 下没有绝对地址就不能把相对路径丢给自定义协议。
+  assert.equal(htmlOpenTarget('/commander/tasks/t/materials/m/open/index.html', { protocol: 'dsh-app:', bridgeAvailable: false }), undefined)
+  assert.equal(htmlOpenTarget(undefined, { protocol: 'http:', bridgeAvailable: false }), undefined)
 })

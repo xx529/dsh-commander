@@ -268,6 +268,7 @@ function makeStore() {
           id: 'mat_html', kind: 'file', title: 'index.html', path: '/tmp/index.html', source: 'presented', state: 'ok',
           meta: { bytes: 60, mime: 'text/html' },
           previewUrl: 'http://127.0.0.1:54701/commander/tasks/task_hr/materials/mat_html/preview?sig=abc',
+          openUrl: 'http://127.0.0.1:54701/commander/tasks/task_hr/materials/mat_html/open/index.html?sig=open',
         },
         { id: 'mat_missing', kind: 'file', title: 'gone.md', path: '/tmp/gone.md', source: 'presented', state: 'missing' },
       ],
@@ -1228,21 +1229,45 @@ await act(async () => {
 await act(async () => {})
 const htmlMaterialRow = [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])]
   .find(row => row.textContent?.includes('index.html'))
+const realWindowOpen = window.open
+const openedWindows = []
+window.open = (url) => {
+  const win = { opener: {}, location: { href: typeof url === 'string' ? url : '' } }
+  openedWindows.push(win)
+  return win
+}
 await act(async () => {
   htmlMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 })
 await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
-check('html material previews inside a sandboxed iframe',
-  boardContainer.querySelector('.dshc-d-pv-html')?.getAttribute('sandbox') === ''
-    && boardContainer.querySelector('.dshc-d-pv-html')?.getAttribute('srcdoc')?.includes('HTML 预览') === true,
-  JSON.stringify({
-    sandbox: boardContainer.querySelector('.dshc-d-pv-html')?.getAttribute('sandbox'),
-    srcdoc: boardContainer.querySelector('.dshc-d-pv-html')?.getAttribute('srcdoc'),
-  }))
+check('html material opens in the browser instead of an inline iframe',
+  boardContainer.querySelector('.dshc-d-pv-html') === null
+    && boardContainer.querySelector('.dshc-d-pv-fallback[data-state="opened"]') !== null
+    && boardContainer.querySelector('.dshc-d-pv')?.textContent?.includes('board.drawer.materialHtmlOpened') === true,
+  String(boardContainer.querySelector('.dshc-d-pv')?.textContent?.slice(0, 160)))
+check('html browser open uses the same-origin open path (not the absolute URL)',
+  openedWindows.at(-1)?.location.href === '/commander/tasks/task_hr/materials/mat_html/open/index.html?sig=open',
+  String(openedWindows.at(-1)?.location.href))
 await act(async () => {
   boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 })
 await act(async () => {})
+// popup/通道不可用：必须明确提示，不能静默。
+window.open = () => null
+await act(async () => {
+  htmlMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
+check('html browser-open failure shows the explicit fallback and no iframe',
+  boardContainer.querySelector('.dshc-d-pv-html') === null
+    && boardContainer.querySelector('.dshc-d-pv-fallback[data-state="unavailable"]') !== null
+    && boardContainer.querySelector('.dshc-d-pv')?.textContent?.includes('board.drawer.materialHtmlOpenFailed') === true,
+  String(boardContainer.querySelector('.dshc-d-pv')?.textContent?.slice(0, 160)))
+await act(async () => {
+  boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await act(async () => {})
+window.open = realWindowOpen
 const missingMaterialRow = [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])]
   .find(row => row.textContent?.includes('gone.md'))
 const callsBeforeMissing = previewCalls.length

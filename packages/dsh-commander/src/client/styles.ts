@@ -1787,11 +1787,12 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 .dshc-d-pv-close { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-tertiary); cursor: pointer; }
 .dshc-d-pv-close:hover { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); }
 .dshc-d-pv-body { flex: 1; min-height: 0; overflow: auto; padding: 12px; background: #0b0c0e; }
-.dshc-d-pv-body[data-renderer='html'] { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .dshc-d-pv-note { margin: 0; padding: 30px 12px; text-align: center; color: var(--dsw-alias-label-secondary); font-size: 11px; }
 .dshc-d-pv-fallback { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 18px; text-align: center; }
 .dshc-d-pv-fallback-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-tertiary); }
 .dshc-d-pv-fallback b { color: var(--dsw-alias-label-primary); font-size: 12px; font-weight: 600; }
+.dshc-d-pv-fallback[data-state='opened'] .dshc-d-pv-fallback-icon { color: var(--dsw-alias-state-success-primary); }
+.dshc-d-pv-fallback[data-state='unavailable'] .dshc-d-pv-fallback-icon { color: var(--dsw-alias-state-warning-primary, #f0c453); }
 .dshc-d-pv-path { max-width: 100%; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-family: monospace; font-size: 9.5px; line-height: 1.5; overflow-wrap: anywhere; }
 .dshc-d-pv-hint { margin: 0; padding: 7px 10px; color: var(--dsw-alias-label-tertiary); font-size: 9.5px; line-height: 1.55; }
 .dshc-d-pv-trunc { margin: 0 0 8px; padding: 5px 8px; border: 1px solid rgba(234, 179, 8, .35); border-radius: 6px; background: rgba(234, 179, 8, .12); color: #f0c453; font-size: 9.5px; line-height: 1.5; }
@@ -1808,7 +1809,6 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 .dshc-d-pv-md table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
 .dshc-d-pv-md :is(th, td) { padding: 4px 6px; border: 1px solid var(--dsw-alias-border-l1); text-align: left; }
 .dshc-d-pv-md img { max-width: 100%; }
-.dshc-d-pv-html { flex: 1; min-height: 260px; width: 100%; border: 0; background: #fff; }
 .dshc-d-pv-code { margin: 0; padding: 10px 12px; color: var(--dsw-alias-label-primary); font-family: monospace; font-size: 10.5px; line-height: 1.6; white-space: pre; overflow: auto; }
 .dshc-d-pv-image { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
 .dshc-d-pv-image img { display: block; max-width: 100%; max-height: 64vh; margin: 0 auto; object-fit: contain; border-radius: 6px; }

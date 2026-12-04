@@ -45,14 +45,16 @@ export async function snapshotOf(deps: ApiDeps, options: { allowTitleColdRead?: 
   return deps.nativeShellStatus === undefined ? snapshot : { ...snapshot, nativeShell: deps.nativeShellStatus() }
 }
 
-/** 任务详情里的材料投影：本地图片补签名 imageUrl，本地文档补签名 previewUrl。 */
+/** 任务详情里的材料投影：图片补 imageUrl，文档补 previewUrl，HTML 补浏览器打开 openUrl。 */
 function materialViewOf(deps: ApiDeps, taskId: string, material: import('../../schema.ts').ReportMaterial): Record<string, unknown> {
   const imageUrl = deps.materialAssets?.url(taskId, material)
   const previewUrl = deps.materialAssets?.previewUrl(taskId, material)
+  const openUrl = deps.materialAssets?.openUrl(taskId, material)
   return {
     ...material,
     ...(imageUrl !== undefined ? { imageUrl } : {}),
     ...(previewUrl !== undefined ? { previewUrl } : {}),
+    ...(openUrl !== undefined ? { openUrl } : {}),
   }
 }
 

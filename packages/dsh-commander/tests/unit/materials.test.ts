@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { buildReportMaterials } from '../../src/host/report-materials.ts'
 import { createMaterialAssets } from '../../src/host/api/material-assets.ts'
 import { createStores } from '../../src/host/store/index.ts'
@@ -341,5 +341,63 @@ test('material preview and download return undefined after the recorded file dis
     assert.equal(await assets.download('task_mat_gone', 'mat_gone', sig), undefined)
   } finally {
     await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('HTML materials expose a signed browser-open URL and serve same-directory assets safely', async () => {
+  const dir = await tempDir()
+  const outside = await tempDir()
+  try {
+    const html = join(dir, 'index.html')
+    const css = join(dir, 'styles.css')
+    const pdf = join(dir, 'notes.pdf')
+    const secret = join(outside, 'secret.txt')
+    await writeFile(html, '<!doctype html><link rel="stylesheet" href="styles.css"><h1>hi</h1>')
+    await writeFile(css, 'h1 { color: red; }')
+    await writeFile(pdf, PDF)
+    await writeFile(secret, 'secret')
+    const domain = await createFakeStorageDomain().open(commanderDomainSpec)
+    const stores = createStores(domain)
+    const task: TaskRecord = {
+      v: 1, id: 'task_html_open', title: 'HTML', goal: 'g', status: 'review', workspaceId: 'ws-a', priority: 'normal',
+      commandId: '', assignments: [], acceptance: [], timeline: [], version: 1, createdAt: 1, updatedAt: 1, lastActivityAt: 1,
+      reportMaterials: [
+        { id: 'mat_html', kind: 'file', title: 'index.html', path: html, source: 'presented', state: 'ok' },
+        { id: 'mat_pdf', kind: 'file', title: 'notes.pdf', path: pdf, source: 'presented', state: 'ok' },
+      ],
+    }
+    await stores.tasks.put(task)
+    const assets = createMaterialAssets({ stores, origin: () => 'http://127.0.0.1:1234' })
+    const htmlMaterial = task.reportMaterials?.find((item) => item.id === 'mat_html') as NonNullable<TaskRecord['reportMaterials']>[number]
+    const pdfMaterial = task.reportMaterials?.find((item) => item.id === 'mat_pdf') as NonNullable<TaskRecord['reportMaterials']>[number]
+
+    const openUrl = assets.openUrl('task_html_open', htmlMaterial)
+    assert.ok(openUrl !== undefined)
+    assert.match(openUrl, /^http:\/\/127\.0\.0\.1:1234\/commander\/tasks\/task_html_open\/materials\/mat_html\/open\/index\.html\?sig=/)
+    assert.equal(assets.openUrl('task_html_open', pdfMaterial), undefined)
+    const openSig = new URL(openUrl).searchParams.get('sig') ?? ''
+    const previewSig = new URL(assets.previewUrl('task_html_open', htmlMaterial) as string, 'http://127.0.0.1:1234').searchParams.get('sig') ?? ''
+    assert.notEqual(openSig, previewSig)
+
+    const entry = await assets.open('task_html_open', 'mat_html', openSig, 'index.html')
+    assert.equal(entry?.mime, 'text/html')
+    assert.equal(entry?.sandbox, true)
+    assert.match(entry?.bytes.toString('utf8') ?? '', /<h1>hi<\/h1>/u)
+    const style = await assets.open('task_html_open', 'mat_html', openSig, 'styles.css')
+    assert.equal(style?.mime, 'text/css')
+    assert.equal(style?.sandbox, false)
+
+    // 签名分用途：preview 的 sig 不能打开 HTML；open 的 sig 也不能读预览。
+    assert.equal(await assets.open('task_html_open', 'mat_html', previewSig, 'index.html'), undefined)
+    const previewWithOpenSig = await assets.preview('task_html_open', 'mat_html', openSig)
+    assert.equal(previewWithOpenSig, undefined)
+    assert.equal(await assets.open('task_html_open', 'mat_html', 'bad', 'index.html'), undefined)
+    // 只允许材料所在目录内的安全资源扩展名。
+    assert.equal(await assets.open('task_html_open', 'mat_html', openSig, `../${basename(outside)}/secret.txt`), undefined)
+    assert.equal(await assets.open('task_html_open', 'mat_html', openSig, 'notes.pdf'), undefined)
+    assert.equal(await assets.open('task_html_open', 'mat_html', openSig, 'missing.css'), undefined)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+    await rm(outside, { recursive: true, force: true })
   }
 })

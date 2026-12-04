@@ -3,7 +3,7 @@ import test from 'node:test'
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import assert from 'node:assert/strict'
 import { apply } from '../../src/host/index.ts'
 import { createStores } from '../../src/host/store/index.ts'
@@ -166,17 +166,28 @@ test('GET material preview route returns text JSON and a download attachment', a
 
 test('material preview path works over a real HTTP server (dsh-app forwarder semantics)', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'dsh-commander-real-http-preview-'))
+  const outside = await mkdtemp(join(tmpdir(), 'dsh-commander-real-http-outside-'))
   let server: ReturnType<typeof createServer> | undefined
   try {
     const readme = join(dir, 'README.md')
+    const html = join(dir, 'index.html')
+    const css = join(dir, 'styles.css')
+    const secret = join(outside, 'secret.txt')
     await writeFile(readme, '# 真实 HTTP\n\n- 一\n- 二\n')
+    await writeFile(html, '<!doctype html><link rel="stylesheet" href="styles.css"><h1>HTML 真实 HTTP</h1>')
+    await writeFile(css, 'h1 { color: green; }')
+    await writeFile(secret, 'outside')
     const realReadme = await realpath(readme)
+    const realHtml = await realpath(html)
     const host = await createAppliedHost()
     const task = host.stores.tasks.get('task_route_1')
     assert.ok(task !== undefined)
     await host.stores.tasks.put({
       ...task,
-      reportMaterials: [{ id: 'mat_real_http', kind: 'file', title: 'README.md', path: realReadme, source: 'presented', state: 'ok' }],
+      reportMaterials: [
+        { id: 'mat_real_http', kind: 'file', title: 'README.md', path: realReadme, source: 'presented', state: 'ok' },
+        { id: 'mat_real_html', kind: 'file', title: 'index.html', path: realHtml, source: 'presented', state: 'ok' },
+      ],
       version: task.version + 1,
       updatedAt: task.updatedAt + 1,
     })
@@ -195,7 +206,8 @@ test('material preview path works over a real HTTP server (dsh-app forwarder sem
         },
       }
       const response = {
-        statusCode: 200,
+        get statusCode() { return res.statusCode },
+        set statusCode(value: number) { res.statusCode = value },
         setHeader(name: string, value: string) { res.setHeader(name, value) },
         write(chunk: string) { res.write(chunk); return true },
         end(chunk?: string | Uint8Array) { res.end(chunk) },
@@ -217,7 +229,8 @@ test('material preview path works over a real HTTP server (dsh-app forwarder sem
 
     const detail = await fetch(`${origin}/commander/tasks/task_route_1`)
     assert.equal(detail.status, 200)
-    const previewUrl = (await detail.json() as { reportMaterials?: Array<{ previewUrl?: string }> }).reportMaterials?.[0]?.previewUrl
+    const detailBody = await detail.json() as { reportMaterials?: Array<{ previewUrl?: string; openUrl?: string }> }
+    const previewUrl = detailBody.reportMaterials?.[0]?.previewUrl
     assert.ok(previewUrl !== undefined)
     assert.equal(previewUrl.startsWith('/'), true)
     const preview = await fetch(`${origin}${previewUrl}`)
@@ -231,9 +244,32 @@ test('material preview path works over a real HTTP server (dsh-app forwarder sem
     assert.equal(download.status, 200)
     assert.match(download.headers.get('content-disposition') ?? '', /attachment; filename="README.md"/u)
     assert.equal(await download.text(), '# 真实 HTTP\n\n- 一\n- 二\n')
+
+    // HTML：详情给绝对 openUrl（浏览器打开需要），真实 HTTP 下入口与同目录 CSS 都能读。
+    const openUrl = detailBody.reportMaterials?.[1]?.openUrl
+    assert.ok(openUrl !== undefined)
+    assert.equal(openUrl.startsWith('http://'), true)
+    const open = new URL(openUrl)
+    assert.match(open.pathname, /\/commander\/tasks\/task_route_1\/materials\/mat_real_html\/open\/index\.html$/u)
+    const openPage = await fetch(`${origin}${open.pathname}${open.search}`)
+    assert.equal(openPage.status, 200)
+    assert.match(openPage.headers.get('content-type') ?? '', /^text\/html; charset=utf-8$/u)
+    assert.match(openPage.headers.get('content-security-policy') ?? '', /sandbox/u)
+    assert.match(await openPage.text(), /<h1>HTML 真实 HTTP<\/h1>/u)
+    const cssUrl = `${origin}${open.pathname.replace(/index\.html$/u, 'styles.css')}${open.search}`
+    const cssResponse = await fetch(cssUrl)
+    assert.equal(cssResponse.status, 200)
+    assert.match(cssResponse.headers.get('content-type') ?? '', /^text\/css; charset=utf-8$/u)
+    assert.equal(await cssResponse.text(), 'h1 { color: green; }')
+    // 越界路径与跨用途签名都拒绝。
+    const traversal = `${origin}${open.pathname.replace(/index\.html$/u, '')}%2e%2e%2f${encodeURIComponent(basename(outside))}%2fsecret.txt${open.search}`
+    assert.equal((await fetch(traversal)).status, 404)
+    const openWithPreviewSig = await fetch(`${origin}${open.pathname.replace(/index\.html$/u, '')}index.html?sig=${encodeURIComponent(new URL(previewUrl as string, origin).searchParams.get('sig') ?? '')}`)
+    assert.equal(openWithPreviewSig.status, 404)
   } finally {
     if (server !== undefined) await new Promise<void>((resolve) => { server?.close(() => { resolve() }) })
     await rm(dir, { recursive: true, force: true })
+    await rm(outside, { recursive: true, force: true })
   }
 })
 

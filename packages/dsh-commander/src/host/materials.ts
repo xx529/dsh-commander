@@ -13,6 +13,8 @@ const MIME_BY_EXT: Readonly<Record<string, string>> = {
   '.webp': 'image/webp',
   '.gif': 'image/gif',
   '.svg': 'image/svg+xml',
+  '.avif': 'image/avif',
+  '.ico': 'image/x-icon',
   '.pdf': 'application/pdf',
   '.txt': 'text/plain',
   '.text': 'text/plain',
@@ -76,6 +78,13 @@ const MIME_BY_EXT: Readonly<Record<string, string>> = {
   '.doc': 'application/msword',
   '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   '.zip': 'application/zip',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+  '.eot': 'application/vnd.ms-fontobject',
+  '.map': 'application/json',
+  '.webmanifest': 'application/manifest+json',
 }
 
 /** 可直接按文本预览的扩展名（Markdown/HTML/源码/配置等）。 */
@@ -140,6 +149,12 @@ export function isTextPreviewPath(path: string, mime?: string): boolean {
 /** 是否按图片预览（含 SVG；SVG 走文本读取后在客户端转 data URL）。 */
 export function isSvgPath(path: string): boolean {
   return extname(path).toLowerCase() === '.svg'
+}
+
+/** 是否 HTML 材料（浏览器打开分支；不再内联 iframe）。 */
+export function isHtmlPath(path: string): boolean {
+  const ext = extname(path).toLowerCase()
+  return ext === '.html' || ext === '.htm'
 }
 
 /** 文件预览的展示类型：客户端据此选 Markdown/HTML/图片/文本渲染器。 */

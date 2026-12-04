@@ -1,12 +1,13 @@
-// 报告材料资产：本地图片的签名 URL + 只读字节读取；本地文档的签名预览/下载。
-// 安全：URL 只含 taskId/materialId + HMAC；不接收客户端路径；图片与文档用不同签名用途。
+// 报告材料资产：本地图片的签名 URL + 只读字节读取；本地文档的签名预览/下载；
+// HTML 材料的浏览器打开页 + 同目录静态资源（CSS/JS/图片/字体）。
+// 安全：URL 只含 taskId/materialId + HMAC；不接收客户端任意路径；不同用途签名不可复用。
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { open, readFile } from 'node:fs/promises'
-import { basename } from 'node:path'
+import { open, readFile, realpath } from 'node:fs/promises'
+import { basename, dirname, extname, resolve } from 'node:path'
 import type { StoreSet } from '../store/index.ts'
 import type { ReportMaterial } from '../schema.ts'
-import { isTextPreviewPath, mimeOfPath, readLocalImage, sanitizeFilename, statLocalFile } from '../materials.ts'
-import { REPORT_PREVIEW_DOWNLOAD_MAX_BYTES, REPORT_PREVIEW_TEXT_MAX_BYTES } from '../config.ts'
+import { isHtmlPath, isInside, isTextPreviewPath, mimeOfPath, readLocalImage, sanitizeFilename, statLocalFile } from '../materials.ts'
+import { REPORT_FILE_MAX_BYTES, REPORT_HTML_ASSET_MAX_BYTES, REPORT_PREVIEW_DOWNLOAD_MAX_BYTES, REPORT_PREVIEW_TEXT_MAX_BYTES } from '../config.ts'
 
 export interface MaterialAssetBytes {
   bytes: Buffer
@@ -39,6 +40,22 @@ export type MaterialDownload =
   | { bytes: Buffer; mime: string; filename: string }
   | { tooLarge: true; bytes: number; filename: string }
 
+/** 浏览器打开页/静态资源：sandbox 表示响应需要 CSP sandbox（HTML/SVG）。 */
+export interface MaterialOpenAsset {
+  bytes: Buffer
+  mime: string
+  filename: string
+  sandbox: boolean
+}
+
+/** HTML 打开页允许加载的同目录静态资源扩展名。 */
+const OPEN_ASSET_EXTENSIONS: ReadonlySet<string> = new Set([
+  '.html', '.htm', '.css', '.js', '.mjs', '.cjs', '.json', '.map', '.webmanifest',
+  '.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.avif', '.ico',
+  '.woff', '.woff2', '.ttf', '.otf', '.eot',
+  '.txt', '.xml', '.csv',
+])
+
 export interface MaterialAssets {
   /** 详情接口用：本地图片返回签名绝对 URL；远程/文档/无路径返回 undefined。 */
   url(taskId: string, material: ReportMaterial): string | undefined
@@ -56,6 +73,13 @@ export interface MaterialAssets {
   preview(taskId: string, materialId: string, signature: string): Promise<MaterialPreview | undefined>
   /** 下载路由用：返回完整字节（超过上限返回 tooLarge，不读入内存）。 */
   download(taskId: string, materialId: string, signature: string): Promise<MaterialDownload | undefined>
+  /** 详情接口用：HTML 材料的浏览器打开绝对 URL；其他类型返回 undefined。 */
+  openUrl(taskId: string, material: ReportMaterial): string | undefined
+  /**
+   * 浏览器打开路由用：校验签名 + HTML 材料身份 + 同目录路径，返回入口 HTML
+   * 或其引用的静态资源字节。`relativePath` 只能是材料所在目录内的相对路径。
+   */
+  open(taskId: string, materialId: string, signature: string, relativePath: string): Promise<MaterialOpenAsset | undefined>
 }
 
 export interface MaterialAssetsOptions {
@@ -66,8 +90,8 @@ export interface MaterialAssetsOptions {
 
 export function createMaterialAssets(options: MaterialAssetsOptions): MaterialAssets {
   const secret = randomBytes(32)
-  /** purpose 区分图片读取与文档预览/下载，签名不能跨用途复用。 */
-  const sign = (purpose: 'image' | 'file', taskId: string, materialId: string): string =>
+  /** purpose 区分图片读取、文档预览/下载与 HTML 浏览器打开，签名不能跨用途复用。 */
+  const sign = (purpose: 'image' | 'file' | 'open', taskId: string, materialId: string): string =>
     createHmac('sha256', secret).update(`${purpose}\u0000${taskId}\u0000${materialId}`, 'utf8').digest('base64url').slice(0, 32)
 
   const signatureMatches = (actual: string, expected: string): boolean => {
@@ -88,11 +112,21 @@ export function createMaterialAssets(options: MaterialAssetsOptions): MaterialAs
   const taskMaterial = (taskId: string, materialId: string): ReportMaterial | undefined =>
     materialsOf(taskId).find((item) => item.id === materialId)
 
+  const baseUrl = (): string => (options.origin?.() ?? '').replace(/\/+$/, '')
+
   /** 与页面同源的路径。预览必须走相对路径，原因见 previewUrl()。 */
   const materialPath = (purpose: 'image' | 'file', taskId: string, materialId: string): string => {
     const sig = encodeURIComponent(sign(purpose, taskId, materialId))
     const suffix = purpose === 'file' ? '/preview' : ''
     return `/commander/tasks/${encodeURIComponent(taskId)}/materials/${encodeURIComponent(materialId)}${suffix}?sig=${sig}`
+  }
+
+  /** HTML 浏览器打开入口：/open/<basename>，同目录资源解析为 /open/<asset>。 */
+  const openPathOf = (taskId: string, material: ReportMaterial): string | undefined => {
+    if (material.kind !== 'file' || material.path === undefined || material.state === 'missing' || material.state === 'too_large') return undefined
+    if (!isHtmlPath(material.path)) return undefined
+    const sig = encodeURIComponent(sign('open', taskId, material.id))
+    return `/commander/tasks/${encodeURIComponent(taskId)}/materials/${encodeURIComponent(material.id)}/open/${encodeURIComponent(basename(material.path))}?sig=${sig}`
   }
 
   return {
@@ -105,6 +139,44 @@ export function createMaterialAssets(options: MaterialAssetsOptions): MaterialAs
     previewUrl(taskId, material) {
       if (material.kind !== 'file' || material.path === undefined || material.state === 'missing') return undefined
       return materialPath('file', taskId, material.id)
+    },
+
+    openUrl(taskId, material) {
+      const path = openPathOf(taskId, material)
+      if (path === undefined) return undefined
+      // 浏览器打开需要绝对 http URL：dsh-app 下 window.open 相对地址会落到自定义协议，
+      // Electron 不会交给系统浏览器；绝对 loopback URL 才会触发 shell.openExternal。
+      return `${baseUrl()}${path}`
+    },
+
+    async open(taskId, materialId, signature, relativePath) {
+      if (signature === '' || !signatureMatches(signature, sign('open', taskId, materialId))) return undefined
+      const material = taskMaterial(taskId, materialId)
+      if (material === undefined || material.kind !== 'file' || material.path === undefined) return undefined
+      if (!isHtmlPath(material.path) || material.state === 'missing' || material.state === 'too_large') return undefined
+      const rel = String(relativePath ?? '')
+      if (rel === '' || rel.includes('\u0000')) return undefined
+      const root = await realpath(dirname(material.path)).catch(() => undefined)
+      if (root === undefined) return undefined
+      const target = resolve(root, rel)
+      const info = await statLocalFile(target)
+      if (info === undefined || !isInside(root, info.realPath)) return undefined
+      const isEntry = info.realPath === material.path
+      const ext = extname(info.realPath).toLowerCase()
+      if (!isEntry && !OPEN_ASSET_EXTENSIONS.has(ext)) return undefined
+      const maxBytes = isEntry ? REPORT_FILE_MAX_BYTES : REPORT_HTML_ASSET_MAX_BYTES
+      if (info.bytes > maxBytes) return undefined
+      try {
+        const bytes = await readFile(info.realPath)
+        return {
+          bytes,
+          mime: mimeOfPath(info.realPath) ?? 'application/octet-stream',
+          filename: sanitizeFilename(info.name),
+          sandbox: ext === '.html' || ext === '.htm' || ext === '.svg',
+        }
+      } catch {
+        return undefined
+      }
     },
 
     async read(taskId, materialId, signature) {

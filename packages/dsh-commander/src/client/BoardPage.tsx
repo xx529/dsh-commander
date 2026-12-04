@@ -26,7 +26,9 @@ import { candidateProbability, formatPercent, normalizeProbability } from './dis
 import { formatRound, roundNumber } from './locales'
 import { STYLES } from './styles'
 import { isUnnamedSession, sessionDisplayTitle, shortSessionId } from './session-display'
-import { AcceptanceMaterialChips, MaterialLightbox, MaterialPreviewDialog, MaterialsSection, isPreviewableImage, openMaterialLink } from './Materials'
+import { AcceptanceMaterialChips, MaterialLightbox, MaterialPreviewDialog, MaterialsSection, isPreviewableImage, openMaterialHtml, openMaterialLink } from './Materials'
+import type { HtmlOpenResult } from './Materials'
+import { previewRendererFor } from './material-preview'
 import { ArchivePane } from './ArchivePane'
 import { DependencyOverlay } from './BoardDependencies'
 
@@ -1052,16 +1054,19 @@ function RoundSection({ round, task, state, t, openSession, acceptanceRef, expan
   const imageMaterials = materials.filter(isPreviewableImage)
   const [previewId, setPreviewId] = React.useState<string | null>(null)
   const [fileMaterial, setFileMaterial] = React.useState<ReportMaterialView | null>(null)
+  const [htmlOpenResult, setHtmlOpenResult] = React.useState<HtmlOpenResult>('unavailable')
   const materialsRef = React.useRef<HTMLDivElement | null>(null)
   const previewIndex = previewId === null ? -1 : imageMaterials.findIndex((material) => material.id === previewId)
   React.useEffect(() => {
     setPreviewId(null)
     setFileMaterial(null)
+    setHtmlOpenResult('unavailable')
   }, [round.round])
   React.useEffect(() => {
     if (!expanded) {
       setPreviewId(null)
       setFileMaterial(null)
+      setHtmlOpenResult('unavailable')
     }
   }, [expanded])
   const openMaterial = (material: ReportMaterialView): void => {
@@ -1071,6 +1076,14 @@ function RoundSection({ round, task, state, t, openSession, acceptanceRef, expan
     }
     if (material.kind === 'link') {
       openMaterialLink(material.url)
+      return
+    }
+    // HTML 必须在 click 的 user gesture 内打开浏览器，不能等弹层 effect。
+    if (previewRendererFor(material.path ?? material.url, material.meta?.mime) === 'html') {
+      void openMaterialHtml(material).then((result) => {
+        setHtmlOpenResult(result)
+        setFileMaterial(material)
+      })
       return
     }
     setFileMaterial(material)
@@ -1268,7 +1281,7 @@ function RoundSection({ round, task, state, t, openSession, acceptanceRef, expan
         />
       ) : null}
       {expanded && fileMaterial !== null ? (
-        <MaterialPreviewDialog material={fileMaterial} t={t} onClose={() => { setFileMaterial(null) }} />
+        <MaterialPreviewDialog material={fileMaterial} t={t} htmlOpenResult={htmlOpenResult} onClose={() => { setFileMaterial(null) }} />
       ) : null}
     </section>
   )

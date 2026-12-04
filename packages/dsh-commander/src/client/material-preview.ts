@@ -78,14 +78,45 @@ export function materialPreviewRequestUrl(material: ReportMaterialView): string 
   const raw = material.previewUrl
   if (raw === undefined) return undefined
   if (raw.startsWith('/')) return raw
+  // data:/blob: 等测试或内联来源保持原样；http(s) 绝对地址只取其 path+query。
+  return httpPathOf(raw) ?? raw
+}
+
+/** 从 http(s) 绝对 URL 取同源 path+query；相对路径原样返回。 */
+function httpPathOf(raw: string): string | undefined {
   try {
     const url = new URL(raw)
-    // data:/blob: 等测试或内联来源保持原样；http(s) 绝对地址只取其 path+query。
     if (url.protocol === 'http:' || url.protocol === 'https:') return `${url.pathname}${url.search}`
   } catch {
-    // 已是相对地址
+    return undefined
   }
-  return raw
+  return undefined
+}
+
+export type HtmlOpenChannel = 'native-shell' | 'system-browser' | 'window'
+
+export interface HtmlOpenTarget {
+  /** native-shell=Tauri open_external；system-browser=dsh-app 触发 Electron shell.openExternal；window=普通浏览器新标签。 */
+  channel: HtmlOpenChannel
+  url: string
+}
+
+/**
+ * HTML 材料的浏览器打开方案：
+ * - 有原生壳桥：交给 `open_external`（只允许 loopback http）；
+ * - Desktop 主窗口（dsh-app）：用绝对 http URL 触发 Electron `shell.openExternal`；
+ * - 普通浏览器：同源相对路径新标签，避免把 Host 绝对地址暴露给远程页面。
+ *
+ * 返回 undefined = 没有可用通道（调用方显示「无法在浏览器打开」兜底）。
+ */
+export function htmlOpenTarget(openUrl: string | undefined, context: { protocol: string; bridgeAvailable: boolean }): HtmlOpenTarget | undefined {
+  if (openUrl === undefined || openUrl === '') return undefined
+  const absolute = /^https?:\/\//u.test(openUrl) ? openUrl : undefined
+  const path = absolute !== undefined ? httpPathOf(absolute) : openUrl.startsWith('/') ? openUrl : undefined
+  if (context.bridgeAvailable) return absolute === undefined ? undefined : { channel: 'native-shell', url: absolute }
+  if (context.protocol === 'dsh-app:') return absolute === undefined ? undefined : { channel: 'system-browser', url: absolute }
+  if (context.protocol === 'http:' || context.protocol === 'https:') return path === undefined ? undefined : { channel: 'window', url: path }
+  return undefined
 }
 
 /** 预览下载入口：同一签名路径加 `download=1`；大文件/缺失不提供。 */
