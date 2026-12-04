@@ -260,8 +260,10 @@ test('material preview serves text, truncates large files and rejects binary/dow
     const signatureOf = (id: string): string => {
       const url = assets.previewUrl('task_mat_preview', material(id))
       assert.ok(url !== undefined, `previewUrl missing for ${id}`)
-      assert.match(url, /\/commander\/tasks\/task_mat_preview\/materials\/[^/]+\/preview\?sig=/)
-      return new URL(url).searchParams.get('sig') ?? ''
+      // 必须是同源相对路径：绝对 http URL 会绕过 Desktop 的 dsh-app 协议转发并被 CORS 拦截。
+      assert.equal(url.startsWith('http'), false, `previewUrl must stay same-origin: ${url}`)
+      assert.match(url, /^\/commander\/tasks\/task_mat_preview\/materials\/[^/]+\/preview\?sig=/)
+      return new URL(url, 'http://127.0.0.1:1234').searchParams.get('sig') ?? ''
     }
 
     assert.equal(assets.previewUrl('task_mat_preview', material('mat_png')), undefined, 'images keep the image route')
@@ -313,6 +315,30 @@ test('material preview serves text, truncates large files and rejects binary/dow
     assert.equal(await assets.preview('task_mat_preview', 'mat_md', 'bad'), undefined)
     assert.equal(await assets.preview('task_other', 'mat_md', signatureOf('mat_md')), undefined)
     assert.equal(await assets.preview('task_mat_preview', 'mat_png', 'bad'), undefined)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('material preview and download return undefined after the recorded file disappears', async () => {
+  const dir = await tempDir()
+  try {
+    const path = join(dir, 'gone.txt')
+    await writeFile(path, 'temporary')
+    const domain = await createFakeStorageDomain().open(commanderDomainSpec)
+    const stores = createStores(domain)
+    await stores.tasks.put({
+      v: 1, id: 'task_mat_gone', title: '缺失', goal: 'g', status: 'review', workspaceId: 'ws-a', priority: 'normal',
+      commandId: '', assignments: [], acceptance: [], timeline: [], version: 1, createdAt: 1, updatedAt: 1, lastActivityAt: 1,
+      reportMaterials: [{ id: 'mat_gone', kind: 'file', title: 'gone.txt', path, source: 'presented', state: 'ok' }],
+    })
+    const assets = createMaterialAssets({ stores, origin: () => 'http://127.0.0.1:1234' })
+    const url = assets.previewUrl('task_mat_gone', stores.tasks.get('task_mat_gone')?.reportMaterials?.[0] as never)
+    assert.ok(url !== undefined)
+    const sig = new URL(url, 'http://127.0.0.1:1234').searchParams.get('sig') ?? ''
+    await rm(path, { force: true })
+    assert.equal(await assets.preview('task_mat_gone', 'mat_gone', sig), undefined)
+    assert.equal(await assets.download('task_mat_gone', 'mat_gone', sig), undefined)
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

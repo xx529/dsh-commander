@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import type { ReportMaterialView } from './types'
 import { getShellBridge } from './shell-bridge'
 import { MarkdownText, markdownLabels } from './markdown'
-import { materialDownloadUrl, previewFallbackOf, previewRendererFor, previewTypeLabel, svgDataUrl } from './material-preview'
+import { materialDownloadUrl, materialPreviewRequestUrl, previewFallbackOf, previewRendererFor, previewTypeLabel, svgDataUrl } from './material-preview'
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string
 
@@ -337,6 +337,7 @@ export function MaterialPreviewDialog({ material, t, onClose }: { material: Repo
   const path = material.path ?? material.url ?? ''
   const renderer = previewRendererFor(material.path ?? material.url, material.meta?.mime)
   const immediate = previewFallbackOf(material)
+  const previewRequestUrl = materialPreviewRequestUrl(material)
   const downloadUrl = materialDownloadUrl(material)
   const [state, setState] = React.useState<MaterialPreviewState>(() => {
     if (immediate !== undefined) return { status: 'fallback', reason: immediate }
@@ -348,12 +349,12 @@ export function MaterialPreviewDialog({ material, t, onClose }: { material: Repo
   const [zoomed, setZoomed] = React.useState(false)
 
   React.useEffect(() => {
-    if (immediate !== undefined || renderer === 'unsupported' || material.previewUrl === undefined) return
+    if (immediate !== undefined || renderer === 'unsupported' || previewRequestUrl === undefined) return
     let cancelled = false
     const controller = typeof AbortController === 'undefined' ? undefined : new AbortController()
     const load = async (): Promise<void> => {
       try {
-        const response = await fetch(material.previewUrl as string, {
+        const response = await fetch(previewRequestUrl, {
           credentials: 'same-origin',
           cache: 'no-store',
           ...(controller !== undefined ? { signal: controller.signal } : {}),
@@ -379,7 +380,7 @@ export function MaterialPreviewDialog({ material, t, onClose }: { material: Repo
       cancelled = true
       controller?.abort()
     }
-  }, [immediate, renderer, material.previewUrl])
+  }, [immediate, renderer, previewRequestUrl])
 
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {

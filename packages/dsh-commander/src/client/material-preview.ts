@@ -67,12 +67,34 @@ export function previewFallbackOf(material: ReportMaterialView): MaterialPreview
   return undefined
 }
 
-/** 预览下载入口：同一签名 URL 加 `download=1`；大文件/缺失不提供。 */
+/**
+ * 预览请求地址：强制走页面同源路径。
+ *
+ * DSH Desktop 主窗口 origin 是 `dsh-app://app`，同源相对路径会经自定义协议转发到
+ * Host（带 Host cookie）；Host 旧版返回的绝对 `http://127.0.0.1:PORT/...` 会绕过
+ * 转发并被 CORS 拦截。新 Host 已返回相对路径；这里兼容旧 Host 并防止 regression。
+ */
+export function materialPreviewRequestUrl(material: ReportMaterialView): string | undefined {
+  const raw = material.previewUrl
+  if (raw === undefined) return undefined
+  if (raw.startsWith('/')) return raw
+  try {
+    const url = new URL(raw)
+    // data:/blob: 等测试或内联来源保持原样；http(s) 绝对地址只取其 path+query。
+    if (url.protocol === 'http:' || url.protocol === 'https:') return `${url.pathname}${url.search}`
+  } catch {
+    // 已是相对地址
+  }
+  return raw
+}
+
+/** 预览下载入口：同一签名路径加 `download=1`；大文件/缺失不提供。 */
 export function materialDownloadUrl(material: ReportMaterialView): string | undefined {
-  if (material.previewUrl === undefined) return undefined
+  const base = materialPreviewRequestUrl(material)
+  if (base === undefined) return undefined
   if (material.state === 'missing' || material.state === 'too_large') return undefined
-  const separator = material.previewUrl.includes('?') ? '&' : '?'
-  return `${material.previewUrl}${separator}download=1`
+  const separator = base.includes('?') ? '&' : '?'
+  return `${base}${separator}download=1`
 }
 
 /** SVG 文本转 data URL（<img> 内加载不会执行脚本/拉取外部资源）。 */

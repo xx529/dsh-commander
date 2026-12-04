@@ -7,7 +7,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  materialDownloadUrl, materialExtension, previewFallbackOf, previewRendererFor, previewTypeLabel, svgDataUrl,
+  materialDownloadUrl, materialExtension, materialPreviewRequestUrl, previewFallbackOf, previewRendererFor, previewTypeLabel, svgDataUrl,
 } from '../../src/client/material-preview.ts'
 import type { ReportMaterialView } from '../../src/client/types.ts'
 
@@ -92,4 +92,18 @@ test('svg preview becomes a data URL without script or external-request executio
   const src = svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg"><text>你好</text></svg>')
   assert.match(src, /^data:image\/svg\+xml;charset=utf-8,/u)
   assert.equal(decodeURIComponent(src.slice('data:image/svg+xml;charset=utf-8,'.length)), '<svg xmlns="http://www.w3.org/2000/svg"><text>你好</text></svg>')
+})
+
+
+test('preview request URL stays same-origin even if an older Host returns an absolute URL', () => {
+  // DSH Desktop 页面是 dsh-app://app；绝对 http URL 会绕过协议转发并被 CORS 拦截。
+  const absolute = fileMaterial({ previewUrl: 'http://127.0.0.1:54701/commander/tasks/t/materials/m/preview?sig=x' })
+  assert.equal(materialPreviewRequestUrl(absolute), '/commander/tasks/t/materials/m/preview?sig=x')
+  assert.equal(materialDownloadUrl(absolute), '/commander/tasks/t/materials/m/preview?sig=x&download=1')
+  // 已经是相对路径时原样返回。
+  assert.equal(materialPreviewRequestUrl(fileMaterial()), '/commander/tasks/t/materials/m/preview?sig=x')
+  // data:/blob: 等内联来源不剥协议（harness/未来内联预览）。
+  const dataUrl = 'data:application/json,%7B%7D'
+  assert.equal(materialPreviewRequestUrl(fileMaterial({ previewUrl: dataUrl })), dataUrl)
+  assert.equal(materialDownloadUrl(fileMaterial({ previewUrl: dataUrl })), `${dataUrl}?download=1`)
 })

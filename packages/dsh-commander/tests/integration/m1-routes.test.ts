@@ -1,6 +1,7 @@
 // M1 路由集成：GET /commander/tasks/:id（含 404）、POST /commander/jev/test（无 key 时 ok:false 且不回传 key）。
 import test from 'node:test'
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
@@ -132,8 +133,14 @@ test('GET material preview route returns text JSON and a download attachment', a
     const detail = await host.webServer.invoke('GET', '/commander/tasks/task_route_1')
     const previewUrl = (detail.body as { reportMaterials?: Array<{ previewUrl?: string }> }).reportMaterials?.[0]?.previewUrl
     assert.ok(previewUrl !== undefined)
-    assert.match(previewUrl as string, /\/commander\/tasks\/task_route_1\/materials\/mat_route_md\/preview\?sig=/)
-    const url = new URL(previewUrl as string)
+    // 真实 Desktop 页面 origin 是 dsh-app://app：只有相对路径会经自定义协议转发到 Host。
+    assert.equal((previewUrl as string).startsWith('http'), false)
+    assert.match(previewUrl as string, /^\/commander\/tasks\/task_route_1\/materials\/mat_route_md\/preview\?sig=/)
+    const resolved = new URL(previewUrl as string, 'dsh-app://app/')
+    assert.equal(resolved.protocol, 'dsh-app:')
+    assert.equal(resolved.host, 'app')
+    assert.equal(resolved.pathname, new URL(previewUrl as string, 'http://127.0.0.1:1').pathname)
+    const url = new URL(previewUrl as string, 'http://127.0.0.1:1')
     const preview = await host.webServer.invoke('GET', `${url.pathname}${url.search}`)
     assert.equal(preview.status, 200)
     const body = preview.body as { ok?: boolean; previewable?: boolean; text?: string; truncated?: boolean; mime?: string }
@@ -153,6 +160,79 @@ test('GET material preview route returns text JSON and a download attachment', a
     const bad = await host.webServer.invoke('GET', `${url.pathname}?sig=bad`)
     assert.equal(bad.status, 404)
   } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('material preview path works over a real HTTP server (dsh-app forwarder semantics)', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-commander-real-http-preview-'))
+  let server: ReturnType<typeof createServer> | undefined
+  try {
+    const readme = join(dir, 'README.md')
+    await writeFile(readme, '# 真实 HTTP\n\n- 一\n- 二\n')
+    const realReadme = await realpath(readme)
+    const host = await createAppliedHost()
+    const task = host.stores.tasks.get('task_route_1')
+    assert.ok(task !== undefined)
+    await host.stores.tasks.put({
+      ...task,
+      reportMaterials: [{ id: 'mat_real_http', kind: 'file', title: 'README.md', path: realReadme, source: 'presented', state: 'ok' }],
+      version: task.version + 1,
+      updatedAt: task.updatedAt + 1,
+    })
+    const registration = host.webServer.registrations.find((item) => item.path === '/commander')
+    assert.ok(registration !== undefined)
+    // 把 Host 真实注册的 /commander handler 挂到 node:http 上：不是 fakeWebServer.invoke，
+    // 而是真实 HTTP 请求/响应（query、header、body 都走真实链路）。
+    server = createServer((req, res) => {
+      const request = {
+        method: req.method,
+        url: req.url,
+        headers: req.headers,
+        on(event: 'data' | 'end' | 'close' | 'error', listener: (...args: unknown[]) => void) {
+          req.on(event, listener as never)
+          return request
+        },
+      }
+      const response = {
+        statusCode: 200,
+        setHeader(name: string, value: string) { res.setHeader(name, value) },
+        write(chunk: string) { res.write(chunk); return true },
+        end(chunk?: string | Uint8Array) { res.end(chunk) },
+        on(event: 'close' | 'error', listener: (...args: unknown[]) => void) {
+          res.on(event, listener as never)
+          return response
+        },
+        flushHeaders() { res.flushHeaders() },
+      }
+      Promise.resolve(registration.handler(request as never, response as never)).catch((error: unknown) => {
+        res.statusCode = 500
+        res.end(String(error))
+      })
+    })
+    await new Promise<void>((resolve) => { server?.listen(0, '127.0.0.1', resolve) })
+    const address = server.address()
+    assert.ok(address !== null && typeof address === 'object')
+    const origin = `http://127.0.0.1:${String(address.port)}`
+
+    const detail = await fetch(`${origin}/commander/tasks/task_route_1`)
+    assert.equal(detail.status, 200)
+    const previewUrl = (await detail.json() as { reportMaterials?: Array<{ previewUrl?: string }> }).reportMaterials?.[0]?.previewUrl
+    assert.ok(previewUrl !== undefined)
+    assert.equal(previewUrl.startsWith('/'), true)
+    const preview = await fetch(`${origin}${previewUrl}`)
+    assert.equal(preview.status, 200)
+    const body = await preview.json() as { ok?: boolean; previewable?: boolean; text?: string }
+    assert.equal(body.ok, true)
+    assert.equal(body.previewable, true)
+    assert.equal(body.text, '# 真实 HTTP\n\n- 一\n- 二\n')
+
+    const download = await fetch(`${origin}${previewUrl}&download=1`)
+    assert.equal(download.status, 200)
+    assert.match(download.headers.get('content-disposition') ?? '', /attachment; filename="README.md"/u)
+    assert.equal(await download.text(), '# 真实 HTTP\n\n- 一\n- 二\n')
+  } finally {
+    if (server !== undefined) await new Promise<void>((resolve) => { server?.close(() => { resolve() }) })
     await rm(dir, { recursive: true, force: true })
   }
 })

@@ -40,9 +40,15 @@ export type MaterialDownload =
   | { tooLarge: true; bytes: number; filename: string }
 
 export interface MaterialAssets {
-  /** 详情接口用：本地图片返回签名 URL；远程/文档/无路径返回 undefined。 */
+  /** 详情接口用：本地图片返回签名绝对 URL；远程/文档/无路径返回 undefined。 */
   url(taskId: string, material: ReportMaterial): string | undefined
-  /** 详情接口用：本地文档返回签名预览 URL（下载复用同一 URL + `download=1`）。 */
+  /**
+   * 详情接口用：本地文档返回**同源相对**预览路径（下载复用同一路径 + `download=1`）。
+   *
+   * 不能返回绝对 `http://127.0.0.1:PORT/...`：DSH Desktop 主窗口 origin 是
+   * `dsh-app://app`，相对路径会经自定义协议 forwardWebRequest 转发到 Host 并带上
+   * Host cookie；绝对 http URL 会绕过转发，变成跨源 fetch，被 CORS 拦截（且不带认证）。
+   */
   previewUrl(taskId: string, material: ReportMaterial): string | undefined
   /** 资产路由用：校验签名 + 重新校验文件后返回图片字节。 */
   read(taskId: string, materialId: string, signature: string): Promise<MaterialAssetBytes | undefined>
@@ -82,22 +88,23 @@ export function createMaterialAssets(options: MaterialAssetsOptions): MaterialAs
   const taskMaterial = (taskId: string, materialId: string): ReportMaterial | undefined =>
     materialsOf(taskId).find((item) => item.id === materialId)
 
-  const materialUrl = (purpose: 'image' | 'file', taskId: string, materialId: string): string => {
-    const base = (options.origin?.() ?? '').replace(/\/+$/, '')
-    const sig = sign(purpose, taskId, materialId)
+  /** 与页面同源的路径。预览必须走相对路径，原因见 previewUrl()。 */
+  const materialPath = (purpose: 'image' | 'file', taskId: string, materialId: string): string => {
+    const sig = encodeURIComponent(sign(purpose, taskId, materialId))
     const suffix = purpose === 'file' ? '/preview' : ''
-    return `${base}/commander/tasks/${encodeURIComponent(taskId)}/materials/${encodeURIComponent(materialId)}${suffix}?sig=${encodeURIComponent(sig)}`
+    return `/commander/tasks/${encodeURIComponent(taskId)}/materials/${encodeURIComponent(materialId)}${suffix}?sig=${sig}`
   }
 
   return {
     url(taskId, material) {
       if (material.kind !== 'image' || material.path === undefined || material.state === 'too_large' || material.state === 'unsupported') return undefined
-      return materialUrl('image', taskId, material.id)
+      const base = (options.origin?.() ?? '').replace(/\/+$/, '')
+      return `${base}${materialPath('image', taskId, material.id)}`
     },
 
     previewUrl(taskId, material) {
       if (material.kind !== 'file' || material.path === undefined || material.state === 'missing') return undefined
-      return materialUrl('file', taskId, material.id)
+      return materialPath('file', taskId, material.id)
     },
 
     async read(taskId, materialId, signature) {

@@ -256,8 +256,20 @@ function makeStore() {
         {
           id: 'mat_md', kind: 'file', title: 'README.md', path: '/tmp/README.md', source: 'presented', state: 'ok',
           meta: { bytes: 42, mime: 'text/markdown' },
-          previewUrl: 'data:application/json,' + encodeURIComponent(JSON.stringify({ ok: true, previewable: true, text: '# 预览标题\n\n- 条目一\n- 条目二', truncated: false, bytes: 42, mime: 'text/markdown' })),
+          // 故意用绝对 URL：Desktop 页面是 dsh-app://app，Client 必须归一化为同源相对路径。
+          previewUrl: 'http://127.0.0.1:54701/commander/tasks/task_hr/materials/mat_md/preview?sig=abc',
         },
+        {
+          id: 'mat_txt', kind: 'file', title: 'notes.txt', path: '/tmp/notes.txt', source: 'presented', state: 'ok',
+          meta: { bytes: 30, mime: 'text/plain' },
+          previewUrl: 'http://127.0.0.1:54701/commander/tasks/task_hr/materials/mat_txt/preview?sig=abc',
+        },
+        {
+          id: 'mat_html', kind: 'file', title: 'index.html', path: '/tmp/index.html', source: 'presented', state: 'ok',
+          meta: { bytes: 60, mime: 'text/html' },
+          previewUrl: 'http://127.0.0.1:54701/commander/tasks/task_hr/materials/mat_html/preview?sig=abc',
+        },
+        { id: 'mat_missing', kind: 'file', title: 'gone.md', path: '/tmp/gone.md', source: 'presented', state: 'missing' },
       ],
       capabilities: { status: 'applied', enabled: ['a'], disabled: [] },
       dispatch: { id: 'dec_1', outcome: 'confirmed', createdAt: 4, finalTarget: { workspaceId: 'ws_1', mode: 'new' }, candidates: [{}], userRequest: { text: '给订单导出加个开关', at: 3, source: 'chat' } },
@@ -1125,7 +1137,7 @@ const materialsBlock = boardContainer.querySelector('.dshc-d-mat')
 check('drawer renders the report materials block',
   materialsBlock !== null && materialsBlock.textContent?.includes('board.drawer.materials') === true,
   String(materialsBlock?.textContent?.slice(0, 160)))
-check('materials block shows one image and three list rows',
+check('materials block shows one image and three visible rows (six total)',
   materialsBlock?.querySelectorAll('.dshc-d-mat-shot').length === 1
     && materialsBlock?.querySelectorAll('.dshc-d-mat-row').length === 3)
 check('acceptance item shows a linked material chip',
@@ -1141,6 +1153,28 @@ await act(async () => {
 })
 await act(async () => {})
 check('lightbox close button closes it', boardContainer.querySelector('.dshc-d-lb') === null)
+// 5 个文件/链接行默认只显示 3 个，展开后再逐个点开。
+await act(async () => {
+  materialsBlock?.querySelector('.dshc-d-mat-more')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await act(async () => {})
+check('materials expand reveals all file rows',
+  materialsBlock?.querySelectorAll('.dshc-d-mat-row').length === 6,
+  String(materialsBlock?.querySelectorAll('.dshc-d-mat-row').length))
+// 文件材料预览统一走 fetch；仅拦截 /materials/ 请求，其余请求照常。
+const realFetch = globalThis.fetch
+const previewCalls = []
+globalThis.fetch = async (input, init) => {
+  const url = String(input)
+  if (!url.includes('/materials/')) return realFetch(input, init)
+  previewCalls.push(url)
+  const payload = url.includes('mat_html')
+    ? { ok: true, previewable: true, text: '<h1>HTML 预览</h1>', truncated: false, bytes: 60, mime: 'text/html' }
+    : url.includes('mat_txt')
+      ? { ok: true, previewable: true, text: '纯文本行一\n纯文本行二', truncated: false, bytes: 30, mime: 'text/plain' }
+      : { ok: true, previewable: true, text: '# 预览标题\n\n- 条目一\n- 条目二', truncated: false, bytes: 42, mime: 'text/markdown' }
+  return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } })
+}
 const fileMaterialRow = [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])]
   .find(row => row.textContent?.includes('兼容性评估'))
 await act(async () => {
@@ -1167,11 +1201,64 @@ check('markdown material previews rendered content instead of only a path',
   boardContainer.querySelector('.dshc-d-pv-md')?.textContent?.includes('预览标题') === true
     && boardContainer.querySelector('.dshc-d-pv-md')?.textContent?.includes('条目一') === true,
   String(boardContainer.querySelector('.dshc-d-pv-md')?.textContent))
+check('download link stays on the same-origin preview path',
+  boardContainer.querySelector('.dshc-d-pv a.dshc-d-pv-btn')?.getAttribute('href')?.startsWith('/commander/tasks/') === true
+    && boardContainer.querySelector('.dshc-d-pv a.dshc-d-pv-btn')?.getAttribute('href')?.includes('download=1') === true,
+  String(boardContainer.querySelector('.dshc-d-pv a.dshc-d-pv-btn')?.getAttribute('href')))
 await act(async () => {
   boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 })
 await act(async () => {})
 check('markdown preview dialog closes', boardContainer.querySelector('.dshc-d-pv') === null)
+check('absolute preview URL is normalized to the same-origin path before fetch',
+  previewCalls.length > 0 && previewCalls.every(url => url.startsWith('/commander/tasks/') && !url.startsWith('http')),
+  JSON.stringify(previewCalls))
+const textMaterialRow = [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])]
+  .find(row => row.textContent?.includes('notes.txt'))
+await act(async () => {
+  textMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
+check('plain text material previews in a scrollable code block',
+  boardContainer.querySelector('.dshc-d-pv-code')?.textContent?.includes('纯文本行一') === true,
+  String(boardContainer.querySelector('.dshc-d-pv-code')?.textContent))
+await act(async () => {
+  boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await act(async () => {})
+const htmlMaterialRow = [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])]
+  .find(row => row.textContent?.includes('index.html'))
+await act(async () => {
+  htmlMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
+check('html material previews inside a sandboxed iframe',
+  boardContainer.querySelector('.dshc-d-pv-html')?.getAttribute('sandbox') === ''
+    && boardContainer.querySelector('.dshc-d-pv-html')?.getAttribute('srcdoc')?.includes('HTML 预览') === true,
+  JSON.stringify({
+    sandbox: boardContainer.querySelector('.dshc-d-pv-html')?.getAttribute('sandbox'),
+    srcdoc: boardContainer.querySelector('.dshc-d-pv-html')?.getAttribute('srcdoc'),
+  }))
+await act(async () => {
+  boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await act(async () => {})
+const missingMaterialRow = [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])]
+  .find(row => row.textContent?.includes('gone.md'))
+const callsBeforeMissing = previewCalls.length
+await act(async () => {
+  missingMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await act(async () => {})
+check('missing file keeps the fallback message and never fetches',
+  boardContainer.querySelector('.dshc-d-pv')?.textContent?.includes('board.drawer.materialMissing') === true
+    && previewCalls.length === callsBeforeMissing,
+  String(boardContainer.querySelector('.dshc-d-pv')?.textContent?.slice(0, 160)))
+await act(async () => {
+  boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await act(async () => {})
+globalThis.fetch = realFetch
 
 const drawerSession = [...boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-session')]
   .find(row => row.textContent.includes('订单导出改造'))
