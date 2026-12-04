@@ -16,6 +16,8 @@ import { CommanderOverlay } from './Overlay'
 import { CommanderSettingsSection } from './SettingsSection'
 import { BoardPage } from './BoardPage'
 import { BoardNavIcon } from './BoardNavIcon'
+import { createBoardCard } from './BoardCardEntry'
+import { installBoardCard } from './board-card'
 import { BOARD_NAV_ORDER, BOARD_PANEL_ID as BOARD_KEY, registerBoardNav } from './board-nav'
 import { createCommanderStore } from './store'
 import { startBootTiming } from './boot-timing'
@@ -165,6 +167,22 @@ function applyClient(ctx: ClientContext): void {
     overlay: overlayRegistered, settings: settingsRegistered, board: boardRegistered, nav: navRegistered,
   })
 
+  // better-sidebar 开始页的「任务看板」快捷入口（可选依赖，缺席时静默跳过）。
+  // 只在右侧栏当前会话 == 指挥官绑定会话时注册；切换会话会注销/重注册，
+  // 这是 better-sidebar guide entry 没有 per-session 显隐钩子的唯一公开路径。
+  let boardCardInstalled = false
+  try {
+    if (openBoard !== undefined) {
+      ctx.effect(
+        () => installBoardCard({ ctx, store, descriptor: createBoardCard({ openBoard, t }) }),
+        'commander: better-sidebar board card',
+      )
+      boardCardInstalled = true
+    }
+  } catch (error) {
+    console.error('[dsh-commander] better-sidebar board card install failed', error)
+  }
+
   // Dictionaries are cosmetic: a failure only degrades copy to the zh fallback.
   try {
     if (locale !== undefined) {
@@ -190,6 +208,7 @@ function applyClient(ctx: ClientContext): void {
     settings: settingsRegistered ? SETTINGS_ID : null,
     board: boardRegistered ? BOARD_PANEL_ID : null,
     nav: navRegistered ? BOARD_PANEL_ID : null,
+    boardCard: boardCardInstalled,
     locale: locale !== undefined,
     layout: layout !== undefined,
     openSession: openSession !== undefined,

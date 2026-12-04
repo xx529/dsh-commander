@@ -301,6 +301,10 @@ const zh: LocaleDict = {
   // ---- M2/M3 board, approval, badge, system copy ----
   'board.title': '看板',
   'board.nav': '任务看板',
+  // better-sidebar 开始页的快捷入口卡片（仅指挥官会话注册）。
+  'sidebar.board.title': '任务看板',
+  'sidebar.board.description': '查看派发任务与验收状态',
+  'sidebar.board.opening': '正在打开任务看板…',
   'board.subtitle': '指挥官自动维护；优先级与标题改动会同步给指挥官',
   'board.tab.board': '看板',
   'board.tab.trash': '回收站',
@@ -875,6 +879,10 @@ const en: LocaleDict = {
   // ---- M2/M3 board, approval, badge, system copy ----
   'board.title': 'Board',
   'board.nav': 'Task board',
+  // better-sidebar start-page shortcut card (registered in commander sessions only).
+  'sidebar.board.title': 'Task board',
+  'sidebar.board.description': 'Review dispatched tasks and acceptance',
+  'sidebar.board.opening': 'Opening the task board…',
   'board.subtitle': 'Maintained by the commander; title and priority edits sync back',
   'board.tab.board': 'Board',
   'board.tab.trash': 'Trash',
