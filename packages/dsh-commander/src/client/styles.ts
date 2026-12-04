@@ -1739,6 +1739,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   color: var(--dsw-alias-label-tertiary); font-size: 9.5px; cursor: pointer;
 }
 .dshc-d-mat-more:hover { background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); }
+.dshc-d-mat-notice { margin: 6px 0 0; padding: 5px 8px; border: 1px solid rgba(234, 179, 8, .35); border-radius: 6px; background: rgba(234, 179, 8, .12); color: #f0c453; font-size: 9.5px; line-height: 1.5; }
 .dshc-d-mat-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
 .dshc-d-mat-chip {
   display: inline-flex; align-items: center; gap: 3px;

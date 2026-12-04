@@ -442,42 +442,25 @@ export function createCommanderApi(deps: ApiDeps) {
       res.end(html)
       return
     }
-    // HTML 材料浏览器打开页：入口 HTML + 同目录静态资源（签名 URL；CSP sandbox 隔离）。
-    const materialOpenMatch = method === 'GET' ? /^\/commander\/tasks\/([^/]+)\/materials\/([^/]+)\/open\/(.+)$/.exec(path) : null
-    if (materialOpenMatch !== null && deps.materialAssets !== undefined) {
+    // HTML 材料：用系统默认程序打开本地文件（POST token；不把 file:// 放进 GET URL）。
+    const materialFileOpenMatch = method === 'POST' ? /^\/commander\/tasks\/([^/]+)\/materials\/([^/]+)\/open-file$/.exec(path) : null
+    if (materialFileOpenMatch !== null && deps.materialAssets !== undefined) {
       try {
-        const raw = String(req.url ?? '')
-        const queryIndex = raw.indexOf('?')
-        const query = queryIndex >= 0 ? new URLSearchParams(raw.slice(queryIndex + 1)) : new URLSearchParams()
-        const taskId = decodeURIComponent(materialOpenMatch[1] as string)
-        const materialId = decodeURIComponent(materialOpenMatch[2] as string)
-        const signature = query.get('sig') ?? ''
-        let relativePath: string
-        try {
-          relativePath = decodeURIComponent(materialOpenMatch[3] as string)
-        } catch {
-          sendJson(res, 404, errorBody(new ApiError('not_found', 'material path is invalid')))
+        const body = await readOptionalJson(req)
+        const record = body !== null && typeof body === 'object' ? body as Record<string, unknown> : {}
+        const token = typeof record.token === 'string' ? record.token : ''
+        const taskId = decodeURIComponent(materialFileOpenMatch[1] as string)
+        const materialId = decodeURIComponent(materialFileOpenMatch[2] as string)
+        const result = await deps.materialAssets.openFile(taskId, materialId, token)
+        if (result === undefined) {
+          sendJson(res, 404, errorBody(new ApiError('not_found', 'material is missing or the token is invalid')))
           return
         }
-        const asset = await deps.materialAssets.open(taskId, materialId, signature, relativePath)
-        if (asset === undefined) {
-          sendJson(res, 404, errorBody(new ApiError('not_found', 'material is missing or the signature is invalid')))
+        if (!result.ok) {
+          sendJson(res, 502, errorBody(new ApiError('delivery_failed', 'failed to open the file with the system handler')))
           return
         }
-        const textual = asset.mime.startsWith('text/')
-          || ['application/json', 'application/javascript', 'application/xml', 'application/xhtml+xml', 'image/svg+xml', 'application/manifest+json'].includes(asset.mime)
-        res.statusCode = 200
-        res.setHeader('Content-Type', textual ? `${asset.mime}; charset=utf-8` : asset.mime)
-        res.setHeader('Content-Length', String(asset.bytes.byteLength))
-        res.setHeader('Cache-Control', 'no-store')
-        res.setHeader('X-Content-Type-Options', 'nosniff')
-        res.setHeader('Referrer-Policy', 'no-referrer')
-        res.setHeader('Content-Disposition', `inline; filename="${asset.filename.replace(/[^\x20-\x7e]/g, '_')}"`)
-        if (asset.sandbox) {
-          // 无 allow-same-origin：页面脚本可渲染，但拿不到 Host origin 的 cookie/API。
-          res.setHeader('Content-Security-Policy', "sandbox allow-scripts allow-forms allow-modals allow-popups allow-top-navigation-by-user-activation")
-        }
-        res.end(asset.bytes)
+        sendJson(res, 200, { ok: true })
       } catch (error) {
         const apiError = toApiError(error)
         sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))

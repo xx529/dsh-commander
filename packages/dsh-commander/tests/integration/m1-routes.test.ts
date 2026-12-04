@@ -3,7 +3,7 @@ import test from 'node:test'
 import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { apply } from '../../src/host/index.ts'
 import { createStores } from '../../src/host/store/index.ts'
@@ -229,7 +229,7 @@ test('material preview path works over a real HTTP server (dsh-app forwarder sem
 
     const detail = await fetch(`${origin}/commander/tasks/task_route_1`)
     assert.equal(detail.status, 200)
-    const detailBody = await detail.json() as { reportMaterials?: Array<{ previewUrl?: string; openUrl?: string }> }
+    const detailBody = await detail.json() as { reportMaterials?: Array<{ previewUrl?: string; openFileUrl?: string; openFileToken?: string }> }
     const previewUrl = detailBody.reportMaterials?.[0]?.previewUrl
     assert.ok(previewUrl !== undefined)
     assert.equal(previewUrl.startsWith('/'), true)
@@ -245,27 +245,28 @@ test('material preview path works over a real HTTP server (dsh-app forwarder sem
     assert.match(download.headers.get('content-disposition') ?? '', /attachment; filename="README.md"/u)
     assert.equal(await download.text(), '# 真实 HTTP\n\n- 一\n- 二\n')
 
-    // HTML：详情给绝对 openUrl（浏览器打开需要），真实 HTTP 下入口与同目录 CSS 都能读。
-    const openUrl = detailBody.reportMaterials?.[1]?.openUrl
-    assert.ok(openUrl !== undefined)
-    assert.equal(openUrl.startsWith('http://'), true)
-    const open = new URL(openUrl)
-    assert.match(open.pathname, /\/commander\/tasks\/task_route_1\/materials\/mat_real_html\/open\/index\.html$/u)
-    const openPage = await fetch(`${origin}${open.pathname}${open.search}`)
-    assert.equal(openPage.status, 200)
-    assert.match(openPage.headers.get('content-type') ?? '', /^text\/html; charset=utf-8$/u)
-    assert.match(openPage.headers.get('content-security-policy') ?? '', /sandbox/u)
-    assert.match(await openPage.text(), /<h1>HTML 真实 HTTP<\/h1>/u)
-    const cssUrl = `${origin}${open.pathname.replace(/index\.html$/u, 'styles.css')}${open.search}`
-    const cssResponse = await fetch(cssUrl)
-    assert.equal(cssResponse.status, 200)
-    assert.match(cssResponse.headers.get('content-type') ?? '', /^text\/css; charset=utf-8$/u)
-    assert.equal(await cssResponse.text(), 'h1 { color: green; }')
-    // 越界路径与跨用途签名都拒绝。
-    const traversal = `${origin}${open.pathname.replace(/index\.html$/u, '')}%2e%2e%2f${encodeURIComponent(basename(outside))}%2fsecret.txt${open.search}`
-    assert.equal((await fetch(traversal)).status, 404)
-    const openWithPreviewSig = await fetch(`${origin}${open.pathname.replace(/index\.html$/u, '')}index.html?sig=${encodeURIComponent(new URL(previewUrl as string, origin).searchParams.get('sig') ?? '')}`)
-    assert.equal(openWithPreviewSig.status, 404)
+    // HTML：详情只给 POST 路径 + token，不能出现 file:// 或可直接复用的 GET 打开地址。
+    const htmlMaterial = detailBody.reportMaterials?.[1]
+    assert.equal(htmlMaterial?.openFileUrl, '/commander/tasks/task_route_1/materials/mat_real_html/open-file')
+    assert.equal(typeof htmlMaterial?.openFileToken, 'string')
+    assert.notEqual((htmlMaterial?.openFileToken as string).length, 0)
+    assert.equal((htmlMaterial as { openUrl?: unknown }).openUrl, undefined)
+    assert.equal(JSON.stringify(detailBody).includes('file://'), false)
+
+    // 坏 token / 有效 token 但文件已不在：都是 404；不会执行系统打开命令。
+    const badToken = await fetch(`${origin}${htmlMaterial?.openFileUrl as string}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: 'bad' }),
+    })
+    assert.equal(badToken.status, 404)
+    await rm(realHtml)
+    const gone = await fetch(`${origin}${htmlMaterial?.openFileUrl as string}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: htmlMaterial?.openFileToken }),
+    })
+    assert.equal(gone.status, 404)
   } finally {
     if (server !== undefined) await new Promise<void>((resolve) => { server?.close(() => { resolve() }) })
     await rm(dir, { recursive: true, force: true })

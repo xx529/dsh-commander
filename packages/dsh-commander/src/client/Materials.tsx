@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import type { ReportMaterialView } from './types'
 import { getShellBridge } from './shell-bridge'
 import { MarkdownText, markdownLabels } from './markdown'
-import { htmlOpenTarget, materialDownloadUrl, materialPreviewRequestUrl, previewFallbackOf, previewRendererFor, previewTypeLabel, svgDataUrl } from './material-preview'
+import { materialDownloadUrl, materialPreviewRequestUrl, previewFallbackOf, previewRendererFor, previewTypeLabel, svgDataUrl } from './material-preview'
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string
 
@@ -332,44 +332,23 @@ type MaterialPreviewState =
 export type HtmlOpenResult = 'opened' | 'unavailable'
 
 /**
- * HTML 材料交给系统浏览器：
- * - Tauri 壳：open_external（只允许 loopback http，Host URL 正好符合）；
- * - Desktop 主窗口 dsh-app：window.open(绝对 http) 由 Electron setWindowOpenHandler 转 shell.openExternal；
- * - 普通浏览器：新标签打开同源相对路径。
- * 无可用通道返回 unavailable，由弹层显示下载/复制路径兜底。
+ * HTML 材料交给 Host 用系统默认程序打开本地 file:// 路径。
+ *
+ * 走 POST + token，不把 file:// 拼进可复用的 GET URL；Host 侧只接受该任务已记录的
+ * HTML 材料，realpath 必须仍是记录路径本身。成功返回 opened（不显示结果窗口），
+ * 失败返回 unavailable（由调用方显示轻量提示）。
  */
 export async function openMaterialHtml(material: ReportMaterialView): Promise<HtmlOpenResult> {
-  const bridge = getShellBridge()
-  const target = htmlOpenTarget(material.openUrl, {
-    protocol: window.location.protocol,
-    bridgeAvailable: bridge.available,
-  })
-  if (target === undefined) return 'unavailable'
-  if (target.channel === 'native-shell') {
-    try {
-      await bridge.openExternal(target.url)
-      return 'opened'
-    } catch {
-      return 'unavailable'
-    }
-  }
-  if (target.channel === 'system-browser') {
-    try {
-      // Electron 的 setWindowOpenHandler 对 http(s) 调 shell.openExternal 后 deny；
-      // 返回 null 是预期行为，不代表失败。
-      window.open(target.url, '_blank', 'noopener')
-      return 'opened'
-    } catch {
-      return 'unavailable'
-    }
-  }
+  if (material.openFileUrl === undefined || material.openFileToken === undefined) return 'unavailable'
   try {
-    // 先开空白页再导航：能捕获 popup blocked（带 noopener 时 window.open 恒返回 null）。
-    const win = window.open('', '_blank')
-    if (win === null) return 'unavailable'
-    try { win.opener = null } catch { /* cross-origin about:blank 偶发不可写 */ }
-    win.location.href = target.url
-    return 'opened'
+    const response = await fetch(material.openFileUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: material.openFileToken }),
+    })
+    if (!response.ok) return 'unavailable'
+    const payload = (await response.json().catch(() => null)) as { ok?: boolean } | null
+    return payload?.ok === true ? 'opened' : 'unavailable'
   } catch {
     return 'unavailable'
   }
@@ -377,14 +356,12 @@ export async function openMaterialHtml(material: ReportMaterialView): Promise<Ht
 
 /**
  * 本地文档预览弹层：点击材料卡后直接读 Host 预览接口，按扩展名渲染
- * Markdown / SVG 图片 / 文本代码；HTML 交给系统浏览器（不内联 iframe）。
+ * Markdown / SVG 图片 / 文本代码；HTML 在点击时直接交给系统程序，不经过本弹层。
  */
-export function MaterialPreviewDialog({ material, t, onClose, htmlOpenResult }: {
+export function MaterialPreviewDialog({ material, t, onClose }: {
   material: ReportMaterialView
   t: Translate
   onClose: () => void
-  /** HTML 材料在点击时已交给浏览器；这里只显示结果/兜底。 */
-  htmlOpenResult?: HtmlOpenResult
 }): ReactNode {
   const path = material.path ?? material.url ?? ''
   const renderer = previewRendererFor(material.path ?? material.url, material.meta?.mime)
@@ -399,10 +376,9 @@ export function MaterialPreviewDialog({ material, t, onClose, htmlOpenResult }: 
   const [copiedPath, setCopiedPath] = React.useState(false)
   const [copiedContent, setCopiedContent] = React.useState(false)
   const [zoomed, setZoomed] = React.useState(false)
-  const htmlOpen: HtmlOpenResult = htmlOpenResult ?? 'unavailable'
 
   React.useEffect(() => {
-    if (renderer === 'html' || immediate !== undefined || renderer === 'unsupported' || previewRequestUrl === undefined) return
+    if (immediate !== undefined || renderer === 'unsupported' || previewRequestUrl === undefined) return
     let cancelled = false
     const controller = typeof AbortController === 'undefined' ? undefined : new AbortController()
     const load = async (): Promise<void> => {
@@ -481,30 +457,8 @@ export function MaterialPreviewDialog({ material, t, onClose, htmlOpenResult }: 
           <button type="button" className="dshc-d-pv-close" onClick={onClose} aria-label={t('board.drawer.materialClose')}><MaterialIcon kind="close" /></button>
         </header>
         <div className="dshc-d-pv-body" data-renderer={renderer} data-state={state.status}>
-          {renderer === 'html' ? (
-            <div className="dshc-d-pv-fallback" data-state={htmlOpen}>
-              <span className="dshc-d-pv-fallback-icon"><MaterialIcon kind="file" /></span>
-              <b>
-                {htmlOpen === 'opened'
-                  ? t('board.drawer.materialHtmlOpened')
-                  : material.state === 'missing'
-                    ? t('board.drawer.materialMissing')
-                    : material.state === 'too_large'
-                      ? t('board.drawer.materialPreviewTooLarge')
-                      : t('board.drawer.materialHtmlOpenFailed')}
-              </b>
-              <code className="dshc-d-pv-path">{path === '' ? '—' : path}</code>
-              <p className="dshc-d-pv-hint">
-                {htmlOpen === 'unavailable'
-                  ? (material.state === 'missing' || material.state === 'too_large'
-                    ? t('board.drawer.materialFileHint')
-                    : t('board.drawer.materialHtmlOpenFallback'))
-                  : t('board.drawer.materialHtmlOpenNote')}
-              </p>
-            </div>
-          ) : null}
-          {renderer !== 'html' && state.status === 'loading' ? <p className="dshc-d-pv-note">{t('board.drawer.materialPreviewLoading')}</p> : null}
-          {renderer !== 'html' && state.status === 'fallback' ? (
+          {state.status === 'loading' ? <p className="dshc-d-pv-note">{t('board.drawer.materialPreviewLoading')}</p> : null}
+          {state.status === 'fallback' ? (
             <div className="dshc-d-pv-fallback">
               <span className="dshc-d-pv-fallback-icon"><MaterialIcon kind={renderer === 'image' ? 'image' : 'file'} /></span>
               <b>{fallbackText(state.reason)}</b>
@@ -512,7 +466,7 @@ export function MaterialPreviewDialog({ material, t, onClose, htmlOpenResult }: 
               <p className="dshc-d-pv-hint">{t('board.drawer.materialFileHint')}</p>
             </div>
           ) : null}
-          {renderer !== 'html' && state.status === 'ready' ? (
+          {state.status === 'ready' ? (
             <>
               {state.truncated ? <p className="dshc-d-pv-trunc">{t('board.drawer.materialPreviewTruncated')}</p> : null}
               {renderer === 'markdown' ? (

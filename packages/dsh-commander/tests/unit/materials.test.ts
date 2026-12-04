@@ -1,11 +1,11 @@
 // 方案 A：报告材料构建（显式链接/文档/图片 + present 自动归并）与签名资产读取。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { buildReportMaterials } from '../../src/host/report-materials.ts'
-import { createMaterialAssets } from '../../src/host/api/material-assets.ts'
+import { createLocalFileOpener, createMaterialAssets, openCommandForPlatform, OPEN_COMMAND_TIMEOUT_MS } from '../../src/host/api/material-assets.ts'
 import { createStores } from '../../src/host/store/index.ts'
 import { commanderDomainSpec } from '../../src/host/domain.ts'
 import { createFakeStorageDomain } from '../fakes/fakes.ts'
@@ -344,60 +344,106 @@ test('material preview and download return undefined after the recorded file dis
   }
 })
 
-test('HTML materials expose a signed browser-open URL and serve same-directory assets safely', async () => {
+test('HTML materials open through a controlled file path, never a reusable file:// URL', async () => {
   const dir = await tempDir()
   const outside = await tempDir()
   try {
     const html = join(dir, 'index.html')
-    const css = join(dir, 'styles.css')
     const pdf = join(dir, 'notes.pdf')
-    const secret = join(outside, 'secret.txt')
-    await writeFile(html, '<!doctype html><link rel="stylesheet" href="styles.css"><h1>hi</h1>')
-    await writeFile(css, 'h1 { color: red; }')
+    const secret = join(outside, 'secret.html')
+    await writeFile(html, '<h1>hi</h1>')
     await writeFile(pdf, PDF)
-    await writeFile(secret, 'secret')
+    await writeFile(secret, '<h1>secret</h1>')
+    const realHtml = await realpath(html)
+    const realPdf = await realpath(pdf)
     const domain = await createFakeStorageDomain().open(commanderDomainSpec)
     const stores = createStores(domain)
     const task: TaskRecord = {
       v: 1, id: 'task_html_open', title: 'HTML', goal: 'g', status: 'review', workspaceId: 'ws-a', priority: 'normal',
       commandId: '', assignments: [], acceptance: [], timeline: [], version: 1, createdAt: 1, updatedAt: 1, lastActivityAt: 1,
       reportMaterials: [
-        { id: 'mat_html', kind: 'file', title: 'index.html', path: html, source: 'presented', state: 'ok' },
-        { id: 'mat_pdf', kind: 'file', title: 'notes.pdf', path: pdf, source: 'presented', state: 'ok' },
+        { id: 'mat_html', kind: 'file', title: 'index.html', path: realHtml, source: 'presented', state: 'ok' },
+        { id: 'mat_pdf', kind: 'file', title: 'notes.pdf', path: realPdf, source: 'presented', state: 'ok' },
       ],
     }
     await stores.tasks.put(task)
-    const assets = createMaterialAssets({ stores, origin: () => 'http://127.0.0.1:1234' })
+    const opened: string[] = []
+    const assets = createMaterialAssets({
+      stores,
+      origin: () => 'http://127.0.0.1:1234',
+      openLocalFile: async (file) => { opened.push(file); return { command: 'open' } },
+    })
     const htmlMaterial = task.reportMaterials?.find((item) => item.id === 'mat_html') as NonNullable<TaskRecord['reportMaterials']>[number]
     const pdfMaterial = task.reportMaterials?.find((item) => item.id === 'mat_pdf') as NonNullable<TaskRecord['reportMaterials']>[number]
 
-    const openUrl = assets.openUrl('task_html_open', htmlMaterial)
-    assert.ok(openUrl !== undefined)
-    assert.match(openUrl, /^http:\/\/127\.0\.0\.1:1234\/commander\/tasks\/task_html_open\/materials\/mat_html\/open\/index\.html\?sig=/)
-    assert.equal(assets.openUrl('task_html_open', pdfMaterial), undefined)
-    const openSig = new URL(openUrl).searchParams.get('sig') ?? ''
+    const openPath = assets.fileOpenPath('task_html_open', htmlMaterial)
+    const token = assets.fileOpenToken('task_html_open', htmlMaterial)
+    assert.equal(openPath, '/commander/tasks/task_html_open/materials/mat_html/open-file')
+    assert.ok(token !== undefined && token.length > 0)
+    // 路径里不能出现 file://，token 也不在 URL 里。
+    assert.equal(openPath?.includes('file:'), false)
+    assert.equal(openPath?.includes(token as string), false)
+    assert.equal(assets.fileOpenPath('task_html_open', pdfMaterial), undefined)
+    assert.equal(assets.fileOpenToken('task_html_open', pdfMaterial), undefined)
+
+    assert.deepEqual(await assets.openFile('task_html_open', 'mat_html', token as string), { ok: true, command: 'open' })
+    assert.equal(opened.length, 1)
+    assert.equal(opened[0], realHtml)
+    // token 用途/材料绑定：坏 token、preview sig、跨任务、非 HTML 材料都拒绝。
+    assert.equal(await assets.openFile('task_html_open', 'mat_html', 'bad'), undefined)
     const previewSig = new URL(assets.previewUrl('task_html_open', htmlMaterial) as string, 'http://127.0.0.1:1234').searchParams.get('sig') ?? ''
-    assert.notEqual(openSig, previewSig)
+    assert.equal(await assets.openFile('task_html_open', 'mat_html', previewSig), undefined)
+    assert.equal(await assets.openFile('task_other', 'mat_html', token as string), undefined)
+    assert.equal(await assets.openFile('task_html_open', 'mat_pdf', token as string), undefined)
+    assert.equal(await assets.openFile('task_html_open', 'mat_missing', token as string), undefined)
 
-    const entry = await assets.open('task_html_open', 'mat_html', openSig, 'index.html')
-    assert.equal(entry?.mime, 'text/html')
-    assert.equal(entry?.sandbox, true)
-    assert.match(entry?.bytes.toString('utf8') ?? '', /<h1>hi<\/h1>/u)
-    const style = await assets.open('task_html_open', 'mat_html', openSig, 'styles.css')
-    assert.equal(style?.mime, 'text/css')
-    assert.equal(style?.sandbox, false)
+    // 命令失败必须显式返回 open_failed，而不是静默成功。
+    const failing = createMaterialAssets({
+      stores,
+      openLocalFile: async () => { throw new Error('boom') },
+    })
+    const failingToken = failing.fileOpenToken('task_html_open', htmlMaterial) as string
+    const failed = await failing.openFile('task_html_open', 'mat_html', failingToken)
+    assert.deepEqual(failed, { ok: false, reason: 'open_failed' })
 
-    // 签名分用途：preview 的 sig 不能打开 HTML；open 的 sig 也不能读预览。
-    assert.equal(await assets.open('task_html_open', 'mat_html', previewSig, 'index.html'), undefined)
-    const previewWithOpenSig = await assets.preview('task_html_open', 'mat_html', openSig)
-    assert.equal(previewWithOpenSig, undefined)
-    assert.equal(await assets.open('task_html_open', 'mat_html', 'bad', 'index.html'), undefined)
-    // 只允许材料所在目录内的安全资源扩展名。
-    assert.equal(await assets.open('task_html_open', 'mat_html', openSig, `../${basename(outside)}/secret.txt`), undefined)
-    assert.equal(await assets.open('task_html_open', 'mat_html', openSig, 'notes.pdf'), undefined)
-    assert.equal(await assets.open('task_html_open', 'mat_html', openSig, 'missing.css'), undefined)
+    // 记录后被替换成指向外部的符号链接：realpath 不再等于记录路径，必须拒绝。
+    await rm(realHtml)
+    await symlink(secret, realHtml)
+    assert.equal(await assets.openFile('task_html_open', 'mat_html', token as string), undefined)
   } finally {
     await rm(dir, { recursive: true, force: true })
     await rm(outside, { recursive: true, force: true })
   }
+})
+
+test('platform open commands use argv arrays and never a shell string', async () => {
+  assert.deepEqual(openCommandForPlatform('darwin', '/tmp/a b.html'), { command: 'open', args: ['/tmp/a b.html'] })
+  assert.deepEqual(openCommandForPlatform('win32', 'C:\\a b.html'), { command: 'explorer.exe', args: ['C:\\a b.html'] })
+  assert.deepEqual(openCommandForPlatform('linux', '/tmp/a b.html'), { command: 'xdg-open', args: ['/tmp/a b.html'] })
+
+  const calls: Array<{ command: string; args: readonly string[]; options: { timeout: number; windowsHide: boolean } }> = []
+  const exec = (command: string, args: readonly string[], options: { timeout: number; windowsHide: boolean }, callback: (error: NodeJS.ErrnoException | null) => void): unknown => {
+    calls.push({ command, args, options })
+    callback(null)
+    return {}
+  }
+  await createLocalFileOpener(exec, 'darwin')('/tmp/a b.html')
+  assert.deepEqual(calls[0], {
+    command: 'open',
+    args: ['/tmp/a b.html'],
+    options: { timeout: OPEN_COMMAND_TIMEOUT_MS, windowsHide: true },
+  })
+
+  const failing = createLocalFileOpener((_command, _args, _options, callback) => {
+    callback(Object.assign(new Error('missing binary'), { code: 'ENOENT' }))
+    return {}
+  }, 'linux')
+  await assert.rejects(() => failing('/tmp/x.html'), /missing binary/u)
+
+  // explorer.exe 常以 1 退出但已打开；数字退出码按成功处理。
+  const win = createLocalFileOpener((_command, _args, _options, callback) => {
+    callback(Object.assign(new Error('exit 1'), { code: 1 }))
+    return {}
+  }, 'win32')
+  await win('C:\\x.html')
 })

@@ -27,7 +27,6 @@ import { formatRound, roundNumber } from './locales'
 import { STYLES } from './styles'
 import { isUnnamedSession, sessionDisplayTitle, shortSessionId } from './session-display'
 import { AcceptanceMaterialChips, MaterialLightbox, MaterialPreviewDialog, MaterialsSection, isPreviewableImage, openMaterialHtml, openMaterialLink } from './Materials'
-import type { HtmlOpenResult } from './Materials'
 import { previewRendererFor } from './material-preview'
 import { ArchivePane } from './ArchivePane'
 import { DependencyOverlay } from './BoardDependencies'
@@ -1054,19 +1053,31 @@ function RoundSection({ round, task, state, t, openSession, acceptanceRef, expan
   const imageMaterials = materials.filter(isPreviewableImage)
   const [previewId, setPreviewId] = React.useState<string | null>(null)
   const [fileMaterial, setFileMaterial] = React.useState<ReportMaterialView | null>(null)
-  const [htmlOpenResult, setHtmlOpenResult] = React.useState<HtmlOpenResult>('unavailable')
+  const [materialNotice, setMaterialNotice] = React.useState<string | null>(null)
+  const materialNoticeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
   const materialsRef = React.useRef<HTMLDivElement | null>(null)
   const previewIndex = previewId === null ? -1 : imageMaterials.findIndex((material) => material.id === previewId)
+  const showMaterialNotice = (text: string): void => {
+    setMaterialNotice(text)
+    if (materialNoticeTimer.current !== null) clearTimeout(materialNoticeTimer.current)
+    materialNoticeTimer.current = setTimeout(() => {
+      setMaterialNotice(null)
+      materialNoticeTimer.current = null
+    }, 6000)
+  }
+  React.useEffect(() => () => {
+    if (materialNoticeTimer.current !== null) clearTimeout(materialNoticeTimer.current)
+  }, [])
   React.useEffect(() => {
     setPreviewId(null)
     setFileMaterial(null)
-    setHtmlOpenResult('unavailable')
+    setMaterialNotice(null)
   }, [round.round])
   React.useEffect(() => {
     if (!expanded) {
       setPreviewId(null)
       setFileMaterial(null)
-      setHtmlOpenResult('unavailable')
+      setMaterialNotice(null)
     }
   }, [expanded])
   const openMaterial = (material: ReportMaterialView): void => {
@@ -1078,11 +1089,14 @@ function RoundSection({ round, task, state, t, openSession, acceptanceRef, expan
       openMaterialLink(material.url)
       return
     }
-    // HTML 必须在 click 的 user gesture 内打开浏览器，不能等弹层 effect。
+    // HTML 直接交给 Host 用系统默认程序打开 file://；成功不显示任何结果窗口。
     if (previewRendererFor(material.path ?? material.url, material.meta?.mime) === 'html') {
       void openMaterialHtml(material).then((result) => {
-        setHtmlOpenResult(result)
-        setFileMaterial(material)
+        if (result === 'opened') {
+          setMaterialNotice(null)
+          return
+        }
+        showMaterialNotice(t('board.drawer.materialHtmlOpenFallback'))
       })
       return
     }
@@ -1208,7 +1222,10 @@ function RoundSection({ round, task, state, t, openSession, acceptanceRef, expan
                   />
                 )}
                 {materials.length === 0 ? null : (
-                  <MaterialsSection materials={materials} t={t} sectionRef={materialsRef} onOpen={openMaterial} />
+                  <>
+                    <MaterialsSection materials={materials} t={t} sectionRef={materialsRef} onOpen={openMaterial} />
+                    {materialNotice === null ? null : <p className="dshc-d-mat-notice" role="status">{materialNotice}</p>}
+                  </>
                 )}
                 {round.acceptance.length === 0 ? null : <AcceptanceList rows={round.acceptance} t={t} materials={materials} onMaterial={openMaterial} />}
               </div>
@@ -1281,7 +1298,7 @@ function RoundSection({ round, task, state, t, openSession, acceptanceRef, expan
         />
       ) : null}
       {expanded && fileMaterial !== null ? (
-        <MaterialPreviewDialog material={fileMaterial} t={t} htmlOpenResult={htmlOpenResult} onClose={() => { setFileMaterial(null) }} />
+        <MaterialPreviewDialog material={fileMaterial} t={t} onClose={() => { setFileMaterial(null) }} />
       ) : null}
     </section>
   )

@@ -268,7 +268,8 @@ function makeStore() {
           id: 'mat_html', kind: 'file', title: 'index.html', path: '/tmp/index.html', source: 'presented', state: 'ok',
           meta: { bytes: 60, mime: 'text/html' },
           previewUrl: 'http://127.0.0.1:54701/commander/tasks/task_hr/materials/mat_html/preview?sig=abc',
-          openUrl: 'http://127.0.0.1:54701/commander/tasks/task_hr/materials/mat_html/open/index.html?sig=open',
+          openFileUrl: '/commander/tasks/task_hr/materials/mat_html/open-file',
+          openFileToken: 'good-token',
         },
         { id: 'mat_missing', kind: 'file', title: 'gone.md', path: '/tmp/gone.md', source: 'presented', state: 'missing' },
       ],
@@ -1165,13 +1166,20 @@ check('materials expand reveals all file rows',
 // 文件材料预览统一走 fetch；仅拦截 /materials/ 请求，其余请求照常。
 const realFetch = globalThis.fetch
 const previewCalls = []
+const openFileCalls = []
+let openFileMode = 'ok'
 globalThis.fetch = async (input, init) => {
   const url = String(input)
+  if (url.endsWith('/open-file')) {
+    openFileCalls.push({ url, init })
+    if (openFileMode === 'fail') {
+      return new Response(JSON.stringify({ ok: false, code: 'delivery_failed' }), { status: 502, headers: { 'content-type': 'application/json' } })
+    }
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'content-type': 'application/json' } })
+  }
   if (!url.includes('/materials/')) return realFetch(input, init)
   previewCalls.push(url)
-  const payload = url.includes('mat_html')
-    ? { ok: true, previewable: true, text: '<h1>HTML 预览</h1>', truncated: false, bytes: 60, mime: 'text/html' }
-    : url.includes('mat_txt')
+  const payload = url.includes('mat_txt')
       ? { ok: true, previewable: true, text: '纯文本行一\n纯文本行二', truncated: false, bytes: 30, mime: 'text/plain' }
       : { ok: true, previewable: true, text: '# 预览标题\n\n- 条目一\n- 条目二', truncated: false, bytes: 42, mime: 'text/markdown' }
   return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } })
@@ -1229,45 +1237,32 @@ await act(async () => {
 await act(async () => {})
 const htmlMaterialRow = [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])]
   .find(row => row.textContent?.includes('index.html'))
-const realWindowOpen = window.open
-const openedWindows = []
-window.open = (url) => {
-  const win = { opener: {}, location: { href: typeof url === 'string' ? url : '' } }
-  openedWindows.push(win)
-  return win
-}
 await act(async () => {
   htmlMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 })
 await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
-check('html material opens in the browser instead of an inline iframe',
-  boardContainer.querySelector('.dshc-d-pv-html') === null
-    && boardContainer.querySelector('.dshc-d-pv-fallback[data-state="opened"]') !== null
-    && boardContainer.querySelector('.dshc-d-pv')?.textContent?.includes('board.drawer.materialHtmlOpened') === true,
-  String(boardContainer.querySelector('.dshc-d-pv')?.textContent?.slice(0, 160)))
-check('html browser open uses the same-origin open path (not the absolute URL)',
-  openedWindows.at(-1)?.location.href === '/commander/tasks/task_hr/materials/mat_html/open/index.html?sig=open',
-  String(openedWindows.at(-1)?.location.href))
-await act(async () => {
-  boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-})
-await act(async () => {})
-// popup/通道不可用：必须明确提示，不能静默。
-window.open = () => null
+check('html click posts to the file-open route and shows no result dialog',
+  boardContainer.querySelector('.dshc-d-pv') === null
+    && boardContainer.querySelector('.dshc-d-mat-notice') === null
+    && openFileCalls.length === 1
+    && openFileCalls[0].url === '/commander/tasks/task_hr/materials/mat_html/open-file'
+    && openFileCalls[0].init?.method === 'POST'
+    && JSON.parse(String(openFileCalls[0].init?.body ?? '{}')).token === 'good-token',
+  JSON.stringify({ dialog: boardContainer.querySelector('.dshc-d-pv') !== null, calls: openFileCalls.length, url: openFileCalls[0]?.url, body: openFileCalls[0]?.init?.body }))
+check('html success has no confirmation text',
+  boardContainer.querySelector('.dshc-d-mat-notice') === null
+    && boardContainer.textContent.includes('board.drawer.materialHtmlOpened') === false)
+// 打开命令失败：只给一行轻量提示，仍然没有结果弹层/iframe。
+openFileMode = 'fail'
 await act(async () => {
   htmlMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 })
 await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
-check('html browser-open failure shows the explicit fallback and no iframe',
-  boardContainer.querySelector('.dshc-d-pv-html') === null
-    && boardContainer.querySelector('.dshc-d-pv-fallback[data-state="unavailable"]') !== null
-    && boardContainer.querySelector('.dshc-d-pv')?.textContent?.includes('board.drawer.materialHtmlOpenFailed') === true,
-  String(boardContainer.querySelector('.dshc-d-pv')?.textContent?.slice(0, 160)))
-await act(async () => {
-  boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-})
-await act(async () => {})
-window.open = realWindowOpen
+check('html open failure shows one lightweight notice and no dialog',
+  boardContainer.querySelector('.dshc-d-pv') === null
+    && boardContainer.querySelector('.dshc-d-mat-notice')?.textContent?.includes('board.drawer.materialHtmlOpenFallback') === true,
+  String(boardContainer.querySelector('.dshc-d-mat-notice')?.textContent))
+openFileMode = 'ok'
 const missingMaterialRow = [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])]
   .find(row => row.textContent?.includes('gone.md'))
 const callsBeforeMissing = previewCalls.length

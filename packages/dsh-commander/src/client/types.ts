@@ -448,8 +448,10 @@ export interface ReportMaterialView {
   imageUrl?: string
   /** 本地文档的 Host 签名预览 URL；下载复用同一 URL + `download=1`。 */
   previewUrl?: string
-  /** HTML 材料的 Host 签名浏览器打开 URL（绝对 http；其他类型无）。 */
-  openUrl?: string
+  /** HTML 材料的 Host 打开接口路径（相对 POST；不含 file:// 与 token）。 */
+  openFileUrl?: string
+  /** HTML 材料的打开 token（POST body；HMAC 绑定用途/任务/材料）。 */
+  openFileToken?: string
 }
 
 /** M5: one archived acceptance round inside `GET /commander/tasks/:id`. */
