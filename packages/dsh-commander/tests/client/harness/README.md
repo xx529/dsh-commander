@@ -9,6 +9,7 @@
 | `interact.mjs` | jsdom 挂载 overlay：球→点击开面板→输入→点击发送/Enter 发送（Shift+Enter 不发）→助手回复渲染→Escape 关闭→「看板」按钮 selectPanel(`commander-board`)；C 面板：状态条→指挥状态浮层（绑定/任务/连接）、待处理 FAB→底部抽屉、审批卡在抽屉而非 transcript、无 disabled「总是允许」、候选折叠 disclosure；M1 确认卡：新 decision 自动开面板+抽屉→采用建议/自定义/取消各发 `[dispatch-confirm]` 用户消息→pendingDispatch=null 收起+状态条更新→过期置灰；M1R attach：自定义→切「已有会话」→`GET /commander/sessions` 列表/选中/确认发出 `mode:attach;sessionId` 模板→路由缺失降级；M2 看板：五列/卡片/受阻/依赖与待确认 badge（queued 并入运行中并带「排队中」徽标）→抽屉（五段进度/依赖面板/六分区）→取消按钮（无状态拖拽/无 status PATCH）→回收站列表+恢复→返回对话；M3：审批卡渲染/允许 answer/answerable 守卫/角标、review 抽屉验收确认+返工批注、系统消息样式、**`reportSummary`「结论」卡（结论胶囊/4 行折叠/展开收起/中文字典/摘要只渲染一次）**；**方案 A 材料区（缩略图/链接/文档行/验收 chips/灯箱/文件动作单）**；ask_user_question 问答卡（渲染/选项选中/提交走官方 `PendingQuestion.answer`、请求结束后消失）；**生产 zh 字典渲染**（看板/抽屉 5 个 kv 值非空且本地化、无 `board./approval./system.` key 直出；C 抽屉本地化）、**依赖连线覆盖层（固定矩形驱动绘制：等待中琥珀箭头 / ready 绿色箭头）**；卡片图标操作（四图标顺序/中文 label/无跳高）与运行统计（正常在跑无补投、停后补投、queued 徽标保留）；**详情 goal 空态/全文、userRequest 来源与审计说明、edit 前→后/依赖增删/block→recover 两行、版本 N（审计）同源 timeline**；设置页：四组/autoDispatch 固定/`TYPESAFE_API_KEY`/测试连接/**绑定已有会话选择器（打开→加载→已绑定高亮→确认→POST binding body、空态/错误/重试/禁用、标题/未命名/短id/相对时间/水位/创建时间、错误码映射，incl. invalid_request 原文；会话列表 limit=20 与 truncated 提示）** | 239 |
 | `counts.mjs` | 悬停气泡五列计数：queued 并入 running、0 列不渲染、SSE 实时更新、点数字 `invoke('open_board', {column})`、空 76 / 常规 124 / 五列 3 位数 150 | 34 |
 | `board-panel.mjs` | 壳内面板：`commander:board-open` 切看板并定位五列之一；queued 卡在运行中列带「排队中」、详情显示「待运行」 | 48 |
+| `board-motion.mjs` | 看板卡片移动动效：jsdom + 固定布局/WAAPI stub，跨列 ghost/目标槽/落位清理、列内排序抬升、快速连点不堆叠、reduced-motion 即时路径；同时输出事务耗时 p50/p95 | 28 |
 | `attention.mjs` | jsdom 加载真实 `lib/window.js`（`role=bubble`）+ 多卡平铺：审批完整原因/工具/命令、黄色主题、提问完整题干/单选自动跳题/多选/末题提交、派发取消、B 卡头/图标/命令标签/标题换行、无展开/card、悬停不灭卡、有卡 hover 输入/提交/离开只收输入、6px 紧间距、卡/输入同宽、1–3 卡不压扁/紧凑、每题自由输入/草稿、打开会话/失败提示、m/n+三色点、末题无跳过、派发目标/候选/自定义入口、超时自动移除、会话下拉 | 52 |
 | `approval-reject.mjs` | 审批拒绝一次点击只发一次 POST 并收卡（平铺）；无「确认允许/确认拒绝」 | 5 |
 | `peek-actions.mjs` | 审批允许/提问选项+提交/派发采用都能在 336×124 peek 直接完成，全程不展开 card；多卡通过 set_bubble_stack 自适应高度 | 12 |
@@ -20,6 +21,8 @@
 实测（2026-11-26，气泡活动 + 依赖连线箭头）：`52/52 checks passed`、`197/197 checks passed`、`6/6 checks passed`。
 
 实测（2026-12-03，五列看板 + queued 并入运行中）：`interact.mjs 228/228`、`counts.mjs 34/34`、`board-panel.mjs 48/48`。
+
+实测（2026-12-06，卡片移动动效）：`board-motion.mjs 28/28`，全量 harness PASS。
 
 实测（2026-12-03，卡片悬停图标 + 运行时长/步数）：`interact.mjs 230/230`。
 

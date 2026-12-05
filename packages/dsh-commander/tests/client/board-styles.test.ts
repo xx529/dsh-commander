@@ -392,3 +392,28 @@ test('unread badge centers on the title first line for one- and two-line titles'
   // 未读仍是 15px 小胶囊，由容器负责居中，而不是自己撑高。
   assert.match(block(STYLES, '.dshc-board-badge'), /height:\s*15px;/u)
 })
+
+/**
+ * 卡片移动动效（2026-12-06）：
+ * 飞层在列滚动容器外、看板自己的 stacking context 内；目标槽用虚线占位；
+ * 排序卡 z-index 6；列 body 关闭 overflow-anchor，避免增删卡时浏览器自己补滚动。
+ */
+test('board motion styles keep the flight layer, target slot and sort lift', () => {
+  const board = block(STYLES, '.dshc-board')
+  assert.match(board, /isolation:\s*isolate;/u)
+  const layer = block(STYLES, '.dshc-board-flight-layer')
+  assert.match(layer, /position:\s*fixed;/u)
+  assert.match(layer, /z-index:\s*30;/u)
+  assert.match(layer, /pointer-events:\s*none;/u)
+  const target = block(STYLES, ".dshc-board-card[data-motion-target='true']")
+  assert.match(target, /border-style:\s*dashed;/u)
+  assert.match(target, /pointer-events:\s*none;/u)
+  const sort = block(STYLES, ".dshc-board-card[data-motion-sort='true']")
+  assert.match(sort, /z-index:\s*6;/u)
+  const body = block(STYLES, '.dshc-board-column-body')
+  assert.match(body, /overflow-anchor:\s*none;/u)
+  const deps = block(STYLES, ".dshc-board[data-motion-active='true'] .dshc-deps-layer")
+  assert.match(deps, /opacity:\s*0;/u)
+  // hover 抬升必须在动画期间被压制，否则与 FLIP transform 叠加。
+  assert.match(block(STYLES, ".dshc-board-card[data-motion='true']:hover"), /transform:\s*none;/u)
+})

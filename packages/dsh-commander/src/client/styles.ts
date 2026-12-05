@@ -435,7 +435,7 @@ export const STYLES = `
 
 /* ------------------------------------------------- M2 board page */
 .dshc-board {
-  position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; box-sizing: border-box;
+  position: relative; isolation: isolate; display: flex; flex-direction: column; height: 100%; min-height: 0; box-sizing: border-box;
   padding-top: var(--dsh-frame-top-clearance, 0px);
   background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
   pointer-events: auto;
@@ -542,7 +542,8 @@ ${BOARD_COLOR_CSS_DARK}
   padding: 12px 20px 20px; overflow-x: auto; overflow-y: hidden;
 }
 .dshc-board-columns[data-resizing='true'] { cursor: col-resize; user-select: none; }
-.dshc-deps-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.dshc-deps-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; transition: opacity .12s ease; }
+.dshc-board[data-motion-active='true'] .dshc-deps-layer { opacity: 0; }
 .dshc-dep-edge-casing { fill: none; stroke: var(--dsw-alias-bg-base); stroke-width: 6; opacity: .72; }
 .dshc-dep-edge { fill: none; stroke-width: 1.7; }
 .dshc-dep-edge[data-state='waiting'] { stroke: var(--dsw-alias-state-warn-primary); stroke-dasharray: 4 3; }
@@ -579,7 +580,7 @@ ${BOARD_COLOR_CSS_DARK}
   background: color-mix(in srgb, var(--dshc-col, var(--dsw-alias-label-tertiary)) 8%, var(--dsw-alias-bg-layer-1));
   border: 1px solid color-mix(in srgb, var(--dshc-col, var(--dsw-alias-border-l1)) 35%, var(--dsw-alias-border-l1));
 }
-.dshc-board-column-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.dshc-board-column-body { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
 .dshc-board-column-empty { padding: 16px 0; text-align: center; font-size: 11.5px; color: var(--dsw-alias-label-quaternary); }
 .dshc-board-card {
   /* 标题单行行高（12.5px × 1.4）；徽标容器复用同一值，保证与标题首行垂直居中。 */
@@ -602,6 +603,57 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-card:focus-visible {
   outline: 2px solid var(--dsw-alias-border-selected);
   outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- 卡片移动动效
+ * 飞层固定在看板根节点内、列滚动容器外；ghost 用 fixed 定位，避免被列 body 裁剪。
+ * 看板根节点 isolation:isolate 把 z-index 收在自己的 stacking context 里。
+ */
+.dshc-board-flight-layer {
+  position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden;
+}
+.dshc-board-flight-card,
+.dshc-board-exit-card {
+  position: fixed; margin: 0 !important; transform-origin: top left;
+  pointer-events: none; transition: none !important; will-change: transform;
+}
+.dshc-board-flight-card {
+  background: var(--dsw-alias-card-fill);
+  box-shadow:
+    0 24px 50px -14px rgba(0, 0, 0, .62),
+    0 10px 22px rgba(0, 0, 0, .34),
+    0 0 0 1px color-mix(in srgb, var(--dshc-card-status, var(--dsw-alias-border-selected)) 52%, transparent);
+}
+.dshc-board-exit-card {
+  box-shadow: 0 18px 38px -14px rgba(0, 0, 0, .5);
+  will-change: transform, opacity;
+}
+/* 动画期间压制 hover 的 translateY 和 transform transition，避免和 FLIP 叠加。 */
+.dshc-board-card[data-motion='true'] { transition: none !important; }
+.dshc-board-card[data-motion='true']:hover { transform: none; }
+.dshc-board-card[data-motion-sort='true'] {
+  z-index: 6;
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, .45), 0 0 0 1px color-mix(in srgb, var(--dshc-card-status, var(--dsw-alias-border-selected)) 45%, transparent);
+}
+/* 目标落点：保留卡片占位，用虚线提示落点；内容不可见但高度仍然占位。 */
+.dshc-board-card[data-motion-target='true'] {
+  pointer-events: none;
+  background: color-mix(in srgb, var(--dshc-card-status, var(--dsw-alias-border-l1)) 5%, transparent);
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--dshc-card-status, var(--dsw-alias-border-l1)) 38%, var(--dsw-alias-border-l1));
+  box-shadow: none;
+}
+.dshc-board-card[data-motion-target='true'] > * { visibility: hidden; }
+.dshc-board-card[data-motion-target='true']::before { opacity: 0; }
+/* 批量排队中的目标槽先只留空位，不提前画虚线。 */
+.dshc-board-card[data-motion-target='true'][data-motion-target-queued='true'] {
+  background: transparent;
+  border-color: transparent;
+}
+.dshc-board-card[data-motion-landing='true'] { animation: dshc-board-card-land 170ms cubic-bezier(.22, 1, .36, 1); }
+@keyframes dshc-board-card-land {
+  0% { box-shadow: 0 16px 34px -14px rgba(0, 0, 0, .52); }
+  100% { box-shadow: 0 1px 2px rgba(0, 0, 0, .24); }
 }
 /* A v3：状态由泳道列头承担，卡内静态不显示状态色条/状态词。
    hover / 键盘聚焦时在左缘浮出 3px 状态色条：只提示“正在看的这张卡”，
@@ -1486,6 +1538,8 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 
 @keyframes dshc-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) {
+  .dshc-board-card, .dshc-board-card:hover { transition: none; }
+  .dshc-board-card:hover { transform: none; }
   .dshc-ball, .dshc-button, .dshc-input { transition: none; }
   .dshc-ball:hover, .dshc-ball:active { transform: none; }
   .dshc-ball[data-busy='true']::after { animation: none; }

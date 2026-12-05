@@ -3,9 +3,10 @@
  * (docs/architecture/m2m3-contract-patch.md §2).
  *
  * Five columns render the snapshot `tasks`; the trash tab lists
- * `GET /commander/archive`. Dragging a card PATCHes
- * `/commander/board/tasks/:id` through the store (optimistic + rollback); the
- * drawer reads `GET /commander/tasks/:id`. No Host code, no direct Remote.
+ * `GET /commander/archive`. Cards open the detail drawer; status writes come
+ * from the existing human/tool routes. Cross-column moves are animated in the
+ * client by `useBoardMotion` (FLIP + a fixed ghost layer); no Host code and no
+ * direct Remote.
  */
 import * as React from 'react'
 import type { ReactNode } from 'react'
@@ -30,6 +31,7 @@ import { AcceptanceMaterialChips, MaterialLightbox, MaterialPreviewDialog, Mater
 import { previewRendererFor } from './material-preview'
 import { ArchivePane } from './ArchivePane'
 import { DependencyOverlay } from './BoardDependencies'
+import { useBoardMotion } from './useBoardMotion'
 
 /** 读取已保存的列宽；没有/损坏时回到五列等分。 */
 function readStoredColumnFr(): number[] {
@@ -327,6 +329,8 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   const [focusedColumn, setFocusedColumn] = React.useState<BoardColumnId | null>(null)
   const [filter, setFilter] = React.useState<BoardFilter>(() => ({ ...EMPTY_BOARD_FILTER }))
   const boardWrapRef = React.useRef<HTMLDivElement | null>(null)
+  const boardRef = React.useRef<HTMLDivElement | null>(null)
+  const flightLayerRef = React.useRef<HTMLDivElement | null>(null)
 
   // 看板首次打开：让 Host 在 surface=board 的快照里冷读最多 24 个会话标题；
   // 启动/SSE 快照默认只读缓存，避免重启时批量冷读整包日志。
@@ -369,6 +373,17 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   const filterActive = hasBoardFilter(filter)
   const filteredTasks = React.useMemo(() => filterBoardTasks(state.tasks, filter), [state.tasks, filter])
   const grouped = groupBoardTasks(filteredTasks, readState)
+  // 布局签名只含五列 id 与顺序：hover / 抽屉 / 输入等无关 render 不触发动效事务。
+  const motionSignature = BOARD_COLUMNS
+    .map(column => `${column.id}:${grouped[column.id].map(task => task.id).join(',')}`)
+    .join('|')
+  useBoardMotion({
+    boardRef,
+    flightLayerRef,
+    signature: motionSignature,
+    // 抽屉/回收站/列宽拖拽期间不做卡片飞行：避免 ghost 压住抽屉、和 resize 互相测量。
+    enabled: tab === 'board' && drawer === null && !resizingColumns,
+  })
   const workspaceName = (workspaceId: string | undefined): string => workspaceNameOf(state, workspaceId)
   const workspaceOptions = React.useMemo(
     () => boardWorkspaceOptions(state.tasks, state.workspaces),
@@ -539,7 +554,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   }, [drawer, drawerSnapshotTask?.updatedAt])
 
   return (
-    <div className="dshc-board dshc-root" aria-label={t('board.title')}>
+    <div className="dshc-board dshc-root" ref={boardRef} aria-label={t('board.title')}>
       <style>{STYLES}</style>
 
       <header className="dshc-board-header">
@@ -830,6 +845,9 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           onRework={reworkTask}
         />
       )}
+
+      {/* 飞层固定在看板根节点内、列滚动容器外：ghost 不会被列 body 的 overflow 裁掉。 */}
+      <div className="dshc-board-flight-layer" ref={flightLayerRef} aria-hidden="true" />
     </div>
   )
 }

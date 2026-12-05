@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>任务看板 · 移动动效原型</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 一次性原型：只回答「任务卡怎么移动才像真的移过去」。不接真实 store/SSE。 -->
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div class="brand-text">
+          <h1>任务看板</h1>
+          <p>FLIP 移动动效原型 · 一次性</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="mode-note" id="mode-note">完整动效</span>
+        <label class="field">动效
+          <select id="motion-mode">
+            <option value="full">完整</option>
+            <option value="lite">精简（无飞行）</option>
+            <option value="instant">即时</option>
+          </select>
+        </label>
+        <button class="ghost-btn" id="theme-btn" type="button">浅色</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <span class="toolbar-label">演示</span>
+        <button class="demo-btn" data-demo="move" type="button">跨泳道移动</button>
+        <button class="demo-btn" data-demo="sort" type="button">列内排序</button>
+        <button class="demo-btn" data-demo="fill" type="button">移走补位</button>
+        <button class="demo-btn" data-demo="rotate" type="button">批量轮转</button>
+        <button class="demo-btn" data-demo="shuffle" type="button">全部打乱</button>
+        <button class="demo-btn demo-btn-strong" data-demo="rapid" type="button">快速连点 ×5</button>
+      </div>
+      <div class="toolbar-group">
+        <span class="toolbar-label">数据</span>
+        <button class="demo-btn" data-demo="add" type="button">新增任务</button>
+        <button class="demo-btn" data-demo="remove" type="button">归档一张</button>
+        <button class="demo-btn" data-demo="stress" type="button">压测 +40</button>
+        <button class="ghost-btn" id="reset-btn" type="button">重置</button>
+      </div>
+    </div>
+
+    <main class="board" id="board" aria-label="任务看板"></main>
+
+    <footer class="statusbar">
+      <span class="hint" id="hint">点卡片底部「切到 …」换泳道；列内排序由「待验收」未读/已读触发。</span>
+      <span class="metrics" id="metrics">等待操作…</span>
+    </footer>
+  </div>
+
+  <div class="flight-layer" id="flight-layer" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
