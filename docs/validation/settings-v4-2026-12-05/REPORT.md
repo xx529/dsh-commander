@@ -73,3 +73,21 @@
 6. 轮换 tab：立即换任在 hero 右侧且为 secondary；换任后旧会话出现在历任列表，可「打开 / 绑回」。
 7. 派发设置：Jev 超时与派发确认超时各占一整行。
 8. 强刷页面后确认深色主题、中英文文案与 430px 移动端折行。
+
+## 7. 发布与 Desktop 安装
+
+| 项 | 值 |
+|---|---|
+| 特性提交 | `9d69eed`（`feat(settings): 按 v4 原型重做指挥官设置面板`） |
+| 发布提交 | `6a82f58`（`chore: release v0.2.44`，仅 `package.json` 版本号） |
+| Tag | `v0.2.44`（annotated，tag object `aab36de4…`，指向 `6a82f58`） |
+| Release | https://github.com/xx529/dsh-commander/releases/tag/v0.2.44 |
+| Release tarball | `dsh-commander-0.2.44-release.tgz`，SHA-256 `fc0cdcf8a8ea715336ba301361b5aaa7d5339e16b00f7e66cf0d26c81f57728b` |
+| tarball 内 `package.json` | `0.2.44`，`scripts.prepare` 已移除 |
+| 下载回验 | GitHub 下载件 SHA 与本地 tarball 一致 |
+| 安装 | `plugin_manager remove_bundle` + `install_bundle` Release URL；`restart-required` |
+| 安装版本 | `0.2.44`（`~/.dsh/profiles/desktop/node_modules/dsh-commander`） |
+| 安装副本 SHA | `client.js` / `window.js` / native shell 三项与仓库构建、tarball 内文件逐项一致 |
+| 旧包备份 | `/tmp/dsh-commander-before-release-20261205-151618/dsh-commander`（0.2.43） |
+
+**未自动重启 DSH**；按用户约束由用户手动重启后执行第 6 节走查。
