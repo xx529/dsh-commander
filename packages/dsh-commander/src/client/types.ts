@@ -319,6 +319,8 @@ export interface CommanderSnapshot {
   binding?: CommanderBinding | null
   commanderStatus?: string
   panel?: 'present' | 'absent'
+  /** v4：`dsh-capability-settings` 是否可解析；旧 Host 缺省时按 present 兼容。 */
+  capabilityPanel?: 'present' | 'absent'
   counts?: Record<string, number>
   tasks?: TaskView[]
   workspaces?: WorkspaceView[]

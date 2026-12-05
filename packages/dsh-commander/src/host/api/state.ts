@@ -67,6 +67,8 @@ export interface CommanderSnapshot {
   binding: BindingView['binding']
   commanderStatus: CommanderStatus
   panel: 'present' | 'absent'
+  /** v4 设置页：`dsh-capability-settings` 是否可解析（唯一入口 panelPresence）。 */
+  capabilityPanel: 'present' | 'absent'
   counts: Record<string, number>
   tasks: TaskView[]
   archiveSummary: { archivedCount: number; cancelledCount: number }
@@ -303,12 +305,15 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
     workLinks.map((link) => link.sessionId),
     deps.allowTitleColdRead === true,
   )
+  // v4：一次解析同时服务旧 `panel` 字段与新 `capabilityPanel`，避免两次 ctx.get。
+  const capabilityPanel = panelPresence(deps.ctx)
   return {
     rev: deps.rev,
     serverTime: now(),
     binding: deps.binding.binding,
     commanderStatus: deps.binding.status,
-    panel: panelPresence(deps.ctx),
+    panel: capabilityPanel,
+    capabilityPanel,
     counts,
     tasks: tasks.map((task) => buildTaskView(task, {
       lookup,

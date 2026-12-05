@@ -34,6 +34,8 @@ export interface CommanderState {
   commanderStatus: CommanderStatus
   /** Panel presence reported by the Host (`/commander/health` via snapshot). */
   panel: 'present' | 'absent' | 'unknown'
+  /** v4：能力设置插件状态；unknown 表示旧 Host 未上报，按可用兼容。 */
+  capabilityPanel: 'present' | 'absent' | 'unknown'
   counts: Record<string, number>
   workspaces: WorkspaceView[]
   tasks: TaskView[]
@@ -66,6 +68,7 @@ export function createInitialState(): CommanderState {
     binding: null,
     commanderStatus: 'unknown',
     panel: 'unknown',
+    capabilityPanel: 'unknown',
     counts: {},
     workspaces: [],
     tasks: [],
@@ -140,6 +143,9 @@ export function applySnapshot(state: CommanderState, snapshot: CommanderSnapshot
     binding,
     commanderStatus: normalizeStatus(snapshot.commanderStatus, binding),
     panel: snapshot.panel === 'present' || snapshot.panel === 'absent' ? snapshot.panel : state.panel,
+    capabilityPanel: snapshot.capabilityPanel === 'present' || snapshot.capabilityPanel === 'absent'
+      ? snapshot.capabilityPanel
+      : state.capabilityPanel,
     counts: { ...(snapshot.counts ?? {}) },
     workspaces: normalizeWorkspaces(snapshot.workspaces),
     tasks: normalizeTasks(snapshot.tasks),

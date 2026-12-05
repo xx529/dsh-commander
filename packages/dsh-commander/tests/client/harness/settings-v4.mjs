@@ -1,0 +1,342 @@
+#!/usr/bin/env node
+/**
+ * v4 settings harness: mounts the real Client settings section in jsdom and
+ * drives the B-layout tabs, capability disabled states, acceptance-only save,
+ * compact workspace rows, timeout stack and rotation button placement.
+ *
+ * Usage: node settings-v4.mjs [path-to-lib/client.js]
+ */
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { DICTIONARIES } from '../../../src/client/locales.ts'
+
+const here = dirname(fileURLToPath(import.meta.url))
+
+function depRequire() {
+  const modules = process.env.DSH_COMMANDER_HARNESS_MODULES
+  if (modules !== undefined && modules !== '') return createRequire(resolve(modules, 'harness-anchor.cjs'))
+  return createRequire(fileURLToPath(import.meta.url))
+}
+const req = depRequire()
+function load(name) {
+  try {
+    return req(name)
+  } catch (error) {
+    console.error(`[settings-v4] missing optional dependency "${name}": ${error.message}`)
+    console.error('[settings-v4] install react/react-dom/jsdom in a scratch dir and set DSH_COMMANDER_HARNESS_MODULES=<dir>')
+    process.exit(2)
+  }
+}
+
+const { JSDOM } = load('jsdom')
+const clientPath = process.argv[2] ?? resolve(here, '../../../lib/client.js')
+const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
+  url: 'http://localhost/',
+  pretendToBeVisual: true,
+})
+const { window } = dom
+globalThis.window = window
+globalThis.document = window.document
+try { globalThis.navigator = window.navigator } catch { /* Node exposes a read-only navigator */ }
+for (const key of ['Node', 'Element', 'HTMLElement', 'HTMLTextAreaElement', 'HTMLInputElement', 'Event', 'MouseEvent', 'KeyboardEvent', 'CustomEvent']) {
+  if (window[key] !== undefined) globalThis[key] = window[key]
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+const React = load('react')
+const { createRoot } = load('react-dom/client')
+const { act } = React
+
+if (typeof window.HTMLElement.prototype.attachEvent !== 'function') window.HTMLElement.prototype.attachEvent = () => {}
+if (typeof window.HTMLElement.prototype.detachEvent !== 'function') window.HTMLElement.prototype.detachEvent = () => {}
+window.document.attachEvent = () => {}
+window.document.detachEvent = () => {}
+
+const results = []
+function check(name, condition, detail) {
+  results.push({ name, ok: Boolean(condition) })
+  console.log(`${condition ? 'PASS' : 'FAIL'} ${name}${detail === undefined ? '' : ` — ${detail}`}`)
+}
+
+let loaded = null
+window.__ModuleLoader__ = { load(options) { loaded = options } }
+// eslint-disable-next-line no-new-func
+new Function('window', readFileSync(clientPath, 'utf8'))(window)
+check('bundle registers module', loaded?.id === 'dsh-commander')
+
+const jsxRuntime = load('react/jsx-runtime')
+const primitivesStub = { MarkdownText: ({ text }) => React.createElement('div', null, text) }
+const moduleExports = loaded.factory(id => {
+  if (id === 'react') return React
+  if (id === 'react/jsx-runtime') return jsxRuntime
+  if (id === '@deepseek-ai/dsh-client-ui-primitives') return primitivesStub
+  throw new Error(`unexpected require: ${id}`)
+})
+
+const registrations = []
+const ctx = {
+  slots: {
+    inject(name, register) { return register() },
+    register(options, component) { registrations.push({ options, component }); return () => {} },
+  },
+  effect(callback) { return callback() },
+  get() { return undefined },
+}
+moduleExports.apply(ctx)
+const settings = registrations.find(entry => entry.options.name === 'settings.section')
+const t = key => DICTIONARIES.zh[key] ?? key
+
+const DAY = 86_400_000
+const now = Date.now()
+const baseView = {
+  rev: 3,
+  connection: 'live',
+  binding: { sessionId: 'ses_cmdr_8f31a2', workspaceId: 'ws_1', workspacePath: '/Users/lzx/Documents/GitHub/HtDot' },
+  commanderStatus: 'bound',
+  panel: 'present',
+  capabilityPanel: 'absent',
+  counts: {},
+  workspaces: [
+    { id: 'ws_1', name: 'HtDot', path: '/Users/lzx/Documents/GitHub/HtDot', allowed: true, summary: '电商后台', policy: 'auto', permissionPreset: 'workspace-write' },
+    { id: 'ws_2', name: 'LowCode', path: '/Users/lzx/Documents/GitHub/LowCode', allowed: false, summary: '', policy: 'inherit', permissionPreset: '' },
+  ],
+  tasks: [],
+  pendingDispatch: null,
+  workSessions: [],
+  messages: [],
+  busy: false,
+  lastTurnId: null,
+  activity: null,
+  lastEventAt: now,
+  ui: { theme: 'follow' },
+  rotation: {
+    enabled: true,
+    periodDays: 3,
+    includeUserTail: true,
+    generation: 4,
+    startedAt: now - 2 * DAY,
+    dueAt: now + DAY,
+    due: false,
+    rotating: false,
+  },
+  formerCommanders: [
+    { sessionId: 'ses_old_2', generation: 3, startedAt: now - 5 * DAY, retiredAt: now - 2 * DAY },
+    { sessionId: 'ses_old_1', generation: 2, startedAt: now - 9 * DAY, retiredAt: now - 5 * DAY },
+  ],
+  config: {
+    commander: {
+      sessionId: 'ses_cmdr_8f31a2',
+      workspaceId: 'ws_1',
+      allowCommanderAccept: true,
+      rotation: { enabled: true, periodDays: 3, includeUserTail: true, toolAudit: true, generation: 4 },
+    },
+    jev: {
+      endpoint: 'https://api.typesafe.ai/v1/systemone',
+      model: 'jev-latest',
+      apiKeyEnv: 'TYPESAFE_API_KEY',
+      workspaceThreshold: 0.8,
+      sessionThreshold: 0.8,
+      timeoutMs: 1500,
+      autoDispatch: false,
+      confirmTimeoutMinutes: 30,
+    },
+    ui: { theme: 'follow', entryEnabled: true, nativeShell: true, orbActivity: 'f', orbIncludeQueued: false },
+  },
+  configLoaded: true,
+}
+
+let view = { ...baseView }
+const listeners = new Set()
+const configPatches = []
+const workspacePatches = []
+const bindings = []
+const rotations = []
+const sent = []
+const store = {
+  getSnapshot: () => view,
+  subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener) } },
+  notify(patch) { view = { ...view, ...patch }; for (const listener of listeners) listener() },
+  start() {}, dispose() {}, refresh: async () => {},
+  loadConfig: async () => {},
+  listSessions: async (workspaceId) => { sent.push({ listSessions: workspaceId }); return { ok: true, data: { sessions: [], truncated: false } } },
+  saveConfig: async (patch) => { configPatches.push(patch); return { ok: true, data: {} } },
+  saveWorkspaces: async (rows) => { workspacePatches.push(rows); return { ok: true, data: [] } },
+  bind: async (request) => { bindings.push(request); return { ok: true, data: {} } },
+  rotateCommander: async (force) => { rotations.push(force); return { ok: true, data: { rotated: true, generation: 5, sessionId: 'ses_new' } } },
+  testJev: async () => ({ ok: true, data: { ok: true, latencyMs: 12, model: 'jev-latest' } }),
+  saveEntryPos: async () => {},
+  send: async () => ({ ok: true, messageId: 'x' }),
+  sendInjection: async () => ({ ok: true, messageId: 'x' }),
+  patchBoardTask: async () => ({ ok: true, data: {} }),
+  archiveTask: async () => ({ ok: true, data: {} }),
+  restoreTask: async () => ({ ok: true, data: {} }),
+  cancelTask: async () => ({ ok: true, data: {} }),
+  pauseTask: async () => ({ ok: true, data: {} }),
+  acceptTask: async () => ({ ok: true, data: {} }),
+  reworkTask: async () => ({ ok: true, data: {} }),
+  repairTaskReply: async () => ({ ok: true, data: {} }),
+  loadArchive: async () => ({ ok: true, data: { tasks: [] } }),
+  getTaskDetail: async () => ({ ok: true, data: {} }),
+}
+
+const container = document.createElement('div')
+document.body.append(container)
+const root = createRoot(container)
+let mountError = null
+try {
+  await act(async () => {
+    root.render(React.createElement(settings.component, { store, t }))
+  })
+} catch (error) {
+  mountError = error
+}
+check('settings mounts without throwing', mountError === null, mountError?.message)
+
+const panel = container.querySelector('.dshc-settings-panel')
+const saveBar = container.querySelector('.dshc-savebar')
+const tab = id => container.querySelector(`.dshc-settings-tab[data-module="${id}"]`)
+const click = async element => {
+  if (element === undefined || element === null) throw new Error('click target missing')
+  await act(async () => { element.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+}
+const saveCurrent = async () => {
+  const button = saveBar.querySelector('button[data-variant="primary"]')
+  check('save button exists', button !== undefined)
+  await click(button)
+}
+
+check('renders exactly five top tabs', container.querySelectorAll('.dshc-settings-tab').length === 5)
+check('default tab is commander', tab('commander')?.getAttribute('aria-selected') === 'true')
+check('no second settings navigation rail', container.querySelector('[class*="settings-nav"]') === null)
+check('page header shows bound generation', container.querySelector('.dshc-page-head')?.textContent?.includes('已绑定 · 第 4 任') === true)
+check('binding summary has workspace/session/rotation stats',
+  panel?.textContent?.includes('工作区') === true
+  && panel?.textContent?.includes('会话') === true
+  && panel?.textContent?.includes('轮换') === true
+  && panel?.textContent?.includes('ses_cmdr_8f31a2') === true)
+check('commander module has no model/reasoning surface',
+  panel?.textContent?.includes('Provider') === false
+  && panel?.textContent?.includes('推理力度') === false
+  && panel?.textContent?.includes('模型与推理') === false
+  && panel?.textContent?.includes('Agent 预设') === false)
+check('settings text leaks no i18n key', /\bsettings\.[a-z]/u.test(container.textContent) === false, container.textContent.match(/\bsettings\.[a-z][a-zA-Z.]*/u)?.[0])
+
+// v4：保存指挥官只提交验收权限。
+const acceptSwitch = panel?.querySelector('.dshc-card [role="switch"]')
+check('accept permission switch exists', acceptSwitch !== null)
+await click(acceptSwitch)
+await saveCurrent()
+check('commander save posts only allowCommanderAccept',
+  configPatches.length === 1
+  && JSON.stringify(configPatches[0]) === JSON.stringify({ commander: { allowCommanderAccept: false } }),
+  JSON.stringify(configPatches[0]))
+check('save bar reports the saved module', saveBar?.textContent?.includes('已保存 · 指挥官') === true, saveBar?.textContent)
+
+// 工作区：插件 absent，两个 option + select 禁用；auto 原值保留只读。
+await click(tab('workspace'))
+const wsRows = () => [...container.querySelectorAll('.dshc-ws-row')]
+check('workspace tab shows both workspaces', wsRows().length === 2, String(wsRows().length))
+const policySelect = wsRows()[0]?.querySelector('[data-role="workspace-policy"]')
+check('capability select is disabled when panel absent', policySelect?.disabled === true)
+check('both capability options are disabled when panel absent',
+  [...(policySelect?.querySelectorAll('option') ?? [])].every(option => option.disabled === true))
+check('stored auto value is preserved read-only', policySelect?.value === 'auto', policySelect?.value)
+check('permission select stays enabled', wsRows()[0]?.querySelector('[data-role="workspace-permission"]')?.disabled === false)
+check('row explains auto is treated as inherit and not rewritten',
+  wsRows()[0]?.textContent?.includes('按「继承工作区能力」处理，不会被改写') === true)
+check('capability reason block is visible',
+  container.querySelector('#dshc-capability-reason')?.textContent?.includes('未检测到 dsh-capability-settings') === true)
+check('unavailable options are previewed as disabled',
+  container.querySelectorAll('.dshc-capability-option[data-disabled="true"]').length === 2)
+
+const summaryButton = wsRows()[0]?.querySelector('.dshc-ws-summary-btn')
+await click(summaryButton)
+const editor = wsRows()[0]?.querySelector('.dshc-ws-summary-editor')
+check('summary expands in place', editor !== undefined && editor !== null)
+check('expanded editor contains only the summary textarea, no policy/permission selects',
+  editor?.querySelectorAll('select').length === 0 && editor?.querySelector('textarea') !== undefined)
+const textarea = editor.querySelector('textarea')
+const valueSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set
+await act(async () => {
+  valueSetter.call(textarea, '电商后台与订单导出')
+  textarea.dispatchEvent(new window.Event('input', { bubbles: true }))
+})
+await saveCurrent()
+check('workspace save preserves the stored auto policy while panel absent',
+  workspacePatches.length === 1 && workspacePatches[0][0]?.policy === 'auto' && workspacePatches[0][0]?.summary === '电商后台与订单导出',
+  JSON.stringify(workspacePatches[0]?.[0]))
+
+// 插件 present：同一个面板重渲染后 select 与两个 option 都恢复可用。
+await act(async () => { store.notify({ capabilityPanel: 'present' }) })
+const enabledPolicy = wsRows()[0]?.querySelector('[data-role="workspace-policy"]')
+check('capability select enables when panel present', enabledPolicy?.disabled === false)
+check('both options enable when panel present',
+  [...(enabledPolicy?.querySelectorAll('option') ?? [])].every(option => option.disabled === false))
+check('capability reason block disappears when panel present', container.querySelector('#dshc-capability-reason') === null)
+
+// 派发：超时与确认提醒单列。
+await click(tab('dispatch'))
+const timeoutStack = container.querySelector('.dshc-field-stack')
+const stackFields = [...(timeoutStack?.children ?? [])]
+check('timeout stack contains exactly two field rows', stackFields.length === 2, String(stackFields.length))
+check('timeout fields are full-row labels', stackFields.every(node => node.classList.contains('dshc-field')))
+check('timeout and confirmation timeout are separate rows',
+  stackFields[0]?.textContent?.includes('Jev 超时（毫秒）') === true
+  && stackFields[1]?.textContent?.includes('派发确认超时（分钟）') === true)
+const confirmInput = stackFields[1]?.querySelector('input[type="number"]')
+const numberSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+await act(async () => {
+  numberSetter.call(confirmInput, '1')
+  confirmInput.dispatchEvent(new window.Event('input', { bubbles: true }))
+})
+await saveCurrent()
+check('dispatch save sends confirmTimeoutMinutes=1',
+  configPatches.at(-1)?.jev?.confirmTimeoutMinutes === 1,
+  JSON.stringify(configPatches.at(-1)))
+
+// 轮换：secondary 按钮在绑定卡右侧；历任行可绑回。
+await click(tab('rotation'))
+const rotateButton = container.querySelector('[data-role="rotate-now"]')
+check('rotate now is secondary', rotateButton?.getAttribute('data-variant') === 'secondary')
+check('rotate now sits in the binding card side group', rotateButton?.parentElement?.classList.contains('dshc-binding-side') === true)
+check('binding side places the status pill before rotate now',
+  rotateButton?.parentElement?.children?.[0]?.classList.contains('dshc-pill') === true)
+check('rotation history has current + two retired rows', container.querySelectorAll('.dshc-history-row').length === 3)
+check('current row is marked and both actions exist',
+  container.querySelector('.dshc-history-row[data-current="true"]') !== null
+  && container.querySelector('[data-role="rebind"]') !== null)
+await click(container.querySelector('[data-role="rebind"]'))
+check('rebind posts select for the retired session',
+  bindings.at(-1)?.mode === 'select' && bindings.at(-1)?.sessionId === 'ses_old_2',
+  JSON.stringify(bindings.at(-1)))
+await click(rotateButton)
+check('rotate now calls the existing rotation route', rotations.at(-1) === true)
+// Host refresh brings the old current session into formerCommanders; the UI reads the list.
+await act(async () => {
+  store.notify({
+    binding: { sessionId: 'ses_new', workspaceId: 'ws_1', workspacePath: '/Users/lzx/Documents/GitHub/HtDot' },
+    rotation: { ...view.rotation, generation: 5, startedAt: now },
+    formerCommanders: [
+      { sessionId: 'ses_cmdr_8f31a2', generation: 4, startedAt: now - 2 * DAY, retiredAt: now },
+      ...baseView.formerCommanders,
+    ],
+  })
+})
+check('rotation refresh inserts the old current session into history', container.querySelectorAll('.dshc-history-row').length === 4)
+check('history keeps the new current row first and the retired old current second',
+  container.querySelector('.dshc-history-row[data-current="true"]')?.textContent?.includes('ses_new') === true
+  && container.querySelectorAll('.dshc-history-row')[1]?.textContent?.includes('ses_cmdr_8f31a2') === true)
+
+// 外观：原型三卡。
+await click(tab('appearance'))
+check('appearance tab keeps three cards', container.querySelectorAll('.dshc-settings-panel section.dshc-card').length === 3)
+
+const failed = results.filter(item => !item.ok)
+console.log(`\n${results.length - failed.length}/${results.length} checks passed`)
+if (failed.length > 0) {
+  console.error('FAILED:', failed.map(item => item.name).join(' | '))
+  process.exit(1)
+}
+process.exit(0)

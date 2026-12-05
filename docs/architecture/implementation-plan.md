@@ -519,6 +519,7 @@ ctx.webServer.register({ kind: 'prefix', path: '/commander', handler: dispatch }
   "commanderStatus": "bound",
   "commanderBusy": false,
   "panel": "present",
+  "capabilityPanel": "present",
   "counts": { "draft": 0, "proposed": 1, "queued": 0, "running": 2, "blocked": 0, "review": 0, "done": 3 },
   "tasks": [ { "id": "task_…", "title": "…", "status": "running", "workspaceId": "htdot", "priority": "normal", "primarySessionId": "sess_y", "sessionCount": 1, "capability": { "status": "applied", "enabledCount": 3, "disabledCount": 12, "durationMs": 240 }, "updatedAt": 1763… } ],
   "workspaces": [ { "id": "htdot", "name": "HtDot", "path": "/abs", "allowed": true, "summary": "电商后台…", "policy": "inherit", "permissionPreset": "", "lastSelection": null } ],
@@ -531,6 +532,7 @@ ctx.webServer.register({ kind: 'prefix', path: '/commander', handler: dispatch }
 }
 ```
 
+- `capabilityPanel`（2026-12-05 加法字段）：`present` / `absent`，由 Host 的唯一软依赖入口 `panelPresence(ctx)` 派生；Client 设置页据此禁用工作区能力策略下拉。旧 Host 缺省时 Client 按未知处理，不误禁用。
 - `tasks` ≤200 条（按 `updatedAt` 倒序，其余靠 `GET /commander/tasks/:id`）；`rev` 每次快照/事件单调自增。
 - `tasks[]` 的 `capability` 摘要（`status/enabledCount/disabledCount/durationMs|reason`）由 `CapabilityPlan` 派生（补丁 §3.2）；M0 恒 `none`，M1 填 applied/fallback/inherit。
 - `pendingDispatch`：M0 恒 `null`；**M1 填充完整字段**（`decisionId/taskId/taskTitle/candidates≤8/recommendation/scores{pW,pS,pMax,concentration}/reason/createdAt/expiresAt`，见补丁 §3.1），同时由 `dispatch.updated` 推送；最多 1 条（新覆盖旧）。

@@ -46,6 +46,7 @@ const scripts = [
   { name: 'smoke.mjs', args: [clientPath] },
   { name: 'board-card.mjs', args: [clientPath] },
   { name: 'interact.mjs', args: [clientPath] },
+  { name: 'settings-v4.mjs', args: [clientPath] },
   { name: 'bubble.mjs', args: [] },
   { name: 'quick.mjs', args: [] },
   { name: 'counts.mjs', args: [] },

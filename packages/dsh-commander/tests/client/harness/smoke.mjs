@@ -246,17 +246,15 @@ check('panel opts into pointer events', /\.dshc-panel\s*\{[\s\S]*?pointer-events
 const settingsCss = rendered.settings ?? ''
 check('sidebar row renders an svg glyph', /<svg[^>]*width="16"/.test(rendered.nav ?? ''), firstLine(rendered.nav))
 check('settings opts into pointer events', /\.dshc-settings\s*\{[^}]*pointer-events:\s*auto/.test(settingsCss))
-check('settings renders five groups', countOf(rendered.settings, '<section class="dshc-card"') === 5, String(countOf(rendered.settings, '<section class="dshc-card"')))
-check('settings renders rotation group', rendered.settings?.includes('会话轮换') === true)
-check('settings renders rotation switch (default off)', rendered.settings?.includes('启用轮换') === true)
-check('settings renders tool audit switch (default on)', rendered.settings?.includes('换代后默认开启工具审计') === true && rendered.settings?.includes('仅当已安装 dsh-trace-inspect') === true)
-check('settings renders binding kv', rendered.settings?.includes('sess_1') === true)
-check('settings renders workspace row', rendered.settings?.includes('HtDot') === true)
-check('settings renders jev fields', rendered.settings?.includes('JEV_API_KEY') === true)
-check('settings renders theme options', rendered.settings?.includes('跟随 DSH') === true)
-check('settings renders autoDispatch switch (default off)', rendered.settings?.includes('role="switch"') === true && rendered.settings?.includes('aria-checked="false"') === true)
-check('settings renders Jev test button', rendered.settings?.includes('测试连接') === true)
-check('settings apiKeyEnv defaults to TYPESAFE_API_KEY', rendered.settings?.includes('TYPESAFE_API_KEY') === true)
+check('settings renders five top tabs', countOf(rendered.settings, 'class="dshc-settings-tab"') === 5, String(countOf(rendered.settings, 'class="dshc-settings-tab"')))
+check('settings default tab has binding + acceptance cards after the summary hero', countOf(rendered.settings, '<section class="dshc-card"') === 2, String(countOf(rendered.settings, '<section class="dshc-card"')))
+check('settings renders bound generation meta', rendered.settings?.includes('已绑定 · 第 1 任') === true)
+check('settings binding summary has workspace/session/rotation', rendered.settings?.includes('工作区') === true && rendered.settings?.includes('会话') === true && rendered.settings?.includes('轮换') === true)
+check('settings no longer renders a model surface', rendered.settings?.includes('Provider') === false && rendered.settings?.includes('推理力度') === false && rendered.settings?.includes('Agent 预设') === false)
+check('settings renders binding session', rendered.settings?.includes('sess_1') === true)
+check('settings renders bound workspace', rendered.settings?.includes('HtDot') === true)
+check('settings renders the persistent save bar', rendered.settings?.includes('所有更改已保存') === true)
+check('settings renders acceptance toggle', rendered.settings?.includes('role="switch"') === true && rendered.settings?.includes('允许指挥官验收有下游的任务') === true)
 
 // ---- cleanup: dispose the transport effect so the polling timer is cleared --
 for (const effect of effects) {

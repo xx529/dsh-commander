@@ -244,7 +244,12 @@ test('schedule is delayed and does not run inline', async () => {
   assert.equal(prewarm.metrics().runs, 0, 'schedule must not block or run inline')
   assert.equal(prewarm.metrics().delayMs, 10)
   assert.ok(prewarm.metrics().scheduledAt > 0)
-  await new Promise((resolve) => setTimeout(resolve, 40))
+  // 全量 node --test 并行时，10ms 定时器触发后的 4 个会话读取可能超过固定 40ms；
+  // 等「本次 run 结束」这一可观察事实，而不是把机器负载写进断言。
+  const deadline = Date.now() + 2_000
+  while (prewarm.metrics().endedAt === 0 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
   assert.equal(prewarm.metrics().runs, 1)
   assert.ok(prewarm.metrics().endedAt >= prewarm.metrics().lastAt, 'endedAt records the end of the run')
   prewarm.dispose()

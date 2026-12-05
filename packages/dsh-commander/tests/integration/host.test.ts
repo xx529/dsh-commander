@@ -127,6 +127,8 @@ test('health reports panel present when capabilityPanel exists', async () => {
   const host = await createHost({ withPanel: true })
   const health = await invoke(host, 'GET', '/commander/health')
   assert.equal((health.body as { panel: string }).panel, 'present')
+  const state = await invoke(host, 'GET', '/commander/state')
+  assert.equal((state.body as { capabilityPanel: string }).capabilityPanel, 'present')
   disposeAll(host.ctx)
 })
 
@@ -138,6 +140,7 @@ test('snapshot contains M0 fields (binding/commanderStatus/panel/counts/tasks/wo
   assert.equal(body.ok, true)
   assert.equal(body.commanderStatus, 'unbound')
   assert.equal(body.panel, 'absent')
+  assert.equal(body.capabilityPanel, 'absent')
   assert.equal(body.commanderBusy, false)
   assert.equal(body.commanderActivity, null)
   assert.deepEqual(body.messages, [])

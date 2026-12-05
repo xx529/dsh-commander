@@ -51,6 +51,17 @@ test('createSSEParser reassembles frames split across chunks', () => {
   ])
 })
 
+test('applySnapshot carries capabilityPanel present/absent; old hosts stay unknown', () => {
+  const present = applySnapshot(createInitialState(), snapshot({ rev: 2, capabilityPanel: 'present' }))
+  assert.equal(present.capabilityPanel, 'present')
+  const absent = applySnapshot(createInitialState(), snapshot({ rev: 3, capabilityPanel: 'absent' }))
+  assert.equal(absent.capabilityPanel, 'absent')
+  const legacy = applySnapshot(createInitialState(), snapshot({ rev: 4 }))
+  assert.equal(legacy.capabilityPanel, 'unknown')
+  const kept = applySnapshot(present, snapshot({ rev: 5 }))
+  assert.equal(kept.capabilityPanel, 'present')
+})
+
 test('applySnapshot is authoritative and normalizes rows', () => {
   const next = applySnapshot(createInitialState(), snapshot({
     rev: 7,

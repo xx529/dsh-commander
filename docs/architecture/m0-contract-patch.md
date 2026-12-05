@@ -151,6 +151,7 @@ Client 心跳看门狗：Host 每 15s 发 heartbeat；连续 45s 收不到任何
 
 | 字段 | 规则 |
 |---|---|
+| `capabilityPanel` | 2026-12-05 v4 设置页加法字段：`'present' \| 'absent'`，Host 用 `panelPresence(ctx)` 唯一入口解析；Client 只据此决定能力策略下拉禁用态，不按包名探测。旧 Host 缺省时按未知兼容。 |
 | `messages` | 最近 ≤200 条（按 `order` 升序）；快照永远是"当前内存环尾部 200 条" |
 | `commanderActivity` | v1.1 加法字段：当前回合活动 `{text, at}` 或 `null`；与 `commander.status.activity` 同源，用于气泡重连恢复 |
 | 消息字段 | `messageId`、`role:'user'\|'assistant'`、`text`、`at`、`order`、`truncated`；assistant 另带 `turnId`/`seq`；被截断时带 `fullChars` |

@@ -710,52 +710,80 @@ try {
 }
 check('settings mounts without throwing', settingsError === null, settingsError?.message)
 check('settings reads config on mount', loadConfigCalls === 1, String(loadConfigCalls))
-check('settings renders five groups', settingsContainer.querySelectorAll('section.dshc-card').length === 5, String(settingsContainer.querySelectorAll('section.dshc-card').length))
-const appearanceCard = [...settingsContainer.querySelectorAll('section.dshc-card')]
-  .find(card => card.textContent.includes('settings.group.appearance'))
-const entryToggle = appearanceCard?.querySelector('input[type="checkbox"]')
+const settingsTab = id => settingsContainer.querySelector(`.dshc-settings-tab[data-module="${id}"]`)
+const clickSettingsTab = async id => { await act(async () => { settingsTab(id).dispatchEvent(new window.MouseEvent('click', { bubbles: true })) }) }
+const settingsSave = () => settingsContainer.querySelector('.dshc-savebar button[data-variant="primary"]')
+check('settings renders five top tabs', settingsContainer.querySelectorAll('.dshc-settings-tab').length === 5)
+check('settings default tab is commander', settingsTab('commander')?.getAttribute('aria-selected') === 'true')
+check('commander tab renders summary + binding + acceptance cards',
+  settingsContainer.querySelectorAll('.dshc-settings-panel section.dshc-card').length === 3,
+  String(settingsContainer.querySelectorAll('.dshc-settings-panel section.dshc-card').length))
+check('commander tab has no model surface',
+  !settingsContainer.textContent.includes('settings.model')
+  && !settingsContainer.textContent.includes('reasoningEffort')
+  && !settingsContainer.textContent.includes('agentPreset'))
+check('settings shows bound session id', settingsContainer.textContent.includes('sess_1') === true)
+check('binding summary uses workspace/session/rotation',
+  settingsContainer.textContent.includes('settings.binding.summary.workspace')
+  && settingsContainer.textContent.includes('settings.binding.summary.session')
+  && settingsContainer.textContent.includes('settings.binding.summary.rotation'))
+check('settings save bar is always rendered', settingsSave() !== null)
+
+// Appearance: three cards in the v4 tab, old entry toggle still drives UI config.
+await clickSettingsTab('appearance')
+check('appearance tab renders three cards', settingsContainer.querySelectorAll('.dshc-settings-panel section.dshc-card').length === 3)
+const appearanceCard = [...settingsContainer.querySelectorAll('.dshc-settings-panel section.dshc-card')]
+  .find(card => card.textContent.includes('settings.appearance.card.theme'))
+const entryToggle = appearanceCard?.querySelector('[role="switch"]')
 check('settings appearance has the floating-entry toggle', entryToggle !== undefined)
-check('settings appearance toggle defaults to on (config default)', entryToggle?.checked === true)
+check('settings appearance toggle defaults to on (config default)', entryToggle?.getAttribute('aria-checked') === 'true')
 check('settings appearance no longer offers the corner select',
   !settingsContainer.textContent.includes('settings.appearance.position.br'))
 check('settings appearance explains drag-to-move', settingsContainer.textContent.includes('settings.appearance.positionHint') === true)
 const configPatches = []
 settingsStore.saveConfig = async (patch) => { configPatches.push(patch); return { ok: true, data: {} } }
 await act(async () => { entryToggle?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
-await act(async () => { findButton(appearanceCard, 'settings.appearance.save')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => { settingsSave()?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
 check('appearance save sends entryEnabled=false', configPatches.some(patch => patch?.ui?.entryEnabled === false), JSON.stringify(configPatches))
-check('settings shows bound session id', settingsContainer.textContent.includes('sess_1') === true)
+
+// Workspace: compact rows keep the permission select; save bar posts the list.
+await clickSettingsTab('workspace')
 check('settings shows workspace row', settingsContainer.textContent.includes('HtDot') === true)
-const workspaceCard = [...settingsContainer.querySelectorAll('section.dshc-card')]
+const workspaceCard = [...settingsContainer.querySelectorAll('.dshc-settings-panel section.dshc-card')]
   .find(card => card.textContent.includes('settings.group.workspace'))
-const permissionLabel = [...settingsContainer.querySelectorAll('label.dshc-field')]
-  .find(label => label.textContent.includes('settings.workspace.permission'))
-const permissionSelect = permissionLabel?.querySelector('select')
+const permissionSelect = workspaceCard?.querySelector('[data-role="workspace-permission"]')
 check('settings workspace exposes the permission mode select', permissionSelect !== undefined)
 check('settings permission control sits inside the workspaces card', workspaceCard?.contains(permissionSelect) === true)
 check('settings permission select defaults to unset (host default)', permissionSelect?.value === '')
 check('settings permission select offers all three DSH presets',
   [...(permissionSelect?.querySelectorAll('option') ?? [])].map(option => option.value).join(',') === ',read-only,workspace-write,danger-full-access',
   [...(permissionSelect?.querySelectorAll('option') ?? [])].map(option => option.value).join(','))
+await act(async () => { setSelectValue(permissionSelect, 'read-only') })
+await act(async () => { settingsSave()?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
+const workspaceSave = settingsStore.sent.filter(entry => entry !== null && typeof entry === 'object' && 'workspaces' in entry).at(-1)
+check('settings save posts full workspace list', workspaceSave?.workspaces === 1, JSON.stringify(workspaceSave))
+
+// Dispatch: timeout stays one field per row; save bar posts Jev.
+await clickSettingsTab('dispatch')
 check('settings notes confirmation-only dispatch', settingsContainer.textContent.includes('settings.jev.note') === true)
-const timeoutLabel = [...settingsContainer.querySelectorAll('label.dshc-field')]
+const timeoutLabel = [...settingsContainer.querySelectorAll('.dshc-field-stack label.dshc-field')]
   .find(label => label.textContent.includes('settings.jev.confirmTimeout'))
 const timeoutInput = timeoutLabel?.querySelector('input[type="number"]')
 check('settings exposes dispatch confirmation timeout (minutes)', timeoutInput !== undefined)
 check('settings dispatch timeout defaults to 30', timeoutInput?.value === '30', timeoutInput?.value)
+check('dispatch timeout stack is single-column',
+  settingsContainer.querySelector('.dshc-field-stack')?.children.length === 2
+  && [...settingsContainer.querySelector('.dshc-field-stack').children].every(node => node.classList.contains('dshc-field')))
 if (timeoutInput !== undefined) await act(async () => { setNumberValue(timeoutInput, 1) })
-const saveDispatch = findButton(settingsContainer, 'settings.jev.save')
-check('settings save-dispatch button exists', saveDispatch !== undefined)
-await act(async () => { saveDispatch?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => { settingsSave()?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
 check('dispatch settings save sends confirmTimeoutMinutes=1',
   configPatches.some(patch => patch?.jev?.confirmTimeoutMinutes === 1), JSON.stringify(configPatches))
-const saveWorkspaces = [...settingsContainer.querySelectorAll('button')].find(button => button.textContent === 'settings.workspace.save')
-check('settings save-workspaces button exists', saveWorkspaces !== undefined)
-await act(async () => { saveWorkspaces.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
-await act(async () => {})
-check('settings save posts full workspace list', typeof settingsStore.sent[0] === 'object' && settingsStore.sent[0].workspaces === 1, JSON.stringify(settingsStore.sent[0]))
-const autoSwitch = settingsContainer.querySelector('[role="switch"]')
+const autoRow = [...settingsContainer.querySelectorAll('.dshc-toggle-row')]
+  .find(row => row.textContent.includes('settings.jev.autoTitle'))
+const autoSwitch = autoRow?.querySelector('[role="switch"]')
 check('settings renders autoDispatch switch (default off)', autoSwitch?.getAttribute('aria-checked') === 'false')
 await act(async () => { autoSwitch?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 check('settings autoDispatch toggles on', autoSwitch?.getAttribute('aria-checked') === 'true')
@@ -765,11 +793,12 @@ const testJevButton = findButton(settingsContainer, 'jev.test')
 check('settings test-connection button exists', testJevButton !== undefined)
 await act(async () => { testJevButton.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
-check('test connection calls POST /commander/jev/test', typeof settingsStore.sent[1] === 'object' && 'jevTest' in settingsStore.sent[1], JSON.stringify(settingsStore.sent[1]))
+check('test connection calls POST /commander/jev/test', settingsStore.sent.some(entry => entry !== null && typeof entry === 'object' && 'jevTest' in entry))
 check('test connection renders latency result', settingsContainer.textContent.includes('jev.test.ok') && settingsContainer.textContent.includes('123ms'), settingsContainer.querySelector('.dshc-test-result')?.textContent)
 
 // task-64: binding picker — open → load → select → confirm (POST /commander/binding).
 // The picker highlights `state.binding.sessionId`; align the fake binding with the list.
+await clickSettingsTab('commander')
 await act(async () => {
   settingsStore.notify({ binding: { ...baseView().binding, sessionId: 'sess_9', workspaceId: 'ws_1' } })
 })
