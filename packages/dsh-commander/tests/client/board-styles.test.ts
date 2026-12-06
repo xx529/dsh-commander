@@ -10,8 +10,13 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { STYLES } from '../../src/client/styles.ts'
 import { BOARD_COLUMN_COLORS, WORKSPACE_TONE_COUNT } from '../../src/client/board-colors.ts'
+
+const CLIENT_DIR = fileURLToPath(new URL('../../src/client/', import.meta.url))
 
 /** 取一个选择器的声明块（选择器按 `选择器 {` 精确匹配）。 */
 function block(css: string, selector: string): string {
@@ -93,15 +98,28 @@ test('card priority chips use semantic tints and round stays neutral', () => {
   assert.doesNotMatch(round, /brand-primary/u)
 })
 
-test('drawer meta keeps the same chip group + de-emphasized round note', () => {
-  assert.match(block(STYLES, '.dshc-d-meta'), /flex-wrap:\s*wrap;/u)
-  const group = block(STYLES, '.dshc-d-chip-group')
-  assert.match(group, /display:\s*inline-flex;/u)
-  assert.match(group, /flex-wrap:\s*nowrap;/u)
-  const note = block(STYLES, '.dshc-d-round-note')
-  assert.match(note, /color:\s*var\(--dsw-alias-label-quaternary\);/u)
-  assert.doesNotMatch(note, /background:/u)
-  assert.equal(STYLES.includes('.dshc-d-round-chip {'), false)
+test('task modal keeps the title in the fixed header and meta chips below it', () => {
+  const modal = block(STYLES, '.dshc-dm')
+  assert.match(modal, /grid-template-rows:\s*auto minmax\(0, 1fr\) auto;/u)
+  const title = block(STYLES, '.dshc-dm-title')
+  assert.match(title, /white-space:\s*nowrap;/u)
+  assert.match(title, /text-overflow:\s*ellipsis;/u)
+  const meta = block(STYLES, '.dshc-dm-submeta')
+  assert.match(meta, /display:\s*flex;/u)
+  assert.match(meta, /flex-wrap:\s*wrap;/u)
+  const dot = block(STYLES, '.dshc-dm-submeta .dshc-dm-dot')
+  assert.match(dot, /border-radius:\s*50%;/u)
+  // 左列不再重复标题 / 能力 / 独立操作模块（原型第 2 轮第 1–3 条）。
+  const source = readFileSync(join(CLIENT_DIR, 'TaskModal.tsx'), 'utf8')
+  assert.equal(source.includes('board.modal.capabilities'), false)
+  assert.equal(source.includes('dshc-dm-actions'), false)
+  // 头部不再重复状态徽标；状态只保留在左列概览与底栏。
+  assert.equal(STYLES.includes('.dshc-dm-title-row .dshc-d-status'), false)
+  const headerStart = source.indexOf('<header className="dshc-dm-head">')
+  const headerEnd = source.indexOf('</header>', headerStart)
+  assert.ok(headerStart >= 0 && headerEnd > headerStart, 'missing task modal header')
+  assert.equal(source.slice(headerStart, headerEnd).includes('dshc-d-status'), false)
+  assert.match(source, /className="dshc-dm-meta"[\s\S]*className="dshc-d-status"/u)
 })
 
 test('waiting dependency edges keep the amber dashed + casing treatment', () => {
@@ -137,30 +155,50 @@ test('shared-session highlighting stays distinct from dependency highlighting', 
 })
 
 /**
- * 轮次导航（2026-11-30 用户截图：9 轮时每个 tab 被压成「第 1 / 轮 / ds…」三行）。
- *
- * 轮数没有上限，导航改成「编号胶囊 + 横向滚动」：胶囊 `flex: none` + `nowrap`，
- * 且不再渲染目标副标题（那是轮次 section 头的信息）。旧实现用 `flex: 1` 平分宽度，
- * 轮数一多必然把「第 N 轮」和「当前」压成多行，所以这里锁住不会再回到平分。
+ * timeline 只保留轮次 chip（2026-12-06 第 2 轮第 7 条）：
+ * 轮数没有上限，chip 必须 `flex: none` + `nowrap` 并横向滚动，不能平分宽度。
  */
-test('round navigator never squeezes round chips', () => {
-  const tab = block(STYLES, '.dshc-d-round-tab')
-  assert.match(tab, /flex:\s*none;/u)
-  assert.match(tab, /white-space:\s*nowrap;/u)
-  assert.doesNotMatch(tab, /flex:\s*1(?:;|\s)/u)
+test('timeline round chips scroll horizontally and never squeeze', () => {
+  const row = block(STYLES, '.dshc-dm-filter-row')
+  assert.match(row, /display:\s*flex;/u)
+  assert.match(row, /overflow-x:\s*auto;/u)
+  const chip = block(STYLES, '.dshc-dm-filter')
+  assert.match(chip, /flex:\s*none;/u)
+  assert.match(chip, /white-space:\s*nowrap;/u)
+  assert.doesNotMatch(chip, /flex:\s*1(?:;|\s)/u)
+  const active = block(STYLES, ".dshc-dm-filter[data-active='true']")
+  assert.match(active, /background:\s*var\(--dsw-alias-bg-layer-2\);/u)
+  // 类型 / 角色筛选已退役；只剩轮次 chip。
+  assert.equal(STYLES.includes('.dshc-dm-type-filter'), false)
+})
 
-  // 轨道负责吸收多余宽度并横向滚动；两侧渐隐只在有溢出时由 data-overflow 打开。
-  const track = block(STYLES, '.dshc-d-rounds-track')
-  assert.match(track, /overflow-x:\s*auto;/u)
-  assert.match(track, /min-width:\s*0;/u)
-  const both = block(STYLES, ".dshc-d-rounds-track[data-overflow='both']")
-  assert.match(both, /mask-image:\s*linear-gradient/u)
+test('centered task modal uses the prototype dimensions and responsive breakpoints', () => {
+  const modal = block(STYLES, '.dshc-dm')
+  assert.match(modal, /position:\s*fixed;/u)
+  assert.match(modal, /left:\s*50%; top:\s*50%; transform:\s*translate\(-50%, -50%\);/u)
+  assert.match(modal, /width:\s*min\(1180px, calc\(100vw - 72px\)\);/u)
+  assert.match(modal, /height:\s*min\(820px, calc\(100vh - 96px\)\);/u)
+  const body = block(STYLES, '.dshc-dm-body')
+  assert.match(body, /grid-template-columns:\s*390px minmax\(0, 1fr\);/u)
+  assert.match(block(STYLES, '.dshc-dm-meta'), /overflow-y:\s*auto;/u)
+  assert.match(block(STYLES, '.dshc-dm-timeline-scroll'), /overflow-y:\s*auto;/u)
 
-  const rounds = block(STYLES, '.dshc-d-rounds')
-  assert.match(rounds, /min-width:\s*0;/u)
+  const medium = STYLES.slice(STYLES.indexOf('@media (max-width: 960px)'), STYLES.indexOf('@media (max-width: 640px)'))
+  assert.match(medium, /\.dshc-dm-body \{ display: block; overflow-y: auto; \}/u)
+  assert.match(medium, /\.dshc-dm-timeline-scroll \{ overflow: visible;/u)
+  const narrow = STYLES.slice(STYLES.indexOf('@media (max-width: 640px)'), STYLES.indexOf('@media (prefers-reduced-motion: reduce)'))
+  assert.match(narrow, /width:\s*100vw; height:\s*100dvh;/u)
+})
 
-  // 副标题随旧卡片一起退役，避免又被加回来挤压高度。
-  assert.equal(STYLES.includes('.dshc-d-round-tab-sub'), false)
+test('timeline cards carry role icons, risk tints and a full-card click target', () => {
+  assert.match(block(STYLES, '.dshc-dm-event-body'), /cursor:\s*pointer;/u)
+  assert.match(block(STYLES, '.dshc-dm-dot'), /border-radius:\s*50%;/u)
+  assert.match(block(STYLES, ".dshc-dm-dot[data-actor='commander']"), /brand-primary/u)
+  assert.match(block(STYLES, ".dshc-dm-dot[data-actor='session']"), /state-success-primary/u)
+  assert.match(block(STYLES, ".dshc-dm-dot[data-actor='user']"), /--dshc-dm-user/u)
+  assert.match(block(STYLES, ".dshc-dm-event[data-risk='danger'] .dshc-dm-event-body"), /state-error-primary/u)
+  assert.match(block(STYLES, ".dshc-dm-event[data-risk='warning'] .dshc-dm-event-body"), /state-warn-primary/u)
+  assert.match(block(STYLES, ".dshc-dm-event[data-expanded='true'] .dshc-dm-chevron svg"), /rotate\(180deg\)/u)
 })
 
 

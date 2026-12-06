@@ -194,14 +194,14 @@ check('queued detail shows 待运行 status', await waitFor(() =>
   doc.querySelector('.dshc-d-status')?.textContent === '待运行'),
   doc.querySelector('.dshc-d-status')?.textContent ?? 'missing')
 check('queued detail hint says waiting for the turn to start', await waitFor(() =>
-  doc.querySelector('.dshc-d-now p')?.textContent === '已派发，等待回合开始'),
-  doc.querySelector('.dshc-d-now p')?.textContent ?? 'missing')
-check('queued detail progress marks 待运行 as the active stage', (() => {
-  const step = doc.querySelector('.dshc-d-steps li[data-stage="queued"]')
+  doc.querySelector('.dshc-dm-foot-maintext span')?.textContent === '已派发，等待回合开始'),
+  doc.querySelector('.dshc-dm-foot-maintext span')?.textContent ?? 'missing')
+check('queued detail progress marks 运行中 as the active stage', (() => {
+  const step = doc.querySelector('.dshc-dm-stage[data-stage="running"]')
   return step?.getAttribute('data-state') === 'active'
-})(), doc.querySelector('.dshc-d-steps li[data-stage="queued"]')?.getAttribute('data-state') ?? 'missing')
-doc.querySelector('.dshc-board-mask')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-check('queued detail closes again', await waitFor(() => doc.querySelector('.dshc-board-drawer') === null))
+})(), doc.querySelector('.dshc-dm-stage[data-stage="running"]')?.getAttribute('data-state') ?? 'missing')
+doc.querySelector('.dshc-dm-backdrop')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('queued detail closes again', await waitFor(() => doc.querySelector('.dshc-dm') === null))
 
 emitBoardOpen('review')
 check('a second board-open re-focuses the new column', await waitFor(() =>
@@ -290,7 +290,7 @@ check('清空筛选后恢复 6 张卡', await waitFor(() => boardCardCount() ===
 check('清空后按钮回到 disabled', await waitFor(() => doc.querySelector('.dshc-board-filter-clear')?.disabled === true))
 
 doc.querySelector('.dshc-board-card[data-task-id="t_v"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-check('点击卡片打开详情抽屉', await waitFor(() => doc.querySelector('.dshc-d-round-note') !== null))
+check('点击卡片打开任务明细弹窗', await waitFor(() => doc.querySelector('.dshc-dm') !== null))
 check('打开详情后未读角标立即消失', await waitFor(() =>
   doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-badge[data-tone="unread"]') === null
   && doc.querySelector('.dshc-board-card[data-task-id="t_v"]')?.getAttribute('data-unread') === 'false'))
@@ -305,18 +305,16 @@ check('打开详情写入 lastSeenAt（localStorage 持久化）', (() => {
     return false
   }
 })())
-check('详情面板轮次小字显示真实数字', await waitFor(() => doc.querySelector('.dshc-d-round-note')?.textContent === '第 3 轮'), doc.querySelector('.dshc-d-round-note')?.textContent ?? 'missing')
-check('详情面板工作区 chip 与卡片同一 tone', doc.querySelector('.dshc-d-workspace .dshc-ws-chip')?.getAttribute('data-tone') === cardWsChip('t_v')?.getAttribute('data-tone'))
-check('详情面板工作区与优先级在同一 chip 组，轮次在组外', (() => {
-  const group = doc.querySelector('.dshc-d-chip-group')
-  if (group === null) return false
-  return group.querySelector('.dshc-ws-chip') !== null
-    && group.querySelector('.dshc-d-priority') !== null
-    && group.querySelector('.dshc-d-round-note') === null
-    && doc.querySelector('.dshc-d-round-note') !== null
+check('详情面板轮次小字显示真实数字', await waitFor(() => doc.querySelector('.dshc-dm-round-note')?.textContent === '第 3 轮'), doc.querySelector('.dshc-dm-round-note')?.textContent ?? 'missing')
+check('详情面板工作区与卡片一致', doc.querySelector('.dshc-dm-submeta')?.textContent?.includes('Research') === true, doc.querySelector('.dshc-dm-submeta')?.textContent ?? 'missing')
+check('详情面板工作区与优先级在同一行，轮次也带真实数字', (() => {
+  const meta = doc.querySelector('.dshc-dm-submeta')
+  if (meta === null) return false
+  return meta.querySelector('.dshc-dm-priority') !== null
+    && meta.querySelector('.dshc-dm-round-note')?.textContent === '第 3 轮'
 })())
-const roundTabLabels = [...doc.querySelectorAll('.dshc-d-round-tab')].map(tab => tab.getAttribute('aria-label') ?? tab.getAttribute('title') ?? '')
-check('轮次时间线渲染多轮且都是真实数字', roundTabLabels.some(text => text.includes('第 2 轮')) && roundTabLabels.some(text => text.includes('第 3 轮')), roundTabLabels.join(' | '))
+const roundChips = [...doc.querySelectorAll('.dshc-dm-filter')].map(chip => chip.textContent ?? '')
+check('轮次筛选只渲染有事件的轮次且是真实数字', roundChips.length === 2 && roundChips.some(text => text.includes('第 3 轮')), roundChips.join(' | '))
 check('轮次时间线不出现在任何 {round} 字面量', !doc.body.textContent.includes('{round}'))
 
 window.close()

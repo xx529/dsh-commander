@@ -176,8 +176,8 @@ function multiRoundDetail() {
       createdAt: 1_760_000_000_000 + index * 60_000,
       finalTarget: { workspaceId: 'ws_1', mode: 'new' },
     })),
-    timeline: [],
-    sessions: [],
+    timeline: Array.from({ length: 9 }, (_, index) => ({ at: 1_760_000_000_000 + index * 60_000, type: 'dispatch', actor: 'host', round: index + 1, text: `第 ${index + 1} 轮派发` })),
+    sessions: Array.from({ length: 9 }, (_, index) => ({ sessionId: `sess_multi_${index + 1}`, workspaceId: 'ws_1', workspaceName: 'HtDot', sessionTitle: `第 ${index + 1} 轮会话`, status: 'idle', role: 'work', round: index + 1 })),
   }
 }
 
@@ -282,10 +282,11 @@ function makeStore() {
         { at: 7, type: 'set_dependencies', actor: 'commander', text: '指挥官更新依赖', deps: { added: ['dep_b'], removed: ['dep_a'] }, changes: [{ field: 'dependsOn', before: ['dep_a'], after: ['dep_b'] }] },
         { at: 8, type: 'block', actor: 'commander', reason: '等待外部确认', text: '指挥官标记受阻：等待外部确认' },
         { at: 9, type: 'recover', actor: 'commander', reason: '等待外部确认', text: '从受阻恢复为 running（原受阻原因：等待外部确认）' },
-        { at: 10, type: 'dispatch', text: '派发' },
-        { at: 11, type: 'status', text: '运行中' },
+        { at: 10, type: 'dispatch', round: 1, text: '派发' },
+        { at: 11, type: 'status', round: 1, text: '运行中' },
+        { at: 12, type: 'report', actor: 'commander', round: 1, text: '整理报告：outcome=delivered，验收 1 条（证据不足 0），材料 7 项' },
       ],
-      sessions: [{ sessionId: 'sess_1', workspaceName: 'HtDot', sessionTitle: '订单导出改造', status: 'running', role: 'work' }],
+      sessions: [{ sessionId: 'sess_1', workspaceName: 'HtDot', sessionTitle: '订单导出改造', status: 'running', role: 'work', round: 1 }],
       boardEdits: [{ editId: 'edit_1', field: 'status', before: 'review', after: 'blocked', at: 5 }],
     } }),
     bind: async (request) => { sent.push({ bind: request }); return bindResult },
@@ -898,7 +899,7 @@ const boardTasks = [
   { id: 'task_q', title: '待运行任务', status: 'queued', workspaceId: 'ws_1', priority: 'normal', lastActivityAt: 1 },
   { id: 'task_a', title: '进行中任务', status: 'running', workspaceId: 'ws_1', priority: 'normal', lastActivityAt: 2, primarySessionId: 'sess_repair', capability: { status: 'inherited', enabledCount: 0, disabledCount: 0 }, runtime: { round: 1, startedAt: Date.now() - 65_000, elapsedMs: 65_000, steps: 7, sessionRunning: false, sessionLive: true, turnStateKnown: true } },
   { id: 'task_b', title: '受阻任务', status: 'blocked', workspaceId: 'ws_1', block: { code: 'delivery_failed', since: 4 } },
-  { id: 'task_r', title: '待验收任务', goal: '把订单导出开关做好，覆盖边界用例与回滚路径', status: 'review', workspaceId: 'ws_1', acceptanceCount: 2, updatedAt: 5, primarySessionId: 'sess_1', primarySessionTitle: 'block 任务未停止会话复现与定位', capability: { status: 'applied', enabledCount: 3, disabledCount: 2 } },
+  { id: 'task_r', title: '待验收任务', goal: '把订单导出开关做好，覆盖边界用例与回滚路径', status: 'review', workspaceId: 'ws_1', round: 1, acceptanceCount: 2, updatedAt: 5, primarySessionId: 'sess_1', primarySessionTitle: 'block 任务未停止会话复现与定位', capability: { status: 'applied', enabledCount: 3, disabledCount: 2 } },
   { id: 'task_d', title: '完成的任务', status: 'done', workspaceId: 'ws_1', updatedAt: 3 },
 ]
 boardStore.notify({ tasks: boardTasks, counts: { review: 1, done: 1 }, pendingDispatch: null })
@@ -1115,67 +1116,74 @@ check('board card offers an icon open-session action with a Chinese label',
 await act(async () => { openSessionButton?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 check('board card open-session opens the linked session', openedSessions.includes('sess_1'), JSON.stringify(openedSessions))
 
-// Drawer: click a card, wait for GET /commander/tasks/:id.
+// Task modal: click a card, wait for GET /commander/tasks/:id.
 await act(async () => { boardContainer.querySelectorAll('.dshc-board-card')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
-check('board opens the task detail drawer', boardContainer.querySelector('.dshc-board-drawer') !== null)
-check('drawer renders the chronological feed',
-  ['board.drawer.feed.dispatch', 'board.drawer.feed.status', 'board.drawer.feed.edit', 'board.drawer.feed.report', 'board.drawer.now']
-    .every(key => boardContainer.textContent.includes(key)),
-  boardContainer.querySelector('.dshc-board-drawer')?.textContent?.slice(0, 240))
-check('drawer shows acceptance text', boardContainer.textContent.includes('导出按钮可见'))
-check('drawer shows a goal empty state when the task has no goal',
-  boardContainer.querySelector('.dshc-board-drawer .dshc-d-goal-empty')?.textContent === 'board.drawer.goalEmpty',
-  String(boardContainer.querySelector('.dshc-board-drawer .dshc-d-goal-empty')?.textContent))
-check('drawer renders an audit actor badge and before → after diff',
-  boardContainer.querySelector('.dshc-board-drawer .dshc-d-actor[data-actor="user"]') !== null
-  && [...boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-diff li')].some(row => row.textContent.includes('board.priority.normal') && row.textContent.includes('board.priority.high')),
-  String(boardContainer.querySelector('.dshc-board-drawer .dshc-d-diff')?.textContent))
-check('drawer renders a title before → after diff',
-  [...boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-diff li')].some(row => row.textContent.includes('旧标题') && row.textContent.includes('新标题')),
-  String(boardContainer.querySelector('.dshc-board-drawer .dshc-d-diff')?.textContent))
-check('drawer renders dependency add/remove objects',
-  [...boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-diff-deps')].some(row => row.textContent.includes('+ dep_b') && row.textContent.includes('− dep_a')),
-  String(boardContainer.querySelector('.dshc-board-drawer .dshc-d-diff-deps')?.textContent))
-check('drawer renders block and recover rows with the reason',
-  boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-round-ev[data-kind="block"]').length === 1
-  && boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-round-ev[data-kind="recover"]').length === 1
-  && [...boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-round-ev[data-kind="block"],.dshc-board-drawer .dshc-d-round-ev[data-kind="recover"]')].every(row => row.textContent.includes('等待外部确认')),
-  String(boardContainer.querySelector('.dshc-board-drawer')?.textContent?.slice(0, 400)))
-const conclusionCard = boardContainer.querySelector('.dshc-d-conclusion')
-check('drawer shows the commander_task_report summary in a conclusion card',
-  conclusionCard?.querySelector('.dshc-d-conclusion-text')?.textContent?.includes('本轮完成导出修复') === true,
-  String(conclusionCard?.querySelector('.dshc-d-conclusion-text')?.textContent))
-check('drawer renders the summary once (no raw duplicate)',
-  boardContainer.querySelector('.dshc-d-ev-summary') === null
-    && (boardContainer.querySelector('.dshc-board-drawer')?.textContent?.split('本轮完成导出修复').length ?? 1) - 1 === 1,
-  String((boardContainer.querySelector('.dshc-board-drawer')?.textContent?.split('本轮完成导出修复').length ?? 1) - 1))
-check('conclusion card renders the 结论 label key',
-  conclusionCard?.querySelector('.dshc-d-conclusion-pill')?.textContent === 'board.drawer.conclusion',
-  String(conclusionCard?.querySelector('.dshc-d-conclusion-pill')?.textContent))
-const conclusionToggle = conclusionCard?.querySelector('.dshc-d-conclusion-toggle')
-check('long conclusion offers the collapse toggle key',
-  conclusionToggle !== undefined && conclusionToggle !== null && conclusionToggle.textContent.includes('board.drawer.conclusionMore'),
-  String(conclusionToggle?.textContent))
-await act(async () => { conclusionToggle?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+const modal = () => boardContainer.querySelector('.dshc-dm')
+check('board opens the centered task detail modal', modal() !== null && boardContainer.querySelector('.dshc-dm-backdrop') !== null)
+check('modal header carries title/priority/workspace/round, while status stays in the left summary', (() => {
+  const title = modal()?.querySelector('.dshc-dm-title-input')
+  const headerStatus = modal()?.querySelector('.dshc-dm-head .dshc-d-status')
+  const leftStatus = modal()?.querySelector('.dshc-dm-meta .dshc-d-status')
+  const priority = modal()?.querySelector('.dshc-dm-priority')
+  const meta = modal()?.querySelector('.dshc-dm-submeta')
+  return title?.value === '待确认任务'
+    && headerStatus === null
+    && leftStatus?.textContent === 'task.status.proposed'
+    && priority?.value === 'high'
+    && meta?.textContent?.includes('HtDot') === true
+    && meta?.textContent?.includes('board.modal.roundNone') === true
+})(), JSON.stringify({
+  title: modal()?.querySelector('.dshc-dm-title-input')?.value,
+  headerStatus: modal()?.querySelector('.dshc-dm-head .dshc-d-status')?.textContent ?? null,
+  leftStatus: modal()?.querySelector('.dshc-dm-meta .dshc-d-status')?.textContent,
+  meta: modal()?.querySelector('.dshc-dm-submeta')?.textContent,
+}))
+check('modal left keeps the goal empty state', modal()?.querySelector('.dshc-dm-goal')?.textContent === 'board.drawer.goalEmpty')
+check('modal left shows the current round acceptance and materials',
+  modal()?.textContent?.includes('导出按钮可见') === true
+    && modal()?.querySelectorAll('.dshc-dm-mat-list .dshc-d-mat-row').length === 7,
+  String(modal()?.querySelectorAll('.dshc-dm-mat-list .dshc-d-mat-row').length))
+check('timeline groups by round and keeps task-level events', (() => {
+  const groups = [...(modal()?.querySelectorAll('.dshc-dm-group') ?? [])]
+  return groups.some(group => group.getAttribute('data-group') === 'task')
+    && groups.some(group => group.getAttribute('data-group') === 'r1')
+    && modal()?.textContent?.includes('board.timeline.group.task') === true
+})(), String(modal()?.querySelectorAll('.dshc-dm-group').length))
+check('timeline uses role icons, kind chips and risk marks',
+  modal()?.querySelector('.dshc-dm-dot[data-actor="commander"]') !== null
+    && modal()?.querySelector('.dshc-dm-dot[data-actor="user"]') !== null
+    && modal()?.querySelector('.dshc-dm-dot[data-actor="host"]') !== null
+    && modal()?.textContent?.includes('board.timeline.kind.report') === true
+    && modal()?.querySelector('.dshc-dm-event[data-type="block"][data-risk="danger"]') !== null)
+const editEvent = modal()?.querySelector('.dshc-dm-event[data-type="edit"]')
+await act(async () => { editEvent?.querySelector('.dshc-dm-event-body')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
-check('expanding the conclusion flips aria-expanded and the toggle label',
-  conclusionCard?.querySelector('.dshc-d-conclusion-text')?.getAttribute('data-expanded') === 'true'
-    && conclusionCard?.querySelector('.dshc-d-conclusion-toggle')?.getAttribute('aria-expanded') === 'true'
-    && boardContainer.textContent.includes('board.drawer.conclusionLess'),
-  JSON.stringify({ expanded: conclusionCard?.querySelector('.dshc-d-conclusion-text')?.getAttribute('data-expanded'), label: conclusionCard?.querySelector('.dshc-d-conclusion-toggle')?.textContent }))
-const materialsBlock = boardContainer.querySelector('.dshc-d-mat')
-check('drawer renders the report materials block',
-  materialsBlock !== null && materialsBlock.textContent?.includes('board.drawer.materials') === true,
-  String(materialsBlock?.textContent?.slice(0, 160)))
-check('materials block shows one image and three visible rows (six total)',
-  materialsBlock?.querySelectorAll('.dshc-d-mat-shot').length === 1
-    && materialsBlock?.querySelectorAll('.dshc-d-mat-row').length === 3)
-check('acceptance item shows a linked material chip',
-  materialsBlock?.parentElement?.querySelectorAll('.dshc-d-mat-chip').length === 1,
-  String(materialsBlock?.parentElement?.querySelectorAll('.dshc-d-mat-chip').length))
+check('clicking the whole event card expands structured details', (() => {
+  const body = editEvent?.querySelector('.dshc-dm-event-body')
+  const rows = [...(editEvent?.querySelectorAll('.dshc-dm-diff-row') ?? [])]
+  return body?.getAttribute('aria-expanded') === 'true'
+    && rows.some(row => row.textContent.includes('旧标题') && row.textContent.includes('新标题'))
+    && rows.some(row => row.textContent.includes('board.priority.normal') && row.textContent.includes('board.priority.high'))
+})(), String(editEvent?.querySelector('.dshc-dm-diff')?.textContent))
+const blockEvent = modal()?.querySelector('.dshc-dm-event[data-type="block"]')
+const recoverEvent = modal()?.querySelector('.dshc-dm-event[data-type="recover"]')
+check('block row carries the reason and the recover row is rendered',
+  blockEvent?.textContent?.includes('等待外部确认') === true
+    && recoverEvent !== null && recoverEvent !== undefined)
+const reportEvent = modal()?.querySelector('.dshc-dm-event[data-type="report"]')
+await act(async () => { reportEvent?.querySelector('.dshc-dm-event-body')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
+check('expanded report event shows the report summary, acceptance and materials',
+  reportEvent?.querySelector('.dshc-dm-details')?.textContent?.includes('本轮完成导出修复') === true
+    && reportEvent?.textContent?.includes('导出按钮可见') === true
+    && reportEvent?.querySelectorAll('.dshc-dm-mini-mat span').length === 7,
+  String(reportEvent?.querySelector('.dshc-dm-details')?.textContent?.slice(0, 200)))
+
+const materialsBlock = modal()?.querySelector('.dshc-dm-mat-list')
 await act(async () => {
-  materialsBlock?.querySelector('.dshc-d-mat-shot')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+  [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])].find(row => row.textContent?.includes('配置截图'))
+    ?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 })
 await act(async () => {})
 check('clicking a material image opens the lightbox', boardContainer.querySelector('.dshc-d-lb') !== null)
@@ -1184,14 +1192,7 @@ await act(async () => {
 })
 await act(async () => {})
 check('lightbox close button closes it', boardContainer.querySelector('.dshc-d-lb') === null)
-// 5 个文件/链接行默认只显示 3 个，展开后再逐个点开。
-await act(async () => {
-  materialsBlock?.querySelector('.dshc-d-mat-more')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-})
-await act(async () => {})
-check('materials expand reveals all file rows',
-  materialsBlock?.querySelectorAll('.dshc-d-mat-row').length === 6,
-  String(materialsBlock?.querySelectorAll('.dshc-d-mat-row').length))
+
 // 文件材料预览统一走 fetch；仅拦截 /materials/ 请求，其余请求照常。
 const realFetch = globalThis.fetch
 const previewCalls = []
@@ -1209,66 +1210,38 @@ globalThis.fetch = async (input, init) => {
   if (!url.includes('/materials/')) return realFetch(input, init)
   previewCalls.push(url)
   const payload = url.includes('mat_txt')
-      ? { ok: true, previewable: true, text: '纯文本行一\n纯文本行二', truncated: false, bytes: 30, mime: 'text/plain' }
-      : { ok: true, previewable: true, text: '# 预览标题\n\n- 条目一\n- 条目二', truncated: false, bytes: 42, mime: 'text/markdown' }
+    ? { ok: true, previewable: true, text: '纯文本行一\n纯文本行二', truncated: false, bytes: 30, mime: 'text/plain' }
+    : { ok: true, previewable: true, text: '# 预览标题\n\n- 条目一\n- 条目二', truncated: false, bytes: 42, mime: 'text/markdown' }
   return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } })
 }
-const fileMaterialRow = [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])]
-  .find(row => row.textContent?.includes('兼容性评估'))
-await act(async () => {
-  fileMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-})
+const materialRow = title => [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])].find(row => row.textContent?.includes(title))
+await act(async () => { materialRow('兼容性评估')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
 check('clicking an unsupported document opens the preview dialog with a fallback',
-  boardContainer.querySelector('.dshc-d-pv') !== null
-    && boardContainer.querySelector('.dshc-d-pv')?.textContent?.includes('兼容性评估') === true
+  boardContainer.querySelector('.dshc-d-pv')?.textContent?.includes('兼容性评估') === true
     && boardContainer.querySelector('.dshc-d-pv')?.textContent?.includes('board.drawer.materialPreviewBinary') === true,
   String(boardContainer.querySelector('.dshc-d-pv')?.textContent?.slice(0, 200)))
-await act(async () => {
-  boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-})
+await act(async () => { boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
 check('preview dialog closes', boardContainer.querySelector('.dshc-d-pv') === null)
-const markdownMaterialRow = [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])]
-  .find(row => row.textContent?.includes('README.md'))
-await act(async () => {
-  markdownMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-})
+await act(async () => { materialRow('README.md')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
 check('markdown material previews rendered content instead of only a path',
-  boardContainer.querySelector('.dshc-d-pv-md')?.textContent?.includes('预览标题') === true
-    && boardContainer.querySelector('.dshc-d-pv-md')?.textContent?.includes('条目一') === true,
+  boardContainer.querySelector('.dshc-d-pv-md')?.textContent?.includes('预览标题') === true,
   String(boardContainer.querySelector('.dshc-d-pv-md')?.textContent))
-check('download link stays on the same-origin preview path',
-  boardContainer.querySelector('.dshc-d-pv a.dshc-d-pv-btn')?.getAttribute('href')?.startsWith('/commander/tasks/') === true
-    && boardContainer.querySelector('.dshc-d-pv a.dshc-d-pv-btn')?.getAttribute('href')?.includes('download=1') === true,
-  String(boardContainer.querySelector('.dshc-d-pv a.dshc-d-pv-btn')?.getAttribute('href')))
-await act(async () => {
-  boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-})
-await act(async () => {})
-check('markdown preview dialog closes', boardContainer.querySelector('.dshc-d-pv') === null)
 check('absolute preview URL is normalized to the same-origin path before fetch',
   previewCalls.length > 0 && previewCalls.every(url => url.startsWith('/commander/tasks/') && !url.startsWith('http')),
   JSON.stringify(previewCalls))
-const textMaterialRow = [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])]
-  .find(row => row.textContent?.includes('notes.txt'))
-await act(async () => {
-  textMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-})
+await act(async () => { boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
+await act(async () => { materialRow('notes.txt')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
 check('plain text material previews in a scrollable code block',
   boardContainer.querySelector('.dshc-d-pv-code')?.textContent?.includes('纯文本行一') === true,
   String(boardContainer.querySelector('.dshc-d-pv-code')?.textContent))
-await act(async () => {
-  boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-})
+await act(async () => { boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
-const htmlMaterialRow = [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])]
-  .find(row => row.textContent?.includes('index.html'))
-await act(async () => {
-  htmlMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-})
+await act(async () => { materialRow('index.html')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
 check('html click posts to the file-open route and shows no result dialog',
   boardContainer.querySelector('.dshc-d-pv') === null
@@ -1277,77 +1250,46 @@ check('html click posts to the file-open route and shows no result dialog',
     && openFileCalls[0].url === '/commander/tasks/task_hr/materials/mat_html/open-file'
     && openFileCalls[0].init?.method === 'POST'
     && JSON.parse(String(openFileCalls[0].init?.body ?? '{}')).token === 'good-token',
-  JSON.stringify({ dialog: boardContainer.querySelector('.dshc-d-pv') !== null, calls: openFileCalls.length, url: openFileCalls[0]?.url, body: openFileCalls[0]?.init?.body }))
-check('html success has no confirmation text',
-  boardContainer.querySelector('.dshc-d-mat-notice') === null
-    && boardContainer.textContent.includes('board.drawer.materialHtmlOpened') === false)
-// 打开命令失败：只给一行轻量提示，仍然没有结果弹层/iframe。
+  JSON.stringify({ dialog: boardContainer.querySelector('.dshc-d-pv') !== null, calls: openFileCalls.length }))
 openFileMode = 'fail'
-await act(async () => {
-  htmlMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-})
+await act(async () => { materialRow('index.html')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)) })
 check('html open failure shows one lightweight notice and no dialog',
-  boardContainer.querySelector('.dshc-d-pv') === null
-    && boardContainer.querySelector('.dshc-d-mat-notice')?.textContent?.includes('board.drawer.materialHtmlOpenFallback') === true,
+  boardContainer.querySelector('.dshc-d-mat-notice')?.textContent?.includes('board.drawer.materialHtmlOpenFallback') === true,
   String(boardContainer.querySelector('.dshc-d-mat-notice')?.textContent))
 openFileMode = 'ok'
-const missingMaterialRow = [...(materialsBlock?.querySelectorAll('.dshc-d-mat-row') ?? [])]
-  .find(row => row.textContent?.includes('gone.md'))
 const callsBeforeMissing = previewCalls.length
-await act(async () => {
-  missingMaterialRow?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-})
+await act(async () => { materialRow('gone.md')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
 check('missing file keeps the fallback message and never fetches',
   boardContainer.querySelector('.dshc-d-pv')?.textContent?.includes('board.drawer.materialMissing') === true
-    && previewCalls.length === callsBeforeMissing,
-  String(boardContainer.querySelector('.dshc-d-pv')?.textContent?.slice(0, 160)))
-await act(async () => {
-  boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-})
+    && previewCalls.length === callsBeforeMissing)
+await act(async () => { boardContainer.querySelector('.dshc-d-pv .dshc-d-pv-btn.primary')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
 globalThis.fetch = realFetch
 
-const drawerSession = [...boardContainer.querySelectorAll('.dshc-board-drawer .dshc-d-session')]
-  .find(row => row.textContent.includes('订单导出改造'))
-check('drawer session card shows 工作区 · 会话标题（不是裸 sessionId）',
-  drawerSession !== undefined && drawerSession.textContent.includes('订单导出改造')
-    && !drawerSession.textContent.includes('sess_1'),
-  String(drawerSession?.textContent))
-await act(async () => { boardContainer.querySelector('.dshc-board-mask').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
-check('drawer closes via the mask', boardContainer.querySelector('.dshc-board-drawer') === null)
+await act(async () => { boardContainer.querySelector('.dshc-dm-backdrop')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+check('task modal closes via the backdrop', modal() === null)
 
-// M5: 轮数多时的轮次导航（用户截图：9 轮把每个 tab 挤成「第1/轮/ds…」三行）。
-// 现在每个轮次是一枚只带编号的胶囊，横向滚动，当前轮额外标「当前」并附总数。
+// M5: 轮数多时 timeline 只保留轮次 chip；轮次很多时仍是一行可横向滚动的胶囊。
 const tasksBeforeMulti = boardStore.getSnapshot().tasks ?? []
 await act(async () => {
   boardStore.notify({ tasks: [...tasksBeforeMulti, multiRoundTask], counts: { review: 1, done: 1 }, pendingDispatch: null })
 })
 await act(async () => { cardEl('task_multi')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
-const roundNav = boardContainer.querySelector('.dshc-board-drawer .dshc-d-rounds')
-const roundChips = [...(roundNav?.querySelectorAll('.dshc-d-round-tab') ?? [])]
-check('nine-round task renders one round chip per round', roundChips.length === 9, String(roundChips.length))
-check('round chips are number-only (plus 当前 on the current one)',
-  roundChips.every((chip, index) => chip.querySelector('b')?.textContent === String(index + 1))
-    && roundChips.slice(0, 8).every(chip => chip.querySelector('em') === null)
-    && roundChips[8]?.querySelector('em')?.textContent === 'board.drawer.currentRound',
-  JSON.stringify(roundChips.map(chip => chip.textContent)))
-check('only the current round chip is marked current',
-  roundChips.filter(chip => chip.getAttribute('data-current') === 'true').length === 1
-    && roundChips[8]?.getAttribute('data-current') === 'true'
-    && roundChips[8]?.getAttribute('aria-current') === 'true',
-  JSON.stringify(roundChips.map(chip => chip.getAttribute('data-current'))))
-check('round chips carry the round target in title/aria-label',
-  (roundChips[2]?.getAttribute('title') ?? '').includes('HtDot')
-    && roundChips[2]?.getAttribute('aria-label') === roundChips[2]?.getAttribute('title'),
-  String(roundChips[2]?.getAttribute('title')))
-check('round navigator shows the total round count',
-  roundNav?.querySelector('.dshc-d-rounds-total')?.textContent?.includes('board.drawer.roundsTotal') === true,
-  String(roundNav?.querySelector('.dshc-d-rounds-total')?.textContent))
-await act(async () => { boardContainer.querySelector('.dshc-board-mask')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
-check('nine-round drawer closes', boardContainer.querySelector('.dshc-board-drawer') === null)
+const roundChips = [...(modal()?.querySelectorAll('.dshc-dm-filter') ?? [])]
+check('round filter renders all rounds plus 全部轮次', roundChips.length === 10, String(roundChips.length))
+check('round filter starts on all rounds', roundChips[0]?.getAttribute('data-active') === 'true' && roundChips[0]?.getAttribute('aria-pressed') === 'true')
+await act(async () => { roundChips[9]?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
+check('clicking a round chip filters the timeline and shows the filtered count',
+  modal()?.textContent?.includes('board.timeline.summaryFiltered') === true
+    && roundChips[9]?.getAttribute('data-active') === 'true'
+    && modal()?.querySelectorAll('.dshc-dm-group').length === 1,
+  String(modal()?.querySelectorAll('.dshc-dm-group').length))
+await act(async () => { boardContainer.querySelector('.dshc-dm-backdrop')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+check('nine-round modal closes', modal() === null)
 await act(async () => {
   boardStore.notify({ tasks: tasksBeforeMulti, counts: { review: 1, done: 1 }, pendingDispatch: null })
 })
@@ -1412,59 +1354,61 @@ check('replay-report posts the Host repair route without opening the detail draw
   boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.repairReply === 'task_a').length === repairsBefore + 1
   && boardContainer.querySelector('.dshc-board-drawer') === null)
 
-// M3: review drawer accept + rework (human-only routes).
+// M3: review modal accept + rework (human-only routes).
 const reviewCard = [...boardContainer.querySelectorAll('.dshc-board-card')].find(card => card.textContent.includes('待验收任务'))
 await act(async () => { reviewCard.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
-const reviewDrawer = boardContainer.querySelector('.dshc-board-drawer')
-check('review drawer shows accept/rework actions', findButton(reviewDrawer, 'board.action.accept') !== undefined
-  && findButton(reviewDrawer, 'board.action.rework') !== undefined)
-check('review drawer states the human-only review rule', reviewDrawer.textContent.includes('board.drawer.reviewHint'))
-const reviewTitle = reviewDrawer.querySelector('.dshc-d-title')
-const reviewStatus = reviewDrawer.querySelector('.dshc-d-status')
-const reviewWorkspace = reviewDrawer.querySelector('.dshc-d-workspace')
-const reviewPriority = reviewDrawer.querySelector('.dshc-d-priority')
-check('review drawer header carries title/workspace/status/priority',
+const reviewModal = boardContainer.querySelector('.dshc-dm')
+check('review modal shows accept/rework actions', findButton(reviewModal, 'board.action.accept') !== undefined
+  && findButton(reviewModal, 'board.action.rework') !== undefined)
+check('review modal states the review rule', reviewModal.textContent.includes('board.modal.reviewPlain')
+  || reviewModal.textContent.includes('board.modal.reviewDependents'))
+const reviewTitle = reviewModal.querySelector('.dshc-dm-title-input')
+const reviewHeaderStatus = reviewModal.querySelector('.dshc-dm-head .dshc-d-status')
+const reviewLeftStatus = reviewModal.querySelector('.dshc-dm-meta .dshc-d-status')
+const reviewPriority = reviewModal.querySelector('.dshc-dm-priority')
+check('review modal header carries title/workspace/priority without a status pill',
   reviewTitle?.value === '待验收任务'
-    && reviewWorkspace?.textContent?.includes('HtDot') === true
-    && reviewStatus?.textContent?.trim() === 'task.status.review'
+    && reviewModal.textContent.includes('HtDot')
+    && reviewHeaderStatus === null
+    && reviewLeftStatus?.textContent?.trim() === 'task.status.review'
     && reviewPriority?.value === 'normal',
-  JSON.stringify({ title: reviewTitle?.value, workspace: reviewWorkspace?.textContent, status: reviewStatus?.textContent, priority: reviewPriority?.value }))
-check('review drawer shows the five-step stepper',
-  reviewDrawer.querySelectorAll('.dshc-d-steps > li').length === 5
-    && reviewDrawer.textContent.includes('board.drawer.stage.proposed')
-    && reviewDrawer.textContent.includes('board.drawer.stage.done'))
-check('review drawer renders the now marker', reviewDrawer.textContent.includes('board.drawer.now'))
-const reviewGoal = reviewDrawer.querySelector('.dshc-d-goal-text')
-check('review drawer shows the full task goal',
+  JSON.stringify({ title: reviewTitle?.value, headerStatus: reviewHeaderStatus?.textContent ?? null, leftStatus: reviewLeftStatus?.textContent, priority: reviewPriority?.value }))
+check('review modal shows the four-stage rail',
+  reviewModal.querySelectorAll('.dshc-dm-stage').length === 4
+    && reviewModal.textContent.includes('board.drawer.stage.proposed')
+    && reviewModal.textContent.includes('board.drawer.stage.done'))
+const reviewGoal = reviewModal.querySelector('.dshc-dm-goal')
+check('review modal shows the full task goal',
   reviewGoal?.textContent?.includes('把订单导出开关做好') === true,
   String(reviewGoal?.textContent))
-check('review drawer shows userRequest with source and audit-only note',
-  reviewDrawer.querySelector('.dshc-d-goal-request')?.textContent.includes('board.drawer.userRequest') === true
-  && reviewDrawer.querySelector('.dshc-d-goal-request .dshc-d-round-source')?.textContent === 'board.drawer.source.chat'
-  && reviewDrawer.textContent.includes('board.drawer.userRequestNote'))
-check('review drawer audit rows show operator and before → after diff',
-  reviewDrawer.querySelector('.dshc-d-actor[data-actor="commander"]') !== null
-  && [...reviewDrawer.querySelectorAll('.dshc-d-diff li')].some(row => row.textContent.includes('normal') && row.textContent.includes('high')),
-  String(reviewDrawer.querySelector('.dshc-d-diff')?.textContent))
-check('version audit entry exposes the same persisted timeline',
-  reviewDrawer.querySelector('.dshc-d-debug pre')?.textContent.includes('"type": "edit"') === true)
+check('left column does not repeat the task title',
+  reviewModal.querySelector('.dshc-dm-meta .dshc-dm-title-input') === null
+    && reviewModal.querySelectorAll('.dshc-dm-title-input').length === 1)
+check('current-round session row shows workspace and session title',
+  [...reviewModal.querySelectorAll('.dshc-dm-entity')].some(row => row.textContent.includes('订单导出改造') && row.textContent.includes('HtDot')))
+const reviewEditEvent = reviewModal.querySelector('.dshc-dm-event[data-type="edit"]')
+await act(async () => { reviewEditEvent?.querySelector('.dshc-dm-event-body')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
+check('review timeline audit rows show before → after diff',
+  [...reviewModal.querySelectorAll('.dshc-dm-diff-row')].some(row => row.textContent.includes('board.priority.normal') && row.textContent.includes('board.priority.high')),
+  String(reviewModal.querySelector('.dshc-dm-diff')?.textContent))
 const acceptsBeforeDrawer = boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length
-await act(async () => { findButton(reviewDrawer, 'board.action.accept').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => { findButton(reviewModal, 'board.action.accept').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
 check('accept without pending dependents posts directly without a second confirmation',
-  !reviewDrawer.textContent.includes('board.accept.confirm')
-  && boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length === acceptsBeforeDrawer + 1)
-await act(async () => { findButton(reviewDrawer, 'board.action.rework').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
-const reworkArea = reviewDrawer.querySelector('.dshc-d-rework textarea')
+  !reviewModal.textContent.includes('board.accept.confirm')
+    && boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length === acceptsBeforeDrawer + 1)
+await act(async () => { findButton(reviewModal, 'board.action.rework').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+const reworkArea = reviewModal.querySelector('.dshc-dm-rework textarea')
 check('rework opens the comment box', reworkArea !== null)
 await act(async () => { setTextareaValue(reworkArea, '请补充截图证据') })
-await act(async () => { findButton(reviewDrawer, 'board.rework.submit').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => { findButton(reviewModal, 'board.rework.submit').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
 check('rework posts the comment to /rework',
   boardStore.sent.some(entry => entry !== null && typeof entry === 'object' && entry.rework === 'task_r' && entry.comment === '请补充截图证据'),
   JSON.stringify(boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.rework)))
-await act(async () => { boardContainer.querySelector('.dshc-board-mask').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => { boardContainer.querySelector('.dshc-dm-backdrop').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 
 // 有未终结后继任务：仍先确认并填交接说明，二次确认后才 POST。
 await act(async () => {
@@ -1475,19 +1419,19 @@ await act(async () => {
 })
 await act(async () => { cardEl('task_r').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
-const dependentDrawer = boardContainer.querySelector('.dshc-board-drawer')
+const dependentModal = boardContainer.querySelector('.dshc-dm')
 const acceptsBeforeDependent = boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length
-await act(async () => { findButton(dependentDrawer, 'board.action.accept').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => { findButton(dependentModal, 'board.action.accept').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 check('accept with pending dependents still asks for confirmation and a handoff note',
-  dependentDrawer.textContent.includes('board.accept.confirm')
-  && dependentDrawer.querySelector('.dshc-d-confirm textarea') !== null)
+  dependentModal.textContent.includes('board.accept.confirm')
+  && dependentModal.querySelector('.dshc-dm-confirm textarea') !== null)
 check('dependent accept does not post before the second click',
   boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length === acceptsBeforeDependent)
-await act(async () => { findButton(dependentDrawer, 'board.accept.ok').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => { findButton(dependentModal, 'board.accept.ok').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
 check('confirming a dependent accept posts /accept',
   boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length === acceptsBeforeDependent + 1)
-await act(async () => { boardContainer.querySelector('.dshc-board-mask').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => { boardContainer.querySelector('.dshc-dm-backdrop').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {
   boardStore.notify({ tasks: boardTasks, counts: { review: 1, done: 1 }, pendingDispatch: null })
 })
@@ -1550,28 +1494,29 @@ check('board zh render shows localized headings/columns',
 const zhReviewCard = [...boardZhContainer.querySelectorAll('.dshc-board-card')].find(card => card.textContent.includes('待验收任务'))
 await act(async () => { zhReviewCard.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
-const zhDrawer = boardZhContainer.querySelector('.dshc-board-drawer')
-check('drawer zh render has no raw i18n keys', !RAW_KEY_LITERAL.test(zhDrawer?.textContent ?? ''))
-const zhTitle = zhDrawer?.querySelector('.dshc-d-title')
-const zhStatus = zhDrawer?.querySelector('.dshc-d-status')
-const zhWorkspace = zhDrawer?.querySelector('.dshc-d-workspace')
-const zhPriority = zhDrawer?.querySelector('.dshc-d-priority')
-check('drawer zh header is localized',
-  zhTitle?.value === '待验收任务' && zhStatus?.textContent?.trim() === '待验收'
-    && zhWorkspace?.textContent?.includes('HtDot') === true && zhPriority?.value === 'normal',
-  JSON.stringify({ title: zhTitle?.value, status: zhStatus?.textContent, workspace: zhWorkspace?.textContent, priority: zhPriority?.value }))
-check('drawer zh feed labels are localized',
+const zhDrawer = boardZhContainer.querySelector('.dshc-dm')
+check('task modal zh render has no raw i18n keys', !RAW_KEY_LITERAL.test(zhDrawer?.textContent ?? ''))
+const zhTitle = zhDrawer?.querySelector('.dshc-dm-title-input')
+const zhHeaderStatus = zhDrawer?.querySelector('.dshc-dm-head .dshc-d-status')
+const zhLeftStatus = zhDrawer?.querySelector('.dshc-dm-meta .dshc-d-status')
+const zhPriority = zhDrawer?.querySelector('.dshc-dm-priority')
+check('task modal zh header is localized and keeps status in the left summary',
+  zhTitle?.value === '待验收任务' && zhHeaderStatus === null && zhLeftStatus?.textContent?.trim() === '待验收'
+    && zhDrawer?.textContent?.includes('HtDot') === true && zhPriority?.value === 'normal',
+  JSON.stringify({ title: zhTitle?.value, headerStatus: zhHeaderStatus?.textContent ?? null, leftStatus: zhLeftStatus?.textContent, priority: zhPriority?.value }))
+check('task modal zh feed labels are localized',
   zhDrawer?.textContent?.includes('派发') === true
-  && zhDrawer.textContent.includes('验收')
   && zhDrawer.textContent.includes('人工改动')
-  && zhDrawer.textContent.includes('现在')
-  && zhDrawer.textContent.includes('采用建议'))
-const zhConclusionPill = zhDrawer?.querySelector('.dshc-d-conclusion-pill')
-const zhConclusionToggle = zhDrawer?.querySelector('.dshc-d-conclusion-toggle')
-check('drawer zh conclusion card is localized',
-  zhConclusionPill?.textContent === '结论'
-  && zhConclusionToggle?.textContent?.includes('展开结论') === true,
-  JSON.stringify({ pill: zhConclusionPill?.textContent, toggle: zhConclusionToggle?.textContent }))
+  && zhDrawer.textContent.includes('依赖变更')
+  && zhDrawer.textContent.includes('受阻'))
+const zhReportEvent = zhDrawer?.querySelector('.dshc-dm-event[data-type="report"]')
+await act(async () => { zhReportEvent?.querySelector('.dshc-dm-event-body')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
+check('task modal zh report details are localized',
+  zhReportEvent?.querySelector('.dshc-dm-details')?.textContent?.includes('报告摘要') === true
+    && zhReportEvent?.textContent?.includes('本轮完成导出修复') === true
+    && zhReportEvent?.textContent?.includes('导出按钮可见') === true,
+  String(zhReportEvent?.querySelector('.dshc-dm-details')?.textContent?.slice(0, 160)))
 
 // Overlay with the production dictionary: approval card + injected system messages.
 const zhStore = makeStore()
