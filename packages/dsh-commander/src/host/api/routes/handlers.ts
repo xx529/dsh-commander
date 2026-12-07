@@ -115,6 +115,7 @@ export async function handleTaskGet(deps: ApiDeps, taskId: string): Promise<Json
         id: task.id,
         title: task.title,
         goal: task.goal,
+        ...(task.requirement !== undefined ? { requirement: task.requirement } : {}),
         status: task.status,
         workspaceId: task.workspaceId,
         priority: task.priority,
@@ -171,6 +172,7 @@ function taskSummary(deps: ApiDeps, task: import('../../schema.ts').TaskRecord) 
     id: task.id,
     title: task.title,
     goal: task.goal,
+    ...(task.requirement !== undefined ? { requirement: task.requirement } : {}),
     status: task.status,
     workspaceId: task.workspaceId,
     priority: task.priority,
@@ -193,7 +195,7 @@ function taskSummary(deps: ApiDeps, task: import('../../schema.ts').TaskRecord) 
   }
 }
 
-/** PATCH /commander/board/tasks/:id（M2 人工改板：只允许 priority|title；异步合并注入 [board-edit]）。 */
+/** PATCH /commander/board/tasks/:id（M2 人工改板：只允许 priority|title|requirement；异步合并注入 [board-edit]）。 */
 export async function handleBoardPatch(deps: ApiDeps, taskId: string, body: unknown): Promise<JsonResult> {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new ApiError('invalid_request', 'body must be an object')
   const input = body as Record<string, unknown>

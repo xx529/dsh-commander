@@ -587,6 +587,11 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
       ...(patch.field === 'title' ? { title: patch.value } : {}),
       updatedAt: Date.now(),
     }
+    if (patch.field === 'requirement') {
+      // 空串 = 清空归属：删掉字段，与「未设置」同义。
+      if (patch.value.trim() === '') delete updated.requirement
+      else updated.requirement = patch.value
+    }
     publish({ ...state, tasks: upsertTask(state.tasks, updated) })
     return before
   }

@@ -1006,13 +1006,28 @@ check('blur clears both dependency and session highlights',
   && boardContainer.querySelectorAll('.dshc-board-card[data-session-dim="true"]').length === 0
   && boardContainer.querySelectorAll('.dshc-board-card[data-session-chain="true"]').length === 0)
 
-// 2026-12-07 关系图：q 只依赖 p，p 与 r 共享会话 → 悬停 q 也要把 r 一起高亮（传递）。
-const relationState = id => ({
-  active: cardById(id).getAttribute('data-rel-active'),
-  chain: cardById(id).getAttribute('data-rel-chain'),
-  kinds: cardById(id).getAttribute('data-rel-kinds'),
-  dim: cardById(id).getAttribute('data-rel-dim'),
-})
+// 2026-12-07 方案 A 关系轨：q 只依赖 p，p 与 r 共享会话 → 悬停 q 也要把 r 一起高亮（传递）。
+// 静止态没有轨；组高亮时每张卡按关系种类在右缘显示分段轨。
+const relationState = id => {
+  const card = cardById(id)
+  return {
+    active: card.getAttribute('data-rel-active'),
+    chain: card.getAttribute('data-rel-chain'),
+    kinds: card.getAttribute('data-rel-kinds'),
+    dim: card.getAttribute('data-rel-dim'),
+    count: card.getAttribute('data-rel-count'),
+    segments: [...card.querySelectorAll('.dshc-rel-seg')].map(segment => segment.getAttribute('style') ?? ''),
+  }
+}
+check('static cards show no relation rail and no relation state',
+  boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length === 0
+  && [...boardContainer.querySelectorAll('.dshc-board-card')].every(card => card.getAttribute('data-rel-count') === '0')
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"] .dshc-rel-rail').length === 0,
+  JSON.stringify({
+    chain: boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length,
+    rails: boardContainer.querySelectorAll('.dshc-rel-rail').length,
+    lit: boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"] .dshc-rel-rail').length,
+  }))
 await act(async () => { cardById('task_q').focus() })
 check('dependency and shared-session become one transitive highlight group',
   relationState('task_q').active === 'true'
@@ -1030,30 +1045,46 @@ check('dependency and shared-session become one transitive highlight group',
     r: relationState('task_r'),
     dim: boardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length,
   }))
-const pRingStyle = cardById('task_p').getAttribute('style') ?? ''
-const rRingStyle = cardById('task_r').getAttribute('style') ?? ''
-check('a card in both relations gets two dashed ring colours',
-  cardById('task_p').getAttribute('data-rel-secondary') === 'true'
-  && pRingStyle.includes('--dshc-rel-ring')
-  && pRingStyle.includes('var(--dshc-board-accent)')
-  && pRingStyle.includes('var(--dshc-session-accent)')
-  && cardById('task_r').getAttribute('data-rel-secondary') === 'false'
-  && rRingStyle.includes('var(--dshc-session-accent)')
-  && !rRingStyle.includes('var(--dshc-board-accent)'),
-  pRingStyle)
+const pSegments = relationState('task_p').segments.join('|')
+const qSegments = relationState('task_q').segments.join('|')
+const rSegments = relationState('task_r').segments.join('|')
+check('rails show one segment per relation type with the registered accents',
+  relationState('task_p').count === '2'
+  && relationState('task_p').segments.length === 2
+  && pSegments.includes('var(--dshc-board-accent)')
+  && pSegments.includes('var(--dshc-session-accent)')
+  && relationState('task_q').count === '1'
+  && relationState('task_q').segments.length === 1
+  && qSegments.includes('var(--dshc-board-accent)')
+  && relationState('task_r').count === '1'
+  && relationState('task_r').segments.length === 1
+  && rSegments.includes('var(--dshc-session-accent)')
+  && !rSegments.includes('var(--dshc-board-accent)'),
+  JSON.stringify({ p: pSegments, q: qSegments, r: rSegments }))
+check('cards outside the highlight group are dimmed and carry no lit rail',
+  [...boardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]')]
+    .every(card => card.getAttribute('data-rel-chain') === 'false')
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"] .dshc-rel-rail').length === 3,
+  JSON.stringify({
+    dim: boardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length,
+    lit: boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"] .dshc-rel-rail').length,
+  }))
 await act(async () => { cardById('task_q').blur() })
-check('blur clears the transitive highlight group',
+check('blur clears the transitive highlight group and every rail',
   boardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length === 0
-  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length === 0)
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length === 0
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-count="0"]').length === boardContainer.querySelectorAll('.dshc-board-card').length)
 await act(async () => { cardById('task_q').dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true })) })
-check('mouse hover pulls the same transitive group',
+check('mouse hover pulls the same transitive group and rails',
   cardById('task_r').getAttribute('data-rel-chain') === 'true'
-  && cardById('task_p').getAttribute('data-rel-chain') === 'true',
+  && cardById('task_p').getAttribute('data-rel-chain') === 'true'
+  && cardById('task_p').querySelectorAll('.dshc-rel-seg').length === 2,
   cardById('task_r').getAttribute('data-rel-chain'))
 await act(async () => { cardById('task_q').dispatchEvent(new window.MouseEvent('mouseout', { bubbles: true })) })
-check('leaving the group hover restores every card',
+check('leaving the group hover restores every card and hides the rails',
   boardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length === 0
-  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length === 0)
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length === 0
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"] .dshc-rel-rail').length === 0)
 
 await act(async () => { cardById('task_r').focus() })
 check('a session-only hover still pulls the dependency-linked card into the group',
@@ -1571,6 +1602,113 @@ check('task modal zh report details are localized',
     && zhReportEvent?.textContent?.includes('本轮完成导出修复') === true
     && zhReportEvent?.textContent?.includes('导出按钮可见') === true,
   String(zhReportEvent?.querySelector('.dshc-dm-details')?.textContent?.slice(0, 160)))
+
+// ---- 2026-12-07 需求（同需求自动成组）------------------------------------
+// 独立挂载一份看板：两组需求 + 一个混合连通场景，避免改动前面既有夹具的卡片数/暗淡计数。
+//   req_a / req_b：同需求、无依赖、无会话 → 仅「同需求」边。
+//   mix_a / mix_b：同需求；mix_a 依赖 mix_dep，mix_dep 与 mix_sess 共享会话 → 需求+依赖+会话传递。
+const reqTasks = [
+  { id: 'req_a', title: '改：需求字段', status: 'proposed', workspaceId: 'ws_1', priority: 'high', updatedAt: 1, requirement: '任务板关联与需求层' },
+  { id: 'req_b', title: '加：需求选择器', status: 'proposed', workspaceId: 'ws_1', priority: 'normal', updatedAt: 2, requirement: '任务板关联与需求层' },
+  { id: 'req_out', title: '无关任务', status: 'proposed', workspaceId: 'ws_1', priority: 'normal', updatedAt: 3 },
+  { id: 'mix_a', title: '改：需求关系边', status: 'running', workspaceId: 'ws_1', priority: 'high', updatedAt: 4, requirement: '权限校验与交付', dependsOn: ['mix_dep'], waitingFor: ['mix_dep'], ready: false },
+  { id: 'mix_dep', title: '改：会话数据源', status: 'running', workspaceId: 'ws_1', priority: 'normal', updatedAt: 5, primarySessionId: 'sess_mix' },
+  { id: 'mix_b', title: '测：需求混合链路', status: 'review', workspaceId: 'ws_1', priority: 'normal', updatedAt: 6, requirement: '权限校验与交付' },
+  { id: 'mix_sess', title: '测：共享会话', status: 'review', workspaceId: 'ws_1', priority: 'normal', updatedAt: 7, primarySessionId: 'sess_mix' },
+]
+const reqStore = makeStore()
+reqStore.notify({ tasks: reqTasks, workSessions: [] })
+const reqBoardContainer = document.createElement('div')
+document.body.appendChild(reqBoardContainer)
+const reqBoardRoot = createRoot(reqBoardContainer)
+await act(async () => {
+  reqBoardRoot.render(React.createElement(board.component, { ...board.options.inject(), store: reqStore, t }))
+})
+const reqCard = id => reqBoardContainer.querySelector(`.dshc-board-card[data-task-id="${id}"]`)
+const reqRel = id => {
+  const card = reqCard(id)
+  return {
+    active: card.getAttribute('data-rel-active'),
+    chain: card.getAttribute('data-rel-chain'),
+    kinds: card.getAttribute('data-rel-kinds'),
+    count: card.getAttribute('data-rel-count'),
+    dim: card.getAttribute('data-rel-dim'),
+    segments: [...card.querySelectorAll('.dshc-rel-seg')].map(segment => segment.getAttribute('style') ?? ''),
+  }
+}
+check('requirement renders as small task print on the card, not a relation marker',
+  reqCard('req_a').querySelector('.dshc-board-card-req')?.textContent.includes('board.card.requirement')
+  && reqCard('req_a').querySelector('.dshc-board-card-req')?.textContent.includes('任务板关联与需求层')
+  && reqCard('req_out').querySelector('.dshc-board-card-req') === null,
+  JSON.stringify(reqCard('req_a').querySelector('.dshc-board-card-req')?.textContent))
+check('requirement cards stay static until hover/focus',
+  reqBoardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length === 0
+  && reqBoardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"] .dshc-rel-rail').length === 0
+  && reqBoardContainer.querySelectorAll('.dshc-rel-rail').length === 6,
+  JSON.stringify({
+    lit: reqBoardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"] .dshc-rel-rail').length,
+    rails: reqBoardContainer.querySelectorAll('.dshc-rel-rail').length,
+  }))
+await act(async () => { reqCard('req_a').focus() })
+check('two same-requirement tasks with no dependency/session highlight as one group',
+  reqRel('req_a').active === 'true'
+  && reqRel('req_a').chain === 'true'
+  && reqRel('req_b').chain === 'true'
+  && reqRel('req_a').kinds === 'requirement'
+  && reqRel('req_b').kinds === 'requirement'
+  && reqRel('req_a').count === '1'
+  && reqRel('req_a').segments.length === 1
+  && reqRel('req_a').segments.join('|').includes('var(--dshc-requirement-accent)')
+  && reqRel('mix_a').chain === 'false'
+  && reqBoardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length === 5,
+  JSON.stringify({ a: reqRel('req_a'), b: reqRel('req_b'), dim: reqBoardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length }))
+await act(async () => { reqCard('req_a').blur() })
+check('blur clears the requirement-only group and its rail',
+  reqBoardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length === 0
+  && reqBoardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length === 0)
+await act(async () => { reqCard('mix_a').focus() })
+check('requirement joins dependency and shared session in one transitive group',
+  reqRel('mix_a').active === 'true'
+  && reqRel('mix_b').chain === 'true'
+  && reqRel('mix_dep').chain === 'true'
+  && reqRel('mix_sess').chain === 'true'
+  && reqRel('mix_a').kinds === 'dependency requirement'
+  && reqRel('mix_b').kinds === 'requirement'
+  && reqRel('mix_dep').kinds === 'dependency session'
+  && reqRel('mix_sess').kinds === 'session'
+  && reqRel('mix_a').segments.length === 2
+  && reqRel('mix_dep').segments.length === 2
+  && reqRel('req_a').chain === 'false'
+  && reqBoardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length === 3,
+  JSON.stringify({
+    a: reqRel('mix_a'), b: reqRel('mix_b'), dep: reqRel('mix_dep'), sess: reqRel('mix_sess'),
+    dim: reqBoardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length,
+  }))
+await act(async () => { reqCard('mix_a').blur() })
+// 明细：可查看/编辑需求，候选来自已有需求名；空串清空。
+await act(async () => { reqCard('req_a').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
+const reqInput = reqBoardContainer.querySelector('.dshc-dm-req-input')
+const reqOptions = [...reqBoardContainer.querySelectorAll('datalist option')].map(option => option.getAttribute('value'))
+check('task modal shows and edits the requirement with existing-name options',
+  reqInput !== null
+  && reqInput.value === '任务板关联与需求层'
+  && reqInput.getAttribute('maxlength') === '80'
+  && reqOptions.includes('任务板关联与需求层')
+  && reqOptions.includes('权限校验与交付'),
+  JSON.stringify({ value: reqInput?.value, maxlength: reqInput?.getAttribute('maxlength'), options: reqOptions }))
+if (reqInput !== null) {
+  reqInput.value = '权限校验与交付'
+  await act(async () => { reqInput.dispatchEvent(new window.Event('focusout', { bubbles: true })) })
+  await act(async () => {})
+}
+const reqPatches = reqStore.sent.filter(item => item !== null && typeof item === 'object' && 'boardPatch' in item)
+check('editing the requirement writes a board patch with the requirement field',
+  reqPatches.length === 1
+  && reqPatches[0].boardPatch.patch.field === 'requirement'
+  && reqPatches[0].boardPatch.patch.value === '权限校验与交付',
+  JSON.stringify(reqPatches))
+await act(async () => { reqBoardRoot.unmount() })
 
 // Overlay with the production dictionary: approval card + injected system messages.
 const zhStore = makeStore()

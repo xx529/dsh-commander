@@ -130,7 +130,7 @@ target=workspaceId:<ws>;mode:attach;sessionId:<sid>
 ```json
 { "field": "priority", "value": "high", "editId": "edit_<32hex>", "requestId": "req_…" }
 ```
-- `field ∈ {'priority','title'}`；`value` 按字段校验（priority ∈ low/normal/high/urgent；title 1..200）。
+- `field ∈ {'priority','title','requirement'}`；`value` 按字段校验（priority ∈ low/normal/high/urgent；title 1..200；requirement 归一化后 ≤80，空串=清空，见 `task-requirement-contract-patch.md`）。
 - `field='status'` 一律 `invalid_request`（400，或兼容实现 409）；状态推进走 `/accept|archive|restore|cancel` 与 commander 工具，**不再接受拖拽改状态**。
 - 写：一次 `tasks.update`（priority/title + `updatedAt` + timeline `{type:'edit', actor:'user', changes:[{field,before,after}]}`；2026-12-03 起；旧记录仍有 `user_edit`）；**另写 `board_edits` 一条** `{v:1,id:editId,taskId,field,before,after,actor:'user',at}`；`version` 乐观并发（冲突重试 ≤3 次）。
 - **异步注入指挥官**（§2.6）：本路由**不等待注入**；返回：

@@ -26,6 +26,7 @@ import type { DependencyNotifier } from '../tasks/notifications.ts'
 import { hasPendingDependents, isReady, validateDependsOn, waitingFor, dependentsOf } from '../tasks/dependencies.ts'
 import { performAccept, performBlock } from '../tasks/actions.ts'
 import { buildDependencyTimeline, buildEditTimeline } from '../tasks/audit.ts'
+import { normalizeRequirement } from '../tasks/requirement.ts'
 
 export const COMMANDER_TOOL_NAMES = ['commander_task_create', 'commander_task_get', 'commander_task_update', 'commander_task_accept', 'commander_task_dispatch', 'commander_task_list', 'commander_task_report', 'commander_workspace_list', 'commander_workspace_update', 'commander_session_list'] as const
 export type CommanderToolName = (typeof COMMANDER_TOOL_NAMES)[number]
@@ -257,6 +258,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     properties: {
       id: { type: 'string', required: true },
       title: { type: 'string', required: true },
+      requirement: { type: 'string' },
       status: { type: 'string', required: true },
       column: { type: 'string', required: true },
       priority: { type: 'string', required: true },
@@ -397,10 +399,11 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     }
     const commander_task_create = wrap({
       name: 'commander_task_create',
-      description: 'Create a task draft for the commander board. Optional dependsOn declares up to 5 prerequisite task ids (all must be accepted before dispatch). Returns {taskId, status:"draft", version, dependsOn, waitingFor, ready}.',
+      description: 'Create a task draft for the commander board. `title` and `requirement` answer different questions: title = the ACTION (verb-first, what this task does; e.g. "改：create_task 带需求字段"), requirement = the OWNERSHIP (a noun phrase naming the requirement/theme it belongs to; e.g. "任务板关联与需求层"). requirement must be stable, reusable, and must NOT contain an action verb or a version number; it is not a substitute for title (bad: requirement="改：create_task 带需求字段"; bad: title="任务板关联与需求层" alone). Optional; omit = no requirement. Optional dependsOn declares up to 5 prerequisite task ids (all must be accepted before dispatch). Returns {taskId, status:"draft", version, dependsOn, waitingFor, ready}.',
       parameters: {
-        title: { type: 'string', required: true, description: 'Task title' },
+        title: { type: 'string', required: true, description: 'The action this task performs: verb-first, e.g. "改：create_task 带需求字段" (NOT the requirement name).' },
         goal: { type: 'string', required: true, description: 'Task goal (what the user wants)' },
+        requirement: { type: 'string', description: 'Ownership/theme name, a stable noun phrase such as "任务板关联与需求层" (not an action, no version number). Trimmed, whitespace collapsed, max 80 chars, empty = unset. Reuse the same name for tasks of the same requirement.' },
         workspaceId: { type: 'string', description: 'Suggested workspace (optional)' },
         priority: { type: 'string', enum: ['low', 'normal', 'high', 'urgent'], description: 'Priority (default normal)' },
         commandId: { type: 'string', description: 'Related command record id (optional)' },
@@ -441,6 +444,9 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         const priorityRaw = asString(args.priority)
         const priority: Priority = priorityRaw === 'low' || priorityRaw === 'high' || priorityRaw === 'urgent' ? priorityRaw : 'normal'
         const capabilityNeeds = normalizeCapabilityNeeds(args.capabilityNeeds)
+        const requirementResult = normalizeRequirement(args.requirement)
+        if (!requirementResult.ok) return failure('invalid_request', requirementResult.message)
+        const requirement = requirementResult.value
         const timestamp = now()
         const taskId = createId('task', timestamp)
         const lookup = (id: string): TaskRecord | undefined => deps.stores.tasks.get(id)
@@ -451,6 +457,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           id: taskId,
           title,
           goal,
+          ...(requirement !== undefined ? { requirement } : {}),
           status: 'draft',
           workspaceId: asString(args.workspaceId) ?? '',
           priority,
@@ -495,6 +502,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
                 version: { type: 'number', required: true },
                 title: { type: 'string', required: true },
                 goal: { type: 'string', required: true },
+                requirement: { type: 'string' },
                 status: { type: 'string', required: true },
                 round: { type: 'number', required: true },
                 workspaceId: { type: 'string', required: true },
@@ -617,6 +625,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             version: record.version,
             title: record.title,
             goal: record.goal,
+            ...(record.requirement !== undefined ? { requirement: record.requirement } : {}),
             status: record.status,
             round: record.round,
             workspaceId: record.workspaceId,
@@ -654,6 +663,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           version: task.version,
           title: task.title,
           goal: task.goal,
+          ...(task.requirement !== undefined ? { requirement: task.requirement } : {}),
           status: task.status,
           round: task.round ?? 1,
           workspaceId: task.workspaceId,
@@ -695,12 +705,13 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     })
     const commander_task_update = wrap({
       name: 'commander_task_update',
-      description: 'Update task metadata/dependencies/blocked/cancel/recover via an action enum. block stops running/queued work sessions by default (keepSession=true only marks blocked and leaves the session running); cancel also stops sessions. Requires expectedRevision (from commander_task_get); stale revision is rejected without writing. Never accepts a raw status; done/archived are human routes.',
+      description: 'Update task metadata/dependencies/blocked/cancel/recover via an action enum. action=edit may set `requirement` (ownership noun phrase; title stays the action — they are complementary, never write the action into requirement) or clear it with an empty string; use this only for corrections/renames. block stops running/queued work sessions by default (keepSession=true only marks blocked and leaves the session running); cancel also stops sessions. Requires expectedRevision (from commander_task_get); stale revision is rejected without writing. Never accepts a raw status; done/archived are human routes.',
       parameters: {
         taskId: { type: 'string', required: true },
         expectedRevision: { type: 'number', required: true, description: 'Latest task version from commander_task_get' },
         action: { type: 'string', required: true, enum: ['edit', 'set_dependencies', 'block', 'cancel', 'recover'] },
-        title: { type: 'string', description: 'edit only' },
+        title: { type: 'string', description: 'edit only: the action (verb-first), not the requirement name' },
+        requirement: { type: 'string', description: 'edit only: set the ownership/theme noun phrase (trimmed, whitespace collapsed, max 80 chars); empty string clears it. Only for corrections/renames; title remains the action.' },
         priority: { type: 'string', enum: ['low', 'normal', 'high', 'urgent'], description: 'edit only' },
         progress: { type: 'object', additionalProperties: true, description: 'edit only: {label, pct?}' },
         capabilityNeeds: { type: 'array', items: { type: 'string' }, description: 'edit only: replace draft capability hints (≤10/120 chars each); [] clears' },
@@ -745,7 +756,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           return failure('invalid_request', 'action must be edit|set_dependencies|block|cancel|recover')
         }
         const allowedFields: Record<string, readonly string[]> = {
-          edit: ['title', 'priority', 'progress', 'capabilityNeeds'],
+          edit: ['title', 'priority', 'progress', 'capabilityNeeds', 'requirement'],
           set_dependencies: ['dependsOn'],
           block: ['reason', 'keepSession'],
           cancel: [],
@@ -776,6 +787,10 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           if (args.progress !== undefined && !isRecord(args.progress)) return failure('invalid_request', 'progress must be an object')
           if (args.capabilityNeeds !== undefined && !Array.isArray(args.capabilityNeeds)) return failure('invalid_request', 'capabilityNeeds must be an array of strings')
           const capabilityNeeds = args.capabilityNeeds === undefined ? undefined : normalizeCapabilityNeeds(args.capabilityNeeds)
+          const requirementProvided = args.requirement !== undefined
+          const requirementResult = requirementProvided ? normalizeRequirement(args.requirement) : undefined
+          if (requirementResult !== undefined && !requirementResult.ok) return failure('invalid_request', requirementResult.message)
+          const requirement = requirementResult?.ok === true ? requirementResult.value : undefined
           const title = asString(args.title)
           const priorityRaw = asString(args.priority)
           if (priorityRaw !== undefined && !['low', 'normal', 'high', 'urgent'].includes(priorityRaw)) {
@@ -787,7 +802,9 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           }
           try {
             const updated = await deps.stores.tasks.update(taskId, (current) => {
-              const { capabilityNeeds: oldNeeds, ...rest } = current
+              const { capabilityNeeds: oldNeeds, requirement: oldRequirement, ...rest } = current
+              // 只有本次显式传了 requirement 才覆盖/清空；改 title 等不能顺手丢掉归属。
+              const nextRequirement = requirementProvided ? requirement : oldRequirement
               const nextProgress = progress !== undefined
                 ? { label: progress.label as string, ...(typeof progress.pct === 'number' ? { pct: progress.pct } : {}), at: timestamp }
                 : undefined
@@ -797,6 +814,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
                 ...(priorityRaw !== undefined ? [{ field: 'priority', before: current.priority, after: priorityRaw }] : []),
                 ...(progress !== undefined ? [{ field: 'progress', before: current.progress, after: nextProgress }] : []),
                 ...(capabilityNeeds !== undefined ? [{ field: 'capabilityNeeds', before: oldNeeds ?? [], after: nextNeeds ?? [] }] : []),
+                ...(requirementProvided ? [{ field: 'requirement', before: oldRequirement ?? '', after: requirement ?? '' }] : []),
               ]
               return {
                 ...rest,
@@ -804,6 +822,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
                 ...(priorityRaw !== undefined ? { priority: priorityRaw as Priority } : {}),
                 ...(nextProgress !== undefined ? { progress: nextProgress } : {}),
                 ...(nextNeeds !== undefined ? { capabilityNeeds: nextNeeds } : {}),
+                ...(nextRequirement !== undefined ? { requirement: nextRequirement } : {}),
                 updatedAt: timestamp,
                 lastActivityAt: timestamp,
                 timeline: appendTimeline(current.timeline, buildEditTimeline({
@@ -1083,6 +1102,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           const rows = (record.tasks ?? []).map((task) => ({
             id: task.id,
             title: clipLine(String(task.title ?? ''), TASK_TITLE_CHARS),
+            ...(task.requirement !== undefined ? { requirement: task.requirement } : {}),
             status: task.status,
             column: task.column,
             priority: task.priority,

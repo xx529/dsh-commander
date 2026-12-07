@@ -734,9 +734,9 @@ commander_task_dispatch(args)
 
 | 工具 | 入参（要点） | 出参（要点） | 写盘 |
 |---|---|---|---|
-| `commander_task_create` | `title/goal/workspaceId?/priority?/commandId?/dependsOn?` | `{taskId,status:'draft',version,dependsOn,waitingFor,ready}` | tasks + commands |
+| `commander_task_create` | `title/goal/requirement?/workspaceId?/priority?/commandId?/dependsOn?`（title=动作、requirement=归属，见 `task-requirement-contract-patch.md`） | `{taskId,status:'draft',version,dependsOn,waitingFor,ready}` | tasks + commands |
 | `commander_task_get` | `taskId` | 单条任务（version/status/round/dependsOn/waitingFor/ready/block/pendingDispatch/acceptanceCount/…） | 否 |
-| `commander_task_update` | `taskId + expectedRevision + action`；字段按 action 严格校验 | `{taskId,status,version}` | tasks（统一状态机） |
+| `commander_task_update` | `taskId + expectedRevision + action`；字段按 action 严格校验（edit 含 `requirement?`） | `{taskId,status,version}` | tasks（统一状态机） |
 | `commander_task_dispatch` | §9.1 + 依赖/单卡守卫 | §9.1 + `dependency_unmet`/`pending_dispatch_exists` | tasks/dispatches/sessions/workspaces |
 | `commander_task_list` | `statuses?/includeArchived?/q?/searchIn?/timeField?/since?/until?/limit?/offset?` | `{total,offset,limit,returned,hasMore,nextOffset,now,counts,columns,pendingDispatch,tasks[]}`；行含 `version/round/dispatchable/waitingFor/blockReason/acceptanceCount` | 否 |
 | `commander_workspace_list` | 无 | `{total, workspaces:[{id,name,path,summary,policy,sessionCount}]}`；只出已启用（allowed）工作区 | 否 |

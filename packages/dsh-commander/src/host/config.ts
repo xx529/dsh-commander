@@ -268,6 +268,8 @@ export const BOARD_EDITS_DETAIL_MAX = 20
 export const ARCHIVE_LIST_MAX = 100
 /** M2：人工改板标题长度上限。 */
 export const BOARD_TITLE_MAX = 200
+/** 2026-12-07：任务「需求」归属名单值上限（归一化后计；超限拒绝，不截断）。 */
+export const REQUIREMENT_MAX = 80
 /** M3：turn/end 注入文本上限（整条，含元数据行与截断标记；不得超投递上限 PROMPT_TEXT_MAX=8192）。 */
 export const INJECTION_TEXT_MAX = 8_192
 /** M3：截断保留的头部上限；尾部用剩余预算（约 2KB 减去标记与元数据行）。 */

@@ -103,7 +103,7 @@
 
 | action | 允许来源 | 字段 | 副作用 |
 |---|---|---|---|
-| `edit` | `draft/proposed/queued/running/blocked/review` | `title?/priority?/progress?` | 只改元数据；追加 timeline |
+| `edit` | `draft/proposed/queued/running/blocked/review` | `title?/priority?/progress?/requirement?` | 只改元数据；追加 timeline（`requirement` 见 `task-requirement-contract-patch.md`） |
 | `set_dependencies` | `draft/proposed/blocked(round=1)` | `dependsOn[]` | 校验 DAG/终态（同 commander_task_create）；清 `dependencyNotifiedAt`；不放行 queued/running/review |
 | `block` | `draft/proposed/queued/running` | `reason`；`keepSession?` | 默认先停 queued/running 会话，失败不落状态；写 `block{reason,code:'manual',since}`；timeline 记「已停止 N 个关联会话」；`keepSession=true` 只标注不停会话 |
 | `cancel` | 任何非终态 | — | 先停会话（成功后 link.status=idle）；清 pending/block；追加 timeline |
@@ -191,7 +191,7 @@ flowchart LR
 
 ### 5.2 `commander_task_create`
 
-参数：`title`（必填）、`goal`（必填）、`workspaceId?`、`priority?`、`commandId?`、`dependsOn?: string[]`（≤5）。
+参数：`title`（必填，动作：动词开头）、`goal`（必填）、`requirement?`（归属：单值名词短语，≤80，见 `task-requirement-contract-patch.md`）、`workspaceId?`、`priority?`、`commandId?`、`dependsOn?: string[]`（≤5）。
 
 - 校验 `dependsOn`：任务存在、非自身、无重复、无环；不要求依赖已完成（允许排期），但**不得指向 `cancelled` 或非 done 的 `archived`**（永远无法满足）。`done` 或 `archivedFrom='done'` 视为已满足。
 - 输出：`{ taskId, status:'draft', version, dependsOn, waitingFor, ready }`。
@@ -200,7 +200,7 @@ flowchart LR
 
 参数：`taskId`。
 
-输出（紧凑 JSON）：`id, version, title, status, round, workspaceId, priority, dependsOn, waitingFor, ready, primarySessionId?, block?, pendingDispatch, acceptanceCount, evidenceInsufficientCount, updatedAt`。
+输出（紧凑 JSON）：`id, version, title, requirement?, status, round, workspaceId, priority, dependsOn, waitingFor, ready, primarySessionId?, block?, pendingDispatch, acceptanceCount, evidenceInsufficientCount, updatedAt`。
 
 用途：**任何 `commander_task_update` 前先取最新 `version`**，作为 CAS 前置。
 
@@ -267,7 +267,7 @@ flowchart LR
 | `POST /commander/tasks/:id/cancel` | 非终态→cancelled | 先停会话；失败不取消；清 pending/block；成功后 link.status=idle |
 | `POST /commander/tasks/:id/pause` | `running/queued→blocked`；`blocked` 仅补停会话 | 先停会话；失败不落状态；写 `block.code='manual'`；timeline 记停止数 |
 
-看板 `PATCH /board/tasks/:id` **只保留 priority/title**；`status` 字段一律 400/409，不再接受拖拽改状态。
+看板 `PATCH /board/tasks/:id` **只保留 priority/title/requirement**；`status` 字段一律 400/409，不再接受拖拽改状态。
 
 ### 5.8 只读查询工具（2026-11-23 增补）
 
@@ -436,7 +436,7 @@ export function checkTransition(task: TaskRecord, to: TaskStatus, ctx: Transitio
 | `src/host/tools/index.ts` | `commander_task_get`；`commander_task_update` action/CAS；`commander_task_dispatch` 守卫；`commander_task_report` 来源守卫 |
 | `src/host/dispatch/service.ts` | 依赖/单卡守卫；确认写循环重读 status/round/deps；spawn 失败重试 |
 | `src/host/trigger/status.ts` | queued/blocked→running 走迁移；清 block；状态变化写 timeline |
-| `src/host/api/routes/handlers.ts` | 新增 `/cancel`；accept/archive/restore 校验；board PATCH 只留 priority/title |
+| `src/host/api/routes/handlers.ts` | 新增 `/cancel`；accept/archive/restore 校验；board PATCH 只留 priority/title/requirement |
 | `src/client/board.ts` / `BoardPage.tsx` / `locales.ts` / `styles.ts` | 五列、无拖拽、取消按钮、依赖 badge、抽屉五段、中英文案 |
 
 ---
@@ -457,7 +457,7 @@ export function checkTransition(task: TaskRecord, to: TaskStatus, ctx: Transitio
 | 回收站 | `cancelled`、`archived` | 状态/归档时间 | archived 可恢复 |
 
 - **不做状态拖拽**；状态推进通过 commander 工具或人专用按钮。
-- `board PATCH` 仅 priority/title；状态字段拒绝。
+- `board PATCH` 仅 priority/title/requirement；状态字段拒绝。
 - 验收通过、归档、恢复、取消是看板按钮，不是拖拽。
 
 ### 8.2 文案

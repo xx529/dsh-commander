@@ -308,3 +308,106 @@ test('commander_task_dispatch output schema accepts every DispatchTaskResult var
   // 说明：DSH validator 对 property-level required 的缺失字段校验较宽松；此处契约重点是「三种真实返回都不被拒」。
   tools.dispose()
 })
+
+test('create/edit requirement: normalized single value, title and requirement stay separate', async () => {
+  const { stores, tools } = await setup()
+  const specs = tools.specs()
+  const exec = { agent: createFakeAgent({ sessionId: 'session-commander' }), signal: { throwIfAborted: () => undefined } }
+  const create = specs.commander_task_create as { execute: (args: unknown, exec: unknown) => Promise<unknown> }
+  const update = specs.commander_task_update as { execute: (args: unknown, exec: unknown) => Promise<unknown> }
+  const get = specs.commander_task_get as { execute: (args: unknown, exec: unknown) => Promise<unknown> }
+  const list = specs.commander_task_list as { execute: (args: unknown, exec: unknown) => Promise<unknown> }
+
+  // title = 动作；requirement = 归属。一个落库、一个落库，互不替代。
+  const created = (await create.execute({
+    title: '改：create_task 带需求字段',
+    goal: '让同一需求的任务自动成组',
+    requirement: '  任务板关联\n与需求层  ',
+  }, exec)) as { taskId: string }
+  const record = stores.tasks.get(created.taskId)
+  assert.equal(record?.title, '改：create_task 带需求字段')
+  assert.equal(record?.requirement, '任务板关联 与需求层')
+  assert.notEqual(record?.title, record?.requirement)
+
+  // 不传 requirement = 旧行为：字段不存在，不自动从 title 提取。
+  const plain = (await create.execute({ title: '改：无归属任务', goal: 'G' }, exec)) as { taskId: string }
+  assert.equal('requirement' in (stores.tasks.get(plain.taskId) ?? {}), false)
+  // 纯空白等同未设置，不落字段。
+  const blank = (await create.execute({ title: '改：空白归属', goal: 'G', requirement: '   ' }, exec)) as { taskId: string }
+  assert.equal('requirement' in (stores.tasks.get(blank.taskId) ?? {}), false)
+
+  // 详情与列表都带 requirement，供复用同一个需求名。
+  const got = (await get.execute({ taskId: created.taskId }, exec)) as { title: string; requirement?: string; version: number }
+  assert.equal(got.title, '改：create_task 带需求字段')
+  assert.equal(got.requirement, '任务板关联 与需求层')
+  const listed = (await list.execute({}, exec)) as { tasks: Array<{ id: string; requirement?: string }> }
+  assert.equal(listed.tasks.find(row => row.id === created.taskId)?.requirement, '任务板关联 与需求层')
+
+  // edit 只改归属：title 不动；改名兜底走同一个归一化。
+  const edited = (await update.execute({
+    taskId: created.taskId, expectedRevision: got.version, action: 'edit', requirement: '  任务板关联与需求层  ',
+  }, exec)) as { version: number }
+  assert.equal(stores.tasks.get(created.taskId)?.requirement, '任务板关联与需求层')
+  assert.equal(stores.tasks.get(created.taskId)?.title, '改：create_task 带需求字段')
+
+  // edit title 只改动作：requirement 不动。
+  const retitled = (await update.execute({
+    taskId: created.taskId, expectedRevision: edited.version, action: 'edit', title: '改：create_task 需求参数',
+  }, exec)) as { version: number }
+  assert.equal(stores.tasks.get(created.taskId)?.title, '改：create_task 需求参数')
+  assert.equal(stores.tasks.get(created.taskId)?.requirement, '任务板关联与需求层')
+
+  // 空串 = 清空归属（字段移除）；之后仍可重新设置。
+  const cleared = (await update.execute({
+    taskId: created.taskId, expectedRevision: retitled.version, action: 'edit', requirement: '',
+  }, exec)) as { version: number }
+  assert.equal(stores.tasks.get(created.taskId)?.requirement, undefined)
+  assert.equal(stores.tasks.get(created.taskId)?.title, '改：create_task 需求参数')
+  await update.execute({ taskId: created.taskId, expectedRevision: cleared.version, action: 'edit', requirement: '任务板关联与需求层' }, exec)
+  assert.equal(stores.tasks.get(created.taskId)?.requirement, '任务板关联与需求层')
+  tools.dispose()
+})
+
+test('requirement rejects non-strings and over-limit values, and is not accepted by other actions', async () => {
+  const { stores, tools } = await setup()
+  const specs = tools.specs()
+  const exec = { agent: createFakeAgent({ sessionId: 'session-commander' }), signal: { throwIfAborted: () => undefined } }
+  const create = specs.commander_task_create as { execute: (args: unknown, exec: unknown) => Promise<unknown> }
+  const update = specs.commander_task_update as { execute: (args: unknown, exec: unknown) => Promise<unknown> }
+  const before = stores.tasks.list().length
+
+  for (const requirement of [123, { name: '需求' }, true, ['需求']]) {
+    // 真实 DSH 运行时的入参 schema 会先拒绝非字符串（抛 ToolArgsError）；回退 identity 包装时由 execute 拒绝。
+    try {
+      const rejected = (await create.execute({ title: '改：非法需求', goal: 'G', requirement }, exec)) as { ok: boolean; code: string }
+      assert.equal(rejected.ok, false, JSON.stringify(requirement))
+      assert.equal(rejected.code, 'invalid_request')
+    } catch (error) {
+      assert.match(String(error), /must be a string/u, JSON.stringify(requirement))
+    }
+  }
+  const tooLong = (await create.execute({ title: '改：超长需求', goal: 'G', requirement: '需'.repeat(81) }, exec)) as { ok: boolean; code: string }
+  assert.equal(tooLong.ok, false)
+  assert.equal(tooLong.code, 'invalid_request')
+  assert.equal(stores.tasks.list().length, before, 'rejected creates must not write')
+  // 边界：80 字（归一化后）允许。
+  const max = (await create.execute({ title: '改：边界需求', goal: 'G', requirement: '需'.repeat(80) }, exec)) as { taskId: string }
+  assert.equal(stores.tasks.get(max.taskId)?.requirement?.length, 80)
+
+  const base = stores.tasks.get(max.taskId)
+  try {
+    const badEdit = (await update.execute({ taskId: max.taskId, expectedRevision: base?.version, action: 'edit', requirement: 42 }, exec)) as { ok: boolean; code: string }
+    assert.equal(badEdit.ok, false)
+    assert.equal(badEdit.code, 'invalid_request')
+  } catch (error) {
+    assert.match(String(error), /must be a string/u)
+  }
+  // 其他 action 仍按字段白名单拒绝 requirement。
+  const wrongAction = (await update.execute({
+    taskId: max.taskId, expectedRevision: base?.version, action: 'set_dependencies', dependsOn: [], requirement: '需求',
+  }, exec)) as { ok: boolean; code: string; message: string }
+  assert.equal(wrongAction.ok, false)
+  assert.equal(wrongAction.code, 'invalid_request')
+  assert.match(wrongAction.message, /not allowed for action/)
+  tools.dispose()
+})

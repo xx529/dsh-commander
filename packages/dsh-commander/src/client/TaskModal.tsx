@@ -13,6 +13,7 @@ import type { ReportMaterialView, TaskDetailView, TaskTimelineView, TaskView } f
 import {
   acceptanceSummary, buildTaskRounds, canArchiveTask, canCancelTask, canPauseTask, formatClockTime,
   hasPendingDispatch, priorityLabelKey, statusLabelKey, waitingFor,
+  boardRequirementKey, boardRequirementOptions, REQUIREMENT_MAX_CHARS,
 } from './board'
 import type { TaskRoundView } from './board'
 import { formatRound } from './locales'
@@ -45,6 +46,7 @@ export interface TaskModalProps {
   onPause: (task: TaskView) => void
   onPriority: (task: TaskView, priority: string) => void
   onTitle: (task: TaskView, title: string) => void
+  onRequirement: (task: TaskView, requirement: string) => void
   onAccept: (task: TaskView, note?: string) => void
   onRework: (task: TaskView, comment: string) => void
 }
@@ -117,6 +119,7 @@ function editFieldKey(field: string | undefined): string {
     case 'status': return 'board.field.status'
     case 'priority': return 'board.field.priority'
     case 'title': return 'board.field.title'
+    case 'requirement': return 'board.field.requirement'
     case 'progress': return 'board.field.progress'
     case 'capabilityNeeds': return 'board.field.capabilityNeeds'
     case 'dependsOn': return 'board.field.dependsOn'
@@ -398,7 +401,7 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const
 
 /** 居中双列任务明细弹窗。 */
 export function TaskModal({
-  t, load, task, state, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onAccept, onRework,
+  t, load, task, state, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onRequirement, onAccept, onRework,
 }: TaskModalProps): ReactNode {
   const [confirmAccept, setConfirmAccept] = React.useState(false)
   const [acceptNote, setAcceptNote] = React.useState('')
@@ -406,6 +409,9 @@ export function TaskModal({
   const [reworkComment, setReworkComment] = React.useState('')
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [goalExpanded, setGoalExpanded] = React.useState(false)
+  // 「从已有需求名里选择」：同一快照内的名称去重，避免同一需求多种写法。
+  const requirementOptions = React.useMemo(() => boardRequirementOptions(state.tasks), [state.tasks])
+  const requirementListId = `dshc-dm-req-${task?.id ?? 'unknown'}`
   const [roundFilter, setRoundFilter] = React.useState<'all' | number>('all')
   const [expandedEvents, setExpandedEvents] = React.useState<ReadonlySet<string>>(() => new Set())
   const [collapsedGroups, setCollapsedGroups] = React.useState<ReadonlySet<string>>(() => new Set())
@@ -966,6 +972,31 @@ export function TaskModal({
                   }
                 }}
               />
+            </div>
+            <div className="dshc-dm-req-row">
+              <label className="dshc-dm-req-label" htmlFor={requirementListId}>{t('board.field.requirement')}</label>
+              <input
+                key={`${task.id}:${task.requirement ?? ''}`}
+                id={requirementListId}
+                className="dshc-dm-req-input"
+                list={`${requirementListId}-options`}
+                defaultValue={boardRequirementKey(task.requirement) ?? ''}
+                maxLength={REQUIREMENT_MAX_CHARS}
+                placeholder={t('board.modal.requirementPlaceholder')}
+                title={t('board.modal.requirementHint')}
+                onBlur={event => { onRequirement(task, event.currentTarget.value) }}
+                onKeyDown={event => {
+                  if (event.key === 'Enter') event.currentTarget.blur()
+                  if (event.key === 'Escape') {
+                    event.currentTarget.value = boardRequirementKey(task.requirement) ?? ''
+                    event.currentTarget.blur()
+                  }
+                }}
+              />
+              <datalist id={`${requirementListId}-options`}>
+                {requirementOptions.map(name => <option key={name} value={name} />)}
+              </datalist>
+              <span className="dshc-dm-req-limit" aria-hidden>{t('board.modal.requirementLimit', { max: String(REQUIREMENT_MAX_CHARS) })}</span>
             </div>
             <div className="dshc-dm-submeta">
               <select

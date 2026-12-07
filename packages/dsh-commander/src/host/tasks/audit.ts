@@ -4,6 +4,7 @@ import type { TaskTimelineActor, TaskTimelineChange, TaskTimelineItem } from '..
 
 const FIELD_LABELS: Readonly<Record<string, string>> = {
   title: '标题',
+  requirement: '需求',
   priority: '优先级',
   progress: '进度',
   capabilityNeeds: '能力项',

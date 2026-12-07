@@ -195,6 +195,8 @@ export interface TaskView {
   id: string
   title?: string
   goal?: string
+  /** 2026-12-07：单值需求归属名（可选；看板卡片小字/明细编辑/同需求分组）。 */
+  requirement?: string
   /** Task creation time (snapshot and detail rows carry it; older hosts may omit). */
   createdAt?: number
   /** Optimistic-concurrency version (detail payload). */
@@ -590,7 +592,7 @@ export interface TaskDetailView {
 /** Body of `PATCH /commander/board/tasks/:id` (m2m3 patch §2.4). */
 export interface BoardPatchRequest {
   /** 看板 PATCH 只允许元数据；状态走 accept/archive/restore/cancel 路由或 commander 工具。 */
-  field: 'priority' | 'title'
+  field: 'priority' | 'title' | 'requirement'
   value: string
   editId: string
   requestId: string

@@ -224,6 +224,8 @@ function columnStatuses(column: string): readonly string[] {
 export interface TaskListRow {
   id: string
   title: string
+  /** 2026-12-07：需求归属名（可选；列表行用于让指挥官复用同一名称）。 */
+  requirement?: string
   status: TaskStatus
   column: string
   priority: Priority
@@ -258,6 +260,7 @@ export function buildTaskRow(input: {
   return {
     id: task.id,
     title: task.title,
+    ...(task.requirement !== undefined ? { requirement: task.requirement } : {}),
     status: task.status,
     column: hostBoardColumnOf(task.status),
     priority: task.priority,

@@ -151,14 +151,16 @@ test('PATCH board: 30s 合并窗口内多条 edit 合并为一条 [board-edit] �
     seedTask(host.stores)
     await host.webServer.invoke('PATCH', '/commander/board/tasks/task_m2_1', { field: 'title', value: '新标题', editId: 'edit_merge_1', requestId: 'req_m2_merge_1' })
     await host.webServer.invoke('PATCH', '/commander/board/tasks/task_m2_1', { field: 'priority', value: 'urgent', editId: 'edit_merge_2', requestId: 'req_m2_merge_2' })
+    await host.webServer.invoke('PATCH', '/commander/board/tasks/task_m2_1', { field: 'requirement', value: '任务板关联与需求层', editId: 'edit_merge_3', requestId: 'req_m2_merge_3' })
     await sleep(120)
     const prompts = host.controller.prompts.filter((prompt) => String((prompt.content as Array<{ text: string }>)[0]?.text ?? '').includes('[board-edit]'))
     assert.equal(prompts.length, 1, 'merged into one injection')
     const text = String((prompts[0]?.content as Array<{ text: string }>)[0]?.text)
-    assert.match(text, /editIds=edit_merge_1,edit_merge_2/)
+    assert.match(text, /editIds=edit_merge_1,edit_merge_2,edit_merge_3/)
     assert.match(text, /injectionKey=/)
     assert.match(text, /title: M2 任务 → 新标题/)
     assert.match(text, /priority: normal → urgent/)
+    assert.match(text, /requirement:  → 任务板关联与需求层/)
     assert.match(text, /不要回滚用户改动/)
     const edits = host.stores.boardEdits.list().filter((edit) => edit.taskId === 'task_m2_1')
     assert.ok(edits.every((edit) => edit.injectedAt !== undefined), 'injectedAt written after delivery')
@@ -505,6 +507,48 @@ test('POST pause: blocked task only re-stops leftover session, keeps blocked sta
     assert.equal(task?.status, 'blocked')
     assert.match(task?.timeline.at(-1)?.text ?? '', /用户暂停会话；已停止 1 个关联会话/)
     assert.equal(host.stores.sessions.list().find((item) => item.sessionId === 's-work')?.status, 'idle')
+  } finally {
+    host.restoreEnv()
+  }
+})
+
+
+test('PATCH board: requirement is normalized, can be cleared, and rejects illegal values', async () => {
+  const host = await setup({ mergeMs: 20 })
+  try {
+    seedTask(host.stores)
+    const set = await host.webServer.invoke('PATCH', '/commander/board/tasks/task_m2_1', {
+      field: 'requirement', value: '  任务板关联 \n 与需求层  ', editId: 'edit_req_1', requestId: 'req_m2_req_1',
+    })
+    assert.equal(set.status, 200)
+    const setBody = set.body as { task: Record<string, unknown>; boardEdit: { editId: string } }
+    assert.equal(setBody.task.requirement, '任务板关联 与需求层')
+    assert.equal(setBody.task.title, 'M2 任务', 'requirement edit must not touch title')
+    const edit = host.stores.boardEdits.get('edit_req_1')
+    assert.equal(edit?.field, 'requirement')
+    assert.equal(edit?.before, '')
+    assert.equal(edit?.after, '任务板关联 与需求层')
+    assert.equal(edit?.actor, 'user')
+    const stored = host.stores.tasks.get('task_m2_1')
+    assert.equal(stored?.requirement, '任务板关联 与需求层')
+    assert.equal(stored?.timeline.at(-1)?.changes?.[0]?.field, 'requirement')
+
+    const cleared = await host.webServer.invoke('PATCH', '/commander/board/tasks/task_m2_1', {
+      field: 'requirement', value: '   ', editId: 'edit_req_2', requestId: 'req_m2_req_2',
+    })
+    assert.equal(cleared.status, 200)
+    assert.equal('requirement' in (host.stores.tasks.get('task_m2_1') ?? {}), false, 'empty string clears ownership')
+
+    const nonString = await host.webServer.invoke('PATCH', '/commander/board/tasks/task_m2_1', {
+      field: 'requirement', value: 42, editId: 'edit_req_3', requestId: 'req_m2_req_3',
+    })
+    assert.equal(nonString.status, 400)
+    assert.equal((nonString.body as { code: string }).code, 'invalid_request')
+    const tooLong = await host.webServer.invoke('PATCH', '/commander/board/tasks/task_m2_1', {
+      field: 'requirement', value: '需'.repeat(81), editId: 'edit_req_4', requestId: 'req_m2_req_4',
+    })
+    assert.equal(tooLong.status, 400)
+    assert.equal('requirement' in (host.stores.tasks.get('task_m2_1') ?? {}), false)
   } finally {
     host.restoreEnv()
   }

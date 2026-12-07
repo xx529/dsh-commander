@@ -15,8 +15,9 @@ import type { DependencyNotifier } from '../tasks/notifications.ts'
 import { stopTaskSessions } from '../tasks/stop-sessions.ts'
 import { performBlock } from '../tasks/actions.ts'
 import { buildEditTimeline } from '../tasks/audit.ts'
+import { normalizeRequirement } from '../tasks/requirement.ts'
 
-export type BoardField = 'priority' | 'title'
+export type BoardField = 'priority' | 'title' | 'requirement'
 
 export const BOARD_PRIORITIES: Priority[] = ['low', 'normal', 'high', 'urgent']
 const ARCHIVE_SOURCES: TaskStatus[] = ['review', 'done', 'cancelled']
@@ -59,7 +60,7 @@ export function boardEditInjectionKey(taskId: string, editIds: string[]): string
 /** [board-edit] 注入文本（逐字段 before→after；只同步最终态，不回滚用户改动）。 */
 export function buildBoardEditText(task: TaskRecord, merged: MergeRecord): string {
   const lines = [`[board-edit] taskId=${task.id} by=user`]
-  for (const field of ['title', 'priority'] as BoardField[]) {
+  for (const field of ['title', 'priority', 'requirement'] as BoardField[]) {
     if (!(field in merged.after)) continue
     lines.push(`${field}: ${String(merged.before[field])} → ${String(merged.after[field])}`)
   }
@@ -205,8 +206,8 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
       if (field === 'status') {
         return { ok: false, invalid: true, message: 'status 不能通过看板 PATCH 修改：请用 accept/archive/restore/cancel 路由或 commander 工具', field: 'field' }
       }
-      if (field === undefined || !['priority', 'title'].includes(field)) {
-        return { ok: false, invalid: true, message: 'field must be one of priority|title', field: 'field' }
+      if (field === undefined || !['priority', 'title', 'requirement'].includes(field)) {
+        return { ok: false, invalid: true, message: 'field must be one of priority|title|requirement', field: 'field' }
       }
       const editId = asString(input.editId)
       if (editId === undefined) return { ok: false, invalid: true, message: 'editId is required', field: 'editId' }
@@ -245,6 +246,25 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
             actor: 'user',
             prefix: '用户改板',
             changes: [{ field: 'priority', before: task.priority, after: value }],
+          })),
+        }
+      } else if (field === 'requirement') {
+        // 需求名：人工纠错/改名兜底；空串 = 取消归属（字段移除，与「未设置」同义）。
+        const normalized = normalizeRequirement(input.value)
+        if (!normalized.ok) return { ok: false, invalid: true, message: normalized.message, field: 'value' }
+        const value = normalized.value
+        const { requirement: currentRequirement, ...rest } = task
+        before = currentRequirement ?? ''
+        after = value ?? ''
+        next = {
+          ...rest,
+          ...(value !== undefined ? { requirement: value } : {}),
+          updatedAt: at,
+          timeline: appendTimeline(task.timeline, buildEditTimeline({
+            at,
+            actor: 'user',
+            prefix: '用户改板',
+            changes: [{ field: 'requirement', before: currentRequirement ?? '', after: value ?? '' }],
           })),
         }
       } else {

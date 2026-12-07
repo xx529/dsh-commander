@@ -15,6 +15,7 @@ import {
   REPORT_MATERIAL_TITLE_MAX,
   REPORT_MATERIAL_URL_MAX,
   REPORT_SUMMARY_MAX,
+  REQUIREMENT_MAX,
   REWORK_COMMENT_MAX,
   ROTATION_PERIOD_MAX_DAYS,
   ROTATION_PERIOD_MIN_DAYS,
@@ -298,6 +299,8 @@ export interface TaskRecord {
   id: string
   title: string
   goal: string
+  /** 2026-12-07：单值「需求/主题」归属名；缺省=未设置，旧任务不回填。 */
+  requirement?: string
   status: TaskStatus
   workspaceId: string
   priority: Priority
@@ -699,6 +702,7 @@ export const isTaskRecord: Validator<TaskRecord> = (value) =>
   isString(value.id) &&
   isString(value.title) &&
   isString(value.goal) &&
+  (value.requirement === undefined || isString(value.requirement, 1, REQUIREMENT_MAX)) &&
   isEnum(TASK_STATUSES)(value.status) &&
   isString(value.workspaceId) &&
   isEnum(PRIORITIES)(value.priority) &&

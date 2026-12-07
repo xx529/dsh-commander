@@ -29,6 +29,8 @@ export interface WorkspaceView {
 export interface TaskView {
   id: string
   title: string
+  /** 2026-12-07：单值需求归属名（缺省=未设置）。 */
+  requirement?: string
   status: string
   workspaceId: string
   workspaceIds: string[]
@@ -172,6 +174,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
   return {
     id: task.id,
     title: task.title,
+    ...(task.requirement !== undefined ? { requirement: task.requirement } : {}),
     status: task.status,
     workspaceId: task.workspaceId,
     workspaceIds: task.workspaceIds ?? (task.workspaceId !== '' ? [task.workspaceId] : []),
