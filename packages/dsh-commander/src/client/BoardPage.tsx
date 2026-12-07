@@ -808,7 +808,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                         />
                       ) : null}
                     </div>
-                    {/* 关系轨：绝对定位在右缘，静止态透明；data-rel-chain=true（组内）才淡入。
+                    {/* 关系轨：绝对定位在卡片边框外侧（列 padding 留白），静止态透明；data-rel-chain=true（组内）才淡入。
                         段数=关系种类，段色来自注册表，新增关系无需改这里。 */}
                     {rail.length === 0 ? null : (
                       <span className="dshc-rel-rail" aria-hidden="true" data-rel-count={String(rail.length)}>
