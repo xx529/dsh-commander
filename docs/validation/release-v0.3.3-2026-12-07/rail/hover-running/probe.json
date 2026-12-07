@@ -1,0 +1,89 @@
+{
+  "html": "packages/dsh-commander/tests/artifacts/board-relations/highlight.html",
+  "taskId": "task_rel_r",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "hovered": true,
+  "page": {
+    "rects": {
+      "card": {
+        "x": 311.39,
+        "y": 249.5,
+        "width": 252.41,
+        "height": 90.5,
+        "right": 563.8,
+        "bottom": 340
+      },
+      "rail": {
+        "x": 563.8,
+        "y": 259.5,
+        "width": 4,
+        "height": 70.5,
+        "right": 567.8,
+        "bottom": 330
+      },
+      "actions": {
+        "x": 527.8,
+        "y": 314,
+        "width": 28,
+        "height": 20,
+        "right": 555.8,
+        "bottom": 334
+      },
+      "buttons": [
+        {
+          "action": "cancel",
+          "rect": {
+            "x": 533.8,
+            "y": 314,
+            "width": 22,
+            "height": 20,
+            "right": 555.8,
+            "bottom": 334
+          }
+        }
+      ]
+    },
+    "railDom": {
+      "right": "-5px",
+      "width": "4px",
+      "opacity": "1",
+      "pointerEvents": "none",
+      "position": "absolute",
+      "segments": 1
+    },
+    "actionsDom": {
+      "right": "7px",
+      "opacity": "0",
+      "pointerEvents": "none"
+    },
+    "intersections": [],
+    "clearancePx": 8,
+    "buttonHits": [
+      {
+        "action": "cancel",
+        "tag": "SPAN",
+        "className": "dshc-board-card-cap"
+      }
+    ]
+  },
+  "hoverState": {
+    "hovered": true,
+    "railOpacity": "1",
+    "actionsOpacity": "1",
+    "actionsPointerEvents": "auto",
+    "litGroup": 4,
+    "dimmed": 7
+  },
+  "verdict": {
+    "railOutsideCard": true,
+    "overlapsAnyButton": false,
+    "clearancePx": 8,
+    "actionButtons": 1,
+    "actionsVisible": true,
+    "railLit": true
+  }
+}
