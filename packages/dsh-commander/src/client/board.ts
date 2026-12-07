@@ -1230,7 +1230,7 @@ export function sessionHighlightChain(index: BoardSessionIndex, taskId: string):
  * 统一构建双向邻接表，悬停时求连通分量。
  *
  * 新增关系类型（同工作区、同目标……）只需要往 `DEFAULT_BOARD_RELATIONS` 加一条
- * `BoardRelationEdge`：邻接、高亮、淡化、外框颜色都自动参与，不改高亮逻辑。
+ * `BoardRelationEdge`：邻接、高亮、淡化、关系轨段数与颜色都自动参与，不改版式。
  */
 export interface BoardRelationContext {
   /** 共享会话索引；关系边只读快照，不发请求。 */
@@ -1238,9 +1238,9 @@ export interface BoardRelationContext {
 }
 
 export interface BoardRelationEdge {
-  /** 稳定 id：写进卡片 `data-rel-kinds`，并作为外框强调色的键。 */
+  /** 稳定 id：写进卡片 `data-rel-kinds`，并作为关系轨段色的键。 */
   id: string
-  /** 该关系外框的强调色（CSS 值，写到卡片的 `--dshc-rel-ring*`）。 */
+  /** 该关系在关系轨上的颜色（CSS 值；依赖=蓝、共享会话=紫）。 */
   accent: string
   /** 一张卡的直接关联卡 id；由索引统一过滤自身、不可见和快照外节点。 */
   neighbors: (task: TaskView, context: BoardRelationContext) => readonly string[]
@@ -1279,9 +1279,9 @@ export interface BoardRelationIndex {
   sessions: BoardSessionIndex
   /** 所有关系合并后的双向邻接表；只含至少一条可见边的任务。 */
   adjacency: ReadonlyMap<string, ReadonlySet<string>>
-  /** taskId → 参与的关系 id（按注册顺序；外框最多取前两种画圈）。 */
+  /** taskId → 参与的关系 id（按注册顺序；关系轨按此顺序分段）。 */
   relationsByTask: ReadonlyMap<string, readonly string[]>
-  /** 关系 id → 外框强调色。 */
+  /** 关系 id → 关系轨段色。 */
   accentById: ReadonlyMap<string, string>
 }
 
@@ -1334,6 +1334,43 @@ export function relationGroup(index: BoardRelationIndex, taskId: string): Readon
     }
   }
   return seen.size > 1 ? seen : null
+}
+
+/** 关系轨的一段；段数=关系种类，颜色由注册表 `accent` 下发，CSS 不认识关系 id。 */
+export interface BoardRelationRailSegment {
+  /** React key：1~4 种关系时是关系 id；5+ 合并段是剩余 id 的拼接。 */
+  id: string
+  /** 该段的 CSS background：单关系色，或 5+ 时剩余关系的竖向色谱。 */
+  background: string
+}
+
+/** 视觉上限：最多 4 段；第 5 种起不再加段，压进第 4 段色谱。 */
+export const BOARD_RELATION_RAIL_MAX = 4
+
+/**
+ * 把一张卡的关系 id 列表转成右缘关系轨的分段（README §3.1 / §9）：
+ * 1~4 种关系 = 1~4 段实色；5+ = 前 3 段实色 + 第 4 段剩余关系色谱。
+ * 只消费注册顺序和 `accent`，因此新增关系类型不需要改版式或新增关系专属 CSS。
+ */
+export function boardRelationRail(
+  relations: readonly string[],
+  accentById: ReadonlyMap<string, string>,
+  fallback = 'var(--dshc-board-accent)',
+): BoardRelationRailSegment[] {
+  const accents = relations.map(id => accentById.get(id) ?? fallback)
+  if (relations.length <= BOARD_RELATION_RAIL_MAX) {
+    return relations.map((id, index) => ({ id, background: accents[index] ?? fallback }))
+  }
+  const headCount = BOARD_RELATION_RAIL_MAX - 1
+  const tail = accents.slice(headCount)
+  const step = 100 / tail.length
+  const stops = tail
+    .map((accent, index) => `${accent} ${(index * step).toFixed(1)}% ${((index + 1) * step).toFixed(1)}%`)
+    .join(', ')
+  return [
+    ...relations.slice(0, headCount).map((id, index) => ({ id, background: accents[index] ?? fallback })),
+    { id: relations.slice(headCount).join('+'), background: `linear-gradient(180deg, ${stops})` },
+  ]
 }
 
 /** 卡片在依赖连线覆盖层坐标系里的矩形（相对看板滚动容器）。 */

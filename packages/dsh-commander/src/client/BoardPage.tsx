@@ -15,7 +15,7 @@ import type { TaskRuntimeView, TaskView } from './types'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, boardCapabilityBadge, buildBoardPatch, canAcceptTask, canArchiveTask, canRepairReply,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText,
-  buildBoardRelationIndex, relationGroup, DEPENDENCY_RELATION_ID, SESSION_RELATION_ID,
+  buildBoardRelationIndex, boardRelationRail, relationGroup, DEPENDENCY_RELATION_ID, SESSION_RELATION_ID,
   boardSessionHint, sessionHighlightChain, boardVisibleTasks, boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
   formatBoardTime, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   archiveCount, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
@@ -294,10 +294,12 @@ export interface BoardInjected {
 /** Props received by the slot entry. */
 export type BoardPageProps = BoardInjected
 
-/** 关系外框的 CSS 变量：颜色来自可注册关系边，样式只认变量，不认具体关系 id。 */
-interface RelationRingStyle extends React.CSSProperties {
-  '--dshc-rel-ring'?: string
-  '--dshc-rel-ring-2'?: string
+/** 关系轨的 CSS 变量：主关系色只用于锚点边框/辉光；段色逐段下发，样式不认关系 id。 */
+interface RelationRailStyle extends React.CSSProperties {
+  '--dshc-rel-primary'?: string
+}
+interface RelationSegmentStyle extends React.CSSProperties {
+  '--dshc-rel-seg': string
 }
 
 /** Detail load state for one task (shared with the centered modal). */
@@ -631,23 +633,21 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   <div className="dshc-board-column-empty">{t(filterActive ? 'board.filter.empty' : 'board.column.empty')}</div>
                 ) : null}
                 {grouped[column.id].map(task => {
+                  // 关系轨只在整组高亮时可见；静止态 DOM 里保留一条透明轨，才有淡入淡出。
+                  const railRelations = relationIndex.relationsByTask.get(task.id) ?? []
                   const inGroup = activeGroup !== null && activeGroup.has(task.id)
-                  // 只有组内卡才需要关系种类与颜色；组外统一淡出。
-                  const relations = inGroup ? relationIndex.relationsByTask.get(task.id) ?? [] : []
+                  // 只有组内卡才把关系暴露给 `data-rel-*` / 悬停提示；组外统一淡出。
+                  const relations = inGroup ? railRelations : []
                   const dimmed = activeGroup !== null && !inGroup
                   const isAnchor = inGroup && activeTaskId === task.id
                   const hasDependency = relations.includes(DEPENDENCY_RELATION_ID)
                   const hasSession = relations.includes(SESSION_RELATION_ID)
                   const primaryRelation = relations[0]
-                  const secondaryRelation = relations[1]
-                  // 一张卡最多画两圈（outline + ::after）；更多关系仍参与连通高亮。
-                  const relationStyle: RelationRingStyle | undefined = primaryRelation === undefined
+                  const rail = boardRelationRail(railRelations, relationIndex.accentById)
+                  const relationStyle: RelationRailStyle | undefined = primaryRelation === undefined
                     ? undefined
                     : {
-                        '--dshc-rel-ring': relationIndex.accentById.get(primaryRelation) ?? 'var(--dshc-board-accent)',
-                        ...(secondaryRelation === undefined
-                          ? {}
-                          : { '--dshc-rel-ring-2': relationIndex.accentById.get(secondaryRelation) ?? 'var(--dshc-session-accent)' }),
+                        '--dshc-rel-primary': relationIndex.accentById.get(primaryRelation) ?? 'var(--dshc-board-accent)',
                       }
                   const cardTime = formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt)
                   // 只有当前轮的运行数据才进底行；旧轮 runtime 不冒充本轮。
@@ -674,7 +674,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     style={relationStyle}
                     data-rel-chain={relations.length > 0 ? 'true' : 'false'}
                     data-rel-active={isAnchor ? 'true' : 'false'}
-                    data-rel-secondary={secondaryRelation === undefined ? 'false' : 'true'}
+                    data-rel-count={String(relations.length)}
                     data-rel-dim={dimmed ? 'true' : 'false'}
                     data-rel-kinds={relations.join(' ')}
                     data-dep-chain={hasDependency ? 'true' : 'false'}
@@ -808,6 +808,16 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                         />
                       ) : null}
                     </div>
+                    {/* 关系轨：绝对定位在右缘，静止态透明；data-rel-chain=true（组内）才淡入。
+                        段数=关系种类，段色来自注册表，新增关系无需改这里。 */}
+                    {rail.length === 0 ? null : (
+                      <span className="dshc-rel-rail" aria-hidden="true" data-rel-count={String(rail.length)}>
+                        {rail.map(segment => {
+                          const segmentStyle: RelationSegmentStyle = { '--dshc-rel-seg': segment.background }
+                          return <i key={segment.id} className="dshc-rel-seg" style={segmentStyle} />
+                        })}
+                      </span>
+                    )}
                   </article>
                   )
                 })}

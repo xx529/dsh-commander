@@ -1006,13 +1006,28 @@ check('blur clears both dependency and session highlights',
   && boardContainer.querySelectorAll('.dshc-board-card[data-session-dim="true"]').length === 0
   && boardContainer.querySelectorAll('.dshc-board-card[data-session-chain="true"]').length === 0)
 
-// 2026-12-07 关系图：q 只依赖 p，p 与 r 共享会话 → 悬停 q 也要把 r 一起高亮（传递）。
-const relationState = id => ({
-  active: cardById(id).getAttribute('data-rel-active'),
-  chain: cardById(id).getAttribute('data-rel-chain'),
-  kinds: cardById(id).getAttribute('data-rel-kinds'),
-  dim: cardById(id).getAttribute('data-rel-dim'),
-})
+// 2026-12-07 方案 A 关系轨：q 只依赖 p，p 与 r 共享会话 → 悬停 q 也要把 r 一起高亮（传递）。
+// 静止态没有轨；组高亮时每张卡按关系种类在右缘显示分段轨。
+const relationState = id => {
+  const card = cardById(id)
+  return {
+    active: card.getAttribute('data-rel-active'),
+    chain: card.getAttribute('data-rel-chain'),
+    kinds: card.getAttribute('data-rel-kinds'),
+    dim: card.getAttribute('data-rel-dim'),
+    count: card.getAttribute('data-rel-count'),
+    segments: [...card.querySelectorAll('.dshc-rel-seg')].map(segment => segment.getAttribute('style') ?? ''),
+  }
+}
+check('static cards show no relation rail and no relation state',
+  boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length === 0
+  && [...boardContainer.querySelectorAll('.dshc-board-card')].every(card => card.getAttribute('data-rel-count') === '0')
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"] .dshc-rel-rail').length === 0,
+  JSON.stringify({
+    chain: boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length,
+    rails: boardContainer.querySelectorAll('.dshc-rel-rail').length,
+    lit: boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"] .dshc-rel-rail').length,
+  }))
 await act(async () => { cardById('task_q').focus() })
 check('dependency and shared-session become one transitive highlight group',
   relationState('task_q').active === 'true'
@@ -1030,30 +1045,46 @@ check('dependency and shared-session become one transitive highlight group',
     r: relationState('task_r'),
     dim: boardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length,
   }))
-const pRingStyle = cardById('task_p').getAttribute('style') ?? ''
-const rRingStyle = cardById('task_r').getAttribute('style') ?? ''
-check('a card in both relations gets two dashed ring colours',
-  cardById('task_p').getAttribute('data-rel-secondary') === 'true'
-  && pRingStyle.includes('--dshc-rel-ring')
-  && pRingStyle.includes('var(--dshc-board-accent)')
-  && pRingStyle.includes('var(--dshc-session-accent)')
-  && cardById('task_r').getAttribute('data-rel-secondary') === 'false'
-  && rRingStyle.includes('var(--dshc-session-accent)')
-  && !rRingStyle.includes('var(--dshc-board-accent)'),
-  pRingStyle)
+const pSegments = relationState('task_p').segments.join('|')
+const qSegments = relationState('task_q').segments.join('|')
+const rSegments = relationState('task_r').segments.join('|')
+check('rails show one segment per relation type with the registered accents',
+  relationState('task_p').count === '2'
+  && relationState('task_p').segments.length === 2
+  && pSegments.includes('var(--dshc-board-accent)')
+  && pSegments.includes('var(--dshc-session-accent)')
+  && relationState('task_q').count === '1'
+  && relationState('task_q').segments.length === 1
+  && qSegments.includes('var(--dshc-board-accent)')
+  && relationState('task_r').count === '1'
+  && relationState('task_r').segments.length === 1
+  && rSegments.includes('var(--dshc-session-accent)')
+  && !rSegments.includes('var(--dshc-board-accent)'),
+  JSON.stringify({ p: pSegments, q: qSegments, r: rSegments }))
+check('cards outside the highlight group are dimmed and carry no lit rail',
+  [...boardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]')]
+    .every(card => card.getAttribute('data-rel-chain') === 'false')
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"] .dshc-rel-rail').length === 3,
+  JSON.stringify({
+    dim: boardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length,
+    lit: boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"] .dshc-rel-rail').length,
+  }))
 await act(async () => { cardById('task_q').blur() })
-check('blur clears the transitive highlight group',
+check('blur clears the transitive highlight group and every rail',
   boardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length === 0
-  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length === 0)
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length === 0
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-count="0"]').length === boardContainer.querySelectorAll('.dshc-board-card').length)
 await act(async () => { cardById('task_q').dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true })) })
-check('mouse hover pulls the same transitive group',
+check('mouse hover pulls the same transitive group and rails',
   cardById('task_r').getAttribute('data-rel-chain') === 'true'
-  && cardById('task_p').getAttribute('data-rel-chain') === 'true',
+  && cardById('task_p').getAttribute('data-rel-chain') === 'true'
+  && cardById('task_p').querySelectorAll('.dshc-rel-seg').length === 2,
   cardById('task_r').getAttribute('data-rel-chain'))
 await act(async () => { cardById('task_q').dispatchEvent(new window.MouseEvent('mouseout', { bubbles: true })) })
-check('leaving the group hover restores every card',
+check('leaving the group hover restores every card and hides the rails',
   boardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length === 0
-  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length === 0)
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length === 0
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"] .dshc-rel-rail').length === 0)
 
 await act(async () => { cardById('task_r').focus() })
 check('a session-only hover still pulls the dependency-linked card into the group',

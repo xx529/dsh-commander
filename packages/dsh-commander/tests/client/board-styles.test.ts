@@ -131,25 +131,32 @@ test('waiting dependency edges keep the amber dashed + casing treatment', () => 
 })
 
 /**
- * 关联整组高亮（2026-12-07）：依赖与共享会话都改成虚线外框，只靠颜色区分；
- * 组外卡淡出。外框颜色来自可注册关系边的 CSS 变量，样式不认具体关系 id。
+ * 关联整组高亮（2026-12-07 方案 A「关系轨」）：关系不再用虚线外框表达。
+ * 静止态没有轨；悬停/聚焦出整组后，组内卡在右缘淡入 4px 分段竖轨，
+ * 段数=关系种类、段色来自可注册关系边的 CSS 变量；组外卡淡出。
  */
-test('relation rings share one dashed treatment and differ only by accent', () => {
+test('relation rails replace dashed rings and only light up inside the highlight group', () => {
   assert.match(block(STYLES, '.dshc-board'), /--dshc-session-accent: #[0-9a-f]{6};/u)
   assert.match(block(STYLES, '.dshc-board'), /--dshc-board-accent:/u)
-  const chain = block(STYLES, ".dshc-board-card[data-rel-chain='true']")
-  assert.match(chain, /outline:\s*1px dashed/u)
-  assert.match(chain, /var\(--dshc-rel-ring,\s*var\(--dshc-board-accent\)\)/u)
-  const active = block(STYLES, ".dshc-board-card[data-rel-active='true']")
-  assert.match(active, /outline:\s*1\.5px dashed var\(--dshc-rel-ring,\s*var\(--dshc-board-accent\)\);/u)
-  assert.doesNotMatch(active, /border-color:/u)
-  // 同时属于两种关系时第二圈也是虚线，颜色取第二条边。
-  const secondary = block(STYLES, ".dshc-board-card[data-rel-secondary='true']::after")
-  assert.match(secondary, /border:\s*1px dashed/u)
-  assert.match(secondary, /var\(--dshc-rel-ring-2,\s*var\(--dshc-session-accent\)\)/u)
-  assert.match(block(STYLES, ".dshc-board-card[data-rel-secondary='true'][data-rel-active='true']::after"), /border-width:\s*1\.5px;/u)
-  const dim = block(STYLES, ".dshc-board-card[data-rel-dim='true']")
-  assert.match(dim, /opacity:\s*\.3;/u)
+  // 旧的两圈虚线（outline + ::after）与 secondary 外框全部退役。
+  assert.equal(STYLES.includes('--dshc-rel-ring'), false)
+  assert.equal(STYLES.includes('data-rel-secondary'), false)
+  const rail = block(STYLES, '.dshc-rel-rail')
+  assert.match(rail, /position:\s*absolute;/u)
+  assert.match(rail, /right:\s*4px;/u)
+  assert.match(rail, /width:\s*4px;/u)
+  assert.match(rail, /opacity:\s*0;/u)
+  assert.match(rail, /transition:[^;]*opacity \.16s ease/u)
+  const seg = block(STYLES, '.dshc-rel-seg')
+  assert.match(seg, /background:\s*var\(--dshc-rel-seg,\s*var\(--dshc-board-accent\)\);/u)
+  const lit = block(STYLES, ".dshc-board-card[data-rel-chain='true'] .dshc-rel-rail")
+  assert.match(lit, /opacity:\s*1;/u)
+  assert.match(lit, /drop-shadow/u)
+  const anchor = block(STYLES, ".dshc-board-card[data-rel-active='true']")
+  assert.match(anchor, /border-color:\s*color-mix/u)
+  // 关系不再借用 outline；outline 只留给 :focus-visible。
+  assert.doesNotMatch(anchor, /outline:/u)
+  assert.match(block(STYLES, ".dshc-board-card[data-rel-dim='true']"), /opacity:\s*\.3;/u)
   const hint = block(STYLES, '.dshc-board-hover-hint')
   assert.match(hint, /position:\s*absolute;/u)
   assert.match(hint, /color:\s*var\(--dshc-session-accent\);/u)
@@ -291,14 +298,14 @@ test('card hover lifts and brightens borders without recoloring the card or left
   assert.match(focus, /outline:\s*2px solid var\(--dsw-alias-border-selected\);/u)
   assert.match(focus, /outline-offset:\s*2px;/u)
 
-  // 关系高亮只加虚线外框，不整卡换底色/覆盖左侧状态条。
-  for (const selector of [".dshc-board-card[data-rel-chain='true']", ".dshc-board-card[data-rel-active='true']"]) {
-    const rel = block(STYLES, selector)
-    assert.doesNotMatch(rel, /background:/u, selector)
-    assert.doesNotMatch(rel, /(^|[^-])border-color:/u, selector)
-    assert.doesNotMatch(rel, /border-left-color:/u, selector)
-    assert.match(rel, /dashed/u, selector)
-  }
+  // 关系高亮只用右缘轨：不整卡换底色、不覆盖左侧状态条，也不画外框。
+  const chainRail = block(STYLES, ".dshc-board-card[data-rel-chain='true'] .dshc-rel-rail")
+  assert.doesNotMatch(chainRail, /background:/u)
+  const relActive = block(STYLES, ".dshc-board-card[data-rel-active='true']")
+  assert.doesNotMatch(relActive, /background:/u)
+  assert.doesNotMatch(relActive, /outline:/u)
+  assert.doesNotMatch(relActive, /box-shadow:/u)
+  assert.doesNotMatch(relActive, /border-left-color:/u)
 })
 
 /**

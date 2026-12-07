@@ -13,7 +13,7 @@ import {
   sortColumnTasks, sortReviewColumnTasks, statusLabelKey, storeBoardRead, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
   buildBoardSessionIndex, sessionHighlightChain, boardVisibleTasks,
-  buildBoardRelationIndex, relationGroup, DEFAULT_BOARD_RELATIONS,
+  buildBoardRelationIndex, boardRelationRail, relationGroup, DEFAULT_BOARD_RELATIONS, BOARD_RELATION_RAIL_MAX,
   DEPENDENCY_RELATION, DEPENDENCY_RELATION_ID, SESSION_RELATION, SESSION_RELATION_ID,
   BOARD_SESSION_HINT_MAX, boardSessionHint,
   downstreamCounts, groupArchiveByMonthDay, normalizeBoardColumnFr, resizeBoardColumnFr,
@@ -741,7 +741,7 @@ test('relation graph joins dependency and shared-session into one hover group', 
   }
   assert.equal(relationGroup(index, 'lonely'), null)
   assert.equal(relationGroup(index, 'missing'), null)
-  // 关系种类按注册顺序记录：B 同时参与依赖与会话，外框可画两圈。
+  // 关系种类按注册顺序记录：B 同时参与依赖与会话，关系轨画两段。
   assert.deepEqual([...index.relationsByTask.get('a') ?? []], [DEPENDENCY_RELATION_ID])
   assert.deepEqual([...index.relationsByTask.get('b') ?? []], [DEPENDENCY_RELATION_ID, SESSION_RELATION_ID])
   assert.deepEqual([...index.relationsByTask.get('c') ?? []], [SESSION_RELATION_ID])
@@ -770,6 +770,41 @@ test('a new relation type only registers an edge and joins the same highlight gr
   assert.equal(index.accentById.get('workspace'), '#123456')
   assert.deepEqual([...index.relationsByTask.get('a') ?? []], ['workspace'])
   assert.deepEqual([...index.relationsByTask.get('b') ?? []], [DEPENDENCY_RELATION_ID, 'workspace'])
+})
+
+test('relation rail segments follow registration order and cap at four segments', () => {
+  const accents = new Map([
+    [DEPENDENCY_RELATION_ID, 'var(--dshc-board-accent)'],
+    [SESSION_RELATION_ID, 'var(--dshc-session-accent)'],
+  ])
+  assert.deepEqual(boardRelationRail([], accents), [])
+  assert.deepEqual(boardRelationRail([SESSION_RELATION_ID], accents), [
+    { id: SESSION_RELATION_ID, background: 'var(--dshc-session-accent)' },
+  ])
+  assert.deepEqual(boardRelationRail([DEPENDENCY_RELATION_ID, SESSION_RELATION_ID], accents), [
+    { id: DEPENDENCY_RELATION_ID, background: 'var(--dshc-board-accent)' },
+    { id: SESSION_RELATION_ID, background: 'var(--dshc-session-accent)' },
+  ])
+  // 新增关系只注册 id + accent，轨自动多一段，不改版式。
+  const extended = new Map(accents)
+  extended.set('goal', '#5fd3c4')
+  extended.set('batch', '#f2a6c0')
+  extended.set('workspace', '#e7c27d')
+  const four = boardRelationRail([DEPENDENCY_RELATION_ID, SESSION_RELATION_ID, 'goal', 'batch'], extended)
+  assert.equal(four.length, BOARD_RELATION_RAIL_MAX)
+  assert.deepEqual(four.map(segment => segment.background), [
+    'var(--dshc-board-accent)', 'var(--dshc-session-accent)', '#5fd3c4', '#f2a6c0',
+  ])
+  // 第 5 种起：前 3 段保留，第 4 段压成剩余关系色谱（不再加段，也不会把卡撑宽）。
+  const five = boardRelationRail([DEPENDENCY_RELATION_ID, SESSION_RELATION_ID, 'goal', 'batch', 'workspace'], extended)
+  assert.equal(five.length, BOARD_RELATION_RAIL_MAX)
+  assert.deepEqual(five.slice(0, 3).map(segment => segment.background), [
+    'var(--dshc-board-accent)', 'var(--dshc-session-accent)', '#5fd3c4',
+  ])
+  assert.equal(five[3]?.id, 'batch+workspace')
+  assert.match(five[3]?.background ?? '', /^linear-gradient\(180deg, #f2a6c0 0\.0% 50\.0%, #e7c27d 50\.0% 100\.0%\)$/u)
+  // 未知 id 用兜底色，不影响段数。
+  assert.deepEqual(boardRelationRail(['mystery'], accents, '#123456'), [{ id: 'mystery', background: '#123456' }])
 })
 
 test('relation graph only uses visible primarySessionId links', () => {

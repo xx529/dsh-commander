@@ -808,30 +808,36 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 }
 .dshc-board-card-run svg { flex: none; opacity: .7; }
 .dshc-board-card-run span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* 关联整组高亮：组外卡淡出；组内外框线型统一 dashed，颜色由可注册关系边下发
-   （--dshc-rel-ring / --dshc-rel-ring-2），依赖=蓝、共享会话=紫。
-   新增关系只加 BoardRelationEdge 定义，不改这里的判定。 */
+/* 关联整组高亮（方案 A「关系轨」，2026-12-07）：
+   关系不再画外框——静止态没有任何轨/虚线；悬停或键盘聚焦触发连通分量后，
+   组内每张卡在右缘淡入一条 4px 分段竖轨（段数=关系种类，段色由可注册关系边下发），
+   组外卡淡出且不显示轨。新增关系只加 BoardRelationEdge 定义，段数与颜色自动跟随。 */
 .dshc-board-card[data-rel-dim='true'] { opacity: .3; }
-.dshc-board-card[data-rel-chain='true'] {
-  outline: 1px dashed color-mix(in srgb, var(--dshc-rel-ring, var(--dshc-board-accent)) 72%, transparent);
-  outline-offset: -2px;
+.dshc-rel-rail {
+  position: absolute; right: 4px; top: 9px; bottom: 9px; width: 4px;
+  display: flex; flex-direction: column; gap: 2px; border-radius: 99px;
+  pointer-events: none; opacity: 0;
+  transition: opacity .16s ease, filter .16s ease;
 }
+.dshc-rel-seg {
+  flex: 1 1 0; min-height: 3px; border-radius: 99px;
+  background: var(--dshc-rel-seg, var(--dshc-board-accent));
+  transition: background .16s ease;
+}
+/* 组内才点亮；组外（含被淡化的卡）轨保持透明。 */
+.dshc-board-card[data-rel-chain='true'] .dshc-rel-rail {
+  opacity: 1;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dshc-rel-primary, var(--dshc-board-accent)) 50%, transparent));
+}
+/* 锚点用主关系色染边框（不是 outline，也不是第二圈外框），轨辉光更强。 */
 .dshc-board-card[data-rel-active='true'] {
-  outline: 1.5px dashed var(--dshc-rel-ring, var(--dshc-board-accent));
-  outline-offset: -2px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, .24);
+  border-color: color-mix(in srgb, var(--dshc-rel-primary, var(--dshc-board-accent)) 50%, var(--dsw-alias-border-l1));
 }
-/* 一张卡同时属于两种关系时，第二圈用 ::after 叠加（outline 只有一层）。
-   更多关系只参与连通高亮，不无限叠框。 */
-.dshc-board-card[data-rel-secondary='true']::after {
-  content: ''; position: absolute; inset: 3px; border-radius: 7px;
-  border: 1px dashed color-mix(in srgb, var(--dshc-rel-ring-2, var(--dshc-session-accent)) 72%, transparent);
-  pointer-events: none;
+.dshc-board-card[data-rel-active='true'] .dshc-rel-rail {
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--dshc-rel-primary, var(--dshc-board-accent)) 62%, transparent));
 }
-.dshc-board-card[data-rel-secondary='true'][data-rel-active='true']::after {
-  border-width: 1.5px;
-  border-color: var(--dshc-rel-ring-2, var(--dshc-session-accent));
-}
+/* 卡片飞行期间轨跟着 ghost 走，不做自己的过渡，避免宽度/位置同时动画。 */
+.dshc-board-card[data-motion='true'] .dshc-rel-rail { transition: none; }
 .dshc-board-downstream { font-size: 9px; color: var(--dsw-alias-label-quaternary); white-space: nowrap; }
 .dshc-dep-gate {
   min-width: 0; min-height: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 5px 7px 6px; border-radius: 7px;
@@ -2000,6 +2006,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 @media (prefers-reduced-motion: reduce) {
   .dshc-board-card, .dshc-board-card:hover { transition: none; }
   .dshc-board-card:hover { transform: none; }
+  .dshc-rel-rail { transition: none; }
   .dshc-ball, .dshc-button, .dshc-input { transition: none; }
   .dshc-ball:hover, .dshc-ball:active { transform: none; }
   .dshc-ball[data-busy='true']::after { animation: none; }
