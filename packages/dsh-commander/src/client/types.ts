@@ -73,6 +73,67 @@ export interface UiWorkspaceService {
   openSession(sessionId: string): void
 }
 
+/**
+ * One session projection handed to an input-trigger source. The shell passes
+ * stable identity only; sources must not retain the value across calls.
+ */
+export interface InputTriggerSession {
+  readonly sessionId: string
+}
+
+/** One row rendered by the shell's shared `@` / `/` candidate menu. */
+export interface InputTriggerCandidate {
+  /** Row identity and first search key (the display name is repeated here). */
+  readonly name: string
+  /** Display title; the name itself when absent. */
+  readonly label?: string
+  readonly description?: string
+  /** Reference glyph token, mapped by the shell to its icon set. */
+  readonly icon?: 'file' | 'folder' | 'session'
+  readonly hint?: string
+  /** Optional visual heading shared by adjacent candidates. */
+  readonly section?: string
+  /** Opaque source-owned pick payload. */
+  readonly value?: string
+  readonly drill?: boolean
+}
+
+/** Pick payload the shell hands back to the owning source. */
+export interface InputTriggerPick {
+  readonly candidate: InputTriggerCandidate
+  readonly session: InputTriggerSession
+  readonly action?: 'pick' | 'drill'
+}
+
+/**
+ * What a source returns for one pick. `text` is spliced over the trigger span
+ * as plain text (no chip, no structured payload).
+ */
+export type InputTriggerOutcome = { readonly text: string; readonly continue?: boolean } | undefined
+
+/**
+ * One trigger source. This is the minimal face of the installed
+ * `@deepseek-ai/dsh-client-ui-input-trigger` contract used by this bundle:
+ * the package is not a browser seed module, so the shape is declared locally
+ * and resolved through `ctx.inject(['inputTriggers'], …)` at runtime.
+ */
+export interface InputTriggerSource {
+  readonly trigger: '@'
+  readonly name: string
+  readonly order?: number
+  readonly showGroupTitle?: boolean
+  candidates(
+    session: InputTriggerSession,
+    request: { readonly query: string; readonly signal?: AbortSignal },
+  ): Promise<readonly InputTriggerCandidate[]>
+  onPick(pick: InputTriggerPick): InputTriggerOutcome
+}
+
+/** The `ctx.inputTriggers` service face (source registration only). */
+export interface InputTriggerService {
+  registerSource(source: InputTriggerSource): Disposer
+}
+
 /** The Cordis client root context this bundle is applied to. */
 export interface ClientContext {
   slots: SlotsService
@@ -81,7 +142,7 @@ export interface ClientContext {
   /** Optional service lookup (`strict=false` returns undefined instead of throwing). */
   get?<T = unknown>(name: string, strict?: boolean): T | undefined
   /** Cordis 动态依赖：列出的服务可用后执行回调（返回 disposer）。 */
-  inject?(deps: readonly string[], callback: (ctx: unknown) => void | (() => void)): unknown
+  inject?(deps: readonly string[], callback: (ctx: ClientContext) => void | Disposer): unknown
   locale?: ClientLocaleService
   /** Layout service (hard dependency: the board page switches main panels). */
   layout?: LayoutService
@@ -89,6 +150,8 @@ export interface ClientContext {
   uiWorkspace?: UiWorkspaceService
   /** Session UI service (soft: the approval card reads its `sessionStatus`). */
   uiSession?: { sessionStatus?: unknown }
+  /** Input-trigger service (soft: resolves late, only the commander `@` source uses it). */
+  inputTriggers?: InputTriggerService
 }
 
 // ---------------------------------------------------------------------------

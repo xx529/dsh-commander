@@ -27,6 +27,7 @@ import type {
 } from './types'
 import { createLazySessionStatus, createOpenSession } from './lazy-services'
 import { installOpenSessionChannel } from './open-session-channel'
+import { installWorkspaceMention } from './workspace-mention'
 
 // Harness 用：直接构造卡片描述符并渲染右侧栏内容（不经过宿主）。
 export { createBoardCard }
@@ -93,6 +94,19 @@ function applyClient(ctx: ClientContext): void {
     ctx.effect(() => installOpenSessionChannel(store, ctx), 'commander: open-session channel')
   } catch (error) {
     console.error('[dsh-commander] open-session channel installation failed', error)
+  }
+
+  // 指挥官会话的 `@` 工作区快捷方式：作为官方 input-trigger 管线的一个额外
+  // 来源注册（普通会话返回空候选，原生 @ 文件提及不受影响）。inputTriggers 是
+  // 晚激活软依赖，走 ctx.inject 解析，不进入 bundle 的 inject boot 图。
+  let workspaceMentionInstalled = false
+  try {
+    workspaceMentionInstalled = installWorkspaceMention(ctx, {
+      getView: () => store.getSnapshot(),
+      t,
+    })
+  } catch (error) {
+    console.error('[dsh-commander] workspace @ shortcut installation failed', error)
   }
 
   // Slots first: they are the product surface. Locale dictionaries and the
@@ -214,6 +228,7 @@ function applyClient(ctx: ClientContext): void {
     layout: layout !== undefined,
     openSession: openSession !== undefined,
     approvalSource: sessionStatus !== undefined,
+    workspaceMention: workspaceMentionInstalled,
   })
 }
 

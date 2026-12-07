@@ -6,15 +6,17 @@
  * `commander:board-open`，面板页切到 board 并滚动/高亮对应列；不触发 DSH、不代调 open_board。
  *
  * Requires react/react-dom/jsdom via DSH_COMMANDER_HARNESS_MODULES (see README).
- * Usage: node board-panel.mjs
+ * Usage: node board-panel.mjs [out-html]
+ *   out-html 可选：断言跑完后导出看板 HTML，供无头浏览器截图（不影响断言）。
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const windowPath = resolve(here, '../../../lib/window.js')
+const outHtml = process.argv[2]
 function depRequire() {
   const modules = process.env.DSH_COMMANDER_HARNESS_MODULES
   if (modules !== undefined && modules !== '') return createRequire(resolve(modules, 'harness-anchor.cjs'))
@@ -67,10 +69,14 @@ const snapshot = {
   // 筛选/工作区 chip/能力 badge 回归：两个工作区、四档优先级、running+review 都带 capability。
   tasks: [
     { id: 't_p', status: 'draft', title: '待派发任务', workspaceId: 'ws_1', priority: 'normal', updatedAt: 1, createdAt: 1 },
-    { id: 't_q', status: 'queued', title: '待运行任务', workspaceId: 'ws_1', priority: 'normal', updatedAt: 1, createdAt: 2 },
+    { id: 't_q', status: 'queued', title: '待运行任务', workspaceId: 'ws_1', priority: 'normal', updatedAt: 1, createdAt: 2,
+      // 降级 + 0 数量：卡片只显示「能力 (—)」，不显示「能力降级：rank_failed」。
+      capability: { status: 'fallback', enabledCount: 0, disabledCount: 0, degraded: true, reason: 'rank_failed', errorCode: 'bad-request', attempts: 1 } },
     { id: 't_r', status: 'running', title: '运行中任务', workspaceId: 'ws_1', priority: 'high', updatedAt: 1, createdAt: 3, round: 2,
       capability: { status: 'applied', enabledCount: 3, disabledCount: 2 } },
-    { id: 't_b', status: 'blocked', title: '受阻任务', workspaceId: 'ws_2', priority: 'low', updatedAt: 1, createdAt: 4 },
+    { id: 't_b', status: 'blocked', title: '受阻任务', workspaceId: 'ws_2', priority: 'low', updatedAt: 1, createdAt: 4,
+      // 降级 + 非 0 数量：仍然只显示数量。
+      capability: { status: 'fallback', enabledCount: 2, disabledCount: 1, degraded: true, reason: 'rank_failed' } },
     { id: 't_v', status: 'review', title: '待验收任务', workspaceId: 'ws_2', priority: 'urgent', updatedAt: 1, createdAt: 5, round: 3,
       capability: { status: 'applied', enabledCount: 1, disabledCount: 1 } },
     { id: 't_d', status: 'done', title: '已验收任务', workspaceId: 'ws_1', priority: 'normal', updatedAt: 1, createdAt: 6 },
@@ -240,6 +246,17 @@ check('运行中卡片也显示能力 (3/5)', await waitFor(() =>
   doc.querySelector('.dshc-board-card[data-task-id="t_r"] [data-field="capability"]')?.textContent ?? 'missing')
 check('待验收卡片仍显示能力 (1/2)', await waitFor(() =>
   doc.querySelector('.dshc-board-card[data-task-id="t_v"] [data-field="capability"]')?.textContent === '能力 (1/2)'))
+// 降级数据仍在 task.capability 里，但卡片只显示数量。
+check('降级卡只显示能力数量（2/3）', await waitFor(() =>
+  doc.querySelector('.dshc-board-card[data-task-id="t_b"] [data-field="capability"]')?.textContent === '能力 (2/3)'),
+  doc.querySelector('.dshc-board-card[data-task-id="t_b"] [data-field="capability"]')?.textContent ?? 'missing')
+check('降级且数量为 0 时用「—」占位，不出现空底行', await waitFor(() =>
+  doc.querySelector('.dshc-board-card[data-task-id="t_q"] [data-field="capability"]')?.textContent === '能力 (—)'),
+  doc.querySelector('.dshc-board-card[data-task-id="t_q"] [data-field="capability"]')?.textContent ?? 'missing')
+check('看板不出现能力降级/原因/错误码文案', (() => {
+  const text = doc.querySelector('.dshc-board')?.textContent ?? ''
+  return !text.includes('能力降级') && !text.includes('rank_failed') && !text.includes('bad-request')
+})())
 check('同一工作区的 chip 使用同一个 tone', cardWsChip('t_p')?.getAttribute('data-tone') === cardWsChip('t_r')?.getAttribute('data-tone')
   && cardWsChip('t_p')?.getAttribute('data-tone') !== null)
 check('不同工作区的 chip 使用不同 tone', cardWsChip('t_r')?.getAttribute('data-tone') !== cardWsChip('t_v')?.getAttribute('data-tone'))
@@ -288,6 +305,13 @@ check('无匹配时列显示筛选空态', await waitFor(() =>
 doc.querySelector('.dshc-board-filter-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('清空筛选后恢复 6 张卡', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
 check('清空后按钮回到 disabled', await waitFor(() => doc.querySelector('.dshc-board-filter-clear')?.disabled === true))
+
+if (outHtml !== undefined) {
+  // 导出全量看板（6 张卡，含 t_q 的降级 0 数量与 t_b 的降级 2/3），供截图验收。
+  doc.head.insertAdjacentHTML('afterbegin', '<meta charset="utf-8">')
+  writeFileSync(outHtml, `<!doctype html>\n${doc.documentElement.outerHTML}\n`)
+  console.log(`[board-panel] wrote ${outHtml}`)
+}
 
 doc.querySelector('.dshc-board-card[data-task-id="t_v"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('点击卡片打开任务明细弹窗', await waitFor(() => doc.querySelector('.dshc-dm') !== null))

@@ -1072,10 +1072,14 @@ test('capability badge uses task.capability for running and review alike', () =>
   assert.equal(noSelection?.noSelection, true)
   assert.equal(noSelection?.total, 0)
   const degraded = boardCapabilityBadge(task({
-    id: 'n', status: 'running', capability: { status: 'fallback', enabledCount: 0, disabledCount: 0, degraded: true, reason: 'rank_failed' },
+    id: 'n', status: 'running', capability: { status: 'fallback', enabledCount: 0, disabledCount: 0, degraded: true, reason: 'rank_failed', errorCode: 'bad-request', attempts: 1 },
   }))
-  assert.equal(degraded?.degraded, true)
-  assert.equal(degraded?.reason, 'rank_failed')
+  // 卡片投影只保留数量所需字段；降级原因/错误码/重试次数仍留在 task.capability 里。
+  assert.deepEqual(degraded, { enabled: 0, total: 0, noSelection: false, degraded: true })
+  const degradedCounts = boardCapabilityBadge(task({
+    id: 'n', status: 'running', capability: { status: 'fallback', enabledCount: 2, disabledCount: 1, degraded: true, reason: 'rank_failed' },
+  }))
+  assert.deepEqual(degradedCounts, { enabled: 2, total: 3, noSelection: false, degraded: true })
 })
 
 test('workspace tones resolve hash collisions and stay stable for the same set', () => {

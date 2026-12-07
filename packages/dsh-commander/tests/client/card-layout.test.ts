@@ -92,6 +92,17 @@ test('foot merges compact duration + steps + time and keeps capability on the ri
   assert.match(runStat, /title=\{t\('board\.card\.runStat'/u)
 })
 
+test('card capability line shows only the count, never the degradation reason', () => {
+  const body = cardBody()
+  // 降级/原因/错误码只在任务 state 与明细里，卡片不渲染。
+  assert.equal(body.includes('capabilityDegraded'), false)
+  assert.equal(body.includes('rank_failed'), false)
+  assert.equal(body.includes('data-degraded'), false)
+  // 数量仍沿用「能力 (enabled/total)」；0 数量用「—」占位由渲染分支保证。
+  assert.match(body, /t\('task\.capability'\)/u)
+  assert.match(body, /capability\.degraded && capability\.total === 0/u)
+})
+
 test('card actions do not occupy a permanent row', () => {
   const body = cardBody()
   const foot = body.indexOf('dshc-board-card-foot')

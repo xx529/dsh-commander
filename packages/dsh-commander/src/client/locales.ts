@@ -936,6 +936,10 @@ const zh: LocaleDict = {
   'system.boardEdit': '看板改动',
   'system.task': '任务',
   'system.session': '会话',
+  'at.section': '指挥官工作区',
+  'at.loading': '正在加载工作区…',
+  'at.empty': '没有已启用的工作区',
+  'at.emptyHint': '在「设置 → 指挥官 → 工作区」里启用后可用',
 }
 
 const en: LocaleDict = {
@@ -1866,6 +1870,10 @@ const en: LocaleDict = {
   'system.boardEdit': 'Board edit',
   'system.task': 'Task',
   'system.session': 'Session',
+  'at.section': 'Commander workspaces',
+  'at.loading': 'Loading workspaces…',
+  'at.empty': 'No enabled workspaces',
+  'at.emptyHint': 'Enable one in Settings → Commander → Workspaces',
 }
 
 /** Dictionaries handed to `ctx.locale.register`. */

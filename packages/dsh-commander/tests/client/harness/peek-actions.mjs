@@ -74,7 +74,10 @@ function check(name, condition, detail) {
   results.push(Boolean(condition))
   console.log(`${condition ? 'PASS' : 'FAIL'} ${name}${detail === undefined ? '' : ` — ${detail}`}`)
 }
-check('approval peek appears', await waitFor(() => doc.querySelector('.dshcn-attn-peek') !== null))
+// Approvals arrive through their own fetch after the dispatch snapshot; wait
+// for the approval peek itself, otherwise the first paint can still be the
+// dispatch row (fetch/jsdom timing — not a product-state assertion).
+check('approval peek appears', await waitFor(() => doc.querySelector('.dshcn-attn-peek[data-kind="approval"]') !== null))
 check('approval peek has direct allow/reject', button('允许本次') !== undefined && button('拒绝') !== undefined && doc.querySelector('.dshcn-attn-card') === null)
 button('允许本次')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('approval allow works on peek without expand', await waitFor(() => posts.some(post => post.path.includes('/native/approval/a1') && post.body?.outcome === 'allowed-once')) && doc.querySelector('.dshcn-attn-card') === null)

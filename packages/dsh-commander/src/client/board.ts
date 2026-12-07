@@ -302,10 +302,8 @@ export interface BoardCapabilityBadge {
   enabled: number
   total: number
   noSelection: boolean
+  /** 降级只用于卡片上的空数量占位；原因/错误码不进入卡片展示。 */
   degraded: boolean
-  reason?: string
-  errorCode?: string
-  attempts?: number
   unclosableCount?: number
 }
 
@@ -324,9 +322,6 @@ export function boardCapabilityBadge(task: TaskView): BoardCapabilityBadge | nul
     total,
     noSelection,
     degraded: capability.degraded === true,
-    ...(typeof capability.reason === 'string' ? { reason: capability.reason } : {}),
-    ...(typeof capability.errorCode === 'string' ? { errorCode: capability.errorCode } : {}),
-    ...(typeof capability.attempts === 'number' ? { attempts: capability.attempts } : {}),
     ...(typeof capability.unclosableCount === 'number' ? { unclosableCount: capability.unclosableCount } : {}),
   }
 }

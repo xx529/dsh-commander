@@ -751,21 +751,11 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                         // 运行中/待验收共用同一数据源（task.capability enabled/total）；缺失则隐藏。
                         const capability = boardCapabilityBadge(task)
                         if (capability === null) return null
-                        // 降级必须可见，即使 0/0；正常空集显示「未选中能力」，不再隐藏。
-                        if (capability.degraded) {
-                          const detail = [
-                            capability.errorCode ?? '',
-                            capability.attempts !== undefined ? `attempts=${capability.attempts}` : '',
-                          ].filter(item => item !== '').join(' · ')
-                          return (
-                            <span className="dshc-board-card-cap" data-field="capability" data-degraded="true" title={t('task.capabilityDegradedHint')}>
-                              <span className="dshc-cap-degraded">
-                                {`${t('task.capabilityDegraded')}：${capability.reason ?? 'unknown'}${detail === '' ? '' : ` (${detail})`}`}
-                              </span>
-                            </span>
-                          )
-                        }
-                        const count = `${capability.enabled}/${capability.total}`
+                        // 卡片只展示数量；降级/原因仍留在任务 state 与明细里，不在这里露出。
+                        // 降级回退时数量可能为 0（未增删），用「—」占位，避免底行空白导致布局跳动。
+                        const count = capability.degraded && capability.total === 0
+                          ? '—'
+                          : `${capability.enabled}/${capability.total}`
                         const label = capability.noSelection ? t('task.capabilityNoSelection') : t('task.capability')
                         const skipped = capability.unclosableCount !== undefined && capability.unclosableCount > 0
                           ? ` · ${t('task.capabilitySkipped', { count: String(capability.unclosableCount) })}`

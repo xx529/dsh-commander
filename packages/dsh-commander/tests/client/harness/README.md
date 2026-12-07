@@ -4,18 +4,19 @@
 
 | 脚本 | 做什么 | 断言数 |
 |---|---|---|
-| `smoke.mjs` | 用假 `window.__ModuleLoader__` 加载官方 factory 包裹，校验产物 id/`exports.apply`/`exports.inject`、四个槽位注册（`shell.overlay`=commander.floating、`settings.section`=commander、`main`=commander-board、`sidebar.panellist`=commander-board「任务看板」入口，含 id 与 main key 一致性、order、label 与图标 SSR）、inject（含 locale/layout）、严格 Cordis 代理下 apply 不抛错、无 remote 直连回退、`[dispatch-confirm]` 模板、attach 会话路由、审批 status 接线、accept/continue 路由、pointer-events 规则、SSR 渲染球与设置页四组 | 52 |
+| `smoke.mjs` | 用假 `window.__ModuleLoader__` 加载官方 factory 包裹，校验产物 id/`exports.apply`/`exports.inject`、四个槽位注册（`shell.overlay`=commander.floating、`settings.section`=commander、`main`=commander-board、`sidebar.panellist`=commander-board「任务看板」入口，含 id 与 main key 一致性、order、label 与图标 SSR）、inject（含 locale/layout）、严格 Cordis 代理下 apply 不抛错、无 remote 直连回退、`[dispatch-confirm]` 模板、attach 会话路由、审批 status 接线、accept/continue 路由、pointer-events 规则、SSR 渲染球与设置页四组 | 51 |
 | `bubble.mjs` | jsdom 加载真实 `lib/window.js`（`role=bubble`）+ 假 Host 数据面，驱动 `commander.status`：快照活动、SSE 活动替换、50 字符截成 40 + `...`、`null` 回退「正在思考」、turn/end 切成功文案 | 6 |
 | `interact.mjs` | jsdom 挂载 overlay：球→点击开面板→输入→点击发送/Enter 发送（Shift+Enter 不发）→助手回复渲染→Escape 关闭→「看板」按钮 selectPanel(`commander-board`)；C 面板：状态条→指挥状态浮层（绑定/任务/连接）、待处理 FAB→底部抽屉、审批卡在抽屉而非 transcript、无 disabled「总是允许」、候选折叠 disclosure；M1 确认卡：新 decision 自动开面板+抽屉→采用建议/自定义/取消各发 `[dispatch-confirm]` 用户消息→pendingDispatch=null 收起+状态条更新→过期置灰；M1R attach：自定义→切「已有会话」→`GET /commander/sessions` 列表/选中/确认发出 `mode:attach;sessionId` 模板→路由缺失降级；M2 看板：五列/卡片/受阻/依赖与待确认 badge（queued 并入运行中并带「排队中」徽标）→抽屉（五段进度/依赖面板/六分区）→取消按钮（无状态拖拽/无 status PATCH）→回收站列表+恢复→返回对话；M3：审批卡渲染/允许 answer/answerable 守卫/角标、review 抽屉验收确认+返工批注、系统消息样式、**`reportSummary`「结论」卡（结论胶囊/4 行折叠/展开收起/中文字典/摘要只渲染一次）**；**方案 A 材料区（缩略图/链接/文档行/验收 chips/灯箱/文件动作单）**；ask_user_question 问答卡（渲染/选项选中/提交走官方 `PendingQuestion.answer`、请求结束后消失）；**生产 zh 字典渲染**（看板/抽屉 5 个 kv 值非空且本地化、无 `board./approval./system.` key 直出；C 抽屉本地化）、**依赖连线覆盖层（固定矩形驱动绘制：等待中琥珀箭头 / ready 绿色箭头）**；卡片图标操作（四图标顺序/中文 label/无跳高）与运行统计（正常在跑无补投、停后补投、queued 徽标保留）；**详情 goal 空态/全文、userRequest 来源与审计说明、edit 前→后/依赖增删/block→recover 两行、版本 N（审计）同源 timeline**；设置页：四组/autoDispatch 固定/`TYPESAFE_API_KEY`/测试连接/**绑定已有会话选择器（打开→加载→已绑定高亮→确认→POST binding body、空态/错误/重试/禁用、标题/未命名/短id/相对时间/水位/创建时间、错误码映射，incl. invalid_request 原文；会话列表 limit=20 与 truncated 提示）**；**关系轨（静止态无轨、组内按关系种类分段、组外暗淡无轨、鼠标/键盘一致、移出恢复）**；**任务需求（卡片小字、同需求成组、需求+依赖+会话传递、明细输入/已有名候选/清空）** | 259 |
 | `counts.mjs` | 悬停气泡五列计数：queued 并入 running、0 列不渲染、SSE 实时更新、点数字 `invoke('open_board', {column})`、空 76 / 常规 124 / 五列 3 位数 150 | 34 |
-| `board-panel.mjs` | 壳内面板：`commander:board-open` 切看板并定位五列之一；queued 卡在运行中列带「排队中」、详情显示「待运行」 | 53 |
+| `board-panel.mjs` | 壳内面板：`commander:board-open` 切看板并定位五列之一；queued 卡在运行中列带「排队中」、详情显示「待运行」；降级卡只显示能力数量（0 数量用 `—` 占位） | 56 |
 | `board-motion.mjs` | 看板卡片移动动效：jsdom + 固定布局/WAAPI stub，跨列 ghost/目标槽/落位清理、列内排序抬升、快速连点不堆叠、reduced-motion 即时路径；同时输出事务耗时 p50/p95 | 28 |
 | `attention.mjs` | jsdom 加载真实 `lib/window.js`（`role=bubble`）+ 多卡平铺：审批完整原因/工具/命令、黄色主题、提问完整题干/单选自动跳题/多选/末题提交、派发取消、B 卡头/图标/命令标签/标题换行、无展开/card、悬停不灭卡、有卡 hover 输入/提交/离开只收输入、6px 紧间距、卡/输入同宽、1–3 卡不压扁/紧凑、每题自由输入/草稿、打开会话/失败提示、m/n+三色点、末题无跳过、派发目标/候选/自定义入口、超时自动移除、会话下拉 | 52 |
 | `approval-reject.mjs` | 审批拒绝一次点击只发一次 POST 并收卡（平铺）；无「确认允许/确认拒绝」 | 5 |
 | `peek-actions.mjs` | 审批允许/提问选项+提交/派发采用都能在 336×124 peek 直接完成，全程不展开 card；多卡通过 set_bubble_stack 自适应高度 | 12 |
 | `expired-click.mjs` | staleAt 过期后按钮仍可点；Host 404 显示明确「请求已过期」且不静默收卡 | 4 |
 | `open-session-main.mjs` | 主窗口 bundle：SSE `?client=main`、`native.open-session` → `uiWorkspace.openSession` → ack switched；uiWorkspace 缺失 / 同步抛错 → ack failed；脏帧/重复 requestId 不重复执行 | 10 |
-| `window-ball.mjs` | 原生球窗口（role=ball）：running=3 时 F Canvas 存在、review 不显示球角标、`ui.orbActivity=off` 卸载 Canvas、`commander.config` 推送后设置即时生效 | 6 |
+| `workspace-mention.mjs` | 指挥官 `@` 工作区：bundle 经 `ctx.inject` 晚解析 `inputTriggers` 且不进入 boot inject、只注册一个 `@` 来源；普通会话零候选；指挥官会话只列 `allowed=true`、名称+路径、去重名 id8；选中返回 `@name ` 纯文本 | 18 |
+| `window-ball.mjs` | 原生球窗口（role=ball）：running=3 时 F Canvas 存在、review 不显示球角标、`ui.orbActivity=off` 卸载 Canvas、`commander.config` 推送后设置即时生效 | 7 |
 | `run-harness.mjs` | 依次跑上面全部脚本并汇总退出码 | — |
 
 实测（2026-11-26，气泡活动 + 依赖连线箭头）：`52/52 checks passed`、`197/197 checks passed`、`6/6 checks passed`。
@@ -35,6 +36,10 @@
 实测（2026-12-07，方案 A「关系轨」仅高亮时显示）：`interact.mjs 252/252`，全量 harness PASS（614 checks 合计，17 个脚本）。
 
 实测（2026-12-07，任务「需求」字段与同需求关系）：`interact.mjs 259/259`，全量 harness PASS（621 checks 合计，18 个脚本；含 settings-v4）。
+
+实测（2026-12-07，指挥官 `@` 工作区快捷方式）：`workspace-mention.mjs 18/18`，全量 harness PASS（639 checks 合计，19 个脚本）。同轮把 `peek-actions.mjs` 的审批等待从「任意 peek」收紧为「审批 peek」：审批数据是独立 fetch，晚于 dispatch 快照到达，原先的断言会偶发读到 dispatch 行（jsdom/fetch 时序，不是产品回归）。
+
+实测（2026-12-07，任务卡隐藏能力降级、只显示数量）：`board-panel.mjs 56/56`，全量 harness PASS（642 checks 合计，19 个脚本）。
 
 ## 前置
 
