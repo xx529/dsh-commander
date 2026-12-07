@@ -131,19 +131,24 @@ test('waiting dependency edges keep the amber dashed + casing treatment', () => 
 })
 
 /**
- * 共享会话高亮（2026-12-02）：与依赖高亮并存但必须可区分。
- * 依赖用 border/glow（蓝），会话用 outline（紫）+ 会话号胶囊；会话样式不能改写 border，
- * 否则两种关系叠加时会互相覆盖、看不出高亮原因。
+ * 关联整组高亮（2026-12-07）：依赖与共享会话都改成虚线外框，只靠颜色区分；
+ * 组外卡淡出。外框颜色来自可注册关系边的 CSS 变量，样式不认具体关系 id。
  */
-test('shared-session highlighting stays distinct from dependency highlighting', () => {
+test('relation rings share one dashed treatment and differ only by accent', () => {
   assert.match(block(STYLES, '.dshc-board'), /--dshc-session-accent: #[0-9a-f]{6};/u)
-  const chain = block(STYLES, ".dshc-board-card[data-session-chain='true']")
+  assert.match(block(STYLES, '.dshc-board'), /--dshc-board-accent:/u)
+  const chain = block(STYLES, ".dshc-board-card[data-rel-chain='true']")
   assert.match(chain, /outline:\s*1px dashed/u)
-  assert.match(chain, /outline-color|var\(--dshc-session-accent\)/u)
-  const active = block(STYLES, ".dshc-board-card[data-session-active='true']")
-  assert.match(active, /outline:\s*1\.5px solid var\(--dshc-session-accent\);/u)
+  assert.match(chain, /var\(--dshc-rel-ring,\s*var\(--dshc-board-accent\)\)/u)
+  const active = block(STYLES, ".dshc-board-card[data-rel-active='true']")
+  assert.match(active, /outline:\s*1\.5px dashed var\(--dshc-rel-ring,\s*var\(--dshc-board-accent\)\);/u)
   assert.doesNotMatch(active, /border-color:/u)
-  const dim = block(STYLES, ".dshc-board-card[data-dep-dim='true'], .dshc-board-card[data-session-dim='true']")
+  // 同时属于两种关系时第二圈也是虚线，颜色取第二条边。
+  const secondary = block(STYLES, ".dshc-board-card[data-rel-secondary='true']::after")
+  assert.match(secondary, /border:\s*1px dashed/u)
+  assert.match(secondary, /var\(--dshc-rel-ring-2,\s*var\(--dshc-session-accent\)\)/u)
+  assert.match(block(STYLES, ".dshc-board-card[data-rel-secondary='true'][data-rel-active='true']::after"), /border-width:\s*1\.5px;/u)
+  const dim = block(STYLES, ".dshc-board-card[data-rel-dim='true']")
   assert.match(dim, /opacity:\s*\.3;/u)
   const hint = block(STYLES, '.dshc-board-hover-hint')
   assert.match(hint, /position:\s*absolute;/u)
@@ -286,12 +291,13 @@ test('card hover lifts and brightens borders without recoloring the card or left
   assert.match(focus, /outline:\s*2px solid var\(--dsw-alias-border-selected\);/u)
   assert.match(focus, /outline-offset:\s*2px;/u)
 
-  // 依赖高亮只染三边，不再整卡换底色/覆盖左侧状态条。
-  for (const selector of [".dshc-board-card[data-dep-chain='true']", ".dshc-board-card[data-dep-active='true']"]) {
-    const dep = block(STYLES, selector)
-    assert.doesNotMatch(dep, /background:/u, selector)
-    assert.doesNotMatch(dep, /(^|[^-])border-color:/u, selector)
-    assert.doesNotMatch(dep, /border-left-color:/u, selector)
+  // 关系高亮只加虚线外框，不整卡换底色/覆盖左侧状态条。
+  for (const selector of [".dshc-board-card[data-rel-chain='true']", ".dshc-board-card[data-rel-active='true']"]) {
+    const rel = block(STYLES, selector)
+    assert.doesNotMatch(rel, /background:/u, selector)
+    assert.doesNotMatch(rel, /(^|[^-])border-color:/u, selector)
+    assert.doesNotMatch(rel, /border-left-color:/u, selector)
+    assert.match(rel, /dashed/u, selector)
   }
 })
 

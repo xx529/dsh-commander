@@ -1006,16 +1006,70 @@ check('blur clears both dependency and session highlights',
   && boardContainer.querySelectorAll('.dshc-board-card[data-session-dim="true"]').length === 0
   && boardContainer.querySelectorAll('.dshc-board-card[data-session-chain="true"]').length === 0)
 
+// 2026-12-07 关系图：q 只依赖 p，p 与 r 共享会话 → 悬停 q 也要把 r 一起高亮（传递）。
+const relationState = id => ({
+  active: cardById(id).getAttribute('data-rel-active'),
+  chain: cardById(id).getAttribute('data-rel-chain'),
+  kinds: cardById(id).getAttribute('data-rel-kinds'),
+  dim: cardById(id).getAttribute('data-rel-dim'),
+})
+await act(async () => { cardById('task_q').focus() })
+check('dependency and shared-session become one transitive highlight group',
+  relationState('task_q').active === 'true'
+  && relationState('task_p').chain === 'true'
+  && relationState('task_r').chain === 'true'
+  && relationState('task_q').kinds === 'dependency'
+  && relationState('task_p').kinds === 'dependency session'
+  && relationState('task_r').kinds === 'session'
+  && relationState('task_q').dim === 'false'
+  && relationState('task_r').dim === 'false'
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length === 3,
+  JSON.stringify({
+    q: relationState('task_q'),
+    p: relationState('task_p'),
+    r: relationState('task_r'),
+    dim: boardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length,
+  }))
+const pRingStyle = cardById('task_p').getAttribute('style') ?? ''
+const rRingStyle = cardById('task_r').getAttribute('style') ?? ''
+check('a card in both relations gets two dashed ring colours',
+  cardById('task_p').getAttribute('data-rel-secondary') === 'true'
+  && pRingStyle.includes('--dshc-rel-ring')
+  && pRingStyle.includes('var(--dshc-board-accent)')
+  && pRingStyle.includes('var(--dshc-session-accent)')
+  && cardById('task_r').getAttribute('data-rel-secondary') === 'false'
+  && rRingStyle.includes('var(--dshc-session-accent)')
+  && !rRingStyle.includes('var(--dshc-board-accent)'),
+  pRingStyle)
+await act(async () => { cardById('task_q').blur() })
+check('blur clears the transitive highlight group',
+  boardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length === 0
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length === 0)
+await act(async () => { cardById('task_q').dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true })) })
+check('mouse hover pulls the same transitive group',
+  cardById('task_r').getAttribute('data-rel-chain') === 'true'
+  && cardById('task_p').getAttribute('data-rel-chain') === 'true',
+  cardById('task_r').getAttribute('data-rel-chain'))
+await act(async () => { cardById('task_q').dispatchEvent(new window.MouseEvent('mouseout', { bubbles: true })) })
+check('leaving the group hover restores every card',
+  boardContainer.querySelectorAll('.dshc-board-card[data-rel-dim="true"]').length === 0
+  && boardContainer.querySelectorAll('.dshc-board-card[data-rel-chain="true"]').length === 0)
+
 await act(async () => { cardById('task_r').focus() })
-check('a session-only card dims unrelated task cards without a dependency chain',
+check('a session-only hover still pulls the dependency-linked card into the group',
   cardById('task_r').getAttribute('data-session-active') === 'true'
   && cardById('task_p').getAttribute('data-session-chain') === 'true'
-  && cardById('task_p').getAttribute('data-dep-chain') === 'false'
+  // 统一关系图后 p 也在组内，并带着它与 q 的依赖关系：dep-chain 不再只属于“悬停依赖卡”。
+  && cardById('task_p').getAttribute('data-dep-chain') === 'true'
+  && cardById('task_q').getAttribute('data-dep-chain') === 'true'
+  // 悬停卡本身没有依赖关系，所以不按依赖种类标暗。
   && boardContainer.querySelectorAll('.dshc-board-card[data-dep-dim="true"]').length === 0
   && boardContainer.querySelectorAll('.dshc-board-card[data-session-dim="true"]').length > 0,
   JSON.stringify({
     dim: boardContainer.querySelectorAll('.dshc-board-card[data-session-dim="true"]').length,
     depDim: boardContainer.querySelectorAll('.dshc-board-card[data-dep-dim="true"]').length,
+    pDep: cardById('task_p').getAttribute('data-dep-chain'),
+    qDep: cardById('task_q').getAttribute('data-dep-chain'),
   }))
 // 鼠标悬停与键盘聚焦走同一状态：mouseover 触发同组高亮，移出后恢复。
 await act(async () => { cardById('task_r').dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true })) })

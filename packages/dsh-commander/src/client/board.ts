@@ -1225,6 +1225,117 @@ export function sessionHighlightChain(index: BoardSessionIndex, taskId: string):
   return new Set(group)
 }
 
+/**
+ * 看板关系图（2026-12-07）：把「先后依赖」「共享会话」等关系定义成可注册的边，
+ * 统一构建双向邻接表，悬停时求连通分量。
+ *
+ * 新增关系类型（同工作区、同目标……）只需要往 `DEFAULT_BOARD_RELATIONS` 加一条
+ * `BoardRelationEdge`：邻接、高亮、淡化、外框颜色都自动参与，不改高亮逻辑。
+ */
+export interface BoardRelationContext {
+  /** 共享会话索引；关系边只读快照，不发请求。 */
+  sessions: BoardSessionIndex
+}
+
+export interface BoardRelationEdge {
+  /** 稳定 id：写进卡片 `data-rel-kinds`，并作为外框强调色的键。 */
+  id: string
+  /** 该关系外框的强调色（CSS 值，写到卡片的 `--dshc-rel-ring*`）。 */
+  accent: string
+  /** 一张卡的直接关联卡 id；由索引统一过滤自身、不可见和快照外节点。 */
+  neighbors: (task: TaskView, context: BoardRelationContext) => readonly string[]
+}
+
+export const DEPENDENCY_RELATION_ID = 'dependency'
+export const SESSION_RELATION_ID = 'session'
+
+/** 先后依赖：无向边（前置 ⇄ 下游），与 `dependencyClosure` 的构图一致。 */
+export const DEPENDENCY_RELATION: BoardRelationEdge = {
+  id: DEPENDENCY_RELATION_ID,
+  accent: 'var(--dshc-board-accent)',
+  neighbors: task => task.dependsOn ?? [],
+}
+
+/**
+ * 共享会话：看板口径只看任务当前绑定的 `primarySessionId`（直接字段）。
+ * 同一会话下至少两张**可见**卡才算关联；`workSessions` 只服务标题提示，
+ * 不参与高亮，避免「另一张卡在回收站」时误触发整板淡化。
+ */
+export const SESSION_RELATION: BoardRelationEdge = {
+  id: SESSION_RELATION_ID,
+  accent: 'var(--dshc-session-accent)',
+  neighbors: (task, context) => {
+    const sessionId = context.sessions.byTask.get(task.id)
+    if (sessionId === undefined) return []
+    const group = context.sessions.bySession.get(sessionId) ?? []
+    return group.length < 2 ? [] : group
+  },
+}
+
+export const DEFAULT_BOARD_RELATIONS: readonly BoardRelationEdge[] = [DEPENDENCY_RELATION, SESSION_RELATION]
+
+export interface BoardRelationIndex {
+  /** 共享会话索引，供悬停提示复用（只建一次）。 */
+  sessions: BoardSessionIndex
+  /** 所有关系合并后的双向邻接表；只含至少一条可见边的任务。 */
+  adjacency: ReadonlyMap<string, ReadonlySet<string>>
+  /** taskId → 参与的关系 id（按注册顺序；外框最多取前两种画圈）。 */
+  relationsByTask: ReadonlyMap<string, readonly string[]>
+  /** 关系 id → 外框强调色。 */
+  accentById: ReadonlyMap<string, string>
+}
+
+export function buildBoardRelationIndex(
+  tasks: readonly TaskView[],
+  workSessions: readonly BoardSessionLink[] = [],
+  relations: readonly BoardRelationEdge[] = DEFAULT_BOARD_RELATIONS,
+): BoardRelationIndex {
+  const visible = new Set(tasks.map(task => task.id))
+  const sessions = buildBoardSessionIndex(tasks, workSessions)
+  const context: BoardRelationContext = { sessions }
+  const adjacency = new Map<string, Set<string>>()
+  const relationsByTask = new Map<string, string[]>()
+  const accentById = new Map(relations.map(relation => [relation.id, relation.accent]))
+  const link = (id: string, other: string, relationId: string): void => {
+    const neighbors = adjacency.get(id)
+    if (neighbors === undefined) adjacency.set(id, new Set([other]))
+    else neighbors.add(other)
+    const ids = relationsByTask.get(id)
+    if (ids === undefined) relationsByTask.set(id, [relationId])
+    else if (!ids.includes(relationId)) ids.push(relationId)
+  }
+  for (const relation of relations) {
+    for (const task of tasks) {
+      for (const other of new Set(relation.neighbors(task, context))) {
+        if (other === task.id || !visible.has(other)) continue
+        link(task.id, other, relation.id)
+        link(other, task.id, relation.id)
+      }
+    }
+  }
+  return { sessions, adjacency, relationsByTask, accentById }
+}
+
+/**
+ * 悬停/聚焦的整组：从当前任务出发沿合并邻接表 BFS，返回连通分量（含自身）。
+ * 没有任何可见关联（或任务不在快照里）返回 null，避免淡出全板却没有高亮。
+ */
+export function relationGroup(index: BoardRelationIndex, taskId: string): ReadonlySet<string> | null {
+  if (!index.adjacency.has(taskId)) return null
+  const seen = new Set<string>([taskId])
+  const queue: string[] = [taskId]
+  for (let head = 0; head < queue.length; head += 1) {
+    const id = queue[head]
+    if (id === undefined) continue
+    for (const next of index.adjacency.get(id) ?? []) {
+      if (seen.has(next)) continue
+      seen.add(next)
+      queue.push(next)
+    }
+  }
+  return seen.size > 1 ? seen : null
+}
+
 /** 卡片在依赖连线覆盖层坐标系里的矩形（相对看板滚动容器）。 */
 export interface BoardCardBox {
   left: number

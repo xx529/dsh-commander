@@ -13,11 +13,14 @@ import {
   sortColumnTasks, sortReviewColumnTasks, statusLabelKey, storeBoardRead, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
   buildBoardSessionIndex, sessionHighlightChain, boardVisibleTasks,
+  buildBoardRelationIndex, relationGroup, DEFAULT_BOARD_RELATIONS,
+  DEPENDENCY_RELATION, DEPENDENCY_RELATION_ID, SESSION_RELATION, SESSION_RELATION_ID,
   BOARD_SESSION_HINT_MAX, boardSessionHint,
   downstreamCounts, groupArchiveByMonthDay, normalizeBoardColumnFr, resizeBoardColumnFr,
   EMPTY_BOARD_FILTER, boardCapabilityBadge, boardFilterTaskTime, boardFilterTimeBounds,
   boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, matchesBoardFilter, parseBoardFilterDate,
 } from '../../src/client/board.ts'
+import type { BoardRelationEdge } from '../../src/client/board.ts'
 import { WORKSPACE_TONE_COUNT, assignWorkspaceTones, workspacePreferredTone } from '../../src/client/board-colors.ts'
 import type { TaskDetailView, TaskSessionLinkView, TaskView } from '../../src/client/types.ts'
 
@@ -724,6 +727,71 @@ test('sessionHighlightChain only activates for sessions shared by two visible ta
   assert.equal(sessionHighlightChain(index, 'missing'), null)
   // 关联卡从快照消失后只剩一张，索引重建即自动关闭高亮。
   assert.equal(sessionHighlightChain(buildBoardSessionIndex(rows.filter(row => row.id !== 'b')), 'a'), null)
+})
+
+test('relation graph joins dependency and shared-session into one hover group', () => {
+  // A 依赖 B；B 与 C 绑定同一个 primarySessionId。悬停任一卡，三张都在同一连通分量。
+  const a = task({ id: 'a', dependsOn: ['b'] })
+  const b = task({ id: 'b', primarySessionId: 'sess_1' })
+  const c = task({ id: 'c', primarySessionId: 'sess_1' })
+  const lonely = task({ id: 'lonely' })
+  const index = buildBoardRelationIndex([a, b, c, lonely])
+  for (const id of ['a', 'b', 'c']) {
+    assert.deepEqual([...relationGroup(index, id) ?? []].sort(), ['a', 'b', 'c'], `hover ${id}`)
+  }
+  assert.equal(relationGroup(index, 'lonely'), null)
+  assert.equal(relationGroup(index, 'missing'), null)
+  // 关系种类按注册顺序记录：B 同时参与依赖与会话，外框可画两圈。
+  assert.deepEqual([...index.relationsByTask.get('a') ?? []], [DEPENDENCY_RELATION_ID])
+  assert.deepEqual([...index.relationsByTask.get('b') ?? []], [DEPENDENCY_RELATION_ID, SESSION_RELATION_ID])
+  assert.deepEqual([...index.relationsByTask.get('c') ?? []], [SESSION_RELATION_ID])
+  assert.equal(index.accentById.get(DEPENDENCY_RELATION_ID), DEPENDENCY_RELATION.accent)
+  assert.equal(index.accentById.get(SESSION_RELATION_ID), SESSION_RELATION.accent)
+})
+
+test('a new relation type only registers an edge and joins the same highlight group', () => {
+  // 模拟未来新增「同一工作区」关系：不改 buildup/highlight 逻辑，只注册一条边。
+  const rows = [
+    task({ id: 'a', workspaceId: 'ws_1' }),
+    task({ id: 'b', workspaceId: 'ws_1' }),
+    task({ id: 'c', workspaceId: 'ws_2', dependsOn: ['b'] }),
+    task({ id: 'd', workspaceId: 'ws_3' }),
+  ]
+  const workspaceRelation: BoardRelationEdge = {
+    id: 'workspace',
+    accent: '#123456',
+    neighbors: row => rows.filter(other => other.workspaceId === row.workspaceId).map(other => other.id),
+  }
+  const index = buildBoardRelationIndex(rows, [], [...DEFAULT_BOARD_RELATIONS, workspaceRelation])
+  for (const id of ['a', 'b', 'c']) {
+    assert.deepEqual([...relationGroup(index, id) ?? []].sort(), ['a', 'b', 'c'], `hover ${id}`)
+  }
+  assert.equal(relationGroup(index, 'd'), null)
+  assert.equal(index.accentById.get('workspace'), '#123456')
+  assert.deepEqual([...index.relationsByTask.get('a') ?? []], ['workspace'])
+  assert.deepEqual([...index.relationsByTask.get('b') ?? []], [DEPENDENCY_RELATION_ID, 'workspace'])
+})
+
+test('relation graph only uses visible primarySessionId links', () => {
+  const rows = [
+    task({ id: 'p', status: 'proposed', primarySessionId: 'sess_1' }),
+    task({ id: 'r', status: 'running', primarySessionId: 'sess_1' }),
+    task({ id: 'ghost', status: 'cancelled', primarySessionId: 'sess_1' }),
+    task({ id: 'dep', status: 'proposed', dependsOn: ['gone'] }),
+  ]
+  const index = buildBoardRelationIndex(boardVisibleTasks(rows))
+  // 回收站卡不在可见快照里：不参与邻接，也就不会把整板淡掉。
+  assert.deepEqual([...relationGroup(index, 'p') ?? []].sort(), ['p', 'r'])
+  assert.equal(relationGroup(index, 'ghost'), null)
+  // 依赖指向快照外任务时不形成边。
+  assert.equal(relationGroup(index, 'dep'), null)
+  // workSessions 只用于标题提示，不建立共享会话边：判定口径仍是 primarySessionId。
+  const linked = buildBoardRelationIndex(
+    [task({ id: 'x', primarySessionId: 'sess_2' }), task({ id: 'y' })],
+    [{ taskId: 'y', sessionId: 'sess_2' }],
+  )
+  assert.equal(relationGroup(linked, 'x'), null)
+  assert.equal(relationGroup(linked, 'y'), null)
 })
 
 

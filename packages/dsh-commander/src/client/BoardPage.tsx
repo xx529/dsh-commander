@@ -14,8 +14,9 @@ import type { CommanderStore, CommanderView } from './store'
 import type { TaskRuntimeView, TaskView } from './types'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, boardCapabilityBadge, buildBoardPatch, canAcceptTask, canArchiveTask, canRepairReply,
-  BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText, dependencyHighlightChain,
-  buildBoardSessionIndex, boardSessionHint, sessionHighlightChain, boardVisibleTasks, boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
+  BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText,
+  buildBoardRelationIndex, relationGroup, DEPENDENCY_RELATION_ID, SESSION_RELATION_ID,
+  boardSessionHint, sessionHighlightChain, boardVisibleTasks, boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
   formatBoardTime, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   archiveCount, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
   storeBoardRead,
@@ -293,6 +294,12 @@ export interface BoardInjected {
 /** Props received by the slot entry. */
 export type BoardPageProps = BoardInjected
 
+/** 关系外框的 CSS 变量：颜色来自可注册关系边，样式只认变量，不认具体关系 id。 */
+interface RelationRingStyle extends React.CSSProperties {
+  '--dshc-rel-ring'?: string
+  '--dshc-rel-ring-2'?: string
+}
+
 /** Detail load state for one task (shared with the centered modal). */
 type DrawerState = TaskDetailLoad
 
@@ -382,27 +389,32 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   const workspaceTone = (workspaceId: string | undefined): number | undefined => (
     workspaceTones.get(workspaceId ?? '')
   )
-  // 悬停优先；打开详情抽屉时把该任务的链固定在高亮状态（看板始终开着，抽屉关闭即恢复）。
-  // 筛选后只高亮仍然可见的卡，避免整板被不可见节点淡出。
+  // 悬停优先；打开详情抽屉时把该任务的整组固定在高亮状态（看板始终开着，抽屉关闭即恢复）。
+  // 筛选后只索引仍然可见的卡，避免整板被不可见节点淡出。
   const activeTaskId = hoveredTaskId ?? drawer?.taskId ?? null
-  const activeChain = React.useMemo(
-    () => (activeTaskId === null ? null : dependencyHighlightChain(filteredTasks, activeTaskId)),
-    [activeTaskId, filteredTasks],
+  const visibleBoardTasks = React.useMemo(() => boardVisibleTasks(filteredTasks), [filteredTasks])
+  // 关系图只在任务/会话快照变化时重建；悬停只做一次 BFS 分量查找，不按 hover 重扫全板。
+  const relationIndex = React.useMemo(
+    () => buildBoardRelationIndex(visibleBoardTasks, state.workSessions),
+    [visibleBoardTasks, state.workSessions],
   )
-  // 共享会话索引只在快照 tasks/workSessions 变化时重建；悬停只做 O(1) 查组和标题，不按 hover 读会话。
-  // 只索引五列里真正渲染的任务，避免「另一张卡在回收站」时误触发整板淡化。
-  const sessionIndex = React.useMemo(
-    () => buildBoardSessionIndex(boardVisibleTasks(filteredTasks), state.workSessions),
-    [filteredTasks, state.workSessions],
+  const activeGroup = React.useMemo(
+    () => (activeTaskId === null ? null : relationGroup(relationIndex, activeTaskId)),
+    [activeTaskId, relationIndex],
+  )
+  // 当前悬停/抽屉卡参与的关系种类：只用于“外框颜色”和旧 data-* 兼容属性。
+  const activeRelations = React.useMemo(
+    () => (activeTaskId === null ? [] : relationIndex.relationsByTask.get(activeTaskId) ?? []),
+    [activeTaskId, relationIndex],
   )
   const activeSessionChain = React.useMemo(
-    () => (activeTaskId === null ? null : sessionHighlightChain(sessionIndex, activeTaskId)),
-    [activeTaskId, sessionIndex],
+    () => (activeTaskId === null ? null : sessionHighlightChain(relationIndex.sessions, activeTaskId)),
+    [activeTaskId, relationIndex],
   )
   // 标题直接取快照（TaskView.primarySessionTitle / workSessions[].title），不发起任何读取。
   const sessionHint = React.useMemo(
-    () => (activeTaskId === null ? null : boardSessionHint(sessionIndex, activeTaskId)),
-    [activeTaskId, sessionIndex],
+    () => (activeTaskId === null ? null : boardSessionHint(relationIndex.sessions, activeTaskId)),
+    [activeTaskId, relationIndex],
   )
   // 切到回收站时清掉悬停态，避免回到看板时残留一条旧链。
   React.useEffect(() => { setHoveredTaskId(null) }, [tab])
@@ -590,7 +602,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           onChange={changeFilter}
           onClear={clearFilter}
           workspaces={workspaceOptions}
-          shown={boardVisibleTasks(filteredTasks).length}
+          shown={visibleBoardTasks.length}
           total={boardVisibleTasks(state.tasks).length}
           t={t}
         />
@@ -619,10 +631,24 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   <div className="dshc-board-column-empty">{t(filterActive ? 'board.filter.empty' : 'board.column.empty')}</div>
                 ) : null}
                 {grouped[column.id].map(task => {
-                  const inChain = activeChain !== null && activeChain.has(task.id)
-                  const inSession = activeSessionChain !== null && activeSessionChain.has(task.id)
-                  // 淡化按「任一关系命中」判定：依赖链之外的会话卡不能被依赖高亮淡掉。
-                  const related = inChain || inSession
+                  const inGroup = activeGroup !== null && activeGroup.has(task.id)
+                  // 只有组内卡才需要关系种类与颜色；组外统一淡出。
+                  const relations = inGroup ? relationIndex.relationsByTask.get(task.id) ?? [] : []
+                  const dimmed = activeGroup !== null && !inGroup
+                  const isAnchor = inGroup && activeTaskId === task.id
+                  const hasDependency = relations.includes(DEPENDENCY_RELATION_ID)
+                  const hasSession = relations.includes(SESSION_RELATION_ID)
+                  const primaryRelation = relations[0]
+                  const secondaryRelation = relations[1]
+                  // 一张卡最多画两圈（outline + ::after）；更多关系仍参与连通高亮。
+                  const relationStyle: RelationRingStyle | undefined = primaryRelation === undefined
+                    ? undefined
+                    : {
+                        '--dshc-rel-ring': relationIndex.accentById.get(primaryRelation) ?? 'var(--dshc-board-accent)',
+                        ...(secondaryRelation === undefined
+                          ? {}
+                          : { '--dshc-rel-ring-2': relationIndex.accentById.get(secondaryRelation) ?? 'var(--dshc-session-accent)' }),
+                      }
                   const cardTime = formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt)
                   // 只有当前轮的运行数据才进底行；旧轮 runtime 不冒充本轮。
                   const showsRun = task.status === 'running' && task.runtime !== undefined && task.runtime.round === taskRoundOf(task)
@@ -642,15 +668,21 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     data-status={task.status ?? ''}
                     data-unread={unread ? 'true' : 'false'}
                     data-pending-dispatch={hasPendingDispatch(task, pendingTaskIds) ? 'true' : 'false'}
-                    title={inSession && task.primarySessionId !== undefined
+                    title={hasSession && task.primarySessionId !== undefined
                       ? t('board.card.sharedSessionHint', { id: task.primarySessionId })
                       : undefined}
-                    data-dep-dim={activeChain !== null && !related ? 'true' : 'false'}
-                    data-dep-chain={inChain ? 'true' : 'false'}
-                    data-dep-active={activeChain !== null && activeTaskId === task.id ? 'true' : 'false'}
-                    data-session-dim={activeSessionChain !== null && !related ? 'true' : 'false'}
-                    data-session-chain={inSession ? 'true' : 'false'}
-                    data-session-active={activeSessionChain !== null && activeTaskId === task.id ? 'true' : 'false'}
+                    style={relationStyle}
+                    data-rel-chain={relations.length > 0 ? 'true' : 'false'}
+                    data-rel-active={isAnchor ? 'true' : 'false'}
+                    data-rel-secondary={secondaryRelation === undefined ? 'false' : 'true'}
+                    data-rel-dim={dimmed ? 'true' : 'false'}
+                    data-rel-kinds={relations.join(' ')}
+                    data-dep-chain={hasDependency ? 'true' : 'false'}
+                    data-dep-active={isAnchor && hasDependency ? 'true' : 'false'}
+                    data-session-chain={hasSession ? 'true' : 'false'}
+                    data-session-active={isAnchor && hasSession ? 'true' : 'false'}
+                    data-dep-dim={dimmed && activeRelations.includes(DEPENDENCY_RELATION_ID) ? 'true' : 'false'}
+                    data-session-dim={dimmed && activeRelations.includes(SESSION_RELATION_ID) ? 'true' : 'false'}
                     tabIndex={0}
                     role="button"
                     aria-label={task.title ?? task.id}
@@ -796,7 +828,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           </div>
           <DependencyOverlay
             tasks={filteredTasks}
-            activeTaskId={activeChain === null ? null : activeTaskId}
+            activeTaskId={activeRelations.includes(DEPENDENCY_RELATION_ID) ? activeTaskId : null}
             wrapRef={boardWrapRef}
             layoutKey={`${columnFr.join(',')}:${String(state.rev)}:${String(filteredTasks.length)}`}
           />

@@ -650,6 +650,7 @@ ${BOARD_COLOR_CSS_DARK}
 }
 .dshc-board-card[data-motion-target='true'] > * { visibility: hidden; }
 .dshc-board-card[data-motion-target='true']::before { opacity: 0; }
+.dshc-board-card[data-motion-target='true']::after { display: none; }
 /* 批量排队中的目标槽先只留空位，不提前画虚线。 */
 .dshc-board-card[data-motion-target='true'][data-motion-target-queued='true'] {
   background: transparent;
@@ -807,27 +808,29 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 }
 .dshc-board-card-run svg { flex: none; opacity: .7; }
 .dshc-board-card-run span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dshc-board-card[data-dep-dim='true'], .dshc-board-card[data-session-dim='true'] { opacity: .3; }
-/* 依赖高亮只染上/右/下三边，卡片边框保持 1px；不再改底色。 */
-.dshc-board-card[data-dep-chain='true'] {
-  border-top-color: color-mix(in srgb, var(--dshc-board-accent) 55%, transparent);
-  border-right-color: color-mix(in srgb, var(--dshc-board-accent) 55%, transparent);
-  border-bottom-color: color-mix(in srgb, var(--dshc-board-accent) 55%, transparent);
-}
-.dshc-board-card[data-dep-active='true'] {
-  border-top-color: var(--dshc-board-accent);
-  border-right-color: var(--dshc-board-accent);
-  border-bottom-color: var(--dshc-board-accent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dshc-board-accent) 45%, transparent), 0 8px 20px rgba(0, 0, 0, 0.24);
-}
-/* 共享会话：虚线描边标记同组卡，悬停卡实线；与依赖的 border/glow 并存，互不覆盖。 */
-.dshc-board-card[data-session-chain='true'] {
-  outline: 1px dashed color-mix(in srgb, var(--dshc-session-accent) 72%, transparent);
+/* 关联整组高亮：组外卡淡出；组内外框线型统一 dashed，颜色由可注册关系边下发
+   （--dshc-rel-ring / --dshc-rel-ring-2），依赖=蓝、共享会话=紫。
+   新增关系只加 BoardRelationEdge 定义，不改这里的判定。 */
+.dshc-board-card[data-rel-dim='true'] { opacity: .3; }
+.dshc-board-card[data-rel-chain='true'] {
+  outline: 1px dashed color-mix(in srgb, var(--dshc-rel-ring, var(--dshc-board-accent)) 72%, transparent);
   outline-offset: -2px;
 }
-.dshc-board-card[data-session-active='true'] {
-  outline: 1.5px solid var(--dshc-session-accent);
+.dshc-board-card[data-rel-active='true'] {
+  outline: 1.5px dashed var(--dshc-rel-ring, var(--dshc-board-accent));
   outline-offset: -2px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .24);
+}
+/* 一张卡同时属于两种关系时，第二圈用 ::after 叠加（outline 只有一层）。
+   更多关系只参与连通高亮，不无限叠框。 */
+.dshc-board-card[data-rel-secondary='true']::after {
+  content: ''; position: absolute; inset: 3px; border-radius: 7px;
+  border: 1px dashed color-mix(in srgb, var(--dshc-rel-ring-2, var(--dshc-session-accent)) 72%, transparent);
+  pointer-events: none;
+}
+.dshc-board-card[data-rel-secondary='true'][data-rel-active='true']::after {
+  border-width: 1.5px;
+  border-color: var(--dshc-rel-ring-2, var(--dshc-session-accent));
 }
 .dshc-board-downstream { font-size: 9px; color: var(--dsw-alias-label-quaternary); white-space: nowrap; }
 .dshc-dep-gate {
