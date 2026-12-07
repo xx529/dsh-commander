@@ -143,7 +143,7 @@ test('relation rails replace dashed rings and only light up inside the highlight
   assert.equal(STYLES.includes('data-rel-secondary'), false)
   const rail = block(STYLES, '.dshc-rel-rail')
   assert.match(rail, /position:\s*absolute;/u)
-  assert.match(rail, /right:\s*4px;/u)
+  assert.match(rail, /right:\s*-5px;/u)
   assert.match(rail, /width:\s*4px;/u)
   assert.match(rail, /opacity:\s*0;/u)
   assert.match(rail, /transition:[^;]*opacity \.16s ease/u)
@@ -164,6 +164,37 @@ test('relation rails replace dashed rings and only light up inside the highlight
   const hintTitle = block(STYLES, '.dshc-board-hover-hint .dshc-board-hover-title')
   assert.match(hintTitle, /min-width:\s*0;/u)
   assert.match(hintTitle, /text-overflow:\s*ellipsis;/u)
+})
+
+/**
+ * 2026-12-07 用户反馈：悬停整组高亮时，右缘 4px 关系轨压在卡片右下角操作行上，
+ * 「×（取消任务）」被轨遮住、不好点。修复约束：轨必须整体退到卡片边框外，
+ * 操作行保持 right:7px 不动；列 body 的 8px padding 提供留白，轨不占文档流，
+ * 所以静止态与悬停态卡片布局一致、按钮不移位。
+ */
+test('relation rail sits outside the card border and cannot cover card action buttons', () => {
+  const rail = block(STYLES, '.dshc-rel-rail')
+  const railRight = Number(/right:\s*(-?[\d.]+)px;/u.exec(rail)?.[1])
+  const railWidth = Number(/width:\s*([\d.]+)px;/u.exec(rail)?.[1])
+  assert.ok(Number.isFinite(railRight) && railRight < 0, `rail right must be negative (outside card), got ${String(railRight)}`)
+  assert.ok(Number.isFinite(railWidth) && railWidth > 0, `rail width missing, got ${String(railWidth)}`)
+  // 外边距坐标系：0 = 卡片 padding 右沿，正数向列内。轨必须从 padding 外沿起算。
+  const railOuter = -railRight
+  const railInner = railOuter - railWidth
+  assert.ok(railInner >= 0, `rail inner edge ${String(railInner)}px still intrudes into card content`)
+
+  const actions = block(STYLES, '.dshc-board-card-actions')
+  const actionsRight = Number(/right:\s*([\d.]+)px;/u.exec(actions)?.[1])
+  assert.ok(Number.isFinite(actionsRight) && actionsRight > 0, `action right must stay inside card, got ${String(actionsRight)}`)
+  // 轨左沿在外、操作行右沿在内，中间至少留 1px，保证 22px 按钮的右沿不在轨下。
+  assert.ok(railInner + actionsRight >= 1, `rail/action clearance ${String(railInner + actionsRight)}px is too small`)
+
+  const body = block(STYLES, '.dshc-board-column-body')
+  const gutter = Number(/padding:\s*([\d.]+)px;/u.exec(body)?.[1])
+  assert.ok(Number.isFinite(gutter) && gutter >= railOuter + 2, `column gutter ${String(gutter)}px cannot hold ${String(railOuter)}px rail outside the card`)
+  // 轨不能改回占流布局，否则静止/悬停会出现卡片跳动。
+  assert.match(rail, /position:\s*absolute;/u)
+  assert.doesNotMatch(rail, /(?:^|;)\s*(?:margin|transform|translate)/u)
 })
 
 /**

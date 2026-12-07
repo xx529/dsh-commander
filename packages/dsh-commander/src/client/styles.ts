@@ -824,7 +824,10 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
    组外卡淡出且不显示轨。新增关系只加 BoardRelationEdge 定义，段数与颜色自动跟随。 */
 .dshc-board-card[data-rel-dim='true'] { opacity: .3; }
 .dshc-rel-rail {
-  position: absolute; right: 4px; top: 9px; bottom: 9px; width: 4px;
+  /* 右缘轨整体移到卡片右边框外，占用列 body 的 8px padding 做留白：
+     right:-5px 让 4px 轨恰好从边框外沿起算，与卡内右下角操作行（right:7px）零重叠。
+     不能改回卡内 right:4px——那会让轨压在 22px 操作按钮的最右 1px 上。 */
+  position: absolute; right: -5px; top: 9px; bottom: 9px; width: 4px;
   display: flex; flex-direction: column; gap: 2px; border-radius: 99px;
   pointer-events: none; opacity: 0;
   transition: opacity .16s ease, filter .16s ease;

@@ -1,0 +1,137 @@
+{
+  "html": "packages/dsh-commander/tests/artifacts/board-relations/rest.html",
+  "taskId": "task_rel_p",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "chrome": "Chrome/158.0.8127.108",
+  "hovered": false,
+  "page": {
+    "rects": {
+      "card": {
+        "x": 876.19,
+        "y": 346,
+        "width": 252.41,
+        "height": 90.5,
+        "right": 1128.59,
+        "bottom": 436.5
+      },
+      "rail": {
+        "x": 1128.59,
+        "y": 356,
+        "width": 4,
+        "height": 70.5,
+        "right": 1132.59,
+        "bottom": 426.5
+      },
+      "actions": {
+        "x": 1023.59,
+        "y": 410.5,
+        "width": 97,
+        "height": 20,
+        "right": 1120.59,
+        "bottom": 430.5
+      },
+      "buttons": [
+        {
+          "action": "open-session",
+          "rect": {
+            "x": 1029.59,
+            "y": 410.5,
+            "width": 22,
+            "height": 20,
+            "right": 1051.59,
+            "bottom": 430.5
+          }
+        },
+        {
+          "action": "cancel",
+          "rect": {
+            "x": 1052.59,
+            "y": 410.5,
+            "width": 22,
+            "height": 20,
+            "right": 1074.59,
+            "bottom": 430.5
+          }
+        },
+        {
+          "action": "accept",
+          "rect": {
+            "x": 1075.59,
+            "y": 410.5,
+            "width": 22,
+            "height": 20,
+            "right": 1097.59,
+            "bottom": 430.5
+          }
+        },
+        {
+          "action": "archive",
+          "rect": {
+            "x": 1098.59,
+            "y": 410.5,
+            "width": 22,
+            "height": 20,
+            "right": 1120.59,
+            "bottom": 430.5
+          }
+        }
+      ]
+    },
+    "railDom": {
+      "right": "-5px",
+      "width": "4px",
+      "opacity": "0",
+      "pointerEvents": "none",
+      "position": "absolute",
+      "segments": 2
+    },
+    "actionsDom": {
+      "right": "7px",
+      "opacity": "0",
+      "pointerEvents": "none"
+    },
+    "intersections": [],
+    "clearancePx": 8,
+    "buttonHits": [
+      {
+        "action": "open-session",
+        "tag": "DIV",
+        "className": "dshc-board-card-foot"
+      },
+      {
+        "action": "cancel",
+        "tag": "DIV",
+        "className": "dshc-board-card-foot"
+      },
+      {
+        "action": "accept",
+        "tag": "SPAN",
+        "className": "dshc-board-card-cap"
+      },
+      {
+        "action": "archive",
+        "tag": "SPAN",
+        "className": "dshc-board-card-cap"
+      }
+    ]
+  },
+  "hoverState": {
+    "hovered": false,
+    "railOpacity": "0",
+    "actionsOpacity": "0",
+    "actionsPointerEvents": "none",
+    "litGroup": 0,
+    "dimmed": 0
+  },
+  "verdict": {
+    "railOutsideCard": true,
+    "overlapsAnyButton": false,
+    "clearancePx": 8,
+    "actionButtons": 4,
+    "actionsVisible": false,
+    "railLit": false
+  }
+}
