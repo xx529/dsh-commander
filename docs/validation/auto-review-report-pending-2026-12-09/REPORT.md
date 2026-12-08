@@ -96,3 +96,45 @@ report 的整理职责、前三轮的 chip 自适应/三行栅格/轨道悬停�
 - 夹具/证据：`tests/client/harness/board-report-pending-shot.mjs`、`docs/validation/auto-review-report-pending-2026-12-09/**`
 
 `tests/artifacts/**` 未提交。
+
+## 6. 发布与 Desktop 安装（v0.3.12）
+
+| 项 | 值 |
+|---|---|
+| 版本 | **0.3.12** |
+| 功能提交 | `bdb92cf` `feat(board): 工作会话回合结束自动进待验收并标「待报」` |
+| 发布提交 | `ae15b6a` `chore: release v0.3.12`（master 已推送） |
+| Tag | annotated `v0.3.12`，tag object `a5f9d5a4…`，指向 `ae15b6a…`，远端已核对 |
+| Release | https://github.com/xx529/dsh-commander/releases/tag/v0.3.12 |
+| 资产 | tgz 2,857,929 B `9a66b0f7…`（下载后 cmp 一致）/ shell 5,799,664 B `1c5c6e67…` / sha256 均 `uploaded` |
+| 塔包 | 88 files（与 0.3.9 文件集一致），`version=0.3.12`，`scripts.prepare` 已移除；包内 `lib/client.js`、`lib/window.js`、`lib/host/index.js`、native shell 与仓库构建逐项一致；`lib/host/{trigger/status,tools/index,tasks/state-machine}.js` 均含 `reportPending` |
+
+安装：
+
+| 项 | 值 |
+|---|---|
+| 备份 | `/tmp/dsh-commander-before-release-0312-20261209-011855/dsh-commander`（旧 0.3.11） |
+| 安装方式 | `plugin_manager remove_bundle` → `install_bundle .../v0.3.12/dsh-commander-0.3.12-release.tgz` |
+| 结果 | `version=0.3.12`，`application=restart-required`，`restartReason=unmanaged-plugin`，8.8s |
+| 安装后核对 | client `0ef7d8b1…`、window `420df281…`、native `1c5c6e67…`、`lib/host/trigger/status.js` `a8bb8e0a…`（新）；`scripts.prepare` 不存在 |
+| profile 依赖 | `~/.dsh/profiles/desktop/package.json` → v0.3.12 Release URL |
+
+## 7. 生效方式：**需要重启 DSH**（本轮含 Host 改动）
+
+与只改 Client 的 0.3.10 / 0.3.11 不同，本轮 `turn/end → review` 的推进在 **Host 半**（`lib/host/trigger/status.js` 等），
+Host 模块在插件激活时加载、安装是快照式的：`install_bundle` 返回 `restart-required`（`unmanaged-plugin`），
+运行中的插件 fiber 不会被重新激活。
+
+实测（未重启宿主）：
+
+- Client 半已热更新：live graph 里 `dsh-commander` rev `00ff08e08a81 → 7e7b39860be7`，
+  `GET /plugins/??dsh-commander/client.js&rev=7e7b39860be7` 返回 868,633 B，含 `pendingReport` / `isReportPendingTask` / `reportPending`。
+- Host 半仍是旧代码（未重新 import），所以**现在硬刷新只能看到新 Client，但任务不会自动进待验收**（旧 Host 不写 `reportPending`，看板也就不会出现「待报」）。
+
+结论：
+
+1. **需要重启 DSH**（菜单栏 DeepSeek Harness → 退出，或 `osascript -e 'quit app "DeepSeek Harness"'` 后重开）；
+   重启后 Client/Host 都是 0.3.12，页面重新加载即生效，无需额外操作。
+2. 重启后按验收线索走一遍：派发一张卡 → 工作会话回合结束 → 看板「待验收」列出现该卡 + 「待报」→
+   指挥官 `commander_task_report` 后标记消失。
+3. 不想重启时，硬刷新只会拿到新 Client（徽标代码在，但旧 Host 不产生 `reportPending`），不能完成验收。

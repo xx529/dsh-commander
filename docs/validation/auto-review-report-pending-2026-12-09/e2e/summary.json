@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T17:09:11.096Z",
+  "generatedAt": "2026-12-08T17:15:22.497Z",
   "role": "tester（task-57 M2/M3 e2e）",
   "checks": [
     {
@@ -11,25 +11,25 @@
     {
       "id": "health panel:present",
       "ok": true,
-      "evidence": "{\"ok\":true,\"version\":\"0.1.0\",\"panel\":\"present\",\"binding\":\"unbound\",\"nativeShell\":\"disabled\",\"nativeShellPid\":null,\"timeline\":{\"applyStartedAt\":1796749737998,\"readyAt\":1796749738152,\"firstRequestAt\":1796749738445,\"firstSseAt\":0,\"processStartedAt\":1796749733170}}",
+      "evidence": "{\"ok\":true,\"version\":\"0.1.0\",\"panel\":\"present\",\"binding\":\"unbound\",\"nativeShell\":\"disabled\",\"nativeShellPid\":null,\"timeline\":{\"applyStartedAt\":1796750101480,\"readyAt\":1796750101568,\"firstRequestAt\":1796750101828,\"firstSseAt\":0,\"processStartedAt\":1796750096592}}",
       "kind": "check"
     },
     {
       "id": "probe 工作区注册",
       "ok": true,
-      "evidence": "wsId=bb494ad2-8793-4fc5-af9b-2eeb484fe908",
+      "evidence": "wsId=8380acc2-56e1-49b2-92c0-046c4712e102",
       "kind": "check"
     },
     {
       "id": "绑定指挥官会话",
       "ok": true,
-      "evidence": "sid=session-91339bf4-e679-40bd-8676-1a064006bb70",
+      "evidence": "sid=session-3659f3a7-4fc1-46ab-a775-2fd118f47563",
       "kind": "check"
     },
     {
       "id": "M2 commander_task_create（T1）",
       "ok": true,
-      "evidence": "taskId=task_mxeyekhu13e015",
+      "evidence": "taskId=task_mxeymcse7d3134",
       "kind": "check"
     },
     {
@@ -47,7 +47,7 @@
     {
       "id": "M2 GET tasks/:id timeline 含结构化 edit（actor + before→after）",
       "ok": true,
-      "evidence": "{\"at\":1796749740959,\"type\":\"edit\",\"actor\":\"user\",\"text\":\"用户改板：优先级「normal」→「high」\",\"changes\":[{\"field\":\"priority\",\"before\":\"normal\",\"after\":\"high\"}]}",
+      "evidence": "{\"at\":1796750104405,\"type\":\"edit\",\"actor\":\"user\",\"text\":\"用户改板：优先级「normal」→「high」\",\"changes\":[{\"field\":\"priority\",\"before\":\"normal\",\"after\":\"high\"}]}",
       "kind": "check"
     },
     {
@@ -77,7 +77,7 @@
     {
       "id": "M3 派发后任务进入运行中/已自动待验收并绑定工作会话（T1）",
       "ok": true,
-      "evidence": "status=review session=session-31046acc-4acf-4110-8271-2e45f35205ca",
+      "evidence": "status=review session=session-de8d5923-dc74-4c05-ba63-4d0b71495ed3",
       "kind": "check"
     },
     {
@@ -95,7 +95,7 @@
     {
       "id": "M3 9KB 工作回复 → 注入 8KB 截断（6KB 头 + 2KB 尾 + truncated=true）",
       "ok": true,
-      "evidence": "{\"type\":\"agent/inbox/spliced\",\"seq\":68,\"time\":1796749743293,\"data\":{\"target\":\"next-turn\",\"start\":0,\"inserted\":[{\"id\":\"c3d97b0f-2dbe-45d2-bbea-b33100a3a898\",\"rol",
+      "evidence": "{\"type\":\"agent/inbox/spliced\",\"seq\":67,\"time\":1796750106642,\"data\":{\"target\":\"next-turn\",\"start\":0,\"inserted\":[{\"id\":\"879a55ff-e138-4945-aac7-cafbef26d7f5\",\"rol",
       "kind": "check"
     },
     {

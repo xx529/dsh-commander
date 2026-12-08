@@ -1,24 +1,24 @@
 {
   "ok": true,
   "task": {
-    "id": "task_mxeyekhu13e015",
+    "id": "task_mxeymcse7d3134",
     "title": "M1 e2e 任务",
     "goal": "验证全确认派发链路（tester e2e）",
     "status": "review",
-    "workspaceId": "bb494ad2-8793-4fc5-af9b-2eeb484fe908",
+    "workspaceId": "8380acc2-56e1-49b2-92c0-046c4712e102",
     "priority": "normal",
     "commandId": "",
     "round": 1,
     "workspaceIds": [
-      "bb494ad2-8793-4fc5-af9b-2eeb484fe908"
+      "8380acc2-56e1-49b2-92c0-046c4712e102"
     ],
-    "primarySessionId": "session-31046acc-4acf-4110-8271-2e45f35205ca",
+    "primarySessionId": "session-de8d5923-dc74-4c05-ba63-4d0b71495ed3",
     "assignments": [
-      "session-31046acc-4acf-4110-8271-2e45f35205ca"
+      "session-de8d5923-dc74-4c05-ba63-4d0b71495ed3"
     ],
-    "createdAt": 1796749740354,
-    "updatedAt": 1796749743286,
-    "lastActivityAt": 1796749743286,
+    "createdAt": 1796750103614,
+    "updatedAt": 1796750106633,
+    "lastActivityAt": 1796750106633,
     "version": 7,
     "dependsOn": [],
     "waitingFor": [],
@@ -26,8 +26,8 @@
     "hasPendingDependents": false,
     "pendingDispatch": false,
     "reportPending": {
-      "since": 1796749743286,
-      "sessionId": "session-31046acc-4acf-4110-8271-2e45f35205ca"
+      "since": 1796750106633,
+      "sessionId": "session-de8d5923-dc74-4c05-ba63-4d0b71495ed3"
     }
   },
   "acceptance": [],
@@ -41,37 +41,37 @@
     "disabled": [],
     "disabledCount": 0,
     "durationMs": 7,
-    "at": 1796749742820
+    "at": 1796750106214
   },
   "dispatch": {
     "v": 1,
-    "id": "dec_c91a0f28b4018472c6e378a4",
-    "taskId": "task_mxeyekhu13e015",
-    "createdAt": 1796749741817,
+    "id": "dec_ade7f7fb4258f2e17afc210d",
+    "taskId": "task_mxeymcse7d3134",
+    "createdAt": 1796750105266,
     "prefilter": {
       "workspaceIds": [
-        "bb494ad2-8793-4fc5-af9b-2eeb484fe908"
+        "8380acc2-56e1-49b2-92c0-046c4712e102"
       ],
       "sessionIds": [],
       "scores": {
-        "bb494ad2-8793-4fc5-af9b-2eeb484fe908:new": 0.91
+        "8380acc2-56e1-49b2-92c0-046c4712e102:new": 0.91
       },
       "truncated": false
     },
     "candidates": [
       {
-        "workspaceId": "bb494ad2-8793-4fc5-af9b-2eeb484fe908",
+        "workspaceId": "8380acc2-56e1-49b2-92c0-046c4712e102",
         "mode": "new",
         "score": 0.91
       }
     ],
-    "modelSuggestion": "bb494ad2-8793-4fc5-af9b-2eeb484fe908/new",
+    "modelSuggestion": "8380acc2-56e1-49b2-92c0-046c4712e102/new",
     "jev": {
       "provider": "typesafe",
-      "endpoint": "http://127.0.0.1:63046/v1/systemone",
+      "endpoint": "http://127.0.0.1:63897/v1/systemone",
       "model": "fake-jev",
-      "requestId": "req_m1_first_1796749741670",
-      "latencyMs": 2,
+      "requestId": "req_m1_first_1796750105125",
+      "latencyMs": 3,
       "ok": true,
       "pMax": 0.82,
       "concentration": 0.71,
@@ -82,47 +82,47 @@
     },
     "outcome": "confirmed",
     "finalTarget": {
-      "workspaceId": "bb494ad2-8793-4fc5-af9b-2eeb484fe908",
+      "workspaceId": "8380acc2-56e1-49b2-92c0-046c4712e102",
       "mode": "new",
-      "sessionId": "session-31046acc-4acf-4110-8271-2e45f35205ca"
+      "sessionId": "session-de8d5923-dc74-4c05-ba63-4d0b71495ed3"
     },
     "confirmedBy": "user",
     "round": 1,
     "kind": "initial",
     "brief": "M1E2E_WORKER 任务标题/目标/验收提示由指挥官自己写；结束时说明产出与证据。",
-    "requestId": "req_m1_confirm_1796749742682",
+    "requestId": "req_m1_confirm_1796750106087",
     "sessionTitle": "M1 e2e 派发标题"
   },
   "dispatches": [
     {
       "v": 1,
-      "id": "dec_c91a0f28b4018472c6e378a4",
-      "taskId": "task_mxeyekhu13e015",
-      "createdAt": 1796749741817,
+      "id": "dec_ade7f7fb4258f2e17afc210d",
+      "taskId": "task_mxeymcse7d3134",
+      "createdAt": 1796750105266,
       "prefilter": {
         "workspaceIds": [
-          "bb494ad2-8793-4fc5-af9b-2eeb484fe908"
+          "8380acc2-56e1-49b2-92c0-046c4712e102"
         ],
         "sessionIds": [],
         "scores": {
-          "bb494ad2-8793-4fc5-af9b-2eeb484fe908:new": 0.91
+          "8380acc2-56e1-49b2-92c0-046c4712e102:new": 0.91
         },
         "truncated": false
       },
       "candidates": [
         {
-          "workspaceId": "bb494ad2-8793-4fc5-af9b-2eeb484fe908",
+          "workspaceId": "8380acc2-56e1-49b2-92c0-046c4712e102",
           "mode": "new",
           "score": 0.91
         }
       ],
-      "modelSuggestion": "bb494ad2-8793-4fc5-af9b-2eeb484fe908/new",
+      "modelSuggestion": "8380acc2-56e1-49b2-92c0-046c4712e102/new",
       "jev": {
         "provider": "typesafe",
-        "endpoint": "http://127.0.0.1:63046/v1/systemone",
+        "endpoint": "http://127.0.0.1:63897/v1/systemone",
         "model": "fake-jev",
-        "requestId": "req_m1_first_1796749741670",
-        "latencyMs": 2,
+        "requestId": "req_m1_first_1796750105125",
+        "latencyMs": 3,
         "ok": true,
         "pMax": 0.82,
         "concentration": 0.71,
@@ -133,27 +133,27 @@
       },
       "outcome": "confirmed",
       "finalTarget": {
-        "workspaceId": "bb494ad2-8793-4fc5-af9b-2eeb484fe908",
+        "workspaceId": "8380acc2-56e1-49b2-92c0-046c4712e102",
         "mode": "new",
-        "sessionId": "session-31046acc-4acf-4110-8271-2e45f35205ca"
+        "sessionId": "session-de8d5923-dc74-4c05-ba63-4d0b71495ed3"
       },
       "confirmedBy": "user",
       "round": 1,
       "kind": "initial",
       "brief": "M1E2E_WORKER 任务标题/目标/验收提示由指挥官自己写；结束时说明产出与证据。",
-      "requestId": "req_m1_confirm_1796749742682",
+      "requestId": "req_m1_confirm_1796750106087",
       "sessionTitle": "M1 e2e 派发标题"
     }
   ],
   "timeline": [
     {
-      "at": 1796749740354,
+      "at": 1796750103614,
       "type": "created",
       "actor": "commander",
       "text": "任务已创建（draft）"
     },
     {
-      "at": 1796749740959,
+      "at": 1796750104405,
       "type": "edit",
       "actor": "user",
       "text": "用户改板：优先级「normal」→「high」",
@@ -166,7 +166,7 @@
       ]
     },
     {
-      "at": 1796749740982,
+      "at": 1796750104433,
       "type": "edit",
       "actor": "user",
       "text": "用户改板：优先级「high」→「normal」",
@@ -179,22 +179,22 @@
       ]
     },
     {
-      "at": 1796749741817,
+      "at": 1796750105266,
       "type": "status",
-      "text": "needs_confirmation dec_c91a0f28b4018472c6e378a4（候选 1，reason=user_confirm_required）",
+      "text": "needs_confirmation dec_ade7f7fb4258f2e17afc210d（候选 1，reason=user_confirm_required）",
       "round": 1,
       "actor": "host"
     },
     {
-      "at": 1796749742892,
+      "at": 1796750106280,
       "type": "dispatch",
       "round": 1,
       "actor": "host",
       "text": "第 1 轮派发到「m1-e2e-ws-0」（new）· confirmed",
-      "sessionId": "session-31046acc-4acf-4110-8271-2e45f35205ca"
+      "sessionId": "session-de8d5923-dc74-4c05-ba63-4d0b71495ed3"
     },
     {
-      "at": 1796749742960,
+      "at": 1796750106356,
       "type": "status",
       "text": "工作会话回合开始",
       "round": 1,
@@ -208,7 +208,7 @@
       ]
     },
     {
-      "at": 1796749743286,
+      "at": 1796750106633,
       "type": "report",
       "text": "工作会话回合结束，自动进入待验收（待报告）",
       "round": 1,
@@ -224,8 +224,8 @@
   ],
   "sessions": [
     {
-      "sessionId": "session-31046acc-4acf-4110-8271-2e45f35205ca",
-      "workspaceId": "bb494ad2-8793-4fc5-af9b-2eeb484fe908",
+      "sessionId": "session-de8d5923-dc74-4c05-ba63-4d0b71495ed3",
+      "workspaceId": "8380acc2-56e1-49b2-92c0-046c4712e102",
       "workspaceName": "m1-e2e-ws-0",
       "sessionTitle": "M1 e2e 派发标题",
       "role": "work",
@@ -236,20 +236,20 @@
   ],
   "boardEdits": [
     {
-      "editId": "edit_466d9da0add530bd03b201c83fc70b23",
+      "editId": "edit_7795bdc4385ec16dc34267d02c10fa5e",
       "field": "priority",
       "before": "high",
       "after": "normal",
-      "at": 1796749740982,
-      "injectedAt": 1796749741026
+      "at": 1796750104433,
+      "injectedAt": 1796750104482
     },
     {
-      "editId": "edit_2d2f0db0dabf41f3253d2c8d71519dab",
+      "editId": "edit_c011c10878df7a8a019b143f957c782e",
       "field": "priority",
       "before": "normal",
       "after": "high",
-      "at": 1796749740959,
-      "injectedAt": 1796749740998
+      "at": 1796750104405,
+      "injectedAt": 1796750104448
     }
   ],
   "rev": 50

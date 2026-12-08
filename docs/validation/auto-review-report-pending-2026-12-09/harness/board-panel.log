@@ -1,0 +1,87 @@
+(node:28879) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS panel page loads
+PASS panel opens exactly one EventSource — 1
+PASS commander:board-open listener is wired — 4
+PASS panel starts in chat mode (no board)
+PASS board-open renders the board
+PASS board-open focuses the requested column
+PASS focused column is 运行中 — 运行中
+PASS board renders exactly five columns — proposed,running,blocked,review,done
+PASS no queued column is rendered
+PASS queued task renders inside the running column — running
+PASS queued card carries the 排队中 badge — 排队中
+PASS running card does not carry the 排队中 badge
+PASS queued detail shows 待运行 status — 待运行
+PASS queued detail hint says waiting for the turn to start — 已派发，等待回合开始
+PASS queued detail progress marks 运行中 as the active stage — active
+PASS queued detail closes again
+PASS a second board-open re-focuses the new column
+PASS panel page never invokes open_board (Rust owns panel open) — 
+PASS panel page never invokes focus_dsh
+PASS panel page never POSTs the old native board route
+PASS still exactly one EventSource after board-open — 1
+PASS 卡片轮次显示真实数字 — 第 3 轮
+PASS 另一列的轮次也显示真实数字 — 第 2 轮
+PASS 无轮次数据降级为「第 — 轮」而不是占位符 — 第 — 轮
+PASS 看板不出现在任何 {round} 字面量
+PASS 待验收卡首次出现时标记未读
+PASS 未读角标文案为「未读」 — 未读
+PASS 非待验收卡不显示未读角标
+PASS 卡片轮次不再带 data-current 高亮
+PASS 运行中卡片也显示能力 (3/5) — 能力 (3/5)
+PASS 待验收卡片仍显示能力 (1/2)
+PASS 降级卡只显示能力数量（2/3） — 能力 (2/3)
+PASS 降级且数量为 0 时用「—」占位，不出现空底行 — 能力 (—)
+PASS 看板不出现能力降级/原因/错误码文案
+PASS 同一工作区的图标使用同一个 tone
+PASS 不同工作区的图标使用不同 tone
+PASS 工作区行有同色胶囊与文本
+PASS 卡片三行身份按工作区/需求/会话排列
+PASS 卡片不再渲染旧的 meta 行/状态节点
+PASS 筛选前看板显示全部 6 张卡 — 6
+PASS 按优先级筛选后只剩 high 卡 — 1
+PASS 筛选后列计数同步为 1
+PASS 筛选后待验收列计数同步为 0
+PASS 筛选结果计数显示 1/6
+PASS 叠加工作区后无匹配卡 — 0
+PASS 无匹配时列显示筛选空态
+PASS 清空筛选后恢复 6 张卡 — 6
+PASS 清空后按钮回到 disabled
+PASS 筛选器新增会话/需求两个下拉 — 会话,需求
+PASS 会话下拉列出现有会话标题与未绑定会话 — 全部会话 | 导出接口联调 | 登录问题排查 | 登录验收会话 | 未绑定会话
+PASS 需求下拉列出现有需求名 — 全部需求 | 导出接口 | 登录改造 | 未设需求
+PASS 按会话筛选后只剩该会话的 2 张卡 — 2
+PASS 会话筛选后列计数同步
+PASS 用筛选器选会话后卡片字段显示激活态
+PASS 用筛选器选需求后卡片需求字段显示激活态 — 2 / true
+PASS 会话与需求筛选 AND 叠加后无匹配 — 0
+PASS 会话+需求叠加后汇总 0/6
+PASS 清空会话/需求筛选后恢复 6 张卡 — 6
+PASS 清空后会话/需求下拉归零
+PASS 点需求名 = 全板按该需求筛选 — 3
+PASS 点需求名后筛选器同步为同一值 — 登录改造
+PASS 点需求名后需求字段显示激活态
+PASS 点需求名后列计数为 1/1/0/1/0
+PASS 点需求字段不会打开详情
+PASS 再点同一需求 = 取消筛选并恢复 6 张卡 — 6
+PASS 取消后筛选器回到全部需求且按钮 disabled
+PASS 点会话名 = 全板按该会话筛选 — 1
+PASS 点会话名后筛选器与激活态同步
+PASS 再点同一会话 = 取消筛选 — 6
+PASS 点工作区 = 全板按该工作区筛选 — 2
+PASS 点工作区后筛选器与激活态同步
+PASS 工作区筛选后列计数同步
+PASS 再点同一工作区 = 取消筛选 — 6
+PASS 未绑定会话的卡可筛到「未绑定会话」 — 2 / 未绑定会话
+PASS 再点未绑定会话 = 取消筛选 — 6
+PASS 点击卡片打开任务明细弹窗
+PASS 打开详情后未读角标立即消失
+PASS 打开详情写入 lastSeenAt（localStorage 持久化）
+PASS 详情面板轮次小字显示真实数字 — 第 3 轮
+PASS 详情面板工作区与卡片一致 — 低优先级普通优先级高优先级紧急优先级第 3 轮v0 · rev 1Research更新于 08:00 · 56 年前
+PASS 详情面板工作区与优先级在同一行，轮次也带真实数字
+PASS 轮次筛选只渲染有事件的轮次且是真实数字 — 全部轮次2 | 第 3 轮1
+PASS 轮次时间线不出现在任何 {round} 字面量
+
+83/83 checks passed
