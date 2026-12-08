@@ -1221,55 +1221,44 @@ export function sessionHighlightChain(index: BoardSessionIndex, taskId: string):
 }
 
 /**
- * 看板关系图（2026-12-07）：把「先后依赖」「共享会话」等关系定义成可注册的边，
- * 统一构建双向邻接表，悬停时求连通分量。
+ * 看板卡片的直接高亮组（A2，2026-12-08）：
+ * - 同需求：requirement 归一化后完全相等的可见卡（≥2 张才生效）
+ * - 同会话：primarySessionId 相同的可见卡（≥2 张才生效）
  *
- * 新增关系类型（同工作区、同目标……）只需要往 `DEFAULT_BOARD_RELATIONS` 加一条
- * `BoardRelationEdge`：邻接、高亮、淡化、关系轨段数与颜色都自动参与，不改版式。
+ * 依赖**不参与**卡面分组；依赖只由 `DependencyOverlay` 的连线/闭包表达。
+ * 分组只做直接匹配，不做跨关系传递，避免「悬停一张卡却点亮依赖邻居」。
  */
-export interface BoardRelationContext {
-  /** 共享会话索引；关系边只读快照，不发请求。 */
-  sessions: BoardSessionIndex
-  /** 可见任务快照；「同需求」按 requirement 名称相等建边。 */
-  tasks: readonly TaskView[]
+export interface BoardHighlightGroups {
+  /** 同需求组（含锚点）；少于两张或未设置需求时为 null。 */
+  requirement: ReadonlySet<string> | null
+  /** 同会话组（含锚点）；少于两张或未绑定会话时为 null。 */
+  session: ReadonlySet<string> | null
 }
 
-export interface BoardRelationEdge {
-  /** 稳定 id：写进卡片 `data-rel-kinds`，并作为关系轨段色的键。 */
-  id: string
-  /** 该关系在关系轨上的颜色（CSS 值；依赖=蓝、共享会话=紫）。 */
-  accent: string
-  /** 一张卡的直接关联卡 id；由索引统一过滤自身、不可见和快照外节点。 */
-  neighbors: (task: TaskView, context: BoardRelationContext) => readonly string[]
+export function boardHighlightGroups(
+  tasks: readonly TaskView[],
+  sessions: BoardSessionIndex,
+  taskId: string,
+): BoardHighlightGroups {
+  const active = tasks.find(task => task.id === taskId)
+  let requirement: ReadonlySet<string> | null = null
+  const key = boardRequirementKey(active?.requirement)
+  if (active !== undefined && key !== undefined) {
+    const group = tasks.filter(task => boardRequirementKey(task.requirement) === key)
+    if (group.length > 1) requirement = new Set(group.map(task => task.id))
+  }
+  return { requirement, session: sessionHighlightChain(sessions, taskId) }
 }
 
-export const DEPENDENCY_RELATION_ID = 'dependency'
-export const SESSION_RELATION_ID = 'session'
-
-/** 先后依赖：无向边（前置 ⇄ 下游），与 `dependencyClosure` 的构图一致。 */
-export const DEPENDENCY_RELATION: BoardRelationEdge = {
-  id: DEPENDENCY_RELATION_ID,
-  accent: 'var(--dshc-board-accent)',
-  neighbors: task => task.dependsOn ?? [],
+/** 可见卡按工作区分组计数：卡片工作区行 tooltip 的「看板内 N 张卡」。 */
+export function boardWorkspaceCounts(tasks: readonly TaskView[]): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>()
+  for (const task of tasks) {
+    const key = task.workspaceId ?? ''
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  return counts
 }
-
-/**
- * 共享会话：看板口径只看任务当前绑定的 `primarySessionId`（直接字段）。
- * 同一会话下至少两张**可见**卡才算关联；`workSessions` 只服务标题提示，
- * 不参与高亮，避免「另一张卡在回收站」时误触发整板淡化。
- */
-export const SESSION_RELATION: BoardRelationEdge = {
-  id: SESSION_RELATION_ID,
-  accent: 'var(--dshc-session-accent)',
-  neighbors: (task, context) => {
-    const sessionId = context.sessions.byTask.get(task.id)
-    if (sessionId === undefined) return []
-    const group = context.sessions.bySession.get(sessionId) ?? []
-    return group.length < 2 ? [] : group
-  },
-}
-
-export const REQUIREMENT_RELATION_ID = 'requirement'
 
 /** 与 Host `REQUIREMENT_MAX` 一致：输入框 maxLength 与本地截断用。 */
 export const REQUIREMENT_MAX_CHARS = 80
@@ -1289,124 +1278,6 @@ export function boardRequirementOptions(tasks: readonly Pick<TaskView, 'requirem
     if (key !== undefined) names.add(key)
   }
   return [...names].sort((left, right) => left.localeCompare(right, 'zh-Hans-CN'))
-}
-
-/**
- * 同需求：requirement 非空且名称完全相同（归一化后）的可见任务两两相连。
- * 只有一张卡时 `neighbors` 为空，不形成边；需求是任务属性，不是关系标记。
- */
-export const REQUIREMENT_RELATION: BoardRelationEdge = {
-  id: REQUIREMENT_RELATION_ID,
-  accent: 'var(--dshc-requirement-accent)',
-  neighbors: (task, context) => {
-    const key = boardRequirementKey(task.requirement)
-    if (key === undefined) return []
-    return context.tasks
-      .filter(other => other.id !== task.id && boardRequirementKey(other.requirement) === key)
-      .map(other => other.id)
-  },
-}
-
-/** 注册顺序即关系轨段顺序：依赖（蓝）→ 会话（紫）→ 同需求（琥珀）。 */
-export const DEFAULT_BOARD_RELATIONS: readonly BoardRelationEdge[] = [DEPENDENCY_RELATION, SESSION_RELATION, REQUIREMENT_RELATION]
-
-export interface BoardRelationIndex {
-  /** 共享会话索引，供悬停提示复用（只建一次）。 */
-  sessions: BoardSessionIndex
-  /** 所有关系合并后的双向邻接表；只含至少一条可见边的任务。 */
-  adjacency: ReadonlyMap<string, ReadonlySet<string>>
-  /** taskId → 参与的关系 id（按注册顺序；关系轨按此顺序分段）。 */
-  relationsByTask: ReadonlyMap<string, readonly string[]>
-  /** 关系 id → 关系轨段色。 */
-  accentById: ReadonlyMap<string, string>
-}
-
-export function buildBoardRelationIndex(
-  tasks: readonly TaskView[],
-  workSessions: readonly BoardSessionLink[] = [],
-  relations: readonly BoardRelationEdge[] = DEFAULT_BOARD_RELATIONS,
-): BoardRelationIndex {
-  const visible = new Set(tasks.map(task => task.id))
-  const sessions = buildBoardSessionIndex(tasks, workSessions)
-  const context: BoardRelationContext = { sessions, tasks }
-  const adjacency = new Map<string, Set<string>>()
-  const relationsByTask = new Map<string, string[]>()
-  const accentById = new Map(relations.map(relation => [relation.id, relation.accent]))
-  const link = (id: string, other: string, relationId: string): void => {
-    const neighbors = adjacency.get(id)
-    if (neighbors === undefined) adjacency.set(id, new Set([other]))
-    else neighbors.add(other)
-    const ids = relationsByTask.get(id)
-    if (ids === undefined) relationsByTask.set(id, [relationId])
-    else if (!ids.includes(relationId)) ids.push(relationId)
-  }
-  for (const relation of relations) {
-    for (const task of tasks) {
-      for (const other of new Set(relation.neighbors(task, context))) {
-        if (other === task.id || !visible.has(other)) continue
-        link(task.id, other, relation.id)
-        link(other, task.id, relation.id)
-      }
-    }
-  }
-  return { sessions, adjacency, relationsByTask, accentById }
-}
-
-/**
- * 悬停/聚焦的整组：从当前任务出发沿合并邻接表 BFS，返回连通分量（含自身）。
- * 没有任何可见关联（或任务不在快照里）返回 null，避免淡出全板却没有高亮。
- */
-export function relationGroup(index: BoardRelationIndex, taskId: string): ReadonlySet<string> | null {
-  if (!index.adjacency.has(taskId)) return null
-  const seen = new Set<string>([taskId])
-  const queue: string[] = [taskId]
-  for (let head = 0; head < queue.length; head += 1) {
-    const id = queue[head]
-    if (id === undefined) continue
-    for (const next of index.adjacency.get(id) ?? []) {
-      if (seen.has(next)) continue
-      seen.add(next)
-      queue.push(next)
-    }
-  }
-  return seen.size > 1 ? seen : null
-}
-
-/** 关系轨的一段；段数=关系种类，颜色由注册表 `accent` 下发，CSS 不认识关系 id。 */
-export interface BoardRelationRailSegment {
-  /** React key：1~4 种关系时是关系 id；5+ 合并段是剩余 id 的拼接。 */
-  id: string
-  /** 该段的 CSS background：单关系色，或 5+ 时剩余关系的竖向色谱。 */
-  background: string
-}
-
-/** 视觉上限：最多 4 段；第 5 种起不再加段，压进第 4 段色谱。 */
-export const BOARD_RELATION_RAIL_MAX = 4
-
-/**
- * 把一张卡的关系 id 列表转成右缘关系轨的分段（README §3.1 / §9）：
- * 1~4 种关系 = 1~4 段实色；5+ = 前 3 段实色 + 第 4 段剩余关系色谱。
- * 只消费注册顺序和 `accent`，因此新增关系类型不需要改版式或新增关系专属 CSS。
- */
-export function boardRelationRail(
-  relations: readonly string[],
-  accentById: ReadonlyMap<string, string>,
-  fallback = 'var(--dshc-board-accent)',
-): BoardRelationRailSegment[] {
-  const accents = relations.map(id => accentById.get(id) ?? fallback)
-  if (relations.length <= BOARD_RELATION_RAIL_MAX) {
-    return relations.map((id, index) => ({ id, background: accents[index] ?? fallback }))
-  }
-  const headCount = BOARD_RELATION_RAIL_MAX - 1
-  const tail = accents.slice(headCount)
-  const step = 100 / tail.length
-  const stops = tail
-    .map((accent, index) => `${accent} ${(index * step).toFixed(1)}% ${((index + 1) * step).toFixed(1)}%`)
-    .join(', ')
-  return [
-    ...relations.slice(0, headCount).map((id, index) => ({ id, background: accents[index] ?? fallback })),
-    { id: relations.slice(headCount).join('+'), background: `linear-gradient(180deg, ${stops})` },
-  ]
 }
 
 /** 卡片在依赖连线覆盖层坐标系里的矩形（相对看板滚动容器）。 */

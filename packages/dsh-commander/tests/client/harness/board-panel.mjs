@@ -219,7 +219,7 @@ check('panel page never POSTs the old native board route', requests.every(row =>
 check('still exactly one EventSource after board-open', FakeEventSource.all.length === 1, String(FakeEventSource.all.length))
 
 // ── 轮次文案回归（曾渲染成「第 {round} 轮」）──────────────────────────────
-const cardRound = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-board-round`)?.textContent ?? ''
+const cardRound = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-board-card-identity-status[data-kind="round"]`)?.textContent ?? ''
 check('卡片轮次显示真实数字', await waitFor(() => cardRound('t_v') === '第 3 轮'), cardRound('t_v'))
 check('另一列的轮次也显示真实数字', await waitFor(() => cardRound('t_r') === '第 2 轮'), cardRound('t_r'))
 check('无轮次数据降级为「第 — 轮」而不是占位符', await waitFor(() => cardRound('t_q') === '第 — 轮'), cardRound('t_q'))
@@ -239,8 +239,8 @@ check('非待验收卡不显示未读角标', (() => {
 
 // ── 卡片三段结构：轮次进胶囊行，工作区/优先级/轮次同排 ───────────────────
 check('卡片轮次不再带 data-current 高亮', await waitFor(() =>
-  doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-round')?.getAttribute('data-current') === null))
-const cardWsChip = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-ws-chip`)
+  doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-identity-status[data-kind="round"]')?.getAttribute('data-current') === null))
+const cardWsIcon = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-board-card-identity-icon[data-icon="workspace"]`)
 check('运行中卡片也显示能力 (3/5)', await waitFor(() =>
   doc.querySelector('.dshc-board-card[data-task-id="t_r"] [data-field="capability"]')?.textContent === '能力 (3/5)'),
   doc.querySelector('.dshc-board-card[data-task-id="t_r"] [data-field="capability"]')?.textContent ?? 'missing')
@@ -257,23 +257,25 @@ check('看板不出现能力降级/原因/错误码文案', (() => {
   const text = doc.querySelector('.dshc-board')?.textContent ?? ''
   return !text.includes('能力降级') && !text.includes('rank_failed') && !text.includes('bad-request')
 })())
-check('同一工作区的 chip 使用同一个 tone', cardWsChip('t_p')?.getAttribute('data-tone') === cardWsChip('t_r')?.getAttribute('data-tone')
-  && cardWsChip('t_p')?.getAttribute('data-tone') !== null)
-check('不同工作区的 chip 使用不同 tone', cardWsChip('t_r')?.getAttribute('data-tone') !== cardWsChip('t_v')?.getAttribute('data-tone'))
-check('工作区 chip 有彩色 pill 与省略号名称', (() => {
-  const chip = cardWsChip('t_v')
-  return chip?.classList.contains('dshc-ws-chip') === true && chip.querySelector('.dshc-ws-chip-name')?.textContent === 'Research'
+check('同一工作区的图标使用同一个 tone', cardWsIcon('t_p')?.getAttribute('data-tone') === cardWsIcon('t_r')?.getAttribute('data-tone')
+  && cardWsIcon('t_p')?.getAttribute('data-tone') !== null)
+check('不同工作区的图标使用不同 tone', cardWsIcon('t_r')?.getAttribute('data-tone') !== cardWsIcon('t_v')?.getAttribute('data-tone'))
+check('工作区行有彩色 folder 图标与文本', (() => {
+  const icon = cardWsIcon('t_v')
+  const text = doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-identity-row[data-kind="workspace"] .dshc-board-card-identity-text')
+  return icon?.getAttribute('data-tone') !== null && text?.textContent === 'Research'
 })())
 
-// ── 胶囊行：工作区 → 优先级 → 轮次，三枚同组；旧 meta 行已退役 ─────────
-check('卡片胶囊行按工作区/优先级/轮次排列', (() => {
-  const row = doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-chips')
-  if (row === null) return false
-  const children = [...row.children]
-  return children.length === 3
-    && children[0].classList.contains('dshc-ws-chip')
-    && children[1].classList.contains('dshc-board-priority')
-    && children[2].classList.contains('dshc-board-round')
+// ── 三行身份：需求 → 工作区 → 会话；右侧状态固定 ───────────────────────
+check('卡片三行身份按需求/工作区/会话排列', (() => {
+  const rows = [...doc.querySelectorAll('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-identity-row')]
+  return rows.length === 3
+    && rows[0].getAttribute('data-kind') === 'requirement'
+    && rows[1].getAttribute('data-kind') === 'workspace'
+    && rows[2].getAttribute('data-kind') === 'session'
+    && rows[0].querySelector('.dshc-board-card-identity-status[data-kind="priority"]') !== null
+    && rows[1].querySelector('.dshc-board-card-identity-status')?.textContent === ''
+    && rows[2].querySelector('.dshc-board-card-identity-status[data-kind="round"]') !== null
 })())
 check('卡片不再渲染旧的 meta 行/状态节点', (() => {
   const card = doc.querySelector('.dshc-board-card[data-task-id="t_v"]')

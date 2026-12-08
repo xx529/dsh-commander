@@ -593,7 +593,13 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-card {
   /* 标题单行行高（12.5px × 1.4）；徽标容器复用同一值，保证与标题首行垂直居中。 */
   --dshc-board-title-line: 17.5px;
-  position: relative; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px;
+  /* A2 三行身份：行高 16px、行距 2px；右侧状态列固定宽度，窄列只收状态列不折叠三行。 */
+  --dshc-board-identity-line: 16px;
+  --dshc-board-identity-gap: 2px;
+  --dshc-board-status-width: 52px;
+  --dshc-board-status-width-md: 46px;
+  --dshc-board-status-width-sm: 42px;
+  position: relative; min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border-radius: 10px;
   background: var(--dsw-alias-card-fill); border: 1px solid var(--dsw-alias-border-l1);
   container-type: inline-size; container-name: card;
   cursor: pointer; outline: none;
@@ -652,7 +658,6 @@ ${BOARD_COLOR_CSS_DARK}
   box-shadow: none;
 }
 .dshc-board-card[data-motion-target='true'] > * { visibility: hidden; }
-.dshc-board-card[data-motion-target='true']::before { opacity: 0; }
 .dshc-board-card[data-motion-target='true']::after { display: none; }
 /* 批量排队中的目标槽先只留空位，不提前画虚线。 */
 .dshc-board-card[data-motion-target='true'][data-motion-target-queued='true'] {
@@ -664,20 +669,6 @@ ${BOARD_COLOR_CSS_DARK}
   0% { box-shadow: 0 16px 34px -14px rgba(0, 0, 0, .52); }
   100% { box-shadow: 0 1px 2px rgba(0, 0, 0, .24); }
 }
-/* A v3：状态由泳道列头承担，卡内静态不显示状态色条/状态词。
-   hover / 键盘聚焦时在左缘浮出 3px 状态色条：只提示“正在看的这张卡”，
-   静态不占视觉、不与泳道重复；几何复刻 v0.2.31 的 border-left: 3px。
-   实现要点：伪元素铺满整个边框盒（inset:-1px 抵消 1px border），圆角继承卡片，
-   再用 90deg 渐变只保留左侧 3px。若改回“3px 宽的小盒子 + 10px 圆角”，CSS 会把
-   圆角按宽度压成 3px，上下端就会跑出卡片圆角、并在左边框处露缝。 */
-.dshc-board-card::before {
-  content: ''; position: absolute; inset: -1px; border-radius: inherit;
-  background: linear-gradient(90deg, var(--dshc-card-status, transparent) 0 3px, transparent 3px);
-  opacity: 0; pointer-events: none; transition: opacity .14s ease;
-}
-.dshc-board-card:hover::before,
-.dshc-board-card:focus-visible::before,
-.dshc-board-card:focus-within::before { opacity: 1; }
 .dshc-board-card[data-status='draft'] { --dshc-card-status: var(--dshc-col-proposed); }
 .dshc-board-card[data-status='proposed'] { --dshc-card-status: var(--dshc-col-proposed); }
 .dshc-board-card[data-status='queued'] { --dshc-card-status: var(--dshc-col-running); }
@@ -694,64 +685,43 @@ ${BOARD_COLOR_CSS_DARK}
 }
 /* 徽标容器高度 = 标题首行行高，badge 在容器内居中：单行/两行标题都钉在右上角首行。 */
 .dshc-board-card-flags { display: inline-flex; align-items: center; gap: 4px; flex: none; height: var(--dshc-board-title-line); }
-/* 需求：任务属性，小字单行省略；不参与关系标记（关系仍只由右缘轨表达）。 */
-.dshc-board-card-req {
-  display: flex; align-items: center; gap: 4px; min-width: 0;
-  font-size: 10px; line-height: 14px; color: var(--dsw-alias-label-tertiary);
+/* A2 三行身份：需求 / 工作区 / 会话各一行；ICON + 文本 + 右侧状态。
+   三行文本 flex:1 + ellipsis；右侧状态固定宽度、不 shrink。
+   工作区行右侧留空，是有意为之：工作区是范围，不是 per-card 状态；
+   卡数放进工作区 tooltip，避免 100+ 卡时多一条常驻计数列。 */
+.dshc-board-card-identity { display: flex; flex-direction: column; gap: var(--dshc-board-identity-gap); min-width: 0; }
+.dshc-board-card-identity-row {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  height: var(--dshc-board-identity-line);
 }
-.dshc-board-card-req-label { flex: none; color: var(--dsw-alias-label-quaternary); }
-.dshc-board-card-req-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* 第二段：工作区 / 优先级 / 第 N 轮，三枚同规格胶囊；不换行，工作区可收缩省略。 */
-.dshc-board-card-chips {
-  display: flex; align-items: center; gap: 4px; min-width: 0;
-  overflow: hidden; white-space: nowrap;
+.dshc-board-card-identity-icon {
+  flex: none; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--dsw-alias-label-quaternary); transition: color .14s ease;
 }
-/* 三项共用同一套 18px chip shell；工作区沿用 dshc-ws-chip 的 12 色 tone。 */
-:is(.dshc-ws-chip, .dshc-board-priority, .dshc-board-round) {
-  display: inline-flex; align-items: center; gap: 4px; box-sizing: border-box;
-  height: 18px; padding: 0 6px; border-radius: 999px; border: 1px solid;
-  font-size: 10px; line-height: 16px; white-space: nowrap;
+.dshc-board-card-identity-icon-svg { width: 13px; height: 13px; flex: none; }
+.dshc-board-card-identity-icon[data-icon='workspace'] { color: var(--dshc-ws-fg, var(--dsw-alias-label-tertiary)); opacity: .92; }
+.dshc-board-card-identity-text {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 10px; line-height: var(--dshc-board-identity-line); color: var(--dsw-alias-label-secondary);
 }
-.dshc-board-card-workspace { flex: 0 1 auto; min-width: 0; max-width: 150px; }
-/* 工作区彩色 chip：同 workspaceId 同色（tone 由 board-colors 稳定分配），深浅主题各一套。 */
-.dshc-ws-chip {
-  min-width: 0; flex: 0 1 auto;
-  border-color: var(--dshc-ws-bd, var(--dsw-alias-border-l1));
-  background: var(--dshc-ws-bg, var(--dsw-alias-bg-layer-2)); color: var(--dshc-ws-fg, var(--dsw-alias-label-secondary));
+.dshc-board-card-identity-text[data-empty='true'] { color: var(--dsw-alias-label-quaternary); opacity: .8; }
+.dshc-board-card-identity-count {
+  flex: none; margin-left: 4px; font-style: normal; font-size: 9px; color: var(--dshc-session-accent);
+  font-variant-numeric: tabular-nums;
 }
-.dshc-ws-chip-dot { flex: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
-.dshc-ws-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshc-board-card-identity-status {
+  flex: none; width: var(--dshc-board-status-width);
+  display: inline-flex; align-items: center; justify-content: flex-end;
+  font-size: 9.5px; line-height: var(--dshc-board-identity-line); white-space: nowrap; overflow: hidden;
+  font-variant-numeric: tabular-nums; color: var(--dsw-alias-label-tertiary);
+}
+.dshc-board-card-identity-status[data-kind='priority'][data-priority='low'] { color: var(--dsw-alias-label-quaternary); }
+.dshc-board-card-identity-status[data-kind='priority'][data-priority='high'] { color: var(--dsw-alias-state-warn-primary); }
+.dshc-board-card-identity-status[data-kind='priority'][data-priority='urgent'] { color: var(--dsw-alias-state-error-primary); }
+.dshc-board-card-identity-status[data-kind='round'] { color: var(--dsw-alias-label-tertiary); }
 ${WORKSPACE_COLOR_CSS_LIGHT}
-.dshc-ws-chip[data-tone='unknown'] {
-  --dshc-ws-fg: var(--dsw-alias-label-tertiary);
-  --dshc-ws-bg: var(--dsw-alias-bg-layer-2);
-  --dshc-ws-bd: var(--dsw-alias-border-l1);
-}
 @media (prefers-color-scheme: dark) {
   ${WORKSPACE_COLOR_CSS_DARK}
-}
-/* 优先级胶囊用同一套 shell 换语义色：普通中性、低更暗、高琥珀 tint、紧急红 tint。 */
-.dshc-board-priority {
-  flex: none; border-color: var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2);
-  color: var(--dsw-alias-label-tertiary);
-}
-.dshc-board-priority[data-priority='low'] {
-  color: var(--dsw-alias-label-quaternary); border-color: var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base);
-}
-.dshc-board-priority[data-priority='high'] {
-  color: var(--dsw-alias-state-warn-primary);
-  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 42%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 13%, transparent);
-}
-.dshc-board-priority[data-priority='urgent'] {
-  color: var(--dsw-alias-state-error-primary);
-  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 42%, transparent);
-  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 13%, transparent);
-}
-/* 轮次胶囊：中性底 + tabular-nums，不做品牌色高亮。 */
-.dshc-board-round {
-  flex: none; border-color: var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-2);
-  color: var(--dsw-alias-label-tertiary); font-variant-numeric: tabular-nums;
 }
 .dshc-board-card-block { font-size: 10.5px; color: var(--dsw-alias-state-error-primary); overflow-wrap: anywhere; }
 .dshc-board-badge {
@@ -788,8 +758,18 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 .dshc-board-card:focus-visible .dshc-board-card-cap,
 .dshc-board-card:focus-within .dshc-board-card-cap { opacity: 0; }
 /* 窄列（内容宽度 < 205px）先收起绝对时间，保住「时长 · 步数」。 */
-@container card (max-width: 205px) {
+@container card (max-width: 208px) {
   .dshc-board-card-when, .dshc-board-card-sep[data-when-sep='true'] { display: none; }
+  .dshc-board-card-identity-row { gap: 5px; }
+  .dshc-board-card-identity-status { width: var(--dshc-board-status-width-md); }
+}
+@container card (max-width: 185px) {
+  .dshc-board-card-identity-icon,
+  .dshc-board-card-identity-icon-svg { width: 12px; height: 12px; }
+  .dshc-board-card-identity-text { font-size: 9.5px; }
+  .dshc-board-card-identity-status {
+    width: var(--dshc-board-status-width-sm); font-size: 9px;
+  }
 }
 .dshc-cap-degraded { color: var(--dsw-alias-state-warn-primary); font-weight: 600; }
 .dshc-d-capability { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
@@ -818,39 +798,47 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 }
 .dshc-board-card-run svg { flex: none; opacity: .7; }
 .dshc-board-card-run span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* 关联整组高亮（方案 A「关系轨」，2026-12-07）：
-   关系不再画外框——静止态没有任何轨/虚线；悬停或键盘聚焦触发连通分量后，
-   组内每张卡在右缘淡入一条 4px 分段竖轨（段数=关系种类，段色由可注册关系边下发），
-   组外卡淡出且不显示轨。新增关系只加 BoardRelationEdge 定义，段数与颜色自动跟随。 */
-.dshc-board-card[data-rel-dim='true'] { opacity: .3; }
-.dshc-rel-rail {
-  /* 右缘轨整体移到卡片右边框外，占用列 body 的 8px padding 做留白：
-     right:-5px 让 4px 轨恰好从边框外沿起算，与卡内右下角操作行（right:7px）零重叠。
-     不能改回卡内 right:4px——那会让轨压在 22px 操作按钮的最右 1px 上。 */
-  position: absolute; right: -5px; top: 9px; bottom: 9px; width: 4px;
-  display: flex; flex-direction: column; gap: 2px; border-radius: 99px;
-  pointer-events: none; opacity: 0;
-  transition: opacity .16s ease, filter .16s ease;
+/* A2 高亮（2026-12-08）：需求 = 卡面暖色场；会话 = 卡顶 2px 紫线 + 会话行文字转紫。
+   叠加 = 一面 + 一条边；卡片的 1px 外框不参与关系表达，不画第二圈框。
+   静止态没有关系色 / 轨道 / 每卡计数；依赖只由 deps 覆盖层连线和闭包表达。 */
+.dshc-board-card[data-req-match='true'] {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--dshc-requirement-accent) 9%, transparent),
+    color-mix(in srgb, var(--dshc-requirement-accent) 4.5%, transparent)
+  );
 }
-.dshc-rel-seg {
-  flex: 1 1 0; min-height: 3px; border-radius: 99px;
-  background: var(--dshc-rel-seg, var(--dshc-board-accent));
-  transition: background .16s ease;
+.dshc-board-card[data-req-match='true'] .dshc-board-card-identity-icon[data-icon='requirement'] {
+  color: var(--dshc-requirement-accent);
 }
-/* 组内才点亮；组外（含被淡化的卡）轨保持透明。 */
-.dshc-board-card[data-rel-chain='true'] .dshc-rel-rail {
-  opacity: 1;
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--dshc-rel-primary, var(--dshc-board-accent)) 50%, transparent));
+.dshc-board-card[data-req-match='true'] .dshc-board-card-identity-row[data-kind='requirement'] .dshc-board-card-identity-text {
+  color: color-mix(in srgb, var(--dshc-requirement-accent) 54%, var(--dsw-alias-label-primary));
 }
-/* 锚点用主关系色染边框（不是 outline，也不是第二圈外框），轨辉光更强。 */
-.dshc-board-card[data-rel-active='true'] {
-  border-color: color-mix(in srgb, var(--dshc-rel-primary, var(--dshc-board-accent)) 50%, var(--dsw-alias-border-l1));
+.dshc-board-card[data-session-match='true']::after {
+  content: ''; position: absolute; top: 0; left: 10px; right: 10px; height: 2px; z-index: 2;
+  border-radius: 0 0 2px 2px; background: var(--dshc-session-accent); pointer-events: none;
 }
-.dshc-board-card[data-rel-active='true'] .dshc-rel-rail {
-  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--dshc-rel-primary, var(--dshc-board-accent)) 62%, transparent));
+.dshc-board-card[data-session-match='true'] .dshc-board-card-identity-icon[data-icon='session'] {
+  color: var(--dshc-session-accent);
 }
-/* 卡片飞行期间轨跟着 ghost 走，不做自己的过渡，避免宽度/位置同时动画。 */
-.dshc-board-card[data-motion='true'] .dshc-rel-rail { transition: none; }
+.dshc-board-card[data-session-match='true'] .dshc-board-card-identity-row[data-kind='session'] .dshc-board-card-identity-text {
+  color: color-mix(in srgb, var(--dshc-session-accent) 78%, var(--dsw-alias-label-primary));
+}
+.dshc-board-card[data-session-match='true'] .dshc-board-card-identity-count { color: color-mix(in srgb, var(--dshc-session-accent) 76%, var(--dsw-alias-label-primary)); }
+/* 暗淡：卡面保持不透明，避免依赖线从半透明卡里透出来；只压内容。 */
+.dshc-board-card[data-card-dim='true'] {
+  background-color: color-mix(in srgb, var(--dsw-alias-card-fill) 72%, var(--dsw-alias-bg-base));
+  border-color: color-mix(in srgb, var(--dsw-alias-border-l1) 62%, transparent);
+  box-shadow: none;
+}
+.dshc-board-card[data-card-dim='true'] > *:not(.dshc-board-card-actions) { opacity: .27; }
+/* 锚点只抬升 + 提亮，不用关系色 outline；键盘焦点环仍单独保留。 */
+.dshc-board-card[data-anchor='true'] {
+  border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 26%, var(--dsw-alias-border-l1));
+  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, .62);
+  transform: translateY(-1px);
+  z-index: 3;
+}
 .dshc-board-downstream { font-size: 9px; color: var(--dsw-alias-label-quaternary); white-space: nowrap; }
 .dshc-dep-gate {
   min-width: 0; min-height: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 5px 7px 6px; border-radius: 7px;
@@ -1099,7 +1087,6 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   display: inline-flex; align-items: center; gap: 6px; min-width: 0;
   flex: 0 1 auto; flex-wrap: nowrap;
 }
-.dshc-d-meta .dshc-ws-chip { height: 22px; padding: 0 9px; font-size: 11px; line-height: 20px; }
 .dshc-d-round-note {
   display: inline-flex; align-items: center; flex: none; height: 22px;
   color: var(--dsw-alias-label-quaternary); font-size: 11px; white-space: nowrap;
@@ -2030,7 +2017,6 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 @media (prefers-reduced-motion: reduce) {
   .dshc-board-card, .dshc-board-card:hover { transition: none; }
   .dshc-board-card:hover { transform: none; }
-  .dshc-rel-rail { transition: none; }
   .dshc-ball, .dshc-button, .dshc-input { transition: none; }
   .dshc-ball:hover, .dshc-ball:active { transform: none; }
   .dshc-ball[data-busy='true']::after { animation: none; }

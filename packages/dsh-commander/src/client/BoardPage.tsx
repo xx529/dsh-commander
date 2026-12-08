@@ -15,8 +15,8 @@ import type { TaskRuntimeView, TaskView } from './types'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, boardCapabilityBadge, buildBoardPatch, canAcceptTask, canArchiveTask, canRepairReply,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText,
-  buildBoardRelationIndex, boardRelationRail, relationGroup, DEPENDENCY_RELATION_ID, SESSION_RELATION_ID, boardRequirementKey, REQUIREMENT_MAX_CHARS,
-  boardSessionHint, sessionHighlightChain, boardVisibleTasks, boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
+  boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS,
+  boardSessionHint, boardVisibleTasks, boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
   formatBoardTime, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   archiveCount, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
   storeBoardRead,
@@ -66,27 +66,31 @@ const BOARD_TIME_RANGES: readonly { id: BoardTimeRange; labelKey: string }[] = [
   { id: 'custom', labelKey: 'board.filter.range.custom' },
 ]
 
-/**
- * Colored workspace chip: same workspace id always gets the same tone
- * (`workspaceColorTone`), theme-aware colors live in styles.ts.
- */
-function WorkspaceChip({ name, tone, className, title }: {
-  name: string
-  /** 由 assignWorkspaceTones 统一分配；卡片与抽屉必须传同一份结果。 */
-  tone: number | undefined
-  className?: string
-  /** 悬停提示；缺省用工作区名，卡片传「工作区：{name}」。 */
-  title?: string
-}): ReactNode {
+/** A2 三行身份图标：tag / folder / terminal，统一 14 viewBox、1.2 stroke、13px。 */
+type BoardIdentityIconName = 'requirement' | 'workspace' | 'session'
+
+function BoardIdentityIcon({ name }: { name: BoardIdentityIconName }): ReactNode {
+  const paths: Record<BoardIdentityIconName, ReactNode> = {
+    requirement: <><path d="M2.2 2.2h4.05c.36 0 .7.14.95.39l4.9 4.9c.52.52.52 1.36 0 1.88l-1.86 1.86a1.33 1.33 0 0 1-1.88 0l-4.9-4.9a1.33 1.33 0 0 1-.39-.95V2.2Z" /><circle cx="4.75" cy="4.75" r=".8" /></>,
+    workspace: <><path d="M1.7 4.1c0-.67.54-1.21 1.21-1.21h2.25c.4 0 .78.2 1 .54l.58.8h4.35c.67 0 1.21.54 1.21 1.21v5.05c0 .67-.54 1.21-1.21 1.21H2.91c-.67 0-1.21-.54-1.21-1.21V4.1Z" /><path d="M1.9 5.55h10.2" /></>,
+    session: <><rect x="1.7" y="2.3" width="10.6" height="9.4" rx="1.8" /><path d="m4.1 5.25 1.55 1.55L4.1 8.35M6.75 8.95h2.9" /></>,
+  }
   return (
-    <span
-      className={className === undefined ? 'dshc-ws-chip' : `${className} dshc-ws-chip`}
-      data-tone={tone === undefined ? 'unknown' : String(tone)}
-      title={title ?? name}
+    <svg
+      className="dshc-board-card-identity-icon-svg"
+      viewBox="0 0 14 14"
+      width={13}
+      height={13}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      focusable="false"
     >
-      <i className="dshc-ws-chip-dot" aria-hidden />
-      <span className="dshc-ws-chip-name">{name}</span>
-    </span>
+      {paths[name]}
+    </svg>
   )
 }
 
@@ -294,14 +298,6 @@ export interface BoardInjected {
 /** Props received by the slot entry. */
 export type BoardPageProps = BoardInjected
 
-/** 关系轨的 CSS 变量：主关系色只用于锚点边框/辉光；段色逐段下发，样式不认关系 id。 */
-interface RelationRailStyle extends React.CSSProperties {
-  '--dshc-rel-primary'?: string
-}
-interface RelationSegmentStyle extends React.CSSProperties {
-  '--dshc-rel-seg': string
-}
-
 /** Detail load state for one task (shared with the centered modal). */
 type DrawerState = TaskDetailLoad
 
@@ -395,28 +391,31 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   // 筛选后只索引仍然可见的卡，避免整板被不可见节点淡出。
   const activeTaskId = hoveredTaskId ?? drawer?.taskId ?? null
   const visibleBoardTasks = React.useMemo(() => boardVisibleTasks(filteredTasks), [filteredTasks])
-  // 关系图只在任务/会话快照变化时重建；悬停只做一次 BFS 分量查找，不按 hover 重扫全板。
-  const relationIndex = React.useMemo(
-    () => buildBoardRelationIndex(visibleBoardTasks, state.workSessions),
+  // 会话索引只在任务/会话快照变化时重建；悬停只查直接组，不按 hover 重扫全板。
+  const sessionIndex = React.useMemo(
+    () => buildBoardSessionIndex(visibleBoardTasks, state.workSessions),
     [visibleBoardTasks, state.workSessions],
   )
-  const activeGroup = React.useMemo(
-    () => (activeTaskId === null ? null : relationGroup(relationIndex, activeTaskId)),
-    [activeTaskId, relationIndex],
+  const highlightGroups = React.useMemo(
+    () => (activeTaskId === null ? null : boardHighlightGroups(visibleBoardTasks, sessionIndex, activeTaskId)),
+    [activeTaskId, visibleBoardTasks, sessionIndex],
   )
-  // 当前悬停/抽屉卡参与的关系种类：只用于“外框颜色”和旧 data-* 兼容属性。
-  const activeRelations = React.useMemo(
-    () => (activeTaskId === null ? [] : relationIndex.relationsByTask.get(activeTaskId) ?? []),
-    [activeTaskId, relationIndex],
-  )
-  const activeSessionChain = React.useMemo(
-    () => (activeTaskId === null ? null : sessionHighlightChain(relationIndex.sessions, activeTaskId)),
-    [activeTaskId, relationIndex],
-  )
+  const activeRequirementChain = highlightGroups?.requirement ?? null
+  const activeSessionChain = highlightGroups?.session ?? null
+  const hasHighlight = activeRequirementChain !== null || activeSessionChain !== null
+  const requirementCounts = React.useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const task of visibleBoardTasks) {
+      const key = boardRequirementKey(task.requirement)
+      if (key !== undefined) counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+    return counts
+  }, [visibleBoardTasks])
+  const workspaceCounts = React.useMemo(() => boardWorkspaceCounts(visibleBoardTasks), [visibleBoardTasks])
   // 标题直接取快照（TaskView.primarySessionTitle / workSessions[].title），不发起任何读取。
   const sessionHint = React.useMemo(
-    () => (activeTaskId === null ? null : boardSessionHint(relationIndex.sessions, activeTaskId)),
-    [activeTaskId, relationIndex],
+    () => (activeTaskId === null ? null : boardSessionHint(sessionIndex, activeTaskId)),
+    [activeTaskId, sessionIndex],
   )
   // 切到回收站时清掉悬停态，避免回到看板时残留一条旧链。
   React.useEffect(() => { setHoveredTaskId(null) }, [tab])
@@ -641,22 +640,36 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   <div className="dshc-board-column-empty">{t(filterActive ? 'board.filter.empty' : 'board.column.empty')}</div>
                 ) : null}
                 {grouped[column.id].map(task => {
-                  // 关系轨只在整组高亮时可见；静止态 DOM 里保留一条透明轨，才有淡入淡出。
-                  const railRelations = relationIndex.relationsByTask.get(task.id) ?? []
-                  const inGroup = activeGroup !== null && activeGroup.has(task.id)
-                  // 只有组内卡才把关系暴露给 `data-rel-*` / 悬停提示；组外统一淡出。
-                  const relations = inGroup ? railRelations : []
-                  const dimmed = activeGroup !== null && !inGroup
-                  const isAnchor = inGroup && activeTaskId === task.id
-                  const hasDependency = relations.includes(DEPENDENCY_RELATION_ID)
-                  const hasSession = relations.includes(SESSION_RELATION_ID)
-                  const primaryRelation = relations[0]
-                  const rail = boardRelationRail(railRelations, relationIndex.accentById)
-                  const relationStyle: RelationRailStyle | undefined = primaryRelation === undefined
-                    ? undefined
-                    : {
-                        '--dshc-rel-primary': relationIndex.accentById.get(primaryRelation) ?? 'var(--dshc-board-accent)',
-                      }
+                  const requirement = boardRequirementKey(task.requirement)
+                  const requirementText = requirement ?? t('board.card.noRequirement')
+                  const workspace = workspaceName(task.workspaceId)
+                  const sessionId = task.primarySessionId
+                  const sessionTitle = sessionId === undefined || sessionId === ''
+                    ? ''
+                    : (task.primarySessionTitle?.trim() || sessionIndex.titles.get(sessionId)?.trim() || '')
+                  const sessionName = sessionId === undefined || sessionId === ''
+                    ? t('board.card.noSession')
+                    : (sessionTitle !== '' ? sessionTitle : `#${sessionId.slice(-4)}`)
+                  const sessionGroupSize = sessionId === undefined || sessionId === '' ? 0 : sessionIndex.bySession.get(sessionId)?.length ?? 0
+                  const requirementGroupSize = requirement === undefined ? 0 : requirementCounts.get(requirement) ?? 0
+                  const workspaceCardCount = workspaceCounts.get(task.workspaceId ?? '') ?? 0
+                  const reqMatch = activeRequirementChain?.has(task.id) === true
+                  const sessionMatch = activeSessionChain?.has(task.id) === true
+                  const dimmed = hasHighlight && !reqMatch && !sessionMatch
+                  const isAnchor = activeTaskId === task.id
+                  const requirementTitle = requirement === undefined
+                    ? t('board.card.noRequirement')
+                    : requirementGroupSize > 1
+                      ? t('board.card.requirementGroupHint', { name: requirement, n: requirementGroupSize })
+                      : t('board.card.requirementNameHint', { name: requirement })
+                  const sessionRowTitle = sessionId === undefined || sessionId === ''
+                    ? t('board.card.noSession')
+                    : sessionGroupSize > 1
+                      ? t('board.card.sessionGroupHint', { name: sessionName, n: sessionGroupSize, id: sessionId })
+                      : t('board.card.sessionNameHint', { name: sessionName, id: sessionId })
+                  const workspaceTitle = t('board.card.workspaceCountHint', { name: workspace, n: workspaceCardCount })
+                  const priorityText = t(priorityLabelKey(task.priority))
+                  const roundText = formatRound(t, task.round)
                   const cardTime = formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt)
                   // 只有当前轮的运行数据才进底行；旧轮 runtime 不冒充本轮。
                   const showsRun = task.status === 'running' && task.runtime !== undefined && task.runtime.round === taskRoundOf(task)
@@ -676,21 +689,11 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     data-status={task.status ?? ''}
                     data-unread={unread ? 'true' : 'false'}
                     data-pending-dispatch={hasPendingDispatch(task, pendingTaskIds) ? 'true' : 'false'}
-                    title={hasSession && task.primarySessionId !== undefined
-                      ? t('board.card.sharedSessionHint', { id: task.primarySessionId })
-                      : undefined}
-                    style={relationStyle}
-                    data-rel-chain={relations.length > 0 ? 'true' : 'false'}
-                    data-rel-active={isAnchor ? 'true' : 'false'}
-                    data-rel-count={String(relations.length)}
-                    data-rel-dim={dimmed ? 'true' : 'false'}
-                    data-rel-kinds={relations.join(' ')}
-                    data-dep-chain={hasDependency ? 'true' : 'false'}
-                    data-dep-active={isAnchor && hasDependency ? 'true' : 'false'}
-                    data-session-chain={hasSession ? 'true' : 'false'}
-                    data-session-active={isAnchor && hasSession ? 'true' : 'false'}
-                    data-dep-dim={dimmed && activeRelations.includes(DEPENDENCY_RELATION_ID) ? 'true' : 'false'}
-                    data-session-dim={dimmed && activeRelations.includes(SESSION_RELATION_ID) ? 'true' : 'false'}
+                    data-req-match={reqMatch ? 'true' : 'false'}
+                    data-session-match={sessionMatch ? 'true' : 'false'}
+                    data-overlap={reqMatch && sessionMatch ? 'true' : 'false'}
+                    data-card-dim={dimmed ? 'true' : 'false'}
+                    data-anchor={isAnchor ? 'true' : 'false'}
                     tabIndex={0}
                     role="button"
                     aria-label={task.title ?? task.id}
@@ -713,28 +716,30 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                       <span className="dshc-board-card-title">{task.title ?? task.id}</span>
                       {cardBadges.length === 0 ? null : <span className="dshc-board-card-flags">{cardBadges}</span>}
                     </div>
-                    {boardRequirementKey(task.requirement) === undefined ? null : (
-                      // 需求是任务属性（小字），不是关系标记；关系仍只由右缘轨表达。
-                      <div className="dshc-board-card-req" title={t('board.card.requirementHint')}>
-                        <span className="dshc-board-card-req-label">{t('board.card.requirement')}</span>
-                        <span className="dshc-board-card-req-name">{boardRequirementKey(task.requirement)}</span>
+                    <div className="dshc-board-card-identity">
+                      <div className="dshc-board-card-identity-row" data-kind="requirement" title={requirementTitle}>
+                        <span className="dshc-board-card-identity-icon" data-icon="requirement"><BoardIdentityIcon name="requirement" /></span>
+                        <span className="dshc-board-card-identity-text" data-empty={requirement === undefined ? 'true' : 'false'}>{requirementText}</span>
+                        <span
+                          className="dshc-board-card-identity-status"
+                          data-kind="priority"
+                          data-priority={task.priority ?? 'normal'}
+                          title={t('board.card.priorityHint', { priority: priorityText })}
+                        >
+                          {priorityText}
+                        </span>
                       </div>
-                    )}
-                    <div className="dshc-board-card-chips">
-                      <WorkspaceChip
-                        className="dshc-board-card-workspace"
-                        name={workspaceName(task.workspaceId)}
-                        tone={workspaceTone(task.workspaceId)}
-                        title={t('board.card.workspaceHint', { name: workspaceName(task.workspaceId) })}
-                      />
-                      <span
-                        className="dshc-board-priority"
-                        data-priority={task.priority ?? 'normal'}
-                        title={t('board.card.priorityHint', { priority: t(priorityLabelKey(task.priority)) })}
-                      >
-                        {t(priorityLabelKey(task.priority))}
-                      </span>
-                      <span className="dshc-board-round" title={formatRound(t, task.round)}>{formatRound(t, task.round)}</span>
+                      <div className="dshc-board-card-identity-row" data-kind="workspace" title={workspaceTitle}>
+                        <span className="dshc-board-card-identity-icon" data-icon="workspace" data-tone={workspaceTone(task.workspaceId) === undefined ? 'unknown' : String(workspaceTone(task.workspaceId))}><BoardIdentityIcon name="workspace" /></span>
+                        <span className="dshc-board-card-identity-text">{workspace}</span>
+                        <span className="dshc-board-card-identity-status" aria-hidden="true" />
+                      </div>
+                      <div className="dshc-board-card-identity-row" data-kind="session" title={sessionRowTitle}>
+                        <span className="dshc-board-card-identity-icon" data-icon="session"><BoardIdentityIcon name="session" /></span>
+                        <span className="dshc-board-card-identity-text" data-empty={sessionId === undefined || sessionId === '' ? 'true' : 'false'}>{sessionName}</span>
+                        {sessionMatch && sessionGroupSize > 1 ? <em className="dshc-board-card-identity-count">{t('board.card.sessionCountShort', { n: sessionGroupSize })}</em> : null}
+                        <span className="dshc-board-card-identity-status" data-kind="round" title={roundText}>{roundText}</span>
+                      </div>
                     </div>
                     {task.block?.reason === undefined && task.block?.code === undefined ? null : (
                       <div className="dshc-board-card-block">
@@ -813,16 +818,6 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                         />
                       ) : null}
                     </div>
-                    {/* 关系轨：绝对定位在卡片边框外侧（列 padding 留白），静止态透明；data-rel-chain=true（组内）才淡入。
-                        段数=关系种类，段色来自注册表，新增关系无需改这里。 */}
-                    {rail.length === 0 ? null : (
-                      <span className="dshc-rel-rail" aria-hidden="true" data-rel-count={String(rail.length)}>
-                        {rail.map(segment => {
-                          const segmentStyle: RelationSegmentStyle = { '--dshc-rel-seg': segment.background }
-                          return <i key={segment.id} className="dshc-rel-seg" style={segmentStyle} />
-                        })}
-                      </span>
-                    )}
                   </article>
                   )
                 })}
@@ -843,7 +838,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           </div>
           <DependencyOverlay
             tasks={filteredTasks}
-            activeTaskId={activeRelations.includes(DEPENDENCY_RELATION_ID) ? activeTaskId : null}
+            activeTaskId={activeTaskId}
             wrapRef={boardWrapRef}
             layoutKey={`${columnFr.join(',')}:${String(state.rev)}:${String(filteredTasks.length)}`}
           />

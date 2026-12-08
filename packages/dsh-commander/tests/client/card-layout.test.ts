@@ -1,13 +1,9 @@
 /**
- * 看板任务卡 A v3 三段结构回归（2026-12-04，设计卡 task_mx8ds9y6cd7098）。
+ * 看板任务卡 A2 三行身份回归（2026-12-08，第 2 轮定稿）。
  *
- * 设计基线：docs/design/board-card-layout/variant-a-layered.html
- * 1. 标题行（标题 + 仅动作徽标）→ 胶囊行（工作区 / 优先级 / 第 N 轮）→ 底行。
- * 2. 卡内不展示状态：没有状态词/状态节点，queued 只用「排队中」徽标补偿泳道。
- * 3. 底行把运行时长与步数合并成一组，绝对时间跟在尾部，能力计数在右端。
- *
- * 这里直接扫描 JSX 源码，锁定结构顺序；样式尺寸与 hover 让位由
- * `board-styles.test.ts` 覆盖，真实 DOM 渲染由 client harness 覆盖。
+ * 结构：标题行 → 三行身份（需求 / 工作区 / 会话）→ 阻因 → 底行 → 操作。
+ * 每行统一 ICON + 文本 + 右侧状态；右侧状态固定宽度，文本 flex:1 省略。
+ * rail / data-rel-* / 旧 chips 行均已退役；依赖只由 DependencyOverlay 表达。
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -24,43 +20,68 @@ function cardBody(): string {
   return SOURCE.slice(start, end)
 }
 
-/** 取某段 class 之后到下一个段的区间，用于断言「谁在谁里面」。 */
 function between(body: string, from: string, to: string): string {
   const start = body.indexOf(from)
   assert.ok(start >= 0, `missing ${from}`)
-  const end = body.indexOf(to, start)
+  const end = body.indexOf(to, start + from.length)
   assert.ok(end > start, `${to} must follow ${from}`)
   return body.slice(start, end)
 }
 
-test('card renders the three segments in order: head → chips → foot', () => {
+test('card renders head → three identity rows → foot in order', () => {
   const body = cardBody()
   const head = body.indexOf('dshc-board-card-head')
-  const chips = body.indexOf('dshc-board-card-chips')
+  const identity = body.indexOf('dshc-board-card-identity')
   const foot = body.indexOf('dshc-board-card-foot')
-  assert.ok(head >= 0 && chips > head && foot > chips, `unexpected segment order: ${String(head)},${String(chips)},${String(foot)}`)
-  // 旧的两行 meta / 状态节点已退役。
-  assert.equal(body.includes('dshc-board-card-meta'), false)
-  assert.equal(body.includes('dshc-board-card-chip-group'), false)
-  assert.equal(body.includes('dshc-board-card-status'), false)
+  assert.ok(head >= 0 && identity > head && foot > identity, `unexpected segment order: ${String(head)},${String(identity)},${String(foot)}`)
+  // 旧 chips 行 / rail / data-rel-* 全部退役。
+  assert.equal(body.includes('dshc-board-card-chips'), false)
+  assert.equal(body.includes('dshc-rel-rail'), false)
+  assert.equal(body.includes('dshc-rel-seg'), false)
+  assert.equal(body.includes('data-rel-'), false)
 })
 
-test('chips row carries exactly workspace, priority and round', () => {
+test('identity rows are requirement / workspace / session, each with icon + text + status', () => {
   const body = cardBody()
-  const chips = between(body, 'dshc-board-card-chips', 'dshc-board-card-foot')
-  assert.match(chips, /className="dshc-board-card-workspace"/u)
-  assert.match(chips, /className="dshc-board-priority"/u)
-  assert.match(chips, /className="dshc-board-round"/u)
-  // 轮次不再贴到行尾，而是与另两枚同组；工作区也仍在第一枚。
-  assert.ok(chips.indexOf('dshc-board-card-workspace') < chips.indexOf('dshc-board-priority'))
-  assert.ok(chips.indexOf('dshc-board-priority') < chips.indexOf('dshc-board-round'))
+  const identity = between(body, 'dshc-board-card-identity', 'dshc-board-card-block')
+  const requirement = identity.indexOf('data-kind="requirement"')
+  const workspace = identity.indexOf('data-kind="workspace"')
+  const session = identity.indexOf('data-kind="session"')
+  assert.ok(requirement >= 0 && workspace > requirement && session > workspace, 'identity row order')
+  assert.equal((identity.match(/className="dshc-board-card-identity-row"/gu) ?? []).length, 3)
+
+  const reqRow = identity.slice(requirement, workspace)
+  const wsRow = identity.slice(workspace, session)
+  const sessRow = identity.slice(session)
+  for (const row of [reqRow, wsRow, sessRow]) {
+    assert.match(row, /dshc-board-card-identity-icon/u)
+    assert.match(row, /dshc-board-card-identity-text/u)
+    assert.match(row, /dshc-board-card-identity-status/u)
+  }
+  assert.match(reqRow, /<BoardIdentityIcon name="requirement"/u)
+  assert.match(reqRow, /data-kind="priority"/u)
+  assert.match(wsRow, /<BoardIdentityIcon name="workspace"/u)
+  assert.match(wsRow, /<span className="dshc-board-card-identity-status" aria-hidden="true" \/>/u)
+  assert.match(sessRow, /<BoardIdentityIcon name="session"/u)
+  assert.match(sessRow, /data-kind="round"/u)
 })
 
-test('action badges live in the title row, not in a separate row', () => {
+test('identity rows use the fixed status column and ellipsizing text', () => {
   const body = cardBody()
-  const head = between(body, 'dshc-board-card-head', 'dshc-board-card-chips')
+  const identity = between(body, 'dshc-board-card-identity', 'dshc-board-card-block')
+  // 文本区 flex:1 由样式锁定；这里锁定右侧状态使用固定类，不跟文本一起收缩。
+  assert.match(identity, /className="dshc-board-card-identity-status"/u)
+  assert.match(identity, /title=\{requirementTitle\}/u)
+  assert.match(identity, /title=\{workspaceTitle\}/u)
+  assert.match(identity, /title=\{sessionRowTitle\}/u)
+  // 会话命中时才追加 ×N，静止态不渲染计数。
+  assert.match(identity, /sessionMatch && sessionGroupSize > 1/u)
+})
+
+test('title row carries action badges only', () => {
+  const body = cardBody()
+  const head = between(body, 'dshc-board-card-head', 'dshc-board-card-identity')
   assert.match(head, /dshc-board-card-flags/u)
-  // 三个条件徽标由 cardBadges 收集，在标题行内渲染；标题行之外不再出现徽标。
   for (const tone of ['pending', 'continue', 'queued']) {
     assert.ok(SOURCE.includes(`className="dshc-board-badge" data-tone="${tone}"`), `missing ${tone} badge`)
   }
@@ -71,7 +92,6 @@ test('card never renders a status word or status node', () => {
   const body = cardBody()
   assert.equal(body.includes('statusLabelKey'), false)
   assert.equal(body.includes('dshc-board-card-status'), false)
-  // queued 是唯一保留的状态补偿徽标（并入运行中列后泳道无法区分）。
   assert.match(SOURCE, /task\.status === 'queued'\).*dshc-board-badge/u)
 })
 
@@ -88,17 +108,14 @@ test('foot merges compact duration + steps + time and keeps capability on the ri
   const runStat = between(SOURCE, 'function BoardRunStat', 'function BoardFilterBar')
   assert.match(runStat, /formatRunDurationCompact\(elapsed\)/u)
   assert.match(runStat, /board\.card\.steps/u)
-  // 完整「5 分 15 秒」只做 tooltip，不再作为底行主文案。
   assert.match(runStat, /title=\{t\('board\.card\.runStat'/u)
 })
 
 test('card capability line shows only the count, never the degradation reason', () => {
   const body = cardBody()
-  // 降级/原因/错误码只在任务 state 与明细里，卡片不渲染。
   assert.equal(body.includes('capabilityDegraded'), false)
   assert.equal(body.includes('rank_failed'), false)
   assert.equal(body.includes('data-degraded'), false)
-  // 数量仍沿用「能力 (enabled/total)」；0 数量用「—」占位由渲染分支保证。
   assert.match(body, /t\('task\.capability'\)/u)
   assert.match(body, /capability\.degraded && capability\.total === 0/u)
 })

@@ -13,15 +13,13 @@ import {
   sortColumnTasks, sortReviewColumnTasks, statusLabelKey, storeBoardRead, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
   buildBoardSessionIndex, sessionHighlightChain, boardVisibleTasks,
-  buildBoardRelationIndex, boardRelationRail, relationGroup, DEFAULT_BOARD_RELATIONS, BOARD_RELATION_RAIL_MAX,
-  DEPENDENCY_RELATION, DEPENDENCY_RELATION_ID, SESSION_RELATION, SESSION_RELATION_ID,
-  REQUIREMENT_RELATION, REQUIREMENT_RELATION_ID, boardRequirementKey, boardRequirementOptions,
+  boardHighlightGroups, boardWorkspaceCounts,
+  boardRequirementKey, boardRequirementOptions,
   BOARD_SESSION_HINT_MAX, boardSessionHint,
   downstreamCounts, groupArchiveByMonthDay, normalizeBoardColumnFr, resizeBoardColumnFr,
   EMPTY_BOARD_FILTER, boardCapabilityBadge, boardFilterTaskTime, boardFilterTimeBounds,
   boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, matchesBoardFilter, parseBoardFilterDate,
 } from '../../src/client/board.ts'
-import type { BoardRelationEdge } from '../../src/client/board.ts'
 import { WORKSPACE_TONE_COUNT, assignWorkspaceTones, workspacePreferredTone } from '../../src/client/board-colors.ts'
 import type { TaskDetailView, TaskSessionLinkView, TaskView } from '../../src/client/types.ts'
 
@@ -730,106 +728,47 @@ test('sessionHighlightChain only activates for sessions shared by two visible ta
   assert.equal(sessionHighlightChain(buildBoardSessionIndex(rows.filter(row => row.id !== 'b')), 'a'), null)
 })
 
-test('relation graph joins dependency and shared-session into one hover group', () => {
-  // A 依赖 B；B 与 C 绑定同一个 primarySessionId。悬停任一卡，三张都在同一连通分量。
-  const a = task({ id: 'a', dependsOn: ['b'] })
-  const b = task({ id: 'b', primarySessionId: 'sess_1' })
-  const c = task({ id: 'c', primarySessionId: 'sess_1' })
-  const lonely = task({ id: 'lonely' })
-  const index = buildBoardRelationIndex([a, b, c, lonely])
-  for (const id of ['a', 'b', 'c']) {
-    assert.deepEqual([...relationGroup(index, id) ?? []].sort(), ['a', 'b', 'c'], `hover ${id}`)
-  }
-  assert.equal(relationGroup(index, 'lonely'), null)
-  assert.equal(relationGroup(index, 'missing'), null)
-  // 关系种类按注册顺序记录：B 同时参与依赖与会话，关系轨画两段。
-  assert.deepEqual([...index.relationsByTask.get('a') ?? []], [DEPENDENCY_RELATION_ID])
-  assert.deepEqual([...index.relationsByTask.get('b') ?? []], [DEPENDENCY_RELATION_ID, SESSION_RELATION_ID])
-  assert.deepEqual([...index.relationsByTask.get('c') ?? []], [SESSION_RELATION_ID])
-  assert.equal(index.accentById.get(DEPENDENCY_RELATION_ID), DEPENDENCY_RELATION.accent)
-  assert.equal(index.accentById.get(SESSION_RELATION_ID), SESSION_RELATION.accent)
+test('direct highlight groups keep requirement and session separate and ignore dependencies', () => {
+  const rows = [
+    task({ id: 'a', requirement: '任务板关联与需求层' }),
+    task({ id: 'b', requirement: '任务板关联与需求层', dependsOn: ['d'] }),
+    task({ id: 'c', requirement: '任务板关联与需求层', primarySessionId: 'sess_1' }),
+    task({ id: 'd', primarySessionId: 'sess_1' }),
+    task({ id: 'e', requirement: '另一个需求', primarySessionId: 'sess_2' }),
+    task({ id: 'f' }),
+    task({ id: 'ghost', status: 'cancelled', requirement: '任务板关联与需求层' }),
+  ]
+  const visible = boardVisibleTasks(rows)
+  const sessions = buildBoardSessionIndex(visible)
+  const c = boardHighlightGroups(visible, sessions, 'c')
+  assert.deepEqual([...(c.requirement ?? [])].sort(), ['a', 'b', 'c'])
+  assert.deepEqual([...(c.session ?? [])].sort(), ['c', 'd'])
+  // b 依赖 d，但依赖不参与卡面分组：悬停 b 只命中同需求组。
+  const b = boardHighlightGroups(visible, sessions, 'b')
+  assert.deepEqual([...(b.requirement ?? [])].sort(), ['a', 'b', 'c'])
+  assert.equal(b.session, null)
+  assert.equal(b.requirement?.has('d'), false)
+  // 单张需求 / 无需求 / 无会话：不形成组，不应淡化整板。
+  assert.equal(boardHighlightGroups(visible, sessions, 'e').requirement, null)
+  assert.equal(boardHighlightGroups(visible, sessions, 'f').requirement, null)
+  assert.equal(boardHighlightGroups(visible, sessions, 'f').session, null)
+  // 回收站卡不在可见快照里，不参与同需求组。
+  assert.equal(c.requirement?.has('ghost'), false)
 })
 
-test('a new relation type only registers an edge and joins the same highlight group', () => {
-  // 模拟未来新增「同一工作区」关系：不改 buildup/highlight 逻辑，只注册一条边。
+test('workspace counts group visible cards by workspaceId', () => {
   const rows = [
     task({ id: 'a', workspaceId: 'ws_1' }),
     task({ id: 'b', workspaceId: 'ws_1' }),
-    task({ id: 'c', workspaceId: 'ws_2', dependsOn: ['b'] }),
-    task({ id: 'd', workspaceId: 'ws_3' }),
+    task({ id: 'c', workspaceId: 'ws_2' }),
+    task({ id: 'd' }),
+    task({ id: 'ghost', status: 'cancelled', workspaceId: 'ws_1' }),
   ]
-  const workspaceRelation: BoardRelationEdge = {
-    id: 'workspace',
-    accent: '#123456',
-    neighbors: row => rows.filter(other => other.workspaceId === row.workspaceId).map(other => other.id),
-  }
-  const index = buildBoardRelationIndex(rows, [], [...DEFAULT_BOARD_RELATIONS, workspaceRelation])
-  for (const id of ['a', 'b', 'c']) {
-    assert.deepEqual([...relationGroup(index, id) ?? []].sort(), ['a', 'b', 'c'], `hover ${id}`)
-  }
-  assert.equal(relationGroup(index, 'd'), null)
-  assert.equal(index.accentById.get('workspace'), '#123456')
-  assert.deepEqual([...index.relationsByTask.get('a') ?? []], ['workspace'])
-  assert.deepEqual([...index.relationsByTask.get('b') ?? []], [DEPENDENCY_RELATION_ID, 'workspace'])
+  const counts = boardWorkspaceCounts(boardVisibleTasks(rows))
+  assert.equal(counts.get('ws_1'), 2)
+  assert.equal(counts.get('ws_2'), 1)
+  assert.equal(counts.get(''), 1)
 })
-
-test('relation rail segments follow registration order and cap at four segments', () => {
-  const accents = new Map([
-    [DEPENDENCY_RELATION_ID, 'var(--dshc-board-accent)'],
-    [SESSION_RELATION_ID, 'var(--dshc-session-accent)'],
-  ])
-  assert.deepEqual(boardRelationRail([], accents), [])
-  assert.deepEqual(boardRelationRail([SESSION_RELATION_ID], accents), [
-    { id: SESSION_RELATION_ID, background: 'var(--dshc-session-accent)' },
-  ])
-  assert.deepEqual(boardRelationRail([DEPENDENCY_RELATION_ID, SESSION_RELATION_ID], accents), [
-    { id: DEPENDENCY_RELATION_ID, background: 'var(--dshc-board-accent)' },
-    { id: SESSION_RELATION_ID, background: 'var(--dshc-session-accent)' },
-  ])
-  // 新增关系只注册 id + accent，轨自动多一段，不改版式。
-  const extended = new Map(accents)
-  extended.set('goal', '#5fd3c4')
-  extended.set('batch', '#f2a6c0')
-  extended.set('workspace', '#e7c27d')
-  const four = boardRelationRail([DEPENDENCY_RELATION_ID, SESSION_RELATION_ID, 'goal', 'batch'], extended)
-  assert.equal(four.length, BOARD_RELATION_RAIL_MAX)
-  assert.deepEqual(four.map(segment => segment.background), [
-    'var(--dshc-board-accent)', 'var(--dshc-session-accent)', '#5fd3c4', '#f2a6c0',
-  ])
-  // 第 5 种起：前 3 段保留，第 4 段压成剩余关系色谱（不再加段，也不会把卡撑宽）。
-  const five = boardRelationRail([DEPENDENCY_RELATION_ID, SESSION_RELATION_ID, 'goal', 'batch', 'workspace'], extended)
-  assert.equal(five.length, BOARD_RELATION_RAIL_MAX)
-  assert.deepEqual(five.slice(0, 3).map(segment => segment.background), [
-    'var(--dshc-board-accent)', 'var(--dshc-session-accent)', '#5fd3c4',
-  ])
-  assert.equal(five[3]?.id, 'batch+workspace')
-  assert.match(five[3]?.background ?? '', /^linear-gradient\(180deg, #f2a6c0 0\.0% 50\.0%, #e7c27d 50\.0% 100\.0%\)$/u)
-  // 未知 id 用兜底色，不影响段数。
-  assert.deepEqual(boardRelationRail(['mystery'], accents, '#123456'), [{ id: 'mystery', background: '#123456' }])
-})
-
-test('relation graph only uses visible primarySessionId links', () => {
-  const rows = [
-    task({ id: 'p', status: 'proposed', primarySessionId: 'sess_1' }),
-    task({ id: 'r', status: 'running', primarySessionId: 'sess_1' }),
-    task({ id: 'ghost', status: 'cancelled', primarySessionId: 'sess_1' }),
-    task({ id: 'dep', status: 'proposed', dependsOn: ['gone'] }),
-  ]
-  const index = buildBoardRelationIndex(boardVisibleTasks(rows))
-  // 回收站卡不在可见快照里：不参与邻接，也就不会把整板淡掉。
-  assert.deepEqual([...relationGroup(index, 'p') ?? []].sort(), ['p', 'r'])
-  assert.equal(relationGroup(index, 'ghost'), null)
-  // 依赖指向快照外任务时不形成边。
-  assert.equal(relationGroup(index, 'dep'), null)
-  // workSessions 只用于标题提示，不建立共享会话边：判定口径仍是 primarySessionId。
-  const linked = buildBoardRelationIndex(
-    [task({ id: 'x', primarySessionId: 'sess_2' }), task({ id: 'y' })],
-    [{ taskId: 'y', sessionId: 'sess_2' }],
-  )
-  assert.equal(relationGroup(linked, 'x'), null)
-  assert.equal(relationGroup(linked, 'y'), null)
-})
-
 
 test('dependencyEdgePath connects the nearest pair of edges instead of the left-mid edge', () => {
   // 截图（2026-11-26）实测几何：待派发列两张卡上下相邻，运行中卡在第三列偏上。
@@ -1107,72 +1046,6 @@ test('workspace tone assignment never loops or leaves the palette when exhausted
   const used = new Set(tones.values())
   assert.equal(used.size, WORKSPACE_TONE_COUNT)
   for (const tone of tones.values()) assert.ok(tone >= 0 && tone < WORKSPACE_TONE_COUNT)
-})
-
-test('same-requirement tasks form one group without dependency or shared session', () => {
-  const rows = [
-    task({ id: 'a', requirement: '任务板关联与需求层' }),
-    // 写入端会归一化，这里故意留空白验证比较键同口径。
-    task({ id: 'b', requirement: ' 任务板关联与需求层 ' }),
-    task({ id: 'c', requirement: '另一个需求' }),
-    task({ id: 'd', title: '和 a 同名但不是需求', requirement: undefined }),
-    task({ id: 'e' }),
-  ]
-  const index = buildBoardRelationIndex(rows)
-  // 注册顺序：依赖 → 会话 → 同需求（第 3 段轨）。
-  assert.deepEqual(DEFAULT_BOARD_RELATIONS.map(relation => relation.id), [DEPENDENCY_RELATION_ID, SESSION_RELATION_ID, REQUIREMENT_RELATION_ID])
-  assert.equal(REQUIREMENT_RELATION.accent, 'var(--dshc-requirement-accent)')
-  assert.deepEqual([...relationGroup(index, 'a') ?? []].sort(), ['a', 'b'])
-  assert.deepEqual([...relationGroup(index, 'b') ?? []].sort(), ['a', 'b'])
-  assert.equal(relationGroup(index, 'c'), null, '单张卡不形成需求边')
-  assert.equal(relationGroup(index, 'd'), null, '空需求不形成边')
-  assert.equal(relationGroup(index, 'e'), null)
-  assert.deepEqual([...index.relationsByTask.get('a') ?? []], [REQUIREMENT_RELATION_ID])
-  assert.equal(index.accentById.get(REQUIREMENT_RELATION_ID), 'var(--dshc-requirement-accent)')
-  assert.equal(boardRequirementKey('   '), undefined)
-  assert.equal(boardRequirementKey(' 需求  A '), '需求 A')
-  // 不按标题自动提取：同名标题不会成组。
-  const byTitle = buildBoardRelationIndex([task({ id: 'x', title: '同一标题' }), task({ id: 'y', title: '同一标题' })])
-  assert.equal(relationGroup(byTitle, 'x'), null)
-})
-
-test('requirement edges participate in transitive BFS with dependency and shared session', () => {
-  const rows = [
-    task({ id: 'req_1', requirement: '任务板关联与需求层' }),
-    task({ id: 'req_2', requirement: '任务板关联与需求层', dependsOn: ['dep_1'] }),
-    task({ id: 'dep_1', primarySessionId: 'sess_1' }),
-    task({ id: 'sess_2', primarySessionId: 'sess_1' }),
-    task({ id: 'outsider' }),
-  ]
-  const index = buildBoardRelationIndex(rows)
-  for (const id of ['req_1', 'req_2', 'dep_1', 'sess_2']) {
-    assert.deepEqual([...relationGroup(index, id) ?? []].sort(), ['dep_1', 'req_1', 'req_2', 'sess_2'], `hover ${id}`)
-  }
-  assert.equal(relationGroup(index, 'outsider'), null)
-  assert.deepEqual([...index.relationsByTask.get('req_1') ?? []], [REQUIREMENT_RELATION_ID])
-  assert.deepEqual([...index.relationsByTask.get('req_2') ?? []], [DEPENDENCY_RELATION_ID, REQUIREMENT_RELATION_ID])
-  assert.deepEqual([...index.relationsByTask.get('dep_1') ?? []], [DEPENDENCY_RELATION_ID, SESSION_RELATION_ID])
-  assert.deepEqual([...index.relationsByTask.get('sess_2') ?? []], [SESSION_RELATION_ID])
-  // 状态顺序无关：需求边双向，右侧卡悬停同样拉回整组。
-  assert.deepEqual([...relationGroup(index, 'req_2') ?? []].sort(), ['dep_1', 'req_1', 'req_2', 'sess_2'])
-})
-
-test('the third rail segment is the requirement accent and stays distinguishable', () => {
-  const accents = new Map([
-    [DEPENDENCY_RELATION_ID, 'var(--dshc-board-accent)'],
-    [SESSION_RELATION_ID, 'var(--dshc-session-accent)'],
-    [REQUIREMENT_RELATION_ID, 'var(--dshc-requirement-accent)'],
-  ])
-  assert.deepEqual(
-    boardRelationRail([DEPENDENCY_RELATION_ID, SESSION_RELATION_ID, REQUIREMENT_RELATION_ID], accents),
-    [
-      { id: DEPENDENCY_RELATION_ID, background: 'var(--dshc-board-accent)' },
-      { id: SESSION_RELATION_ID, background: 'var(--dshc-session-accent)' },
-      { id: REQUIREMENT_RELATION_ID, background: 'var(--dshc-requirement-accent)' },
-    ],
-  )
-  // 三段互不相同（蓝 / 紫 / 琥珀），第三段不会复用前两色。
-  assert.equal(new Set([...accents.values()]).size, 3)
 })
 
 test('requirement options dedupe existing names for the detail picker', () => {
