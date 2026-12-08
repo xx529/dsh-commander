@@ -60,7 +60,7 @@ test('identity rows are workspace / requirement / session, each with icon + text
   for (const row of [reqRow, sessRow]) assert.match(row, /dshc-board-card-identity-status/u)
   assert.match(wsRow, /className="dshc-ws-chip"/u)
   assert.match(wsRow, /<BoardIdentityIcon name="workspace"/u)
-  // 工作区行不再保留空状态列：名称可用到行尾（未读卡停在徽标左缘）。
+  // 工作区行不保留状态节点；chip 按固定上限 196px / 行宽−30px 定宽（未读徽标左缘规则不变）。
   assert.equal(wsRow.includes('dshc-board-card-identity-status'), false)
   assert.match(reqRow, /<BoardIdentityIcon name="requirement"/u)
   assert.match(reqRow, /data-kind="priority"/u)

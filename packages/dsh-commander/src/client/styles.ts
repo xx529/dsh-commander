@@ -580,12 +580,19 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-card {
   /* 标题单行行高（13.5px × 1.333）；徽标容器复用同一值，保证与标题首行垂直居中。 */
   --dshc-board-title-line: 18px;
-  /* A2 三行身份：行高 16px、行距 2px；右侧状态列固定宽度，窄列只收状态列不折叠三行。 */
+  /* A2 三行身份共用一套栅格：icon 列 16px、icon→文本 6px，文本起点恒为 22px；
+     右侧状态列固定宽度、右对齐到卡片内容右缘。窄列只收字号/状态列，不折叠三行。 */
   --dshc-board-identity-line: 16px;
   --dshc-board-identity-gap: 2px;
+  --dshc-board-identity-icon: 16px;
+  --dshc-board-identity-x-gap: 6px;
   --dshc-board-status-width: 52px;
   --dshc-board-status-width-md: 46px;
   --dshc-board-status-width-sm: 42px;
+  /* 工作区 chip：同一看板固定上限 196px（1440 宽时约等于未读徽标左缘），
+     右侧再恒留 30px（未读徽标宽），短名不留短、长名超出才省略。 */
+  --dshc-board-ws-chip-width: 196px;
+  --dshc-board-ws-chip-reserve: 30px;
   position: relative; min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border-radius: 10px;
   background: var(--dsw-alias-card-fill); border: 1px solid var(--dsw-alias-border-l1);
   container-type: inline-size; container-name: card;
@@ -673,46 +680,50 @@ ${BOARD_COLOR_CSS_DARK}
 /* 徽标容器高度 = 标题首行行高，badge 在容器内居中：单行/两行标题都钉在右上角首行。 */
 .dshc-board-card-flags { display: inline-flex; align-items: center; gap: 4px; flex: none; height: var(--dshc-board-title-line); }
 /* A2 三行身份：需求 / 工作区 / 会话各一行；ICON + 文本 + 右侧状态。
-   三行文本 flex:1 + ellipsis；右侧状态固定宽度、不 shrink。
-   工作区行右侧留空，是有意为之：工作区是范围，不是 per-card 状态；
-   卡数放进工作区 tooltip，避免 100+ 卡时多一条常驻计数列。 */
+   三行共用 16px icon 栅格 + 6px 间距，所以三行 icon 左缘与文本起点（x=22px）对齐；
+   文本 flex:1 + ellipsis；右侧状态固定宽度、不 shrink。
+   工作区行右侧不渲染状态（工作区是范围，不是 per-card 状态），chip 右界恒停在
+   未读徽标左缘（30px 预留）；卡数放进工作区 tooltip，避免 100+ 卡时多一条常驻计数列。 */
 .dshc-board-card-identity { display: flex; flex-direction: column; gap: var(--dshc-board-identity-gap); min-width: 0; }
 .dshc-board-card-identity-row {
-  display: flex; align-items: center; gap: 6px; min-width: 0;
+  display: flex; align-items: center; gap: var(--dshc-board-identity-x-gap); min-width: 0;
   height: var(--dshc-board-identity-line);
 }
 .dshc-board-card-identity-icon {
-  flex: none; width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;
+  flex: none; width: var(--dshc-board-identity-icon); height: var(--dshc-board-identity-icon);
+  display: inline-flex; align-items: center; justify-content: center;
   color: var(--dsw-alias-label-quaternary); transition: color .14s ease;
 }
 .dshc-board-card-identity-icon-svg { width: 13px; height: 13px; flex: none; }
 .dshc-board-card-identity-icon[data-icon='workspace'] { color: var(--dshc-ws-fg, var(--dsw-alias-label-tertiary)); opacity: 1; }
-/* 工作区只在卡片内占一行：行内不再保留右侧状态列，名称可用到卡片内缘；
-   未读卡把右界停在「未读」徽标左缘（徽标在标题行，不同行但视觉对齐）。真溢出才省略。 */
+/* 工作区胶囊：与裸 icon 行共用同一 icon 栅格 —— 左内边距为 0、边框改画成 inset
+   box-shadow（不参与布局），因此胶囊内 icon 左缘 = 裸 icon 左缘，文本起点都是 22px。
+   宽度取「固定上限 196px」与「行宽 - 30px」的较小值：同一看板内所有卡等长，
+   短名也铺到同一宽度，长名才在胶囊内省略（tooltip 挂在整行上）。 */
 .dshc-ws-chip {
-  flex: 0 1 auto; min-width: 0;
+  flex: 0 0 auto; min-width: 0;
+  width: min(var(--dshc-board-ws-chip-width), calc(100% - var(--dshc-board-ws-chip-reserve)));
   max-width: 100%;
   height: var(--dshc-board-identity-line); box-sizing: border-box;
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 0 6px 0 5px; border-radius: 999px; border: 1px solid;
-  border-color: var(--dshc-ws-bd, var(--dsw-alias-border-l1));
+  display: inline-flex; align-items: center; gap: var(--dshc-board-identity-x-gap);
+  padding: 0 6px 0 0; border: 0; border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--dshc-ws-bd, var(--dsw-alias-border-l1));
   background: var(--dshc-ws-bg, var(--dsw-alias-bg-layer-2));
   color: var(--dshc-ws-fg, var(--dsw-alias-label-secondary));
   font-size: 10px; line-height: 14px; white-space: nowrap;
-  font-family: inherit; cursor: pointer;
+  font-family: inherit; cursor: pointer; text-align: left;
 }
-.dshc-ws-chip .dshc-board-card-identity-icon { width: 12px; height: 12px; color: currentColor; opacity: 1; }
-.dshc-ws-chip .dshc-board-card-identity-icon-svg { width: 11px; height: 11px; }
+.dshc-ws-chip .dshc-board-card-identity-icon { width: var(--dshc-board-identity-icon); height: var(--dshc-board-identity-icon); color: currentColor; opacity: 1; }
 .dshc-board-card-identity-text {
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 10px; line-height: var(--dshc-board-identity-line); color: var(--dsw-alias-label-secondary);
 }
 .dshc-board-card-identity-text[data-empty='true'] { color: var(--dsw-alias-label-quaternary); opacity: .8; }
 .dshc-board-card-identity-text[data-session-title-state='pending'] { color: var(--dsw-alias-label-tertiary); opacity: .78; }
-.dshc-ws-chip .dshc-board-card-identity-text { flex: 0 1 auto; color: inherit; font-size: 10px; line-height: 14px; }
+.dshc-ws-chip .dshc-board-card-identity-text { flex: 1 1 auto; color: inherit; font-size: 10px; line-height: var(--dshc-board-identity-line); }
 /* 身份行字段点击即筛选：hover 底色 + cursor 提示；激活态用需求/会话/工作区色标出。 */
 .dshc-board-card-field {
-  flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 6px;
+  flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: var(--dshc-board-identity-x-gap);
   margin: 0 -3px; padding: 0 3px; border: 0; border-radius: 5px;
   font: inherit; color: inherit; background: transparent; text-align: left; cursor: pointer;
   transition: background-color .12s ease;
@@ -728,14 +739,15 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-card-field[data-filter-active='true'] .dshc-board-card-identity-text {
   color: var(--dsw-alias-label-primary); font-weight: 600;
 }
-button.dshc-ws-chip:hover:not(:disabled) { box-shadow: 0 0 0 1px var(--dshc-ws-bd, var(--dsw-alias-border-l2)); }
+button.dshc-ws-chip:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--dshc-ws-bd, var(--dsw-alias-border-l2)), 0 0 0 1px var(--dshc-ws-bd, var(--dsw-alias-border-l2));
+}
 button.dshc-ws-chip[data-filter-active='true'] {
-  border-color: var(--dshc-ws-fg, var(--dsw-alias-label-primary));
-  box-shadow: 0 0 0 1px var(--dshc-ws-fg, var(--dsw-alias-label-primary));
+  box-shadow: inset 0 0 0 1px var(--dshc-ws-fg, var(--dsw-alias-label-primary)), 0 0 0 1px var(--dshc-ws-fg, var(--dsw-alias-label-primary));
 }
 button.dshc-ws-chip:disabled { cursor: default; }
 /* 未读徽标宽 30px（9px×2 字 + 左右 5px + 1px 边框）：工作区名最长停在其左缘。 */
-.dshc-board-card[data-unread='true'] .dshc-ws-chip { max-width: calc(100% - 30px); }
+.dshc-board-card[data-unread='true'] .dshc-ws-chip { max-width: calc(100% - var(--dshc-board-ws-chip-reserve)); }
 .dshc-board-card-identity-count {
   flex: none; margin-left: 4px; font-style: normal; font-size: 9px; color: var(--dshc-session-accent);
   font-variant-numeric: tabular-nums;
@@ -797,15 +809,14 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   .dshc-ws-chip .dshc-board-card-identity-text { font-size: 9.5px; }
 }
 @container card (max-width: 185px) {
-  .dshc-board-card-identity-icon,
+  /* 只缩 icon 图形，不缩 16px 栅格：三行文本起点仍固定 22px。 */
   .dshc-board-card-identity-icon-svg { width: 12px; height: 12px; }
   .dshc-board-card-identity-text { font-size: 9.5px; }
   .dshc-board-card-identity-status {
     width: var(--dshc-board-status-width-sm); font-size: 9px;
   }
-  .dshc-ws-chip { padding: 0 5px 0 4px; }
-  .dshc-ws-chip .dshc-board-card-identity-icon,
-  .dshc-ws-chip .dshc-board-card-identity-icon-svg { width: 11px; height: 11px; }
+  .dshc-ws-chip { padding: 0 5px 0 0; }
+  .dshc-ws-chip .dshc-board-card-identity-icon-svg { width: 12px; height: 12px; }
 }
 .dshc-cap-degraded { color: var(--dsw-alias-state-warn-primary); font-weight: 600; }
 .dshc-d-capability { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); }

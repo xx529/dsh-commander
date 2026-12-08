@@ -1,0 +1,1151 @@
+{
+  "html": "packages/dsh-commander/tests/artifacts/board-chip/rest.html",
+  "viewport": {
+    "width": 1100,
+    "height": 900
+  },
+  "scrollWidth": 1100,
+  "cards": [
+    {
+      "id": "chip_short",
+      "unread": false,
+      "card": {
+        "x": 29,
+        "y": 183,
+        "right": 213.39,
+        "bottom": 299,
+        "w": 184.39,
+        "h": 116
+      },
+      "badge": null,
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 42,
+            "y": 217,
+            "right": 58,
+            "bottom": 233,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 64,
+            "y": 217,
+            "right": 165.39,
+            "bottom": 233,
+            "w": 101.39,
+            "h": 16
+          },
+          "status": null,
+          "chip": {
+            "x": 42,
+            "y": 217,
+            "right": 170.39,
+            "bottom": 233,
+            "w": 128.39,
+            "h": 16
+          },
+          "row": {
+            "x": 42,
+            "y": 217,
+            "right": 200.39,
+            "bottom": 233,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 42,
+            "y": 235,
+            "right": 58,
+            "bottom": 251,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 64,
+            "y": 235,
+            "right": 153.39,
+            "bottom": 251,
+            "w": 89.39,
+            "h": 16
+          },
+          "status": {
+            "x": 158.39,
+            "y": 235,
+            "right": 200.39,
+            "bottom": 251,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 42,
+            "y": 235,
+            "right": 200.39,
+            "bottom": 251,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 42,
+            "y": 253,
+            "right": 58,
+            "bottom": 269,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 64,
+            "y": 253,
+            "right": 153.39,
+            "bottom": 269,
+            "w": 89.39,
+            "h": 16
+          },
+          "status": {
+            "x": 158.39,
+            "y": 253,
+            "right": 200.39,
+            "bottom": 269,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 42,
+            "y": 253,
+            "right": 200.39,
+            "bottom": 269,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "id": "chip_mid",
+      "unread": false,
+      "card": {
+        "x": 29,
+        "y": 307,
+        "right": 213.39,
+        "bottom": 423,
+        "w": 184.39,
+        "h": 116
+      },
+      "badge": null,
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 42,
+            "y": 341,
+            "right": 58,
+            "bottom": 357,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 64,
+            "y": 341,
+            "right": 165.39,
+            "bottom": 357,
+            "w": 101.39,
+            "h": 16
+          },
+          "status": null,
+          "chip": {
+            "x": 42,
+            "y": 341,
+            "right": 170.39,
+            "bottom": 357,
+            "w": 128.39,
+            "h": 16
+          },
+          "row": {
+            "x": 42,
+            "y": 341,
+            "right": 200.39,
+            "bottom": 357,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 42,
+            "y": 359,
+            "right": 58,
+            "bottom": 375,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 64,
+            "y": 359,
+            "right": 153.39,
+            "bottom": 375,
+            "w": 89.39,
+            "h": 16
+          },
+          "status": {
+            "x": 158.39,
+            "y": 359,
+            "right": 200.39,
+            "bottom": 375,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 42,
+            "y": 359,
+            "right": 200.39,
+            "bottom": 375,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 42,
+            "y": 377,
+            "right": 58,
+            "bottom": 393,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 64,
+            "y": 377,
+            "right": 153.39,
+            "bottom": 393,
+            "w": 89.39,
+            "h": 16
+          },
+          "status": {
+            "x": 158.39,
+            "y": 377,
+            "right": 200.39,
+            "bottom": 393,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 42,
+            "y": 377,
+            "right": 200.39,
+            "bottom": 393,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "id": "chip_long",
+      "unread": false,
+      "card": {
+        "x": 29,
+        "y": 431,
+        "right": 213.39,
+        "bottom": 565,
+        "w": 184.39,
+        "h": 134
+      },
+      "badge": null,
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 42,
+            "y": 483,
+            "right": 58,
+            "bottom": 499,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 64,
+            "y": 483,
+            "right": 165.39,
+            "bottom": 499,
+            "w": 101.39,
+            "h": 16
+          },
+          "status": null,
+          "chip": {
+            "x": 42,
+            "y": 483,
+            "right": 170.39,
+            "bottom": 499,
+            "w": 128.39,
+            "h": 16
+          },
+          "row": {
+            "x": 42,
+            "y": 483,
+            "right": 200.39,
+            "bottom": 499,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 42,
+            "y": 501,
+            "right": 58,
+            "bottom": 517,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 64,
+            "y": 501,
+            "right": 153.39,
+            "bottom": 517,
+            "w": 89.39,
+            "h": 16
+          },
+          "status": {
+            "x": 158.39,
+            "y": 501,
+            "right": 200.39,
+            "bottom": 517,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 42,
+            "y": 501,
+            "right": 200.39,
+            "bottom": 517,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 42,
+            "y": 519,
+            "right": 58,
+            "bottom": 535,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 64,
+            "y": 519,
+            "right": 153.39,
+            "bottom": 535,
+            "w": 89.39,
+            "h": 16
+          },
+          "status": {
+            "x": 158.39,
+            "y": 519,
+            "right": 200.39,
+            "bottom": 535,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 42,
+            "y": 519,
+            "right": 200.39,
+            "bottom": 535,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "id": "chip_running",
+      "unread": false,
+      "card": {
+        "x": 243.39,
+        "y": 183,
+        "right": 427.8,
+        "bottom": 306,
+        "w": 184.41,
+        "h": 123
+      },
+      "badge": null,
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 256.39,
+            "y": 217,
+            "right": 272.39,
+            "bottom": 233,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 278.39,
+            "y": 217,
+            "right": 379.8,
+            "bottom": 233,
+            "w": 101.41,
+            "h": 16
+          },
+          "status": null,
+          "chip": {
+            "x": 256.39,
+            "y": 217,
+            "right": 384.8,
+            "bottom": 233,
+            "w": 128.41,
+            "h": 16
+          },
+          "row": {
+            "x": 256.39,
+            "y": 217,
+            "right": 414.8,
+            "bottom": 233,
+            "w": 158.41,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 256.39,
+            "y": 235,
+            "right": 272.39,
+            "bottom": 251,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 278.39,
+            "y": 235,
+            "right": 367.8,
+            "bottom": 251,
+            "w": 89.41,
+            "h": 16
+          },
+          "status": {
+            "x": 372.8,
+            "y": 235,
+            "right": 414.8,
+            "bottom": 251,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 256.39,
+            "y": 235,
+            "right": 414.8,
+            "bottom": 251,
+            "w": 158.41,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 256.39,
+            "y": 253,
+            "right": 272.39,
+            "bottom": 269,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 278.39,
+            "y": 253,
+            "right": 367.8,
+            "bottom": 269,
+            "w": 89.41,
+            "h": 16
+          },
+          "status": {
+            "x": 372.8,
+            "y": 253,
+            "right": 414.8,
+            "bottom": 269,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 256.39,
+            "y": 253,
+            "right": 414.8,
+            "bottom": 269,
+            "w": 158.41,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "id": "chip_blocked",
+      "unread": false,
+      "card": {
+        "x": 457.8,
+        "y": 183,
+        "right": 642.19,
+        "bottom": 319,
+        "w": 184.39,
+        "h": 136
+      },
+      "badge": null,
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 470.8,
+            "y": 217,
+            "right": 486.8,
+            "bottom": 233,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 492.8,
+            "y": 217,
+            "right": 594.19,
+            "bottom": 233,
+            "w": 101.39,
+            "h": 16
+          },
+          "status": null,
+          "chip": {
+            "x": 470.8,
+            "y": 217,
+            "right": 599.19,
+            "bottom": 233,
+            "w": 128.39,
+            "h": 16
+          },
+          "row": {
+            "x": 470.8,
+            "y": 217,
+            "right": 629.19,
+            "bottom": 233,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 470.8,
+            "y": 235,
+            "right": 486.8,
+            "bottom": 251,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 492.8,
+            "y": 235,
+            "right": 582.19,
+            "bottom": 251,
+            "w": 89.39,
+            "h": 16
+          },
+          "status": {
+            "x": 587.19,
+            "y": 235,
+            "right": 629.19,
+            "bottom": 251,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 470.8,
+            "y": 235,
+            "right": 629.19,
+            "bottom": 251,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 470.8,
+            "y": 253,
+            "right": 486.8,
+            "bottom": 269,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 492.8,
+            "y": 253,
+            "right": 582.19,
+            "bottom": 269,
+            "w": 89.39,
+            "h": 16
+          },
+          "status": {
+            "x": 587.19,
+            "y": 253,
+            "right": 629.19,
+            "bottom": 269,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 470.8,
+            "y": 253,
+            "right": 629.19,
+            "bottom": 269,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "id": "chip_unread",
+      "unread": true,
+      "card": {
+        "x": 672.19,
+        "y": 183,
+        "right": 856.59,
+        "bottom": 324,
+        "w": 184.41,
+        "h": 141
+      },
+      "badge": {
+        "x": 813.59,
+        "y": 195.5,
+        "right": 843.59,
+        "bottom": 210.5,
+        "w": 30,
+        "h": 15
+      },
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 685.19,
+            "y": 235,
+            "right": 701.19,
+            "bottom": 251,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 707.19,
+            "y": 235,
+            "right": 808.59,
+            "bottom": 251,
+            "w": 101.41,
+            "h": 16
+          },
+          "status": null,
+          "chip": {
+            "x": 685.19,
+            "y": 235,
+            "right": 813.59,
+            "bottom": 251,
+            "w": 128.41,
+            "h": 16
+          },
+          "row": {
+            "x": 685.19,
+            "y": 235,
+            "right": 843.59,
+            "bottom": 251,
+            "w": 158.41,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 685.19,
+            "y": 253,
+            "right": 701.19,
+            "bottom": 269,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 707.19,
+            "y": 253,
+            "right": 796.59,
+            "bottom": 269,
+            "w": 89.41,
+            "h": 16
+          },
+          "status": {
+            "x": 801.59,
+            "y": 253,
+            "right": 843.59,
+            "bottom": 269,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 685.19,
+            "y": 253,
+            "right": 843.59,
+            "bottom": 269,
+            "w": 158.41,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 685.19,
+            "y": 271,
+            "right": 701.19,
+            "bottom": 287,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 707.19,
+            "y": 271,
+            "right": 796.59,
+            "bottom": 287,
+            "w": 89.41,
+            "h": 16
+          },
+          "status": {
+            "x": 801.59,
+            "y": 271,
+            "right": 843.59,
+            "bottom": 287,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 685.19,
+            "y": 271,
+            "right": 843.59,
+            "bottom": 287,
+            "w": 158.41,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "id": "chip_read",
+      "unread": false,
+      "card": {
+        "x": 672.19,
+        "y": 332,
+        "right": 856.59,
+        "bottom": 455,
+        "w": 184.41,
+        "h": 123
+      },
+      "badge": null,
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 685.19,
+            "y": 366,
+            "right": 701.19,
+            "bottom": 382,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 707.19,
+            "y": 366,
+            "right": 808.59,
+            "bottom": 382,
+            "w": 101.41,
+            "h": 16
+          },
+          "status": null,
+          "chip": {
+            "x": 685.19,
+            "y": 366,
+            "right": 813.59,
+            "bottom": 382,
+            "w": 128.41,
+            "h": 16
+          },
+          "row": {
+            "x": 685.19,
+            "y": 366,
+            "right": 843.59,
+            "bottom": 382,
+            "w": 158.41,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 685.19,
+            "y": 384,
+            "right": 701.19,
+            "bottom": 400,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 707.19,
+            "y": 384,
+            "right": 796.59,
+            "bottom": 400,
+            "w": 89.41,
+            "h": 16
+          },
+          "status": {
+            "x": 801.59,
+            "y": 384,
+            "right": 843.59,
+            "bottom": 400,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 685.19,
+            "y": 384,
+            "right": 843.59,
+            "bottom": 400,
+            "w": 158.41,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 685.19,
+            "y": 402,
+            "right": 701.19,
+            "bottom": 418,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 707.19,
+            "y": 402,
+            "right": 796.59,
+            "bottom": 418,
+            "w": 89.41,
+            "h": 16
+          },
+          "status": {
+            "x": 801.59,
+            "y": 402,
+            "right": 843.59,
+            "bottom": 418,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 685.19,
+            "y": 402,
+            "right": 843.59,
+            "bottom": 418,
+            "w": 158.41,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "id": "chip_done_mid",
+      "unread": false,
+      "card": {
+        "x": 886.59,
+        "y": 183,
+        "right": 1070.98,
+        "bottom": 299,
+        "w": 184.39,
+        "h": 116
+      },
+      "badge": null,
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 899.59,
+            "y": 217,
+            "right": 915.59,
+            "bottom": 233,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 921.59,
+            "y": 217,
+            "right": 1022.98,
+            "bottom": 233,
+            "w": 101.39,
+            "h": 16
+          },
+          "status": null,
+          "chip": {
+            "x": 899.59,
+            "y": 217,
+            "right": 1027.98,
+            "bottom": 233,
+            "w": 128.39,
+            "h": 16
+          },
+          "row": {
+            "x": 899.59,
+            "y": 217,
+            "right": 1057.98,
+            "bottom": 233,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 899.59,
+            "y": 235,
+            "right": 915.59,
+            "bottom": 251,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 921.59,
+            "y": 235,
+            "right": 1010.98,
+            "bottom": 251,
+            "w": 89.39,
+            "h": 16
+          },
+          "status": {
+            "x": 1015.98,
+            "y": 235,
+            "right": 1057.98,
+            "bottom": 251,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 899.59,
+            "y": 235,
+            "right": 1057.98,
+            "bottom": 251,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 899.59,
+            "y": 253,
+            "right": 915.59,
+            "bottom": 269,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 921.59,
+            "y": 253,
+            "right": 1010.98,
+            "bottom": 269,
+            "w": 89.39,
+            "h": 16
+          },
+          "status": {
+            "x": 1015.98,
+            "y": 253,
+            "right": 1057.98,
+            "bottom": 269,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 899.59,
+            "y": 253,
+            "right": 1057.98,
+            "bottom": 269,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "id": "chip_done_short",
+      "unread": false,
+      "card": {
+        "x": 886.59,
+        "y": 307,
+        "right": 1070.98,
+        "bottom": 423,
+        "w": 184.39,
+        "h": 116
+      },
+      "badge": null,
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 899.59,
+            "y": 341,
+            "right": 915.59,
+            "bottom": 357,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 921.59,
+            "y": 341,
+            "right": 1022.98,
+            "bottom": 357,
+            "w": 101.39,
+            "h": 16
+          },
+          "status": null,
+          "chip": {
+            "x": 899.59,
+            "y": 341,
+            "right": 1027.98,
+            "bottom": 357,
+            "w": 128.39,
+            "h": 16
+          },
+          "row": {
+            "x": 899.59,
+            "y": 341,
+            "right": 1057.98,
+            "bottom": 357,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 899.59,
+            "y": 359,
+            "right": 915.59,
+            "bottom": 375,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 921.59,
+            "y": 359,
+            "right": 1010.98,
+            "bottom": 375,
+            "w": 89.39,
+            "h": 16
+          },
+          "status": {
+            "x": 1015.98,
+            "y": 359,
+            "right": 1057.98,
+            "bottom": 375,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 899.59,
+            "y": 359,
+            "right": 1057.98,
+            "bottom": 375,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 899.59,
+            "y": 377,
+            "right": 915.59,
+            "bottom": 393,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 921.59,
+            "y": 377,
+            "right": 1010.98,
+            "bottom": 393,
+            "w": 89.39,
+            "h": 16
+          },
+          "status": {
+            "x": 1015.98,
+            "y": 377,
+            "right": 1057.98,
+            "bottom": 393,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 899.59,
+            "y": 377,
+            "right": 1057.98,
+            "bottom": 393,
+            "w": 158.39,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    }
+  ]
+}

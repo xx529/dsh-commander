@@ -61,6 +61,8 @@ test('card identity rows share one 16px line and a fixed right status column', (
   const card = block(STYLES, '.dshc-board-card')
   assert.match(card, /--dshc-board-identity-line:\s*16px;/u)
   assert.match(card, /--dshc-board-identity-gap:\s*2px;/u)
+  assert.match(card, /--dshc-board-identity-icon:\s*16px;/u)
+  assert.match(card, /--dshc-board-identity-x-gap:\s*6px;/u)
   assert.match(card, /--dshc-board-status-width:\s*52px;/u)
   assert.match(card, /--dshc-board-status-width-md:\s*46px;/u)
   assert.match(card, /--dshc-board-status-width-sm:\s*42px;/u)
@@ -70,11 +72,18 @@ test('card identity rows share one 16px line and a fixed right status column', (
   assert.match(rows, /flex-direction:\s*column;/u)
   assert.match(rows, /gap:\s*var\(--dshc-board-identity-gap\);/u)
 
+  // 三行同一条 icon 栅格：icon 列宽与 icon→文本间距都走同一组变量，文本起点恒为 16+6=22px。
   const row = block(STYLES, '.dshc-board-card-identity-row')
   assert.match(row, /display:\s*flex;/u)
   assert.match(row, /align-items:\s*center;/u)
+  assert.match(row, /gap:\s*var\(--dshc-board-identity-x-gap\);/u)
   assert.match(row, /height:\s*var\(--dshc-board-identity-line\);/u)
   assert.match(row, /min-width:\s*0;/u)
+
+  const icon = block(STYLES, '.dshc-board-card-identity-icon')
+  assert.match(icon, /flex:\s*none;/u)
+  assert.match(icon, /width:\s*var\(--dshc-board-identity-icon\);/u)
+  assert.match(icon, /height:\s*var\(--dshc-board-identity-icon\);/u)
 
   const text = block(STYLES, '.dshc-board-card-identity-text')
   assert.match(text, /flex:\s*1;/u)
@@ -92,6 +101,22 @@ test('card identity rows share one 16px line and a fixed right status column', (
   assert.equal(STYLES.includes('.dshc-board-card-chips'), false)
   assert.equal(STYLES.includes('.dshc-board-priority'), false)
   assert.equal(STYLES.includes('.dshc-board-round'), false)
+})
+
+test('workspace chip shares the bare rows icon grid and text start', () => {
+  const chip = block(STYLES, '.dshc-ws-chip')
+  // 胶囊不再用边框占位：边框画成 inset box-shadow，左内边距 0，icon 左缘与裸 icon 行重合。
+  assert.match(chip, /padding:\s*0 6px 0 0;/u)
+  assert.match(chip, /gap:\s*var\(--dshc-board-identity-x-gap\);/u)
+  assert.match(chip, /box-shadow:\s*inset 0 0 0 1px var\(--dshc-ws-bd/u)
+  assert.doesNotMatch(chip, /\bborder:\s*1px/u)
+  // button 默认 text-align:center 会把拉满的文本居中；必须显式左对齐，文本起点才在栅格上。
+  assert.match(chip, /text-align:\s*left;/u)
+  const chipIcon = block(STYLES, '.dshc-ws-chip .dshc-board-card-identity-icon')
+  assert.match(chipIcon, /width:\s*var\(--dshc-board-identity-icon\);/u)
+  assert.match(chipIcon, /height:\s*var\(--dshc-board-identity-icon\);/u)
+  const chipText = block(STYLES, '.dshc-ws-chip .dshc-board-card-identity-text')
+  assert.match(chipText, /flex:\s*1 1 auto;/u)
 })
 
 test('identity status uses plain priority text and neutral round text', () => {
@@ -282,7 +307,7 @@ test('workspace chip restores tone colors and same-color icon/text', () => {
   const icon = block(STYLES, ".dshc-board-card-identity-icon[data-icon='workspace']")
   assert.match(icon, /color:\s*var\(--dshc-ws-fg/u)
   const chip = block(STYLES, '.dshc-ws-chip')
-  assert.match(chip, /border-color:\s*var\(--dshc-ws-bd/u)
+  assert.match(chip, /box-shadow:\s*inset 0 0 0 1px var\(--dshc-ws-bd/u)
   assert.match(chip, /background:\s*var\(--dshc-ws-bg/u)
   assert.match(chip, /color:\s*var\(--dshc-ws-fg/u)
   assert.match(chip, /height:\s*var\(--dshc-board-identity-line\);/u)
@@ -473,14 +498,20 @@ test('requirement highlight is a row tick + emphasis, not a card surface fill', 
   assert.equal(STYLES.includes('data-rel-secondary'), false)
 })
 
-test('workspace name uses the full row and stops at the unread badge left edge', () => {
+test('workspace chip uses one fixed cap and stops at the unread badge left edge', () => {
+  const card = block(STYLES, '.dshc-board-card')
+  // 固定上限：同一看板内所有卡等长；不按「当前看板最长」动态量，避免筛选/切 tab 时宽度跳动。
+  assert.match(card, /--dshc-board-ws-chip-width:\s*196px;/u)
+  assert.match(card, /--dshc-board-ws-chip-reserve:\s*30px;/u)
   const chip = block(STYLES, '.dshc-ws-chip')
-  // 不再为右侧空状态列预留 52px；名称最长可用到行尾。
+  assert.match(chip, /width:\s*min\(var\(--dshc-board-ws-chip-width\), calc\(100% - var\(--dshc-board-ws-chip-reserve\)\)\);/u)
   assert.match(chip, /max-width:\s*100%;/u)
+  // 不再为右侧空状态列预留 52px；名称最长可用到「未读」徽标左缘（30px 预留）。
   assert.doesNotMatch(chip, /--dshc-board-status-width/u)
-  // 未读卡把右界停在「未读」徽标左缘（30px）；徽标在标题行，不占工作区行。
-  assert.match(block(STYLES, ".dshc-board-card[data-unread='true'] .dshc-ws-chip"), /max-width:\s*calc\(100% - 30px\);/u)
-  // 窄列容器查询只收字号/内边距，不能把状态列宽度重新加回 max-width。
+  assert.match(block(STYLES, ".dshc-board-card[data-unread='true'] .dshc-ws-chip"), /max-width:\s*calc\(100% - var\(--dshc-board-ws-chip-reserve\)\);/u)
+  // 窄列容器查询只收字号/内边距，不能把状态列宽度重新加回 max-width，也不能改 16px icon 栅格。
   const narrow = STYLES.slice(STYLES.indexOf('@container card (max-width: 208px)'))
   assert.doesNotMatch(narrow, /\.dshc-ws-chip \{ max-width:/u)
+  assert.doesNotMatch(narrow, /\.dshc-board-card-identity-icon \{ width: 12px/u)
+  assert.doesNotMatch(narrow, /\.dshc-ws-chip \.dshc-board-card-identity-icon \{ width: 12px/u)
 })
