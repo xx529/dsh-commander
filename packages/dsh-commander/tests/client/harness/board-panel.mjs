@@ -240,7 +240,7 @@ check('非待验收卡不显示未读角标', (() => {
 // ── 卡片三段结构：轮次进胶囊行，工作区/优先级/轮次同排 ───────────────────
 check('卡片轮次不再带 data-current 高亮', await waitFor(() =>
   doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-identity-status[data-kind="round"]')?.getAttribute('data-current') === null))
-const cardWsIcon = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-board-card-identity-icon[data-icon="workspace"]`)
+const cardWsChip = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-ws-chip`)
 check('运行中卡片也显示能力 (3/5)', await waitFor(() =>
   doc.querySelector('.dshc-board-card[data-task-id="t_r"] [data-field="capability"]')?.textContent === '能力 (3/5)'),
   doc.querySelector('.dshc-board-card[data-task-id="t_r"] [data-field="capability"]')?.textContent ?? 'missing')
@@ -257,24 +257,27 @@ check('看板不出现能力降级/原因/错误码文案', (() => {
   const text = doc.querySelector('.dshc-board')?.textContent ?? ''
   return !text.includes('能力降级') && !text.includes('rank_failed') && !text.includes('bad-request')
 })())
-check('同一工作区的图标使用同一个 tone', cardWsIcon('t_p')?.getAttribute('data-tone') === cardWsIcon('t_r')?.getAttribute('data-tone')
-  && cardWsIcon('t_p')?.getAttribute('data-tone') !== null)
-check('不同工作区的图标使用不同 tone', cardWsIcon('t_r')?.getAttribute('data-tone') !== cardWsIcon('t_v')?.getAttribute('data-tone'))
-check('工作区行有彩色 folder 图标与文本', (() => {
-  const icon = cardWsIcon('t_v')
-  const text = doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-identity-row[data-kind="workspace"] .dshc-board-card-identity-text')
-  return icon?.getAttribute('data-tone') !== null && text?.textContent === 'Research'
+check('同一工作区的图标使用同一个 tone', cardWsChip('t_p')?.getAttribute('data-tone') === cardWsChip('t_r')?.getAttribute('data-tone')
+  && cardWsChip('t_p')?.getAttribute('data-tone') !== null)
+check('不同工作区的图标使用不同 tone', cardWsChip('t_r')?.getAttribute('data-tone') !== cardWsChip('t_v')?.getAttribute('data-tone'))
+check('工作区行有同色胶囊与文本', (() => {
+  const chip = cardWsChip('t_v')
+  const text = chip?.querySelector('.dshc-board-card-identity-text')
+  return chip?.classList.contains('dshc-ws-chip') === true
+    && chip?.getAttribute('data-tone') !== null
+    && text?.textContent === 'Research'
 })())
 
-// ── 三行身份：需求 → 工作区 → 会话；右侧状态固定 ───────────────────────
-check('卡片三行身份按需求/工作区/会话排列', (() => {
+// ── 三行身份：工作区 → 需求 → 会话；右侧状态固定 ───────────────────────
+check('卡片三行身份按工作区/需求/会话排列', (() => {
   const rows = [...doc.querySelectorAll('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-identity-row')]
   return rows.length === 3
-    && rows[0].getAttribute('data-kind') === 'requirement'
-    && rows[1].getAttribute('data-kind') === 'workspace'
+    && rows[0].getAttribute('data-kind') === 'workspace'
+    && rows[1].getAttribute('data-kind') === 'requirement'
     && rows[2].getAttribute('data-kind') === 'session'
-    && rows[0].querySelector('.dshc-board-card-identity-status[data-kind="priority"]') !== null
-    && rows[1].querySelector('.dshc-board-card-identity-status')?.textContent === ''
+    && rows[0].querySelector('.dshc-ws-chip') !== null
+    && rows[0].querySelector('.dshc-board-card-identity-status')?.textContent === ''
+    && rows[1].querySelector('.dshc-board-card-identity-status[data-kind="priority"]') !== null
     && rows[2].querySelector('.dshc-board-card-identity-status[data-kind="round"]') !== null
 })())
 check('卡片不再渲染旧的 meta 行/状态节点', (() => {

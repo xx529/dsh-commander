@@ -591,8 +591,8 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-column-body { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
 .dshc-board-column-empty { padding: 16px 0; text-align: center; font-size: 11.5px; color: var(--dsw-alias-label-quaternary); }
 .dshc-board-card {
-  /* 标题单行行高（12.5px × 1.4）；徽标容器复用同一值，保证与标题首行垂直居中。 */
-  --dshc-board-title-line: 17.5px;
+  /* 标题单行行高（13.5px × 1.333）；徽标容器复用同一值，保证与标题首行垂直居中。 */
+  --dshc-board-title-line: 18px;
   /* A2 三行身份：行高 16px、行距 2px；右侧状态列固定宽度，窄列只收状态列不折叠三行。 */
   --dshc-board-identity-line: 16px;
   --dshc-board-identity-gap: 2px;
@@ -680,7 +680,7 @@ ${BOARD_COLOR_CSS_DARK}
 /* 第一段：标题行；徽标只在需要动作时出现（待确认 / 继续派发 / 排队中）。 */
 .dshc-board-card-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .dshc-board-card-title {
-  flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; line-height: var(--dshc-board-title-line);
+  flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; line-height: var(--dshc-board-title-line);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
 }
 /* 徽标容器高度 = 标题首行行高，badge 在容器内居中：单行/两行标题都钉在右上角首行。 */
@@ -699,12 +699,28 @@ ${BOARD_COLOR_CSS_DARK}
   color: var(--dsw-alias-label-quaternary); transition: color .14s ease;
 }
 .dshc-board-card-identity-icon-svg { width: 13px; height: 13px; flex: none; }
-.dshc-board-card-identity-icon[data-icon='workspace'] { color: var(--dshc-ws-fg, var(--dsw-alias-label-tertiary)); opacity: .92; }
+.dshc-board-card-identity-icon[data-icon='workspace'] { color: var(--dshc-ws-fg, var(--dsw-alias-label-tertiary)); opacity: 1; }
+/* 工作区恢复胶囊：icon 与文本同色，颜色来自 board-colors 的 12 色 tone。
+   16px 高刚好嵌入身份行，不额外撑高；长名在同一胶囊内省略，右侧状态列仍保留。 */
+.dshc-ws-chip {
+  flex: 0 1 auto; min-width: 0;
+  max-width: calc(100% - var(--dshc-board-status-width) - 6px);
+  height: var(--dshc-board-identity-line); box-sizing: border-box;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 0 6px 0 5px; border-radius: 999px; border: 1px solid;
+  border-color: var(--dshc-ws-bd, var(--dsw-alias-border-l1));
+  background: var(--dshc-ws-bg, var(--dsw-alias-bg-layer-2));
+  color: var(--dshc-ws-fg, var(--dsw-alias-label-secondary));
+  font-size: 10px; line-height: 14px; white-space: nowrap;
+}
+.dshc-ws-chip .dshc-board-card-identity-icon { width: 12px; height: 12px; color: currentColor; opacity: 1; }
+.dshc-ws-chip .dshc-board-card-identity-icon-svg { width: 11px; height: 11px; }
 .dshc-board-card-identity-text {
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 10px; line-height: var(--dshc-board-identity-line); color: var(--dsw-alias-label-secondary);
 }
 .dshc-board-card-identity-text[data-empty='true'] { color: var(--dsw-alias-label-quaternary); opacity: .8; }
+.dshc-ws-chip .dshc-board-card-identity-text { flex: 0 1 auto; color: inherit; font-size: 10px; line-height: 14px; }
 .dshc-board-card-identity-count {
   flex: none; margin-left: 4px; font-style: normal; font-size: 9px; color: var(--dshc-session-accent);
   font-variant-numeric: tabular-nums;
@@ -762,6 +778,8 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   .dshc-board-card-when, .dshc-board-card-sep[data-when-sep='true'] { display: none; }
   .dshc-board-card-identity-row { gap: 5px; }
   .dshc-board-card-identity-status { width: var(--dshc-board-status-width-md); }
+  .dshc-ws-chip { max-width: calc(100% - var(--dshc-board-status-width-md) - 5px); font-size: 9.5px; }
+  .dshc-ws-chip .dshc-board-card-identity-text { font-size: 9.5px; }
 }
 @container card (max-width: 185px) {
   .dshc-board-card-identity-icon,
@@ -770,6 +788,9 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   .dshc-board-card-identity-status {
     width: var(--dshc-board-status-width-sm); font-size: 9px;
   }
+  .dshc-ws-chip { max-width: calc(100% - var(--dshc-board-status-width-sm) - 5px); padding: 0 5px 0 4px; }
+  .dshc-ws-chip .dshc-board-card-identity-icon,
+  .dshc-ws-chip .dshc-board-card-identity-icon-svg { width: 11px; height: 11px; }
 }
 .dshc-cap-degraded { color: var(--dsw-alias-state-warn-primary); font-weight: 600; }
 .dshc-d-capability { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
@@ -798,15 +819,15 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 }
 .dshc-board-card-run svg { flex: none; opacity: .7; }
 .dshc-board-card-run span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A2 高亮（2026-12-08）：需求 = 卡面暖色场；会话 = 卡顶 2px 紫线 + 会话行文字转紫。
-   叠加 = 一面 + 一条边；卡片的 1px 外框不参与关系表达，不画第二圈框。
+/* A2 高亮（2026-12-08 / 0.3.7）：需求 = 行首 2px 琥珀 tick + 文字/icon 强调（不再用卡面暖色底）；
+   会话 = 卡顶 2px 紫线 + 会话行文字转紫。叠加 = 行内 tick + 卡顶边，互不混色、不画第二圈框。
    静止态没有关系色 / 轨道 / 每卡计数；依赖只由 deps 覆盖层连线和闭包表达。 */
-.dshc-board-card[data-req-match='true'] {
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--dshc-requirement-accent) 9%, transparent),
-    color-mix(in srgb, var(--dshc-requirement-accent) 4.5%, transparent)
-  );
+.dshc-board-card[data-req-match='true'] .dshc-board-card-identity-row[data-kind='requirement'] {
+  position: relative;
+}
+.dshc-board-card[data-req-match='true'] .dshc-board-card-identity-row[data-kind='requirement']::before {
+  content: ''; position: absolute; left: -7px; top: 2px; bottom: 2px; width: 2px;
+  border-radius: 2px; background: var(--dshc-requirement-accent); pointer-events: none;
 }
 .dshc-board-card[data-req-match='true'] .dshc-board-card-identity-icon[data-icon='requirement'] {
   color: var(--dshc-requirement-accent);

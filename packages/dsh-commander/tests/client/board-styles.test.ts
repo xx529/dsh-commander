@@ -48,6 +48,15 @@ test('ready dependency edges stay visible on the board background', () => {
  * 标题行 → 胶囊行（工作区 / 优先级 / 轮次）→ 底行。
  * 三项共用同一套 18px chip shell；胶囊行不换行，工作区可收缩省略。
  */
+test('card title is 13.5px/600 with the two-line clamp preserved', () => {
+  const title = block(STYLES, '.dshc-board-card-title')
+  assert.match(title, /font-size:\s*13\.5px;/u)
+  assert.match(title, /font-weight:\s*600;/u)
+  assert.match(title, /line-height:\s*var\(--dshc-board-title-line\);/u)
+  assert.match(title, /-webkit-line-clamp:\s*2;/u)
+  assert.match(block(STYLES, '.dshc-board-card'), /--dshc-board-title-line:\s*18px;/u)
+})
+
 test('card identity rows share one 16px line and a fixed right status column', () => {
   const card = block(STYLES, '.dshc-board-card')
   assert.match(card, /--dshc-board-identity-line:\s*16px;/u)
@@ -137,11 +146,15 @@ test('waiting dependency edges keep the amber dashed + casing treatment', () => 
 test('A2 highlight uses a requirement field and one session top edge, never a rail', () => {
   assert.match(block(STYLES, '.dshc-board'), /--dshc-session-accent: #[0-9a-f]{6};/u)
   assert.match(block(STYLES, '.dshc-board'), /--dshc-requirement-accent:/u)
-  const req = block(STYLES, ".dshc-board-card[data-req-match='true']")
-  assert.match(req, /background-image:\s*linear-gradient/u)
-  assert.match(req, /var\(--dshc-requirement-accent\) 9%/u)
-  assert.match(req, /var\(--dshc-requirement-accent\) 4\.5%/u)
-  assert.doesNotMatch(req, /outline:|border-color:|box-shadow:/u)
+  // 需求不再改卡面底色；改为需求行首 2px amber tick + 文字/icon 强调。
+  assert.equal(STYLES.includes(".dshc-board-card[data-req-match='true'] {"), false)
+  assert.equal(STYLES.includes('background-image: linear-gradient(\n    180deg,\n    color-mix(in srgb, var(--dshc-requirement-accent)'), false)
+  const tick = block(STYLES, ".dshc-board-card[data-req-match='true'] .dshc-board-card-identity-row[data-kind='requirement']::before")
+  assert.match(tick, /position:\s*absolute;/u)
+  assert.match(tick, /left:\s*-7px;/u)
+  assert.match(tick, /width:\s*2px;/u)
+  assert.match(tick, /background:\s*var\(--dshc-requirement-accent\);/u)
+  assert.match(block(STYLES, ".dshc-board-card[data-req-match='true'] .dshc-board-card-identity-row[data-kind='requirement']"), /position:\s*relative;/u)
 
   const session = block(STYLES, ".dshc-board-card[data-session-match='true']::after")
   assert.match(session, /position:\s*absolute;/u)
@@ -260,15 +273,23 @@ test('identity round status stays neutral and never brand-highlighted', () => {
   assert.equal(STYLES.includes(".dshc-board-round[data-current='true']"), false)
 })
 
-test('workspace identity icon has theme-aware tones and ellipsized text', () => {
+test('workspace chip restores tone colors and same-color icon/text', () => {
   const icon = block(STYLES, ".dshc-board-card-identity-icon[data-icon='workspace']")
   assert.match(icon, /color:\s*var\(--dshc-ws-fg/u)
+  const chip = block(STYLES, '.dshc-ws-chip')
+  assert.match(chip, /border-color:\s*var\(--dshc-ws-bd/u)
+  assert.match(chip, /background:\s*var\(--dshc-ws-bg/u)
+  assert.match(chip, /color:\s*var\(--dshc-ws-fg/u)
+  assert.match(chip, /height:\s*var\(--dshc-board-identity-line\);/u)
+  assert.match(chip, /border-radius:\s*999px;/u)
+  assert.match(block(STYLES, '.dshc-ws-chip .dshc-board-card-identity-icon'), /color:\s*currentColor;/u)
+  assert.match(block(STYLES, '.dshc-ws-chip .dshc-board-card-identity-text'), /color:\s*inherit;/u)
   for (let tone = 0; tone < WORKSPACE_TONE_COUNT; tone += 1) {
-    assert.match(STYLES, new RegExp(`\\.dshc-board-card-identity-icon\\[data-tone='${String(tone)}'\\] \\{ --dshc-ws-fg: #[0-9a-f]{6};`, 'u'))
+    assert.match(STYLES, new RegExp(`\\.dshc-ws-chip\\[data-tone='${String(tone)}'\\] \\{ --dshc-ws-fg: #[0-9a-f]{6};`, 'u'))
   }
   assert.ok(WORKSPACE_TONE_COUNT >= 12, 'palette must be at least 12 tones')
   const dark = STYLES.slice(STYLES.indexOf('@media (prefers-color-scheme: dark)'))
-  assert.match(dark, /\.dshc-board-card-identity-icon\[data-tone='0'\] \{ --dshc-ws-fg: #[0-9a-f]{6};/u)
+  assert.match(dark, /\.dshc-ws-chip\[data-tone='0'\] \{ --dshc-ws-fg: #[0-9a-f]{6};/u)
   const name = block(STYLES, '.dshc-board-card-identity-text')
   assert.match(name, /text-overflow:\s*ellipsis;/u)
   assert.match(name, /white-space:\s*nowrap;/u)
@@ -300,8 +321,9 @@ test('card hover lifts without recoloring; anchor and focus ring stay separate',
   assert.match(focus, /outline:\s*2px solid var\(--dsw-alias-border-selected\);/u)
   assert.match(focus, /outline-offset:\s*2px;/u)
 
-  // 需求只改 background-image，不画 outline；会话只画顶边，不叠第二圈框。
-  assert.doesNotMatch(block(STYLES, ".dshc-board-card[data-req-match='true']"), /outline:/u)
+  // 需求只改行首 tick / 文字，不画卡面 outline；会话只画顶边，不叠第二圈框。
+  assert.equal(STYLES.includes(".dshc-board-card[data-req-match='true'] {"), false)
+  assert.doesNotMatch(block(STYLES, ".dshc-board-card[data-req-match='true'] .dshc-board-card-identity-row[data-kind='requirement']::before"), /outline:/u)
   assert.doesNotMatch(block(STYLES, ".dshc-board-card[data-session-match='true']::after"), /\boutline:|\bborder-(?:color|width|style):/u)
 })
 
@@ -385,10 +407,10 @@ test('unread badge centers on the title first line for one- and two-line titles'
   // 标题与徽标容器共用同一个行高变量：容器高度 = 标题首行行高，badge 在容器内居中。
   // 旧实现用 margin-top: 2px 估算，字号/行高一旦变化角标就会偏上/偏下。
   const card = block(STYLES, '.dshc-board-card')
-  assert.match(card, /--dshc-board-title-line:\s*17\.5px;/u)
+  assert.match(card, /--dshc-board-title-line:\s*18px;/u)
 
   const title = block(STYLES, '.dshc-board-card-title')
-  assert.match(title, /font-size:\s*12\.5px;/u)
+  assert.match(title, /font-size:\s*13\.5px;/u)
   assert.match(title, /line-height:\s*var\(--dshc-board-title-line\);/u)
 
   const flags = block(STYLES, '.dshc-board-card-flags')
@@ -429,15 +451,15 @@ test('board motion styles keep the flight layer, target slot and sort lift', () 
   assert.match(block(STYLES, ".dshc-board-card[data-motion='true']:hover"), /transform:\s*none;/u)
 })
 
-test('requirement is an amber card field with ellipsized text, not a rail', () => {
+test('requirement highlight is a row tick + emphasis, not a card surface fill', () => {
   const board = block(STYLES, '.dshc-board')
   assert.match(board, /--dshc-requirement-accent:\s*#d99a2b;/u)
   assert.match(STYLES, /@media \(prefers-color-scheme: dark\) \{[\s\S]*?--dshc-requirement-accent:\s*#f0b44c;/u)
-  const req = block(STYLES, ".dshc-board-card[data-req-match='true']")
-  assert.match(req, /background-image:/u)
-  assert.match(req, /var\(--dshc-requirement-accent\)/u)
-  assert.doesNotMatch(req, /outline:|border-color:|box-shadow:/u)
-  const text = block(STYLES, '.dshc-board-card-identity-row[data-kind=\'requirement\'] .dshc-board-card-identity-text')
+  assert.equal(STYLES.includes(".dshc-board-card[data-req-match='true'] {"), false)
+  const tick = block(STYLES, ".dshc-board-card[data-req-match='true'] .dshc-board-card-identity-row[data-kind='requirement']::before")
+  assert.match(tick, /background:\s*var\(--dshc-requirement-accent\);/u)
+  assert.match(tick, /width:\s*2px;/u)
+  const text = block(STYLES, ".dshc-board-card[data-req-match='true'] .dshc-board-card-identity-row[data-kind='requirement'] .dshc-board-card-identity-text")
   assert.match(text, /color:\s*color-mix/u)
   // rail / 旧双层虚线外框不得回退。
   assert.equal(STYLES.includes('.dshc-rel-rail'), false)

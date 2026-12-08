@@ -643,6 +643,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   const requirement = boardRequirementKey(task.requirement)
                   const requirementText = requirement ?? t('board.card.noRequirement')
                   const workspace = workspaceName(task.workspaceId)
+                  const workspaceToneValue = workspaceTone(task.workspaceId)
                   const sessionId = task.primarySessionId
                   const sessionTitle = sessionId === undefined || sessionId === ''
                     ? ''
@@ -717,6 +718,16 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                       {cardBadges.length === 0 ? null : <span className="dshc-board-card-flags">{cardBadges}</span>}
                     </div>
                     <div className="dshc-board-card-identity">
+                      <div className="dshc-board-card-identity-row" data-kind="workspace" title={workspaceTitle}>
+                        <span
+                          className="dshc-ws-chip"
+                          data-tone={workspaceToneValue === undefined ? 'unknown' : String(workspaceToneValue)}
+                        >
+                          <span className="dshc-board-card-identity-icon" data-icon="workspace"><BoardIdentityIcon name="workspace" /></span>
+                          <span className="dshc-board-card-identity-text">{workspace}</span>
+                        </span>
+                        <span className="dshc-board-card-identity-status" aria-hidden="true" />
+                      </div>
                       <div className="dshc-board-card-identity-row" data-kind="requirement" title={requirementTitle}>
                         <span className="dshc-board-card-identity-icon" data-icon="requirement"><BoardIdentityIcon name="requirement" /></span>
                         <span className="dshc-board-card-identity-text" data-empty={requirement === undefined ? 'true' : 'false'}>{requirementText}</span>
@@ -728,11 +739,6 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                         >
                           {priorityText}
                         </span>
-                      </div>
-                      <div className="dshc-board-card-identity-row" data-kind="workspace" title={workspaceTitle}>
-                        <span className="dshc-board-card-identity-icon" data-icon="workspace" data-tone={workspaceTone(task.workspaceId) === undefined ? 'unknown' : String(workspaceTone(task.workspaceId))}><BoardIdentityIcon name="workspace" /></span>
-                        <span className="dshc-board-card-identity-text">{workspace}</span>
-                        <span className="dshc-board-card-identity-status" aria-hidden="true" />
                       </div>
                       <div className="dshc-board-card-identity-row" data-kind="session" title={sessionRowTitle}>
                         <span className="dshc-board-card-identity-icon" data-icon="session"><BoardIdentityIcon name="session" /></span>

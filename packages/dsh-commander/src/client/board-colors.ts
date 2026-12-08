@@ -81,7 +81,7 @@ export const WORKSPACE_TONE_COUNT = WORKSPACE_TONES.length
 /** 生成 12 条 `data-tone` 规则；浅/深主题各一套。 */
 export function workspaceToneCss(theme: 'light' | 'dark'): string {
   return WORKSPACE_TONES
-    .map((tone, index) => `.dshc-board-card-identity-icon[data-tone='${String(index)}'] { --dshc-ws-fg: ${tone[theme].fg}; --dshc-ws-bg: ${tone[theme].bg}; --dshc-ws-bd: ${tone[theme].bd}; }`)
+    .map((tone, index) => `.dshc-ws-chip[data-tone='${String(index)}'] { --dshc-ws-fg: ${tone[theme].fg}; --dshc-ws-bg: ${tone[theme].bg}; --dshc-ws-bd: ${tone[theme].bd}; }`)
     .join('\n')
 }
 

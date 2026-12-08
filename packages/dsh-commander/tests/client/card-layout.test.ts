@@ -1,7 +1,7 @@
 /**
  * 看板任务卡 A2 三行身份回归（2026-12-08，第 2 轮定稿）。
  *
- * 结构：标题行 → 三行身份（需求 / 工作区 / 会话）→ 阻因 → 底行 → 操作。
+ * 结构：标题行 → 三行身份（工作区 / 需求 / 会话）→ 阻因 → 底行 → 操作。
  * 每行统一 ICON + 文本 + 右侧状态；右侧状态固定宽度，文本 flex:1 省略。
  * rail / data-rel-* / 旧 chips 行均已退役；依赖只由 DependencyOverlay 表达。
  */
@@ -41,27 +41,28 @@ test('card renders head → three identity rows → foot in order', () => {
   assert.equal(body.includes('data-rel-'), false)
 })
 
-test('identity rows are requirement / workspace / session, each with icon + text + status', () => {
+test('identity rows are workspace / requirement / session, each with icon + text + status', () => {
   const body = cardBody()
   const identity = between(body, 'dshc-board-card-identity', 'dshc-board-card-block')
-  const requirement = identity.indexOf('data-kind="requirement"')
   const workspace = identity.indexOf('data-kind="workspace"')
+  const requirement = identity.indexOf('data-kind="requirement"')
   const session = identity.indexOf('data-kind="session"')
-  assert.ok(requirement >= 0 && workspace > requirement && session > workspace, 'identity row order')
+  assert.ok(workspace >= 0 && requirement > workspace && session > requirement, 'identity row order')
   assert.equal((identity.match(/className="dshc-board-card-identity-row"/gu) ?? []).length, 3)
 
-  const reqRow = identity.slice(requirement, workspace)
-  const wsRow = identity.slice(workspace, session)
+  const wsRow = identity.slice(workspace, requirement)
+  const reqRow = identity.slice(requirement, session)
   const sessRow = identity.slice(session)
   for (const row of [reqRow, wsRow, sessRow]) {
     assert.match(row, /dshc-board-card-identity-icon/u)
     assert.match(row, /dshc-board-card-identity-text/u)
     assert.match(row, /dshc-board-card-identity-status/u)
   }
-  assert.match(reqRow, /<BoardIdentityIcon name="requirement"/u)
-  assert.match(reqRow, /data-kind="priority"/u)
+  assert.match(wsRow, /className="dshc-ws-chip"/u)
   assert.match(wsRow, /<BoardIdentityIcon name="workspace"/u)
   assert.match(wsRow, /<span className="dshc-board-card-identity-status" aria-hidden="true" \/>/u)
+  assert.match(reqRow, /<BoardIdentityIcon name="requirement"/u)
+  assert.match(reqRow, /data-kind="priority"/u)
   assert.match(sessRow, /<BoardIdentityIcon name="session"/u)
   assert.match(sessRow, /data-kind="round"/u)
 })
