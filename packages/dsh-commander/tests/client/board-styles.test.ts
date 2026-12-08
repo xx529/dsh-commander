@@ -498,20 +498,32 @@ test('requirement highlight is a row tick + emphasis, not a card surface fill', 
   assert.equal(STYLES.includes('data-rel-secondary'), false)
 })
 
-test('workspace chip uses one fixed cap and stops at the unread badge left edge', () => {
+test('workspace chip width follows its text and caps at one board-wide maximum', () => {
   const card = block(STYLES, '.dshc-board-card')
-  // 固定上限：同一看板内所有卡等长；不按「当前看板最长」动态量，避免筛选/切 tab 时宽度跳动。
-  assert.match(card, /--dshc-board-ws-chip-width:\s*196px;/u)
+  // 全板统一上限：不按「当前看板最长」动态量、也不给每张卡算宽度；超限一律截到同一宽度。
+  assert.match(card, /--dshc-board-ws-chip-max:\s*196px;/u)
   assert.match(card, /--dshc-board-ws-chip-reserve:\s*30px;/u)
   const chip = block(STYLES, '.dshc-ws-chip')
-  assert.match(chip, /width:\s*min\(var\(--dshc-board-ws-chip-width\), calc\(100% - var\(--dshc-board-ws-chip-reserve\)\)\);/u)
-  assert.match(chip, /max-width:\s*100%;/u)
+  // 随文本自适应：不是固定宽度，也不是 100%（短名不能留大片空白）。
+  assert.match(chip, /^\s*width:\s*max-content;/mu)
+  assert.doesNotMatch(chip, /^\s*width:\s*(?:min|100%)/mu)
+  assert.match(chip, /max-width:\s*min\(var\(--dshc-board-ws-chip-max\), calc\(100% - var\(--dshc-board-ws-chip-reserve\)\)\);/u)
+  // 单行省略：胶囊与文本都必须能收窄到上限内。
+  assert.match(chip, /min-width:\s*0;/u)
+  assert.match(chip, /white-space:\s*nowrap;/u)
+  const identityText = block(STYLES, '.dshc-board-card-identity-text')
+  assert.match(identityText, /overflow:\s*hidden;/u)
+  assert.match(identityText, /text-overflow:\s*ellipsis;/u)
+  assert.match(identityText, /white-space:\s*nowrap;/u)
+  const chipText = block(STYLES, '.dshc-ws-chip .dshc-board-card-identity-text')
+  assert.match(chipText, /flex:\s*1 1 auto;/u)
+  // 未读徽标位：上限对每张卡都预留 30px，不再保留未读专属 max-width（避免两条上限漂移）。
+  assert.equal(STYLES.includes(".dshc-board-card[data-unread='true'] .dshc-ws-chip"), false)
   // 不再为右侧空状态列预留 52px；名称最长可用到「未读」徽标左缘（30px 预留）。
   assert.doesNotMatch(chip, /--dshc-board-status-width/u)
-  assert.match(block(STYLES, ".dshc-board-card[data-unread='true'] .dshc-ws-chip"), /max-width:\s*calc\(100% - var\(--dshc-board-ws-chip-reserve\)\);/u)
-  // 窄列容器查询只收字号/内边距，不能把状态列宽度重新加回 max-width，也不能改 16px icon 栅格。
+  // 窄列容器查询只收字号/内边距，不能把状态列宽度重新加回上限，也不能改 16px icon 栅格。
   const narrow = STYLES.slice(STYLES.indexOf('@container card (max-width: 208px)'))
-  assert.doesNotMatch(narrow, /\.dshc-ws-chip \{ max-width:/u)
+  assert.doesNotMatch(narrow, /\.dshc-ws-chip \{ (?:max-)?width:/u)
   assert.doesNotMatch(narrow, /\.dshc-board-card-identity-icon \{ width: 12px/u)
   assert.doesNotMatch(narrow, /\.dshc-ws-chip \.dshc-board-card-identity-icon \{ width: 12px/u)
 })

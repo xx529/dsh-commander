@@ -589,9 +589,9 @@ ${BOARD_COLOR_CSS_DARK}
   --dshc-board-status-width: 52px;
   --dshc-board-status-width-md: 46px;
   --dshc-board-status-width-sm: 42px;
-  /* 工作区 chip：同一看板固定上限 196px（1440 宽时约等于未读徽标左缘），
-     右侧再恒留 30px（未读徽标宽），短名不留短、长名超出才省略。 */
-  --dshc-board-ws-chip-width: 196px;
+  /* 工作区 chip：宽度随名称文本自适应（含右内边距），只有超过全板统一上限 196px
+     （1440 宽时约等于未读徽标左缘）或「行宽 - 30px」才截断；30px 为未读徽标位。 */
+  --dshc-board-ws-chip-max: 196px;
   --dshc-board-ws-chip-reserve: 30px;
   position: relative; min-width: 0; display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; border-radius: 10px;
   background: var(--dsw-alias-card-fill); border: 1px solid var(--dsw-alias-border-l1);
@@ -698,12 +698,13 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-card-identity-icon[data-icon='workspace'] { color: var(--dshc-ws-fg, var(--dsw-alias-label-tertiary)); opacity: 1; }
 /* 工作区胶囊：与裸 icon 行共用同一 icon 栅格 —— 左内边距为 0、边框改画成 inset
    box-shadow（不参与布局），因此胶囊内 icon 左缘 = 裸 icon 左缘，文本起点都是 22px。
-   宽度取「固定上限 196px」与「行宽 - 30px」的较小值：同一看板内所有卡等长，
-   短名也铺到同一宽度，长名才在胶囊内省略（tooltip 挂在整行上）。 */
+   宽度随文本走：width:max-content，短名就是「icon + 文本 + 内边距」那么长；
+   上限取「全板统一 196px」与「行宽 - 30px」的较小值，超出才在胶囊内单行省略
+   （tooltip 挂在整行上）。上限对所有卡（含未读）一致，未读徽标位因此不会被压到。 */
 .dshc-ws-chip {
-  flex: 0 0 auto; min-width: 0;
-  width: min(var(--dshc-board-ws-chip-width), calc(100% - var(--dshc-board-ws-chip-reserve)));
-  max-width: 100%;
+  flex: 0 1 auto; min-width: 0;
+  width: max-content;
+  max-width: min(var(--dshc-board-ws-chip-max), calc(100% - var(--dshc-board-ws-chip-reserve)));
   height: var(--dshc-board-identity-line); box-sizing: border-box;
   display: inline-flex; align-items: center; gap: var(--dshc-board-identity-x-gap);
   padding: 0 6px 0 0; border: 0; border-radius: 999px;
@@ -746,8 +747,8 @@ button.dshc-ws-chip[data-filter-active='true'] {
   box-shadow: inset 0 0 0 1px var(--dshc-ws-fg, var(--dsw-alias-label-primary)), 0 0 0 1px var(--dshc-ws-fg, var(--dsw-alias-label-primary));
 }
 button.dshc-ws-chip:disabled { cursor: default; }
-/* 未读徽标宽 30px（9px×2 字 + 左右 5px + 1px 边框）：工作区名最长停在其左缘。 */
-.dshc-board-card[data-unread='true'] .dshc-ws-chip { max-width: calc(100% - var(--dshc-board-ws-chip-reserve)); }
+/* 未读徽标宽 30px：上限已对所有 chip 预留 var(--dshc-board-ws-chip-reserve)，
+   未读卡的胶囊右缘自然停在徽标左缘，不再需要未读专属 max-width。 */
 .dshc-board-card-identity-count {
   flex: none; margin-left: 4px; font-style: normal; font-size: 9px; color: var(--dshc-session-accent);
   font-variant-numeric: tabular-nums;

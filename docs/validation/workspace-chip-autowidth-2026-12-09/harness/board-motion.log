@@ -1,0 +1,48 @@
+(node:19552) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  nav: 'commander-board',
+  boardCard: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false
+}
+PASS board renders five columns
+PASS board renders all initial cards
+PASS flight layer is mounted inside the board
+PASS cross-column move creates exactly one ghost — 1
+PASS cross-column move reserves one target slot — 1
+PASS cross-column move marks motion active
+PASS cross-column move uses full mode — full
+PASS cross-column move FLIPs source/target neighbours — 4
+PASS cross-column target slot is the moved card
+PASS cross-column transaction records a duration — 9.52
+PASS cross-column ghost is removed after landing — 0
+PASS cross-column target slot is revealed after landing — 0
+PASS cross-column card ended in the review column
+PASS cross-column motion active flag is cleared
+PASS same-column reorder creates no flight ghost — 0
+PASS same-column reorder FLIPs the affected cards — 2
+PASS same-column reorder lifts exactly one card — 1
+PASS same-column reorder puts the newest older card first
+PASS same-column reorder cleans motion attributes — 0
+PASS rapid switching never stacks more than one ghost — [1,1,1,0,1]
+PASS rapid switching lands on the final column
+PASS rapid switching leaves no ghost — 0
+PASS rapid switching leaves no hidden target slot — 0
+PASS rapid switching keeps exactly one DOM node for the card — 1
+[board-motion] jsdom transaction n=24 p50=2.090ms p95=2.580ms
+PASS reduced motion creates no ghost — 0
+PASS reduced motion creates no target slot — 0
+PASS reduced motion reports instant mode — instant
+PASS reduced motion still lands in the target column
+
+ALL PASS · 28 checks

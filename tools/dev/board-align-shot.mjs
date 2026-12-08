@@ -96,6 +96,8 @@ try {
         icon: rect(row.querySelector('.dshc-board-card-identity-icon')),
         text: rect(row.querySelector('.dshc-board-card-identity-text')),
         textScroll: (() => { const el = row.querySelector('.dshc-board-card-identity-text'); return el === null ? null : Math.round(el.scrollWidth * 100) / 100; })(),
+        textClient: (() => { const el = row.querySelector('.dshc-board-card-identity-text'); return el === null ? null : Math.round(el.clientWidth * 100) / 100; })(),
+        ellipsis: (() => { const el = row.querySelector('.dshc-board-card-identity-text'); return el === null ? null : el.scrollWidth > el.clientWidth + 1; })(),
         status: rect(row.querySelector('.dshc-board-card-identity-status')),
         chip: rect(row.querySelector('.dshc-ws-chip')),
         row: rect(row),

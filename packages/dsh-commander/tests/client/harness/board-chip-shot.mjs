@@ -4,8 +4,9 @@
  * 生成 rest / 同需求 / 同会话 / 工作区筛选 自包含 HTML，供无头 Chrome 在 1440、
  * 1100、570 三档宽度截图 + 几何测量（icon 左缘、文本起点、chip 宽度、状态列右缘）。
  *
- * 同一列里并排放「Research」「Ubuntu-server-dsh-agent-workspace」
- * 「Ubuntu-server-football-adversarial-optimization-playground」三张卡，长/短同屏可比。
+ * 同屏有「dsh-commander」「Research」两个短名、一个中长名
+ * 「Ubuntu-server-dsh-agent-workspace」和一个超长名
+ * 「Ubuntu-server-football-adversarial-optimization-playground」，长短同屏可比。
  *
  * 用法：node board-chip-shot.mjs [lib/client.js] [out-dir]
  * 默认输出：packages/dsh-commander/tests/artifacts/board-chip/
@@ -77,6 +78,7 @@ if (board === undefined) throw new Error('board slot not registered')
 const t = (key, vars) => fallbackTranslate(key, vars)
 
 const now = Date.now()
+const TINY = 'dsh-commander'
 const SHORT = 'Research'
 const MID = 'Ubuntu-server-dsh-agent-workspace'
 const LONG = 'Ubuntu-server-football-adversarial-optimization-playground'
@@ -86,6 +88,7 @@ const SESSION = '三行栅格对齐'
 const SESSION_LONG = '把工作区 chip 长度统一并把三行 icon 与文本起点对齐'
 
 const tasks = [
+  { id: 'chip_tiny', title: '极短工作区名 dsh-commander', status: 'proposed', workspaceId: 'ws_tiny', requirement: REQ, priority: 'low', updatedAt: now - 700_000, createdAt: now - 2_100_000, round: 1 },
   { id: 'chip_short', title: '短工作区名', status: 'proposed', workspaceId: 'ws_short', requirement: REQ, priority: 'normal', updatedAt: now - 1_000_000, createdAt: now - 5_000_000, round: 1, primarySessionId: 'sess_align', primarySessionTitle: SESSION },
   { id: 'chip_mid', title: '中等长度工作区名', status: 'proposed', workspaceId: 'ws_mid', requirement: REQ, priority: 'high', updatedAt: now - 2_000_000, createdAt: now - 4_000_000, round: 3, primarySessionId: 'sess_align', primarySessionTitle: SESSION },
   { id: 'chip_long', title: '超长工作区名与超长需求/会话', status: 'proposed', workspaceId: 'ws_long', requirement: REQ_LONG, priority: 'urgent', updatedAt: now - 3_000_000, createdAt: now - 3_000_000, round: 12, primarySessionId: 'sess_long', primarySessionTitle: SESSION_LONG },
@@ -103,6 +106,7 @@ function makeView(taskRows) {
     binding: { sessionId: 'sess_align', workspaceId: 'ws_mid', workspacePath: '/tmp/chip', model: { provider: 'deepseek', model: 'deepseek-flash' } },
     commanderStatus: 'bound', panel: 'present', counts: {},
     workspaces: [
+      { id: 'ws_tiny', name: TINY, path: '/tmp/commander', allowed: true, summary: '极短名称', policy: 'inherit' },
       { id: 'ws_short', name: SHORT, path: '/tmp/research', allowed: true, summary: '短名称', policy: 'inherit' },
       { id: 'ws_mid', name: MID, path: '/tmp/agent', allowed: true, summary: '中长名称', policy: 'inherit' },
       { id: 'ws_long', name: LONG, path: '/tmp/football', allowed: true, summary: '超长名称', policy: 'inherit' },
