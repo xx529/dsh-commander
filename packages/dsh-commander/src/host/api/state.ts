@@ -4,7 +4,7 @@ import type { CommanderMessage } from '../session/messages.ts'
 import type { CommanderActivity } from '../session/commander-events.ts'
 import type { BindingView, CommanderStatus } from '../session/binding.ts'
 import type { StoreSet } from '../store/index.ts'
-import type { CordisContext, WorkspaceRegistryService } from '../dsh-types.ts'
+import type { CordisContext, SessionsQueryService, WorkspaceRegistryService } from '../dsh-types.ts'
 import type { TaskRecord, WorkspacePermissionPreset, WorkspaceRecord } from '../schema.ts'
 import { WORK_SESSIONS_MAX } from '../config.ts'
 import { panelPresence } from './panel.ts'
@@ -26,6 +26,8 @@ export interface WorkspaceView {
   lastSelection: null
 }
 
+export type PrimarySessionTitleState = 'ready' | 'pending' | 'missing'
+
 export interface TaskView {
   id: string
   title: string
@@ -38,8 +40,10 @@ export interface TaskView {
   round: number
   pendingContinue: boolean
   primarySessionId?: string
-  /** 主会话标题（只读派生；读不到/未加载/已删除时不带该字段，Client 兜底「未命名会话」）。 */
+  /** 主会话标题（只读派生；读不到/未加载/已删除时不带该字段）。 */
   primarySessionTitle?: string
+  /** 标题派生状态：ready=有标题；pending=会话存在/未读到；missing=会话不存在/已删除。 */
+  primarySessionTitleState?: PrimarySessionTitleState
   /** 任务创建时间；看板五列按此升序（同毫秒按 id）。 */
   createdAt: number
   sessionCount: number
@@ -107,6 +111,10 @@ export interface SnapshotDeps {
   formerCommanders?: FormerCommander[]
   /** 只有看板首次打开（surface=board）才允许快照冷读标题；启动/SSE 快照只读缓存。 */
   allowTitleColdRead?: boolean
+  /** 冷读/后台补读完成后通知上层广播新快照；避免 pending 永远等下一次手动打开。 */
+  onTitlesWarmed?: () => void
+  /** 通知快照自身不再安排补读（防止广播回调递归调度）。 */
+  suppressTitleWarm?: boolean
   /** 当前轮运行统计（可选；缺省时 TaskView 不带 runtime 字段，旧宿主兼容）。 */
   runtime?: {
     ensure(task: TaskRecord): Promise<TaskRoundRuntime | undefined>
@@ -165,12 +173,17 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
 }
 
 /** 任务记录 → 看板行（snapshot 与 SSE `task.updated` 共用，保证两端字段一致）。 */
-export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime }): TaskView {
+export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; runtime?: TaskRoundRuntime }): TaskView {
   const lookup = dependencies?.lookup ?? (() => undefined)
   const waiting = waitingFor(task, lookup)
   const primarySessionTitle = task.primarySessionId === undefined
     ? undefined
     : dependencies?.sessionTitles?.get(task.primarySessionId)?.trim()
+  const primarySessionTitleState = task.primarySessionId === undefined
+    ? undefined
+    : primarySessionTitle !== undefined && primarySessionTitle !== ''
+      ? 'ready' as const
+      : dependencies?.sessionTitleStates?.get(task.primarySessionId) ?? (dependencies?.sessionTitleStates === undefined ? undefined : 'pending' as const)
   return {
     id: task.id,
     title: task.title,
@@ -183,6 +196,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
     pendingContinue: task.pendingInstruction !== undefined,
     ...(task.primarySessionId !== undefined ? { primarySessionId: task.primarySessionId } : {}),
     ...(primarySessionTitle !== undefined && primarySessionTitle !== '' ? { primarySessionTitle } : {}),
+    ...(primarySessionTitleState !== undefined ? { primarySessionTitleState } : {}),
     createdAt: task.createdAt,
     sessionCount: task.assignments.length,
     acceptanceCount: task.acceptance.length,
@@ -221,25 +235,61 @@ const SNAPSHOT_TITLE_COLD_LIMIT = 24
 /** 启动期只允许一个后台标题补齐任务，避免多次快照叠加。 */
 let titleWarmInFlight: Promise<void> | undefined
 
-const sleepMs = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+const sleepMs = (ms: number): Promise<void> => new Promise((resolve) => {
+  const timer = setTimeout(resolve, ms)
+  timer.unref?.()
+})
 
 /**
  * 首屏之后分批补读被 coldLimit 跳过的标题：60s 后开始、8 个/批、批间 200ms，且只允许一个任务。
  * 不 await、不阻塞快照；缓存写入后，后续快照/预热直接命中。
  */
-function scheduleSkippedTitleWarm(ctx: CordisContext, ids: readonly string[]): void {
+export function scheduleSkippedTitleWarm(ctx: CordisContext, ids: readonly string[], onWarmed?: () => void, delayMs = 60_000): void {
   if (ids.length === 0 || titleWarmInFlight !== undefined) return
   titleWarmInFlight = (async () => {
-    await sleepMs(60_000)
+    await sleepMs(delayMs)
     for (let index = 0; index < ids.length; index += 8) {
       try {
         await readSessionTitlesCached(ctx, ids.slice(index, index + 8))
       } catch {
         // 单个批次失败不影响后续；标题缺失由 Client 兜底。
       }
-      await sleepMs(200)
+      if (index + 8 < ids.length) await sleepMs(200)
     }
-  })().catch(() => {}).finally(() => { titleWarmInFlight = undefined })
+  })().catch(() => {}).finally(() => {
+    titleWarmInFlight = undefined
+    try { onWarmed?.() } catch { /* 广播失败不影响缓存 */ }
+  })
+}
+
+interface ResolvedSessionTitles {
+  titles: Map<string, string>
+  states: Map<string, PrimarySessionTitleState>
+  retryIds: string[]
+}
+
+/** listSessions 只用来区分「会话不存在」与「存在但标题没读到」；拿不到列表时按 pending 处理。 */
+async function existingSessionIds(ctx: CordisContext, ids: readonly string[]): Promise<Set<string>> {
+  const wanted = new Set(ids)
+  const existing = new Set<string>()
+  const query = ctx.get('sessionQuery') as SessionsQueryService | undefined
+  if (query?.listSessions === undefined) return new Set(ids)
+  try {
+    const rows = await query.listSessions()
+    for (const item of Array.isArray(rows) ? rows : []) {
+      if (typeof item !== 'object' || item === null) continue
+      const record = item as { header?: { id?: unknown }; id?: unknown; sessionId?: unknown }
+      const id = typeof record.header?.id === 'string'
+        ? record.header.id
+        : typeof record.id === 'string'
+          ? record.id
+          : typeof record.sessionId === 'string' ? record.sessionId : undefined
+      if (id !== undefined && wanted.has(id)) existing.add(id)
+    }
+  } catch {
+    return new Set(ids)
+  }
+  return existing
 }
 
 async function resolveSessionTitles(
@@ -247,30 +297,56 @@ async function resolveSessionTitles(
   primaryIds: readonly string[],
   workIds: readonly string[],
   allowColdRead: boolean,
-): Promise<Map<string, string>> {
+  onTitlesWarmed?: () => void,
+  suppressTitleWarm = false,
+): Promise<ResolvedSessionTitles> {
   const titles = new Map<string, string>()
+  const seen = new Set<string>()
+  const skipped = new Set<string>()
   const add = (found: Map<string, { title: string; updatedAt: number }>): void => {
     for (const [id, value] of found) {
+      seen.add(id)
       if (titles.has(id)) continue
       const title = value.title.trim()
       if (title !== '') titles.set(id, title)
     }
   }
   const unique = [...new Set([...primaryIds, ...workIds].filter((id) => id !== ''))]
-  if (unique.length === 0) return titles
+  const states = new Map<string, PrimarySessionTitleState>()
+  if (unique.length === 0) return { titles, states, retryIds: [] }
   try {
     // 启动/SSE 快照：只读缓存，绝不冷读整包日志（这是 30–45s 卡顿的来源）。
     // 只有看板首次打开（surface=board）才允许冷读最多 24 个标题；其余后台补齐。
     add(await readSessionTitlesCached(ctx, unique, allowColdRead
       ? {
           coldLimit: SNAPSHOT_TITLE_COLD_LIMIT,
-          onColdSkipped: (skipped) => scheduleSkippedTitleWarm(ctx, skipped),
+          onColdSkipped: (ids) => { for (const id of ids) skipped.add(id) },
         }
       : { cacheOnly: true }))
   } catch {
     /* 标题只影响提示文案，读失败不阻塞快照 */
   }
-  return titles
+  const unresolved = unique.filter((id) => !titles.has(id))
+  // cacheOnly 快照无法证明会话不存在，统一 pending；看板冷读后才做一次存在性判断。
+  const attemptedMissing = unresolved.filter((id) => !skipped.has(id))
+  const existing = allowColdRead && attemptedMissing.length > 0 ? await existingSessionIds(ctx, attemptedMissing) : new Set<string>()
+  const retryIds: string[] = []
+  for (const id of unique) {
+    if (titles.has(id)) {
+      states.set(id, 'ready')
+      continue
+    }
+    if (!allowColdRead || skipped.has(id) || seen.has(id) || existing.has(id)) {
+      states.set(id, 'pending')
+      retryIds.push(id)
+    } else {
+      states.set(id, 'missing')
+    }
+  }
+  if (!suppressTitleWarm && allowColdRead && retryIds.length > 0) {
+    scheduleSkippedTitleWarm(ctx, retryIds, onTitlesWarmed)
+  }
+  return { titles, states, retryIds }
 }
 
 export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapshot> {
@@ -302,12 +378,15 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
     .slice(0, WORK_SESSIONS_MAX)
   // 看板悬停提示要「人读得懂」的会话标题：快照期一次批量解析（命中预热/内容缓存则不读日志），
   // Client 悬停只查快照字段，不按 hover 发请求。读不到时字段缺省，Client 兜底「未命名会话」。
-  const sessionTitles = await resolveSessionTitles(
+  const resolvedTitles = await resolveSessionTitles(
     deps.ctx,
     tasks.map((task) => task.primarySessionId ?? ''),
     workLinks.map((link) => link.sessionId),
     deps.allowTitleColdRead === true,
+    deps.onTitlesWarmed,
+    deps.suppressTitleWarm === true,
   )
+  const sessionTitles = resolvedTitles.titles
   // v4：一次解析同时服务旧 `panel` 字段与新 `capabilityPanel`，避免两次 ctx.get。
   const capabilityPanel = panelPresence(deps.ctx)
   return {
@@ -322,6 +401,7 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
       lookup,
       tasks: allTasks,
       sessionTitles,
+      sessionTitleStates: resolvedTitles.states,
       ...(pendingTaskId !== undefined ? { pendingDispatchTaskId: pendingTaskId } : {}),
       ...(task.status === 'running' && deps.runtime?.get(task.id) !== undefined && deps.runtime.get(task.id)?.round === (task.round ?? 1) ? { runtime: deps.runtime.get(task.id) as TaskRoundRuntime } : {}),
     })),

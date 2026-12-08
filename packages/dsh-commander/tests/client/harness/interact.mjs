@@ -1622,6 +1622,36 @@ check('injected system messages are localized cards',
 check('C sheet is localized', zhOverlayContainer.textContent.includes('需要你处理') && zhOverlayContainer.textContent.includes('仅在界面处理') && zhOverlayContainer.textContent.includes('暂时收起'))
 await act(async () => { setSessionStatuses(new Map()) })
 
+// ---- 会话行三态：ready / pending / missing ---------------------------------
+const titleStore = makeStore()
+const titleTasks = [
+  { id: 'title_ready', title: '标题已加载', status: 'proposed', workspaceId: 'ws_1', priority: 'normal', updatedAt: 3, primarySessionId: 'sess_ready_1234', primarySessionTitle: '完整会话标题', primarySessionTitleState: 'ready' },
+  { id: 'title_pending', title: '标题加载中', status: 'proposed', workspaceId: 'ws_1', priority: 'normal', updatedAt: 2, primarySessionId: 'sess_pending_8b9e', primarySessionTitleState: 'pending' },
+  { id: 'title_missing', title: '标题不可用', status: 'proposed', workspaceId: 'ws_1', priority: 'normal', updatedAt: 1, primarySessionId: 'sess_missing_9d3a', primarySessionTitleState: 'missing' },
+]
+titleStore.notify({ tasks: titleTasks, counts: { proposed: 3 }, pendingDispatch: null })
+const titleContainer = document.createElement('div')
+document.body.appendChild(titleContainer)
+const titleRoot = createRoot(titleContainer)
+await act(async () => {
+  titleRoot.render(React.createElement(board.component, { ...board.options.inject(), store: titleStore, t }))
+})
+await act(async () => {})
+const titleCard = id => titleContainer.querySelector(`.dshc-board-card[data-task-id="${id}"]`)
+const sessionText = id => titleCard(id)?.querySelector('.dshc-board-card-identity-row[data-kind="session"] .dshc-board-card-identity-text')
+check('session row renders ready title',
+  sessionText('title_ready')?.textContent === '完整会话标题'
+  && sessionText('title_ready')?.getAttribute('data-session-title-state') === 'ready'
+  && titleCard('title_ready')?.querySelector('.dshc-board-card-identity-row[data-kind="session"]')?.getAttribute('title') === 'board.card.sessionNameHint')
+check('session row renders pending as loading, not a final short id',
+  sessionText('title_pending')?.textContent === 'board.card.sessionTitlePending'
+  && sessionText('title_pending')?.getAttribute('data-session-title-state') === 'pending'
+  && titleCard('title_pending')?.querySelector('.dshc-board-card-identity-row[data-kind="session"]')?.getAttribute('title') === 'board.card.sessionTitlePendingHint')
+check('session row renders missing as last4 with full id in tooltip',
+  sessionText('title_missing')?.textContent === '#9d3a'
+  && sessionText('title_missing')?.getAttribute('data-session-title-state') === 'missing'
+  && titleCard('title_missing')?.querySelector('.dshc-board-card-identity-row[data-kind="session"]')?.getAttribute('title') === 'board.card.sessionMissingHint')
+await act(async () => { titleRoot.unmount() })
 await act(async () => { zhOverlayRoot.unmount() })
 await act(async () => { boardZhRoot.unmount() })
 await act(async () => { root.unmount() })

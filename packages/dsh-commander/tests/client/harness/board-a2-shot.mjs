@@ -168,6 +168,22 @@ await write('focus-overlap', 'task_rel_p', 'dsh-commander · A2 overlap')
 await act(async () => { root.unmount() })
 rootContainer.remove()
 
+// 会话行三态：ready / pending / missing；用于截图与 DOM 检查。
+const titleTasks = [
+  { id: 'title_ready', title: '标题已加载', status: 'proposed', workspaceId: 'ws_rel', requirement: '会话标题状态', priority: 'normal', round: 1, updatedAt: now - 1_000, primarySessionId: 'sess_ready_1234', primarySessionTitle: '完整会话标题', primarySessionTitleState: 'ready' },
+  { id: 'title_pending', title: '标题加载中', status: 'proposed', workspaceId: 'ws_rel', requirement: '会话标题状态', priority: 'normal', round: 1, updatedAt: now - 2_000, primarySessionId: 'sess_pending_8b9e', primarySessionTitleState: 'pending' },
+  { id: 'title_missing', title: '标题不可用', status: 'proposed', workspaceId: 'ws_rel', requirement: '会话标题状态', priority: 'normal', round: 1, updatedAt: now - 3_000, primarySessionId: 'sess_missing_9d3a', primarySessionTitleState: 'missing' },
+]
+view = makeView(titleTasks)
+rootContainer = document.createElement('div')
+document.body.appendChild(rootContainer)
+root = createRoot(rootContainer)
+await act(async () => { root.render(React.createElement(board.component, { ...board.options.inject(), store, t })) })
+await act(async () => {})
+await write('session-title-states', null, 'dsh-commander · session title states')
+await act(async () => { root.unmount() })
+rootContainer.remove()
+
 // 120 卡压力场景：24 张/列，同需求 12 张、同会话 6 张。
 const stressTasks = []
 for (let i = 1; i <= 120; i += 1) {

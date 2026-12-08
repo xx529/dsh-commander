@@ -400,6 +400,34 @@ test('task.updated drops a stale session title only when primarySessionId change
   assert.equal(state.tasks[0]?.primarySessionTitle, '新会话')
 })
 
+test('cacheOnly snapshot cannot downgrade a ready session title for the same session', () => {
+  let state = applySnapshot(createInitialState(), snapshot({
+    rev: 1,
+    tasks: [{ id: 'task_1', status: 'running', primarySessionId: 's1', primarySessionTitle: '导出改造', primarySessionTitleState: 'ready' }],
+  }))
+  // 普通快照只读缓存，会暂时没有标题/状态；同一 sid 必须保留已有 ready 标题。
+  state = applySnapshot(state, snapshot({
+    rev: 2,
+    tasks: [{ id: 'task_1', status: 'running', primarySessionId: 's1', primarySessionTitleState: 'pending' }],
+  }))
+  assert.equal(state.tasks[0]?.primarySessionTitle, '导出改造')
+  assert.equal(state.tasks[0]?.primarySessionTitleState, 'ready')
+  // 同一 sid 被明确判定 missing 时，不能保留旧 ready 标题。
+  state = applySnapshot(state, snapshot({
+    rev: 3,
+    tasks: [{ id: 'task_1', status: 'running', primarySessionId: 's1', primarySessionTitleState: 'missing' }],
+  }))
+  assert.equal('primarySessionTitle' in (state.tasks[0] ?? {}), false)
+  assert.equal(state.tasks[0]?.primarySessionTitleState, 'missing')
+  // 换主会话：旧标题同样丢弃。
+  state = applySnapshot(state, snapshot({
+    rev: 4,
+    tasks: [{ id: 'task_1', status: 'running', primarySessionId: 's2', primarySessionTitleState: 'missing' }],
+  }))
+  assert.equal('primarySessionTitle' in (state.tasks[0] ?? {}), false)
+  assert.equal(state.tasks[0]?.primarySessionTitleState, 'missing')
+})
+
 test('normalizeSessions tolerates contract/legacy field spellings', () => {
   const sessions = normalizeSessions({
     ok: true,

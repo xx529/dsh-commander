@@ -6,7 +6,7 @@ import { createStores } from '../../src/host/store/index.ts'
 import { commanderDomainSpec } from '../../src/host/domain.ts'
 import { defaultWorkspaceRecord, type TaskRecord } from '../../src/host/schema.ts'
 import { createFakeCtx, createFakeSessionController, createFakeSessionQuery, createFakeStorageDomain, createFakeWebServer, createFakeWorkspaceRegistry } from '../fakes/fakes.ts'
-import { resetSessionContentMetrics } from '../../src/host/session/session-content.ts'
+import { resetSessionContentMetrics, sessionContentMetrics } from '../../src/host/session/session-content.ts'
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -205,6 +205,7 @@ test('state snapshot carries readable session titles so hover needs no session r
           'sess_6f18e03a1b2c': 'block 任务未停止会话复现与定位',
           'sess_other_round': '上一轮：导出改造',
         },
+        titleRejectIds: ['sess_deleted'],
       }),
     },
   })
@@ -219,26 +220,64 @@ test('state snapshot carries readable session titles so hover needs no session r
     // 启动快照默认只读缓存：不冷读标题，避免重启时批量读整包日志。
     const startup = await host.webServer.invoke('GET', '/commander/state')
     assert.equal(startup.status, 200)
-    const startupBody = startup.body as { tasks: Array<{ id: string; primarySessionTitle?: string }> }
+    const startupBody = startup.body as { tasks: Array<{ id: string; primarySessionTitle?: string; primarySessionTitleState?: string }> }
     assert.equal(startupBody.tasks.find((task) => task.id === 'task_titled')?.primarySessionTitle, undefined)
+    // 首次启动读不到标题时只能判定 pending；不能把会话误报成 missing。
+    assert.equal(startupBody.tasks.find((task) => task.id === 'task_titled')?.primarySessionTitleState, 'pending')
+    assert.equal('primarySessionTitleState' in (startupBody.tasks.find((task) => task.id === 'task_no_session') ?? {}), false)
 
     // 看板首次打开（surface=board）才允许冷读 ≤24 个标题。
     const state = await host.webServer.invoke('GET', '/commander/state?surface=board')
     assert.equal(state.status, 200)
     const body = state.body as {
-      tasks: Array<{ id: string; primarySessionId?: string; primarySessionTitle?: string }>
+      tasks: Array<{ id: string; primarySessionId?: string; primarySessionTitle?: string; primarySessionTitleState?: string }>
       workSessions: Array<{ sessionId: string; taskId: string; title?: string }>
     }
     const titled = body.tasks.find((task) => task.id === 'task_titled')
     assert.equal(titled?.primarySessionId, 'sess_6f18e03a1b2c')
     assert.equal(titled?.primarySessionTitle, 'block 任务未停止会话复现与定位')
-    // 已删除/读不到标题：不下发字段（Client 兜底「未命名会话」），也不把 id 当标题。
+    assert.equal(titled?.primarySessionTitleState, 'ready')
+    // 已删除且冷读失败：state=missing，不下发标题字段；Client 才可安全回退短 ID。
     const gone = body.tasks.find((task) => task.id === 'task_deleted')
     assert.equal(gone?.primarySessionId, 'sess_deleted')
     assert.equal('primarySessionTitle' in (gone ?? {}), false)
-    assert.equal('primarySessionTitle' in (body.tasks.find((task) => task.id === 'task_no_session') ?? {}), false)
+    assert.equal(gone?.primarySessionTitleState, 'missing')
+    assert.equal('primarySessionTitleState' in (body.tasks.find((task) => task.id === 'task_no_session') ?? {}), false)
     // workSessions 复用同一批标题：未来一张卡关联多个会话时能直接列标题。
     assert.equal(body.workSessions.find((row) => row.sessionId === 'sess_other_round')?.title, '上一轮：导出改造')
+  } finally {
+    host.restoreEnv()
+  }
+})
+
+test('surface=board cold read over 24 marks overflow pending and schedules retry', async () => {
+  resetSessionContentMetrics()
+  const sessionIds = Array.from({ length: 25 }, (_, index) => `sess_limit_${String(index)}`)
+  const sessions = sessionIds.map((id) => ({ header: { id, createdAt: 1 } }))
+  const titles = Object.fromEntries(sessionIds.slice(0, 24).map((id) => [id, `标题 ${id}`]))
+  const host = await setup({
+    mergeMs: 20,
+    services: { sessionQuery: createFakeSessionQuery(sessions, { titles }) },
+  })
+  try {
+    sessionIds.forEach((sessionId, index) => {
+      seedTask(host.stores, {
+        id: `task_limit_${String(index)}`,
+        primarySessionId: sessionId,
+        updatedAt: 25 - index,
+        lastActivityAt: 25 - index,
+      })
+    })
+    const response = await host.webServer.invoke('GET', '/commander/state?surface=board')
+    assert.equal(response.status, 200)
+    const body = response.body as { tasks: Array<{ id: string; primarySessionTitle?: string; primarySessionTitleState?: string }> }
+    const first = body.tasks.find((task) => task.id === 'task_limit_0')
+    const overflow = body.tasks.find((task) => task.id === 'task_limit_24')
+    assert.equal(first?.primarySessionTitle, '标题 sess_limit_0')
+    assert.equal(first?.primarySessionTitleState, 'ready')
+    assert.equal('primarySessionTitle' in (overflow ?? {}), false)
+    assert.equal(overflow?.primarySessionTitleState, 'pending')
+    assert.ok(sessionContentMetrics().titleSkipped >= 1, JSON.stringify(sessionContentMetrics()))
   } finally {
     host.restoreEnv()
   }

@@ -254,6 +254,8 @@ export interface TaskRuntimeView {
   turnStateKnown: boolean
 }
 
+export type PrimarySessionTitleState = 'ready' | 'pending' | 'missing'
+
 export interface TaskView {
   id: string
   title?: string
@@ -276,6 +278,8 @@ export interface TaskView {
   primarySessionId?: string
   /** Host 快照下发的会话标题（`primarySessionId` 对应；缺省=未加载/无标题/已删除）。 */
   primarySessionTitle?: string
+  /** 标题派生状态：ready/pending/missing（旧 Host 可能缺省）。 */
+  primarySessionTitleState?: PrimarySessionTitleState
   sessionCount?: number
   updatedAt?: number
   lastActivityAt?: number

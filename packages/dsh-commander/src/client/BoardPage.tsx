@@ -648,9 +648,15 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   const sessionTitle = sessionId === undefined || sessionId === ''
                     ? ''
                     : (task.primarySessionTitle?.trim() || sessionIndex.titles.get(sessionId)?.trim() || '')
+                  const sessionTitlePending = sessionId !== undefined && sessionId !== ''
+                    && sessionTitle === '' && task.primarySessionTitleState !== 'missing'
                   const sessionName = sessionId === undefined || sessionId === ''
                     ? t('board.card.noSession')
-                    : (sessionTitle !== '' ? sessionTitle : `#${sessionId.slice(-4)}`)
+                    : sessionTitle !== ''
+                      ? sessionTitle
+                      : sessionTitlePending
+                        ? t('board.card.sessionTitlePending')
+                        : `#${sessionId.slice(-4)}`
                   const sessionGroupSize = sessionId === undefined || sessionId === '' ? 0 : sessionIndex.bySession.get(sessionId)?.length ?? 0
                   const requirementGroupSize = requirement === undefined ? 0 : requirementCounts.get(requirement) ?? 0
                   const workspaceCardCount = workspaceCounts.get(task.workspaceId ?? '') ?? 0
@@ -665,9 +671,13 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                       : t('board.card.requirementNameHint', { name: requirement })
                   const sessionRowTitle = sessionId === undefined || sessionId === ''
                     ? t('board.card.noSession')
-                    : sessionGroupSize > 1
-                      ? t('board.card.sessionGroupHint', { name: sessionName, n: sessionGroupSize, id: sessionId })
-                      : t('board.card.sessionNameHint', { name: sessionName, id: sessionId })
+                    : sessionTitlePending
+                      ? t('board.card.sessionTitlePendingHint', { id: sessionId })
+                      : task.primarySessionTitleState === 'missing'
+                        ? t('board.card.sessionMissingHint', { name: sessionName, id: sessionId })
+                        : sessionGroupSize > 1
+                          ? t('board.card.sessionGroupHint', { name: sessionName, n: sessionGroupSize, id: sessionId })
+                          : t('board.card.sessionNameHint', { name: sessionName, id: sessionId })
                   const workspaceTitle = t('board.card.workspaceCountHint', { name: workspace, n: workspaceCardCount })
                   const priorityText = t(priorityLabelKey(task.priority))
                   const roundText = formatRound(t, task.round)
@@ -742,7 +752,11 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                       </div>
                       <div className="dshc-board-card-identity-row" data-kind="session" title={sessionRowTitle}>
                         <span className="dshc-board-card-identity-icon" data-icon="session"><BoardIdentityIcon name="session" /></span>
-                        <span className="dshc-board-card-identity-text" data-empty={sessionId === undefined || sessionId === '' ? 'true' : 'false'}>{sessionName}</span>
+                        <span
+                          className="dshc-board-card-identity-text"
+                          data-empty={sessionId === undefined || sessionId === '' ? 'true' : 'false'}
+                          data-session-title-state={sessionTitlePending ? 'pending' : task.primarySessionTitleState === 'missing' ? 'missing' : 'ready'}
+                        >{sessionName}</span>
                         {sessionMatch && sessionGroupSize > 1 ? <em className="dshc-board-card-identity-count">{t('board.card.sessionCountShort', { n: sessionGroupSize })}</em> : null}
                         <span className="dshc-board-card-identity-status" data-kind="round" title={roundText}>{roundText}</span>
                       </div>

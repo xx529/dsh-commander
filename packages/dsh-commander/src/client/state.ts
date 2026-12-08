@@ -133,10 +133,32 @@ export function compareMessages(a: ChatMessage, b: ChatMessage): number {
 // ---------------------------------------------------------------------------
 
 /** Apply a full snapshot; snapshots are authoritative for every field but `rev` never regresses. */
+/** 同一主会话的快照不应把已拿到的标题/状态回退成 pending/missing；换会话则丢弃旧标题。 */
+function carryForwardSessionTitle(previous: TaskView | undefined, next: TaskView): TaskView {
+  if (previous === undefined) return next
+  if (previous.primarySessionId === undefined || previous.primarySessionId !== next.primarySessionId) return next
+  // board 冷读已明确判定会话不存在时，不能被旧标题“救活”。
+  if (next.primarySessionTitleState === 'missing') return next
+  let carried = next
+  if (next.primarySessionTitle === undefined && previous.primarySessionTitle !== undefined) {
+    carried = { ...carried, primarySessionTitle: previous.primarySessionTitle }
+  }
+  if (carried.primarySessionTitleState === undefined && previous.primarySessionTitleState !== undefined) {
+    carried = { ...carried, primarySessionTitleState: previous.primarySessionTitleState }
+  }
+  // cacheOnly 快照可能把同一会话标成 pending/missing；已有标题时以标题为准。
+  if (carried.primarySessionTitle !== undefined && carried.primarySessionTitle.trim() !== '') {
+    carried = { ...carried, primarySessionTitleState: 'ready' }
+  }
+  return carried
+}
+
 export function applySnapshot(state: CommanderState, snapshot: CommanderSnapshot): CommanderState {
   const rev = Math.max(state.rev, numberOr(snapshot.rev, 0))
   const incoming = (snapshot.messages ?? []).map(toChatMessage)
   const binding = snapshot.binding ?? null
+  const previousTasks = new Map(state.tasks.map(task => [task.id, task]))
+  const tasks = normalizeTasks(snapshot.tasks).map(task => carryForwardSessionTitle(previousTasks.get(task.id), task))
   return {
     ...state,
     rev,
@@ -148,7 +170,7 @@ export function applySnapshot(state: CommanderState, snapshot: CommanderSnapshot
       : state.capabilityPanel,
     counts: { ...(snapshot.counts ?? {}) },
     workspaces: normalizeWorkspaces(snapshot.workspaces),
-    tasks: normalizeTasks(snapshot.tasks),
+    tasks,
     pendingDispatch: snapshot.pendingDispatch ?? null,
     workSessions: normalizeWorkSessions(snapshot.workSessions),
     ...(snapshot.archiveSummary === undefined ? {} : { archiveSummary: { ...snapshot.archiveSummary } }),

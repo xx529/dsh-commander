@@ -720,6 +720,7 @@ ${BOARD_COLOR_CSS_DARK}
   font-size: 10px; line-height: var(--dshc-board-identity-line); color: var(--dsw-alias-label-secondary);
 }
 .dshc-board-card-identity-text[data-empty='true'] { color: var(--dsw-alias-label-quaternary); opacity: .8; }
+.dshc-board-card-identity-text[data-session-title-state='pending'] { color: var(--dsw-alias-label-tertiary); opacity: .78; }
 .dshc-ws-chip .dshc-board-card-identity-text { flex: 0 1 auto; color: inherit; font-size: 10px; line-height: 14px; }
 .dshc-board-card-identity-count {
   flex: none; margin-left: 4px; font-style: normal; font-size: 9px; color: var(--dshc-session-accent);

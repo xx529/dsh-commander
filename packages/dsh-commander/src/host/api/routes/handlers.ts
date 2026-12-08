@@ -24,7 +24,7 @@ export interface JsonResult { status: number; body: unknown }
 
 const nowOf = (deps: ApiDeps): number => (deps.now ?? (() => Date.now()))()
 
-export async function snapshotOf(deps: ApiDeps, options: { allowTitleColdRead?: boolean } = {}): Promise<CommanderSnapshot> {
+export async function snapshotOf(deps: ApiDeps, options: { allowTitleColdRead?: boolean; suppressTitleWarm?: boolean } = {}): Promise<CommanderSnapshot> {
   const snapshot = await buildSnapshot({
     ctx: deps.ctx,
     stores: deps.stores,
@@ -40,6 +40,16 @@ export async function snapshotOf(deps: ApiDeps, options: { allowTitleColdRead?: 
     ...(deps.now !== undefined ? { now: deps.now } : {}),
     ...(deps.taskRuntime !== undefined ? { runtime: deps.taskRuntime } : {}),
     ...(options.allowTitleColdRead === true ? { allowTitleColdRead: true } : {}),
+    ...(options.suppressTitleWarm === true ? { suppressTitleWarm: true } : {}),
+    ...(options.allowTitleColdRead === true && options.suppressTitleWarm !== true
+      ? {
+          onTitlesWarmed: () => {
+            void snapshotOf(deps, { suppressTitleWarm: true })
+              .then((snapshot) => deps.sse.broadcast('snapshot', snapshot))
+              .catch(() => { /* 后台补读通知失败不阻塞 */ })
+          },
+        }
+      : {}),
   })
   // M4 加法字段：原生壳状态（Client 用来隐藏页内球；旧字段不变）。
   return deps.nativeShellStatus === undefined ? snapshot : { ...snapshot, nativeShell: deps.nativeShellStatus() }
@@ -396,7 +406,7 @@ export async function handleHealth(deps: ApiDeps): Promise<JsonResult> {
   }
 }
 
-export async function handleStateJson(deps: ApiDeps, options: { allowTitleColdRead?: boolean } = {}): Promise<JsonResult> {
+export async function handleStateJson(deps: ApiDeps, options: { allowTitleColdRead?: boolean; suppressTitleWarm?: boolean } = {}): Promise<JsonResult> {
   return { status: 200, body: { ok: true, ...(await snapshotOf(deps, options)) } }
 }
 
