@@ -1,4 +1,4 @@
-(node:19530) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(node:20131) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
 (Use `node --trace-warnings ...` to show where the warning was created)
 PASS bundle registers module
 [dsh-commander] client apply begin
@@ -278,7 +278,7 @@ PASS blur clears the requirement-only group
 PASS requirement focus also lights the dependency neighbour but keeps the session card dim — {"a":{"taskId":"mix_a","status":"running","unread":"false","pendingDispatch":"false","reqMatch":"true","sessionMatch":"false","overlap":"false","cardDim":"false","anchor":"true"},"b":{"taskId":"mix_b","status":"review","unread":"true","pendingDispatch":"false","reqMatch":"true","sessionMatch":"false","overlap":"false","cardDim":"false","anchor":"false"},"dep":{"taskId":"mix_dep","status":"running","unread":"false","pendingDispatch":"false","reqMatch":"false","sessionMatch":"false","overlap":"false","cardDim":"false","anchor":"false"},"sess":{"taskId":"mix_sess","status":"review","unread":"true","pendingDispatch":"false","reqMatch":"false","sessionMatch":"false","overlap":"false","cardDim":"true","anchor":"false"},"dim":4}
 PASS session focus lights the dependency source and leaves the other requirement card dim — {"dep":{"taskId":"mix_dep","status":"running","unread":"false","pendingDispatch":"false","reqMatch":"false","sessionMatch":"true","overlap":"false","cardDim":"false","anchor":"true"},"sess":{"taskId":"mix_sess","status":"review","unread":"true","pendingDispatch":"false","reqMatch":"false","sessionMatch":"true","overlap":"false","cardDim":"false","anchor":"false"},"a":{"taskId":"mix_a","status":"running","unread":"false","pendingDispatch":"false","reqMatch":"false","sessionMatch":"false","overlap":"false","cardDim":"false","anchor":"false"},"dim":4}
 PASS task modal shows and edits the requirement with existing-name options — {"value":"任务板关联与需求层","maxlength":"80","options":["权限校验与交付","任务板关联与需求层"]}
-PASS editing the requirement writes a board patch with the requirement field — [{"boardPatch":{"taskId":"req_a","patch":{"field":"requirement","value":"权限校验与交付","editId":"edit_71968d108d1b33f9dc310ca09886c563","requestId":"req_board_d1c23c9514d52909"}}}]
+PASS editing the requirement writes a board patch with the requirement field — [{"boardPatch":{"taskId":"req_a","patch":{"field":"requirement","value":"权限校验与交付","editId":"edit_663957bc59b288b4ac1941c2580560ee","requestId":"req_board_f203c30213a56a21"}}}]
 PASS overlay zh render has no raw i18n keys
 PASS approval card is localized
 PASS injected system messages are localized cards

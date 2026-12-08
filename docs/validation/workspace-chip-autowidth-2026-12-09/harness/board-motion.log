@@ -1,4 +1,4 @@
-(node:19552) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(node:20141) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
 (Use `node --trace-warnings ...` to show where the warning was created)
 [dsh-commander] client apply begin
 [dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
@@ -24,7 +24,7 @@ PASS cross-column move marks motion active
 PASS cross-column move uses full mode — full
 PASS cross-column move FLIPs source/target neighbours — 4
 PASS cross-column target slot is the moved card
-PASS cross-column transaction records a duration — 9.52
+PASS cross-column transaction records a duration — 10.75
 PASS cross-column ghost is removed after landing — 0
 PASS cross-column target slot is revealed after landing — 0
 PASS cross-column card ended in the review column
@@ -39,7 +39,7 @@ PASS rapid switching lands on the final column
 PASS rapid switching leaves no ghost — 0
 PASS rapid switching leaves no hidden target slot — 0
 PASS rapid switching keeps exactly one DOM node for the card — 1
-[board-motion] jsdom transaction n=24 p50=2.090ms p95=2.580ms
+[board-motion] jsdom transaction n=24 p50=2.110ms p95=2.630ms
 PASS reduced motion creates no ghost — 0
 PASS reduced motion creates no target slot — 0
 PASS reduced motion reports instant mode — instant

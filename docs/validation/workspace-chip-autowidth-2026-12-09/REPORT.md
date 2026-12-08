@@ -111,3 +111,42 @@ CSS 关键片段（`packages/dsh-commander/src/client/styles.ts`）：
 - 未改 `BoardPage.tsx` / `board.ts`：筛选判定、点击取消、列计数、轨道/悬停迟滞原样。
 - 未改 Host、任务状态机、派发、存储、`inject`/boot；未新增运行时依赖。
 - 未 force push、未改历史、未 kill 宿主；`tests/artifacts/**` 未提交。
+
+## 7. 发布与 Desktop 安装（v0.3.11）
+
+| 项 | 值 |
+|---|---|
+| 版本 | **0.3.11** |
+| 功能提交 | `22990a6` `fix(board): 工作区 chip 宽度随文本自适应，超限共用全板统一上限` |
+| 发布提交 | `ff619e3` `chore: release v0.3.11`（master 已推送） |
+| Tag | annotated `v0.3.11`，tag object `e6f7d763ef54…`，指向 `ff619e3307d7…`，远端已核对 |
+| Release | https://github.com/xx529/dsh-commander/releases/tag/v0.3.11 |
+| 资产 | tgz 2,854,879 B `405b9cc6…`（下载后 cmp 一致）/ shell 5,799,664 B `1c5c6e67…` / sha256 均 `uploaded` |
+| 塔包 | 88 files（与 0.3.9 文件集一致），`version=0.3.11`，`scripts.prepare` 已移除；包内四个产物 SHA 与仓库构建逐项一致 |
+
+安装：
+
+| 项 | 值 |
+|---|---|
+| 备份 | `/tmp/dsh-commander-before-release-0311-20261209-004205/dsh-commander`（旧 0.3.10） |
+| 安装方式 | `plugin_manager remove_bundle` → `install_bundle .../v0.3.11/dsh-commander-0.3.11-release.tgz` |
+| 结果 | `version=0.3.11`，`application=restart-required`，`restartReason=unmanaged-plugin`，9.3s |
+| 安装后核对 | client `c1d409c2…`、window `54976cd9…`、host `e07e8dc1…`（与 0.3.10 相同）、native `1c5c6e67…`（相同）；`scripts.prepare` 不存在 |
+| 新符号抽查 | live `lib/client.js` 含 `--dshc-board-ws-chip-max`（2 处）、`max-width: min(var(--dshc-board-ws-chip-max)`（1 处）、`width: max-content`（2 处）；旧变量 `--dshc-board-ws-chip-width` 0 处 |
+
+## 8. 生效方式：**硬刷新即可**（实测，无需重启宿主）
+
+本轮只改 Client；Host 产物 `lib/host/index.js` 与 0.3.10 逐字节相同。安装完成后直接观察 live 的
+`/plugins/events`（主机内存中的 boot graph）：
+
+| 时点 | graph rev | `dsh-commander` rev | live bundle | 新样式 |
+|---|---|---|---|---|
+| 安装前 | `4b46d75bc3af` | `c52ff69f7b02` | 867,119 B | 无 `--dshc-board-ws-chip-max`；旧变量 2 处 |
+| 安装后（未重启宿主） | `2f1b9c687f56` | `00ff08e08a81` | 867,244 B（=867,174 + 70 B sourceMappingURL） | `--dshc-board-ws-chip-max` 2 处、`width: max-content` 2 处、旧变量 0 处 |
+
+- 帧序列见 `sse-graph.json`：`… rev c52ff69f7b02` → 移除期间条目消失 → `… rev 00ff08e08a81`，宿主 PID 17075 全程未重启。
+- DSH 的注入行每次 index 渲染都带当前 graph，页面重新加载即按新 rev 取到新 bundle；
+  因此用户在页面 **Cmd+Shift+R 硬刷新**即可看到自适应 chip，**不需要重启 DSH**。
+- `install_bundle` 的 `restart-required` 是 plugin-manager 对「插件列表外条目」的保守口径；本轮无 Host 变更，可忽略。
+- 说明：`remove_bundle`/`install_bundle` 期间浮动窗原生壳进程被重建（新 PID 20812，二进制 SHA 未变），DSH 宿主进程未重启。
+- 若硬刷新后仍是旧样式（缓存了旧 rev 的 combo），再刷一次或清站点缓存即可，仍不需要重启。
