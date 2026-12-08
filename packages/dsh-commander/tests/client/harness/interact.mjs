@@ -946,10 +946,10 @@ check('cards render three identity rows: requirement / workspace / session',
   && boardContainer.querySelectorAll('.dshc-board-card-identity-row[data-kind="requirement"]').length === 6
   && boardContainer.querySelectorAll('.dshc-board-card-identity-row[data-kind="workspace"]').length === 6
   && boardContainer.querySelectorAll('.dshc-board-card-identity-row[data-kind="session"]').length === 6)
-check('identity rows carry fixed right status: priority / empty / round',
+check('identity rows carry fixed right status: priority / round, workspace uses the full row',
   cardById('task_p').querySelector('.dshc-board-card-identity-status[data-kind="priority"]')?.textContent === 'board.priority.high'
   && cardById('task_p').querySelector('.dshc-board-card-identity-status[data-kind="round"]')?.textContent === 'board.round.badge'
-  && (cardById('task_p').querySelector('.dshc-board-card-identity-row[data-kind="workspace"] .dshc-board-card-identity-status')?.textContent ?? null) === '')
+  && cardById('task_p').querySelector('.dshc-board-card-identity-row[data-kind="workspace"] .dshc-board-card-identity-status') === null)
 check('identity row titles are wired to full-info locale keys',
   cardById('task_p').querySelector('.dshc-board-card-identity-row[data-kind="requirement"]')?.getAttribute('title') === 'board.card.requirementGroupHint'
   && cardById('task_p').querySelector('.dshc-board-card-identity-row[data-kind="workspace"]')?.getAttribute('title') === 'board.card.workspaceCountHint'
@@ -964,23 +964,25 @@ check('rail and card-level relation attributes are gone',
   && [...boardContainer.querySelectorAll('.dshc-board-card')].every(card => ![...card.attributes].some(attr => attr.name.startsWith('data-rel-') || attr.name.startsWith('data-dep-') || ['data-session-chain', 'data-session-active', 'data-session-dim'].includes(attr.name))))
 
 await act(async () => { cardById('task_p').focus() })
-check('focusing a card highlights direct same-requirement and same-session cards',
+check('focusing a card highlights same-requirement, same-session and dependency cards',
   cardById('task_p').getAttribute('data-req-match') === 'true'
   && cardById('task_r').getAttribute('data-req-match') === 'true'
   && cardById('task_a').getAttribute('data-req-match') === 'true'
   && cardById('task_p').getAttribute('data-session-match') === 'true'
   && cardById('task_r').getAttribute('data-session-match') === 'true'
-  && cardById('task_q').getAttribute('data-card-dim') === 'true'
+  // p 依赖 q：依赖邻居也属于高亮并集，不再被淡化。
+  && cardById('task_q').getAttribute('data-card-dim') === 'false'
   && cardById('task_b').getAttribute('data-card-dim') === 'true'
-  && cardById('task_d').getAttribute('data-card-dim') === 'true',
-  JSON.stringify({ p: cardById('task_p').dataset, r: cardById('task_r').dataset, a: cardById('task_a').dataset }))
+  && cardById('task_d').getAttribute('data-card-dim') === 'true'
+  && boardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length === 2,
+  JSON.stringify({ p: cardById('task_p').dataset, r: cardById('task_r').dataset, a: cardById('task_a').dataset, q: cardById('task_q').dataset }))
 check('overlap and session count are explicit without a second frame',
   cardById('task_p').getAttribute('data-overlap') === 'true'
   && cardById('task_r').getAttribute('data-overlap') === 'true'
   && cardById('task_a').getAttribute('data-overlap') === 'false'
   && cardById('task_p').querySelector('.dshc-board-card-identity-count')?.textContent === 'board.card.sessionCountShort')
-check('dependency does not join the card highlight group',
-  cardById('task_q').getAttribute('data-card-dim') === 'true'
+check('dependency joins the highlight union without claiming a requirement/session rail',
+  cardById('task_q').getAttribute('data-card-dim') === 'false'
   && cardById('task_q').getAttribute('data-session-match') === 'false'
   && cardById('task_q').getAttribute('data-req-match') === 'false')
 await act(async () => { cardById('task_p').blur() })
@@ -998,8 +1000,10 @@ check('same-requirement-only focus does not claim a session group',
 await act(async () => { cardById('task_a').blur() })
 
 await act(async () => { cardById('task_q').focus() })
-check('a card with neither shared requirement nor shared session does not dim the board',
-  boardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length === 0)
+check('a card with only a dependency relation lights the neighbour and dims the rest',
+  cardById('task_q').getAttribute('data-card-dim') === 'false'
+  && cardById('task_p').getAttribute('data-card-dim') === 'false'
+  && boardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length === 4)
 await act(async () => { cardById('task_q').blur() })
 
 // 鼠标悬停与键盘聚焦走同一状态。
@@ -1008,8 +1012,12 @@ check('mouse hover uses the same identity highlight as keyboard focus',
   cardById('task_p').getAttribute('data-session-match') === 'true'
   && cardById('task_a').getAttribute('data-req-match') === 'true',
   cardById('task_p').dataset.sessionMatch)
-await act(async () => { cardById('task_r').dispatchEvent(new window.MouseEvent('mouseout', { bubbles: true })) })
-check('leaving hover restores the board',
+await act(async () => { cardById('task_r').dispatchEvent(new window.MouseEvent('mouseout', { bubbles: true, relatedTarget: boardContainer.querySelector('.dshc-board-column-body') })) })
+// 悬停迟滞：离开卡片后立即检查仍然保持高亮（空隙死区不闪断），超过迟滞才收起。
+check('leaving a card keeps the highlight during the gap',
+  boardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length > 0)
+await act(async () => { await new Promise(resolve => setTimeout(resolve, 180)) })
+check('leaving the gap clears the highlight after the hysteresis delay',
   boardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length === 0)
 
 // 边界：唯一同会话的另一张卡在回收站（cancelled，不渲染）时，不能把整板淡掉。
@@ -1020,8 +1028,9 @@ const tasksWithGhost = [
 ]
 await act(async () => { boardStore.notify({ tasks: tasksWithGhost, counts: { review: 1, done: 1 }, pendingDispatch: null }) })
 await act(async () => { cardById('task_solo').focus() })
-check('a session shared only with a trashed task does not dim the board',
-  boardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length === 0
+check('a session shared only with a trashed task stays anchored on itself and dims the rest',
+  boardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length === 6
+  && cardById('task_solo').getAttribute('data-anchor') === 'true'
   && cardById('task_solo').getAttribute('data-session-match') === 'false')
 await act(async () => { cardById('task_solo').blur() })
 await act(async () => { boardStore.notify({ tasks: boardTasks, counts: { review: 1, done: 1 }, pendingDispatch: null }) })
@@ -1524,7 +1533,7 @@ check('requirement cards stay static until hover/focus',
   && reqBoardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length === 0
   && reqBoardContainer.querySelectorAll('.dshc-board-card-identity-row').length === reqTasks.length * 3)
 await act(async () => { reqCard('req_a').focus() })
-check('two same-requirement tasks highlight as one group without dimming non-members',
+check('two same-requirement tasks highlight as one group and dim the non-members',
   reqCard('req_a').getAttribute('data-req-match') === 'true'
   && reqCard('req_b').getAttribute('data-req-match') === 'true'
   && reqCard('req_a').getAttribute('data-session-match') === 'false'
@@ -1537,14 +1546,14 @@ check('blur clears the requirement-only group',
   reqBoardContainer.querySelectorAll('.dshc-board-card[data-req-match="true"]').length === 0
   && reqBoardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length === 0)
 await act(async () => { reqCard('mix_a').focus() })
-check('requirement-only focus ignores dependency neighbours',
+check('requirement focus also lights the dependency neighbour but keeps the session card dim',
   reqCard('mix_a').getAttribute('data-req-match') === 'true'
   && reqCard('mix_a').getAttribute('data-session-match') === 'false'
   && reqCard('mix_b').getAttribute('data-req-match') === 'true'
   && reqCard('mix_dep').getAttribute('data-session-match') === 'false'
-  && reqCard('mix_dep').getAttribute('data-card-dim') === 'true'
+  && reqCard('mix_dep').getAttribute('data-card-dim') === 'false'
   && reqCard('mix_sess').getAttribute('data-card-dim') === 'true'
-  && reqBoardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length === 5,
+  && reqBoardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length === 4,
   JSON.stringify({
     a: reqCard('mix_a').dataset, b: reqCard('mix_b').dataset,
     dep: reqCard('mix_dep').dataset, sess: reqCard('mix_sess').dataset,
@@ -1552,13 +1561,13 @@ check('requirement-only focus ignores dependency neighbours',
   }))
 await act(async () => { reqCard('mix_a').blur() })
 await act(async () => { reqCard('mix_dep').focus() })
-check('session-only focus does not pull the dependency source into the group',
+check('session focus lights the dependency source and leaves the other requirement card dim',
   reqCard('mix_dep').getAttribute('data-session-match') === 'true'
   && reqCard('mix_sess').getAttribute('data-session-match') === 'true'
   && reqCard('mix_dep').getAttribute('data-req-match') === 'false'
-  && reqCard('mix_a').getAttribute('data-card-dim') === 'true'
+  && reqCard('mix_a').getAttribute('data-card-dim') === 'false'
   && reqCard('mix_b').getAttribute('data-card-dim') === 'true'
-  && reqBoardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length === 5,
+  && reqBoardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length === 4,
   JSON.stringify({
     dep: reqCard('mix_dep').dataset, sess: reqCard('mix_sess').dataset,
     a: reqCard('mix_a').dataset, dim: reqBoardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length,

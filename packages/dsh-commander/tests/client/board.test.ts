@@ -14,11 +14,13 @@ import {
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
   buildBoardSessionIndex, sessionHighlightChain, boardVisibleTasks,
   boardHighlightGroups, boardWorkspaceCounts,
+  BOARD_HOVER_CLEAR_MS, createHoverHysteresis,
   boardRequirementKey, boardRequirementOptions,
   BOARD_SESSION_HINT_MAX, boardSessionHint,
   downstreamCounts, groupArchiveByMonthDay, normalizeBoardColumnFr, resizeBoardColumnFr,
   EMPTY_BOARD_FILTER, boardCapabilityBadge, boardFilterTaskTime, boardFilterTimeBounds,
   boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, matchesBoardFilter, parseBoardFilterDate,
+  BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
 } from '../../src/client/board.ts'
 import { WORKSPACE_TONE_COUNT, assignWorkspaceTones, workspacePreferredTone } from '../../src/client/board-colors.ts'
 import type { TaskDetailView, TaskSessionLinkView, TaskView } from '../../src/client/types.ts'
@@ -728,7 +730,7 @@ test('sessionHighlightChain only activates for sessions shared by two visible ta
   assert.equal(sessionHighlightChain(buildBoardSessionIndex(rows.filter(row => row.id !== 'b')), 'a'), null)
 })
 
-test('direct highlight groups keep requirement and session separate and ignore dependencies', () => {
+test('highlight groups union requirement, session and dependency and always keep the anchor', () => {
   const rows = [
     task({ id: 'a', requirement: '任务板关联与需求层' }),
     task({ id: 'b', requirement: '任务板关联与需求层', dependsOn: ['d'] }),
@@ -743,17 +745,74 @@ test('direct highlight groups keep requirement and session separate and ignore d
   const c = boardHighlightGroups(visible, sessions, 'c')
   assert.deepEqual([...(c.requirement ?? [])].sort(), ['a', 'b', 'c'])
   assert.deepEqual([...(c.session ?? [])].sort(), ['c', 'd'])
-  // b 依赖 d，但依赖不参与卡面分组：悬停 b 只命中同需求组。
+  assert.equal(c.dependency, null)
+  // 同需求 + 同会话 + 锚点并集。
+  assert.deepEqual([...(c.related ?? [])].sort(), ['a', 'b', 'c', 'd'])
+  // b 依赖 d：依赖也参与卡面高亮，d 不再暗淡。
   const b = boardHighlightGroups(visible, sessions, 'b')
   assert.deepEqual([...(b.requirement ?? [])].sort(), ['a', 'b', 'c'])
   assert.equal(b.session, null)
-  assert.equal(b.requirement?.has('d'), false)
-  // 单张需求 / 无需求 / 无会话：不形成组，不应淡化整板。
-  assert.equal(boardHighlightGroups(visible, sessions, 'e').requirement, null)
-  assert.equal(boardHighlightGroups(visible, sessions, 'f').requirement, null)
-  assert.equal(boardHighlightGroups(visible, sessions, 'f').session, null)
+  assert.deepEqual([...(b.dependency ?? [])].sort(), ['b', 'd'])
+  assert.deepEqual([...(b.related ?? [])].sort(), ['a', 'b', 'c', 'd'])
+  // 单张需求 / 无需求 / 无会话 / 无依赖：没有关系组，但 related 仍含锚点（只亮自己）。
+  const e = boardHighlightGroups(visible, sessions, 'e')
+  assert.equal(e.requirement, null)
+  assert.equal(e.session, null)
+  assert.equal(e.dependency, null)
+  assert.deepEqual([...e.related ?? []], ['e'])
+  const f = boardHighlightGroups(visible, sessions, 'f')
+  assert.equal(f.requirement, null)
+  assert.equal(f.session, null)
+  assert.equal(f.dependency, null)
+  assert.deepEqual([...f.related ?? []], ['f'])
   // 回收站卡不在可见快照里，不参与同需求组。
   assert.equal(c.requirement?.has('ghost'), false)
+  // 锚点不在可见快照（筛选/回收站）：不淡化整板。
+  assert.equal(boardHighlightGroups(visible, sessions, 'missing').related, null)
+})
+
+test('hover hysteresis cancels the pending clear when the pointer reaches the next card', () => {
+  const timers = new Map<number, () => void>()
+  let nextHandle = 1
+  const clock = {
+    set(callback: () => void): number {
+      const handle = nextHandle
+      nextHandle += 1
+      timers.set(handle, callback)
+      return handle
+    },
+    clear(handle: number): void { timers.delete(handle) },
+  }
+  let cleared = 0
+  const hover = createHoverHysteresis(() => { cleared += 1 }, 120, clock)
+  assert.ok(BOARD_HOVER_CLEAR_MS >= 80 && BOARD_HOVER_CLEAR_MS <= 150, `delay ${String(BOARD_HOVER_CLEAR_MS)}ms`)
+  // 正常速度横穿 8px 空隙：leave 后 120ms 内 enter 新卡 → 不触发清除。
+  hover.enter()
+  hover.leave()
+  assert.equal(hover.pending(), true)
+  hover.enter()
+  assert.equal(hover.pending(), false)
+  assert.equal(timers.size, 0)
+  assert.equal(cleared, 0)
+  // 真正停在空隙里：计时到了清除一次，重复 leave 只保留一个计时器。
+  hover.leave()
+  hover.leave()
+  assert.equal(timers.size, 1)
+  for (const [handle, callback] of [...timers]) {
+    timers.delete(handle)
+    callback()
+  }
+  assert.equal(cleared, 1)
+  assert.equal(hover.pending(), false)
+  // 离开看板立即清除并取消待执行计时；dispose 只取消不回调。
+  hover.leave()
+  hover.clearNow()
+  assert.equal(cleared, 2)
+  assert.equal(timers.size, 0)
+  hover.leave()
+  hover.dispose()
+  assert.equal(cleared, 2)
+  assert.equal(timers.size, 0)
 })
 
 test('workspace counts group visible cards by workspaceId', () => {
@@ -992,6 +1051,72 @@ test('workspace filter options come from visible board cards, sorted by name', (
   assert.deepEqual(boardWorkspaceOptions([task({ id: 'x', status: 'running', workspaceId: 'ws_9' })], []), [
     { id: 'ws_9', name: 'ws_9' },
   ])
+})
+
+test('session and requirement filters stack with the existing dimensions', () => {
+  const rows = [
+    task({ id: 'a', status: 'running', workspaceId: 'ws_1', priority: 'high', requirement: '登录改造', primarySessionId: 'sess_a' }),
+    task({ id: 'b', status: 'review', workspaceId: 'ws_1', requirement: '登录改造', primarySessionId: 'sess_b' }),
+    task({ id: 'c', status: 'running', workspaceId: 'ws_2', requirement: '导出接口', primarySessionId: 'sess_a' }),
+    task({ id: 'd', status: 'running', workspaceId: 'ws_1' }),
+  ]
+  assert.deepEqual(filterBoardTasks(rows, filter({ sessionId: 'sess_a' }), FILTER_NOW).map(row => row.id), ['a', 'c'])
+  assert.deepEqual(filterBoardTasks(rows, filter({ requirement: '登录改造' }), FILTER_NOW).map(row => row.id), ['a', 'b'])
+  // 需求名按 Host 写入的归一化键比较（trim + 连续空白压一）。
+  assert.deepEqual(filterBoardTasks([task({ id: 'x', requirement: ' 登录   改造 ' })], filter({ requirement: '登录 改造' }), FILTER_NOW).map(row => row.id), ['x'])
+  assert.deepEqual(
+    filterBoardTasks(rows, filter({ workspaceId: 'ws_1', requirement: '登录改造', sessionId: 'sess_b' }), FILTER_NOW).map(row => row.id),
+    ['b'],
+  )
+  // 未设置分组：无需求 / 未绑定会话各成一档。
+  assert.deepEqual(filterBoardTasks(rows, filter({ sessionId: BOARD_FILTER_UNSET }), FILTER_NOW).map(row => row.id), ['d'])
+  assert.deepEqual(filterBoardTasks(rows, filter({ requirement: BOARD_FILTER_UNSET }), FILTER_NOW).map(row => row.id), ['d'])
+  assert.equal(hasBoardFilter(filter({ sessionId: 'sess_a' })), true)
+  assert.equal(hasBoardFilter(filter({ requirement: '登录改造' })), true)
+  assert.equal(matchesBoardFilter(task({ id: 'u', requirement: '' }), filter({ requirement: BOARD_FILTER_UNSET }), FILTER_NOW), true)
+})
+
+test('session/requirement filter options come from the full visible board', () => {
+  const rows = [
+    task({ id: 'a', status: 'running', requirement: '登录改造', primarySessionId: 'sess_a', primarySessionTitle: '登录问题排查' }),
+    task({ id: 'b', status: 'review', requirement: '登录改造', primarySessionId: 'sess_b' }),
+    task({ id: 'c', status: 'running', requirement: '导出接口' }),
+    task({ id: 'd', status: 'archived', requirement: '回收站', primarySessionId: 'sess_gone' }),
+  ]
+  const visible = boardVisibleTasks(rows)
+  const index = buildBoardSessionIndex(visible, [{ sessionId: 'sess_b', taskId: 'b', title: '导出接口联调' }])
+  assert.deepEqual(boardSessionFilterOptions(visible, index), [
+    { value: 'sess_b', name: '导出接口联调' },
+    { value: 'sess_a', name: '登录问题排查' },
+    { value: BOARD_FILTER_UNSET, name: '', none: true },
+  ])
+  assert.deepEqual(boardRequirementFilterOptions(visible), [
+    { value: '导出接口', name: '导出接口' },
+    { value: '登录改造', name: '登录改造' },
+  ])
+  // 没有未绑定会话/未设需求时不生成「未设置」分组。
+  assert.deepEqual(boardSessionFilterOptions([rows[0]], index).map(option => option.value), ['sess_a'])
+  assert.deepEqual(boardRequirementFilterOptions([rows[0]]).map(option => option.value), ['登录改造'])
+  assert.deepEqual(boardRequirementFilterOptions([task({ id: 'z' })]).map(option => option.value), [BOARD_FILTER_UNSET])
+})
+
+test('card field toggle sets one dimension and the same click clears it', () => {
+  const base = filter({ priority: 'high', workspaceId: 'ws_1' })
+  const withRequirement = toggleBoardFilterValue(base, 'requirement', '登录改造')
+  assert.equal(withRequirement.requirement, '登录改造')
+  // 其它维度保持不动。
+  assert.equal(withRequirement.priority, 'high')
+  assert.equal(withRequirement.workspaceId, 'ws_1')
+  // 再点同一值 = 取消该维度，其它筛选仍在。
+  const cleared = toggleBoardFilterValue(withRequirement, 'requirement', '登录改造')
+  assert.equal(cleared.requirement, '')
+  assert.equal(cleared.priority, 'high')
+  // 点另一个值 = 替换该维度。
+  assert.equal(toggleBoardFilterValue(withRequirement, 'requirement', '导出接口').requirement, '导出接口')
+  assert.equal(toggleBoardFilterValue(base, 'sessionId', 'sess_a').sessionId, 'sess_a')
+  assert.equal(toggleBoardFilterValue(base, 'workspaceId', 'ws_1').workspaceId, '')
+  // 空值（未设置工作区）不写筛选。
+  assert.deepEqual(toggleBoardFilterValue(base, 'workspaceId', ''), base)
 })
 
 test('capability badge uses task.capability for running and review alike', () => {

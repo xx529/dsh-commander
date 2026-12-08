@@ -1,6 +1,6 @@
 # R1 契约补丁（指挥官会话轮换 · 交接简报）
 
-> 版本：v1.3　日期：**2026-11-24（Asia/Shanghai）**　状态：**已实现并自测通过**（2026-11-19；证据 `docs/validation/rotation-implementation.md`）。实现以本文件为唯一口径。
+> 版本：v1.4　日期：**2026-12-08（Asia/Shanghai）**　状态：**R1 已实现并自测通过**（2026-11-19；证据 `docs/validation/rotation-implementation.md`）；**R6 换任后旧会话提问接管已实现**（2026-12-08；证据 `docs/validation/rotation-old-session-redirect-2026-12-08.md`）。实现以本文件为唯一口径。
 > 依据：用户 2026-11-19 三轮决策——**D1 默认关**、**D2 交接简报带用户最近原话**、**D3 `turn/end` 触发 + 投递前兜底**；以及「先落到文档、再验证」的交付顺序。
 > 平台基线：`@deepseek-ai/dsh 0.2.2-rc.3`（desktop profile）；事实核对见 `docs/validation/rotation-contract-facts.md`。
 > 边界：**不新增存储表**、**不新增 DSH 会话事件类型**、不改 M0/M1R/M2/M3 已验收行为、不改 V0/V5 裁定、不写实现。
@@ -21,6 +21,7 @@
 | 8 | 退役 | `sessions.status` 增加 `'retired'`（与 `'missing'` 严格区分）；旧会话**不删除、不 archive**，用户可用现有 `mode:'select'` 重新绑回。 |
 | 9 | 新增接口 | `POST /commander/rotation`；`GET /commander/state` 增加 `rotation` + `formerCommanders`；SSE 增加 `rotation.updated`。**不新增表。** |
 | 10 | 简报可见性 | 简报以 `user/message`（`source.kind='commander-handoff'`）落在**新会话日志**里 → 天然可回放；面板不重复渲染，DSH 聊天显示上下文卡（渲染形式待 live 确认，U3）。 |
+| 11 | 旧会话提问（R6） | 换任后用户在**退役旧会话**里提问：新一任尚无真实用户消息 → 经现有 `deliverer.deliverUserMessage` 转投新会话作为开场，旧会话注入 `source.kind='commander-rotation-redirect'`；新一任已有对话 → 不转投，只注入 `source.kind='commander-rotation-notice'`。`commander_*` 工具仍只在当前任可用。 |
 
 ---
 
@@ -115,6 +116,35 @@ function rotationPhase(input: {
 - `rotating` 为进程内存标志；整个一次性执行在 `try/finally` 中复位。
 - 失败后 10 分钟内不再尝试（防雪崩）；手动 `force` 不受退避限制，但仍要求安全边界。
 - 一次轮换的目标耗时 < 2s（create + inject + 写 config）；超时（10s）按失败处理。
+
+### 3.5 换任后旧会话提问（R6，2026-12-08）
+
+`commander_*` 工具按 `config.commander.sessionId` 放行，退役旧会话里本来就没有工具；R6 不放开工具，只把「继续对话」导回当前任。
+
+**判定**（在 `agent/pre-step` waterfall 里、claimed 消息写入会话日志之前）：
+
+1. `agent.id` 是 `sessions` 表里 `role='commander'` 且 `status='retired'` 的会话；
+2. 该 link 的 `generation` **小于** `config.commander.rotation.generation`（被更新一代取代）；
+3. 本 step claimed 的消息里至少一条 `source.kind === 'user'` 且文本非空。
+
+**分流**：
+
+| 条件 | 行为 |
+|---|---|
+| 换任前（旧会话还是当前会话 / 未 retired / 代际不高于当前） | 完全照旧，不接管 |
+| 新一任会话**尚无**真实用户消息（`source.kind === 'user'`；交接简报 `commander-handoff` 不算） | 用户原话经 `deliverer.deliverUserMessage()`（内部 `sessionController.prompt(mode:'queue')`）投给新会话，成为其开场；旧会话保留原话并注入 `commander-rotation-redirect`，要求模型只回一句「已转到新会话」 |
+| 新一任会话**已有**真实用户消息（或 `agent.inbox.nextTurn` 里已有排队用户输入） | 不转投；旧会话注入 `commander-rotation-notice`，要求模型提醒用户去新会话继续 |
+| 新一任会话已归档（`workspaceRegistry.archivedSessionIds`） | 不转投；旧会话注入 notice，提醒先恢复/重新绑定 |
+| 转投失败 | 不写「已开场」标记；旧会话注入 notice 带上失败原因，下一次提问仍可重试 |
+
+**并发**：多个旧会话同时提问时，接管器内部串行化「检查新会话是否为空 → 转投」，并用进程内 `openingClaim` 缓存已确认的代际；重启后回退为读会话日志。读日志失败按「无法确认空会话」处理，宁可不转投。
+
+**context 文案**：`<system-reminder>` 包裹，`source` 为 `form='notice'`：
+
+- `commander-rotation-redirect`：`[commander-rotation] 已换任：这条消息已转到新会话` + 旧任/当前任序号 + 当前会话 ID/标题/开始时间 + 「只回复一句：已转到新会话…」。
+- `commander-rotation-notice`：`[commander-rotation] 已换任：请到新会话继续` + 同样的当前会话标识 + 未转投原因（已有对话/已归档/转投失败）+ 跳转提示。
+
+**不做**：不在旧会话执行 `commander_*`、不改工具 `when`、不改派发/看板、不新增表或 DSH 事件类型。
 
 ---
 
@@ -449,7 +479,7 @@ formerCommanders: Array<{ sessionId: string; generation: number; startedAt: numb
 | U1 | `create` 后立即 `agents.get(sessionId)` 可取到 live agent | **已证**：`tests/e2e/r1-e2e.mjs` force 换任全链路成功（agent 缺失会 502） |
 | U2 | `inject` 在空闲会话的简报会保留到首个 turn 的 pre-step | 语义支持（`dsh-agent/src/runtime-types.ts:263-271`）；集成测试断言注入消息形状，**真实首个 turn 请求体仍待 m23 stub 扩展验证** |
 | U3 | `source.kind='commander-handoff'` 在 DSH 聊天中的上下文卡渲染文案 | **待 live 查看**；若未知 kind 不渲染为卡片，退化为「普通上下文」提示，不影响模型可见性 |
-| U4 | 旧会话在 DSH 中被用户继续对话 | 允许（普通会话）；其事件不影响新绑定（`subscribeCommanderEvents` 按绑定过滤），但面板不展示；记入文档不额外处理 |
+| U4 | 旧会话在 DSH 中被用户继续对话 | **R6 已接管**（2026-12-08）：新一任无对话 → 问题转投新会话并成为开场；新一任已有对话 → 旧会话只注入换任提醒；工具仍只在当前任可用。证据 `docs/validation/rotation-old-session-redirect-2026-12-08.md` |
 | U5 | 用户原话可能含敏感内容 | 简报落在用户自己的会话日志中，与现有会话同级信任边界；单条 ≤120 字、总量 ≤800 字 |
 
 ---
@@ -462,13 +492,14 @@ formerCommanders: Array<{ sessionId: string; generation: number; startedAt: numb
 | 换任标题纯函数 | `packages/dsh-commander/src/host/rotation/title.ts` |
 | 新一任默认副作用（审计 + 标题，换代/手动绑定共用） | `packages/dsh-commander/src/host/rotation/generation-defaults.ts` |
 | 工具审计联动（本机 HTTP） | `packages/dsh-commander/src/host/rotation/tool-audit.ts` |
+| R6 旧会话提问接管（转投/提醒） | `packages/dsh-commander/src/host/rotation/redirect.ts` |
 | 配置归一化/到点 | `packages/dsh-commander/src/host/rotation/config.ts` |
 | 轮换服务（判定/门控/注入/提交/退避/触发） | `packages/dsh-commander/src/host/rotation/service.ts` |
 | 提交点（不 markMissing） | `packages/dsh-commander/src/host/session/binding.ts` `commitRotation()` |
 | 上下文消息 `source.generation` | `packages/dsh-commander/src/host/session/deliver.ts` |
 | 路由/快照/SSE | `src/host/api/{server.ts,routes/handlers.ts,state.ts,validation.ts,errors.ts}`、`src/host/index.ts` |
 | 客户端 | `src/client/{state.ts,store.ts,types.ts,SettingsSection.tsx,locales.ts}` |
-| 测试 | `tests/unit/rotation-brief.test.ts`、`tests/unit/rotation-title.test.ts`、`tests/unit/tool-audit.test.ts`、`tests/integration/rotation.test.ts`、`tests/client/rotation.test.ts` |
+| 测试 | `tests/unit/rotation-brief.test.ts`、`tests/unit/rotation-title.test.ts`、`tests/unit/tool-audit.test.ts`、`tests/unit/rotation-redirect.test.ts`、`tests/integration/rotation.test.ts`、`tests/integration/rotation-redirect.test.ts`、`tests/client/rotation.test.ts`、`tests/e2e/r6-e2e.mjs` |
 
 ## 14. 不修改声明
 

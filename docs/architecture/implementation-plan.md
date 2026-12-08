@@ -349,6 +349,7 @@ export const commanderDomain = defineDomain({
 - **提交顺序**：`create → inject → 写 config（提交点）→ 旧 link=retired + 新 link`；提交前任一步失败都保持旧绑定，**不调用 `markBroken`**。
 - **状态**：`sessions.status` 增 `'retired'`（与 `'missing'` 区分）；旧会话不删除、不 archive，可用 `mode:'select'` 绑回。
 - **接口**：`POST /commander/rotation`；`GET /commander/state` 增 `rotation` + `formerCommanders`（≤10）；SSE 增 `rotation.updated`；错误码 `rotation_disabled`/`rotation_busy`/`rotation_failed`。
+- **旧会话提问（R6）**：换任后在退役旧会话里提问，新一任尚无真实用户消息 → 经 `deliverer.deliverUserMessage` 转投新会话作为开场，旧会话注入 `commander-rotation-redirect`；新一任已有对话 → 不转投，只注入 `commander-rotation-notice`。工具仍只在当前任可用（`rotation-contract-patch.md` §3.5）。
 - **不新增**表、工具、DSH 事件类型；不新增第三方依赖。
 
 ---

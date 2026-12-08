@@ -139,11 +139,10 @@ test('waiting dependency edges keep the amber dashed + casing treatment', () => 
 })
 
 /**
- * 关联整组高亮（2026-12-07 方案 A「关系轨」）：关系不再用虚线外框表达。
- * 静止态没有轨；悬停/聚焦出整组后，组内卡在右缘淡入 4px 分段竖轨，
- * 段数=关系种类、段色来自可注册关系边的 CSS 变量；组外卡淡出。
+ * A2 高亮（2026-12-08 第 3 轮）：同需求 / 同会话都用「身份行首 2px 竖轨」，
+ * 琥珀 vs 紫只差颜色；卡顶边的旧会话方案下线，也不再回到右缘分段轨。
  */
-test('A2 highlight uses a requirement field and one session top edge, never a rail', () => {
+test('A2 highlight uses one shared identity-row rail for requirement and session', () => {
   assert.match(block(STYLES, '.dshc-board'), /--dshc-session-accent: #[0-9a-f]{6};/u)
   assert.match(block(STYLES, '.dshc-board'), /--dshc-requirement-accent:/u)
   // 需求不再改卡面底色；改为需求行首 2px amber tick + 文字/icon 强调。
@@ -156,12 +155,18 @@ test('A2 highlight uses a requirement field and one session top edge, never a ra
   assert.match(tick, /background:\s*var\(--dshc-requirement-accent\);/u)
   assert.match(block(STYLES, ".dshc-board-card[data-req-match='true'] .dshc-board-card-identity-row[data-kind='requirement']"), /position:\s*relative;/u)
 
-  const session = block(STYLES, ".dshc-board-card[data-session-match='true']::after")
+  // 同会话使用同一套轨道形态（行首、2px、-7px），只换颜色；不再有卡顶边。
+  const session = block(STYLES, ".dshc-board-card[data-session-match='true'] .dshc-board-card-identity-row[data-kind='session']::before")
   assert.match(session, /position:\s*absolute;/u)
-  assert.match(session, /top:\s*0;/u)
-  assert.match(session, /height:\s*2px;/u)
+  assert.match(session, /left:\s*-7px;/u)
+  assert.match(session, /top:\s*2px;/u)
+  assert.match(session, /bottom:\s*2px;/u)
+  assert.match(session, /width:\s*2px;/u)
   assert.match(session, /background:\s*var\(--dshc-session-accent\);/u)
   assert.match(session, /pointer-events:\s*none;/u)
+  assert.match(block(STYLES, ".dshc-board-card[data-session-match='true'] .dshc-board-card-identity-row[data-kind='session']"), /position:\s*relative;/u)
+  assert.equal(STYLES.includes(".dshc-board-card[data-session-match='true']::after"), false)
+  assert.equal(STYLES.includes('dshc-board-hover-hint'), false)
 
   const dim = block(STYLES, ".dshc-board-card[data-card-dim='true']")
   assert.match(dim, /background-color:\s*color-mix/u)
@@ -321,10 +326,11 @@ test('card hover lifts without recoloring; anchor and focus ring stay separate',
   assert.match(focus, /outline:\s*2px solid var\(--dsw-alias-border-selected\);/u)
   assert.match(focus, /outline-offset:\s*2px;/u)
 
-  // 需求只改行首 tick / 文字，不画卡面 outline；会话只画顶边，不叠第二圈框。
+  // 需求/会话都只改各自行首轨道与文字，不画卡面 outline、不叠第二圈框。
   assert.equal(STYLES.includes(".dshc-board-card[data-req-match='true'] {"), false)
   assert.doesNotMatch(block(STYLES, ".dshc-board-card[data-req-match='true'] .dshc-board-card-identity-row[data-kind='requirement']::before"), /outline:/u)
-  assert.doesNotMatch(block(STYLES, ".dshc-board-card[data-session-match='true']::after"), /\boutline:|\bborder-(?:color|width|style):/u)
+  assert.doesNotMatch(block(STYLES, ".dshc-board-card[data-session-match='true'] .dshc-board-card-identity-row[data-kind='session']::before"), /\boutline:|\bborder-(?:color|width|style):/u)
+  assert.equal(STYLES.includes(".dshc-board-card[data-session-match='true']::after"), false)
 })
 
 test('hover left status bar is removed; status stays in the column header', () => {
@@ -465,4 +471,16 @@ test('requirement highlight is a row tick + emphasis, not a card surface fill', 
   assert.equal(STYLES.includes('.dshc-rel-rail'), false)
   assert.equal(STYLES.includes('--dshc-rel-ring'), false)
   assert.equal(STYLES.includes('data-rel-secondary'), false)
+})
+
+test('workspace name uses the full row and stops at the unread badge left edge', () => {
+  const chip = block(STYLES, '.dshc-ws-chip')
+  // 不再为右侧空状态列预留 52px；名称最长可用到行尾。
+  assert.match(chip, /max-width:\s*100%;/u)
+  assert.doesNotMatch(chip, /--dshc-board-status-width/u)
+  // 未读卡把右界停在「未读」徽标左缘（30px）；徽标在标题行，不占工作区行。
+  assert.match(block(STYLES, ".dshc-board-card[data-unread='true'] .dshc-ws-chip"), /max-width:\s*calc\(100% - 30px\);/u)
+  // 窄列容器查询只收字号/内边距，不能把状态列宽度重新加回 max-width。
+  const narrow = STYLES.slice(STYLES.indexOf('@container card (max-width: 208px)'))
+  assert.doesNotMatch(narrow, /\.dshc-ws-chip \{ max-width:/u)
 })

@@ -166,12 +166,23 @@ export type BoardTimeField = 'created' | 'updated'
 /** Quick relative range, or a custom local-date range. */
 export type BoardTimeRange = 'all' | 'today' | '7d' | '30d' | 'custom'
 
+/**
+ * 「未设置」筛选值：需求为空 / 未绑定会话时使用。
+ *
+ * 空串已经表示「该维度不筛选」，所以「筛未设置」需要单独的保留值。
+ */
+export const BOARD_FILTER_UNSET = '__dshc_filter_unset__'
+
 /** Board filter state. Empty string / `all` = that dimension is not constrained. */
 export interface BoardFilter {
   /** Exact priority, '' = every priority. */
   priority: string
   /** Exact workspace id, '' = every workspace. */
   workspaceId: string
+  /** Exact session id; `BOARD_FILTER_UNSET` = 未绑定会话; '' = every session. */
+  sessionId: string
+  /** 归一化后的需求名（`boardRequirementKey`）; `BOARD_FILTER_UNSET` = 未设需求; '' = every requirement. */
+  requirement: string
   timeField: BoardTimeField
   timeRange: BoardTimeRange
   /** Custom range start (`YYYY-MM-DD`, local), inclusive. */
@@ -184,6 +195,8 @@ export interface BoardFilter {
 export const EMPTY_BOARD_FILTER: BoardFilter = {
   priority: '',
   workspaceId: '',
+  sessionId: '',
+  requirement: '',
   timeField: 'created',
   timeRange: 'all',
   from: '',
@@ -192,7 +205,11 @@ export const EMPTY_BOARD_FILTER: BoardFilter = {
 
 /** Whether any dimension is constrained (time field alone does not count). */
 export function hasBoardFilter(filter: BoardFilter): boolean {
-  return filter.priority !== '' || filter.workspaceId !== '' || filter.timeRange !== 'all'
+  return filter.priority !== ''
+    || filter.workspaceId !== ''
+    || filter.sessionId !== ''
+    || filter.requirement !== ''
+    || filter.timeRange !== 'all'
 }
 
 /** Parse a local `YYYY-MM-DD` date into the start of that day; undefined when invalid. */
@@ -254,6 +271,14 @@ export function boardFilterTaskTime(task: TaskView, field: BoardTimeField): numb
 export function matchesBoardFilter(task: TaskView, filter: BoardFilter, now = Date.now()): boolean {
   if (filter.priority !== '' && (task.priority ?? 'normal') !== filter.priority) return false
   if (filter.workspaceId !== '' && (task.workspaceId ?? '') !== filter.workspaceId) return false
+  if (filter.sessionId !== '') {
+    const sessionId = task.primarySessionId ?? ''
+    if (filter.sessionId === BOARD_FILTER_UNSET ? sessionId !== '' : sessionId !== filter.sessionId) return false
+  }
+  if (filter.requirement !== '') {
+    const requirement = boardRequirementKey(task.requirement)
+    if (filter.requirement === BOARD_FILTER_UNSET ? requirement !== undefined : requirement !== filter.requirement) return false
+  }
   const bounds = boardFilterTimeBounds(filter, now)
   if (bounds.from === undefined && bounds.to === undefined) return true
   const at = boardFilterTaskTime(task, filter.timeField)
@@ -292,6 +317,70 @@ export function boardWorkspaceOptions(
       return { id, name: name === undefined || name === '' ? id : name }
     })
     .sort((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id))
+}
+
+/** One selectable value in the session / requirement filter bar. */
+export interface BoardFilterOption {
+  /** 写入 `BoardFilter` 的值（需求名、sessionId 或 `BOARD_FILTER_UNSET`）。 */
+  value: string
+  /** 展示名；`none` 选项为空串，由 UI 用本地化文案兜底。 */
+  name: string
+  /** 「未绑定会话」/「未设需求」分组。 */
+  none?: boolean
+}
+
+/**
+ * 会话筛选选项：从看板可见卡的主会话去重，名字取快照标题（`primarySessionTitle`）
+ * → `workSessions[].title` 索引 → `#尾号`；有未绑定会话的卡时追加「未绑定会话」。
+ *
+ * 只读快照，不发起会话读取。
+ */
+export function boardSessionFilterOptions(
+  tasks: readonly TaskView[],
+  index: BoardSessionIndex,
+): BoardFilterOption[] {
+  const names = new Map<string, string>()
+  let hasUnbound = false
+  for (const task of tasks) {
+    const sessionId = task.primarySessionId ?? ''
+    if (sessionId === '') {
+      hasUnbound = true
+      continue
+    }
+    if (names.has(sessionId)) continue
+    const title = (task.primarySessionTitle ?? '').trim() || (index.titles.get(sessionId) ?? '').trim()
+    names.set(sessionId, title === '' ? `#${sessionId.slice(-4)}` : title)
+  }
+  const options: BoardFilterOption[] = [...names.entries()]
+    .map(([value, name]) => ({ value, name }))
+    .sort((left, right) => left.name.localeCompare(right.name) || left.value.localeCompare(right.value))
+  if (hasUnbound) options.push({ value: BOARD_FILTER_UNSET, name: '', none: true })
+  return options
+}
+
+/** 需求筛选选项：现有需求名（归一化去重排序）+ 有未设需求卡时的「未设需求」。 */
+export function boardRequirementFilterOptions(tasks: readonly TaskView[]): BoardFilterOption[] {
+  const options: BoardFilterOption[] = boardRequirementOptions(tasks).map(name => ({ value: name, name }))
+  if (tasks.some(task => boardRequirementKey(task.requirement) === undefined)) {
+    options.push({ value: BOARD_FILTER_UNSET, name: '', none: true })
+  }
+  return options
+}
+
+/**
+ * 点卡片字段 = 把该维度设成这个值；再点同一处的同一个值 = 取消该维度。
+ * 其它维度保持不变（AND 叠加），不会因为点卡而清掉已有筛选。
+ */
+export function toggleBoardFilterValue(
+  filter: BoardFilter,
+  field: 'workspaceId' | 'requirement' | 'sessionId',
+  value: string,
+): BoardFilter {
+  if (value === '') return filter
+  const next = filter[field] === value ? '' : value
+  if (field === 'workspaceId') return { ...filter, workspaceId: next }
+  if (field === 'requirement') return { ...filter, requirement: next }
+  return { ...filter, sessionId: next }
 }
 
 /**
@@ -1221,18 +1310,24 @@ export function sessionHighlightChain(index: BoardSessionIndex, taskId: string):
 }
 
 /**
- * 看板卡片的直接高亮组（A2，2026-12-08）：
+ * 看板卡片的直接高亮组（A2，2026-12-08；2026-12-08 第 3 轮加依赖并集）：
  * - 同需求：requirement 归一化后完全相等的可见卡（≥2 张才生效）
  * - 同会话：primarySessionId 相同的可见卡（≥2 张才生效）
+ * - 有依赖：dependsOn 双向连通的可见卡（≥2 张才生效）
  *
- * 依赖**不参与**卡面分组；依赖只由 `DependencyOverlay` 的连线/闭包表达。
- * 分组只做直接匹配，不做跨关系传递，避免「悬停一张卡却点亮依赖邻居」。
+ * `related` 是三类关系的并集，并始终包含锚点：悬停一张卡时组内卡保持原样，
+ * 组外卡暗淡；没有任何关系时 `related` 只有锚点，效果是「只亮自己」。
+ * 锚点不在可见快照（被筛掉/回收站）时 `related` 为 null，不淡化整板。
  */
 export interface BoardHighlightGroups {
   /** 同需求组（含锚点）；少于两张或未设置需求时为 null。 */
   requirement: ReadonlySet<string> | null
   /** 同会话组（含锚点）；少于两张或未绑定会话时为 null。 */
   session: ReadonlySet<string> | null
+  /** 依赖连通分量（含锚点）；没有可见依赖时为 null。 */
+  dependency: ReadonlySet<string> | null
+  /** 锚点 + 三类关系并集；锚点不在可见快照时为 null。 */
+  related: ReadonlySet<string> | null
 }
 
 export function boardHighlightGroups(
@@ -1247,7 +1342,74 @@ export function boardHighlightGroups(
     const group = tasks.filter(task => boardRequirementKey(task.requirement) === key)
     if (group.length > 1) requirement = new Set(group.map(task => task.id))
   }
-  return { requirement, session: sessionHighlightChain(sessions, taskId) }
+  const session = sessionHighlightChain(sessions, taskId)
+  const dependency = dependencyHighlightChain(tasks, taskId)
+  const related = active === undefined || taskId === '' ? null : new Set([taskId])
+  for (const group of [requirement, session, dependency]) {
+    if (group === null || related === null) continue
+    for (const id of group) related.add(id)
+  }
+  return { requirement, session, dependency, related }
+}
+
+/**
+ * 悬停迟滞（2026-12-08）：卡片之间是 8px 空隙，正常速度横穿时指针会短暂
+ * 落在死区。离开卡片只安排一次延迟清除（80–150ms），期间进入新卡即取消，
+ * 于是高亮不会在空隙里闪断；真正离开看板由容器 `clearNow` 立即收起。
+ * 时间源与回调都可注入，便于单测不依赖真实计时。
+ */
+export const BOARD_HOVER_CLEAR_MS = 120
+
+export interface HoverHysteresisClock {
+  set(callback: () => void, delayMs: number): number
+  clear(handle: number): void
+}
+
+export interface HoverHysteresis {
+  /** 进入卡片：取消待执行的清除。 */
+  enter(): void
+  /** 离开卡片：延迟清除；重复调用只保留一个计时器。 */
+  leave(): void
+  /** 立即清除（真正离开看板/切 tab）。 */
+  clearNow(): void
+  /** 取消待执行清除且不触发回调（卸载）。 */
+  dispose(): void
+  /** 是否有待执行的清除。 */
+  pending(): boolean
+}
+
+const DEFAULT_HOVER_CLOCK: HoverHysteresisClock = {
+  set: (callback, delayMs) => globalThis.setTimeout(callback, delayMs),
+  clear: handle => { globalThis.clearTimeout(handle) },
+}
+
+export function createHoverHysteresis(
+  clear: () => void,
+  delayMs = BOARD_HOVER_CLEAR_MS,
+  clock: HoverHysteresisClock = DEFAULT_HOVER_CLOCK,
+): HoverHysteresis {
+  let handle: number | null = null
+  const cancel = (): void => {
+    if (handle === null) return
+    clock.clear(handle)
+    handle = null
+  }
+  return {
+    enter: cancel,
+    leave() {
+      cancel()
+      handle = clock.set(() => {
+        handle = null
+        clear()
+      }, Math.max(0, delayMs))
+    },
+    clearNow() {
+      cancel()
+      clear()
+    },
+    dispose: cancel,
+    pending: () => handle !== null,
+  }
 }
 
 /** 可见卡按工作区分组计数：卡片工作区行 tooltip 的「看板内 N 张卡」。 */

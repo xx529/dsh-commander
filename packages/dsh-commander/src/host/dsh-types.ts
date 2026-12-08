@@ -82,6 +82,11 @@ export interface AgentLike {
   inject?(message: unknown): void
   /** R1：等待 agent 完全停稳（换任前门控）。 */
   whenIdle?(): Promise<void>
+  /** 真实 ReactLoopAgent 的待处理输入投影（只读；R6 用于判断新会话是否已有排队中的用户输入）。 */
+  inbox?: {
+    readonly nextTurn?: readonly unknown[]
+    readonly nextStep?: readonly unknown[]
+  }
 }
 
 export interface AgentsService {

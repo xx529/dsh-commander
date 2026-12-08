@@ -67,19 +67,26 @@ const snapshot = {
   ],
   // 轮次文案回归：t_r/t_v 带真实轮次，t_q 故意不带（旧代码会显示「第 {round} 轮」）。
   // 筛选/工作区 chip/能力 badge 回归：两个工作区、四档优先级、running+review 都带 capability。
+  // 会话/需求筛选：t_p+t_r 共享 sess_a（登录问题排查）；t_b 是 sess_b；t_v 独立会话；
+  // t_q 未绑定会话且未设需求，用来验证「未绑定会话」「未设需求」分组。
   tasks: [
-    { id: 't_p', status: 'draft', title: '待派发任务', workspaceId: 'ws_1', priority: 'normal', updatedAt: 1, createdAt: 1 },
+    { id: 't_p', status: 'draft', title: '待派发任务', workspaceId: 'ws_1', priority: 'normal', updatedAt: 1, createdAt: 1,
+      requirement: '登录改造', primarySessionId: 'sess_a', primarySessionTitle: '登录问题排查' },
     { id: 't_q', status: 'queued', title: '待运行任务', workspaceId: 'ws_1', priority: 'normal', updatedAt: 1, createdAt: 2,
       // 降级 + 0 数量：卡片只显示「能力 (—)」，不显示「能力降级：rank_failed」。
       capability: { status: 'fallback', enabledCount: 0, disabledCount: 0, degraded: true, reason: 'rank_failed', errorCode: 'bad-request', attempts: 1 } },
     { id: 't_r', status: 'running', title: '运行中任务', workspaceId: 'ws_1', priority: 'high', updatedAt: 1, createdAt: 3, round: 2,
+      requirement: '登录改造', primarySessionId: 'sess_a', primarySessionTitle: '登录问题排查',
       capability: { status: 'applied', enabledCount: 3, disabledCount: 2 } },
     { id: 't_b', status: 'blocked', title: '受阻任务', workspaceId: 'ws_2', priority: 'low', updatedAt: 1, createdAt: 4,
+      requirement: '导出接口', primarySessionId: 'sess_b', primarySessionTitle: '导出接口联调',
       // 降级 + 非 0 数量：仍然只显示数量。
       capability: { status: 'fallback', enabledCount: 2, disabledCount: 1, degraded: true, reason: 'rank_failed' } },
     { id: 't_v', status: 'review', title: '待验收任务', workspaceId: 'ws_2', priority: 'urgent', updatedAt: 1, createdAt: 5, round: 3,
+      requirement: '登录改造', primarySessionId: 'sess_c', primarySessionTitle: '登录验收会话',
       capability: { status: 'applied', enabledCount: 1, disabledCount: 1 } },
-    { id: 't_d', status: 'done', title: '已验收任务', workspaceId: 'ws_1', priority: 'normal', updatedAt: 1, createdAt: 6 },
+    { id: 't_d', status: 'done', title: '已验收任务', workspaceId: 'ws_1', priority: 'normal', updatedAt: 1, createdAt: 6,
+      requirement: '导出接口' },
   ],
   pendingDispatch: null,
   workSessions: [],
@@ -268,7 +275,7 @@ check('工作区行有同色胶囊与文本', (() => {
     && text?.textContent === 'Research'
 })())
 
-// ── 三行身份：工作区 → 需求 → 会话；右侧状态固定 ───────────────────────
+// ── 三行身份：工作区 → 需求 → 会话；需求/会话右侧状态固定 ─────────────
 check('卡片三行身份按工作区/需求/会话排列', (() => {
   const rows = [...doc.querySelectorAll('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-identity-row')]
   return rows.length === 3
@@ -276,7 +283,7 @@ check('卡片三行身份按工作区/需求/会话排列', (() => {
     && rows[1].getAttribute('data-kind') === 'requirement'
     && rows[2].getAttribute('data-kind') === 'session'
     && rows[0].querySelector('.dshc-ws-chip') !== null
-    && rows[0].querySelector('.dshc-board-card-identity-status')?.textContent === ''
+    && rows[0].querySelector('.dshc-board-card-identity-status') === null
     && rows[1].querySelector('.dshc-board-card-identity-status[data-kind="priority"]') !== null
     && rows[2].querySelector('.dshc-board-card-identity-status[data-kind="round"]') !== null
 })())
@@ -310,6 +317,86 @@ check('无匹配时列显示筛选空态', await waitFor(() =>
 doc.querySelector('.dshc-board-filter-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('清空筛选后恢复 6 张卡', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
 check('清空后按钮回到 disabled', await waitFor(() => doc.querySelector('.dshc-board-filter-clear')?.disabled === true))
+
+// ── 新增会话/需求筛选维度：选项来自快照，可叠加、计数同步 ─────────────────
+const filterSelectOf = index => doc.querySelectorAll('.dshc-board-filters select')[index]
+const fieldOf = (taskId, field) => doc.querySelector(`.dshc-board-card[data-task-id="${taskId}"] [data-filter-field="${field}"]`)
+const clickField = element => element.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('筛选器新增会话/需求两个下拉', filterSelectOf(2)?.getAttribute('aria-label') === '会话'
+  && filterSelectOf(3)?.getAttribute('aria-label') === '需求',
+  [filterSelectOf(2)?.getAttribute('aria-label'), filterSelectOf(3)?.getAttribute('aria-label')].join(','))
+check('会话下拉列出现有会话标题与未绑定会话', (() => {
+  const labels = [...(filterSelectOf(2)?.options ?? [])].map(option => option.textContent)
+  return labels.includes('登录问题排查') && labels.includes('登录验收会话') && labels.includes('未绑定会话')
+})(), [...(filterSelectOf(2)?.options ?? [])].map(option => option.textContent).join(' | '))
+check('需求下拉列出现有需求名', (() => {
+  const labels = [...(filterSelectOf(3)?.options ?? [])].map(option => option.textContent)
+  return labels.includes('登录改造') && labels.includes('导出接口')
+})(), [...(filterSelectOf(3)?.options ?? [])].map(option => option.textContent).join(' | '))
+
+setFilterSelect(2, 'sess_a')
+check('按会话筛选后只剩该会话的 2 张卡', await waitFor(() => boardCardCount() === 2), String(boardCardCount()))
+check('会话筛选后列计数同步', await waitFor(() =>
+  doc.querySelector('.dshc-board-column[data-column="proposed"] .dshc-board-count')?.textContent === '1'
+  && doc.querySelector('.dshc-board-column[data-column="running"] .dshc-board-count')?.textContent === '1'))
+check('用筛选器选会话后卡片字段显示激活态', fieldOf('t_p', 'session')?.getAttribute('data-filter-active') === 'true'
+  && fieldOf('t_p', 'session')?.getAttribute('aria-pressed') === 'true')
+setFilterSelect(3, '登录改造')
+check('用筛选器选需求后卡片需求字段显示激活态', await waitFor(() => boardCardCount() === 2)
+  && fieldOf('t_p', 'requirement')?.getAttribute('data-filter-active') === 'true',
+  `${String(boardCardCount())} / ${fieldOf('t_p', 'requirement')?.getAttribute('data-filter-active') ?? 'missing'}`)
+setFilterSelect(3, '导出接口')
+check('会话与需求筛选 AND 叠加后无匹配', await waitFor(() => boardCardCount() === 0), String(boardCardCount()))
+check('会话+需求叠加后汇总 0/6', await waitFor(() =>
+  doc.querySelector('.dshc-board-filter-count')?.textContent === '显示 0/6'))
+doc.querySelector('.dshc-board-filter-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('清空会话/需求筛选后恢复 6 张卡', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
+check('清空后会话/需求下拉归零', filterSelectOf(2)?.value === '' && filterSelectOf(3)?.value === '')
+
+// ── 卡片字段点击即筛选：点=设为该值，再点=取消，且不打开详情 ─────────────
+clickField(fieldOf('t_v', 'requirement'))
+check('点需求名 = 全板按该需求筛选', await waitFor(() => boardCardCount() === 3), String(boardCardCount()))
+check('点需求名后筛选器同步为同一值', filterSelectOf(3)?.value === '登录改造', filterSelectOf(3)?.value)
+check('点需求名后需求字段显示激活态', fieldOf('t_v', 'requirement')?.getAttribute('data-filter-active') === 'true'
+  && fieldOf('t_v', 'requirement')?.getAttribute('aria-pressed') === 'true'
+  && fieldOf('t_p', 'requirement')?.getAttribute('data-filter-active') === 'true')
+check('点需求名后列计数为 1/1/0/1/0', await waitFor(() =>
+  doc.querySelector('.dshc-board-column[data-column="proposed"] .dshc-board-count')?.textContent === '1'
+  && doc.querySelector('.dshc-board-column[data-column="running"] .dshc-board-count')?.textContent === '1'
+  && doc.querySelector('.dshc-board-column[data-column="blocked"] .dshc-board-count')?.textContent === '0'
+  && doc.querySelector('.dshc-board-column[data-column="review"] .dshc-board-count')?.textContent === '1'
+  && doc.querySelector('.dshc-board-column[data-column="done"] .dshc-board-count')?.textContent === '0'))
+check('点需求字段不会打开详情', doc.querySelector('.dshc-dm') === null)
+clickField(fieldOf('t_v', 'requirement'))
+check('再点同一需求 = 取消筛选并恢复 6 张卡', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
+check('取消后筛选器回到全部需求且按钮 disabled', filterSelectOf(3)?.value === ''
+  && doc.querySelector('.dshc-board-filter-clear')?.disabled === true)
+
+clickField(fieldOf('t_v', 'session'))
+check('点会话名 = 全板按该会话筛选', await waitFor(() => boardCardCount() === 1), String(boardCardCount()))
+check('点会话名后筛选器与激活态同步', filterSelectOf(2)?.value === 'sess_c'
+  && fieldOf('t_v', 'session')?.getAttribute('data-filter-active') === 'true'
+  && doc.querySelector('.dshc-dm') === null)
+clickField(fieldOf('t_v', 'session'))
+check('再点同一会话 = 取消筛选', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
+
+clickField(fieldOf('t_b', 'workspace'))
+check('点工作区 = 全板按该工作区筛选', await waitFor(() => boardCardCount() === 2), String(boardCardCount()))
+check('点工作区后筛选器与激活态同步', filterSelectOf(1)?.value === 'ws_2'
+  && fieldOf('t_b', 'workspace')?.getAttribute('data-filter-active') === 'true'
+  && doc.querySelector('.dshc-dm') === null)
+check('工作区筛选后列计数同步', await waitFor(() =>
+  doc.querySelector('.dshc-board-column[data-column="blocked"] .dshc-board-count')?.textContent === '1'
+  && doc.querySelector('.dshc-board-column[data-column="review"] .dshc-board-count')?.textContent === '1'))
+clickField(fieldOf('t_b', 'workspace'))
+check('再点同一工作区 = 取消筛选', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
+
+clickField(fieldOf('t_q', 'session'))
+check('未绑定会话的卡可筛到「未绑定会话」', await waitFor(() => boardCardCount() === 2)
+  && filterSelectOf(2)?.selectedOptions?.[0]?.textContent === '未绑定会话',
+  `${String(boardCardCount())} / ${filterSelectOf(2)?.selectedOptions?.[0]?.textContent ?? 'missing'}`)
+clickField(fieldOf('t_q', 'session'))
+check('再点未绑定会话 = 取消筛选', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
 
 if (outHtml !== undefined) {
   // 导出全量看板（6 张卡，含 t_q 的降级 0 数量与 t_b 的降级 2/3），供截图验收。

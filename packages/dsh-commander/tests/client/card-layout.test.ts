@@ -2,7 +2,7 @@
  * 看板任务卡 A2 三行身份回归（2026-12-08，第 2 轮定稿）。
  *
  * 结构：标题行 → 三行身份（工作区 / 需求 / 会话）→ 阻因 → 底行 → 操作。
- * 每行统一 ICON + 文本 + 右侧状态；右侧状态固定宽度，文本 flex:1 省略。
+ * 每行统一 ICON + 文本；需求/会话行右侧状态固定宽度，工作区行不占状态列。
  * rail / data-rel-* / 旧 chips 行均已退役；依赖只由 DependencyOverlay 表达。
  */
 import test from 'node:test'
@@ -56,15 +56,36 @@ test('identity rows are workspace / requirement / session, each with icon + text
   for (const row of [reqRow, wsRow, sessRow]) {
     assert.match(row, /dshc-board-card-identity-icon/u)
     assert.match(row, /dshc-board-card-identity-text/u)
-    assert.match(row, /dshc-board-card-identity-status/u)
   }
+  for (const row of [reqRow, sessRow]) assert.match(row, /dshc-board-card-identity-status/u)
   assert.match(wsRow, /className="dshc-ws-chip"/u)
   assert.match(wsRow, /<BoardIdentityIcon name="workspace"/u)
-  assert.match(wsRow, /<span className="dshc-board-card-identity-status" aria-hidden="true" \/>/u)
+  // 工作区行不再保留空状态列：名称可用到行尾（未读卡停在徽标左缘）。
+  assert.equal(wsRow.includes('dshc-board-card-identity-status'), false)
   assert.match(reqRow, /<BoardIdentityIcon name="requirement"/u)
   assert.match(reqRow, /data-kind="priority"/u)
   assert.match(sessRow, /<BoardIdentityIcon name="session"/u)
   assert.match(sessRow, /data-kind="round"/u)
+})
+
+test('identity fields are filter toggle buttons that never open the drawer', () => {
+  const body = cardBody()
+  const identity = between(body, 'dshc-board-card-identity', 'dshc-board-card-block')
+  // 三处字段都是可点击元素，带独立筛选字段名与激活态（再点取消由 toggle 同一维度实现）。
+  for (const field of ['workspace', 'requirement', 'session']) {
+    assert.match(identity, new RegExp(`data-filter-field="${field}"`, 'u'))
+  }
+  assert.match(identity, /data-filter-active=\{workspaceFilterActive/u)
+  assert.match(identity, /data-filter-active=\{requirementFilterActive/u)
+  assert.match(identity, /data-filter-active=\{sessionFilterActive/u)
+  assert.match(identity, /toggleCardFilter\('workspaceId'/u)
+  assert.match(identity, /toggleCardFilter\('requirement'/u)
+  assert.match(identity, /toggleCardFilter\('sessionId'/u)
+  // 字段点击必须阻止冒泡，否则会触发卡片 onClick 打开详情。
+  assert.ok((identity.match(/event\.stopPropagation\(\)/gu) ?? []).length >= 3)
+  // 未设置需求/未绑定会话也归入「未设置」分组，保持和筛选器一致。
+  assert.match(SOURCE, /requirement \?\? BOARD_FILTER_UNSET/u)
+  assert.match(SOURCE, /BOARD_FILTER_UNSET : sessionId/u)
 })
 
 test('identity rows use the fixed status column and ellipsizing text', () => {

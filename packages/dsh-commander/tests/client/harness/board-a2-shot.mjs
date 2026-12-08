@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * A2 卡片身份/高亮截图夹具（真实 `lib/client.js` + jsdom + 真实 CSS/token）：
- * 生成 rest / 同需求 / 同会话 / 叠加 / 120 卡静止 / 120 卡聚焦 六份自包含 HTML，
+ * 生成 rest / 同需求 / 同会话 / 叠加 / 无关联 / 120 卡静止 / 120 卡聚焦 自包含 HTML，
  * 供无头 Chrome 截图与 DOM/几何检查。只读测试：不连 Host、不发请求。
  *
  * 用法：node board-a2-shot.mjs [lib/client.js] [out-dir]
@@ -79,12 +79,12 @@ const LONG_SESSION = '把看板会话归属与需求归属一次讲清楚'
 const tasks = [
   { id: 'task_rel_q', title: '关系数据模型对齐', status: 'proposed', workspaceId: 'ws_rel', requirement: LONG_REQ, priority: 'high', updatedAt: now - 3_600_000, round: 1, primarySessionId: 'sess_rel', primarySessionTitle: LONG_SESSION, dependsOn: ['task_rel_r'], waitingFor: ['task_rel_r'], acceptanceCount: 0 },
   { id: 'task_spec', title: '关系类型扩展规则', status: 'proposed', workspaceId: 'ws_rel', requirement: LONG_REQ, priority: 'normal', updatedAt: now - 5_400_000, round: 1, acceptanceCount: 0 },
-  { id: 'task_doc', title: '关系轨设计评审', status: 'proposed', workspaceId: 'ws_rel', requirement: '关系文档', priority: 'normal', updatedAt: now - 7_200_000, round: 1, acceptanceCount: 0 },
+  { id: 'task_doc', title: '关系轨设计评审', status: 'proposed', workspaceId: 'ws_wide', requirement: '关系文档', priority: 'normal', updatedAt: now - 7_200_000, round: 1, acceptanceCount: 0 },
   { id: 'task_rel_r', title: '关系索引缓存', status: 'running', workspaceId: 'ws_rel', requirement: LONG_REQ, priority: 'normal', updatedAt: now - 900_000, round: 2, acceptanceCount: 0, primarySessionId: 'sess_rel', primarySessionTitle: LONG_SESSION, capability: { status: 'applied', enabledCount: 3, disabledCount: 1 }, runtime: { round: 2, startedAt: now - 275_000, elapsedMs: 275_000, steps: 12, sessionRunning: true, sessionLive: true, turnStateKnown: true } },
   { id: 'task_run', title: '导出接口联调', status: 'running', workspaceId: 'ws_export', requirement: '导出接口', priority: 'normal', updatedAt: now - 1_800_000, round: 1, acceptanceCount: 0, primarySessionId: 'sess_export', primarySessionTitle: '导出接口联调', capability: { status: 'inherited', enabledCount: 2, disabledCount: 0 }, runtime: { round: 1, startedAt: now - 92_000, elapsedMs: 92_000, steps: 5, sessionRunning: true, sessionLive: true, turnStateKnown: true } },
   { id: 'task_block', title: '权限校验阻塞', status: 'blocked', workspaceId: 'ws_export', requirement: '权限校验', priority: 'high', updatedAt: now - 2_700_000, round: 1, acceptanceCount: 0, primarySessionId: 'sess_perm', primarySessionTitle: '权限校验会话', block: { code: 'delivery_failed', since: now - 600_000 } },
   { id: 'task_rel_p', title: '关系轨视觉验收', status: 'review', workspaceId: 'ws_rel', requirement: LONG_REQ, priority: 'high', updatedAt: now - 300_000, round: 1, acceptanceCount: 3, primarySessionId: 'sess_rel', primarySessionTitle: LONG_SESSION, dependsOn: ['task_rel_q'], waitingFor: [], ready: true, capability: { status: 'applied', enabledCount: 3, disabledCount: 0 } },
-  { id: 'task_rel_s', title: '关系标记组件', status: 'review', workspaceId: 'ws_rel', requirement: LONG_REQ, priority: 'normal', updatedAt: now - 480_000, round: 1, acceptanceCount: 2, primarySessionId: 'sess_rel', primarySessionTitle: LONG_SESSION, capability: { status: 'applied', enabledCount: 2, disabledCount: 1 } },
+  { id: 'task_rel_s', title: '关系标记组件', status: 'review', workspaceId: 'ws_wide', requirement: LONG_REQ, priority: 'normal', updatedAt: now - 480_000, round: 1, acceptanceCount: 2, primarySessionId: 'sess_rel', primarySessionTitle: LONG_SESSION, capability: { status: 'applied', enabledCount: 2, disabledCount: 1 } },
   { id: 'task_review2', title: '任务卡状态徽标', status: 'review', workspaceId: 'ws_rel', requirement: LONG_REQ, priority: 'normal', updatedAt: now - 1_200_000, round: 1, acceptanceCount: 1 },
   { id: 'task_done1', title: '看板五列重构', status: 'done', workspaceId: 'ws_rel', requirement: LONG_REQ, priority: 'normal', updatedAt: now - 86_400_000, round: 3, acceptanceCount: 4 },
   { id: 'task_done2', title: '卡片移动动效', status: 'done', workspaceId: 'ws_export', requirement: '动效', priority: 'normal', updatedAt: now - 172_800_000, round: 2, acceptanceCount: 2, primarySessionId: 'sess_export', primarySessionTitle: '导出接口联调' },
@@ -97,6 +97,7 @@ function makeView(taskRows) {
     workspaces: [
       { id: 'ws_rel', name: '看板关系重构', path: '/tmp/rel', allowed: true, summary: '关系轨', policy: 'inherit' },
       { id: 'ws_export', name: '订单导出与结算流水线', path: '/tmp/export', allowed: true, summary: '导出后端', policy: 'inherit' },
+      { id: 'ws_wide', name: '看板关系重构与卡片视觉验收工作区（长名称）', path: '/tmp/wide', allowed: true, summary: '长名称', policy: 'inherit' },
     ],
     tasks: taskRows, workSessions: [], pendingDispatch: null, messages: [], busy: false, lastTurnId: 0,
     ui: { theme: 'follow', entryPosition: 'br' }, sending: false, notice: null, config: null, configLoaded: true,
@@ -146,6 +147,7 @@ function stateCounts() {
     overlap: rootContainer.querySelectorAll('.dshc-board-card[data-overlap="true"]').length,
     dim: rootContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length,
     rail: rootContainer.querySelectorAll('.dshc-rel-rail, .dshc-rel-seg').length,
+    anchor: rootContainer.querySelectorAll('.dshc-board-card[data-anchor="true"]').length,
   }
 }
 async function focus(id) {
@@ -165,6 +167,7 @@ await write('rest', null, 'dsh-commander · A2 rest')
 await write('focus-requirement', 'task_spec', 'dsh-commander · A2 requirement')
 await write('focus-session', 'task_run', 'dsh-commander · A2 session')
 await write('focus-overlap', 'task_rel_p', 'dsh-commander · A2 overlap')
+await write('focus-isolated', 'task_doc', 'dsh-commander · A2 isolated')
 await act(async () => { root.unmount() })
 rootContainer.remove()
 

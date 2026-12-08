@@ -16,12 +16,12 @@ import {
   BOARD_COLUMNS, BOARD_PRIORITIES, boardCapabilityBadge, buildBoardPatch, canAcceptTask, canArchiveTask, canRepairReply,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText,
   boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS,
-  boardSessionHint, boardVisibleTasks, boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
+  createHoverHysteresis, boardVisibleTasks, boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
   formatBoardTime, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   archiveCount, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
-  storeBoardRead,
+  storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
 } from './board'
-import type { BoardColumnId, BoardFilter, BoardReadMap, BoardTimeRange } from './board'
+import type { BoardColumnId, BoardFilter, BoardFilterOption, BoardReadMap, BoardTimeRange } from './board'
 import { assignWorkspaceTones } from './board-colors'
 import { subscribeBoardColumnFocus } from './board-nav'
 import { formatRound } from './locales'
@@ -165,18 +165,25 @@ function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }
   )
 }
 
-/** Top filter bar: priority × workspace × time, AND-combined. */
-function BoardFilterBar({ filter, onChange, onClear, workspaces, shown, total, t }: {
+/** Top filter bar: priority × workspace × session × requirement × time, AND-combined. */
+function BoardFilterBar({ filter, onChange, onClear, workspaces, sessionOptions, requirementOptions, shown, total, t }: {
   filter: BoardFilter
   onChange: (patch: Partial<BoardFilter>) => void
   onClear: () => void
   workspaces: readonly { id: string; name: string }[]
+  sessionOptions: readonly BoardFilterOption[]
+  requirementOptions: readonly BoardFilterOption[]
   shown: number
   total: number
   t: Translate
 }): ReactNode {
   const active = hasBoardFilter(filter)
   const selectedWorkspaceMissing = filter.workspaceId !== '' && !workspaces.some(workspace => workspace.id === filter.workspaceId)
+  const selectedSessionMissing = filter.sessionId !== '' && !sessionOptions.some(option => option.value === filter.sessionId)
+  const selectedRequirementMissing = filter.requirement !== ''
+    && !requirementOptions.some(option => option.value === filter.requirement)
+  // 「未设置」分组用卡片同一套文案；其余选项直接用快照里的名字。
+  const optionLabel = (option: BoardFilterOption, noneKey: string): string => (option.none === true ? t(noneKey) : option.name)
   return (
     <div className="dshc-board-filters" role="group" aria-label={t('board.filter.label')}>
       <span className="dshc-board-filter-title" aria-hidden>
@@ -213,6 +220,50 @@ function BoardFilterBar({ filter, onChange, onClear, workspaces, shown, total, t
           {selectedWorkspaceMissing ? <option value={filter.workspaceId}>{filter.workspaceId}</option> : null}
           {workspaces.map(workspace => (
             <option key={workspace.id} value={workspace.id}>{workspace.name}</option>
+          ))}
+        </select>
+      </label>
+
+      <label className="dshc-board-filter-item">
+        <span>{t('board.filter.session')}</span>
+        <select
+          className="dshc-board-filter-select"
+          value={filter.sessionId}
+          aria-label={t('board.filter.session')}
+          onChange={event => { onChange({ sessionId: event.target.value }) }}
+        >
+          <option value="">{t('board.filter.anySession')}</option>
+          {selectedSessionMissing ? (
+            <option value={filter.sessionId}>
+              {filter.sessionId === BOARD_FILTER_UNSET ? t('board.card.noSession') : filter.sessionId}
+            </option>
+          ) : null}
+          {sessionOptions.map(option => (
+            <option key={option.value} value={option.value}>
+              {optionLabel(option, 'board.card.noSession')}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className="dshc-board-filter-item">
+        <span>{t('board.filter.requirement')}</span>
+        <select
+          className="dshc-board-filter-select"
+          value={filter.requirement}
+          aria-label={t('board.filter.requirement')}
+          onChange={event => { onChange({ requirement: event.target.value }) }}
+        >
+          <option value="">{t('board.filter.anyRequirement')}</option>
+          {selectedRequirementMissing ? (
+            <option value={filter.requirement}>
+              {filter.requirement === BOARD_FILTER_UNSET ? t('board.card.noRequirement') : filter.requirement}
+            </option>
+          ) : null}
+          {requirementOptions.map(option => (
+            <option key={option.value} value={option.value}>
+              {optionLabel(option, 'board.card.noRequirement')}
+            </option>
           ))}
         </select>
       </label>
@@ -316,6 +367,12 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   columnFrRef.current = columnFr
   const [resizingColumns, setResizingColumns] = React.useState(false)
   const [hoveredTaskId, setHoveredTaskId] = React.useState<string | null>(null)
+  // 空隙迟滞：离开卡片后延迟清除，进入新卡即取消；离开看板容器立即清除。
+  const hoverClearRef = React.useRef<ReturnType<typeof createHoverHysteresis> | null>(null)
+  if (hoverClearRef.current === null) {
+    hoverClearRef.current = createHoverHysteresis(() => { setHoveredTaskId(null) })
+  }
+  React.useEffect(() => () => { hoverClearRef.current?.dispose() }, [])
   const [focusedColumn, setFocusedColumn] = React.useState<BoardColumnId | null>(null)
   const [filter, setFilter] = React.useState<BoardFilter>(() => ({ ...EMPTY_BOARD_FILTER }))
   const boardWrapRef = React.useRef<HTMLDivElement | null>(null)
@@ -379,6 +436,20 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     () => boardWorkspaceOptions(state.tasks, state.workspaces),
     [state.tasks, state.workspaces],
   )
+  // 筛选项始终从「全集可见卡」生成，不随筛选结果收缩（否则选中后面板只剩一个选项）。
+  const allVisibleTasks = React.useMemo(() => boardVisibleTasks(state.tasks), [state.tasks])
+  const filterSessionIndex = React.useMemo(
+    () => buildBoardSessionIndex(allVisibleTasks, state.workSessions),
+    [allVisibleTasks, state.workSessions],
+  )
+  const sessionFilterOptions = React.useMemo(
+    () => boardSessionFilterOptions(allVisibleTasks, filterSessionIndex),
+    [allVisibleTasks, filterSessionIndex],
+  )
+  const requirementFilterOptions = React.useMemo(
+    () => boardRequirementFilterOptions(allVisibleTasks),
+    [allVisibleTasks],
+  )
   // 配色按「全部任务工作区」一次性分配（不随筛选变化），卡片与抽屉共用这份结果。
   const workspaceTones = React.useMemo(
     () => assignWorkspaceTones(state.tasks.map(task => task.workspaceId)),
@@ -402,7 +473,9 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   )
   const activeRequirementChain = highlightGroups?.requirement ?? null
   const activeSessionChain = highlightGroups?.session ?? null
-  const hasHighlight = activeRequirementChain !== null || activeSessionChain !== null
+  // 锚点 + 同需求/同会话/依赖并集：并集之外都暗淡；无任何关系时只剩锚点自己。
+  const relatedTaskIds = highlightGroups?.related ?? null
+  const hasHighlight = relatedTaskIds !== null
   const requirementCounts = React.useMemo(() => {
     const counts = new Map<string, number>()
     for (const task of visibleBoardTasks) {
@@ -412,18 +485,23 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     return counts
   }, [visibleBoardTasks])
   const workspaceCounts = React.useMemo(() => boardWorkspaceCounts(visibleBoardTasks), [visibleBoardTasks])
-  // 标题直接取快照（TaskView.primarySessionTitle / workSessions[].title），不发起任何读取。
-  const sessionHint = React.useMemo(
-    () => (activeTaskId === null ? null : boardSessionHint(sessionIndex, activeTaskId)),
-    [activeTaskId, sessionIndex],
-  )
-  // 切到回收站时清掉悬停态，避免回到看板时残留一条旧链。
-  React.useEffect(() => { setHoveredTaskId(null) }, [tab])
+  // 切到回收站时清掉悬停态与待清除计时器，避免回到看板时残留一条旧链。
+  React.useEffect(() => {
+    hoverClearRef.current?.dispose()
+    setHoveredTaskId(null)
+  }, [tab])
   const changeFilter = React.useCallback((patch: Partial<BoardFilter>): void => {
     setFilter(current => ({ ...current, ...patch }))
   }, [])
   const clearFilter = React.useCallback((): void => {
     setFilter({ ...EMPTY_BOARD_FILTER })
+  }, [])
+  // 卡片字段点击：与筛选器写同一份状态；同值再点即取消。
+  const toggleCardFilter = React.useCallback((
+    field: 'workspaceId' | 'requirement' | 'sessionId',
+    value: string,
+  ): void => {
+    setFilter(current => toggleBoardFilterValue(current, field, value))
   }, [])
 
   const beginColumnResize = (event: React.PointerEvent<HTMLSpanElement>, index: number): void => {
@@ -560,7 +638,12 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   }, [drawer, drawerSnapshotTask?.updatedAt])
 
   return (
-    <div className="dshc-board dshc-root" ref={boardRef} aria-label={t('board.title')}>
+    <div
+      className="dshc-board dshc-root"
+      ref={boardRef}
+      aria-label={t('board.title')}
+      onMouseLeave={() => { hoverClearRef.current?.clearNow() }}
+    >
       <style>{STYLES}</style>
 
       <header className="dshc-board-header">
@@ -588,21 +671,6 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
             <span className="dshc-board-tab-count">{trashCount(state)}</span>
           </button>
         </div>
-        {tab === 'board' && activeSessionChain !== null && sessionHint !== null ? (
-          <div
-            className="dshc-board-hover-hint"
-            data-tone="session"
-            title={sessionHint.entries.map(entry => `${entry.title === '' ? t('board.drawer.unnamedSession') : entry.title} · ${entry.sessionId}`).join('\n')}
-          >
-            <i aria-hidden />
-            <span>{t('board.card.sharedSession')}</span>
-            <span className="dshc-board-hover-title">
-              {sessionHint.entries.map(entry => (entry.title === '' ? t('board.drawer.unnamedSession') : entry.title)).join(t('board.card.sharedSessionJoin'))}
-              {sessionHint.more > 0 ? ` +${String(sessionHint.more)}` : ''}
-            </span>
-            <em>{t('board.card.sharedSessionCount', { n: activeSessionChain.size })}</em>
-          </div>
-        ) : null}
       </header>
 
       {tab === 'board' ? (
@@ -611,8 +679,10 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           onChange={changeFilter}
           onClear={clearFilter}
           workspaces={workspaceOptions}
+          sessionOptions={sessionFilterOptions}
+          requirementOptions={requirementFilterOptions}
           shown={visibleBoardTasks.length}
-          total={boardVisibleTasks(state.tasks).length}
+          total={allVisibleTasks.length}
           t={t}
         />
       ) : null}
@@ -660,9 +730,16 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   const sessionGroupSize = sessionId === undefined || sessionId === '' ? 0 : sessionIndex.bySession.get(sessionId)?.length ?? 0
                   const requirementGroupSize = requirement === undefined ? 0 : requirementCounts.get(requirement) ?? 0
                   const workspaceCardCount = workspaceCounts.get(task.workspaceId ?? '') ?? 0
+                  // 与筛选器同一份状态：点字段=设为该值，再点=取消；空值归入「未设置」分组。
+                  const requirementFilterValue = requirement ?? BOARD_FILTER_UNSET
+                  const sessionFilterValue = sessionId === undefined || sessionId === '' ? BOARD_FILTER_UNSET : sessionId
+                  const requirementFilterActive = filter.requirement === requirementFilterValue
+                  const sessionFilterActive = filter.sessionId === sessionFilterValue
+                  const workspaceFilterActive = (task.workspaceId ?? '') !== '' && filter.workspaceId === task.workspaceId
                   const reqMatch = activeRequirementChain?.has(task.id) === true
                   const sessionMatch = activeSessionChain?.has(task.id) === true
-                  const dimmed = hasHighlight && !reqMatch && !sessionMatch
+                  const related = relatedTaskIds?.has(task.id) === true
+                  const dimmed = hasHighlight && !related
                   const isAnchor = activeTaskId === task.id
                   const requirementTitle = requirement === undefined
                     ? t('board.card.noRequirement')
@@ -709,12 +786,19 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     role="button"
                     aria-label={task.title ?? task.id}
                     onClick={() => { openDrawer(task.id) }}
-                    onMouseEnter={() => { setHoveredTaskId(task.id) }}
-                    onMouseLeave={() => { setHoveredTaskId(current => (current === task.id ? null : current)) }}
-                    onFocus={() => { setHoveredTaskId(task.id) }}
+                    onMouseEnter={() => {
+                      hoverClearRef.current?.enter()
+                      setHoveredTaskId(task.id)
+                    }}
+                    onMouseLeave={() => { hoverClearRef.current?.leave() }}
+                    onFocus={() => {
+                      hoverClearRef.current?.enter()
+                      setHoveredTaskId(task.id)
+                    }}
                     onBlur={event => {
                       const next = event.relatedTarget
                       if (next instanceof Node && event.currentTarget.contains(next)) return
+                      hoverClearRef.current?.dispose()
                       setHoveredTaskId(current => (current === task.id ? null : current))
                     }}
                     onKeyDown={event => {
@@ -729,18 +813,39 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     </div>
                     <div className="dshc-board-card-identity">
                       <div className="dshc-board-card-identity-row" data-kind="workspace" title={workspaceTitle}>
-                        <span
+                        <button
+                          type="button"
                           className="dshc-ws-chip"
                           data-tone={workspaceToneValue === undefined ? 'unknown' : String(workspaceToneValue)}
+                          data-filter-field="workspace"
+                          data-filter-active={workspaceFilterActive ? 'true' : 'false'}
+                          aria-pressed={workspaceFilterActive}
+                          disabled={(task.workspaceId ?? '') === ''}
+                          onClick={event => {
+                            // 字段点击只改筛选，绝不冒泡成「打开详情」。
+                            event.stopPropagation()
+                            toggleCardFilter('workspaceId', task.workspaceId ?? '')
+                          }}
                         >
                           <span className="dshc-board-card-identity-icon" data-icon="workspace"><BoardIdentityIcon name="workspace" /></span>
                           <span className="dshc-board-card-identity-text">{workspace}</span>
-                        </span>
-                        <span className="dshc-board-card-identity-status" aria-hidden="true" />
+                        </button>
                       </div>
                       <div className="dshc-board-card-identity-row" data-kind="requirement" title={requirementTitle}>
-                        <span className="dshc-board-card-identity-icon" data-icon="requirement"><BoardIdentityIcon name="requirement" /></span>
-                        <span className="dshc-board-card-identity-text" data-empty={requirement === undefined ? 'true' : 'false'}>{requirementText}</span>
+                        <button
+                          type="button"
+                          className="dshc-board-card-field"
+                          data-filter-field="requirement"
+                          data-filter-active={requirementFilterActive ? 'true' : 'false'}
+                          aria-pressed={requirementFilterActive}
+                          onClick={event => {
+                            event.stopPropagation()
+                            toggleCardFilter('requirement', requirementFilterValue)
+                          }}
+                        >
+                          <span className="dshc-board-card-identity-icon" data-icon="requirement"><BoardIdentityIcon name="requirement" /></span>
+                          <span className="dshc-board-card-identity-text" data-empty={requirement === undefined ? 'true' : 'false'}>{requirementText}</span>
+                        </button>
                         <span
                           className="dshc-board-card-identity-status"
                           data-kind="priority"
@@ -751,13 +856,25 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                         </span>
                       </div>
                       <div className="dshc-board-card-identity-row" data-kind="session" title={sessionRowTitle}>
-                        <span className="dshc-board-card-identity-icon" data-icon="session"><BoardIdentityIcon name="session" /></span>
-                        <span
-                          className="dshc-board-card-identity-text"
-                          data-empty={sessionId === undefined || sessionId === '' ? 'true' : 'false'}
-                          data-session-title-state={sessionTitlePending ? 'pending' : task.primarySessionTitleState === 'missing' ? 'missing' : 'ready'}
-                        >{sessionName}</span>
-                        {sessionMatch && sessionGroupSize > 1 ? <em className="dshc-board-card-identity-count">{t('board.card.sessionCountShort', { n: sessionGroupSize })}</em> : null}
+                        <button
+                          type="button"
+                          className="dshc-board-card-field"
+                          data-filter-field="session"
+                          data-filter-active={sessionFilterActive ? 'true' : 'false'}
+                          aria-pressed={sessionFilterActive}
+                          onClick={event => {
+                            event.stopPropagation()
+                            toggleCardFilter('sessionId', sessionFilterValue)
+                          }}
+                        >
+                          <span className="dshc-board-card-identity-icon" data-icon="session"><BoardIdentityIcon name="session" /></span>
+                          <span
+                            className="dshc-board-card-identity-text"
+                            data-empty={sessionId === undefined || sessionId === '' ? 'true' : 'false'}
+                            data-session-title-state={sessionTitlePending ? 'pending' : task.primarySessionTitleState === 'missing' ? 'missing' : 'ready'}
+                          >{sessionName}</span>
+                          {sessionMatch && sessionGroupSize > 1 ? <em className="dshc-board-card-identity-count">{t('board.card.sessionCountShort', { n: sessionGroupSize })}</em> : null}
+                        </button>
                         <span className="dshc-board-card-identity-status" data-kind="round" title={roundText}>{roundText}</span>
                       </div>
                     </div>

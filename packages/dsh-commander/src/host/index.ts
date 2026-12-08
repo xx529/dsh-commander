@@ -36,6 +36,7 @@ import { agentSessionIdOf, createCommanderTools } from './tools/index.ts'
 import { createWorkStatusTracker } from './trigger/status.ts'
 import { createTaskRuntimeTracker, type TaskRuntimeTracker } from './query/task-runtime.ts'
 import { createRotationService } from './rotation/service.ts'
+import { createRotationRedirector } from './rotation/redirect.ts'
 import { setSessionToolAudit } from './rotation/tool-audit.ts'
 import { migrateCommanderSchedules } from './schedule/migration.ts'
 import { registerCommanderPromptSection } from './session/prompt.ts'
@@ -45,7 +46,7 @@ import { resolveWorkspaceContext, type WorkspaceCandidate } from './native/sessi
 import { createQuestionBridge, type QuestionBridge } from './native/question-bridge.ts'
 import { createWindowPage } from './native/window-page.ts'
 import { createOpenSessionChannel, focusDshMainWindow } from './native/open-session-channel.ts'
-import type { CordisContext, StorageDomainService, WebServerService, WorkspaceRegistryService } from './dsh-types.ts'
+import type { AgentsService, CordisContext, StorageDomainService, WebServerService, WorkspaceRegistryService } from './dsh-types.ts'
 import type { TaskRecord } from './schema.ts'
 
 export const name = 'commander'
@@ -254,6 +255,36 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     logger,
   })
   ctx.effect(() => rotation.attach())
+
+  // 5b-R6) 换任后旧会话提问：转投新会话 / 注入「已换任」提醒。
+  // 旧会话工具可用性仍由 tools 注册的 when 判定；这里只补 context，不放开 commander_*。
+  const rotationRedirect = createRotationRedirector({
+    ctx,
+    getConfig: () => stores.config.get(),
+    listSessionLinks: () => stores.sessions.list(),
+    deliverUserMessage: (text, requestId) => deliverer.deliverUserMessage(text, requestId),
+    getSessionEvents: (sessionId) => readSessionEvents(ctx, sessionId),
+    readTitles: (sessionIds) => readSessionTitles(ctx, [...sessionIds]),
+    isArchived: (sessionId) => {
+      try {
+        const registry = ctx.get('workspaceRegistry') as WorkspaceRegistryService | undefined
+        return registry?.archivedSessionIds?.includes(sessionId) === true
+      } catch {
+        return false
+      }
+    },
+    hasPendingUserInput: (sessionId) => {
+      try {
+        const agent = (ctx.get('agents') as AgentsService | undefined)?.get?.(sessionId)
+        // 只算 nextTurn（真实用户 prompt）；nextStep 里可能有交接简报等注入，不能算「已开始对话」。
+        return (agent?.inbox?.nextTurn?.length ?? 0) > 0
+      } catch {
+        return false
+      }
+    },
+    logger,
+  })
+  ctx.effect(() => rotationRedirect.attach())
 
   // 5c) M3 turn/end 最后回复注入 + 人专用 accept/rework 动作。
   const injector = createTurnReplyInjector({

@@ -508,19 +508,6 @@ ${BOARD_COLOR_CSS_DARK}
   margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-quaternary);
 }
-/* 悬停会话卡的说明：绝对定位在头部右侧，出现/消失不改变看板高度（不触发列重排）。 */
-.dshc-board-hover-hint {
-  position: absolute; right: 20px; top: 50%; transform: translateY(-50%);
-  display: inline-flex; align-items: center; gap: 5px; max-width: 46%; overflow: hidden;
-  padding: 2px 9px; border-radius: 999px; white-space: nowrap; pointer-events: none;
-  font-size: 10.5px; line-height: 17px; color: var(--dshc-session-accent);
-  border: 1px solid color-mix(in srgb, var(--dshc-session-accent) 48%, transparent);
-  background: color-mix(in srgb, var(--dshc-session-accent) 9%, var(--dsw-alias-bg-layer-1));
-}
-.dshc-board-hover-hint i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-/* 标题是主文本：过长时省略号截断（完整标题/会话 id 在卡片与提示的 tooltip），不撑高头部。 */
-.dshc-board-hover-hint .dshc-board-hover-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.dshc-board-hover-hint em { flex: none; font-style: normal; color: var(--dsw-alias-label-tertiary); }
 .dshc-board-tabs {
   display: flex; gap: 2px; padding: 3px; margin-right: auto; border-radius: 10px;
   background: var(--dsw-alias-bg-base); border: 1px solid var(--dsw-alias-border-l1);
@@ -700,11 +687,11 @@ ${BOARD_COLOR_CSS_DARK}
 }
 .dshc-board-card-identity-icon-svg { width: 13px; height: 13px; flex: none; }
 .dshc-board-card-identity-icon[data-icon='workspace'] { color: var(--dshc-ws-fg, var(--dsw-alias-label-tertiary)); opacity: 1; }
-/* 工作区恢复胶囊：icon 与文本同色，颜色来自 board-colors 的 12 色 tone。
-   16px 高刚好嵌入身份行，不额外撑高；长名在同一胶囊内省略，右侧状态列仍保留。 */
+/* 工作区只在卡片内占一行：行内不再保留右侧状态列，名称可用到卡片内缘；
+   未读卡把右界停在「未读」徽标左缘（徽标在标题行，不同行但视觉对齐）。真溢出才省略。 */
 .dshc-ws-chip {
   flex: 0 1 auto; min-width: 0;
-  max-width: calc(100% - var(--dshc-board-status-width) - 6px);
+  max-width: 100%;
   height: var(--dshc-board-identity-line); box-sizing: border-box;
   display: inline-flex; align-items: center; gap: 4px;
   padding: 0 6px 0 5px; border-radius: 999px; border: 1px solid;
@@ -712,6 +699,7 @@ ${BOARD_COLOR_CSS_DARK}
   background: var(--dshc-ws-bg, var(--dsw-alias-bg-layer-2));
   color: var(--dshc-ws-fg, var(--dsw-alias-label-secondary));
   font-size: 10px; line-height: 14px; white-space: nowrap;
+  font-family: inherit; cursor: pointer;
 }
 .dshc-ws-chip .dshc-board-card-identity-icon { width: 12px; height: 12px; color: currentColor; opacity: 1; }
 .dshc-ws-chip .dshc-board-card-identity-icon-svg { width: 11px; height: 11px; }
@@ -722,6 +710,32 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-card-identity-text[data-empty='true'] { color: var(--dsw-alias-label-quaternary); opacity: .8; }
 .dshc-board-card-identity-text[data-session-title-state='pending'] { color: var(--dsw-alias-label-tertiary); opacity: .78; }
 .dshc-ws-chip .dshc-board-card-identity-text { flex: 0 1 auto; color: inherit; font-size: 10px; line-height: 14px; }
+/* 身份行字段点击即筛选：hover 底色 + cursor 提示；激活态用需求/会话/工作区色标出。 */
+.dshc-board-card-field {
+  flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: 6px;
+  margin: 0 -3px; padding: 0 3px; border: 0; border-radius: 5px;
+  font: inherit; color: inherit; background: transparent; text-align: left; cursor: pointer;
+  transition: background-color .12s ease;
+}
+.dshc-board-card-field:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.dshc-board-card-field:focus-visible { outline: 1px solid var(--dsw-alias-border-selected); outline-offset: 0; }
+.dshc-board-card-field[data-filter-active='true'] {
+  background: color-mix(in srgb, var(--dshc-filter-accent, var(--dsw-alias-brand-primary)) 16%, transparent);
+}
+.dshc-board-card-field[data-filter-field='requirement'] { --dshc-filter-accent: var(--dshc-requirement-accent); }
+.dshc-board-card-field[data-filter-field='session'] { --dshc-filter-accent: var(--dshc-session-accent); }
+.dshc-board-card-field[data-filter-active='true'] .dshc-board-card-identity-icon { color: var(--dshc-filter-accent, var(--dsw-alias-label-primary)); }
+.dshc-board-card-field[data-filter-active='true'] .dshc-board-card-identity-text {
+  color: var(--dsw-alias-label-primary); font-weight: 600;
+}
+button.dshc-ws-chip:hover:not(:disabled) { box-shadow: 0 0 0 1px var(--dshc-ws-bd, var(--dsw-alias-border-l2)); }
+button.dshc-ws-chip[data-filter-active='true'] {
+  border-color: var(--dshc-ws-fg, var(--dsw-alias-label-primary));
+  box-shadow: 0 0 0 1px var(--dshc-ws-fg, var(--dsw-alias-label-primary));
+}
+button.dshc-ws-chip:disabled { cursor: default; }
+/* 未读徽标宽 30px（9px×2 字 + 左右 5px + 1px 边框）：工作区名最长停在其左缘。 */
+.dshc-board-card[data-unread='true'] .dshc-ws-chip { max-width: calc(100% - 30px); }
 .dshc-board-card-identity-count {
   flex: none; margin-left: 4px; font-style: normal; font-size: 9px; color: var(--dshc-session-accent);
   font-variant-numeric: tabular-nums;
@@ -779,7 +793,7 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   .dshc-board-card-when, .dshc-board-card-sep[data-when-sep='true'] { display: none; }
   .dshc-board-card-identity-row { gap: 5px; }
   .dshc-board-card-identity-status { width: var(--dshc-board-status-width-md); }
-  .dshc-ws-chip { max-width: calc(100% - var(--dshc-board-status-width-md) - 5px); font-size: 9.5px; }
+  .dshc-ws-chip { font-size: 9.5px; }
   .dshc-ws-chip .dshc-board-card-identity-text { font-size: 9.5px; }
 }
 @container card (max-width: 185px) {
@@ -789,7 +803,7 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   .dshc-board-card-identity-status {
     width: var(--dshc-board-status-width-sm); font-size: 9px;
   }
-  .dshc-ws-chip { max-width: calc(100% - var(--dshc-board-status-width-sm) - 5px); padding: 0 5px 0 4px; }
+  .dshc-ws-chip { padding: 0 5px 0 4px; }
   .dshc-ws-chip .dshc-board-card-identity-icon,
   .dshc-ws-chip .dshc-board-card-identity-icon-svg { width: 11px; height: 11px; }
 }
@@ -820,15 +834,16 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 }
 .dshc-board-card-run svg { flex: none; opacity: .7; }
 .dshc-board-card-run span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A2 高亮（2026-12-08 / 0.3.7）：需求 = 行首 2px 琥珀 tick + 文字/icon 强调（不再用卡面暖色底）；
-   会话 = 卡顶 2px 紫线 + 会话行文字转紫。叠加 = 行内 tick + 卡顶边，互不混色、不画第二圈框。
-   静止态没有关系色 / 轨道 / 每卡计数；依赖只由 deps 覆盖层连线和闭包表达。 */
+/* A2 高亮（2026-12-08 / 第 3 轮）：同需求 = 需求行首 2px 琥珀轨；同会话 = 会话行首
+   2px 紫色轨（同一套轨道形态，颜色区分维度）；依赖只由 deps 覆盖层连线表达，不画轨。
+   叠加 = 两条轨各在自己的行，互不混色、不画卡顶边/第二圈框。
+   静止态没有关系色 / 轨道 / 每卡计数；筛选激活用字段底色，不占用轨道。 */
 .dshc-board-card[data-req-match='true'] .dshc-board-card-identity-row[data-kind='requirement'] {
   position: relative;
 }
 .dshc-board-card[data-req-match='true'] .dshc-board-card-identity-row[data-kind='requirement']::before {
   content: ''; position: absolute; left: -7px; top: 2px; bottom: 2px; width: 2px;
-  border-radius: 2px; background: var(--dshc-requirement-accent); pointer-events: none;
+  border-radius: 2px; pointer-events: none; background: var(--dshc-requirement-accent);
 }
 .dshc-board-card[data-req-match='true'] .dshc-board-card-identity-icon[data-icon='requirement'] {
   color: var(--dshc-requirement-accent);
@@ -836,9 +851,12 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 .dshc-board-card[data-req-match='true'] .dshc-board-card-identity-row[data-kind='requirement'] .dshc-board-card-identity-text {
   color: color-mix(in srgb, var(--dshc-requirement-accent) 54%, var(--dsw-alias-label-primary));
 }
-.dshc-board-card[data-session-match='true']::after {
-  content: ''; position: absolute; top: 0; left: 10px; right: 10px; height: 2px; z-index: 2;
-  border-radius: 0 0 2px 2px; background: var(--dshc-session-accent); pointer-events: none;
+.dshc-board-card[data-session-match='true'] .dshc-board-card-identity-row[data-kind='session'] {
+  position: relative;
+}
+.dshc-board-card[data-session-match='true'] .dshc-board-card-identity-row[data-kind='session']::before {
+  content: ''; position: absolute; left: -7px; top: 2px; bottom: 2px; width: 2px;
+  border-radius: 2px; pointer-events: none; background: var(--dshc-session-accent);
 }
 .dshc-board-card[data-session-match='true'] .dshc-board-card-identity-icon[data-icon='session'] {
   color: var(--dshc-session-accent);
