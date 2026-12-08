@@ -1,0 +1,136 @@
+{
+  "generatedAt": "2026-12-08T15:00:20.317Z",
+  "role": "R6 e2e",
+  "checks": [
+    {
+      "id": "env init isolated web profile",
+      "ok": true,
+      "evidence": "exit=0"
+    },
+    {
+      "id": "env install local package into isolated profile",
+      "ok": true,
+      "evidence": "dsh plugin add exit=0"
+    },
+    {
+      "id": "R6 boot with commander + stub model",
+      "ok": true,
+      "evidence": "base=http://127.0.0.1:58097"
+    },
+    {
+      "id": "R6 配置 stub 模型 + 开启换任",
+      "ok": true,
+      "evidence": "http=200"
+    },
+    {
+      "id": "R6 绑定第 1 任会话",
+      "ok": true,
+      "evidence": "http=200 session=session-86356b66-fb6e-4cdc-b2cf-d4d247422dbb"
+    },
+    {
+      "id": "R6 换任前：可向当前会话投递",
+      "ok": true,
+      "evidence": "http=200 accepted=true"
+    },
+    {
+      "id": "R6 换任前：旧会话正常回复",
+      "ok": true,
+      "evidence": "user=1 assistant=1"
+    },
+    {
+      "id": "R6 换任前：不注入换任 context",
+      "ok": true,
+      "evidence": "kinds=user,user,agent-instructions,runtime-context,skill-catalog,time-context"
+    },
+    {
+      "id": "R6 force 换任成功",
+      "ok": true,
+      "evidence": "http=200 from=session-86356b66-fb6e-4cdc-b2cf-d4d247422dbb to=session-aa8fa6aa-cd95-4244-8154-60a06aaed0aa generation=2"
+    },
+    {
+      "id": "R6 快照绑定已指向新会话",
+      "ok": true,
+      "evidence": "binding=session-aa8fa6aa-cd95-4244-8154-60a06aaed0aa generation=2"
+    },
+    {
+      "id": "R6 场景 2：可向旧会话投递问题",
+      "ok": true,
+      "evidence": "http=200"
+    },
+    {
+      "id": "R6 场景 2：旧会话注入 commander-rotation-redirect",
+      "ok": true,
+      "evidence": "kind=commander-rotation-redirect"
+    },
+    {
+      "id": "R6 场景 2：旧会话提醒含新会话 ID/任次",
+      "ok": true,
+      "evidence": "<system-reminder>\n[commander-rotation] 已换任：这条消息已转到新会话\n你正在第 1 任指挥官会话（旧会话，已退役）里提问。这条消息已作为当前会话的开场转投过去：\n- 当前会话：第 2 任 · 2026-12-08 23:00（ID：session-aa8fa6aa-cd95-4244-8154-60a06aaed0aa，标题：第 2 任 · 2026-12-08）\n请只回复一句：「已转到新会话（第 "
+    },
+    {
+      "id": "R6 场景 2：旧会话保留用户原话",
+      "ok": true,
+      "evidence": "userTexts=[\"R6E2E_BEFORE_ROTATION 换任前的问题\",\"R6E2E_SCENARIO2 换任后旧会话提问\"]"
+    },
+    {
+      "id": "R6 场景 2：新会话收到原话作为开场",
+      "ok": true,
+      "evidence": "userTexts=[\"R6E2E_SCENARIO2 换任后旧会话提问\"]"
+    },
+    {
+      "id": "R6 场景 2：新会话正常回复",
+      "ok": true,
+      "evidence": "assistant=1"
+    },
+    {
+      "id": "R6 场景 2：旧会话也回复了提醒",
+      "ok": true,
+      "evidence": "assistant=2"
+    },
+    {
+      "id": "R6 场景 2：旧会话模型回复「已转到新会话」",
+      "ok": true,
+      "evidence": "assistant=r6-stub-echo: Time sampled while preparing turn 1, step 1: 2026-12-08T23:00:15+08:00[Asia/Shan | 已转到新会话，请在新会话继续。"
+    },
+    {
+      "id": "R6 场景 3：可向旧会话投递问题",
+      "ok": true,
+      "evidence": "http=200"
+    },
+    {
+      "id": "R6 场景 3：旧会话注入 commander-rotation-notice",
+      "ok": true,
+      "evidence": "kind=commander-rotation-notice"
+    },
+    {
+      "id": "R6 场景 3：提醒含新会话 ID/时间/跳转提示",
+      "ok": true,
+      "evidence": "<system-reminder>\n[commander-rotation] 已换任：请到新会话继续\n你正在第 1 任指挥官会话（旧会话，已退役）里提问；当前已是第 2 任指挥官会话：\n- 当前会话：第 2 任 · 2026-12-08 23:00（ID：session-aa8fa6aa-cd95-4244-8154-60a06aaed0aa，标题：第 2 任 · 2026-12-08）\n当前会话已经有对话，这条消息没有转投。\n请提醒用户：换任已生效，请打开上面的新会话继续。"
+    },
+    {
+      "id": "R6 场景 3：新会话没有收到这条问题",
+      "ok": true,
+      "evidence": "newUserCountBefore=1 now=1"
+    },
+    {
+      "id": "R6 场景 3：旧会话回复了换任提醒",
+      "ok": true,
+      "evidence": "assistant=3"
+    },
+    {
+      "id": "R6 场景 3：旧会话模型回复的是换任提醒（不是再次转投）",
+      "ok": true,
+      "evidence": "assistant=r6-stub-echo: Time sampled while preparing turn 1, step 1: 2026-12-08T23:00:15+08:00[Asia/Shan | 已转到新会话，请在新会话继续。 | 已换任，请到新会话继续。"
+    },
+    {
+      "id": "R6 host stderr 无致命错误",
+      "ok": true,
+      "evidence": "stderr_bytes=0 fatal=false"
+    }
+  ],
+  "summary": {
+    "total": 25,
+    "pass": 25,
+    "fail": 0
+  }
+}
