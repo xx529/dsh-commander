@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>任务卡多关系视觉 · 原型</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!--
+    一次性设计原型：任务卡「多关系视觉表达」三方案 A/B/C。
+    只回答「一张卡同时有 2~3 种关系时怎么画才不叠框、不吵、可扩展」。
+    ?variant=A|B|C · ?lab=1 五态矩阵 · ?state=rest|single|dual|triple|group|dim|stress
+    ?density=normal|120 · ?theme=dark|light · ?extra=1 注册第 4 种关系
+  -->
+  <div class="app" id="app" data-variant="A" data-active="false">
+    <div id="screen"></div>
+    <div class="rel-pop" id="rel-pop" role="status" aria-live="polite" hidden></div>
+    <aside class="inspector" id="inspector" aria-live="polite" hidden></aside>
+    <div class="dock" id="dock"></div>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

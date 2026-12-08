@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>指挥官设置 · v4 定稿</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+<svg class="icon-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-command" viewBox="0 0 24 24"><path d="M5 7h14M5 12h9M5 17h6"/><circle cx="17" cy="12" r="2.2"/><circle cx="13" cy="17" r="2.2"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v4.5A1.5 1.5 0 0 1 17.5 20h-11A1.5 1.5 0 0 1 5 18.5v-11A1.5 1.5 0 0 1 6.5 6H11"/></symbol>
+</svg>
+<div class="gallery-page">
+  <header class="g-topbar">
+    <div class="g-brand">
+      <span class="brand-mark"><svg class="icon"><use href="#i-command"></use></svg></span>
+      <span class="brand-name">DeepSeek Harness</span>
+      <span class="g-sep"></span>
+      <span class="g-crumb">v4 定稿</span>
+    </div>
+    <div class="g-topmeta">dsh-commander v0.2.38 · 2026-12-05</div>
+  </header>
+
+  <main class="g-main">
+    <section class="g-hero">
+      <div class="g-hero-copy">
+        <div class="g-eyebrow">指挥官设置 · v4 三条定稿</div>
+        <h1>三条定稿，<br>v4 收口</h1>
+        <p>v4 等于 v3 加三条拍板结论：插件缺失时保留 auto 原值只读展示、两个能力选项都禁用、立即换任改 secondary。B 布局、单列卡片、紧凑工作区与历任列表不变。</p>
+        <div class="g-hero-actions">
+          <a class="btn" data-variant="primary" data-size="lg" href="index.html?variant=B">打开 v4 原型 <svg class="icon"><use href="#i-arrow-right"></use></svg></a>
+          <a class="btn" data-size="lg" href="#v4">看三条定稿</a>
+        </div>
+        <div class="g-hero-note">只做原型 · 未接 Host · 不改生产代码 · 不安装依赖</div>
+      </div>
+      <aside class="g-hero-panel">
+        <div class="g-hero-panel-title">v4 结构</div>
+        <p>左侧仍是 DSH 宿主设置导航；插件内部只有顶部 tab。A/C 仅作为历史入口。</p>
+        <div class="g-stat-grid">
+          <div class="g-stat"><div class="g-stat-k">布局</div><div class="g-stat-v">B</div></div>
+          <div class="g-stat"><div class="g-stat-k">定稿</div><div class="g-stat-v">3</div></div>
+          <div class="g-stat"><div class="g-stat-k">新增截图</div><div class="g-stat-v">3</div></div>
+          <div class="g-stat"><div class="g-stat-k">生产改动</div><div class="g-stat-v">0</div></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="g-section" id="v4">
+      <div class="g-section-head">
+        <div>
+          <h2>v4 三条定稿</h2>
+          <p>插件未安装时保留原值，不写回 inherit；两个能力选项都禁用；换任降为 secondary。</p>
+        </div>
+        <span class="g-hint">点击图片打开交互原型</span>
+      </div>
+      <div class="g-v2-grid">
+        <a class="g-preview" href="index.html?variant=B&module=workspace&capability=off">
+          <img src="shots/B-v4-capability-off.png" alt="v4 插件未安装 auto 原值只读">
+          <span class="g-shot-open"><svg class="icon"><use href="#i-external"></use></svg>打开未安装态</span>
+        </a>
+        <div class="g-notes">
+          <div class="g-note-line"><span class="g-num">1</span><div><strong>auto 原值保留只读</strong><span>select 仍 disabled，但显示工作区原来的「自动选择能力」；行内说明按继承处理，不会被改写。</span></div></div>
+          <div class="g-note-line"><span class="g-num">2</span><div><strong>两个选项都禁用</strong><span>未安装时 select + 两个 option 同时 disabled；额外给出下拉选项预览，两项均带锁与删除线。</span></div></div>
+          <div class="g-note-line"><span class="g-num">3</span><div><strong>换任改 secondary</strong><span>按钮位置不变，仍是右侧与「已启用」同一水平区域；颜色从 danger 降为次要色。</span></div></div>
+          <div class="g-note-line"><span class="g-num">4</span><div><strong>已装 / 未装切换一致</strong><span>演示开关来回切换，select 与两个 option 的 disabled 状态同步；已装时两项可选。</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="g-section">
+      <div class="g-section-head">
+        <div>
+          <h2>v4 新截图</h2>
+          <p>未安装只读态、下拉两项禁用细节、换任 secondary。</p>
+        </div>
+        <span class="g-hint">其余沿用 v3 截图</span>
+      </div>
+      <div class="g-schemes">
+        <article class="g-scheme">
+          <a class="g-shot" href="index.html?variant=B&module=workspace&capability=off">
+            <img src="shots/B-v4-capability-off.png" alt="未安装插件 auto 原值只读">
+            <span class="g-shot-badge">v4</span><span class="g-shot-open"><svg class="icon"><use href="#i-external"></use></svg>打开</span>
+          </a>
+          <div class="g-scheme-body">
+            <h3>插件未安装 · auto 只读</h3>
+            <p class="g-scheme-desc">HtDot 原来的「自动选择能力」仍显示，但 disabled；行内写明按继承处理、不会改写。</p>
+            <div class="g-scheme-links"><a href="index.html?variant=B&module=workspace&capability=off">打开此状态</a><a href="shots/B-v4-capability-off.png" target="_blank">截图</a></div>
+          </div>
+        </article>
+
+        <article class="g-scheme">
+          <a class="g-shot" href="shots/B-v4-capability-options.png" target="_blank">
+            <img src="shots/B-v4-capability-options.png" alt="能力下拉两项均禁用细节">
+            <span class="g-shot-badge">v4</span><span class="g-shot-open"><svg class="icon"><use href="#i-external"></use></svg>看大图</span>
+          </a>
+          <div class="g-scheme-body">
+            <h3>能力选项 · 两项均禁用</h3>
+            <p class="g-scheme-desc">下拉选项预览显示「继承工作区能力」「自动选择能力」都带锁和删除线；未安装原因句在上方。</p>
+            <div class="g-scheme-links"><a href="shots/B-v4-capability-options.png" target="_blank">打开截图</a></div>
+          </div>
+        </article>
+
+        <article class="g-scheme">
+          <a class="g-shot" href="index.html?variant=B&module=rotation">
+            <img src="shots/B-v4-rotation.png" alt="立即换任 secondary">
+            <span class="g-shot-badge">v4</span><span class="g-shot-open"><svg class="icon"><use href="#i-external"></use></svg>打开</span>
+          </a>
+          <div class="g-scheme-body">
+            <h3>立即换任 · secondary</h3>
+            <p class="g-scheme-desc">位置仍在右侧、与「已启用」同行；按钮从危险色改为次要色。</p>
+            <div class="g-scheme-links"><a href="index.html?variant=B&module=rotation">打开此状态</a><a href="shots/B-v4-rotation.png" target="_blank">截图</a></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="g-section">
+      <div class="g-section-head">
+        <div>
+          <h2>v3 基线（沿用）</h2>
+          <p>无模型模块、超时单列、工作区紧凑行、移动端等 v3 结论不变。</p>
+        </div>
+        <span class="g-hint">沿用 v3 截图</span>
+      </div>
+      <div class="g-schemes module-grid">
+        <article class="g-scheme">
+          <a class="g-shot" href="index.html?variant=B"><img src="shots/B-v3-default.png" alt="v3 默认态"><span class="g-shot-badge">v3</span><span class="g-shot-open"><svg class="icon"><use href="#i-external"></use></svg>打开</span></a>
+          <div class="g-scheme-body"><h3>默认态 · 无模型模块</h3><p class="g-scheme-desc">会话绑定 + 验收权限，没有模型卡。</p></div>
+        </article>
+        <article class="g-scheme">
+          <a class="g-shot" href="index.html?variant=B&module=workspace"><img src="shots/B-v3-workspace.png" alt="v3 工作区已安装"><span class="g-shot-badge">v3</span><span class="g-shot-open"><svg class="icon"><use href="#i-external"></use></svg>打开</span></a>
+          <div class="g-scheme-body"><h3>工作区 · 已安装</h3><p class="g-scheme-desc">两个能力选项可选；策略 / 权限行内下拉。</p></div>
+        </article>
+        <article class="g-scheme">
+          <a class="g-shot" href="index.html?variant=B&module=dispatch&focus=timeout"><img src="shots/B-v3-timeout.png" alt="v3 超时单列"><span class="g-shot-badge">v3</span><span class="g-shot-open"><svg class="icon"><use href="#i-external"></use></svg>打开</span></a>
+          <div class="g-scheme-body"><h3>派发设置 · 超时单列</h3><p class="g-scheme-desc">每个输入独占整行。</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="g-section" id="changes">
+      <div class="g-section-head">
+        <div>
+          <h2>v3 → v4 变化</h2>
+          <p>三条拍板结论；无剩余待确认项。</p>
+        </div>
+      </div>
+      <div class="g-table-wrap">
+        <table class="g-table changes-table">
+          <thead><tr><th>项目</th><th>v3</th><th>v4</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr><td><strong>插件缺失 + auto</strong></td><td>下拉 disabled，提示按继承处理；可能被理解为会写回</td><td>保留 auto 原值只读显示；行内明确「按继承处理，不会被改写」</td><td><span class="g-status-ok">定稿</span></td></tr>
+            <tr><td><strong>两个能力选项</strong></td><td>未安装时 select + option disabled</td><td>保持；新增选项预览显示两项均禁用；已装/未装切换一致</td><td><span class="g-status-ok">定稿</span></td></tr>
+            <tr><td><strong>立即换任</strong></td><td>右侧 danger</td><td>右侧 secondary，位置与层级不变</td><td><span class="g-status-ok">定稿</span></td></tr>
+            <tr><td><strong>A/C 历史模型卡</strong></td><td>保留</td><td>保留，不清除</td><td><span class="g-status-ok">确认</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="g-section">
+      <div class="g-section-head">
+        <div>
+          <h2>能力插件检测</h2>
+          <p>生产复用 Host 的 capabilityPanel 软依赖解析，不在 Client 猜包名。</p>
+        </div>
+      </div>
+      <div class="g-detect">
+        <div class="g-detect-card"><div class="g-detect-k">Host</div><p><code>src/host/api/panel.ts</code> 的 <code>resolvePanel(ctx)</code> / <code>panelPresence(ctx)</code> 检查 <code>ctx.get('capabilityPanel')</code> 工厂及 <code>jev.rank</code> / <code>jev.apply</code>；未装、未启用、形状不符都返回 absent。</p></div>
+        <div class="g-detect-card"><div class="g-detect-k">Client</div><p>把结果作为只读字段（如 <code>capabilityPanel: 'present' | 'absent'</code>）放进 <code>GET /commander/state</code>；absent 时禁用两个能力选项并显示原因，不读取 node_modules。</p></div>
+      </div>
+    </section>
+
+    <section class="g-section" id="pending">
+      <div class="g-section-head">
+        <div>
+          <h2>仍需确认</h2>
+          <p>无剩余待确认项；三条结论已定稿，A/C 历史保留。</p>
+        </div>
+      </div>
+      <div class="g-detect">
+        <div class="g-detect-card"><div class="g-detect-k">收口</div><p>不再有开放问题。v4 按三条拍板结论交付；后续若要清掉 A/C 历史模型卡，属于新的范围变更。</p></div>
+        <div class="g-detect-card"><div class="g-detect-k">仓库说明</div><p>本任务只触达 <code>prototype/settings-redesign</code>，未修改 <code>packages</code>。若并行任务留下 materials / BoardPage 等改动，与本任务无关。</p></div>
+      </div>
+    </section>
+
+    <section class="g-section" id="ship">
+      <div class="g-section-head">
+        <div>
+          <h2>落地改动清单（v4）</h2>
+          <p>在 v3 基础上三处小改；不动 Host 路由与派发门禁。</p>
+        </div>
+        <span class="g-hint">生产实现建议</span>
+      </div>
+      <div class="g-table-wrap">
+        <table class="g-table ship-table">
+          <thead><tr><th>文件 / 组件</th><th>动作</th><th>要点</th></tr></thead>
+          <tbody>
+            <tr><td><code>settings/WorkspacesPane.tsx</code></td><td>修改</td><td>absent 时保留原值 disabled 显示；行内说明按继承处理、不改写；两个 option disabled；可加只读提示。</td></tr>
+            <tr><td><code>settings/RotationPane.tsx</code></td><td>修改</td><td>换任按钮 data-variant 从 danger 改 secondary；位置不变。</td></tr>
+            <tr><td><code>src/host/api/panel.ts</code> + state/config</td><td>复用 / 暴露</td><td>已有 panelPresence；把 present/absent 接到只读字段。</td></tr>
+            <tr><td><code>locales.ts</code> / <code>styles.ts</code></td><td>追加</td><td>未安装只读说明、选项预览、secondary 按钮；zh/en 同改。</td></tr>
+            <tr><td><code>tests/client/settings-*.test.tsx</code></td><td>补 harness</td><td>absent 保留 auto、两个 option disabled、切换一致、换任 secondary。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="g-section">
+      <div class="g-section-head"><div><h2>历史</h2><p>v1 A/C 仅回看；v2/v3 截图保留在 shots。</p></div></div>
+      <div class="g-history">
+        <a class="g-history-card" href="index.html?variant=A"><img src="shots/A-default.png" alt="v1 A"><div><strong>v1 · A 左侧导航</strong><span>已被 v2/v3/v4 替代。</span></div></a>
+        <a class="g-history-card" href="index.html?variant=C"><img src="shots/C-default.png" alt="v1 C"><div><strong>v1 · C 长页锚点</strong><span>保留作总览页参考。</span></div></a>
+      </div>
+    </section>
+
+    <footer class="g-footer">
+      <span>v4 抛弃型原型 · 仅用于方案对比，不接 Host、不写生产代码。</span>
+      <span><a href="README.md">README / v4 定稿</a> · <a href="index.html?variant=B">回到 v4 原型</a></span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

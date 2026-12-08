@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>任务卡 · 身份信息与关联高亮（替换分段轨）· 原型</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!--
+    一次性设计原型：任务卡「需求 / 工作区 / 工作会话」信息布局 + 同需求 / 同会话两种高亮。
+    替换生产里的「右缘分段轨灯条」方案；依赖关系只由卡间连线表达。
+    ?variant=A|B|C · ?state=rest|req|session|overlap|dim|stress|stress-focus
+    ?theme=dark|light · ?ui=0 隐藏底部工具条 · ?focus=T104 · ?n=120
+  -->
+  <div class="app" id="app" data-variant="A2">
+    <header class="app-header">
+      <div class="app-title">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>任务看板</span>
+        <em>指挥官</em>
+      </div>
+      <nav class="tabs" aria-label="看板视图">
+        <button type="button" class="tab" data-active="true">看板 <span class="tab-count" id="tab-count">36</span></button>
+        <button type="button" class="tab" data-active="false">回收站 <span class="tab-count">3</span></button>
+      </nav>
+      <div class="header-right">
+        <span class="variant-tag" id="variant-tag">方案 A2 · 三行归属（第 2 轮）</span>
+        <span class="header-note">会话名与短 ID · 截断 + 悬停展开</span>
+      </div>
+    </header>
+
+    <div class="filterbar">
+      <label class="searchbox">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="5.2" cy="5.2" r="3.2"/><path d="m7.6 7.6 2.5 2.5"/></svg>
+        <input type="text" placeholder="搜索任务 / 需求 / 会话" aria-label="搜索任务、需求或会话" />
+      </label>
+      <div class="filter-chips" aria-label="筛选">
+        <button type="button" class="filter-chip" data-active="true">全部工作区</button>
+        <button type="button" class="filter-chip" data-tone="0">指挥官</button>
+        <button type="button" class="filter-chip" data-tone="1">DSH 壳</button>
+        <button type="button" class="filter-chip" data-tone="2">原型</button>
+      </div>
+      <div class="filter-spacer"></div>
+      <span class="filter-count" id="filter-count">显示 36 / 36</span>
+      <button type="button" class="filter-icon" title="列宽与显示设置" aria-label="列宽与显示设置">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 3.2h8M2 6h8M2 8.8h8"/><circle cx="4.2" cy="3.2" r="1"/><circle cx="7.6" cy="6" r="1"/><circle cx="5.2" cy="8.8" r="1"/></svg>
+      </button>
+    </div>
+
+    <div class="relation-bar" id="relation-bar" aria-live="polite"></div>
+
+    <div class="columns-wrap" id="columns-wrap">
+      <svg class="deps-svg" id="deps" aria-hidden="true"></svg>
+      <div class="columns" id="columns"></div>
+    </div>
+
+    <div class="dock" id="dock">
+      <div class="dock-group">
+        <span class="dock-kicker">方案</span>
+        <button type="button" data-variant="A">A · 归属行（第 1 轮）</button>
+        <button type="button" data-variant="A2" data-active="true">A2 · 三行（第 2 轮）</button>
+        <button type="button" data-variant="B">B · 需求眉标</button>
+        <button type="button" data-variant="C">C · 身份块</button>
+      </div>
+      <div class="dock-group">
+        <span class="dock-kicker">状态</span>
+        <button type="button" data-state="rest" data-active="true">静止</button>
+        <button type="button" data-state="req">同需求</button>
+        <button type="button" data-state="session">同会话</button>
+        <button type="button" data-state="overlap">叠加</button>
+        <button type="button" data-state="dim">强暗淡</button>
+        <button type="button" data-state="stress">120 卡</button>
+        <button type="button" data-state="stress-focus">120 卡 + 聚焦</button>
+      </div>
+      <div class="dock-group dock-group-end">
+        <button type="button" id="theme-toggle">浅色</button>
+        <span class="dock-hint">悬停 / Tab 聚焦 · 点击固定 · Esc 退出</span>
+      </div>
+    </div>
+
+    <div class="tip" id="tip" role="tooltip" hidden></div>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

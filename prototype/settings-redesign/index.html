@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>指挥官设置 · v4 定稿</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg class="icon-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-command" viewBox="0 0 24 24"><path d="M5 7h14M5 12h9M5 17h6"/><circle cx="17" cy="12" r="2.2"/><circle cx="13" cy="17" r="2.2"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M19.1 12a7.2 7.2 0 1 0-1.7 4.7"/><path d="M12 8.5v4l2.8 1.7"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.5 3.8 3.9 10.2c-.8.3-.8 1.4 0 1.7l6.1 2.2 2.2 6.1c.3.8 1.4.8 1.7 0z"/><path d="m10 14 4.8-4.8"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0 0 17h1.4a1.9 1.9 0 0 0 1.1-3.4 1.9 1.9 0 0 1 1.1-3.4h1.7A3.2 3.2 0 0 0 20.5 10 6.7 6.7 0 0 0 12 3.5Z"/><circle cx="7.8" cy="10" r="1"/><circle cx="10.4" cy="6.8" r="1"/><circle cx="14.6" cy="7" r="1"/><circle cx="17" cy="10.2" r="1"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v4.5A1.5 1.5 0 0 1 17.5 20h-11A1.5 1.5 0 0 1 5 18.5v-11A1.5 1.5 0 0 1 6.5 6H11"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.8 21 20H3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r=".6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".65" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6.4"/><path d="m15.4 15.4 4.1 4.1"/></symbol>
+  <symbol id="i-session" viewBox="0 0 24 24"><path d="M20 12a7.4 7.4 0 0 1-7.4 7.4H8.2L4 21l1.2-3.6A7.4 7.4 0 0 1 12.6 4.6 7.4 7.4 0 0 1 20 12Z"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9.5 3.5V7M14.5 3.5V7M9.5 17v3.5M14.5 17v3.5M3.5 9.5H7M3.5 14.5H7M17 9.5h3.5M17 14.5h3.5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l3-3a3.6 3.6 0 0 0-5.1-5.1l-1.7 1.7"/><path d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-3 3a3.6 3.6 0 0 0 5.1 5.1l1.7-1.7"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.8-3.6L3.5 10"/><path d="M3.5 5.5V10H8"/><path d="M4 13a8 8 0 0 0 14.8 3.6l1.7-2.6"/><path d="M20.5 18.5V14H16"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15M15 4.5v15"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.4A8.4 8.4 0 0 1 9.6 4a8.4 8.4 0 1 0 10.4 10.4Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="11" rx="1.6"/><path d="M9 20h6M12 16v4"/></symbol>
+  <symbol id="i-orb" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><ellipse cx="12" cy="12" rx="9" ry="3.3" transform="rotate(-28 12 12)"/><circle cx="20" cy="7" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20H6z"/><path d="M14 3.5V8h4M9 12h6M9 15.5h6"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="m7 9 3 3-3 3M12.5 15H17"/></symbol>
+</svg>
+
+<div id="app" class="app" data-variant="B" data-theme="dark"></div>
+
+<div id="proto-bar" class="proto-bar" hidden>
+  <div class="proto-id">
+    <span class="proto-dot"></span>
+    <div>
+      <strong>v4 · 三条定稿</strong>
+      <span>B 布局 · 已定稿 · 未接 Host</span>
+    </div>
+  </div>
+  <div class="proto-schemes" role="group" aria-label="布局版本">
+    <button type="button" data-action="switch-variant" data-variant="B">B<span>主方案</span></button>
+    <button type="button" data-action="switch-variant" data-variant="A" data-history="true">历史 A</button>
+    <button type="button" data-action="switch-variant" data-variant="C" data-history="true">历史 C</button>
+  </div>
+  <div class="proto-actions">
+    <a href="gallery.html" class="proto-link">画廊对比</a>
+    <button type="button" data-action="reset-prototype">重置</button>
+    <button type="button" data-action="open-shot" title="在新窗口打开无浮条截图模式">截图模式</button>
+  </div>
+</div>
+
+<div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+<div id="modal-root"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
