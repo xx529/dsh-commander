@@ -68,7 +68,7 @@
 | `pnpm --filter dsh-commander typecheck` | PASS |
 | `pnpm --filter dsh-commander test` | **869/869 PASS** |
 | `pnpm --filter dsh-commander build` | PASS |
-| `pnpm --filter dsh-commander verify-bundle` / `node tools/dev/verify-bundle.mjs …` | `ok:true` |
+| `node tools/dev/verify-bundle.mjs packages/dsh-commander/lib/client.js dsh-commander` | `ok:true`, `failed:[]`, 856,438 B |
 | `harness/interact.mjs` | **256/256** |
 | `harness/board-panel.mjs` | **56/56** |
 | `harness/board-card.mjs` | **13/13** |
