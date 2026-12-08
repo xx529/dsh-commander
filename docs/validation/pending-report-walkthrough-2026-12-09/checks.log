@@ -1,0 +1,35 @@
+# 走查取证命令输出（2026-12-09）
+
+## 1. 安装版本
+name=dsh-commander version=0.3.12 prepare=False
+
+## 2. Host/Client 产物 SHA
+a8bb8e0a7f2347a034af90b678d17aff338a8b4e6ece726da541a16982925e12  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/trigger/status.js
+0ef7d8b19a7b896be2bdb259a368129c86e7c8989494058ccd0817981edc1499  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+
+## 3. 文件 mtime 与宿主启动时间
+status.js mtime=2026-12-09 01:20:04
+  PID 
+31318 Wed Dec  9 01:23:34 2026    
+
+## 4. live client graph
+graphRev=e795618c858d commanderRev=7e7b39860be7 url=plugins/??dsh-commander/client.js&rev=7e7b39860be7
+GET /plugins/??dsh-commander/client.js&rev=7e7b39860be7 -> http=200 bytes=868633
+new client strings: pendingReport=6 isReportPendingTask=3 reportPending=5
+
+## 5. 本卡（走查样本）当前状态
+id=task_mxez0n3sdfa75e status=running reportPending=None acceptance=0 round=1
+primarySessionId=session-85c175fe-0ad3-46f3-b040-f2f5ac55c087
+timelineLast={"at": 1796750869510, "type": "status", "text": "工作会话回合开始", "round": 1, "actor": "host", "changes": [{"field": "status", "before": "queued", "after": "running"}]}
+
+## 6. 上一张卡（0.3.12 功能卡）live 时间线：自动待验收→report
+2026-12-09 00:34:23 type=created actor=commander | 任务已创建（draft）
+2026-12-09 00:49:22 type=status actor=host | needs_confirmation dec_e34226b70be4c18d02b4414f（候选 8，reason=low_confidence）
+2026-12-09 00:49:57 type=dispatch actor=host | 第 1 轮派发到「dsh-commander」（attach）· confirmed
+2026-12-09 00:49:57 type=status actor=host | 工作会话回合开始
+2026-12-09 01:21:42 type=report actor=host | 工作会话回合结束，自动进入待验收（待报告）
+2026-12-09 01:21:52 type=report actor=commander | 整理报告：outcome=delivered，验收 6 条（证据不足 0），材料 4 项
+current status=review reportPending=None acceptance=6
+## 7. 新旧 Host 代码差异取证（自动待验收文案只在新版）
+old 0.3.11 status.js occurrences=0
+new 0.3.12 status.js occurrences=1
