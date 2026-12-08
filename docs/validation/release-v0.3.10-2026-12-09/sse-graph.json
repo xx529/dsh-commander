@@ -1,0 +1,127 @@
+[
+  {
+    "type": "graph",
+    "graphRev": "7a13da3fa8ca",
+    "commander": {
+      "id": "dsh-commander",
+      "url": "plugins/??dsh-commander/client.js&rev=762ee95d37b1",
+      "rev": "762ee95d37b1",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-locale"
+      ],
+      "immediately": true
+    }
+  },
+  {
+    "type": "graph",
+    "graphRev": "c02bfb1f6ae9",
+    "commander": null
+  },
+  {
+    "type": "rebuilt",
+    "id": "dsh-remote",
+    "rev": "00c38401866b"
+  },
+  {
+    "type": "graph",
+    "graphRev": "f3206c73d45a",
+    "commander": null
+  },
+  {
+    "type": "rebuilt",
+    "id": "dsh-remote",
+    "rev": "57b3ca9a9cf4"
+  },
+  {
+    "type": "graph",
+    "graphRev": "159201b6a6aa",
+    "commander": null
+  },
+  {
+    "type": "graph",
+    "graphRev": "f7a358015671",
+    "commander": null
+  },
+  {
+    "type": "graph",
+    "graphRev": "f4f9bfe67a4d",
+    "commander": null
+  },
+  {
+    "type": "rebuilt",
+    "id": "dsh-remote",
+    "rev": "d365d6cf9a06"
+  },
+  {
+    "type": "graph",
+    "graphRev": "3775b85e73e6",
+    "commander": null
+  },
+  {
+    "type": "graph",
+    "graphRev": "f24c1e8dbf0c",
+    "commander": {
+      "id": "dsh-commander",
+      "url": "plugins/??dsh-commander/client.js&rev=c52ff69f7b02",
+      "rev": "c52ff69f7b02",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-locale"
+      ],
+      "immediately": true
+    }
+  },
+  {
+    "type": "rebuilt",
+    "id": "dsh-remote",
+    "rev": "ee03f9e22ef9"
+  },
+  {
+    "type": "graph",
+    "graphRev": "c77ad89494ad",
+    "commander": {
+      "id": "dsh-commander",
+      "url": "plugins/??dsh-commander/client.js&rev=c52ff69f7b02",
+      "rev": "c52ff69f7b02",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-locale"
+      ],
+      "immediately": true
+    }
+  },
+  {
+    "type": "graph",
+    "graphRev": "6c261052bce6",
+    "commander": {
+      "id": "dsh-commander",
+      "url": "plugins/??dsh-commander/client.js&rev=c52ff69f7b02",
+      "rev": "c52ff69f7b02",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-locale"
+      ],
+      "immediately": true
+    }
+  },
+  {
+    "type": "graph",
+    "graphRev": "b454cc6e3cd6",
+    "commander": {
+      "id": "dsh-commander",
+      "url": "plugins/??dsh-commander/client.js&rev=c52ff69f7b02",
+      "rev": "c52ff69f7b02",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-locale"
+      ],
+      "immediately": true
+    }
+  }
+]

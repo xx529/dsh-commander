@@ -1,0 +1,290 @@
+(node:16597) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS bundle registers module
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  nav: 'commander-board',
+  boardCard: true,
+  locale: false,
+  layout: true,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false
+}
+PASS ball rendered
+PASS ball uses the single-signal entry markup (label, no status dot) — panel.titlepanel.waitingForCommand
+PASS panel closed initially
+PASS injected style present
+PASS floating entry opts out of Electron window drag regions — no-drag rule missing
+PASS ball uses a free inline position (not a corner preset) — {"position":null,"left":"944px","top":"688px"}
+PASS dragging the ball persists a normalized center position — [{"x":0.96484375,"y":0.8541666666666666}]
+PASS dragged ball moved on screen — {"before":{"startLeft":944,"startTop":688},"after":{"left":"960px","top":"628px"}}
+PASS dragging does not toggle the panel
+PASS click following a drag is swallowed
+PASS entry disabled hides the ball entirely
+PASS click opens panel
+PASS panel anchors to the ball with an inline position — {"left":"528px","top":"112px"}
+PASS panel header title — panel.title
+PASS panel board button enabled (layout available)
+PASS panel board button switches main panel — ["commander-board"]
+PASS transcript renders host messages
+PASS assistant reply renders through MarkdownText — 收到，稍后开始。
+PASS user message stays plain text
+PASS composer present
+An update to CommanderOverlay inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+PASS ball badge derives the approval count — approval/1
+PASS C keeps the sheet closed and exposes a pending FAB
+PASS pending FAB opens the action sheet
+PASS approval card is outside the transcript
+PASS approval card drops the disabled always-allow button
+PASS approval card marks UI-only handling
+PASS approval card shows task/session/tool
+PASS sheet footer keeps approvals out of commander context
+PASS approval allow answers the official instance — ["allowed-once"]
+PASS answered approval card disappears
+PASS non-answerable approval still renders
+PASS non-answerable approval disables its actions
+PASS non-answerable approval does not call answer() — ["allowed-once"]
+PASS non-answerable card waits for the request to end
+PASS approval card disappears when the request ends
+PASS question card renders the pending ask_user_question — panel.sheet.title1panel.sheet.subquestion.titlequestion.commander×这一轮你想让我做什么？派发新的调研任务跟进 DSH 升级question.skipquestion.openSessionquestion.submitpanel.sheet.footerpanel.sheet.close
+PASS question card shows the question text
+PASS question submit is disabled until answered
+PASS clicking an option selects it
+PASS submit answers through the official pending question instance — [{"answers":[{"id":"q1","selected":["派发新的调研任务"]}]}]
+PASS question card disappears when the request ends
+PASS status bar renders binding and task context
+PASS status bar opens the command status popover
+PASS status popover exposes binding + connection
+PASS transcript has no action cards
+PASS status popover closes via its scrim
+PASS send button enabled after typing
+PASS click send posts text — ["你好指挥官"]
+PASS composer cleared after send
+PASS Enter sends message — ["你好指挥官","Enter 发送"]
+PASS Shift+Enter does not send — 2
+PASS viewport picks up new assistant message — sent=2
+PASS dispatch protocol messages render as a collapsed decision record
+PASS raw protocol text stays out of plain user bubbles
+PASS Escape closes panel
+PASS new pending decision auto-opens panel
+PASS confirm card renders
+PASS card shows task title
+PASS card shows recommendation workspace + pMax
+PASS card shows candidate rows (<=3) — 2
+PASS sheet card folds candidates behind a closed disclosure
+PASS card shows every-dispatch-needs-confirmation tag
+PASS card shows reason line
+PASS adopt sends the contract message — "[dispatch-confirm] 采用建议\ndecisionId=dec_1 taskId=task_1\ntarget=workspaceId:ws_1;mode:new"
+PASS confirm card closes immediately after adopt
+PASS adopt uses the dispatch-confirm injection channel — ["dispatch-confirm"]
+PASS sent status line reports waiting for the commander — dispatch.waiting
+PASS card stays closed after pendingDispatch=null
+PASS status bar reflects the updated task
+PASS task summary strip shows queued chip
+PASS custom picker expands
+PASS custom sends the contract message — "[dispatch-confirm] 自定义\ndecisionId=dec_2 taskId=task_1\ntarget=workspaceId:ws_1;mode:new"
+PASS custom uses the dispatch-confirm injection channel — ["dispatch-confirm","dispatch-confirm"]
+PASS cancel sends the contract message — "[dispatch-confirm] 取消\ndecisionId=dec_3 taskId=task_1"
+PASS cancel uses the dispatch-confirm injection channel — ["dispatch-confirm","dispatch-confirm","dispatch-confirm"]
+PASS expired card greys out and asks for a new dispatch
+PASS expired card hides actions
+PASS custom picker offers new and attach modes — new,attach
+PASS attach mode requests the workspace session list
+PASS attach picker lists the returned sessions — 3
+PASS attach picker shows title and context level
+PASS attach picker labels an unnamed session
+PASS attach picker shows the limit-20 truncated hint
+PASS attach confirm disabled until a session is picked
+PASS attach confirm enabled after picking a session
+PASS attach custom sends the M1R contract message — "[dispatch-confirm] 自定义\ndecisionId=dec_5 taskId=task_1\ntarget=workspaceId:ws_1;mode:attach;sessionId:sess_9"
+PASS attach degrades when the Host session route is missing
+PASS attach confirm stays disabled without a session list
+PASS settings mounts without throwing
+PASS settings reads config on mount — 1
+PASS settings renders five top tabs
+PASS settings default tab is commander
+PASS commander tab renders summary + binding + acceptance cards — 3
+PASS commander tab has no model surface
+PASS settings shows bound session id
+PASS binding summary uses workspace/session/rotation
+PASS settings save bar is always rendered
+PASS appearance tab renders three cards
+PASS settings appearance has the floating-entry toggle
+PASS settings appearance toggle defaults to on (config default)
+PASS settings appearance no longer offers the corner select
+PASS settings appearance explains drag-to-move
+PASS appearance save sends entryEnabled=false — [{"ui":{"theme":"follow","entryEnabled":false,"nativeShell":true,"orbActivity":"f","orbIncludeQueued":false}}]
+PASS settings shows workspace row
+PASS settings workspace exposes the permission mode select
+PASS settings permission control sits inside the workspaces card
+PASS settings permission select defaults to unset (host default)
+PASS settings permission select offers all three DSH presets — ,read-only,workspace-write,danger-full-access
+PASS settings save posts full workspace list — {"workspaces":1}
+PASS settings notes confirmation-only dispatch
+PASS settings exposes dispatch confirmation timeout (minutes)
+PASS settings dispatch timeout defaults to 30 — 30
+PASS dispatch timeout stack is single-column
+PASS dispatch settings save sends confirmTimeoutMinutes=1 — [{"ui":{"theme":"follow","entryEnabled":false,"nativeShell":true,"orbActivity":"f","orbIncludeQueued":false}},{"jev":{"endpoint":"https://api.typesafe.ai/v1/systemone","model":"jev-latest","apiKeyEnv":"TYPESAFE_API_KEY","workspaceThreshold":0.8,"sessionThreshold":0.8,"timeoutMs":1500,"autoDispatch":false,"confirmTimeoutMinutes":1}}]
+PASS settings renders autoDispatch switch (default off)
+PASS settings autoDispatch toggles on
+PASS settings apiKeyEnv defaults to TYPESAFE_API_KEY
+PASS settings shows both stage thresholds
+PASS settings test-connection button exists
+PASS test connection calls POST /commander/jev/test
+PASS test connection renders latency result — jev.test.ok · jev.test.latency 123ms · jev.test.model jev-latest
+PASS binding picker button exists and is wired
+PASS binding picker requests sessions for the selected workspace
+PASS binding picker lists sessions — 3
+PASS binding picker hides the truncated hint when not truncated
+PASS binding row shows the session title
+PASS binding row keeps a short id suffix
+PASS binding row shows relative activity + context + created time
+PASS unnamed session row falls back to the labelled title — settings.binding.unnamedSession…4ac7fcdsettings.binding.unknownTime · settings.binding.createdAt 10/09, 04:55 PM
+PASS binding picker highlights the currently bound session
+PASS binding confirm disabled before selecting a session
+PASS binding confirm enabled after selecting a session
+PASS binding confirm posts mode=select with workspaceId+sessionId — {"bind":{"mode":"select","workspaceId":"ws_1","sessionId":"sess_10"}}
+PASS binding picker closes after success
+PASS binding picker reports success
+PASS binding failure shows mapped copy and keeps the code — settings.binding.error.notFound（not_found）
+PASS invalid_request failure shows the Host message and the code — 可用会话 0 个（invalid_request）
+PASS binding picker renders the empty state
+PASS binding confirm stays disabled in the empty state
+PASS binding picker renders the error state
+PASS binding picker retry recovers the list — 1
+PASS binding picker shows the limit-20 truncated hint
+PASS board renders five columns — 5
+PASS board columns default to equal grid tracks with 4 drag handles — grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr);
+PASS board column heads carry the frozen labels
+PASS queued task renders inside the running column with the 排队中 badge — 待运行任务board.card.queuedHtDotboard.card.noRequirementboard.priority.normalboard.card.noSessionboard.round.badge01/01, 08:00 AM
+PASS board renders cards across columns
+PASS board cards no longer render upstream/downstream counts or the dependency gate
+PASS running card shows the compact elapsed time in the foot — 1:05
+PASS running card shows the step count in the same run group — board.card.steps
+PASS running card keeps the absolute time in the foot
+PASS stopped-turn running card freezes the run timer — false
+PASS cards render three identity rows: requirement / workspace / session
+PASS identity rows carry fixed right status: priority / round, workspace uses the full row
+PASS identity row titles are wired to full-info locale keys — {"req":"board.card.requirementGroupHint","workspace":"board.card.workspaceCountHint","session":"board.card.sessionGroupHint"}
+PASS rail and card-level relation attributes are gone
+PASS focusing a card highlights same-requirement, same-session and dependency cards — {"p":{"taskId":"task_p","status":"proposed","unread":"false","pendingDispatch":"false","reqMatch":"true","sessionMatch":"true","overlap":"true","cardDim":"false","anchor":"true"},"r":{"taskId":"task_r","status":"review","unread":"true","pendingDispatch":"false","reqMatch":"true","sessionMatch":"true","overlap":"true","cardDim":"false","anchor":"false"},"a":{"taskId":"task_a","status":"running","unread":"false","pendingDispatch":"false","reqMatch":"true","sessionMatch":"false","overlap":"false","cardDim":"false","anchor":"false"},"q":{"taskId":"task_q","status":"queued","unread":"false","pendingDispatch":"false","reqMatch":"false","sessionMatch":"false","overlap":"false","cardDim":"false","anchor":"false"}}
+PASS overlap and session count are explicit without a second frame
+PASS dependency joins the highlight union without claiming a requirement/session rail
+PASS blur clears identity highlight and dimming
+PASS same-requirement-only focus does not claim a session group
+PASS a card with only a dependency relation lights the neighbour and dims the rest
+PASS mouse hover uses the same identity highlight as keyboard focus — true
+PASS leaving a card keeps the highlight during the gap
+PASS leaving the gap clears the highlight after the hysteresis delay
+PASS a session shared only with a trashed task stays anchored on itself and dims the rest
+PASS dependency overlay draws a waiting edge with the amber arrow — M 220 100 C 190 100, 230 360, 200 360
+PASS ready dependency edge keeps its arrow in the success colour — M 220 100 C 190 100, 230 360, 200 360
+PASS long-silent running card shows no stall badge
+PASS board shows blocked code
+PASS board hides the capability count when nothing was enabled (no 0/0 noise)
+PASS board shows the capability count when capabilities were applied
+PASS board shows high priority status
+PASS board card offers an icon open-session action with a Chinese label — {"label":"board.action.openSession","text":""}
+PASS board card open-session opens the linked session — ["sess_1"]
+PASS board opens the centered task detail modal
+PASS modal header carries title/priority/workspace/round, while status stays in the left summary — {"title":"待确认任务","headerStatus":null,"leftStatus":"task.status.proposed","meta":"board.priority.lowboard.modal.prioritySuffixboard.priority.normalboard.modal.prioritySuffixboard.priority.highboard.modal.prioritySuffixboard.priority.urgentboard.modal.prioritySuffixboard.modal.roundNonev0HtDotboard.drawer.updated 08:00 · 56 time.yearsAgo"}
+PASS modal left keeps the goal empty state
+PASS modal left shows the current round acceptance and materials — 7
+PASS timeline groups by round and keeps task-level events — 2
+PASS timeline uses role icons, kind chips and risk marks
+PASS clicking the whole event card expands structured details — board.field.title旧标题→新标题board.field.priorityboard.priority.normal→board.priority.high
+PASS block row carries the reason and the recover row is rendered
+PASS expanded report event shows the report summary, acceptance and materials — board.timeline.details.reportboard.timeline.detailsSourceboard.timeline.details.outcomedelivered · board.timeline.outcome.deliveredboard.timeline.details.acceptanceboard.timeline.details.acceptanceDet
+PASS clicking a material image opens the lightbox
+PASS lightbox close button closes it
+PASS clicking an unsupported document opens the preview dialog with a fallback — 兼容性评估.pdfboard.drawer.materialSourcePresented · PDF · 2.0 KB · PDFboard.drawer.materialPreviewBinary/tmp/report.pdfboard.drawer.materialFileHint/tmp/report.pdfboard.drawer.materialCopyPathboard.drawer
+PASS preview dialog closes
+PASS markdown material previews rendered content instead of only a path — # 预览标题
+
+- 条目一
+- 条目二
+PASS absolute preview URL is normalized to the same-origin path before fetch — ["/commander/tasks/task_hr/materials/mat_md/preview?sig=abc"]
+PASS plain text material previews in a scrollable code block — 纯文本行一
+纯文本行二
+PASS html click posts to the file-open route and shows no result dialog — {"dialog":false,"calls":1}
+PASS html open failure shows one lightweight notice and no dialog — board.drawer.materialHtmlOpenFallback
+PASS missing file keeps the fallback message and never fetches
+PASS task modal closes via the backdrop
+PASS round filter renders all rounds plus 全部轮次 — 10
+PASS round filter starts on all rounds
+PASS clicking a round chip filters the timeline and shows the filtered count — 1
+PASS nine-round modal closes
+PASS card actions keep the fixed order open → pause → repair → cancel — ["open-session","pause","repair-reply","cancel"]
+PASS review card hover offers a one-click accept icon action — ["open-session","cancel","accept","archive"]
+PASS quick accept is only offered on review cards
+PASS quick accept posts /accept without opening the detail drawer
+PASS running card with a stopped turn offers a replay-report icon action — ["open-session","pause","repair-reply","cancel"]
+PASS replay-report action is only offered when a running task has a stopped turn
+PASS normal running card does not offer replay-report
+PASS normal running card keeps the timer live
+PASS stopped-turn running card shows replay-report again
+PASS replay-report posts the Host repair route without opening the detail drawer
+PASS review modal shows accept/rework actions
+PASS review modal states the review rule
+PASS review modal header carries title/workspace/priority without a status pill — {"title":"待验收任务","headerStatus":null,"leftStatus":"task.status.review","priority":"normal"}
+PASS review modal shows the four-stage rail
+PASS review modal shows the full task goal — 把订单导出开关做好，覆盖边界用例与回滚路径
+PASS left column does not repeat the task title
+PASS current-round session row shows workspace and session title
+PASS review timeline audit rows show before → after diff — board.field.title旧标题→新标题board.field.priorityboard.priority.normal→board.priority.high
+PASS accept without pending dependents posts directly without a second confirmation
+PASS rework opens the comment box
+PASS rework posts the comment to /rework — [{"rework":"task_r","comment":"请补充截图证据"}]
+PASS accept with pending dependents still asks for confirmation and a handoff note
+PASS dependent accept does not post before the second click
+PASS confirming a dependent accept posts /accept
+PASS board cards are not draggable (no status drag)
+PASS board card offers an icon cancel action
+PASS cancel calls POST /commander/tasks/:id/cancel — [{"cancel":"task_p"}]
+PASS board no longer renders action toasts
+PASS no board PATCH was sent by the card
+PASS trash tab renders the archive stream — 2
+PASS trash requests the first archive batch with the page size — {"limit":60}
+PASS trash shows filters and stats
+PASS trash status filter is sent to the Host — {"limit":60,"status":"archived"}
+PASS trash offers restore for archived tasks
+PASS restore calls the Host route
+PASS board header has no back button
+PASS board zh render has no raw i18n keys
+PASS board zh render shows localized headings/columns
+PASS task modal zh render has no raw i18n keys
+PASS task modal zh header is localized and keeps status in the left summary — {"title":"待验收任务","headerStatus":null,"leftStatus":"待验收","priority":"normal"}
+PASS task modal zh feed labels are localized
+PASS task modal zh report details are localized — 报告与验收· 来自 GET /commander/tasks/:idoutcomedelivered · 交付完成验收{count} 条 · 证据不足 {gap}材料{count} 项轮次第 {round} 轮报告摘要 · 指挥官整理本轮完成导出修复，测试通过；边界用例待补。平台 changelog 最新月份条目为 2
+PASS requirement renders as a full identity row on the card, not a relation marker — 任务板关联与需求层board.priority.high
+PASS requirement cards stay static until hover/focus
+PASS two same-requirement tasks highlight as one group and dim the non-members — {"a":{"taskId":"req_a","status":"proposed","unread":"false","pendingDispatch":"false","reqMatch":"true","sessionMatch":"false","overlap":"false","cardDim":"false","anchor":"true"},"b":{"taskId":"req_b","status":"proposed","unread":"false","pendingDispatch":"false","reqMatch":"true","sessionMatch":"false","overlap":"false","cardDim":"false","anchor":"false"},"dim":5}
+PASS blur clears the requirement-only group
+PASS requirement focus also lights the dependency neighbour but keeps the session card dim — {"a":{"taskId":"mix_a","status":"running","unread":"false","pendingDispatch":"false","reqMatch":"true","sessionMatch":"false","overlap":"false","cardDim":"false","anchor":"true"},"b":{"taskId":"mix_b","status":"review","unread":"true","pendingDispatch":"false","reqMatch":"true","sessionMatch":"false","overlap":"false","cardDim":"false","anchor":"false"},"dep":{"taskId":"mix_dep","status":"running","unread":"false","pendingDispatch":"false","reqMatch":"false","sessionMatch":"false","overlap":"false","cardDim":"false","anchor":"false"},"sess":{"taskId":"mix_sess","status":"review","unread":"true","pendingDispatch":"false","reqMatch":"false","sessionMatch":"false","overlap":"false","cardDim":"true","anchor":"false"},"dim":4}
+PASS session focus lights the dependency source and leaves the other requirement card dim — {"dep":{"taskId":"mix_dep","status":"running","unread":"false","pendingDispatch":"false","reqMatch":"false","sessionMatch":"true","overlap":"false","cardDim":"false","anchor":"true"},"sess":{"taskId":"mix_sess","status":"review","unread":"true","pendingDispatch":"false","reqMatch":"false","sessionMatch":"true","overlap":"false","cardDim":"false","anchor":"false"},"a":{"taskId":"mix_a","status":"running","unread":"false","pendingDispatch":"false","reqMatch":"false","sessionMatch":"false","overlap":"false","cardDim":"false","anchor":"false"},"dim":4}
+PASS task modal shows and edits the requirement with existing-name options — {"value":"任务板关联与需求层","maxlength":"80","options":["权限校验与交付","任务板关联与需求层"]}
+PASS editing the requirement writes a board patch with the requirement field — [{"boardPatch":{"taskId":"req_a","patch":{"field":"requirement","value":"权限校验与交付","editId":"edit_2bf9d53043f2ae06f7c5e9a383bfe785","requestId":"req_board_781f97ba59b107e3"}}}]
+PASS overlay zh render has no raw i18n keys
+PASS approval card is localized
+PASS injected system messages are localized cards
+PASS C sheet is localized
+PASS session row renders ready title
+PASS session row renders pending as loading, not a final short id
+PASS session row renders missing as last4 with full id in tooltip
+
+257/257 checks passed
