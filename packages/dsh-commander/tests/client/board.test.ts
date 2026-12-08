@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, BOARD_READ_STORAGE_KEY, boardColumnCounts, TASK_STAGES, acceptanceSummary, boardColumnOf, buildBoardPatch, buildTaskFeed, buildTaskRounds,
   canAcceptTask, canArchiveTask, canCancelTask, canPauseTask, canRepairReply, blockDisplayText, canRestoreTask, formatBoardTime, formatClockTime, formatDayLabel, formatRunDurationCompact, groupBoardTasks,
-  hasPendingDispatch, isReviewTaskUnread, markBoardTaskSeen, newBoardRequestId, newEditId, parseBoardReadMap, priorityLabelKey, readStoredBoardRead,
+  hasPendingDispatch, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, newBoardRequestId, newEditId, parseBoardReadMap, priorityLabelKey, readStoredBoardRead,
   reconcileReviewAnchors, sameLocalDay, shouldCollapseSummary,
   sortColumnTasks, sortReviewColumnTasks, statusLabelKey, storeBoardRead, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
@@ -119,6 +119,9 @@ test('补投回报只在 running 且 Host 确认回合已停时显示', () => {
   for (const status of ['draft', 'proposed', 'queued', 'blocked', 'review', 'done', 'cancelled', 'archived']) {
     assert.equal(canRepairReply(task({ id: 't', status, primarySessionId: 'session-1', runtime: runtime(false) })), false, status)
   }
+  // 待报（回合结束自动进 review）：回合已停，允许补投回报。
+  assert.equal(canRepairReply(task({ id: 't', status: 'review', primarySessionId: 'session-1', reportPending: { since: 1 } })), true)
+  assert.equal(canRepairReply(task({ id: 't', status: 'review', reportPending: { since: 1 } })), false)
 })
 
 test('buildBoardPatch only emits metadata fields (never status)', () => {
@@ -1185,4 +1188,13 @@ test('requirement options dedupe existing names for the detail picker', () => {
     ]),
     ['发布流水线', '任务板关联与需求层'],
   )
+})
+
+test('isReportPendingTask only marks review tasks with a pending report', () => {
+  assert.equal(isReportPendingTask({ status: 'review', reportPending: { since: 5 } }), true)
+  assert.equal(isReportPendingTask({ status: 'review', reportPending: {} }), true)
+  // 普通待验收（无标记）、其他状态即便残留标记也不算待报。
+  assert.equal(isReportPendingTask({ status: 'review' }), false)
+  assert.equal(isReportPendingTask({ status: 'running', reportPending: { since: 5 } }), false)
+  assert.equal(isReportPendingTask({ status: 'done', reportPending: { since: 5 } }), false)
 })

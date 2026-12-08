@@ -354,7 +354,7 @@ test('注入以 DSH 上下文消息投递到 live 指挥官（system-reminder + 
   assert.equal(controller.prompts.length, 0)
 })
 
-test('工作会话 turn/end 推整行 task.updated + 链接置 idle（看板/详情无需重启）', async () => {
+test('工作会话 turn/end 推整行 task.updated、链接置 idle 并自动进待验收（待报）', async () => {
   const { webServer, stores, ctx } = await setup()
   await stores.tasks.put({
     v: 1, id: 'task_live_1', title: 'live', goal: '', status: 'running', workspaceId: 'ws-a', priority: 'normal', commandId: '',
@@ -367,14 +367,18 @@ test('工作会话 turn/end 推整行 task.updated + 链接置 idle（看板/详
   await sleep(30)
   const blocks = sse.events.join('').split('\n\n').filter((block) => block.includes('event: task.updated'))
   assert.ok(blocks.length >= 1, sse.events.join('').slice(0, 300))
-  const data = JSON.parse((blocks.at(-1) ?? '').split('data: ')[1] ?? '{}') as { task?: { id?: string; lastActivityAt?: number } }
+  const data = JSON.parse((blocks.at(-1) ?? '').split('data: ')[1] ?? '{}') as { task?: { id?: string; lastActivityAt?: number; status?: string; reportPending?: { since?: number } } }
   assert.equal(data.task?.id, 'task_live_1')
   assert.equal(data.task?.lastActivityAt, 2_000)
+  // 回合结束即自动进待验收并带「待报」，不再等 commander_task_report。
+  assert.equal(data.task?.status, 'review')
+  assert.equal(data.task?.reportPending !== undefined, true)
   // 面板头部计数同源：任务变化必须同时推 tasks.changed（否则 chip 停留在旧状态）
   const changedBlocks = sse.events.join('').split('\n\n').filter((block) => block.includes('event: tasks.changed'))
   assert.ok(changedBlocks.length >= 1, 'tasks.changed 应随 task.updated 一起推送')
   const changed = JSON.parse((changedBlocks.at(-1) ?? '').split('data: ')[1] ?? '{}') as { counts?: Record<string, number> }
-  assert.equal(changed.counts?.running, 1)
+  assert.equal(changed.counts?.review, 1)
+  assert.equal(changed.counts?.running, 0)
   assert.equal(changed.counts?.draft, 0)
   const link = stores.sessions.list().find((item) => item.sessionId === 'session-work-live')
   // 注入链路并发写 lastInjected，不能把 turn/end 写的 idle 覆盖回 running

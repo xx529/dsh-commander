@@ -527,3 +527,10 @@ test('workspace chip width follows its text and caps at one board-wide maximum',
   assert.doesNotMatch(narrow, /\.dshc-board-card-identity-icon \{ width: 12px/u)
   assert.doesNotMatch(narrow, /\.dshc-ws-chip \.dshc-board-card-identity-icon \{ width: 12px/u)
 })
+
+test('pending-report badge uses the review lane tone with a soft fill', () => {
+  const badge = block(STYLES, ".dshc-board-badge[data-tone='report']")
+  assert.match(badge, /color:\s*var\(--dshc-col-review\);/u)
+  assert.match(badge, /border-color:\s*color-mix\(in srgb, var\(--dshc-col-review\) 62%, transparent\);/u)
+  assert.match(badge, /background:\s*color-mix\(in srgb, var\(--dshc-col-review\) 14%, transparent\);/u)
+})

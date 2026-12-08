@@ -105,3 +105,37 @@ test('review→done allows commander_accept alongside user_accept; other actors 
   assert.equal(checkTransition(review, 'done', { actor: 'commander_tool' }).ok, false)
   assert.equal(checkTransition(review, 'done', { actor: 'host_turn' }).ok, false)
 })
+
+// ---------------------------------------------------------------- 回合结束自动进待验收（待报子态）
+test('host_turn 的 running→review 允许无验收（自动进待验收），其他 actor 仍要求验收项', () => {
+  const running = task({ status: 'running' })
+  const auto = checkTransition(running, 'review', { actor: 'host_turn' })
+  assert.equal(auto.ok, true)
+  assert.equal(checkTransition(running, 'review', { actor: 'commander_tool' }).ok, false)
+  assert.equal(checkTransition(running, 'review', { actor: 'commander_tool', acceptanceCount: 1 }).ok, true)
+  // 只有 running 来源可自动进；queued/blocked 仍按原守卫。
+  assert.equal(checkTransition(task({ status: 'queued', primarySessionId: 's' }), 'review', { actor: 'host_turn' }).ok, false)
+})
+
+test('review→blocked 的 commander_tool 只在有待报标记时允许', () => {
+  const pending = task({ status: 'review', reportPending: { since: 5, sessionId: 's' } })
+  assert.equal(checkTransition(pending, 'blocked', { actor: 'commander_tool', blockReason: '异常结束' }).ok, true)
+  assert.equal(checkTransition(task({ status: 'review', acceptance }), 'blocked', { actor: 'commander_tool', blockReason: 'x' }).ok, false)
+  assert.equal(checkTransition(task({ status: 'review', acceptance }), 'blocked', { actor: 'host_dispatch', blockReason: 'x' }).ok, true)
+})
+
+test('离开 review 的迁移清 reportPending；accept 也清', async () => {
+  const reviewPending = task({ status: 'review', reportPending: { since: 5, sessionId: 's' } })
+  const done = checkTransition(reviewPending, 'done', { actor: 'user_accept' })
+  assert.equal(done.ok, true)
+  if (done.ok) {
+    assert.equal(done.effects.clearReportPending, true)
+    assert.match(effectsSummary(done.effects), /clear-report-pending/)
+  }
+  assert.equal(checkTransition(reviewPending, 'queued', { actor: 'host_dispatch', hasPrimarySession: true }).ok, true)
+  const stores = createStores(await createFakeStorageDomain().open(commanderDomainSpec))
+  await stores.tasks.put(reviewPending)
+  const accepted = await transitionTask({ stores, now: () => 200 }, { taskId: 'task_sm', to: 'done', actor: 'user_accept' })
+  assert.equal(accepted.ok, true)
+  assert.equal(stores.tasks.get('task_sm')?.reportPending, undefined)
+})

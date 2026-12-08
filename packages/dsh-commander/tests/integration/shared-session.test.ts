@@ -90,6 +90,11 @@ test('两卡共会话：turn 1/2 分别投给 task_a/task_b，随后两张都能
   ctx.emit('session/event', { id: SESSION }, { seq: 9, type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } })
   ctx.emit('session/event', { id: SESSION }, { seq: 19, type: 'turn/end', data: { turn: 2, reason: { kind: 'completed' } } })
   assert.equal(await waitFor(() => followupTexts(agent).filter((text) => text.includes('[session-reply]')).length >= 2), true)
+  // 回合结束即自动进待验收：turn 1 归 task_a（无 link）、turn 2 归 link 的 task_b，两张都带「待报」。
+  assert.equal(stores.tasks.get('task_a')?.status, 'review')
+  assert.equal(stores.tasks.get('task_a')?.reportPending !== undefined, true)
+  assert.equal(stores.tasks.get('task_b')?.status, 'review')
+  assert.equal(stores.tasks.get('task_b')?.reportPending !== undefined, true)
   const replies = followupTexts(agent)
   assert.equal(replies.some((text) => text.includes('reply A') && text.includes('taskId=task_a')), true)
   assert.equal(replies.some((text) => text.includes('reply B') && text.includes('taskId=task_b')), true)
@@ -111,6 +116,9 @@ test('两卡共会话：turn 1/2 分别投给 task_a/task_b，随后两张都能
   assert.equal(acceptedB?.status, 'review')
   assert.equal(stores.tasks.get('task_a')?.status, 'review')
   assert.equal(stores.tasks.get('task_b')?.status, 'review')
+  // report 到达后「待报」消失，卡片回到正常待验收。
+  assert.equal(stores.tasks.get('task_a')?.reportPending, undefined)
+  assert.equal(stores.tasks.get('task_b')?.reportPending, undefined)
 })
 
 test('补投回报路由：running 且有已结束回合时重投正确 taskId；重复点击幂等', async () => {
@@ -141,6 +149,14 @@ test('补投回报路由：回合未结束 409；非 running 409；未知任务 
   await review.stores.tasks.put({ ...task, status: 'review', version: task.version + 1 })
   const notRunning = await review.webServer.invoke('POST', '/commander/tasks/task_a/repair-reply', {})
   assert.equal(notRunning.status, 409)
+
+  // 待报（回合结束自动进 review）仍可补投回报：把提交给指挥官的 [session-reply] 重发一次。
+  const pendingTask = review.stores.tasks.get('task_a')
+  assert.ok(pendingTask !== undefined)
+  await review.stores.tasks.put({ ...pendingTask, status: 'review', reportPending: { since: 2, sessionId: SESSION }, version: pendingTask.version + 1 })
+  const repairPending = await review.webServer.invoke('POST', '/commander/tasks/task_a/repair-reply', {})
+  assert.equal(repairPending.status, 200)
+  assert.equal((repairPending.body as { ok?: boolean }).ok, true)
 
   const missing = await review.webServer.invoke('POST', '/commander/tasks/task_missing/repair-reply', {})
   assert.equal(missing.status, 404)

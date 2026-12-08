@@ -141,6 +141,7 @@ export async function handleTaskGet(deps: ApiDeps, taskId: string): Promise<Json
         ...dependencyView,
         ...(task.acceptNote !== undefined ? { acceptNote: task.acceptNote } : {}),
         ...(task.acceptedBy !== undefined ? { acceptedBy: task.acceptedBy } : {}),
+        ...(task.reportPending !== undefined ? { reportPending: task.reportPending } : {}),
         ...(task.archivedFrom !== undefined ? { archivedFrom: task.archivedFrom } : {}),
       },
       acceptance: task.acceptance,
@@ -201,6 +202,7 @@ function taskSummary(deps: ApiDeps, task: import('../../schema.ts').TaskRecord) 
     ...dependencyView,
     ...(task.acceptNote !== undefined ? { acceptNote: task.acceptNote } : {}),
     ...(task.acceptedBy !== undefined ? { acceptedBy: task.acceptedBy } : {}),
+    ...(task.reportPending !== undefined ? { reportPending: task.reportPending } : {}),
     ...(task.archivedAt !== undefined ? { archivedAt: task.archivedAt } : {}),
   }
 }
@@ -753,7 +755,7 @@ export async function handleTaskRepairReply(deps: ApiDeps, taskId: string): Prom
     return { status: 200, body: { ok: true, taskId, duplicate: true } }
   }
   const messages: Record<'not_running' | 'no_session' | 'no_reply' | 'turn_running', string> = {
-    not_running: '只有 running 任务需要补投回报；该任务当前不是 running',
+    not_running: '只有 running 或「待报」（回合结束自动待验收）的任务可以补投回报；该任务当前不是这两种状态',
     no_session: '任务没有当前轮主会话，无法补投',
     no_reply: '没有找到该任务的派发记录或工作会话回复，无法补投；可改用暂停/受阻流程',
     turn_running: '该任务的回合仍在运行，等结束或停止后再补投',

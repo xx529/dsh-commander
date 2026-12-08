@@ -564,6 +564,14 @@ export function isReviewTaskUnread(
   return record.lastSeenAt < (record.reviewEnteredAt ?? boardTaskTime(task))
 }
 
+/**
+ * 回合结束自动进待验收、报告还没整理（review + reportPending）：
+ * 卡片显示「待报」，和正常待验收卡区分。
+ */
+export function isReportPendingTask(task: Pick<TaskView, 'status' | 'reportPending'>): boolean {
+  return task.status === 'review' && task.reportPending !== undefined
+}
+
 /** 待验收列排序：未读在前，各自按创建时间升序（同毫秒按 id，保持稳定）。 */
 export function sortReviewColumnTasks(tasks: readonly TaskView[], read: BoardReadMap): TaskView[] {
   const unread: TaskView[] = []
@@ -599,6 +607,8 @@ export function canAcceptTask(task: TaskView): boolean {
  * `turnStateKnown=false`（旧宿主/读不到会话事件）一律不显示，避免凭 lastActivityAt 猜。
  */
 export function canRepairReply(task: TaskView): boolean {
+  // 待报（回合结束自动进 review）同样允许补投：回合已停，只是指挥官还没收到/还没整理。
+  if (isReportPendingTask(task)) return (task.primarySessionId ?? '') !== ''
   return task.status === 'running'
     && (task.primarySessionId ?? '') !== ''
     && task.runtime?.round === taskRoundOf(task)

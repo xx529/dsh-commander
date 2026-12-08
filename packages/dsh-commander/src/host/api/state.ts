@@ -63,6 +63,8 @@ export interface TaskView {
   acceptedBy?: 'user' | 'commander'
   /** 全局单确认卡：该任务是否有未决确认。 */
   pendingDispatch: boolean
+  /** 回合结束自动进 review、报告未整理时的「待报」标记（review 子态）。 */
+  reportPending?: { since: number; sessionId?: string }
   /** 当前轮运行统计（running 任务才有；加法字段）。 */
   runtime?: TaskRoundRuntime
 }
@@ -211,6 +213,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
     hasPendingDependents: hasPendingDependents(dependencies?.tasks ?? [], task.id),
     ...(task.acceptedBy !== undefined ? { acceptedBy: task.acceptedBy } : {}),
     pendingDispatch: dependencies?.pendingDispatchTaskId === task.id,
+    ...(task.reportPending !== undefined ? { reportPending: task.reportPending } : {}),
     ...(dependencies?.runtime !== undefined ? { runtime: dependencies.runtime } : {}),
   }
 }

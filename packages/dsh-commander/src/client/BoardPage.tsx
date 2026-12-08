@@ -18,7 +18,7 @@ import {
   boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS,
   createHoverHysteresis, boardVisibleTasks, boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
   formatBoardTime, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
-  archiveCount, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
+  archiveCount, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
 } from './board'
 import type { BoardColumnId, BoardFilter, BoardFilterOption, BoardReadMap, BoardTimeRange } from './board'
@@ -763,7 +763,10 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   const showsRun = task.status === 'running' && task.runtime !== undefined && task.runtime.round === taskRoundOf(task)
                   // 未读标识只属于待验收列：本次进入 review 后还没打开过详情。
                   const unread = column.id === 'review' && isReviewTaskUnread(task, readState[task.id])
+                  const reportPending = isReportPendingTask(task)
                   const cardBadges: ReactNode[] = []
+                  // 回合已结束、报告尚未整理：待验收里最优先的动作提示（先于未读/待确认）。
+                  if (reportPending) cardBadges.push(<span key="report" className="dshc-board-badge" data-tone="report" title={t('board.card.pendingReportHint')}>{t('board.card.pendingReport')}</span>)
                   if (unread) cardBadges.push(<span key="unread" className="dshc-board-badge" data-tone="unread" title={t('board.card.unreadHint')}>{t('board.card.unread')}</span>)
                   if (hasPendingDispatch(task, pendingTaskIds)) cardBadges.push(<span key="pending" className="dshc-board-badge" data-tone="pending">{t('board.card.pendingConfirm')}</span>)
                   if (task.pendingContinue === true) cardBadges.push(<span key="continue" className="dshc-board-badge" data-tone="continue">{t('board.card.continueDispatch')}</span>)
@@ -776,6 +779,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     data-task-id={task.id}
                     data-status={task.status ?? ''}
                     data-unread={unread ? 'true' : 'false'}
+                    data-report-pending={reportPending ? 'true' : 'false'}
                     data-pending-dispatch={hasPendingDispatch(task, pendingTaskIds) ? 'true' : 'false'}
                     data-req-match={reqMatch ? 'true' : 'false'}
                     data-session-match={sessionMatch ? 'true' : 'false'}

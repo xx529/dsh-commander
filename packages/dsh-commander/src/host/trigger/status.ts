@@ -5,6 +5,7 @@ import type { StoreSet } from '../store/index.ts'
 import type { TaskRecord, TaskStatus } from '../schema.ts'
 import { readSessionEvents } from '../session/session-records.ts'
 import { transitionTask } from '../tasks/state-machine.ts'
+import { candidateTasksForSession, resolveTurnTask } from './attribution.ts'
 
 export interface WorkStatusDeps {
   ctx: CordisContext
@@ -16,7 +17,7 @@ export interface WorkStatusDeps {
 
 export interface WorkStatusResult {
   taskId: string
-  status: 'running' | 'queued'
+  status: 'running' | 'queued' | 'review'
   sessionStatus: 'running' | 'idle'
 }
 
@@ -48,6 +49,53 @@ export function findWorkLink(stores: StoreSet, sessionId: string): { link: Retur
   return undefined
 }
 
+
+/**
+ * 回合结束要自动进 review 的 running 任务。
+ * 只有一个 running 任务时直接用（不读事件日志）；共用会话按 prompt/turn 归属解析，
+ * 避免把 A 的回合记到 B 的任务上。
+ */
+async function runningTaskOfEndedTurn(deps: WorkStatusDeps, sessionId: string, event: SessionEventLike): Promise<TaskRecord | null> {
+  const candidates = candidateTasksForSession(deps.stores, sessionId).filter((task) => task.status === 'running')
+  if (candidates.length === 0) return null
+  if (candidates.length === 1) return candidates[0] ?? null
+  let events: SessionEventLike[] = []
+  try {
+    events = await readSessionEvents(deps.ctx, sessionId)
+  } catch {
+    events = []
+  }
+  const turn = turnOf(event)
+  const resolution = resolveTurnTask({
+    stores: deps.stores,
+    sessionId,
+    events,
+    turnId: turn === null ? '' : String(turn),
+  })
+  return resolution !== undefined && resolution.task.status === 'running' ? resolution.task : null
+}
+
+/**
+ * 工作会话回合结束：running → review，并打 reportPending（看板「待报」）。
+ * 统一走状态机；迁移失败返回 null，调用方保持原状态（report 仍可从 running 接收，不静默卡死）。
+ */
+async function reviewAtTurnEnd(deps: WorkStatusDeps, sessionId: string, event: SessionEventLike, at: number): Promise<TaskRecord | null> {
+  const target = await runningTaskOfEndedTurn(deps, sessionId, event)
+  if (target === null) return null
+  const transition = await transitionTask(
+    { stores: deps.stores, now: () => at, ...(deps.onTaskChanged !== undefined ? { onTaskChanged: deps.onTaskChanged } : {}) },
+    {
+      taskId: target.id,
+      to: 'review',
+      actor: 'host_turn',
+      timelineText: '工作会话回合结束，自动进入待验收（待报告）',
+      timelineExtra: { actor: 'host', changes: [{ field: 'status', before: 'running', after: 'review' }] },
+      mutate: (_current, changedAt) => ({ reportPending: { since: changedAt, ...(sessionId !== '' ? { sessionId } : {}) } }),
+    },
+  )
+  return transition.ok ? transition.task : null
+}
+
 /** 处理一个 session/event（M1：只维护状态与 lastActivityAt，不注入任何消息）。 */
 export async function handleWorkSessionEvent(deps: WorkStatusDeps, sessionId: string, event: SessionEventLike): Promise<WorkStatusResult | null> {
   const type = event.type
@@ -63,7 +111,11 @@ export async function handleWorkSessionEvent(deps: WorkStatusDeps, sessionId: st
     status: running ? 'running' : 'idle',
   }))
   const task = deps.stores.tasks.get(found.taskId)
-  let taskStatus: 'running' | 'queued' = task?.status === 'queued' || task?.status === 'blocked' ? (running ? 'running' : 'queued') : (task?.status as 'running' | 'queued') ?? 'queued'
+  let taskStatus: 'running' | 'queued' | 'review' = task?.status === 'queued' || task?.status === 'blocked'
+    ? (running ? 'running' : 'queued')
+    : task?.status === 'running'
+      ? 'running'
+      : 'review'
   if (task !== undefined) {
     if (running && (task.status === 'queued' || task.status === 'blocked')) {
       // queued/blocked → running 也走统一迁移入口（清 block；状态真变化才写时间线）。
@@ -74,9 +126,18 @@ export async function handleWorkSessionEvent(deps: WorkStatusDeps, sessionId: st
       // manual blocked 不自动恢复：任务保持 blocked，返回给调用方的 taskStatus 不能谎报 running。
       if (transition.ok) taskStatus = transition.task.status as 'running' | 'queued'
       else if (task.status === 'blocked') taskStatus = 'queued'
+    } else if (!running) {
+      // 回合结束：先把 running 任务自动推进到 review（待报），再兜底刷新 lastActivityAt。
+      const reviewed = await reviewAtTurnEnd(deps, sessionId, event, at)
+      if (reviewed !== null) {
+        taskStatus = 'review'
+      } else {
+        const updated = await deps.stores.tasks.update(task.id, (current) => ({ ...current, lastActivityAt: at, updatedAt: at }), task.version)
+        deps.onTaskChanged?.(updated)
+      }
     } else {
       const updated = await deps.stores.tasks.update(task.id, (current) => ({ ...current, lastActivityAt: at, updatedAt: at }), task.version)
-      if (running) taskStatus = updated.status as 'running' | 'queued'
+      if (updated.status === 'running' || updated.status === 'queued' || updated.status === 'review') taskStatus = updated.status
       deps.onTaskChanged?.(updated)
     }
   }

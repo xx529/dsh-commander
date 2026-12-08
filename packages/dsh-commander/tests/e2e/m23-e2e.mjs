@@ -223,10 +223,21 @@ try {
 
   // ================================================================ M3 turn/end 注入 + commander_task_report + accept
   await dispatchNew(host, t1, wsId)
-  const running1 = await host.waitFor(async () => { const d = await stateOf(host, t1); return d?.task?.status === 'running' || d?.task?.status === 'queued' ? d : null }, { timeoutMs: 40000 })
+  // stub 回合很快：可能在第一次轮询前就已 turn/end 自动进待验收，这里接受 running/queued/review 三种落点。
+  const running1 = await host.waitFor(async () => {
+    const d = await stateOf(host, t1)
+    return d?.task?.status === 'running' || d?.task?.status === 'queued' || d?.task?.status === 'review' ? d : null
+  }, { timeoutMs: 40000 })
   writeJson(path.join(M3, '20-task1-running.json'), running1)
-  const session1 = (running1?.sessions ?? []).find((item) => item.role === 'work')?.sessionId ?? ''
-  add('M3 派发后工作会话 running（T1）', running1 !== null && session1 !== '', `status=${running1?.task?.status} session=${session1}`)
+  const session1 = (running1?.sessions ?? []).find((item) => item.role === 'work')?.sessionId ?? running1?.task?.primarySessionId ?? ''
+  add('M3 派发后任务进入运行中/已自动待验收并绑定工作会话（T1）', running1 !== null && session1 !== '', `status=${running1?.task?.status} session=${session1}`)
+  // 回合结束即自动进待验收并带「待报」，不等 commander_task_report。
+  const autoReviewed1 = await host.waitFor(async () => {
+    const d = await stateOf(host, t1)
+    return d?.task?.status === 'review' && d?.task?.reportPending !== undefined ? d : null
+  }, { timeoutMs: 40000 })
+  writeJson(path.join(M3, '20b-task1-auto-review.json'), autoReviewed1)
+  add('M3 turn/end → 任务自动进待验收并带 reportPending（不等 report）', autoReviewed1 !== null, `status=${autoReviewed1?.task?.status} reportPending=${autoReviewed1?.task?.reportPending !== undefined}`)
   const injection = await host.waitFor(async () => {
     const events = await host.sessionEvents(commanderSid)
     const hit = events.filter((event) => {
@@ -246,6 +257,7 @@ try {
   const review1 = await host.waitFor(async () => { const d = await stateOf(host, t1); return d?.task?.status === 'review' ? d : null }, { timeoutMs: 30000 })
   writeJson(path.join(M3, '23-task1-review.json'), review1)
   add('M3 commander_task_report → task review + acceptance≥1 + evidence_present', review1 !== null && (review1?.acceptance?.length ?? 0) >= 1 && review1.acceptance.some((item) => item.state === 'evidence_present'), `status=${review1?.task?.status} acceptance=${review1?.acceptance?.length}`)
+  add('M3 report 成功后「待报」标记消失', review1?.task?.reportPending === undefined, `reportPending=${review1?.task?.reportPending !== undefined}`)
   const patchReviewNoAcceptance = await host.send('PATCH', `/commander/board/tasks/${(await createTask(host))?.id ?? ''}`, { field: 'status', value: 'review', editId: editId(), requestId: 'req_m2_review_no_acc' }).catch(() => null)
   add('M2 PATCH status 不再接受（400/409）', patchReviewNoAcceptance !== null && (patchReviewNoAcceptance.status === 400 || patchReviewNoAcceptance.status === 409) && (patchReviewNoAcceptance.body?.code === 'invalid_request' || patchReviewNoAcceptance.body?.code === 'conflict'), `http=${patchReviewNoAcceptance?.status}`)
   const accept = await host.send('POST', `/commander/tasks/${t1}/accept`, { requestId: 'req_m3_accept_1' })
@@ -256,8 +268,11 @@ try {
   const task2 = await createTask(host)
   const t2 = task2?.id ?? ''
   await dispatchNew(host, t2, wsId)
-  const running2 = await host.waitFor(async () => { const d = await stateOf(host, t2); return d?.task?.status === 'running' || d?.task?.status === 'queued' ? d : null }, { timeoutMs: 40000 })
-  const session2 = (running2?.sessions ?? []).find((item) => item.role === 'work')?.sessionId ?? ''
+  const running2 = await host.waitFor(async () => {
+    const d = await stateOf(host, t2)
+    return d?.task?.status === 'running' || d?.task?.status === 'queued' || d?.task?.status === 'review' ? d : null
+  }, { timeoutMs: 40000 })
+  const session2 = (running2?.sessions ?? []).find((item) => item.role === 'work')?.sessionId ?? running2?.task?.primarySessionId ?? ''
   await organize(host, t2, session2)
   const review2 = await host.waitFor(async () => { const d = await stateOf(host, t2); return d?.task?.status === 'review' ? d : null }, { timeoutMs: 30000 })
   add('M3 第二个任务 commander_task_report → review', review2 !== null, `status=${review2?.task?.status}`)

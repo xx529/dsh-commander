@@ -110,7 +110,7 @@ test('snapshot exposes running runtime with current-round steps and turn state',
   assert.ok(row.runtime.elapsedMs >= 55_000)
 })
 
-test('turn/end flips runtime to stopped and freezes elapsed without waiting for a task status change', async () => {
+test('turn/end 让任务自动进待验收（待报），运行统计随之收起', async () => {
   const host = await createRuntimeHost()
   const at = Date.now()
   host.events.push({ seq: 4, type: 'turn/end', time: at, data: { turn: 1 } })
@@ -118,12 +118,13 @@ test('turn/end flips runtime to stopped and freezes elapsed without waiting for 
   await new Promise(resolve => setTimeout(resolve, 20))
   const webServer = host.ctx.services.get('webServer') as ReturnType<typeof createFakeWebServer>
   const state = await webServer.invoke('GET', '/commander/state')
-  const row = (state.body as { tasks: RuntimeTaskRow[] }).tasks.find(task => task.id === host.task.id)
-  assert.equal(row?.status, 'running')
-  assert.equal(row?.runtime?.sessionRunning, false)
-  assert.equal(row?.runtime?.turnStateKnown, true)
-  assert.equal(row?.runtime?.steps, 2)
-  assert.ok((row?.runtime?.endedAt ?? 0) >= at)
+  const row = (state.body as { tasks: RuntimeTaskRow[] }).tasks.find(task => task.id === host.task.id) as
+    | (RuntimeTaskRow & { reportPending?: { since?: number } })
+    | undefined
+  assert.equal(row?.status, 'review')
+  assert.equal(row?.reportPending !== undefined, true)
+  // runtime 只属于 running 任务：进入待验收后底行改显示验收信息，不再挂本轮运行统计。
+  assert.equal(row?.runtime, undefined)
 })
 
 test('a running task whose session is gone is reported stopped even without turn/end', async () => {

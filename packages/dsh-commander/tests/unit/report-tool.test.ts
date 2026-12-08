@@ -181,3 +181,77 @@ test('commander_task_report 写入显式材料并自动归并 present 文件', a
     await rm(dir, { recursive: true, force: true })
   }
 })
+
+// ---------------------------------------------------------------- 自动进待验收（待报）后的 report
+const pendingTask = (overrides: Partial<TaskRecord> = {}) => setup({ status: 'review', reportPending: { since: 3, sessionId: 'session-work-1' }, ...overrides })
+
+test('commander_task_report 接收自动进 review 的待报任务：delivered 清标记并写验收', async () => {
+  const { stores, spec, exec, tools } = await pendingTask()
+  const result = (await spec.execute({
+    taskId: 'task_report_1', sessionId: 'session-work-1', seqFrom: 1, seqTo: 10, outcome: 'delivered',
+    acceptance: [{ text: '自动进待验收后仍可报告', evidence: 'seq 5', derivedFromSeq: 5 }], summary: '报告到达',
+  }, exec)) as { status: string; ok?: boolean }
+  assert.equal(result.status, 'review')
+  const task = stores.tasks.get('task_report_1')
+  assert.equal(task?.status, 'review')
+  assert.equal(task?.reportPending, undefined)
+  assert.equal(task?.acceptance.length, 1)
+  assert.deepEqual(task?.reportSummary, { text: '报告到达', at: 5000, round: 1 })
+  assert.equal(task?.timeline.at(-1)?.type, 'report')
+  tools.dispose()
+})
+
+test('待报任务 report(delivered) 缺验收项仍拒绝且保留标记（可重试，不静默丢）', async () => {
+  const { stores, spec, exec, tools } = await pendingTask()
+  const result = (await spec.execute({ taskId: 'task_report_1', sessionId: 'session-work-1', seqFrom: 1, seqTo: 10, outcome: 'delivered', acceptance: [], summary: 's' }, exec)) as { ok: boolean; code: string }
+  assert.equal(result.ok, false)
+  assert.equal(result.code, 'invalid_request')
+  assert.equal(stores.tasks.get('task_report_1')?.status, 'review')
+  assert.equal(stores.tasks.get('task_report_1')?.reportPending !== undefined, true)
+  tools.dispose()
+})
+
+test('待报任务 report(blocked) 允许：转 blocked 并清标记', async () => {
+  const { stores, spec, exec, tools } = await pendingTask()
+  const result = (await spec.execute({ taskId: 'task_report_1', sessionId: 'session-work-1', seqFrom: 1, seqTo: 10, outcome: 'blocked', acceptance: [], summary: '会话异常结束，等外部依赖' }, exec)) as { status: string }
+  assert.equal(result.status, 'blocked')
+  const task = stores.tasks.get('task_report_1')
+  assert.equal(task?.status, 'blocked')
+  assert.equal(task?.reportPending, undefined)
+  assert.equal(task?.block?.code, 'report_blocked')
+  assert.equal(task?.block?.reason, '会话异常结束，等外部依赖')
+  tools.dispose()
+})
+
+test('待报任务 report(no_progress) 被拒绝（已自动进待验收，不适用），标记保留', async () => {
+  const { stores, spec, exec, tools } = await pendingTask()
+  const result = (await spec.execute({ taskId: 'task_report_1', sessionId: 'session-work-1', seqFrom: 1, seqTo: 10, outcome: 'no_progress', acceptance: [], summary: 's' }, exec)) as { ok: boolean; code: string; message: string }
+  assert.equal(result.ok, false)
+  assert.equal(result.code, 'invalid_request')
+  assert.match(result.message, /no_progress/u)
+  assert.equal(stores.tasks.get('task_report_1')?.status, 'review')
+  assert.equal(stores.tasks.get('task_report_1')?.reportPending !== undefined, true)
+  tools.dispose()
+})
+
+test('普通待验收（无待报标记）仍拒绝 report，语义不变', async () => {
+  const acceptance = [{ id: 'acc_1', text: 'A', source: 'commander' as const, state: 'evidence_present' as const }]
+  const { spec, exec, tools } = await setup({ status: 'review', acceptance })
+  const result = (await spec.execute({ taskId: 'task_report_1', sessionId: 'session-work-1', seqFrom: 1, seqTo: 10, outcome: 'delivered', acceptance: [{ text: 'B', derivedFromSeq: 5 }], summary: 's' }, exec)) as { ok: boolean; code: string }
+  assert.equal(result.ok, false)
+  assert.equal(result.code, 'invalid_status')
+  tools.dispose()
+})
+
+test('commander_task_get 暴露 reportPending：自动进待验收为 true，report 后为 false', async () => {
+  const { tools, spec, exec } = await pendingTask()
+  const getSpec = tools.specs()?.commander_task_get as { execute: (args: unknown, exec: unknown) => Promise<unknown> }
+  const before = (await getSpec.execute({ taskId: 'task_report_1' }, exec)) as { status: string; reportPending: boolean }
+  assert.equal(before.status, 'review')
+  assert.equal(before.reportPending, true)
+  await spec.execute({ taskId: 'task_report_1', sessionId: 'session-work-1', seqFrom: 1, seqTo: 10, outcome: 'partial', acceptance: [{ text: 'A', derivedFromSeq: 5 }], summary: '报告' }, exec)
+  const after = (await getSpec.execute({ taskId: 'task_report_1' }, exec)) as { status: string; reportPending: boolean }
+  assert.equal(after.status, 'review')
+  assert.equal(after.reportPending, false)
+  tools.dispose()
+})

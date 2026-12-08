@@ -294,6 +294,13 @@ export interface ReportSummary {
   round?: number
 }
 
+/** 2026-12-09：回合结束自动进 review 后、commander_task_report 尚未到达时的「待报」标记（review 子态）。 */
+export interface ReportPending {
+  since: number
+  /** 结束回合的工作会话；用于展示/tooltip，不作为清除条件。 */
+  sessionId?: string
+}
+
 export interface TaskRecord {
   v: 1
   id: string
@@ -325,6 +332,8 @@ export interface TaskRecord {
   reportSummary?: ReportSummary
   /** 当前轮最近一次 commander_task_report 的材料（方案 A：报告级统一材料区）。 */
   reportMaterials?: ReportMaterial[]
+  /** 工作会话回合结束自动进 review、报告未整理时的「待报」标记；report/离开 review 时清除。 */
+  reportPending?: ReportPending
   /** 指挥官在 draft/派发前落库的能力需求建议；spawn 一律以最新值为准。 */
   capabilityNeeds?: string[]
   capabilities?: CapabilityPlan
@@ -662,6 +671,11 @@ export const isReportMaterial: Validator<ReportMaterial> = (value) => {
     isOptional(isMaterialMeta)(value.meta)
 }
 
+export const isReportPending: Validator<ReportPending> = (value) =>
+  isObject(value) &&
+  isNumber(value.since) &&
+  isOptional(isString)(value.sessionId)
+
 export const isAcceptanceRound: Validator<AcceptanceRound> = (value) =>
   isObject(value) &&
   isInt(value.round) &&
@@ -719,6 +733,7 @@ export const isTaskRecord: Validator<TaskRecord> = (value) =>
   isOptional(isArrayOf(isString))(value.workspaceIds) &&
   isOptional(isReportSummary)(value.reportSummary) &&
   isOptional(isArrayOf(isReportMaterial))(value.reportMaterials) &&
+  isOptional(isReportPending)(value.reportPending) &&
   (value.capabilityNeeds === undefined || (isArrayOf(isString)(value.capabilityNeeds) && value.capabilityNeeds.length <= 10)) &&
   isOptional(isCapabilityPlan)(value.capabilities) &&
   isOptional(isObject)(value.progress) &&

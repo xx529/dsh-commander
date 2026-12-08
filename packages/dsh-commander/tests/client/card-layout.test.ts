@@ -148,3 +148,12 @@ test('card actions do not occupy a permanent row', () => {
   const actions = body.indexOf('dshc-board-card-actions')
   assert.ok(foot >= 0 && actions > foot, 'actions should sit after the foot content')
 })
+
+test('review card shows the pending-report badge only for the auto-review sub-state', () => {
+  // 徽标在卡片 article 之前的 cardBadges 里构建；标记本身挂在 article 的 data 属性上。
+  assert.match(SOURCE, /isReportPendingTask\(task\)/u)
+  assert.match(SOURCE, /data-tone="report"/u)
+  assert.match(SOURCE, /board\.card\.pendingReport/u)
+  assert.match(SOURCE, /board\.card\.pendingReportHint/u)
+  assert.match(cardBody(), /data-report-pending=\{reportPending \? 'true' : 'false'\}/u)
+})

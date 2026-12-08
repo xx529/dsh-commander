@@ -3,6 +3,7 @@
 > 日期：2026-11-22
 > 状态：**定案（已实施，2026-11-22）**。本文取代 `task-state-machine-contract-patch.md` 中的讨论口径；两者冲突时以本文为准。
 > **2026-11-27 补丁**：`accept-handoff-contract.md` 扩展了 `review→done` 的 actor（新增 `commander_accept`，仅限有未终结后继的任务）、新增 `acceptNote/acceptedBy` 字段与 `commander_task_accept` 工具；与本文冲突处以补丁文档为准。
+> **2026-12-09 补丁**：`auto-review-contract-patch.md` 新增「工作会话 `turn/end` 自动 `running→review` + `reportPending`（看板「待报」）」子态，扩展 `running→review` 的 `host_turn` actor 与「自动进 review 后 report 仍可接收」的规则；与本文冲突处以补丁文档为准。
 > 范围：**单任务状态机、工具语义、依赖编排、看板与验证**。
 > 不在范围：Task Group / 子任务 / 单任务并行多工作区（仅保留讨论稿，见旧文档 §13）；无人值守全自动；多确认卡。
 > 吸收来源：DSH **0.2.2-rc.3** 的 Agent Team 任务模型（`@deepseek-ai/dsh-agent-team` / `@deepseek-ai/dsh-tool-agent-team`）中可复用的纪律：action enum、`expectedRevision` CAS、`commander_task_get`、派生 `ready`、任务记录单一通用 mutator、不自动启动。

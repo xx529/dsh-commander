@@ -780,6 +780,12 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 .dshc-board-badge[data-tone='queued'] { color: var(--dshc-col-running); border-color: var(--dshc-col-running); }
 /* 待验收未读：小角标 + 卡片描边轻提示；不抢待确认/继续派发等动作徽标。 */
 .dshc-board-badge[data-tone='unread'] { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); }
+/* 待报：回合已结束、自动进待验收但报告未整理；评审列色 + 淡底，与正常待验收/未读区分。 */
+.dshc-board-badge[data-tone='report'] {
+  color: var(--dshc-col-review);
+  border-color: color-mix(in srgb, var(--dshc-col-review) 62%, transparent);
+  background: color-mix(in srgb, var(--dshc-col-review) 14%, transparent);
+}
 .dshc-board-card[data-unread='true'] { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, var(--dsw-alias-border-l1)); }
 /* 第三段：底行 = 时长 · 步数 · 绝对时间 | 能力；hover 能力让位给右下角操作。 */
 .dshc-board-card-foot {

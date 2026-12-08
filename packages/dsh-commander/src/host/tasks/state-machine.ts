@@ -41,6 +41,8 @@ export interface TransitionEffects {
   clearArchivedFields: boolean
   /** 离开 archived：清依赖提醒去重标记。 */
   clearDependencyNotifiedAt: boolean
+  /** 离开 review：清「待报」标记（回合结束自动进 review 的子态）。 */
+  clearReportPending: boolean
   timelineType: TaskTimelineItem['type']
 }
 
@@ -62,7 +64,7 @@ const EDGE_ACTORS: Readonly<Record<string, readonly TransitionActor[]>> = {
   'queued>blocked': ['commander_tool', 'user_block'],
   'queued>cancelled': ['commander_tool', 'user_cancel'],
   'running>running': ['commander_tool'],
-  'running>review': ['commander_tool'],
+  'running>review': ['commander_tool', 'host_turn'],
   'running>blocked': ['commander_tool', 'user_block'],
   'running>cancelled': ['commander_tool', 'user_cancel'],
   'blocked>running': ['host_turn', 'commander_tool'],
@@ -70,7 +72,7 @@ const EDGE_ACTORS: Readonly<Record<string, readonly TransitionActor[]>> = {
   'blocked>proposed': ['commander_tool'],
   'blocked>cancelled': ['commander_tool', 'user_cancel'],
   'review>queued': ['host_dispatch'],
-  'review>blocked': ['host_dispatch'],
+  'review>blocked': ['host_dispatch', 'commander_tool'],
   'review>done': ['user_accept', 'commander_accept'],
   'review>cancelled': ['commander_tool', 'user_cancel'],
   'review>archived': ['user_archive'],
@@ -115,6 +117,7 @@ function effectsOf(from: TaskStatus, to: TaskStatus): TransitionEffects {
     archiveAcceptanceHistory: from === 'review' && to === 'queued',
     clearArchivedFields: from === 'archived' && to !== 'archived',
     clearDependencyNotifiedAt: from === 'archived' && to !== 'archived',
+    clearReportPending: from === 'review' && to !== 'review',
     timelineType: timelineTypeOf(to),
   }
 }
@@ -135,8 +138,15 @@ export function checkTransition(task: TaskRecord, to: TaskStatus, ctx: Transitio
   const acceptanceCount = ctx.acceptanceCount ?? task.acceptance.length
   const round = ctx.round ?? task.round ?? 1
   const hasAcceptanceHistory = ctx.hasAcceptanceHistory ?? (task.acceptanceHistory?.length ?? 0) > 0
-  if (to === 'review' && ctx.actor !== 'user_restore' && acceptanceCount < 1) {
+  // 回合结束自动进 review 时报告还没整理（acceptance 必然为空）：只对 host_turn 的 running→review 放行，
+  // 进入后带 reportPending 子态；其余 actor 仍要求 ≥1 条验收项。
+  const autoReview = ctx.actor === 'host_turn' && task.status === 'running'
+  if (to === 'review' && ctx.actor !== 'user_restore' && !autoReview && acceptanceCount < 1) {
     return { ok: false, code: 'precondition', message: 'review requires at least 1 acceptance item' }
+  }
+  // 自动进 review 后，report(blocked) 也允许走 review→blocked；普通 review 仍不允许。
+  if (task.status === 'review' && to === 'blocked' && ctx.actor === 'commander_tool' && task.reportPending === undefined) {
+    return { ok: false, code: 'task_state', message: 'review -> blocked requires a pending report' }
   }
   if (to === 'queued' && !(ctx.hasPrimarySession ?? (task.primarySessionId !== undefined && task.primarySessionId !== ''))) {
     return { ok: false, code: 'precondition', message: 'queued requires task.primarySessionId' }
@@ -196,6 +206,7 @@ export function effectsSummary(effects: TransitionEffects): string {
   if (effects.clearBlock) parts.push('clear-block')
   if (effects.clearPendingInstruction) parts.push('clear-pending')
   if (effects.stampArchivedFrom) parts.push('archive-from')
+  if (effects.clearReportPending) parts.push('clear-report-pending')
   if (effects.archiveAcceptanceHistory) parts.push('archive-acceptance')
   return parts.join(',')
 }
@@ -238,6 +249,7 @@ export async function transitionTask(deps: TransitionTaskDeps, input: Transition
       delete next.archivedFrom
     }
     if (effects.clearDependencyNotifiedAt) delete next.dependencyNotifiedAt
+    if (effects.clearReportPending) delete next.reportPending
     if (effects.stampArchivedFrom) next.archivedFrom = current.status
     const round = input.round ?? current.round ?? 1
     const text = typeof input.timelineText === 'function'

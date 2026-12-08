@@ -387,7 +387,9 @@ export function createTurnReplyInjector(deps: TurnReplyInjectorDeps) {
     async repair(taskId: string): Promise<RepairOutcome> {
       const task = deps.stores.tasks.get(taskId)
       if (task === undefined) return { status: 'skipped', taskId, reason: 'task_missing' }
-      if (task.status !== 'running') return { status: 'skipped', taskId, reason: 'not_running' }
+      // 自动进待验收（待报）的任务也允许补投：回合已结束，只是指挥官还没收到/还没整理。
+      const reportPending = task.status === 'review' && task.reportPending !== undefined
+      if (task.status !== 'running' && !reportPending) return { status: 'skipped', taskId, reason: 'not_running' }
       const sessionId = task.primarySessionId ?? ''
       if (sessionId === '') return { status: 'skipped', taskId, reason: 'no_session' }
       const events = await sessionEvents(sessionId)

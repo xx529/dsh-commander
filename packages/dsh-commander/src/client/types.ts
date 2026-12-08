@@ -301,6 +301,8 @@ export interface TaskView {
   acceptNote?: { text?: string; at?: number; round?: number }
   /** 该任务是否有未决派发确认。 */
   pendingDispatch?: boolean
+  /** 回合结束自动进 review、报告未整理时的「待报」标记（review 子态）。 */
+  reportPending?: { since?: number; sessionId?: string }
   /** 当前轮运行统计（仅 running；Host 加法字段）。 */
   runtime?: TaskRuntimeView
   [key: string]: unknown

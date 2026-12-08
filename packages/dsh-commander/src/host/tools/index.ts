@@ -486,7 +486,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     })
     const commander_task_get = wrap({
       name: 'commander_task_get',
-      description: 'Read one task (goal/acceptance/reportSummary/acceptanceHistory/pendingInstruction + latest version/status/round/dependsOn/waitingFor/ready/block/pendingDispatch/acceptanceCount). Read-only; call before composing a dispatch prompt, and before commander_task_update to get expectedRevision.',
+      description: 'Read one task (goal/acceptance/reportSummary/acceptanceHistory/pendingInstruction + latest version/status/round/dependsOn/waitingFor/ready/block/pendingDispatch/acceptanceCount/reportPending). Read-only; call before composing a dispatch prompt, and before commander_task_update to get expectedRevision. reportPending=true means the work-session turn ended and the task auto-moved to review but commander_task_report has not arrived yet.',
       parameters: {
         taskId: { type: 'string', required: true, description: 'Task id' },
       },
@@ -588,6 +588,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
                   },
                 },
                 pendingDispatch: { type: 'boolean', required: true },
+                reportPending: { type: 'boolean', required: true },
                 acceptanceCount: { type: 'number', required: true },
                 evidenceInsufficientCount: { type: 'number', required: true },
                 capabilityNeeds: { type: 'array', items: { type: 'string' }, required: true },
@@ -640,6 +641,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             ...(record.pendingInstruction !== undefined ? { pendingInstruction: record.pendingInstruction } : {}),
             ...(record.block !== undefined ? { block: record.block } : {}),
             pendingDispatch: record.pendingDispatch,
+            reportPending: record.reportPending,
             acceptanceCount: record.acceptanceCount,
             evidenceInsufficientCount: record.evidenceInsufficientCount,
             capabilityNeeds: record.capabilityNeeds ?? [],
@@ -695,6 +697,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             },
           } : {}),
           pendingDispatch: deps.hasPendingDispatch?.(taskId) === true,
+          reportPending: task.reportPending !== undefined,
           acceptanceCount: task.acceptance.length,
           evidenceInsufficientCount: task.acceptance.filter((item) => item.state === 'insufficient').length,
           capabilityNeeds: task.capabilityNeeds ?? [],
@@ -1380,7 +1383,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     })
     const commander_task_report = wrap({
       name: 'commander_task_report',
-      description: 'Organize a work-session report into task acceptance/timeline/status and report-level materials. Only organizes; does not judge acceptance.',
+      description: 'Organize a work-session report into task acceptance/timeline/status and report-level materials. Only organizes; does not judge acceptance. Accepted from queued/running/blocked, and also from review when the task auto-moved there at turn end and still has reportPending=true (badge 「待报」); a successful report clears that marker. outcome=no_progress is not valid for an auto-reviewed task (use delivered/partial/blocked).',
       parameters: {
         taskId: { type: 'string', required: true, description: 'Task id' },
         sessionId: { type: 'string', required: true, description: 'Work session id bound to the task' },
@@ -1495,11 +1498,16 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             }
           }
         }
-        if (!(task.status === 'queued' || task.status === 'running' || task.status === 'blocked')) {
-          return { ok: false, code: 'invalid_status', message: `commander_task_report 只接受 queued/running/blocked 来源，当前 ${task.status}` }
+        // 回合结束自动进 review 的任务带 reportPending：report 仍必须能接收（否则报告永远进不来、标记卡死）。
+        const autoReviewed = task.status === 'review' && task.reportPending !== undefined
+        if (!(task.status === 'queued' || task.status === 'running' || task.status === 'blocked' || autoReviewed)) {
+          return { ok: false, code: 'invalid_status', message: `commander_task_report 只接受 queued/running/blocked（或自动进 review 的待报任务）来源，当前 ${task.status}` }
         }
         const at = (deps.now ?? Date.now)()
         const nextStatus: TaskStatus = outcome === 'delivered' || outcome === 'partial' ? 'review' : outcome === 'blocked' ? 'blocked' : 'running'
+        if (autoReviewed && nextStatus === 'running') {
+          return { ok: false, code: 'invalid_request', message: '任务已因回合结束自动进入待验收；outcome=no_progress 不适用，请用 delivered/partial/blocked' }
+        }
         // ARCHITECTURE §6 不变量 2：review 至少 1 条 acceptance（blocked/no_progress 允许空；契约复核 HIGH）。
         if (nextStatus === 'review' && parsedAcceptance.length === 0) {
           return { ok: false, code: 'invalid_request', message: 'review requires at least 1 acceptance item；如需报告无验收项请用 outcome=blocked 或 no_progress' }
@@ -1545,22 +1553,27 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           reportMaterials: materialResult.materials,
         })
         if (nextStatus === task.status) {
-          // running → running（no_progress）：没有状态迁移，只更新报告数据。
-          const updated = await deps.stores.tasks.update(taskId, (current) => ({
-            ...current,
-            ...reportFields(current),
-            ...(nextStatus === 'blocked' ? { block: { reason: summary, code: 'report_blocked', since: at } } : {}),
-            lastActivityAt: at,
-            updatedAt: at,
-            timeline: appendTimeline(current.timeline, {
-              at,
-              type: 'report',
-              round: currentRound,
-              actor: 'commander',
-              ...(nextStatus === 'blocked' ? { reason: summary } : {}),
-              text: `整理报告：outcome=${outcome}，验收 ${acceptance.length} 条（证据不足 ${insufficient.length}），材料 ${materialResult.materials.length} 项${stoppedSuffix}`,
-            }),
-          }), task.version)
+          // 同状态只更新报告数据：running→running（no_progress）、blocked→blocked、以及自动进 review 后的 delivered/partial。
+          const updated = await deps.stores.tasks.update(taskId, (current) => {
+            const next = {
+              ...current,
+              ...reportFields(current),
+              ...(nextStatus === 'blocked' ? { block: { reason: summary, code: 'report_blocked', since: at } } : {}),
+              lastActivityAt: at,
+              updatedAt: at,
+              timeline: appendTimeline(current.timeline, {
+                at,
+                type: 'report',
+                round: currentRound,
+                actor: 'commander',
+                ...(nextStatus === 'blocked' ? { reason: summary } : {}),
+                text: `整理报告：outcome=${outcome}，验收 ${acceptance.length} 条（证据不足 ${insufficient.length}），材料 ${materialResult.materials.length} 项${stoppedSuffix}`,
+              }),
+            }
+            // 报告到达即清「待报」：卡片回到正常待验收。
+            if (next.reportPending !== undefined) delete next.reportPending
+            return next
+          }, task.version)
           deps.onTaskChanged?.(updated)
           return {
             taskId,

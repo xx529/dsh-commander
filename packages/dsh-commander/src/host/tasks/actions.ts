@@ -67,15 +67,19 @@ export async function performAccept(deps: AcceptDeps, taskId: string, options: A
   if (task === undefined) return { ok: false, kind: 'not_found', message: `task '${taskId}' not found` }
   if (task.status === 'done') return { ok: true, task, duplicate: true }
   if (task.status !== 'review') return { ok: false, kind: 'conflict', message: `只能 review→done，当前 ${task.status}` }
-  // 人已确认验收：acceptance 为空只可能是历史脏数据（旧版 commander_task_update 允许 `status=review` 无验收项，
-  // 写入侧已修）。这里不再 409 卡住人，改为在 timeline 明确标注，避免任务永远无法收尾。
+  // 人已确认验收：acceptance 为空可能来自历史脏数据（旧版 commander_task_update 允许 `status=review` 无验收项），
+  // 也可能是「回合结束自动进 review、报告还没整理」时人直接验收（待报兜底）。都不 409 卡住人，
+  // 改为在 timeline 明确标注；离开 review 的迁移会顺带清 reportPending。
   const emptyAcceptance = task.acceptance.length < 1
+  const reportPending = task.reportPending !== undefined
   const round = task.round ?? 1
   const digest = noteText !== '' ? `，交接说明：${noteText.slice(0, 200)}` : ''
   const source = byCommander ? '（指挥官验收）' : ''
-  const timelineText = emptyAcceptance
-    ? `第 ${round} 轮验收通过（无验收项：历史数据）${source}${digest}`
-    : `第 ${round} 轮验收通过${source}${digest}`
+  const timelineText = reportPending
+    ? `第 ${round} 轮验收通过（报告未整理即验收）${source}${digest}`
+    : emptyAcceptance
+      ? `第 ${round} 轮验收通过（无验收项：历史数据）${source}${digest}`
+      : `第 ${round} 轮验收通过${source}${digest}`
   const transition = await transitionTask({ stores: deps.stores, now, ...(deps.onTaskChanged !== undefined ? { onTaskChanged: deps.onTaskChanged } : {}) }, {
     taskId,
     to: 'done',
