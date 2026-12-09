@@ -422,6 +422,13 @@ export function TaskModal({
   const [materialNotice, setMaterialNotice] = React.useState<string | null>(null)
   const [toast, setToast] = React.useState<string | null>(null)
   const modalRef = React.useRef<HTMLElement | null>(null)
+  const reworkRef = React.useRef<HTMLTextAreaElement | null>(null)
+  const reworkTriggerRef = React.useRef<HTMLButtonElement | null>(null)
+  /** 提交后把焦点还给「继续派发」按钮（等 showRework 收起后的下一帧）。 */
+  const focusReworkTrigger = React.useRef(false)
+  /** onClose 是父组件内联函数（每次渲染都是新引用）：放进 ref，避免焦点副作用随父渲染重跑。 */
+  const onCloseRef = React.useRef(onClose)
+  React.useEffect(() => { onCloseRef.current = onClose }, [onClose])
   const timelineScrollRef = React.useRef<HTMLDivElement | null>(null)
   const bodyRef = React.useRef<HTMLDivElement | null>(null)
   const menuRef = React.useRef<HTMLDivElement | null>(null)
@@ -429,6 +436,20 @@ export function TaskModal({
   const toastTimer = React.useRef<number | undefined>(undefined)
   const materialTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const autoScrolled = React.useRef<string | null>(null)
+
+  // 打开「继续派发」时把光标放进输入框（并落到末尾），避免用户以为能直接打字却打到了画布上。
+  React.useEffect(() => {
+    if (!showRework) {
+      if (!focusReworkTrigger.current) return
+      focusReworkTrigger.current = false
+      reworkTriggerRef.current?.focus()
+      return
+    }
+    const node = reworkRef.current
+    if (node === null) return
+    node.focus()
+    node.setSelectionRange(node.value.length, node.value.length)
+  }, [showRework])
 
   const readyDetail = load.phase === 'ready' ? load.detail : undefined
   const isReady = readyDetail !== undefined && task !== undefined
@@ -481,6 +502,8 @@ export function TaskModal({
   }, [load.taskId])
 
   // Esc 关闭 + Tab 焦点圈在弹窗内；弹窗打开时把焦点交给容器，读屏从标题开始。
+  // 只在打开/切任务时跑：BoardPage 会随 SSE `task.updated` 重渲染，父级传入的 onClose 每次都是新函数，
+  // 若把它当依赖，每次任务更新都会把焦点从输入框抢回弹窗容器（继续派发输入框失焦的根因）。
   React.useEffect(() => {
     const node = modalRef.current
     node?.focus({ preventScroll: true })
@@ -488,7 +511,7 @@ export function TaskModal({
       if (event.key === 'Escape') {
         event.preventDefault()
         event.stopPropagation()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (event.key !== 'Tab' || modalRef.current === null) return
@@ -510,7 +533,7 @@ export function TaskModal({
     }
     document.addEventListener('keydown', onKeyDown)
     return () => { document.removeEventListener('keydown', onKeyDown) }
-  }, [onClose])
+  }, [load.taskId])
 
   React.useEffect(() => {
     if (!menuOpen) return undefined
@@ -791,6 +814,14 @@ export function TaskModal({
       + (task.hasPendingDependents === true ? t('board.modal.reviewDependents') : t('board.modal.reviewPlain'))
     : ''
   const blockSince = task.block?.since ?? task.updatedAt
+  /** 提交「继续派发」：清空草稿、收起输入区，并把焦点还给触发按钮。 */
+  const submitRework = (): void => {
+    const comment = reworkComment
+    setShowRework(false)
+    setReworkComment('')
+    focusReworkTrigger.current = true
+    onRework(task, comment)
+  }
   const renderFooter = (): ReactNode => {
     if (task.status === 'review') {
       if (showRework) {
@@ -802,15 +833,23 @@ export function TaskModal({
                 <span>{t('board.drawer.continueHint')}</span>
               </div>
               <textarea
+                ref={reworkRef}
                 className="dshc-field-textarea"
                 value={reworkComment}
                 maxLength={1000}
                 placeholder={t('board.rework.placeholder')}
                 aria-label={t('board.rework.placeholder')}
                 onChange={event => { setReworkComment(event.target.value) }}
+                onKeyDown={event => {
+                  // Enter 提交；Shift+Enter 换行；输入法组合中（isComposing / keyCode 229）不提交。
+                  if (event.key !== 'Enter' || event.shiftKey) return
+                  if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
+                  event.preventDefault()
+                  submitRework()
+                }}
               />
               <div className="dshc-dm-rework-actions">
-                <button type="button" className="dshc-button" data-variant="primary" data-size="sm" onClick={() => { setShowRework(false); onRework(task, reworkComment) }}>
+                <button type="button" className="dshc-button" data-variant="primary" data-size="sm" onClick={() => { submitRework() }}>
                   {t('board.rework.submit')}
                 </button>
                 <button type="button" className="dshc-button" data-variant="ghost" data-size="sm" onClick={() => { setShowRework(false) }}>
@@ -853,7 +892,7 @@ export function TaskModal({
               <span>{reviewHint}</span>
             </div>
             <div className="dshc-dm-foot-actions">
-              <button type="button" className="dshc-button" data-variant="secondary" onClick={() => { setConfirmAccept(false); setShowRework(true) }}>
+              <button type="button" ref={reworkTriggerRef} className="dshc-button" data-variant="secondary" onClick={() => { setConfirmAccept(false); setShowRework(true) }}>
                 <ModalIcon name="refresh" size={12} />{t('board.action.rework')}
               </button>
               <button type="button" className="dshc-button" data-variant="primary" onClick={() => {

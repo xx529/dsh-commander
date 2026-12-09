@@ -11,6 +11,7 @@
 | `board-panel.mjs` | 壳内面板：`commander:board-open` 切看板并定位五列之一；queued 卡在运行中列带「排队中」、详情显示「待运行」；降级卡只显示能力数量（0 数量用 `—` 占位） | 56 |
 | `board-motion.mjs` | 看板卡片移动动效：jsdom + 固定布局/WAAPI stub，跨列 ghost/目标槽/落位清理、列内排序抬升、快速连点不堆叠、reduced-motion 即时路径；同时输出事务耗时 p50/p95 | 28 |
 | `board-hover.mjs` | 看板悬停迟滞：横穿 8px 卡片间隙 10 次锚点不掉空、快速扫过 5 张逐个响应、停在空隙超过 120ms 收起、离开看板根节点立即收起；输出事件日志 | 7 |
+| `board-drawer-input.mjs` | 任务明细「继续派发」输入稳定性：打开即聚焦、连续 `task.updated`（整行覆盖、对象引用变化）期间焦点与已输入文本保持、Shift+Enter 换行不提交、输入法 composing 时 Enter 不提交、Enter 提交完整文本并清空收起、提交后焦点回触发按钮、1000 字长文本完整保留 | 14 |
 | `board-keyword-hide.mjs` | 看板关键词模糊匹配 + 整列隐藏泳道：标题/需求/会话标题（含 `workSessions` 索引兜底）命中、大小写不敏感、中文子串、与工作区 AND、清空筛选、inline 高亮；隐藏按钮让整列（含列头）消失、grid 轨道减少、列计数/筛选语义不变、「已隐藏 N 列（列名）· 恢复」一键恢复、localStorage v2 持久化、重新挂载后保持 | 54 |
 | `attention.mjs` | jsdom 加载真实 `lib/window.js`（`role=bubble`）+ 多卡平铺：审批完整原因/工具/命令、黄色主题、提问完整题干/单选自动跳题/多选/末题提交、派发取消、B 卡头/图标/命令标签/标题换行、无展开/card、悬停不灭卡、有卡 hover 输入/提交/离开只收输入、6px 紧间距、卡/输入同宽、1–3 卡不压扁/紧凑、每题自由输入/草稿、打开会话/失败提示、m/n+三色点、末题无跳过、派发目标/候选/自定义入口、超时自动移除、会话下拉 | 52 |
 | `approval-reject.mjs` | 审批拒绝一次点击只发一次 POST 并收卡（平铺）；无「确认允许/确认拒绝」 | 5 |
@@ -43,7 +44,7 @@
 
 实测（2026-12-07，任务卡隐藏能力降级、只显示数量）：`board-panel.mjs 56/56`，全量 harness PASS（642 checks 合计，19 个脚本）。
 
-实测（2026-12-09，看板关键词筛选 + 整列隐藏）：`board-keyword-hide.mjs 54/54`（0.3.14 起整列隐藏；0.3.13 的 `board-keyword-collapse.mjs` 已改名）。
+实测（2026-12-09，看板关键词筛选 + 整列隐藏）：`board-keyword-hide.mjs 54/54`（0.3.14 起整列隐藏；0.3.13 的 `board-keyword-collapse.mjs` 已改名）。实测（2026-12-09，继续派发输入稳定性）：`board-drawer-input.mjs 14/14`，全量 harness PASS。
 
 ## 前置
 

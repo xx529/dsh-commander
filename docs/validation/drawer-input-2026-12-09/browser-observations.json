@@ -1,0 +1,30 @@
+{
+  "page": "http://127.0.0.1:9414/（真实 lib/client.js + React + applyEvent + EventSource；页面不刷新）",
+  "reloads": 1,
+  "observations": {
+    "openRework": { "textareaFocused": true, "active": "TEXTAREA.dshc-field-textarea" },
+    "sustainedTypingWithSse": {
+      "chunks": 5,
+      "sseUpdates": 2,
+      "focusLost": 0,
+      "valueMatchesExpected": true,
+      "frames": ["task.updated", "tasks.changed", "task.updated", "tasks.changed"]
+    },
+    "shiftEnter": { "newlineAdded": true, "submitted": false, "focusKept": true },
+    "composingEnter": { "submitted": false, "prevented": false, "textareaStillMounted": true },
+    "longText": { "length": 1000, "maxLengthCapped": true, "focusKept": true },
+    "enterSubmit": {
+      "calls": 1,
+      "noteLength": 1000,
+      "textareaCollapsed": true,
+      "dialogStillOpen": true,
+      "focusOnTrigger": true
+    },
+    "otherInputs": {
+      "titleFocusedAfterSse": true,
+      "titleValueKept": "正在改的标题",
+      "requirementFocusedAfterSse": true,
+      "requirementValueKept": "正在输入的需求"
+    }
+  }
+}

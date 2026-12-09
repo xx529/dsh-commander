@@ -1,0 +1,33 @@
+(node:76320) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  nav: 'commander-board',
+  boardCard: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false
+}
+PASS 打开详情抽屉
+PASS 待验收抽屉有「继续派发」入口
+PASS 点击后出现继续派发输入框
+PASS 打开输入区后焦点在 textarea — dshc-field-textarea
+PASS 输入文本已写入 — 把导出改成流式写入，并补回滚步骤
+PASS 3 次 task.updated 后焦点仍在 textarea — TEXTAREA
+PASS 3 次 task.updated 后输入文本未丢 — 把导出改成流式写入，并补回滚步骤
+PASS Shift+Enter 不触发提交 — calls=0 prevented=false
+PASS composing 时 Enter 不触发提交 — calls=0
+PASS Enter 提交调用 onRework 且带完整文本 — [{"taskId":"task_input","note":"把导出改成流式写入，并补回滚步骤"}]
+PASS 提交后输入区收起
+PASS 提交后焦点回到「继续派发」按钮 — 继续派发
+PASS 再次打开输入区
+PASS 长文本（1000 字）完整保留 — len=1000
+
+14/14 checks passed
