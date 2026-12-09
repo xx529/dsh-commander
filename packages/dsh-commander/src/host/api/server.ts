@@ -28,6 +28,7 @@ import {
   handleBoardPatch,
   handleTaskAccept,
   handleTaskDependencyUnlock,
+  handleTaskDependenciesSet,
   handleTaskCancel,
   handleTaskPause,
   handleTaskContinue,
@@ -81,7 +82,7 @@ export interface ApiDeps {
   onTaskSettled?: (taskId: string) => void
   /** 人改依赖档位后：广播任务行并让通知服务清 notifiedAt/重新入队。 */
   onTaskChanged?: (task: TaskRecord) => void
-  dependencyNotifier?: Partial<Pick<DependencyNotifier, 'afterGateChanged'>>
+  dependencyNotifier?: Partial<Pick<DependencyNotifier, 'afterGateChanged' | 'afterDependenciesBackfilled'>>
   /** M3：注入 metrics（快照）。 */
   getMetrics?: () => { injections: number; deduped: number; pendingSkipped: number; injectFailures: number; projectionUnavailable: number; sessionCache?: Record<string, unknown> }
   /** 会话读取缓存预热器（手动触发 POST /commander/cache/prewarm；与启动预热同一实例/单飞锁）。 */
@@ -687,6 +688,20 @@ export function createCommanderApi(deps: ApiDeps) {
         sendJson(res, result.status, result.body)
       } catch (error) {
         const apiError = toApiError(error)
+        sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
+      }
+      return
+    }
+    // 人用依赖编辑器（2026-12-10 方案 A）：POST /commander/tasks/:id/dependencies（全量替换 + CAS）
+    const dependenciesMatch = method === 'POST' ? /^\/commander\/tasks\/([^/]+)\/dependencies$/.exec(path) : null
+    if (dependenciesMatch !== null) {
+      try {
+        const body = await readOptionalJson(req)
+        const result = await handleTaskDependenciesSet(deps, decodeURIComponent(dependenciesMatch[1] as string), body)
+        sendJson(res, result.status, result.body)
+      } catch (error) {
+        const apiError = toApiError(error)
+        deps.logger?.warn?.(`[commander] task dependencies set error ${apiError.code}: ${apiError.message}`)
         sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
       }
       return

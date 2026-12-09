@@ -4,7 +4,9 @@
  *  - 卡片第 4 行：chip 档位词、+N、全放行汇总、标题「阻塞 N」；
  *  - 点 chip 弹浮层：当前档位/默认/人设、放宽二次确认（含可解锁下游数）、
  *    收紧立即生效 + 5 秒撤销、↺ 恢复默认、Esc 关闭并回到 chip；
- *  - 640 以下 / 粗指针：底部面板 + 遮罩。
+ *  - 640 以下 / 粗指针：底部面板 + 遮罩；
+ *  - 人用依赖编辑器（2026-12-10）：抽屉「编辑依赖」补/删边、开工提示、保存调用全量替换、5 秒撤销；
+ *    已开工任务 chip 显示「下一轮」而不是「等待」。
  *
  * 用法：node board-dependency-gate.mjs [lib/client.js]
  */
@@ -119,14 +121,22 @@ const taskAll = {
   createdAt: now - 50_000, updatedAt: now - 5_000, dependsOn: ['task_c'], waitingFor: [],
   dependencyEdges: [{ taskId: 'task_c', title: '已放行任务', status: 'done', mode: 'done', explicit: false, state: 'done' }],
 }
+// 已开工（running）任务：依赖未放行只表示「下一轮等待」，chip 加「下一轮」小标。
+const taskRun = {
+  id: 'task_run', title: '补依赖后继续', status: 'running', workspaceId: 'ws-a', workspaceIds: ['ws-a'],
+  priority: 'normal', round: 1, createdAt: now - 45_000, updatedAt: now - 4_000, lastActivityAt: now - 4_000,
+  primarySessionId: 's-work', sessionCount: 1, dependsOn: ['task_b'], waitingFor: ['task_b'], gatingWaitingFor: ['task_b'],
+  dependencyEdges: [{ taskId: 'task_b', title: '补回滚步骤', status: 'review', mode: 'done', explicit: false, state: 'waiting-accept' }],
+}
 const detailOf = row => ({ task: { ...row }, acceptance: [], timeline: [], sessions: [], reportMaterials: [] })
 const calls = []
+const depCalls = []
 const view = {
   rev: 1, connection: 'live',
   binding: { sessionId: 'sess_commander', workspaceId: 'ws-a', workspacePath: '/tmp/a', model: { provider: 'deepseek', model: 'deepseek-flash' } },
   commanderStatus: 'bound', panel: 'present', counts: { done: 1, draft: 2, review: 1 },
   workspaces: [{ id: 'ws-a', name: 'dsh-commander', path: '/tmp/a', allowed: true, summary: '', policy: 'inherit' }],
-  tasks: [taskUp, taskB, taskC, taskDown, taskAll], workSessions: [], pendingDispatch: null, messages: [], busy: false, lastTurnId: 0,
+  tasks: [taskUp, taskB, taskC, taskDown, taskAll, taskRun], workSessions: [], pendingDispatch: null, messages: [], busy: false, lastTurnId: 0,
   ui: { theme: 'follow', entryPosition: 'br' }, sending: false, notice: null, config: null, configLoaded: true,
 }
 const listeners = new Set()
@@ -146,6 +156,10 @@ const store = {
   repairTaskReply: async () => ({ ok: true, data: {} }),
   setDependencyUnlock: async (taskId, dependencyId, mode, options = {}) => {
     calls.push({ taskId, dependencyId, mode, reset: options.reset === true })
+    return { ok: true, data: {} }
+  },
+  setTaskDependencies: async (taskId, dependsOn, options = {}) => {
+    depCalls.push({ taskId, dependsOn: [...dependsOn], reason: options.reason })
     return { ok: true, data: {} }
   },
   getTaskDetail: async taskId => ({ ok: true, data: detailOf((state.tasks ?? []).find(row => row.id === taskId) ?? { id: taskId }) }),
@@ -172,6 +186,7 @@ check('+N 显示剩余 1 条', q('.dshc-board-card[data-task-id="task_down"] .ds
 check('chip 显示报告后档位', chipOf('task_up')?.getAttribute('data-mode') === 'report')
 check('阻塞徽标显示 1', q('.dshc-board-card[data-task-id="task_up"] .dshc-board-badge[data-tone="blocking"]')?.textContent === '阻塞 1', q('.dshc-board-card[data-task-id="task_up"] .dshc-board-badge[data-tone="blocking"]')?.textContent ?? 'null')
 check('全放行卡显示汇总 chip', q('.dshc-board-card[data-task-id="task_all"] .dshc-dep-summary') !== null)
+check('已开工未放行 chip 标「下一轮」', q('.dshc-board-card[data-task-id="task_run"] .dshc-dep-chip')?.getAttribute('data-next-round') === 'true' && q('.dshc-board-card[data-task-id="task_run"] .dshc-dep-chip-round')?.textContent === '下一轮', q('.dshc-board-card[data-task-id="task_run"] .dshc-dep-chip-round')?.textContent ?? 'null')
 
 // 2) 点 chip 弹浮层：默认档位 + 当前档位文案
 const chipB = chipOf('task_b')
@@ -250,6 +265,39 @@ check('面板 dialog aria-modal', q('.dshc-gate-sheet')?.getAttribute('role') ==
 await act(async () => { q('.dshc-gate-sheet-overlay')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await wait(20)
 check('点遮罩关闭面板', q('.dshc-gate-sheet') === null)
+
+// 8) 人用依赖编辑器（补/删边 + 开工提示 + 5 秒撤销）
+window.innerWidth = 1440
+await act(async () => { window.dispatchEvent(new window.Event('resize')) })
+await flush()
+const cardRun = q('.dshc-board-card[data-task-id="task_run"]')
+await act(async () => { cardRun?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await wait(30)
+check('抽屉打开（已开工任务）', q('.dshc-dm') !== null && q('.dshc-dm-deps-edit') !== null)
+check('抽屉依赖状态显示「下一轮等待」', [...all('.dshc-dm-dep-meta')].some(node => node.textContent === '下一轮等待验收'), all('.dshc-dm-dep-meta').map(node => node.textContent).join('|'))
+await act(async () => { q('.dshc-dm-deps-edit')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await flush()
+check('编辑器打开', q('.dshc-dm-dep-editor') !== null)
+check('编辑器有开工提示', q('.dshc-dm-dep-editor-hint[data-tone="warning"]')?.textContent?.includes('只影响下一次派发') === true, q('.dshc-dm-dep-editor-hint[data-tone="warning"]')?.textContent ?? 'null')
+check('编辑器列出当前依赖', q('.dshc-dm-dep-editor-list li[data-dep-id="task_b"]') !== null)
+const removeButton = q('.dshc-dm-dep-editor-list li[data-dep-id="task_b"] .dshc-dm-dep-editor-remove')
+await act(async () => { removeButton?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await flush()
+check('移除依赖后草稿清空', q('.dshc-dm-dep-editor-list li[data-dep-id="task_b"]') === null)
+const candidate = [...all('.dshc-dm-dep-editor-candidate')].find(button => button.textContent?.includes('导出流程重构'))
+await act(async () => { candidate?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await flush()
+check('添加候选依赖', q('.dshc-dm-dep-editor-list li[data-dep-id="task_up"]') !== null)
+const saveDeps = q('.dshc-dm-dep-editor-actions .dshc-dm-btn[data-variant="primary"]')
+await act(async () => { saveDeps?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await wait(30)
+check('保存调用人用依赖路由（全量替换）', depCalls.length === 1 && depCalls[0].taskId === 'task_run' && JSON.stringify(depCalls[0].dependsOn) === JSON.stringify(['task_up']), JSON.stringify(depCalls[0] ?? null))
+check('保存后编辑器关闭', q('.dshc-dm-dep-editor') === null)
+check('保存 toast 提示只影响下一次派发', q('.dshc-gate-toast')?.textContent?.includes('只影响下一次派发') === true, q('.dshc-gate-toast')?.textContent ?? 'null')
+const undoDeps = q('.dshc-gate-toast-undo')
+await act(async () => { undoDeps?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await wait(30)
+check('5 秒撤销写回旧依赖', depCalls.length === 2 && JSON.stringify(depCalls[1].dependsOn) === JSON.stringify(['task_b']), JSON.stringify(depCalls[1] ?? null))
 
 await act(async () => { root.unmount() })
 container.remove()

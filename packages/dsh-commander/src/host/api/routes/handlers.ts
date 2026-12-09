@@ -18,7 +18,9 @@ import { migrateCommanderSchedules, scheduleMigrationFailure, type ScheduleMigra
 import { collectWorkspaceSessions } from '../../dispatch/candidates.ts'
 import { isSessionLive, readSessionsByIds } from '../../session/session-records.ts'
 import { imageRefOf } from '../session-images.ts'
-import { dependenciesMet, hasPendingDependents, isReady, waitingFor, edgeMode, edgeExplicit, upstreamClosed } from '../../tasks/dependencies.ts'
+import { dependenciesMet, hasPendingDependents, isReady, waitingFor, edgeMode, edgeExplicit, upstreamClosed, dependencyEditable, validateDependsOn, normalizeUnlock } from '../../tasks/dependencies.ts'
+import { buildDependencyTimeline } from '../../tasks/audit.ts'
+import { appendTimeline } from '../../store/base.ts'
 import type { TaskRecord } from '../../schema.ts'
 
 export interface JsonResult { status: number; body: unknown }
@@ -776,6 +778,92 @@ export async function handleTaskDependencyUnlock(deps: ApiDeps, taskId: string, 
   deps.onTaskChanged?.(updated)
   await deps.dependencyNotifier?.afterGateChanged?.(taskId)
   return { status: 200, body: { ok: true, task: taskSummary(deps, updated), duplicate: false, rev: deps.sse.rev } }
+}
+
+/** 人用依赖全量替换：写事务内复检失败的内部错误（不会重试）。 */
+class DependencyWriteError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'DependencyWriteError'
+  }
+}
+
+/**
+ * POST /commander/tasks/:id/dependencies（人专用，2026-12-10 方案 A）：
+ * 全量替换 dependsOn，允许 draft/proposed/queued/running/review/blocked(任意 round)。
+ * 只影响下一次派发（首派/续派/返工），不打断当前会话；终态与 pending dispatch 拒绝。
+ * body {dependsOn: string[], expectedRevision?: number, reason?: string}。
+ * 复用 validateDependsOn（≤5/无自环/无重复/无环/目标合法），写事务内再校验一次；CAS 冲突 409。
+ */
+export async function handleTaskDependenciesSet(deps: ApiDeps, taskId: string, body?: unknown): Promise<JsonResult> {
+  const input = typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : {}
+  if (!Array.isArray(input.dependsOn)) throw new ApiError('invalid_request', 'dependsOn must be an array of task ids')
+  if (input.expectedRevision !== undefined && (!Number.isInteger(input.expectedRevision) || (input.expectedRevision as number) < 1)) {
+    throw new ApiError('invalid_request', 'expectedRevision must be a positive integer')
+  }
+  if (input.reason !== undefined && typeof input.reason !== 'string') throw new ApiError('invalid_request', 'reason must be a string')
+  const reason = typeof input.reason === 'string' ? input.reason.trim().slice(0, 200) : undefined
+  const task = deps.stores.tasks.get(taskId)
+  if (task === undefined) throw new ApiError('not_found', `task '${taskId}' not found`)
+  if (!dependencyEditable(task)) {
+    throw new ApiError('invalid_request', `依赖只能在非终态任务上编辑，当前 ${task.status}（只看人用入口；指挥官工具守卫不变）`)
+  }
+  const pending = deps.getPendingDispatch?.() as { taskId?: unknown } | null | undefined
+  if (pending !== null && pending !== undefined && pending.taskId === taskId) {
+    throw new ApiError('conflict', '该任务有待确认派发，请先处理确认卡或取消；补边不能与确认卡竞态')
+  }
+  const lookup = (id: string): TaskRecord | undefined => deps.stores.tasks.get(id)
+  const precheck = validateDependsOn(taskId, input.dependsOn, lookup, deps.stores.tasks.list())
+  if (!precheck.ok) throw new ApiError('invalid_request', precheck.message)
+  const before = task.dependsOn ?? []
+  if (before.length === precheck.dependsOn.length && before.every((id, index) => id === precheck.dependsOn[index])) {
+    return { status: 200, body: { ok: true, task: taskSummary(deps, task), duplicate: true, before, rev: deps.sse.rev } }
+  }
+  const at = nowOf(deps)
+  let updated: TaskRecord | undefined
+  try {
+    updated = await deps.stores.tasks.update(taskId, (current) => {
+      // 写事务内复检：单进程下 mutate 同步执行，消除「预检通过、写时成环」的窗口。
+      const recheck = validateDependsOn(current.id, input.dependsOn, lookup, deps.stores.tasks.list())
+      if (!recheck.ok) throw new DependencyWriteError(recheck.message)
+      const nextUnlock = normalizeUnlock(recheck.dependsOn, current.unlock)
+      const {
+        dependsOn: oldDependsOn,
+        dependencyNotifiedAt: _oldNotifiedAt,
+        unlock: _oldUnlock,
+        ...rest
+      } = current
+      void _oldNotifiedAt
+      void _oldUnlock
+      const started = current.status === 'queued' || current.status === 'running' || current.status === 'review' || current.status === 'blocked'
+      const prefix = started ? '用户补依赖（任务已开工）' : '用户编辑依赖'
+      const next: TaskRecord = {
+        ...rest,
+        ...(recheck.dependsOn.length > 0 ? { dependsOn: recheck.dependsOn } : {}),
+        updatedAt: at,
+        lastActivityAt: at,
+        timeline: appendTimeline(current.timeline, buildDependencyTimeline({
+          at,
+          actor: 'user',
+          prefix,
+          before: oldDependsOn ?? [],
+          after: recheck.dependsOn,
+          titleOf: (id) => lookup(id)?.title,
+          ...(reason !== undefined && reason !== '' ? { reason } : {}),
+        })),
+      }
+      if (nextUnlock !== undefined) next.unlock = nextUnlock
+      return next
+    }, typeof input.expectedRevision === 'number' ? input.expectedRevision : task.version)
+  } catch (error) {
+    if (error instanceof DependencyWriteError) throw new ApiError('invalid_request', error.message)
+    if ((error as { name?: string }).name === 'VersionConflictError') throw new ApiError('conflict', '任务已变化，请刷新后重试')
+    throw error
+  }
+  deps.onTaskChanged?.(updated)
+  // 先写边、再补投：注入里的 dependsOn 与 commander_task_get 一致。
+  await deps.dependencyNotifier?.afterDependenciesBackfilled?.(taskId)
+  return { status: 200, body: { ok: true, task: taskSummary(deps, updated), duplicate: false, before, rev: deps.sse.rev } }
 }
 
 /** POST /commander/tasks/:id/cancel（人专用：非终态→cancelled；先停会话，失败不落状态）。 */

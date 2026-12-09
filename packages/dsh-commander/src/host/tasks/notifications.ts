@@ -52,8 +52,10 @@ export interface DependencyNotifier {
   afterReportBlocked(taskId: string): Promise<void>
   /** 上游返工（review/done → queued 等）：已开工下游收 [task-upstream-reopened]，并清下游 notifiedAt。 */
   afterUpstreamReopened(taskId: string): Promise<void>
-  /** 人改边档位后：清本任务 notifiedAt，门控已放行则入队。 */
+  /** 人改依赖档位后：清本任务 notifiedAt，门控已放行则入队。 */
   afterGateChanged(taskId: string): Promise<void>
+  /** 人补/删依赖后：draft/proposed 走 ready 入队；已开工下游若有新材料立即补投 [task-handoff]。 */
+  afterDependenciesBackfilled(taskId: string): Promise<void>
   /** set_dependencies/recover/restore 后：把 ready 的后继入队并投一条。 */
   afterTasksChanged(taskId?: string): Promise<void>
   /** dispatch 成功/拒绝后：投下一条（若有）。 */
@@ -299,6 +301,37 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
     }
   }
 
+  /** 给单个已开工下游补投未送达的交接材料（一条消息内含全部新材料）。 */
+  const deliverHandoffFor = async (task: TaskRecord): Promise<void> => {
+    if (!STARTED_STATUSES.has(task.status)) return
+    const seen = new Set(task.handoffSeen ?? [])
+    const fresh = collectHandoffNotes(task, lookup)
+      .filter((note) => !seen.has(handoffKey(note)) && !deliveredHandoff.has(memoryKey(task.id, note)))
+    if (fresh.length === 0) return
+    const fingerprint = fresh.map((note) => handoffKey(note)).join(',')
+    try {
+      await deps.deliverer.deliverContextMessage(buildHandoffText(task, fresh), `task-handoff-${task.id}-${fingerprint}`, {
+        kind: 'commander-task-handoff',
+        summary: '上游交接说明可补投',
+      })
+      const keys = fresh.map((note) => handoffKey(note))
+      for (const note of fresh) deliveredHandoff.add(memoryKey(task.id, note))
+      await persistHandoffSeen(task.id, keys)
+      // 审计：补投记录进下游任务 timeline（不写 dependencyNotifiedAt）。
+      const at = now()
+      const current = deps.stores.tasks.get(task.id)
+      if (current !== undefined) {
+        await deps.stores.tasks.update(task.id, (row) => ({
+          ...row,
+          updatedAt: row.updatedAt,
+          timeline: appendHandoffTimeline(row, at, fresh),
+        }), current.version).catch(() => undefined)
+      }
+    } catch (error) {
+      deps.logger?.warn?.(`[commander] task-handoff delivery failed: ${String((error as Error)?.message ?? error)}`)
+    }
+  }
+
   /**
    * 未终结后继的交接说明补投：下游已开工（queued/running/blocked/review）时，
    * acceptNote/reportSummary 无法再随 [task-unblocked] 送达，单独投 [task-handoff]。
@@ -306,37 +339,8 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
    */
   const notifyHandoffSupplements = async (taskId: string): Promise<void> => {
     const tasks = deps.stores.tasks.list()
-    const targets = dependentsOf(tasks, taskId)
-      .filter((task) => STARTED_STATUSES.has(task.status))
-      .sort((left, right) => left.updatedAt - right.updatedAt)
-    for (const task of targets) {
-      const seen = new Set(task.handoffSeen ?? [])
-      const fresh = collectHandoffNotes(task, lookup)
-        .filter((note) => !seen.has(handoffKey(note)) && !deliveredHandoff.has(memoryKey(task.id, note)))
-      if (fresh.length === 0) continue
-      const fingerprint = fresh.map((note) => handoffKey(note)).join(',')
-      try {
-        await deps.deliverer.deliverContextMessage(buildHandoffText(task, fresh), `task-handoff-${task.id}-${fingerprint}`, {
-          kind: 'commander-task-handoff',
-          summary: '上游交接说明可补投',
-        })
-        const keys = fresh.map((note) => handoffKey(note))
-        for (const note of fresh) deliveredHandoff.add(memoryKey(task.id, note))
-        await persistHandoffSeen(task.id, keys)
-        // 审计：补投记录进下游任务 timeline（不写 dependencyNotifiedAt）。
-        const at = now()
-        const current = deps.stores.tasks.get(task.id)
-        if (current !== undefined) {
-          await deps.stores.tasks.update(task.id, (row) => ({
-            ...row,
-            updatedAt: row.updatedAt,
-            timeline: appendHandoffTimeline(row, at, fresh),
-          }), current.version).catch(() => undefined)
-        }
-      } catch (error) {
-        deps.logger?.warn?.(`[commander] task-handoff delivery failed: ${String((error as Error)?.message ?? error)}`)
-      }
-    }
+    const targets = dependentsOf(tasks, taskId).sort((left, right) => left.updatedAt - right.updatedAt)
+    for (const task of targets) await deliverHandoffFor(task)
   }
 
   const notifyReportBlocked = async (source: TaskRecord): Promise<void> => {
@@ -452,6 +456,21 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
         enqueue([{ taskId, trigger: 'report' }])
       }
       await pump()
+    },
+    async afterDependenciesBackfilled(taskId) {
+      // 人补/删依赖：只对下一次派发生效，不打断当前会话。
+      const task = deps.stores.tasks.get(taskId)
+      if (task === undefined) return
+      if (task.status === 'draft' || task.status === 'proposed') {
+        if ((task.dependsOn?.length ?? 0) > 0 && isReady(task, lookup) && task.dependencyNotifiedAt === undefined) {
+          enqueue([{ taskId }])
+        }
+        await pump()
+        return
+      }
+      // 已开工（queued/running/blocked/review）：新上游若已有 acceptNote/reportSummary，立即补投一条
+      // [task-handoff]；没有材料就等上游下次 accept/report（afterHandoff 会经 dependentsOf 找到新边）。
+      await deliverHandoffFor(task)
     },
     async afterTasksChanged(taskId) {
       if (taskId !== undefined) {

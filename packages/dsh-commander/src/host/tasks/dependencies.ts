@@ -4,6 +4,18 @@ import type { TaskRecord } from '../schema.ts'
 
 export const DEPENDS_ON_MAX = 5
 
+/**
+ * 人用依赖编辑器允许的任务状态（2026-12-10 方案 A）：开工后也能补/删边。
+ * 只影响下一次派发（首派/续派/返工），不打断当前会话；终态与 pending dispatch 另行拒绝。
+ * 注意：这是「人用入口」的白名单，不改变指挥官 set_dependencies 的守卫。
+ */
+export const DEPENDENCY_EDITABLE_STATUSES: ReadonlySet<TaskRecord['status']> = new Set(['draft', 'proposed', 'queued', 'running', 'review', 'blocked'])
+
+/** 任务当前状态是否允许人编辑依赖（不含 pending dispatch 判断）。 */
+export function dependencyEditable(task: Pick<TaskRecord, 'status'>): boolean {
+  return DEPENDENCY_EDITABLE_STATUSES.has(task.status)
+}
+
 export type TaskLookup = (taskId: string) => TaskRecord | undefined
 
 /** 依赖边放行档位：done=人验收后（缺省）；report=上游报告整理完（delivered）即放行。 */

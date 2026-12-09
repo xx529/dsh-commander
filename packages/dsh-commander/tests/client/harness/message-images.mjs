@@ -166,9 +166,12 @@ const transcript = {
   const attachment = doc.querySelector('.dshcn-msg-images img')
   check('attachment image uses Host URL', attachment?.getAttribute('src')?.startsWith('/commander/session-attachment?') === true,
     attachment?.getAttribute('src') ?? '')
-  check('transcript local markdown image resolved', [...doc.querySelectorAll('.dshcn-image img')].some((img) =>
+  // 这两条依赖「相对路径 → Host 签名 URL」的异步解析与坏图 error 事件：全量 harness 里机器更忙，
+  // 固定 immediate 断言会偶发读到未解析的 src（2026-12-10 复跑遇到），改成有界等待。
+  const localResolved = await waitFor(() => [...doc.querySelectorAll('.dshcn-image img')].some((img) =>
     img.getAttribute('src')?.startsWith('/commander/session-image?')))
-  check('transcript bad image placeholder', doc.querySelectorAll('.dshcn-image-fail').length === 1)
+  check('transcript local markdown image resolved', localResolved)
+  check('transcript bad image placeholder', await waitFor(() => doc.querySelectorAll('.dshcn-image-fail').length === 1))
   check('transcript text after images still rendered', doc.body.textContent?.includes('会话里的其它文字。') === true)
   attachment?.closest('button')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
   check('gallery click opens lightbox', await waitFor(() => doc.querySelector('.dshcn-image-lightbox') !== null))

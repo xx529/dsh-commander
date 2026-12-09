@@ -1868,6 +1868,16 @@ export function dependencyDotTone(edge: TaskDependencyEdgeView): 'success' | 'wa
   return 'warn'
 }
 
+/** 已开工（非 draft/proposed、非终态）状态：门控只表示「下一轮」等待，不影响当前轮。 */
+export function isStartedTaskStatus(status: string | undefined): boolean {
+  return status === 'queued' || status === 'running' || status === 'blocked' || status === 'review'
+}
+
+/** 该边是否在当前轮之后才会被门控（已开工任务上未放行的边）。 */
+export function edgeWaitsNextRound(task: Pick<TaskView, 'status'>, edge: TaskDependencyEdgeView): boolean {
+  return isStartedTaskStatus(task.status) && (edge.state === 'waiting-accept' || edge.state === 'waiting-report')
+}
+
 /** 状态说明的 i18n key（卡片 tooltip / 抽屉 / 浮层共用）。 */
 export function dependencyStateKey(edge: TaskDependencyEdgeView, short = false): string {
   switch (edge.state) {

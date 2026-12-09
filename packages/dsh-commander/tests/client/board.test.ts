@@ -14,6 +14,7 @@ import {
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
   dependencyEdgeCurve, dependencyEdgePointAt, dependencyEdgeLabelWidth, placeDependencyLabel,
   DEPENDENCY_LABEL_GLYPH_WIDTH, DEPENDENCY_LABEL_HEIGHT, DEPENDENCY_LABEL_FULL_MIN_WIDTH,
+  isStartedTaskStatus, edgeWaitsNextRound,
   buildBoardSessionIndex, sessionHighlightChain, boardVisibleTasks,
   boardHighlightGroups, boardWorkspaceCounts,
   BOARD_HOVER_CLEAR_MS, createHoverHysteresis,
@@ -1383,4 +1384,16 @@ test('isReportPendingTask only marks review tasks with a pending report', () => 
   assert.equal(isReportPendingTask({ status: 'review' }), false)
   assert.equal(isReportPendingTask({ status: 'running', reportPending: { since: 5 } }), false)
   assert.equal(isReportPendingTask({ status: 'done', reportPending: { since: 5 } }), false)
+})
+
+test('已开工任务的未放行依赖属于「下一轮等待」：卡片 chip/抽屉只影响下一次派发', () => {
+  for (const status of ['queued', 'running', 'blocked', 'review']) assert.equal(isStartedTaskStatus(status), true)
+  for (const status of ['draft', 'proposed', 'done', 'cancelled', 'archived', 'weird', undefined]) assert.equal(isStartedTaskStatus(status), false)
+  const waitingEdge = { taskId: 'up', mode: 'done' as const, explicit: false, state: 'waiting-accept' as const }
+  const reportEdge = { taskId: 'up', mode: 'report' as const, explicit: true, state: 'waiting-report' as const }
+  const doneEdge = { taskId: 'up', mode: 'done' as const, explicit: false, state: 'done' as const }
+  assert.equal(edgeWaitsNextRound({ status: 'running' }, waitingEdge), true)
+  assert.equal(edgeWaitsNextRound({ status: 'review' }, reportEdge), true)
+  assert.equal(edgeWaitsNextRound({ status: 'draft' }, waitingEdge), false, '未开工仍是本轮准备等待')
+  assert.equal(edgeWaitsNextRound({ status: 'running' }, doneEdge), false, '已放行不叫等待')
 })

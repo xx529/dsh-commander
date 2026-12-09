@@ -13,6 +13,7 @@ import type { ReportMaterialView, TaskDetailView, TaskTimelineView, TaskView } f
 import {
   acceptanceSummary, buildTaskRounds, canArchiveTask, canCancelTask, canPauseTask, formatClockTime,
   hasPendingDispatch, priorityLabelKey, statusLabelKey, waitingFor, dependencyEdgesOf, dependencyStateKey,
+  edgeWaitsNextRound, isStartedTaskStatus,
   boardRequirementKey, boardRequirementOptions, REQUIREMENT_MAX_CHARS,
 } from './board'
 import type { TaskRoundView } from './board'
@@ -51,6 +52,8 @@ export interface TaskModalProps {
   onRework: (task: TaskView, comment: string) => void
   /** 点依赖行（或「改档位」）打开 chip 浮层；缺省时抽屉只读。 */
   onEditGate?: (taskId: string, dependencyId: string, anchor: HTMLElement) => void
+  /** 人专用依赖编辑器保存（全量替换；开工后也可用）。缺省时抽屉只读。 */
+  onSetDependencies?: (task: TaskView, dependsOn: string[], reason?: string) => Promise<{ ok: boolean; message?: string }>
 }
 
 /** Timeline event keys are scoped per group so filtering cannot collide. */
@@ -284,6 +287,7 @@ function StageRail({ task, t }: { task: TaskView; t: Translate }): ReactNode {
 function DependencyRows({ task, state, t, onEditGate }: { task: TaskView; state: CommanderView; t: Translate; onEditGate?: (taskId: string, dependencyId: string, anchor: HTMLElement) => void }): ReactNode {
   const deps = task.dependsOn ?? []
   const edges = dependencyEdgesOf(task)
+  const started = isStartedTaskStatus(task.status)
   const waiting = edges.filter(edge => edge.state === 'waiting-accept' || edge.state === 'waiting-report')
   const titleOf = (id: string): string => state.tasks.find(row => row.id === id)?.title ?? edges.find(edge => edge.taskId === id)?.title ?? id
   /** 本任务作为上游的出边：下游任务 + 它对本任务的档位。 */
@@ -312,7 +316,11 @@ function DependencyRows({ task, state, t, onEditGate }: { task: TaskView; state:
             const mode = edge?.mode ?? 'done'
             const modeText = t(mode === 'report' ? 'board.gate.report' : 'board.gate.done')
             const source = edge?.explicit === true ? t('board.modal.depGateExplicit') : t('board.modal.depGateDefault')
-            const stateKey = edge === undefined ? 'board.card.depStateWaitingAccept' : dependencyStateKey(edge)
+            const stateKey = edge === undefined
+              ? (started ? 'board.card.depStateNextRoundWaitingAccept' : 'board.card.depStateWaitingAccept')
+              : edgeWaitsNextRound(task, edge)
+                ? (edge.state === 'waiting-report' ? 'board.card.depStateNextRoundWaitingReport' : 'board.card.depStateNextRoundWaitingAccept')
+                : dependencyStateKey(edge)
             return (
               <button
                 key={id}
@@ -338,7 +346,9 @@ function DependencyRows({ task, state, t, onEditGate }: { task: TaskView; state:
       <div className="dshc-dm-dep-note" data-tone={waiting.length > 0 ? 'warning' : 'success'}>
         <ModalIcon name={waiting.length > 0 ? 'clock' : 'check'} size={12} />
         <span>{waiting.length > 0
-          ? t('board.modal.depWaitingNote', { tasks: waiting.map(edge => titleOf(edge.taskId)).join('、') })
+          ? (started
+              ? t('board.modal.depNextRoundWaitingNote', { tasks: waiting.map(edge => titleOf(edge.taskId)).join('、') })
+              : t('board.modal.depWaitingNote', { tasks: waiting.map(edge => titleOf(edge.taskId)).join('、') }))
           : t('board.modal.depReadyNote')}</span>
       </div>
       {downstream.length > 0 ? (
@@ -361,6 +371,120 @@ function DependencyRows({ task, state, t, onEditGate }: { task: TaskView; state:
         </div>
       )}
     </React.Fragment>
+  )
+}
+
+/** 人专用依赖编辑器：全量替换（≤5、防环由 Host 校验），开工后也可补/删；只影响下一次派发。 */
+function DependencyEditor({
+  task, state, t, onSave, onCancel,
+}: {
+  task: TaskView
+  state: CommanderView
+  t: Translate
+  onSave: (task: TaskView, dependsOn: string[], reason?: string) => Promise<{ ok: boolean; message?: string }>
+  onCancel: () => void
+}): ReactNode {
+  const original = React.useMemo(() => task.dependsOn ?? [], [task.dependsOn])
+  const [draft, setDraft] = React.useState<string[]>(original)
+  const [query, setQuery] = React.useState('')
+  const [reason, setReason] = React.useState('')
+  const [busy, setBusy] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+  const started = isStartedTaskStatus(task.status)
+  const titleOf = (id: string): string => state.tasks.find(row => row.id === id)?.title ?? id
+  const statusOf = (id: string): string => {
+    const status = state.tasks.find(row => row.id === id)?.status
+    return status === undefined ? t('task.status.archived') : t(statusLabelKey(status))
+  }
+  const candidates = React.useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return state.tasks
+      .filter(row => row.id !== task.id && !draft.includes(row.id))
+      .filter(row => row.status !== 'cancelled')
+      .filter(row => !(row.status === 'archived' && row.archivedFrom !== 'done'))
+      .filter(row => needle === '' || (row.title ?? row.id).toLowerCase().includes(needle) || row.id.toLowerCase().includes(needle))
+      .sort((left, right) => (left.title ?? left.id).localeCompare(right.title ?? right.id))
+      .slice(0, 24)
+  }, [state.tasks, task.id, draft, query])
+  const changed = draft.length !== original.length || draft.some((id, index) => id !== original[index])
+  const add = (id: string): void => {
+    if (draft.includes(id)) return
+    if (draft.length >= 5) { setError(t('board.modal.depsEditMax')); return }
+    setError(null)
+    setDraft(current => [...current, id])
+  }
+  const remove = (id: string): void => {
+    setError(null)
+    setDraft(current => current.filter(item => item !== id))
+  }
+  const save = async (): Promise<void> => {
+    if (busy) return
+    if (!changed) { onCancel(); return }
+    setBusy(true)
+    setError(null)
+    const result = await onSave(task, draft, reason.trim() === '' ? undefined : reason.trim())
+    setBusy(false)
+    if (!result.ok) {
+      setError(result.message ?? t('board.modal.depsEditError'))
+      return
+    }
+    onCancel()
+  }
+  return (
+    <div className="dshc-dm-dep-editor" data-started={started ? 'true' : 'false'}>
+      <div className="dshc-dm-dep-editor-title">{t('board.modal.depsEditTitle')}</div>
+      {started ? <p className="dshc-dm-dep-editor-hint" data-tone="warning">{t('board.modal.depsEditStartedHint')}</p> : null}
+      <p className="dshc-dm-dep-editor-hint">{t('board.modal.depsEditHint')}</p>
+      <ul className="dshc-dm-dep-editor-list">
+        {draft.length === 0 ? <li className="dshc-dm-dep-editor-empty">{t('board.modal.depNone')}</li> : draft.map(id => (
+          <li key={id} data-dep-id={id}>
+            <span className="dshc-dm-dep-editor-name" title={titleOf(id)}>{titleOf(id)}</span>
+            <em>{statusOf(id)}</em>
+            <button type="button" className="dshc-dm-dep-editor-remove" onClick={() => { remove(id) }} disabled={busy}>
+              {t('board.modal.depsEditRemove')}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="dshc-dm-dep-editor-add">
+        <input
+          className="dshc-dm-dep-editor-search"
+          type="search"
+          value={query}
+          placeholder={t('board.modal.depsEditSearch')}
+          onChange={event => { setQuery(event.target.value) }}
+          disabled={busy || draft.length >= 5}
+        />
+        <div className="dshc-dm-dep-editor-candidates" role="listbox" aria-label={t('board.modal.depsEditCandidates')}>
+          {candidates.length === 0
+            ? <span className="dshc-dm-dep-editor-empty">{draft.length >= 5 ? t('board.modal.depsEditMax') : t('board.modal.depsEditNoCandidate')}</span>
+            : candidates.map(row => (
+              <button
+                key={row.id}
+                type="button"
+                className="dshc-dm-dep-editor-candidate"
+                title={`${row.title ?? row.id} · ${t(statusLabelKey(row.status))}`}
+                onClick={() => { add(row.id) }}
+                disabled={busy || draft.length >= 5}
+              >
+                <span>{row.title ?? row.id}</span>
+                <em>{t(statusLabelKey(row.status))}</em>
+              </button>
+            ))}
+        </div>
+      </div>
+      <label className="dshc-dm-dep-editor-reason">
+        <span>{t('board.modal.depsEditReason')}</span>
+        <input value={reason} maxLength={200} onChange={event => { setReason(event.target.value) }} disabled={busy} />
+      </label>
+      {error === null ? null : <p className="dshc-dm-dep-editor-error" role="alert">{error}</p>}
+      <div className="dshc-dm-dep-editor-actions">
+        <button type="button" className="dshc-dm-btn" data-variant="ghost" onClick={onCancel} disabled={busy}>{t('board.modal.depsEditCancel')}</button>
+        <button type="button" className="dshc-dm-btn" data-variant="primary" onClick={() => { void save() }} disabled={busy || !changed}>
+          {busy ? t('board.modal.depsEditSaving') : t('board.modal.depsEditSave')}
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -438,7 +562,7 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const
 
 /** 居中双列任务明细弹窗。 */
 export function TaskModal({
-  t, load, task, state, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onRequirement, onAccept, onRework, onEditGate,
+  t, load, task, state, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onRequirement, onAccept, onRework, onEditGate, onSetDependencies,
 }: TaskModalProps): ReactNode {
   const [confirmAccept, setConfirmAccept] = React.useState(false)
   const [acceptNote, setAcceptNote] = React.useState('')
@@ -458,6 +582,7 @@ export function TaskModal({
   const [fileMaterial, setFileMaterial] = React.useState<ReportMaterialView | null>(null)
   const [materialNotice, setMaterialNotice] = React.useState<string | null>(null)
   const [toast, setToast] = React.useState<string | null>(null)
+  const [depEditing, setDepEditing] = React.useState(false)
   const modalRef = React.useRef<HTMLElement | null>(null)
   const reworkRef = React.useRef<HTMLTextAreaElement | null>(null)
   const reworkTriggerRef = React.useRef<HTMLButtonElement | null>(null)
@@ -488,8 +613,15 @@ export function TaskModal({
     node.setSelectionRange(node.value.length, node.value.length)
   }, [showRework])
 
+  // 切换任务时退出依赖编辑态，避免把上一张卡的草稿带过去。
+  React.useEffect(() => { setDepEditing(false) }, [task?.id])
+
   const readyDetail = load.phase === 'ready' ? load.detail : undefined
   const isReady = readyDetail !== undefined && task !== undefined
+  const depsEditable = task !== undefined
+    && onSetDependencies !== undefined
+    && !['done', 'cancelled', 'archived'].includes(task.status ?? '')
+    && !hasPendingDispatch(task)
   const rounds = React.useMemo(
     () => (isReady ? buildTaskRounds(task, readyDetail) : []),
     [isReady, task, readyDetail],
@@ -1172,8 +1304,26 @@ export function TaskModal({
                   <ModalIcon name="link" size={12} />
                   <span>{t('board.modal.deps')}</span>
                   <span className="dshc-dm-deps-count">{t('board.modal.depsCount', { deps: String((task.dependsOn ?? []).length), waiting: String((task.gatingWaitingFor ?? waitingFor(task)).length) })}</span>
+                  {!depsEditable || depEditing ? null : (
+                    <button
+                      type="button"
+                      className="dshc-dm-deps-edit"
+                      title={t('board.modal.depsEditHint')}
+                      onClick={() => { setDepEditing(true) }}
+                    >{t('board.modal.depsEdit')}</button>
+                  )}
                 </div>
                 <DependencyRows task={task} state={state} t={t} {...(onEditGate !== undefined ? { onEditGate } : {})} />
+                {depEditing && onSetDependencies !== undefined ? (
+                  <DependencyEditor
+                    key={`${task.id}:${String(task.version ?? 0)}`}
+                    task={task}
+                    state={state}
+                    t={t}
+                    onSave={onSetDependencies}
+                    onCancel={() => { setDepEditing(false) }}
+                  />
+                ) : null}
               </div>
             </section>
 

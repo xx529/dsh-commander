@@ -18,7 +18,7 @@ import {
   repairTaskReply as requestRepairTaskReply,
   mergeMessages, mergeUiConfig,
   newRequestId, normalizeFailure, patchBoardTask as requestBoardPatch, postBinding, postJevTest, postMessage, postRotation, putConfig,
-  putWorkspaces, requestJson, restoreTask as requestRestoreTask, reworkTask as requestReworkTask, setDependencyUnlock as requestSetDependencyUnlock, upsertTask,
+  putWorkspaces, requestJson, restoreTask as requestRestoreTask, reworkTask as requestReworkTask, setDependencyUnlock as requestSetDependencyUnlock, setTaskDependencies as requestSetTaskDependencies, upsertTask,
 } from './state.ts'
 import type { CommanderState, JevTestOptions, MessageInjection, SSEFrame } from './state.ts'
 
@@ -133,6 +133,8 @@ export interface CommanderStore extends HostObservable<CommanderView> {
   reworkTask(taskId: string, comment?: string): Promise<WriteResult<TaskView>>
   /** `POST /commander/tasks/:id/dependencies/:depId/unlock` — human-only 逐边改档（reset=恢复默认）。 */
   setDependencyUnlock(taskId: string, dependencyId: string, unlock: 'done' | 'report', options?: { reset?: boolean }): Promise<WriteResult<TaskView>>
+  /** `POST /commander/tasks/:id/dependencies` — human-only 全量替换依赖（补/删边；开工后也可用，只影响下一次派发）。 */
+  setTaskDependencies(taskId: string, dependsOn: readonly string[], options?: { reason?: string }): Promise<WriteResult<TaskView>>
   /** `GET /commander/archive?limit=&cursor=&q=&status=&workspaceId=&from=&to=` — trash list. */
   loadArchive(query?: ArchiveQuery): Promise<WriteResult<ArchiveListResult>>
   /** R1：`POST /commander/rotation` — 手动/立即换任（force=true 跳过周期与活动判定）。 */
@@ -743,6 +745,27 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     return { ok: true, data: result.data }
   }
 
+  async function setTaskDependencies(
+    taskId: string,
+    dependsOn: readonly string[],
+    options: { reason?: string } = {},
+  ): Promise<WriteResult<TaskView>> {
+    const current = state.tasks.find(task => task.id === taskId)
+    const result = await requestSetTaskDependencies(baseUrl, taskId, dependsOn, {
+      ...(typeof current?.version === 'number' ? { expectedRevision: current.version } : {}),
+      ...(options.reason !== undefined ? { reason: options.reason } : {}),
+    })
+    if (result.ok === false) {
+      const failure = result.status === 404 || result.status === 405
+        ? { ok: false as const, code: 'route_missing', message: '依赖编辑接口不可用（请升级 dsh-commander Host 后重试）' }
+        : result.failure
+      notice('error', failure.message, failure)
+      return { ok: false, failure }
+    }
+    // 不在客户端拼整行：响应是 taskSummary，SSE 的 task.updated 会带 dependencyEdges 更新卡片。
+    return { ok: true, data: result.data }
+  }
+
   async function reworkTask(taskId: string, comment?: string): Promise<WriteResult<TaskView>> {
     const result = await requestReworkTask(baseUrl, taskId, comment)
     if (result.ok === false) {
@@ -831,6 +854,7 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     repairTaskReply,
     reworkTask,
     setDependencyUnlock,
+    setTaskDependencies,
     rotateCommander,
     clearNotice,
     saveEntryPos,

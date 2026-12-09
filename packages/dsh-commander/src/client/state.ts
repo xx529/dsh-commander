@@ -849,6 +849,28 @@ export async function setDependencyUnlock(
   return { ok: true, status: result.status, data: task }
 }
 
+/** `POST /commander/tasks/:id/dependencies` — 人专用全量替换依赖（补/删边；开工后也可用）。 */
+export async function setTaskDependencies(
+  baseUrl: string,
+  taskId: string,
+  dependsOn: readonly string[],
+  options: { expectedRevision?: number; reason?: string } = {},
+): Promise<HttpResult<TaskView>> {
+  const body: Record<string, unknown> = { dependsOn: [...dependsOn] }
+  if (options.expectedRevision !== undefined) body.expectedRevision = options.expectedRevision
+  if (options.reason !== undefined && options.reason.trim() !== '') body.reason = options.reason.trim().slice(0, 200)
+  const result = await requestJson<Record<string, unknown>>(
+    apiUrl(baseUrl, `/commander/tasks/${encodeURIComponent(taskId)}/dependencies`),
+    { method: 'POST', body },
+  )
+  if (!result.ok) return result
+  const task = unwrapTask(result.data)
+  if (task === undefined) {
+    return { ok: false, status: result.status, failure: { ok: false, code: 'internal', message: '依赖保存响应缺少任务数据' } }
+  }
+  return { ok: true, status: result.status, data: task }
+}
+
 export async function reworkTask(baseUrl: string, taskId: string, comment?: string): Promise<HttpResult<TaskView>> {
   const body: Record<string, unknown> = {}
   if (comment !== undefined && comment.trim() !== '') body.comment = comment.trim().slice(0, 1000)

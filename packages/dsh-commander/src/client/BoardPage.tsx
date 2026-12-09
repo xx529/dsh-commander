@@ -23,7 +23,7 @@ import {
   BOARD_HIDDEN_STORAGE_KEY, boardKeywordSegments, boardVisibleColumns, applyVisibleBoardColumnFr, normalizeBoardHidden,
   normalizeBoardKeyword, toggleBoardHidden, visibleBoardColumnFr,
   dependencyEdgesOf, dependencyChipTitle, dependencyModeLabels, dependencyDotTone, dependencyStateKey,
-  dependenciesAllReleased, sortDependencyEdges, blockingDownstreamOf,
+  dependenciesAllReleased, sortDependencyEdges, blockingDownstreamOf, edgeWaitsNextRound,
 } from './board'
 import type { BoardColumnId, BoardFilter, BoardFilterOption, BoardReadMap, BoardTimeRange } from './board'
 import { assignWorkspaceTones } from './board-colors'
@@ -812,6 +812,25 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     })
   }
 
+  /**
+   * 人专用依赖编辑（补/删边）：写入后只影响下一次派发，不打断当前会话；
+   * 成功给 5 秒撤销（用同一 CAS 路由写回旧数组）。
+   */
+  const changeDependencies = async (target: TaskView, dependsOn: string[], reason?: string): Promise<{ ok: boolean; message?: string }> => {
+    const before = target.dependsOn ?? []
+    const result = await store.setTaskDependencies(target.id, dependsOn, reason === undefined ? {} : { reason })
+    if (!result.ok) return { ok: false, message: result.failure.message }
+    refreshDrawer(target.id)
+    showGateToast(t('board.modal.depsEditSaved'), () => {
+      void store.setTaskDependencies(target.id, before).then(undo => {
+        if (!undo.ok) return
+        showGateToast(t('board.modal.depsEditUndone'))
+        refreshDrawer(target.id)
+      })
+    })
+    return { ok: true }
+  }
+
   const drawerTask = drawer === null ? undefined : findDrawerTask(state, drawer)
   const drawerSnapshotTask = drawer === null ? undefined : state.tasks.find(row => row.id === drawer.taskId)
   // 工作会话 turn/start|end、commander_task_report 等 Host 侧变化会推整行 task.updated；
@@ -1124,6 +1143,8 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                               const modeLong = t(edge.mode === 'report' ? 'board.card.depModeReport' : 'board.card.depModeDone')
                               const modeShort = t(edge.mode === 'report' ? 'board.card.depModeReportShort' : 'board.card.depModeDoneShort')
                               const title = edge.title ?? edge.taskId
+                              // 已开工任务：门控只拦下一次派发，chip 文案明确「下一轮等待」，避免误读成当前轮被停。
+                              const nextRound = edgeWaitsNextRound(task, edge)
                               return (
                                 <button
                                   key={edge.taskId}
@@ -1131,15 +1152,17 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                                   className="dshc-dep-chip"
                                   data-tone={dependencyDotTone(edge)}
                                   data-mode={edge.mode}
+                                  data-next-round={nextRound ? 'true' : 'false'}
                                   data-dep-id={edge.taskId}
                                   aria-haspopup="dialog"
-                                  title={t('board.card.depChipHint', { title, mode: modeLong })}
+                                  title={t(nextRound ? 'board.card.depChipHintNextRound' : 'board.card.depChipHint', { title, mode: modeLong })}
                                   onClick={event => {
                                     event.stopPropagation()
                                     setGatePopover({ taskId: task.id, dependencyId: edge.taskId, anchor: event.currentTarget })
                                   }}
                                 >
                                   <span className="dshc-dep-chip-dot" data-tone={dependencyDotTone(edge)} aria-hidden />
+                                  {nextRound ? <span className="dshc-dep-chip-round">{t('board.card.depNextRound')}</span> : null}
                                   <span className="dshc-dep-chip-title">{dependencyChipTitle(edge, taskById)}</span>
                                   <span className="dshc-dep-chip-mode" data-mode-label="long">{modeLong}</span>
                                   <span className="dshc-dep-chip-mode" data-mode-label="short">{modeShort}</span>
@@ -1337,6 +1360,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           onAccept={acceptTask}
           onRework={reworkTask}
           onEditGate={(taskId, dependencyId, anchor) => { setGatePopover({ taskId, dependencyId, anchor }) }}
+          onSetDependencies={changeDependencies}
         />
       )}
 
