@@ -1,0 +1,64 @@
+(node:65975) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+M1 e2e（证据：tests/artifacts/m1/e2e）
+  PASS s1/env init profile —— exit=0
+  PASS s1/env plugin add —— exit=0
+  PASS s2/env init profile —— exit=0
+  PASS s2/env plugin add —— exit=0
+  PASS s3/env init profile —— exit=0
+  PASS s3/env plugin add —— exit=0
+  PASS S1 boot (isolated web host) —— health 200
+  PASS S1 health panel:present —— {"ok":true,"version":"0.1.0","panel":"present","binding":"unbound","nativeShell":"disabled","nativeShellPid":null,"timeline":{"applyStartedAt":1796824962790,"readyAt":1796824962870,"firstRequestAt":1796824963109,"firstSseAt":0,"processStartedAt":1796824958083}}
+  PASS S1 probe workspace 已注册 —— wsId=7f051e48-a92f-44f2-83d7-59b395cc52e8
+  PASS S1 配置 allowed 工作区（policy=auto） —— http=200
+  PASS S1 配置 commander 模型 + Jev endpoint（fake） —— http=200 endpoint=http://127.0.0.1:58963/v1/systemone
+  PASS S1 绑定指挥官会话 —— http=200 sid=session-b3fa9f26-316a-40b1-a7d0-12dbb5134b78
+  PASS S1 agents 服务诊断（list/get，供 tools 注册定位） —— {"ok":true,"sessionId":"session-b3fa9f26-316a-40b1-a7d0-12dbb5134b78","agentsType":"object","errors":[],"panelCalls":{"rank":0,"apply":0},"sessionsCreated":0,"workspaces":[{"id":"7f051e48-a92f-44f2-83d7-59b395cc52e8","path":"/Users/lzx/Documents/GitHub/dsh-commander/tests/artifacts/m1/e2e/s1/ws"}],"
+  PASS S1 agents/introspect 信息（schemas 不反映动态 register，仅参考） —— toolNames=14 commanderTools=["commander_task_create","commander_task_update","commander_task_dispatch","commander_task_list"] errors=[]
+  PASS S1 POST /commander/jev/test（fake /ok）→ ok:true + latencyMs —— {"ok":true,"latencyMs":65,"model":"fake-jev-1","requestId":"probe_mxg76vn0","apiKeyEnv":"M1_FAKE_KEY","hasApiKey":true}
+  PASS S1 jev/test 不回传 key —— response 不含 key 明文
+  PASS S1 POST /commander/jev/test（fake /err）→ ok:false + 错误码 —— {"ok":false,"code":"jev_unavailable","message":"Jev 500: {\"error\":\"fake failure\"}","latencyMs":2,"requestId":"probe_mxg76vov","apiKeyEnv":"M1_FAKE_KEY","hasApiKey":true}
+  PASS S1 GET /commander/tasks/:id 未知 → 404 not_found —— http=404 body={"ok":false,"code":"not_found","message":"task 'task_not_found' not found"}
+  PASS S1 POST message（创建任务 marker）→ 200 accepted —— http=200
+  PASS S1 模型真实调用 commander_task_create → state.tasks 出现 draft 任务 —— taskId=task_mxg76wipf69af0 status=draft
+  PASS S1 commander_task_dispatch 首次调用触发（message 200） —— http=200
+  PASS S1: pendingDispatch 字段齐全（m1 §3.1） —— {"decisionId":"dec_ef440b8b9fb5d753dc7705b4","candidates":1,"reason":"user_confirm_required","pMax":0.82}
+  PASS S1: decisionId=dec_<24hex> —— decisionId=dec_ef440b8b9fb5d753dc7705b4
+  PASS S1: 候选 1..8 且 recommendation 在候选内 —— candidates=1 recommendation={"workspaceId":"7f051e48-a92f-44f2-83d7-59b395cc52e8","mode":"new"}
+  PASS S1: scores 四键（pWorkspace/pSession/pMax/concentration） —— {"pWorkspace":0.91,"pSession":0.82,"pMax":0.82,"concentration":0.71}
+  PASS S1: expiresAt≈createdAt+30min —— createdAt=1796824965907 expiresAt=1796826765907
+  PASS S1 首次 reason=user_confirm_required（fake Jev 高分） —— reason=user_confirm_required
+  PASS S1 确认前 task.status=proposed 且 dispatch 未写终态 —— status=proposed dispatch=null
+  PASS S1 确认消息发送（message 200） —— http=200
+  PASS S1 确认后 pendingDispatch=null —— ok
+  PASS S1 确认后 task queued/running —— status=running
+  PASS S1 dispatches 终态 confirmed/overridden + confirmedBy=user —— outcome=confirmed confirmedBy=user
+  PASS S1 新会话标题=模型传入的 sessionTitle（DispatchRecord 落库） —— sessionTitle=M1 e2e 派发标题
+  PASS S1 会话标题可在任务详情 sessions[] 读到（与看板/会话列表同源） —— sessionTitle=M1 e2e 派发标题
+  PASS S1 能力 auto：CapabilityPlan.status=applied + enabled 含提交 plan name —— {"policy":"auto","executor":"capability-panel","status":"applied","enabled":["probe-skill-m1"],"disabled":[],"disabledCount":0,"durationMs":7,"at":1796824966402}
+  PASS S1 工作会话 turn/start → task running（M1-1 验收口径） —— status=running
+  PASS S1 同 decision 二次确认幂等回放（不新建会话） —— sessions before=1 after=1
+  PASS S1 低置信 → needs_confirmation reason=low_confidence —— reason=low_confidence scores={"pWorkspace":0.22,"pSession":0.26,"pMax":0.22,"concentration":0.18}
+  PASS S1 低置信二次确认后仍可派发（全确认语义） —— status=running
+  PASS S1 Jev 不可用 → needs_confirmation reason=jev_unavailable —— reason=jev_unavailable
+  PASS S1 Jev 不可用确认后仍可派发 —— status=running
+  PASS S2 boot（无 capabilityPanel） —— health 200
+  PASS S2 host 启动不崩 + health panel:absent —— {"ok":true,"version":"0.1.0","panel":"absent","binding":"unbound","nativeShell":"disabled","nativeShellPid":null,"timeline":{"applyStartedAt":1796824977891,"readyAt":1796824978019,"firstRequestAt":1796824978251,"firstSseAt":0,"processStartedAt":1796824973960}}
+  PASS S2 stderr 无致命错误 —— stderr_bytes=101
+  PASS S2 绑定指挥官会话 —— http=200
+  PASS S2 agents/introspect 信息（schemas 仅参考） —— commanderTools=["commander_task_create","commander_task_update","commander_task_dispatch","commander_task_list"]
+  PASS S2: pendingDispatch 字段齐全（m1 §3.1） —— {"decisionId":"dec_9b34e5c5aee439786038d48a","candidates":1,"reason":"user_confirm_required","pMax":0.82}
+  PASS S2: decisionId=dec_<24hex> —— decisionId=dec_9b34e5c5aee439786038d48a
+  PASS S2: 候选 1..8 且 recommendation 在候选内 —— candidates=1 recommendation={"workspaceId":"e1448627-6ce0-49f5-97c7-0c0d9b609ea9","mode":"new"}
+  PASS S2: scores 四键（pWorkspace/pSession/pMax/concentration） —— {"pWorkspace":0.91,"pSession":0.82,"pMax":0.82,"concentration":0.71}
+  PASS S2: expiresAt≈createdAt+30min —— createdAt=1796824980833 expiresAt=1796826780833
+  PASS S2 面板缺失时派发仍成功（queued/running） —— status=queued
+  PASS S2 能力 fallback（panel_unavailable）且不阻塞派发 —— {"policy":"auto","executor":"capability-panel","status":"fallback","enabled":[],"disabled":[],"reason":"panel_unavailable","degraded":true,"failedStage":"rank","attempts":0,"errorCode":"panel_unavailable","errorSummary":"capabilityPanel pan
+  PASS S3 boot —— health 200
+  PASS S3 重启前 pendingDispatch 存在 —— decisionId=dec_81ea183e645b25538538fc91
+  PASS S3 重启同 home 成功 —— health 200
+  PASS S3 重启后 agents/introspect 信息（schemas 仅参考） —— commanderTools=[]
+  PASS S3 重启后内存决策清空（pendingDispatch=null） —— pendingDispatch=null
+  PASS S3 旧 decisionId 确认被拒（task 仍 proposed、无新会话） —— status=proposed sessions=0 (before=0)
+
+汇总：56/56 PASS，0 FAIL，0 BLOCKED，3 INFO
