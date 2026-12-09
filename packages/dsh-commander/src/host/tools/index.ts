@@ -24,6 +24,7 @@ import { stopTaskSessions } from '../tasks/stop-sessions.ts'
 import { transitionTask, isTerminalStatus } from '../tasks/state-machine.ts'
 import type { DependencyNotifier } from '../tasks/notifications.ts'
 import { isReady, validateDependsOn, waitingFor, gatingWaitingFor, edgeMode, edgeExplicit, edgeState, normalizeUnlock } from '../tasks/dependencies.ts'
+import type { TaskLookup } from '../tasks/dependencies.ts'
 import { performBlock } from '../tasks/actions.ts'
 import { buildDependencyTimeline, buildEditTimeline } from '../tasks/audit.ts'
 import { normalizeRequirement } from '../tasks/requirement.ts'
@@ -195,6 +196,20 @@ const capabilityPlanView = (plan: CapabilityPlan) => ({
   ...(plan.errorCode !== undefined ? { errorCode: plan.errorCode } : {}),
   ...(plan.errorSummary !== undefined ? { errorSummary: plan.errorSummary } : {}),
   at: plan.at,
+})
+
+/**
+ * create/get 共用的依赖视图投影（`waitingFor` 物理口径、`gatingWaitingFor` 按档位门控）。
+ * 两处必须返回同一形状：output.schema 是模型侧契约，任何一边多/少字段都会被运行时以
+ * 「must match exactly one oneOf branch (matched 0)」拒绝（v0.3.20 实际事故）。
+ */
+const dependencyView = (task: Pick<TaskRecord, 'dependsOn' | 'unlock'>, lookup: TaskLookup) => ({
+  waitingFor: waitingFor(task, lookup),
+  gatingWaitingFor: gatingWaitingFor(task, lookup),
+  dependencyEdges: (task.dependsOn ?? []).map((id) => {
+    const mode = edgeMode(task, id)
+    return { taskId: id, mode, explicit: edgeExplicit(task, id), state: edgeState(lookup(id), mode) }
+  }),
 })
 
 export function createCommanderTools(deps: CommanderToolsDeps) {
@@ -399,7 +414,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     }
     const commander_task_create = wrap({
       name: 'commander_task_create',
-      description: 'Create a task draft for the commander board. `title` and `requirement` answer different questions: title = the ACTION (verb-first, what this task does; e.g. "改：create_task 带需求字段"), requirement = the OWNERSHIP (a noun phrase naming the requirement/theme it belongs to; e.g. "任务板关联与需求层"). requirement must be stable, reusable, and must NOT contain an action verb or a version number; it is not a substitute for title (bad: requirement="改：create_task 带需求字段"; bad: title="任务板关联与需求层" alone). Optional; omit = no requirement. Optional dependsOn declares up to 5 prerequisite task ids (all must be accepted before dispatch). Returns {taskId, status:"draft", version, dependsOn, waitingFor, ready}.',
+      description: 'Create a task draft for the commander board. `title` and `requirement` answer different questions: title = the ACTION (verb-first, what this task does; e.g. "改：create_task 带需求字段"), requirement = the OWNERSHIP (a noun phrase naming the requirement/theme it belongs to; e.g. "任务板关联与需求层"). requirement must be stable, reusable, and must NOT contain an action verb or a version number; it is not a substitute for title (bad: requirement="改：create_task 带需求字段"; bad: title="任务板关联与需求层" alone). Optional; omit = no requirement. Optional dependsOn declares up to 5 prerequisite task ids (all must be accepted before dispatch). Returns {taskId, status:"draft", version, dependsOn, waitingFor, gatingWaitingFor, dependencyEdges, ready}.',
       parameters: {
         title: { type: 'string', required: true, description: 'The action this task performs: verb-first, e.g. "改：create_task 带需求字段" (NOT the requirement name).' },
         goal: { type: 'string', required: true, description: 'Task goal (what the user wants)' },
@@ -497,14 +512,14 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           status: 'draft',
           version: task.version,
           dependsOn: task.dependsOn ?? [],
-          waitingFor: gatingWaitingFor(task, lookup),
+          ...dependencyView(task, lookup),
           ready: isReady(task, lookup),
         }
       },
     })
     const commander_task_get = wrap({
       name: 'commander_task_get',
-      description: 'Read one task (goal/acceptance/reportSummary/acceptanceHistory/pendingInstruction + latest version/status/round/dependsOn/waitingFor/ready/block/pendingDispatch/acceptanceCount/reportPending). Read-only; call before composing a dispatch prompt, and before commander_task_update to get expectedRevision. reportPending=true means the work-session turn ended and the task auto-moved to review but commander_task_report has not arrived yet.',
+      description: 'Read one task (goal/acceptance/reportSummary/acceptanceHistory/pendingInstruction + latest version/status/round/dependsOn/waitingFor/gatingWaitingFor/dependencyEdges/ready/block/pendingDispatch/acceptanceCount/reportPending). Read-only; call before composing a dispatch prompt, and before commander_task_update to get expectedRevision. reportPending=true means the work-session turn ended and the task auto-moved to review but commander_task_report has not arrived yet.',
       parameters: {
         taskId: { type: 'string', required: true, description: 'Task id' },
       },
@@ -527,6 +542,21 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
                 priority: { type: 'string', required: true },
                 dependsOn: { type: 'array', items: { type: 'string' }, required: true },
                 waitingFor: { type: 'array', items: { type: 'string' }, required: true },
+                gatingWaitingFor: { type: 'array', items: { type: 'string' }, required: true },
+                dependencyEdges: {
+                  type: 'array',
+                  required: true,
+                  items: {
+                    type: 'object',
+                    additionalProperties: false,
+                    properties: {
+                      taskId: { type: 'string', required: true },
+                      mode: { type: 'string', required: true, enum: ['done', 'report'] },
+                      explicit: { type: 'boolean', required: true },
+                      state: { type: 'string', required: true },
+                    },
+                  },
+                },
                 ready: { type: 'boolean', required: true },
                 primarySessionId: { type: 'string' },
                 acceptance: {
@@ -691,13 +721,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           workspaceId: task.workspaceId,
           priority: task.priority,
           dependsOn: task.dependsOn ?? [],
-          waitingFor: waitingFor(task, lookup),
-          gatingWaitingFor: gatingWaitingFor(task, lookup),
-          dependencyEdges: (task.dependsOn ?? []).map((id) => {
-            const dependency = lookup(id)
-            const mode = edgeMode(task, id)
-            return { taskId: id, mode, explicit: edgeExplicit(task, id), state: edgeState(dependency, mode) }
-          }),
+          ...dependencyView(task, lookup),
           ready: isReady(task, lookup),
           ...(task.primarySessionId !== undefined ? { primarySessionId: task.primarySessionId } : {}),
           acceptance: acceptanceView(task.acceptance),

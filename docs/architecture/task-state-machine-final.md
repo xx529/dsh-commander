@@ -195,13 +195,18 @@ flowchart LR
 参数：`title`（必填，动作：动词开头）、`goal`（必填）、`requirement?`（归属：单值名词短语，≤80，见 `task-requirement-contract-patch.md`）、`workspaceId?`、`priority?`、`commandId?`、`dependsOn?: string[]`（≤5）。
 
 - 校验 `dependsOn`：任务存在、非自身、无重复、无环；不要求依赖已完成（允许排期），但**不得指向 `cancelled` 或非 done 的 `archived`**（永远无法满足）。`done` 或 `archivedFrom='done'` 视为已满足。
-- 输出：`{ taskId, status:'draft', version, dependsOn, waitingFor, ready }`。
+- 输出：`{ taskId, status:'draft', version, dependsOn, waitingFor, gatingWaitingFor, dependencyEdges, ready }`。
+  `waitingFor` 是物理口径（画图/兼容），`gatingWaitingFor` 是按边档位门控后真正拦派发的依赖；
+  `dependencyEdges[]` 为逐边 `{taskId, mode:'done'|'report', explicit, state}`。与 `commander_task_get` 同形。
 
 ### 5.3 `commander_task_get`
 
 参数：`taskId`。
 
-输出（紧凑 JSON）：`id, version, title, requirement?, status, round, workspaceId, priority, dependsOn, waitingFor, ready, primarySessionId?, block?, pendingDispatch, acceptanceCount, evidenceInsufficientCount, updatedAt`。
+输出（紧凑 JSON）：`id, version, title, goal, requirement?, status, round, workspaceId, priority, dependsOn, waitingFor, gatingWaitingFor, dependencyEdges, ready, primarySessionId?, acceptance, acceptanceHistory?, reportSummary?, pendingInstruction?, block?, pendingDispatch, reportPending, acceptanceCount, evidenceInsufficientCount, capabilityNeeds, capabilities?, updatedAt`。
+`output.schema` 与返回体必须逐字段一致（`additionalProperties:false`）：DSH 运行时在 execute 之后校验，
+多一个未声明字段或少一个必填字段都会把整次调用判成「must match exactly one oneOf branch (matched 0)」，
+此时写入已发生但调用方拿不到结果（v0.3.20 事故，见 `docs/validation/tool-output-schema-hotfix-2026-12-10/`）。
 
 用途：**任何 `commander_task_update` 前先取最新 `version`**，作为 CAS 前置。
 
