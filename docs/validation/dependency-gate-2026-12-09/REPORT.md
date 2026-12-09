@@ -68,3 +68,35 @@ DSH_COMMANDER_HARNESS_MODULES=/tmp/dshc-harness-modules/node_modules \
 - 570 面板、触屏不弹锚定浮层；抽屉是唯一入口，符合设计。
 - 连线标签（验收后/报告后文字）未加，只有线型区分；hover 链仍可读。
 - 非 primary 的 work 会话标题仍只在快照刷新（本卡标题来自任务行，实时）。
+
+## 6. 发布与 Desktop 安装（v0.3.20）
+
+| 项 | 值 |
+|---|---|
+| 版本 | **0.3.20** |
+| 功能提交 | `e1b40e5` `feat(deps): 依赖边级放行档位（done/report）与看板 chip 浮层改档` |
+| 发布提交 | `27976aa` `chore: release v0.3.20`（master 已推送） |
+| Tag | annotated `v0.3.20`，tag object `b3096b69…`，指向 `27976aa…` |
+| Release | https://github.com/xx529/dsh-commander/releases/tag/v0.3.20 |
+| 资产 | tgz 2,888,375 B `72057bb1…`（下载后 cmp 一致）/ shell 5,799,664 B `07ac6104…` / sha256 99 B 均 `uploaded` |
+| 塔包 | 88 files，`version=0.3.20`，`scripts.prepare` 已移除；四个产物与仓库构建逐项一致 |
+| 仓内 SHA | client `b34fe0e0…`、window `6294f09a…`、host `d642ed5c…`、native `07ac6104…` |
+| 安装 | 备份 `/tmp/dsh-commander-before-release-0320-20261209-233307`（0.3.19）→ remove → install v0.3.20（10.3s，`restart-required`） |
+| 安装后核对 | 版本 `0.3.20`，`scripts.prepare` 不存在；四个产物 SHA 与仓库构建一致；profile 依赖指向 v0.3.20 Release URL |
+
+## 7. 生效方式：**需要重启 DSH**
+
+- 本轮 Host（`lib/host` 路由/门控/通知）、Client（`lib/client.js`）与窗口页（`lib/window.js`）都改了；
+  安装返回 `restart-required`。当前运行中的 Host 启动于安装前 → **重启后**才加载新的 Host/窗口 bundle。
+- 重启方式：菜单栏 DeepSeek Harness → 退出后重开；不自动重启、不 kill 进程。
+- 重启后按 §4 的 1440/1100/570 路径与真实卡片复核：chip 弹浮层、放宽确认/收紧撤销、↺、
+  抽屉逐边改档、report 档放行与上游取消/返工通知。
+
+## 8. 残留与边界
+
+- `docs/design/dependency-gate-ui-2026-12-09.md`、`docs/design/dependency-gate-ui-2026-12-09/`、
+  `docs/architecture/dependency-gate-acceptance-review-2026-12-09.md`、
+  `...-acceptance-review-v2-2026-12-09.md` 仍按用户要求**未提交、未推送**。
+- `tests/artifacts/**` 为脚本生成物，未提交。
+- 未 force push、未改历史、未动九状态/泳道/关键词筛选/列隐藏。
+- 连线只做了两档线型（实线/虚线 + 空心箭头），未加 hover 链上的「验收后/报告后」文字标签。
