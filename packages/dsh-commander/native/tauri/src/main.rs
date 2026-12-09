@@ -53,6 +53,10 @@ const BUBBLE_STACK_MAX_HEIGHT: f64 = 1200.0;
 /// pill 1 行中心在气泡窗内是 34（12 内边距 + 44/2）→ 偏移 = 38 - 34 = 4。
 /// 顶锚定：气泡窗顶 = 球窗顶 + 4；底锚定：气泡窗底 = 球窗底 - 4。
 const BUBBLE_BALL_INSET: f64 = 4.0;
+/// 悬停多久自动唤起快捷输入。用户预期“悬停就出来”，120ms 只用于过滤快速划过。
+const QUICK_HOVER_MS: u64 = 120;
+/// 球体直径 60px（76 窗口 - 8px inset ×2），命中半径 30px。
+const BALL_RADIUS: f64 = BALL_SIZE / 2.0 - 8.0;
 
 // ---------------------------------------------------------------- 环境与状态
 
@@ -117,7 +121,9 @@ struct AppState {
     /// 气泡窗口页面是否加载完成、当前是否有活动、是否正在被展示。
     bubble_ready: AtomicBool,
     bubble_active: AtomicBool,
-    /// 球悬停高亮 + 停留 1.5s 自动唤起快捷输入。
+    /// 页面未就绪时收到的悬停唤起请求，ready 后补弹。
+    quick_pending: AtomicBool,
+    /// 球悬停高亮 + 停留 120ms 自动唤起快捷输入。
     ball_hover: AtomicBool,
     quick_open: AtomicBool,
     /// 最近一次显式气泡模式：status | attention | card | quick。
@@ -247,6 +253,7 @@ fn main() {
         pending_board: Mutex::new(None),
         bubble_ready: AtomicBool::new(false),
         bubble_active: AtomicBool::new(false),
+        quick_pending: AtomicBool::new(false),
         ball_hover: AtomicBool::new(false),
         quick_open: AtomicBool::new(false),
         bubble_mode: Mutex::new("status"),
@@ -506,7 +513,11 @@ fn create_bubble_window(app: &tauri::App, config: &Config) -> tauri::Result<()> 
                 }
                 let state = load_app.state::<AppState>();
                 state.bubble_ready.store(true, Ordering::SeqCst);
-                let _ = show_bubble(&load_app);
+                if state.quick_pending.swap(false, Ordering::SeqCst) {
+                    let _ = show_quick_input(&load_app);
+                } else {
+                    let _ = show_bubble(&load_app);
+                }
                 state.config.log("bubble page loaded");
             }
         })
@@ -582,6 +593,15 @@ fn position_bubble(app: &AppHandle) -> Result<(), String> {
 
 /// 悬停高亮 + 停留 0.8s 自动唤起快捷输入。
 ///
+/// 光标是否落在球圆内。坐标是 AppKit 屏幕坐标（bottom-left origin，单位 point），
+/// frame 是 (x, y, width, height)；多屏/缩放由 AppKit 统一到 point，因此这里不再除 scale。
+fn point_in_ball(mouse_x: f64, mouse_y: f64, frame: (f64, f64, f64, f64)) -> bool {
+    let (x, y, width, height) = frame;
+    let cx = x + width / 2.0;
+    let cy = y + height / 2.0;
+    (mouse_x - cx).powi(2) + (mouse_y - cy).powi(2) <= BALL_RADIUS * BALL_RADIUS
+}
+
 /// 球窗是 non-key 的 accessory 窗口，WKWebView 不会稳定收到 mouseMoved，CSS :hover
 /// 要等第一次点击后才生效。这里用主线程轮询 NSEvent::mouseLocation 和 NSWindow.frame，
 /// 自己算光标是否在球圆内，再通过 Tauri event 驱动页面样式；不依赖窗口焦点。
@@ -598,10 +618,11 @@ fn spawn_hover_watcher(app: AppHandle) {
                 let ns = pointer as *mut NSWindow;
                 let frame = unsafe { (*ns).frame() };
                 let mouse = NSEvent::mouseLocation();
-                let cx = frame.origin.x + frame.size.width / 2.0;
-                let cy = frame.origin.y + frame.size.height / 2.0;
-                let radius = BALL_SIZE / 2.0 - 8.0; // 球体 60px，不含窗口 8px inset
-                let inside_ball = (mouse.x - cx).powi(2) + (mouse.y - cy).powi(2) <= radius * radius;
+                let inside_ball = point_in_ball(
+                    mouse.x,
+                    mouse.y,
+                    (frame.origin.x, frame.origin.y, frame.size.width, frame.size.height),
+                );
                 let state = handle.state::<AppState>();
                 // 快捷输入打开后，光标移进气泡窗（点五列计数）也算「还在球附近」，
                 // 否则页面会按「离开球 + 空输入」立即收起，数字点不到。
@@ -651,7 +672,7 @@ fn spawn_hover_watcher(app: AppHandle) {
                     let Ok(mut since) = state.hover_since.lock() else { return };
                     let now = Instant::now();
                     let started = since.get_or_insert(now);
-                    now.duration_since(*started) >= Duration::from_millis(800)
+                    now.duration_since(*started) >= Duration::from_millis(QUICK_HOVER_MS)
                 };
                 if due {
                     if let Ok(mut since) = state.hover_since.lock() {
@@ -674,17 +695,18 @@ fn show_quick_input(app: &AppHandle) -> Result<(), String> {
     if state.panel_open.load(Ordering::SeqCst) || state.quick_open.load(Ordering::SeqCst) {
         return Ok(());
     }
-    // card 态是可交互大卡，不能被 hover 的快捷输入抢走尺寸/焦点；先收起卡再输入。
-    let mode = *state.bubble_mode.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    if mode == "card" {
-        write_bubble_state(app, "quick:blocked:card");
-        return Ok(());
-    }
+    // 有卡（stack/card）时也允许悬停输入：输入框是同一气泡窗的 dock，尺寸由页面随后调整。
+    // 旧实现把 card 态直接挡住，导致“有卡时悬停不出输入框”。
     if !state.bubble_ready.load(Ordering::SeqCst) {
+        // 壳刚启动、气泡页还没加载完：记下意图，ready 后补弹，不要静默丢掉这次悬停。
+        state.quick_pending.store(true, Ordering::SeqCst);
+        write_bubble_state(app, "quick:pending");
         return Ok(());
     }
     let Some(window) = app.get_webview_window(BUBBLE_LABEL) else { return Ok(()) };
     state.quick_open.store(true, Ordering::SeqCst);
+    // 页面也可能通过 set_quick_input 直接打开；统一在这里收紧自动唤起闸门。
+    state.quick_armed.store(false, Ordering::SeqCst);
     write_bubble_state(app, "quick:show");
     if let Err(error) = position_bubble(app) {
         state.quick_open.store(false, Ordering::SeqCst);
@@ -760,7 +782,11 @@ fn show_bubble(app: &AppHandle) -> Result<(), String> {
     let Some(window) = app.get_webview_window(BUBBLE_LABEL) else { return Ok(()) };
     position_bubble(app)?;
     window.show().map_err(|error| error.to_string())?;
-    let mode = *state.bubble_mode.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mode = if state.quick_open.load(Ordering::SeqCst) {
+        "quick"
+    } else {
+        *state.bubble_mode.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    };
     let _ = window.set_ignore_cursor_events(mode == "status");
     write_bubble_state(app, "show:ok");
     Ok(())
@@ -1355,6 +1381,29 @@ fn quit(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn point_in_ball_hits_center_and_rejects_window_corners() {
+        // 76×76 窗口，球心 (38,38)，半径 30；8px 透明边不算命中。
+        let frame = (0.0, 0.0, BALL_SIZE, BALL_SIZE);
+        assert!(point_in_ball(38.0, 38.0, frame));
+        assert!(point_in_ball(38.0, 8.5, frame));
+        assert!(!point_in_ball(3.0, 3.0, frame));
+        assert!(!point_in_ball(38.0, 4.0, frame));
+    }
+
+    #[test]
+    fn point_in_ball_uses_negative_multi_monitor_coordinates() {
+        // 左侧副屏 x 为负：AppKit 屏幕坐标可直接比较，不能假设从 0 开始。
+        let frame = (-1920.0, 72.0, BALL_SIZE, BALL_SIZE);
+        assert!(point_in_ball(-1882.0, 110.0, frame));
+        assert!(!point_in_ball(38.0, 38.0, frame));
+    }
+
+    #[test]
+    fn quick_hover_delay_is_short_enough_to_feel_immediate() {
+        assert!(QUICK_HOVER_MS <= 200, "hover should feel immediate");
+    }
 
     #[test]
     fn board_columns_are_five_and_queued_is_not_locatable() {

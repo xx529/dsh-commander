@@ -39,6 +39,11 @@ import {
   buildAttentionItems, type AttentionItem, type NativeApprovalView, type NativeQuestionView,
 } from './attention'
 import { buildDispatchActionMessage, type DispatchTarget } from './dispatch'
+import {
+  reconcileAttention,
+  startNativeAttentionSync,
+  type NativeAttentionSyncHandle,
+} from './native-attention'
 import { BoardCounts } from './BoardCounts'
 import { boardColumnCounts } from './board'
 import type { BoardColumnId } from './board'
@@ -301,6 +306,15 @@ function QuickInput(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ballHovered, text])
 
+  // 点外部/切到别的应用：空输入直接收起；已输入内容保留，避免误点丢字。
+  useEffect(() => {
+    const onBlur = (): void => {
+      if (text.trim() === '') onClose()
+    }
+    window.addEventListener('blur', onBlur)
+    return () => window.removeEventListener('blur', onBlur)
+  }, [text, onClose])
+
   const submit = async (): Promise<void> => {
     const value = text.trim()
     if (value === '' || sending || !bound) return
@@ -444,33 +458,41 @@ export function BubbleApp() {
     return () => store.dispose()
   }, [store])
 
-  // 原生 attention 数据：初始 GET + 与 WindowApp 相同的 SSE；BubbleApp 以前完全不读。
-  // 浏览器调试/harness 没有 Tauri 桥，跳过额外 EventSource，避免覆盖页面的 store SSE。
+  // 原生 attention 数据：SSE 负责新事件，startNativeAttentionSync 负责首屏漏拉与丢失事件的对账。
+  // 对账是只读的：不改变 Host 的待决语义，也不替代 SSE。
+  const attentionSync = useRef<NativeAttentionSyncHandle | null>(null)
   useEffect(() => {
-    if (!bridge.available) return undefined
-    let closed = false
-    const load = async (): Promise<void> => {
-      try {
-        const [approvalResponse, questionResponse] = await Promise.all([
-          fetch('/commander/native/approvals'),
-          fetch('/commander/native/questions'),
-        ])
-        const approvalBody = await approvalResponse.json() as { approvals?: NativeApprovalView[] } | null
-        const questionBody = await questionResponse.json() as { questions?: NativeQuestionView[] } | null
-        if (closed) return
-        if (Array.isArray(approvalBody?.approvals)) setApprovals(approvalBody.approvals)
-        if (Array.isArray(questionBody?.questions)) setQuestions(questionBody.questions)
-      } catch {
-        // offline/route missing: the normal store SSE still drives dispatch; attention waits for reconnect events.
-      } finally {
-        if (!closed) {
-          hydrating.current = false
-          setHydrated(true)
-        }
-      }
+    if (!bridge.available) {
+      hydrating.current = false
+      setHydrated(true)
+      return undefined
     }
-    void load()
-    return () => { closed = true }
+    const handle = startNativeAttentionSync({
+      apply: (data, startedAt) => {
+        setApprovals(previous => reconcileAttention(
+          previous,
+          data.approvals as NativeApprovalView[],
+          startedAt,
+        ))
+        setQuestions(previous => reconcileAttention(
+          previous,
+          data.questions as NativeQuestionView[],
+          startedAt,
+        ))
+        hydrating.current = false
+        setHydrated(true)
+      },
+      onError: () => {
+        // 拉取失败时先让 dispatch 卡按快照显示，避免一直等不到原生列表。
+        hydrating.current = false
+        setHydrated(true)
+      },
+    })
+    attentionSync.current = handle
+    return () => {
+      handle.stop()
+      attentionSync.current = null
+    }
   }, [bridge.available])
 
   // 复用 store 的唯一 SSE；窗口页不再各开一条，避免打满 WKWebView 连接池让 POST 永久排队。
@@ -595,16 +617,26 @@ export function BubbleApp() {
     setSeenIds(previous => previous.includes(active.id) ? previous : [...previous, active.id])
   }, [expanded, active?.id])
 
-  // 同一窗口：pending 时按卡片数量请求平铺高度；清空后回 status。
+  // 同一窗口：pending 时按卡片数量请求平铺高度；清空后回 status，并收掉空窗。
   useEffect(() => {
     if (quickOpen) return
     if (attentionCount > 0) return
     void Promise.resolve(bridge.setBubbleMode?.('status')).catch(() => {})
   }, [attentionCount, quickOpen, bridge])
 
+  // 卡处理完 / 气泡退场后没有内容：把同一个 bubble 窗真正隐藏，避免留下一个透明空窗。
+  // 下一次有卡时 set_bubble_stack 会重新 show；状态气泡的显隐仍由 phase effect 负责。
+  useEffect(() => {
+    if (quickOpen || attentionCount > 0 || phase !== 'hidden' || shellVisible) return
+    void Promise.resolve(bridge.setBubble?.(false)).catch(() => {})
+  }, [quickOpen, attentionCount, phase, shellVisible, bridge])
+
   // 按真实卡高 + 统一 6px 间距请求窗口高度；ResizeObserver 跟随命令/题干变化。
   useLayoutEffect(() => {
     if (attentionCount === 0) return
+    // 有待处理卡时取消任何仍在途的状态气泡退场：否则 150ms 后它会 set_bubble(false)，
+    // 把刚由 set_bubble_stack 显示的卡片窗口一起隐藏（未打开时看起来就是“卡不出现”）。
+    hideToken.current += 1
     const stack = stackRef.current
     if (stack === null) return
     let frame = 0
@@ -692,11 +724,23 @@ export function BubbleApp() {
 
   useEffect(() => bridge.onBubbleSide(setSide), [bridge])
   useEffect(() => bridge.onBubbleAnchor(setAnchor), [bridge])
-  useEffect(() => bridge.onModeChange(setPanelOpen), [bridge])
-  useEffect(() => bridge.onBallHover(setBallHovered), [bridge])
+  useEffect(() => bridge.onModeChange((panel) => {
+    setPanelOpen(panel)
+    // 面板收起后用户又回到浮球；隐藏期间定时器可能被节流，立刻对账一次。
+    if (!panel) attentionSync.current?.sync()
+  }), [bridge])
+  useEffect(() => bridge.onBallHover((hovered) => {
+    setBallHovered(hovered)
+    // 悬停是“用户已经回来”的强信号：先对账，再按需弹输入框。
+    if (hovered) attentionSync.current?.sync()
+  }), [bridge])
   useEffect(() => bridge.onQuickInput((open) => {
+    if (open) {
+      // 取消可能还在播的 150ms 状态气泡退场，避免它把刚唤起的输入框/卡片一起隐藏。
+      hideToken.current += 1
+      setBallHovered(true)
+    }
     setQuickOpen(open)
-    if (open) setBallHovered(true)
   }), [bridge])
 
   // 窗口显隐：进场先让 Rust 显示窗口，退场演完 150ms 再隐藏。
@@ -714,7 +758,12 @@ export function BubbleApp() {
   }
   const hideShell = (): void => {
     const token = ++hideToken.current
+    let finished = false
+    let fallback = 0
     const finish = (): void => {
+      if (finished) return
+      finished = true
+      window.clearTimeout(fallback)
       if (hideToken.current !== token) return
       setShellVisible(false)
       void bridge.setBubble(false)
@@ -728,6 +777,9 @@ export function BubbleApp() {
       finish()
       return
     }
+    // 和 closeQuick 同一个理由：窗口失焦/被遮挡时 WAAPI 的 finished 可能永不结算，
+    // 退场动画会把 set_bubble(false) 一起卡住，窗口留在屏幕上。
+    fallback = window.setTimeout(finish, 350)
     void playExit(el, EXIT_MS).then(finish)
   }
 
@@ -923,6 +975,7 @@ export function BubbleApp() {
   // 输入框优先：打开时气泡先退 100ms，输入框再入场；收起反过来。
   useEffect(() => {
     const target: 'bubble' | 'quick' = quickOpen ? 'quick' : 'bubble'
+    if (target === 'quick') hideToken.current += 1
     if (target === shown) return
     // 气泡本来就没显示（空闲时悬停唤起）：直接切输入框，不需要退场交接。
     if (target === 'quick' && (phase === 'hidden' || !shellVisible)) {

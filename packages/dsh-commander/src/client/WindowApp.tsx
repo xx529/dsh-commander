@@ -6,6 +6,8 @@ import { BubbleApp } from './BubbleApp'
 import { createCommanderStore, connectionLabel } from './store'
 import { deriveBallBadge } from './approval'
 import { getShellBridge, shellBoot } from './shell-bridge'
+import { reconcileAttention, startNativeAttentionSync } from './native-attention'
+import type { NativeAttentionSyncHandle } from './native-attention'
 import { showsPanel } from './window-role'
 import { BoardPage } from './BoardPage'
 import { OrbActivity } from './OrbActivity'
@@ -174,10 +176,14 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
   const todoCount = (pending !== null && !dispatchSent ? 1 : 0) + approvals.length + questions.length
   const [dragging, setDragging] = useState(false)
   const [hovered, setHovered] = useState(false)
+  // DOM 指针悬停兜底：原生 hover watcher 失效时，pointerenter 仍能唤起输入框。
+  const [pointerHover, setPointerHover] = useState(false)
+  const hoverActive = hovered || pointerHover
   const [unread, setUnread] = useState(false)
   const drag = useRef<{ x: number; y: number; moved: boolean; toggle: boolean } | null>(null)
   const messagesEnd = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
+  const attentionSync = useRef<NativeAttentionSyncHandle | null>(null)
 
   useEffect(() => {
     store.start()
@@ -191,7 +197,11 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
     setExpanded(true)
     requestBoardColumnFocus(column)
   }), [bridge])
-  useEffect(() => bridge.onBallHover(setHovered), [bridge])
+  useEffect(() => bridge.onBallHover((value) => {
+    setHovered(value)
+    // 悬停时先对账一次原生审批/提问，避免首屏那次拉取失败后必须点开面板才看得到。
+    if (value) attentionSync.current?.sync()
+  }), [bridge])
   useEffect(() => bridge.onBallUnread(setUnread), [bridge])
 
   // ESC 全局收起：先关设置/抽屉，再收起面板（不依赖焦点在输入框）。
@@ -228,26 +238,39 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
     return () => window.removeEventListener('blur', cancelDrag)
   }, [])
 
-  // 审批：初始补拉 + 独立 SSE（窗口页不依赖 DSH 的 uiSession）。
+  // 审批/提问：SSE 负责即时事件，startNativeAttentionSync 负责首屏漏拉与丢失事件的对账。
   useEffect(() => {
-    let closed = false
-    void fetch('/commander/native/approvals')
-      .then((response) => response.json())
-      .then((data: unknown) => {
-        if (closed) return
-        const list = (data as { approvals?: ApprovalView[] } | null)?.approvals
-        if (Array.isArray(list)) setApprovals(list)
-      })
-      .catch(() => {})
-    void fetch('/commander/native/questions')
-      .then((response) => response.json())
-      .then((data: unknown) => {
-        if (closed) return
-        const list = (data as { questions?: QuestionBatchView[] } | null)?.questions
-        if (Array.isArray(list)) setQuestions(list)
-      })
-      .catch(() => {})
-  }, [])
+    if (!bridge.available) return undefined
+    const handle = startNativeAttentionSync({
+      apply: (data, startedAt) => {
+        setApprovals(previous => reconcileAttention(
+          previous,
+          data.approvals as ApprovalView[],
+          startedAt,
+        ))
+        setQuestions(previous => reconcileAttention(
+          previous,
+          data.questions as QuestionBatchView[],
+          startedAt,
+        ))
+      },
+    })
+    attentionSync.current = handle
+    return () => {
+      handle.stop()
+      attentionSync.current = null
+    }
+  }, [bridge.available])
+
+  // 未打开时悬停浮球 = 想看/要输入：客户端也直接唤起快捷输入（原生 watcher 的主路径之外
+  // 的兜底）。原生重复调用 show_quick_input 是幂等的。拖动中/已展开面板不触发。
+  useEffect(() => {
+    if (!hoverActive || expanded || dragging || !bridge.available) return undefined
+    const timer = window.setTimeout(() => {
+      void Promise.resolve(bridge.setQuickInput(true)).catch(() => {})
+    }, 140)
+    return () => window.clearTimeout(timer)
+  }, [hoverActive, expanded, dragging, bridge])
   // 复用 store 的唯一 SSE：ball/panel 不再各开一条，避免 3 个窗口 ×2 条 SSE
   // 打满 WKWebView per-origin 连接池，导致提交 POST 永久排队。
   useEffect(() => {
@@ -414,12 +437,15 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
     return (
       <button
         type="button"
-        className={`dshcn-ball${dragging ? ' is-dragging' : ''}${hovered ? ' is-hover' : ''}${unread ? ' is-unread' : ''}`}
+        className={`dshcn-ball${dragging ? ' is-dragging' : ''}${hoverActive ? ' is-hover' : ''}${unread ? ' is-unread' : ''}`}
         data-bound={bound}
         data-busy={view.busy}
         data-conn={view.connection}
         title={badgeCount > 0 ? `${badgeCount} ${copy.pending}` : copy.title}
         onPointerDown={(event) => beginDrag(event, true)}
+        onPointerEnter={() => setPointerHover(true)}
+        onPointerLeave={() => setPointerHover(false)}
+        onPointerCancel={() => setPointerHover(false)}
       >
         <span className="dshcn-orb-surface" aria-hidden="true">
           <span className="dshcn-core" />

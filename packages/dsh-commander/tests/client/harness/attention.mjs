@@ -233,6 +233,10 @@ check('dispatch card still present after approval/question', dispatchCard !== nu
 buttonIn(dispatchCard, '取消')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('dispatch cancel operates independently', await waitFor(() => card('dispatch') === null) && posts.some(post => String(post.body?.text ?? '').includes('[dispatch-confirm] 取消') && post.body?.injection === 'dispatch-confirm'), JSON.stringify(posts))
 check('no card was ever expanded', doc.querySelector('.dshcn-attn-card') === null)
+check('all three cards can be handled without opening the panel', card('approval') === null && card('question') === null && card('dispatch') === null)
+check('clearing the last card returns the bubble window to status mode',
+  await waitFor(() => calls.some(call => call.command === 'set_bubble_mode' && call.args?.mode === 'status')),
+  JSON.stringify(calls.filter(call => call.command === 'set_bubble_mode').at(-1)))
 window.close()
 const failed = results.filter(ok => !ok).length
 console.log(`\n${results.length - failed}/${results.length} checks passed`)
