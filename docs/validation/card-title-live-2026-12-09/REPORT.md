@@ -99,3 +99,44 @@ session 名；会话改名后卡片也不跟着变。边界：只修标题解析
 - 会话标题由 DSH 生成/重命名；若某会话始终没有标题，卡片在 4s 兜底窗口后显示短 id（`#last4`），
   不会一直停在「标题加载中」。
 - `<workSessions>` 非主链接的标题仍只在快照时刷新（悬停提示可能滞后到下一次快照）。
+
+## 6. 发布与 Desktop 安装（v0.3.17，含 0.3.16 抽屉输入修复）
+
+| 项 | 值 |
+|---|---|
+| 版本 | **0.3.17** |
+| 功能提交 | `14f8dfd` `fix(board): 会话标题实时上卡（无需刷新），改名即时同步` |
+| 发布提交 | `50fedc0` `chore: release v0.3.17`（master 已推送） |
+| Tag | annotated `v0.3.17`，tag object `bf7d7b2e…`，指向 `50fedc0…` |
+| Release | https://github.com/xx529/dsh-commander/releases/tag/v0.3.17 |
+| Release notes | 已注明「**同时包含 0.3.16 的抽屉输入失焦修复与本次卡片标题实时更新**」 |
+| 资产 | tgz 2,864,425 B `e16b94c8…`（下载后 cmp 一致）/ shell 5,799,664 B `1c5c6e67…` / sha256 均 `uploaded` |
+| 塔包 | 88 files，`version=0.3.17`，`scripts.prepare` 已移除；四个产物与仓库构建逐项一致 |
+
+安装：
+
+| 项 | 值 |
+|---|---|
+| 备份 | `/tmp/dsh-commander-before-release-0317-20261209-132740/dsh-commander`（旧 0.3.16） |
+| 安装方式 | `plugin_manager remove_bundle` → `install_bundle .../v0.3.17/dsh-commander-0.3.17-release.tgz` |
+| 结果 | `version=0.3.17`，`application=restart-required`，`restartReason=unmanaged-plugin`，14.7s |
+| 安装后核对 | 版本 `0.3.17`，`scripts.prepare` 不存在；client `a3645d99…`、window `7e6d6c40…`、host `f7f3a722…`（新）、native `1c5c6e67…` |
+| profile 依赖 | `~/.dsh/profiles/desktop/package.json` → v0.3.17 Release URL |
+| live client | graph `dsh-commander` rev → `68c24fbb5d1b`；按该 rev 取回 885,281 B = 已装 client.js 885,211 B + 70 B sourceMappingURL（前缀相等） |
+
+## 7. 生效方式：**需要重启 DSH**（本轮含 Host 改动）
+
+- Client 半已热更新（live rev `68c24fbb5d1b`，bundle 前缀等于已装 `lib/client.js`）。
+- 标题事件推送在 **Host 半**（`lib/host/index.js` 新增 `session/title` 订阅与 `sessionTitleMemo`）；
+  安装返回 `restart-required`，运行中的 Host 不会重新加载 → **改名/新标题的实时推送必须重启后生效**。
+- 仅硬刷新（不重启）时：0.3.16 的抽屉输入修复生效；标题只有 Client 兜底（pending 4s 补读、重连补读），
+  **会话改名不会实时跟随**。因此本版按「需要重启」交付。
+
+重启方式：菜单栏 DeepSeek Harness → 退出（`osascript -e 'quit app "DeepSeek Harness"'`）后重开。
+重启后一次性验收（两处一起）：
+
+1. 打开任意待验收卡 → 继续派发 → 连续打字（含中文输入法）并让会话产生更新：焦点不丢、Enter 提交、
+   Shift+Enter 换行（0.3.16 修复）；
+2. 新派发一张卡（会话刚建）不刷新 → 卡片会话行从占位自动变真实标题；
+3. 在侧栏把该会话改名 → 卡片标题跟着变；
+4. 断线重连一次 → 标题仍正确。
