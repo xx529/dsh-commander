@@ -4,7 +4,8 @@
 hover 依赖连线时除线型外，再显示与卡片 chip / 抽屉一致的档位文字（**验收后 / 报告后**）。
 只补呈现，不改门控语义、不改档位值、不动状态机；本轮不发版。
 
-功能提交：`cb9c310` `feat(client): 依赖连线 hover 显示档位文字标签（验收后/报告后）`（master）。
+功能提交：`cb9c310` `feat(client): 依赖连线 hover 显示档位文字标签（验收后/报告后）`（master）；
+本报告提交：`ada4612`。两者已普通快进推送到 `origin/master`（`6388bdd..ada4612`），未 force push、未改历史。
 
 ## 1. 改动
 
@@ -135,4 +136,4 @@ node packages/dsh-commander/tests/client/harness/board-edge-label-live.mjs --por
 - 未做暗色主题专项截图；标签使用与卡片/浮层同一套主题 token（`card-fill`、`border-l2`、`label-secondary`、`state-success-primary`）。
 - 设计文档 `docs/design/dependency-gate-ui-2026-12-09*` 与 `docs/architecture/dependency-gate-*` 仍按用户要求未提交；
   `tests/artifacts/**` 为生成物未提交。
-- 未 force push、未改历史；本轮只提交 master 上的功能提交与本报告。
+- 未 force push、未改历史；本轮只提交 master 上的功能提交与本报告（已推送 origin/master）。
