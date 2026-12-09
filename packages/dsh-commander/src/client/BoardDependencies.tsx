@@ -5,7 +5,7 @@
  */
 import * as React from 'react'
 import type { ReactNode } from 'react'
-import { dependencyClosure, dependencyEdgePath, statusLabelKey } from './board'
+import { dependencyClosure, dependencyEdgePath, dependencyEdgesOf, statusLabelKey } from './board'
 import type { BoardCardBox } from './board'
 import type { TaskView } from './types'
 
@@ -69,6 +69,7 @@ interface Edge {
   key: string
   d: string
   state: 'waiting' | 'ready'
+  mode: 'done' | 'report'
 }
 
 /**
@@ -120,10 +121,17 @@ export function DependencyOverlay({
         const from = boxes.get(depId)
         const to = boxes.get(task.id)
         if (from === undefined || to === undefined) continue
+        // 新 Host 用 dependencyEdges 的档位状态；旧 Host/测试夹具缺该字段时按上游 status 判定。
+        const hasEdgeViews = Array.isArray(task.dependencyEdges) && task.dependencyEdges.length > 0
+        const edgeView = hasEdgeViews ? dependencyEdgesOf(task).find(edge => edge.taskId === depId) : undefined
+        const waiting = edgeView !== undefined
+          ? edgeView.state === 'waiting-accept' || edgeView.state === 'waiting-report'
+          : byId.get(depId)?.status !== 'done'
         next.push({
           key: `${depId}->${task.id}`,
           d: dependencyEdgePath(from, to),
-          state: byId.get(depId)?.status === 'done' ? 'ready' : 'waiting',
+          state: waiting ? 'waiting' : 'ready',
+          mode: edgeView?.mode ?? 'done',
         })
       }
     }
@@ -171,6 +179,9 @@ export function DependencyOverlay({
         <marker id="dshc-dep-arrow-ready" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto">
           <path d="M0 0 8 4 0 8z" fill="var(--dsw-alias-state-success-primary, #a3be8c)" />
         </marker>
+        <marker id="dshc-dep-arrow-report" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0 8 4 0 8z" fill="var(--dsw-alias-bg-base, #fff)" stroke="var(--dsw-alias-state-success-primary, #a3be8c)" strokeWidth="1" />
+        </marker>
       </defs>
       {edges.map((edge) => (
         <g key={edge.key}>
@@ -178,8 +189,11 @@ export function DependencyOverlay({
           <path
             className="dshc-dep-edge"
             data-state={edge.state}
+            data-mode={edge.mode}
             d={edge.d}
-            markerEnd={edge.state === 'waiting' ? 'url(#dshc-dep-arrow)' : 'url(#dshc-dep-arrow-ready)'}
+            markerEnd={edge.mode === 'report'
+              ? 'url(#dshc-dep-arrow-report)'
+              : edge.state === 'waiting' ? 'url(#dshc-dep-arrow)' : 'url(#dshc-dep-arrow-ready)'}
           />
         </g>
       ))}

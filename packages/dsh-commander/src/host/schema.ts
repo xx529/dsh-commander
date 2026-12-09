@@ -269,7 +269,7 @@ export interface TaskTimelineChange {
 export interface TaskTimelineItem {
   at: number
   type: 'created' | 'dispatch' | 'session_stop' | 'report' | 'status' | 'user_edit' | 'accept' | 'rework' | 'continue' | 'continue_request'
-    | 'edit' | 'set_dependencies' | 'block' | 'recover' | 'cancel'
+    | 'edit' | 'set_dependencies' | 'block' | 'recover' | 'cancel' | 'gate'
   text: string
   /** 操作者：人 / 指挥官 / Host。审计展示用，不参与状态机。 */
   actor?: TaskTimelineActor
@@ -291,6 +291,9 @@ export interface ReportSummary {
   at: number
   round?: number
 }
+
+/** 本轮 report 的 outcome；只有 delivered 开 report 档闸门。 */
+export type ReportOutcome = 'delivered' | 'partial' | 'blocked' | 'no_progress'
 
 /** 2026-12-09：回合结束自动进 review 后、commander_task_report 尚未到达时的「待报」标记（review 子态）。 */
 export interface ReportPending {
@@ -337,8 +340,17 @@ export interface TaskRecord {
   capabilities?: CapabilityPlan
   progress?: { label: string; pct?: number; at: number }
   block?: { reason: string; code?: string; since: number }
-  /** 依赖的任务 id；全部 done（或 done→archived）才允许派发。≤5，禁止自依赖/重复/环。 */
+  /** 依赖的任务 id；按 unlock 档位门控。≤5，禁止自依赖/重复/环。 */
   dependsOn?: string[]
+  /**
+   * 逐边放行档位（键必须是 dependsOn 子集；缺省键 = 'done'）：
+   * done = 上游人验收后放行；report = 上游报告整理完（delivered）即放行。只人可改。
+   */
+  unlock?: Record<string, 'done' | 'report'>
+  /** 本轮最近一次 report 的 outcome（delivered 才开 report 档；旧数据缺省见 gating 兼容）。 */
+  reportOutcome?: ReportOutcome
+  /** 已补投过的 [task-handoff] 交接材料键；持久化去重，Host 重启不重复补投。 */
+  handoffSeen?: string[]
   /** 最近一次成功投递 [task-unblocked] 的时间；仅提醒去重，不是就绪真相。已开工下游的 [task-handoff] 不写此字段。 */
   dependencyNotifiedAt?: number
   /** archive 时的原状态；restore 按它回退（缺省回 draft）。 */
@@ -599,7 +611,7 @@ export const isTimelineItem: Validator<TaskTimelineItem> = (value) =>
   isNumber(value.at) &&
   isEnum([
     'created', 'dispatch', 'session_stop', 'report', 'status', 'user_edit', 'accept', 'rework', 'continue', 'continue_request',
-    'edit', 'set_dependencies', 'block', 'recover', 'cancel',
+    'edit', 'set_dependencies', 'block', 'recover', 'cancel', 'gate',
   ] as const)(value.type) &&
   isString(value.text) &&
   isOptional(isEnum(['user', 'commander', 'host'] as const))(value.actor) &&
@@ -666,6 +678,14 @@ export const isReportMaterial: Validator<ReportMaterial> = (value) => {
     isOptional(isObject)(value.derivedFrom) &&
     isEnum(['ok', 'missing', 'too_large', 'unsupported', 'unverified'] as const)(value.state) &&
     isOptional(isMaterialMeta)(value.meta)
+}
+
+export const isUnlockMap: Validator<Record<string, 'done' | 'report'>> = (value) => {
+  if (!isObject(value)) return false
+  const entries = Object.entries(value)
+  if (entries.length > 5) return false
+  return entries.every(([key, mode]) =>
+    key.trim() !== '' && key.length <= 200 && (mode === 'done' || mode === 'report'))
 }
 
 export const isReportPending: Validator<ReportPending> = (value) =>
@@ -736,6 +756,9 @@ export const isTaskRecord: Validator<TaskRecord> = (value) =>
   isOptional(isObject)(value.progress) &&
   isOptional(isObject)(value.block) &&
   (value.dependsOn === undefined || isDependsOn(value.dependsOn, value.id as string)) &&
+  isOptional(isUnlockMap)(value.unlock) &&
+  (value.reportOutcome === undefined || isEnum(['delivered', 'partial', 'blocked', 'no_progress'] as const)(value.reportOutcome)) &&
+  (value.handoffSeen === undefined || (isArrayOf(isString)(value.handoffSeen) && value.handoffSeen.length <= 50)) &&
   (value.dependencyNotifiedAt === undefined || isNumber(value.dependencyNotifiedAt)) &&
   (value.archivedFrom === undefined || isEnum(TASK_STATUSES)(value.archivedFrom)) &&
   isArrayOf(isTimelineItem)(value.timeline) &&

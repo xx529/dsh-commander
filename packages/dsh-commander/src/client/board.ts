@@ -7,7 +7,7 @@
  */
 import type {
   BoardEditView, BoardPatchRequest, ReportMaterialView, TaskAcceptanceRoundView, TaskAcceptanceView, TaskDetailView, TaskDispatchDetailView,
-  TaskSessionLinkView, TaskTimelineView, TaskView,
+  TaskDependencyEdgeView, TaskSessionLinkView, TaskTimelineView, TaskView,
 } from './types'
 
 /** Board column identifiers (five fixed columns + trash tab; task-state-machine-final §8.1). */
@@ -1704,4 +1704,78 @@ export function resizeBoardColumnFr(
   const drift = sum - next.reduce((total, value) => total + value, 0)
   next[index] = (next[index] ?? minFr) + drift
   return next
+}
+
+/* ---------------------------------------------------------------------------
+ * 依赖边档位（done/report）：卡片第 4 行 chip、阻塞徽标与 chip 浮层共用。
+ * 只读快照字段；旧 Host 缺 dependencyEdges 时按 dependsOn + waitingFor 降级。
+ * ------------------------------------------------------------------------- */
+
+export type DependencyEdgeState = 'done' | 'report-ready' | 'waiting-report' | 'waiting-accept' | 'cancelled' | 'missing'
+
+/** 入边视图：优先用 Host 下发的 dependencyEdges；旧 Host 按 dependsOn/waitingFor 降级为 done 档。 */
+export function dependencyEdgesOf(task: TaskView): TaskDependencyEdgeView[] {
+  if (Array.isArray(task.dependencyEdges) && task.dependencyEdges.length > 0) return task.dependencyEdges
+  const ids = task.dependsOn ?? []
+  if (ids.length === 0) return []
+  const waiting = new Set(task.waitingFor ?? [])
+  return ids.map(id => ({
+    taskId: id,
+    mode: 'done' as const,
+    explicit: false,
+    state: waiting.has(id) ? 'waiting-accept' as const : 'done' as const,
+  }))
+}
+
+/** 标题徽标「阻塞 N」：Host 计算；旧 Host 缺省为 0。 */
+export function blockingDownstreamOf(task: Pick<TaskView, 'blockingDownstream'>): number {
+  return typeof task.blockingDownstream === 'number' && task.blockingDownstream > 0 ? task.blockingDownstream : 0
+}
+
+/** chip 排序：未放行的门控边在前，其余保持原顺序（稳定分区）。 */
+export function sortDependencyEdges(edges: readonly TaskDependencyEdgeView[]): TaskDependencyEdgeView[] {
+  const blocking = edges.filter(edge => edge.state === 'waiting-accept' || edge.state === 'waiting-report')
+  const rest = edges.filter(edge => edge.state !== 'waiting-accept' && edge.state !== 'waiting-report')
+  return [...blocking, ...rest]
+}
+
+/** 全部入边都已放行（压缩成绿色汇总 chip 的条件）。 */
+export function dependenciesAllReleased(edges: readonly TaskDependencyEdgeView[]): boolean {
+  return edges.length > 0 && edges.every(edge => edge.state === 'done' || edge.state === 'report-ready' || edge.state === 'cancelled' || edge.state === 'missing')
+}
+
+/** chip 用的上游短标题（最多 6 个码点；缺标题时用 id 末 4 位）。 */
+export function dependencyChipTitle(edge: TaskDependencyEdgeView, taskById?: ReadonlyMap<string, TaskView>): string {
+  const raw = (edge.title ?? taskById?.get(edge.taskId)?.title ?? '').trim()
+  if (raw === '') return `#${edge.taskId.slice(-4)}`
+  const chars = Array.from(raw)
+  return chars.length <= 6 ? raw : `${chars.slice(0, 6).join('')}…`
+}
+
+/** 档位词三档：long/short/compact（容器查询控制显示哪一份）。 */
+export function dependencyModeLabels(mode: 'done' | 'report'): { long: string; short: string; compact: string } {
+  return mode === 'report'
+    ? { long: '报告后', short: '报告', compact: '◐' }
+    : { long: '验收后', short: '验收', compact: '✓' }
+}
+
+/** 状态点色调（沿用依赖 dot 语义）。 */
+export function dependencyDotTone(edge: TaskDependencyEdgeView): 'success' | 'warn' | 'danger' | 'muted' | 'accent' {
+  if (edge.state === 'cancelled' || edge.state === 'missing') return 'muted'
+  if (edge.state === 'done' || edge.state === 'report-ready') return 'success'
+  if (edge.status === 'blocked') return 'danger'
+  if (edge.status === 'review') return 'accent'
+  return 'warn'
+}
+
+/** 状态说明的 i18n key（卡片 tooltip / 抽屉 / 浮层共用）。 */
+export function dependencyStateKey(edge: TaskDependencyEdgeView, short = false): string {
+  switch (edge.state) {
+    case 'done': return short ? 'board.card.depStateDone' : 'board.card.depStateDoneLong'
+    case 'report-ready': return 'board.card.depStateReportReady'
+    case 'waiting-report': return 'board.card.depStateWaitingReport'
+    case 'waiting-accept': return edge.reportPending === true ? 'board.card.depStatePendingReport' : 'board.card.depStateWaitingAccept'
+    case 'cancelled': return 'board.card.depStateCancelled'
+    case 'missing': return 'board.card.depStateMissing'
+  }
 }

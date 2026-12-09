@@ -6,25 +6,129 @@ export const DEPENDS_ON_MAX = 5
 
 export type TaskLookup = (taskId: string) => TaskRecord | undefined
 
-/** 单条依赖是否已满足：done，或归档前是 done。 */
+/** 依赖边放行档位：done=人验收后（缺省）；report=上游报告整理完（delivered）即放行。 */
+export type EdgeMode = 'done' | 'report'
+export const EDGE_MODES: readonly EdgeMode[] = ['done', 'report']
+
+/** 某条依赖边的档位；缺省键 = done（旧数据零迁移）。 */
+export function edgeMode(task: Pick<TaskRecord, 'unlock'>, dependencyId: string): EdgeMode {
+  return task.unlock?.[dependencyId] === 'report' ? 'report' : 'done'
+}
+
+/** 该边是否被人显式设过档位（用于「默认/人设」标签与 ↺）。 */
+export function edgeExplicit(task: Pick<TaskRecord, 'unlock'>, dependencyId: string): boolean {
+  return task.unlock?.[dependencyId] !== undefined
+}
+
+/**
+ * 上游报告是否已整理完且可开闸：review + reportPending 已清 + 本轮 delivered。
+ * 旧数据没有 reportOutcome 时，用「review + 有 reportSummary」兼容为 delivered。
+ */
+export function reportArrived(dependency: TaskRecord | undefined): boolean {
+  if (dependency === undefined) return false
+  if (dependency.status !== 'review' || dependency.reportPending !== undefined) return false
+  if (dependency.reportOutcome !== undefined) return dependency.reportOutcome === 'delivered'
+  return dependency.reportSummary !== undefined && dependency.reportSummary.text.trim() !== ''
+}
+
+/** 单条依赖的物理满足：done，或归档前是 done（画图/兼容用，不参与门控）。 */
 export function dependencyMet(dependency: TaskRecord | undefined): boolean {
   if (dependency === undefined) return false
   return dependency.status === 'done' || (dependency.status === 'archived' && dependency.archivedFrom === 'done')
 }
 
-/** 任务的全部依赖是否已满足（缺记录视为未满足）。 */
+/** 上游取消/归档：该边视为已满足（user 决策 7；归档不看 archivedFrom）。 */
+export function upstreamClosed(dependency: TaskRecord | undefined): boolean {
+  return dependency !== undefined && (dependency.status === 'cancelled' || dependency.status === 'archived')
+}
+
+/**
+ * 边是否已放行（真正的门控）：
+ * - 上游取消/归档 → 满足；
+ * - 上游 done（含 done→archived）→ 满足（done 也满足 report 档）；
+ * - report 档 → 上游报告整理完且 delivered；
+ * - 其余未满足。
+ */
+export function edgeSatisfied(dependency: TaskRecord | undefined, mode: EdgeMode): boolean {
+  if (dependency === undefined) return false
+  if (upstreamClosed(dependency)) return true
+  if (dependencyMet(dependency)) return true
+  if (mode === 'report') return reportArrived(dependency)
+  return false
+}
+
+/** 上游边在当前档位下的展示状态（看板 chip / 抽屉）。 */
+export type EdgeState = 'done' | 'report-ready' | 'waiting-report' | 'waiting-accept' | 'cancelled' | 'missing'
+export function edgeState(dependency: TaskRecord | undefined, mode: EdgeMode): EdgeState {
+  if (dependency === undefined) return 'missing'
+  if (upstreamClosed(dependency)) return 'cancelled'
+  if (dependency.status === 'done') return 'done'
+  if (mode === 'report') return reportArrived(dependency) ? 'report-ready' : 'waiting-report'
+  return 'waiting-accept'
+}
+
+/** 任务的全部依赖是否已满足（物理口径；不要用于门控）。 */
 export function dependenciesMet(task: Pick<TaskRecord, 'dependsOn'>, lookup: TaskLookup): boolean {
   return (task.dependsOn ?? []).every((id) => dependencyMet(lookup(id)))
 }
 
-/** 尚未满足的依赖 id（保持原顺序）。 */
+/** 按档位门控：全部入边是否已放行。 */
+export function gatingMet(task: Pick<TaskRecord, 'dependsOn' | 'unlock'>, lookup: TaskLookup): boolean {
+  return (task.dependsOn ?? []).every((id) => edgeSatisfied(lookup(id), edgeMode(task, id)))
+}
+
+/** 物理尚未满足的依赖 id（画图/兼容；保持原顺序）。 */
 export function waitingFor(task: Pick<TaskRecord, 'dependsOn'>, lookup: TaskLookup): string[] {
   return (task.dependsOn ?? []).filter((id) => !dependencyMet(lookup(id)))
 }
 
-/** ready 只对 draft/proposed 有意义：可派发且依赖已满足。 */
-export function isReady(task: Pick<TaskRecord, 'status' | 'dependsOn'>, lookup: TaskLookup): boolean {
-  return (task.status === 'draft' || task.status === 'proposed') && dependenciesMet(task, lookup)
+/** 真正拦着派发的依赖 id（按档位门控；保持原顺序）。 */
+export function gatingWaitingFor(task: Pick<TaskRecord, 'dependsOn' | 'unlock'>, lookup: TaskLookup): string[] {
+  return (task.dependsOn ?? []).filter((id) => !edgeSatisfied(lookup(id), edgeMode(task, id)))
+}
+
+/** ready 只对 draft/proposed 有意义：可派发且门控全部放行。 */
+export function isReady(task: Pick<TaskRecord, 'status' | 'dependsOn' | 'unlock'>, lookup: TaskLookup): boolean {
+  return (task.status === 'draft' || task.status === 'proposed') && gatingMet(task, lookup)
+}
+
+/**
+ * 把一条边从 done 放宽为 report 后能立刻解锁的下游数：
+ * 下游仍在 draft/proposed、除这条边外其余门控都已放行、且上游当前报告可开闸。
+ */
+export function unlockableDownstreamCount(tasks: readonly TaskRecord[], upstreamId: string, lookup: TaskLookup): number {
+  const upstream = lookup(upstreamId)
+  if (upstream === undefined || !reportArrived(upstream)) return 0
+  return tasks.filter((task) => {
+    if (task.id === upstreamId) return false
+    if (!(task.dependsOn ?? []).includes(upstreamId)) return false
+    if (task.status !== 'draft' && task.status !== 'proposed') return false
+    if (edgeMode(task, upstreamId) === 'report') return false
+    return (task.dependsOn ?? []).every((id) => id === upstreamId || edgeSatisfied(lookup(id), edgeMode(task, id)))
+  }).length
+}
+
+/** 出边阻塞数（标题徽标「阻塞 N」）：未终结下游里、当前档位下未放行的边数。 */
+export function blockingDownstreamCount(dependents: readonly TaskRecord[], upstream: Pick<TaskRecord, 'id' | 'status'>, lookup: TaskLookup): number {
+  const upstreamTask = lookup(upstream.id)
+  if (upstreamTask === undefined) return 0
+  if (upstreamTask.status === 'done' || upstreamClosed(upstreamTask)) return 0
+  return dependents.filter((task) => {
+    if (task.status === 'done' || task.status === 'cancelled' || task.status === 'archived') return false
+    if (!(task.dependsOn ?? []).includes(upstream.id)) return false
+    return !edgeSatisfied(upstreamTask, edgeMode(task, upstream.id))
+  }).length
+}
+
+/** 规整 unlock 映射：只保留 dependsOn 里的键与合法档位（set_dependencies 沿用）。 */
+export function normalizeUnlock(dependsOn: readonly string[], unlock: Record<string, 'done' | 'report'> | undefined): Record<string, 'done' | 'report'> | undefined {
+  if (unlock === undefined) return undefined
+  const next: Record<string, 'done' | 'report'> = {}
+  for (const id of dependsOn) {
+    const mode = unlock[id]
+    if (mode === 'done' || mode === 'report') next[id] = mode
+  }
+  return Object.keys(next).length > 0 ? next : undefined
 }
 
 /** 依赖该任务的后继任务（全表扫描；任务量小）。 */

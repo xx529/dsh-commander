@@ -18,7 +18,8 @@ import { migrateCommanderSchedules, scheduleMigrationFailure, type ScheduleMigra
 import { collectWorkspaceSessions } from '../../dispatch/candidates.ts'
 import { isSessionLive, readSessionsByIds } from '../../session/session-records.ts'
 import { imageRefOf } from '../session-images.ts'
-import { dependenciesMet, hasPendingDependents, isReady, waitingFor } from '../../tasks/dependencies.ts'
+import { dependenciesMet, hasPendingDependents, isReady, waitingFor, edgeMode, edgeExplicit, upstreamClosed } from '../../tasks/dependencies.ts'
+import type { TaskRecord } from '../../schema.ts'
 
 export interface JsonResult { status: number; body: unknown }
 
@@ -716,6 +717,65 @@ export async function handleTaskAccept(deps: ApiDeps, taskId: string, body?: unk
   const result = await deps.taskActions.accept(taskId, note !== undefined ? { note } : {})
   if (!result.ok) throw new ApiError(result.kind, result.message)
   return { status: 200, body: { ok: true, task: taskSummary(deps, result.task), duplicate: result.duplicate, rev: deps.sse.rev } }
+}
+
+/**
+ * POST /commander/tasks/:id/dependencies/:depId/unlock（人专用）：
+ * 改一条依赖边的放行档位。body {unlock:'done'|'report', expectedRevision?, reset?}。
+ * 放宽（done→report）的二次确认在客户端；Host 只校验 + 落库 + 审计（timeline gate）+ 重新入队。
+ */
+export async function handleTaskDependencyUnlock(deps: ApiDeps, taskId: string, depId: string, body?: unknown): Promise<JsonResult> {
+  const input = typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : {}
+  const mode = input.unlock
+  if (mode !== 'done' && mode !== 'report') throw new ApiError('invalid_request', 'unlock must be "done" | "report"')
+  const reset = input.reset === true
+  if (input.reset !== undefined && typeof input.reset !== 'boolean') throw new ApiError('invalid_request', 'reset must be a boolean')
+  if (input.expectedRevision !== undefined && (!Number.isInteger(input.expectedRevision) || (input.expectedRevision as number) < 1)) {
+    throw new ApiError('invalid_request', 'expectedRevision must be a positive integer')
+  }
+  const task = deps.stores.tasks.get(taskId)
+  if (task === undefined) throw new ApiError('not_found', `task '${taskId}' not found`)
+  if (!(task.dependsOn ?? []).includes(depId)) throw new ApiError('invalid_request', `'${depId}' is not a dependency of '${taskId}'`)
+  const dependency = deps.stores.tasks.get(depId)
+  const beforeMode = edgeMode(task, depId)
+  const beforeExplicit = edgeExplicit(task, depId) ? beforeMode : 'default'
+  const targetExplicit: 'done' | 'report' | 'default' = reset ? 'default' : mode
+  if (beforeExplicit === targetExplicit) {
+    return { status: 200, body: { ok: true, task: taskSummary(deps, task), duplicate: true, rev: deps.sse.rev } }
+  }
+  const at = nowOf(deps)
+  let updated: TaskRecord | undefined
+  try {
+    updated = await deps.stores.tasks.update(taskId, (current) => {
+      const nextUnlock = { ...(current.unlock ?? {}) }
+      if (targetExplicit === 'default') delete nextUnlock[depId]
+      else nextUnlock[depId] = targetExplicit
+      const closedNote = upstreamClosed(dependency) ? '（上游已取消/归档，该边视为已满足）' : ''
+      const text = targetExplicit === 'default'
+        ? `依赖档位：恢复默认「验收后」· 上游${dependency?.title ?? depId}${closedNote}`
+        : `依赖档位：上游${dependency?.title ?? depId} → ${targetExplicit === 'report' ? '报告后放行' : '验收后放行'}${closedNote}`
+      const { unlock: _oldUnlock, ...rest } = current
+      void _oldUnlock
+      return {
+        ...rest,
+        ...(Object.keys(nextUnlock).length > 0 ? { unlock: nextUnlock } : {}),
+        updatedAt: at,
+        timeline: [...current.timeline, {
+          at,
+          type: 'gate' as const,
+          actor: 'user' as const,
+          text,
+          changes: [{ field: `unlock.${depId}`, before: beforeExplicit, after: targetExplicit }],
+        }].slice(-100),
+      }
+    }, typeof input.expectedRevision === 'number' ? input.expectedRevision : task.version)
+  } catch (error) {
+    if ((error as { name?: string }).name === 'VersionConflictError') throw new ApiError('conflict', '任务已变化，请刷新后重试')
+    throw error
+  }
+  deps.onTaskChanged?.(updated)
+  await deps.dependencyNotifier?.afterGateChanged?.(taskId)
+  return { status: 200, body: { ok: true, task: taskSummary(deps, updated), duplicate: false, rev: deps.sse.rev } }
 }
 
 /** POST /commander/tasks/:id/cancel（人专用：非终态→cancelled；先停会话，失败不落状态）。 */

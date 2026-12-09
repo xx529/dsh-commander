@@ -2,7 +2,7 @@
 // 纯函数（无 IO）；时间解析在 time-input.ts，五列映射在 board-columns.ts。
 import { TASK_STATUSES, type Priority, type TaskRecord, type TaskStatus } from '../schema.ts'
 import type { TaskLookup } from '../tasks/dependencies.ts'
-import { dependenciesMet, waitingFor } from '../tasks/dependencies.ts'
+import { gatingMet, gatingWaitingFor } from '../tasks/dependencies.ts'
 import { clipLine } from '../rotation/brief.ts'
 import { HOST_BOARD_COLUMNS, HOST_COLUMN_IDS, HOST_TRASH_STATUSES, hostBoardColumnOf } from './board-columns.ts'
 import { parseTimeBound } from './time-input.ts'
@@ -252,7 +252,6 @@ export function buildTaskRow(input: {
   workspaceNameById: ReadonlyMap<string, string>
 }): TaskListRow {
   const { task, now, lookup } = input
-  const waiting = waitingFor(task, lookup)
   const dispatchableStatus = task.status === 'draft' || task.status === 'proposed' || task.status === 'review'
   const blockReason = task.status === 'blocked' && task.block?.reason !== undefined && task.block.reason.trim() !== ''
     ? clipLine(task.block.reason, TASK_BLOCK_REASON_CHARS)
@@ -268,8 +267,8 @@ export function buildTaskRow(input: {
     workspaceName: input.workspaceNameById.get(task.workspaceId) ?? task.workspaceId,
     version: task.version,
     round: task.round ?? 1,
-    dispatchable: dispatchableStatus && dependenciesMet(task, lookup),
-    ...(waiting.length > 0 ? { waitingFor: waiting } : {}),
+    dispatchable: dispatchableStatus && gatingMet(task, lookup),
+    ...(gatingWaitingFor(task, lookup).length > 0 ? { waitingFor: gatingWaitingFor(task, lookup) } : {}),
     ...(blockReason !== undefined ? { blockReason } : {}),
     acceptanceCount: task.acceptance.length,
     createdAt: task.createdAt,

@@ -6,12 +6,12 @@
 // - 交接材料 = 上游的 acceptNote（人验收时写，优先）或 reportSummary（报告更早可用时的兜底）；
 // - 未终结后继分两类投递：可派发的 draft/proposed → [task-unblocked]（带全部上游交接材料）；
 //   已开工的 queued/running/blocked/review → [task-handoff] 补投（不要求派发、不改状态）。
-import type { TaskRecord } from '../schema.ts'
+import type { TaskRecord, TaskTimelineItem } from '../schema.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { Deliverer } from '../session/deliver.ts'
 import { DeliverError } from '../session/deliver.ts'
 import { VersionConflictError } from '../store/base.ts'
-import { dependentsOf, isReady } from './dependencies.ts'
+import { dependentsOf, isReady, edgeSatisfied, edgeMode, gatingWaitingFor } from './dependencies.ts'
 
 export interface DependencyNotifierDeps {
   stores: StoreSet
@@ -24,6 +24,8 @@ export interface DependencyNotifierDeps {
 
 /** 交接材料的来源：人验收 / 报告整理（后者更早可用，作为 acceptNote 的兜底）。 */
 export type HandoffTrigger = 'accept' | 'report'
+/** [task-unblocked] 的放行原因：验收 / 报告 / 上游取消或归档（边视为满足）。 */
+export type UnblockTrigger = HandoffTrigger | 'cancelled'
 
 export interface HandoffNote {
   taskId: string
@@ -32,6 +34,8 @@ export interface HandoffNote {
   text: string
   at: number
   round?: number
+  /** 上游当前状态：用于区分「报告先到、尚未验收」与「人验收未留说明、沿用报告结论」。 */
+  upstreamStatus: TaskRecord['status']
 }
 
 export interface DependencyNotifier {
@@ -42,7 +46,14 @@ export interface DependencyNotifier {
    */
   afterHandoff(taskId: string, trigger?: HandoffTrigger): Promise<void>
   /** cancel/archive(review) 后：对仍在 draft/proposed 的后继注入 [task-dependency-blocked]。 */
+  /** cancel/archive 后：上游边视为满足，把因此 ready 的后继入队（文案注明上游已取消）。 */
   afterDependencyInvalidated(taskId: string): Promise<void>
+  /** report(blocked) 后：不开闸，给未终结后继补一条受阻通知。 */
+  afterReportBlocked(taskId: string): Promise<void>
+  /** 上游返工（review/done → queued 等）：已开工下游收 [task-upstream-reopened]，并清下游 notifiedAt。 */
+  afterUpstreamReopened(taskId: string): Promise<void>
+  /** 人改边档位后：清本任务 notifiedAt，门控已放行则入队。 */
+  afterGateChanged(taskId: string): Promise<void>
   /** set_dependencies/recover/restore 后：把 ready 的后继入队并投一条。 */
   afterTasksChanged(taskId?: string): Promise<void>
   /** dispatch 成功/拒绝后：投下一条（若有）。 */
@@ -57,7 +68,7 @@ export interface DependencyNotifier {
 interface QueueEntry {
   taskId: string
   /** 触发本次就绪的交接来源，用于提醒文案；backfill/改依赖时缺省。 */
-  trigger?: HandoffTrigger
+  trigger?: UnblockTrigger
 }
 
 /** 已开工（尚未终结）的后继：这类任务不会再走 [task-unblocked]，只补投交接说明。 */
@@ -80,6 +91,7 @@ export function collectHandoffNotes(task: Pick<TaskRecord, 'dependsOn'>, lookup:
         source: 'accept',
         text: acceptNote.text,
         at: acceptNote.at,
+        upstreamStatus: dependency.status,
         ...(acceptNote.round !== undefined ? { round: acceptNote.round } : {}),
       })
       continue
@@ -92,6 +104,7 @@ export function collectHandoffNotes(task: Pick<TaskRecord, 'dependsOn'>, lookup:
         source: 'report',
         text: reportSummary.text,
         at: reportSummary.at,
+        upstreamStatus: dependency.status,
         ...(reportSummary.round !== undefined ? { round: reportSummary.round } : {}),
       })
     }
@@ -104,21 +117,27 @@ function handoffLines(notes: readonly HandoffNote[]): string[] {
   const lines = ['交接说明（请原文写进下游任务下一次的 prompt）：']
   for (const note of notes) {
     const round = note.round === undefined ? '' : `，第 ${note.round} 轮`
+    // F1：报告兜底只有在上游还没验收时才说「尚未验收」；已 done 时明确「人验收未留说明」。
+    const reportSuffix = note.upstreamStatus === 'done'
+      ? '（人验收未留说明，沿用报告结论）'
+      : '（报告先到，尚未验收）'
     const header = note.source === 'accept'
       ? `- 上游「${note.title}」（taskId=${note.taskId}）验收时留下的交接说明${round}：`
-      : `- 上游「${note.title}」（taskId=${note.taskId}）整理的报告结论${round}（报告先到，尚未验收）：`
+      : `- 上游「${note.title}」（taskId=${note.taskId}）整理的报告结论${round}${reportSuffix}：`
     lines.push(header, note.text)
   }
   return lines
 }
 
-export function buildUnblockedText(task: TaskRecord, lookup: (id: string) => TaskRecord | undefined, trigger?: HandoffTrigger): string {
+export function buildUnblockedText(task: TaskRecord, lookup: (id: string) => TaskRecord | undefined, trigger?: UnblockTrigger): string {
   const deps = task.dependsOn ?? []
   const reasonLine = trigger === 'report'
-    ? '上游报告已整理，依赖已满足（报告档放行）。'
+    ? '上游报告已整理（delivered），报告档依赖已满足。'
     : trigger === 'accept'
-      ? '上游已验收，依赖已满足。'
-      : '依赖已全部满足。'
+      ? '上游已验收，依赖已满足（验收后档位；done 也满足报告档）。'
+      : trigger === 'cancelled'
+        ? '上游已取消或归档，该依赖边视为已满足。'
+        : '依赖已全部满足。'
   const lines = [`[task-unblocked] taskId=${task.id} status=${task.status}`, `${reasonLine}本任务可以派发。`]
   lines.push(...handoffLines(collectHandoffNotes(task, lookup)))
   lines.push(`请调用 commander_task_dispatch(taskId=${task.id}, requestId=<新ID>, prompt=<你写给工作会话的全文>) 派发。`)
@@ -134,6 +153,40 @@ export function buildHandoffText(task: TaskRecord, notes: readonly HandoffNote[]
     '上游交接材料已更新；该下游已经开始，不要重复派发，也不要自行改它的状态。',
     ...handoffLines(notes),
     '请在下一次给该任务写 prompt（新的首派或续派）时把交接说明原文写进去；已开始的工作会话不会被撤回。',
+    '---',
+    `dependsOn=${(task.dependsOn ?? []).join(',')}`,
+  ].join('\n')
+}
+
+/** 补投审计：写在下游任务 timeline（Host 重启后 handoffSeen 仍在，不会重复补投）。 */
+function appendHandoffTimeline(task: TaskRecord, at: number, notes: readonly HandoffNote[]): TaskTimelineItem[] {
+  return [...task.timeline, {
+    at,
+    type: 'status' as const,
+    actor: 'host' as const,
+    text: `补投上游交接说明 ${notes.length} 条（${notes.map((note) => note.title).join('、')}）`,
+  }].slice(-100)
+}
+
+/** 上游 report(blocked)：不开闸，给未终结后继补一条受阻通知。 */
+export function buildUpstreamBlockedText(task: TaskRecord, source: TaskRecord): string {
+  const reason = (source.block?.reason ?? source.reportSummary?.text ?? '').trim()
+  return [
+    `[task-dependency-blocked] taskId=${task.id}`,
+    `上游「${source.title}」（taskId=${source.id}）本轮报告结果为 blocked，依赖不会因这次报告放行。`,
+    ...(reason !== '' ? [`受阻原因（上游）：${reason.slice(0, 300)}`] : []),
+    '请决定：等待上游处理、请人调整依赖档位，或取消本任务；Host 未改动本任务状态。',
+    '---',
+    `dependsOn=${(task.dependsOn ?? []).join(',')}`,
+  ].join('\n')
+}
+
+/** 上游返工（review/done 回到 queued 等）：已开工下游的放行结论可能过期。 */
+export function buildUpstreamReopenedText(task: TaskRecord, source: TaskRecord): string {
+  return [
+    `[task-upstream-reopened] taskId=${task.id}`,
+    `上游「${source.title}」（taskId=${source.id}）已回到 ${source.status}（返工/续派），此前的放行结论可能过期。`,
+    'Host 不会自动停止下游；请在需要时复核下游结论，或暂停/取消它。',
     '---',
     `dependsOn=${(task.dependsOn ?? []).join(',')}`,
   ].join('\n')
@@ -157,7 +210,7 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
   let pumping = false
   let disposed = false
   const lookup = (id: string): TaskRecord | undefined => deps.stores.tasks.get(id)
-  /** 已补投过的交接材料：同一份说明只补投一次；上游再次验收/报告产生新材料时 key 变化。 */
+  /** 进程内加速；真正的去重以任务行 `handoffSeen` 为准（Host 重启不重复补投，F4）。 */
   const deliveredHandoff = new Set<string>()
 
   const enqueue = (entries: readonly QueueEntry[]): void => {
@@ -168,7 +221,7 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
     }
   }
 
-  const readyDependents = (taskId: string, trigger?: HandoffTrigger): QueueEntry[] => {
+  const readyDependents = (taskId: string, trigger?: UnblockTrigger): QueueEntry[] => {
     const tasks = deps.stores.tasks.list()
     return dependentsOf(tasks, taskId)
       .filter((task) => (task.status === 'draft' || task.status === 'proposed') && (task.dependsOn?.length ?? 0) > 0 && isReady(task, lookup) && task.dependencyNotifiedAt === undefined)
@@ -204,7 +257,7 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
         if (!isReady(task, lookup)) continue
         const at = now()
         try {
-          await deps.deliverer.deliverContextMessage(buildUnblockedText(task, lookup, entry.trigger), `task-unblocked-${task.id}-${String(at)}`, {
+          await deps.deliverer.deliverContextMessage(buildUnblockedText(task, lookup, entry.trigger), `task-unblocked-${task.id}-${entry.trigger ?? 'auto'}-${String(at)}`, {
             kind: 'commander-task-unblocked',
             summary: '依赖已满足，可派发',
           })
@@ -224,12 +277,32 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
     }
   }
 
-  const handoffKey = (dependentId: string, note: HandoffNote): string => `${dependentId}\u0000${note.taskId}\u0000${String(note.at)}\u0000${note.source}`
+  /** 交接材料键（不包含下游 id；落库在下游任务的 handoffSeen 里）。 */
+  const handoffKey = (note: HandoffNote): string => `${note.taskId}:${String(note.at)}:${note.source}`
+  const memoryKey = (dependentId: string, note: HandoffNote): string => `${dependentId}|${handoffKey(note)}`
+  /** 已补投键最多保留 50 个（每份材料一个），防止任务行无限增长。 */
+  const HANDOFF_SEEN_MAX = 50
+
+  const persistHandoffSeen = async (taskId: string, keys: readonly string[]): Promise<void> => {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const current = deps.stores.tasks.get(taskId)
+      if (current === undefined) return
+      const seen = new Set(current.handoffSeen ?? [])
+      for (const key of keys) seen.add(key)
+      const next = [...seen].slice(-HANDOFF_SEEN_MAX)
+      try {
+        await deps.stores.tasks.update(taskId, (task) => ({ ...task, handoffSeen: next }), current.version)
+        return
+      } catch (error) {
+        if (!(error instanceof VersionConflictError)) throw error
+      }
+    }
+  }
 
   /**
    * 未终结后继的交接说明补投：下游已开工（queued/running/blocked/review）时，
    * acceptNote/reportSummary 无法再随 [task-unblocked] 送达，单独投 [task-handoff]。
-   * draft/proposed 未 ready 的不投：它们将来 ready 时的 [task-unblocked] 会动态汇总全部上游交接材料。
+   * 去重持久化在下游任务行的 `handoffSeen`（F4：Host 重启不重复补投），并写一条 timeline 审计。
    */
   const notifyHandoffSupplements = async (taskId: string): Promise<void> => {
     const tasks = deps.stores.tasks.list()
@@ -237,17 +310,48 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
       .filter((task) => STARTED_STATUSES.has(task.status))
       .sort((left, right) => left.updatedAt - right.updatedAt)
     for (const task of targets) {
-      const fresh = collectHandoffNotes(task, lookup).filter((note) => !deliveredHandoff.has(handoffKey(task.id, note)))
+      const seen = new Set(task.handoffSeen ?? [])
+      const fresh = collectHandoffNotes(task, lookup)
+        .filter((note) => !seen.has(handoffKey(note)) && !deliveredHandoff.has(memoryKey(task.id, note)))
       if (fresh.length === 0) continue
-      const fingerprint = fresh.map((note) => `${note.taskId}:${note.at}:${note.source}`).join(',')
+      const fingerprint = fresh.map((note) => handoffKey(note)).join(',')
       try {
         await deps.deliverer.deliverContextMessage(buildHandoffText(task, fresh), `task-handoff-${task.id}-${fingerprint}`, {
           kind: 'commander-task-handoff',
           summary: '上游交接说明可补投',
         })
-        for (const note of fresh) deliveredHandoff.add(handoffKey(task.id, note))
+        const keys = fresh.map((note) => handoffKey(note))
+        for (const note of fresh) deliveredHandoff.add(memoryKey(task.id, note))
+        await persistHandoffSeen(task.id, keys)
+        // 审计：补投记录进下游任务 timeline（不写 dependencyNotifiedAt）。
+        const at = now()
+        const current = deps.stores.tasks.get(task.id)
+        if (current !== undefined) {
+          await deps.stores.tasks.update(task.id, (row) => ({
+            ...row,
+            updatedAt: row.updatedAt,
+            timeline: appendHandoffTimeline(row, at, fresh),
+          }), current.version).catch(() => undefined)
+        }
       } catch (error) {
         deps.logger?.warn?.(`[commander] task-handoff delivery failed: ${String((error as Error)?.message ?? error)}`)
+      }
+    }
+  }
+
+  const notifyReportBlocked = async (source: TaskRecord): Promise<void> => {
+    const tasks = deps.stores.tasks.list()
+    const dependents = dependentsOf(tasks, source.id)
+      .filter((task) => task.status !== 'done' && task.status !== 'cancelled' && task.status !== 'archived')
+      .sort((left, right) => left.updatedAt - right.updatedAt)
+    for (const task of dependents) {
+      try {
+        await deps.deliverer.deliverContextMessage(buildUpstreamBlockedText(task, source), `task-dependency-blocked-report-${task.id}-${String(now())}`, {
+          kind: 'commander-task-dependency-blocked',
+          summary: '上游报告受阻，依赖未放行',
+        })
+      } catch (error) {
+        deps.logger?.warn?.(`[commander] task-dependency-blocked delivery failed: ${String((error as Error)?.message ?? error)}`)
       }
     }
   }
@@ -279,7 +383,75 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
     async afterDependencyInvalidated(taskId) {
       const source = deps.stores.tasks.get(taskId)
       if (source === undefined) return
+      // 用户决策 7：上游取消/归档 → 该边视为已满足；把因此 ready 的后继入队（文案注明上游已取消）。
+      if (source.status === 'cancelled' || source.status === 'archived') {
+        enqueue(readyDependents(taskId, 'cancelled'))
+        await pump()
+        return
+      }
       await notifyBlocked(source)
+    },
+    async afterReportBlocked(taskId) {
+      const source = deps.stores.tasks.get(taskId)
+      if (source === undefined) return
+      await notifyReportBlocked(source)
+    },
+    async afterUpstreamReopened(taskId) {
+      const source = deps.stores.tasks.get(taskId)
+      if (source === undefined) return
+      const tasks = deps.stores.tasks.list()
+      const dependents = dependentsOf(tasks, taskId)
+        .filter((task) => task.status !== 'done' && task.status !== 'cancelled' && task.status !== 'archived')
+        .sort((left, right) => left.updatedAt - right.updatedAt)
+      const at = now()
+      for (const task of dependents) {
+        // 清下游 notifiedAt：上游再次完成时需要重新提醒。
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          const current = deps.stores.tasks.get(task.id)
+          if (current === undefined || current.dependencyNotifiedAt === undefined) break
+          try {
+            await deps.stores.tasks.update(task.id, (row) => {
+              const { dependencyNotifiedAt: _drop, ...rest } = row
+              void _drop
+              return rest
+            }, current.version)
+            break
+          } catch (error) {
+            if (!(error instanceof VersionConflictError)) throw error
+          }
+        }
+        if (!STARTED_STATUSES.has(task.status)) continue
+        try {
+          await deps.deliverer.deliverContextMessage(buildUpstreamReopenedText(task, source), `task-upstream-reopened-${task.id}-${String(at)}`, {
+            kind: 'commander-task-upstream-reopened',
+            summary: '上游返工，放行结论可能过期',
+          })
+        } catch (error) {
+          deps.logger?.warn?.(`[commander] task-upstream-reopened delivery failed: ${String((error as Error)?.message ?? error)}`)
+        }
+      }
+    },
+    async afterGateChanged(taskId) {
+      // 改档位后清本任务 notifiedAt；门控已放行则重新入队（放宽立即解锁，收紧只是不再提醒）。
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const current = deps.stores.tasks.get(taskId)
+        if (current === undefined || current.dependencyNotifiedAt === undefined) break
+        try {
+          await deps.stores.tasks.update(taskId, (row) => {
+            const { dependencyNotifiedAt: _drop, ...rest } = row
+            void _drop
+            return rest
+          }, current.version)
+          break
+        } catch (error) {
+          if (!(error instanceof VersionConflictError)) throw error
+        }
+      }
+      const latest = deps.stores.tasks.get(taskId)
+      if (latest !== undefined && (latest.status === 'draft' || latest.status === 'proposed') && (latest.dependsOn?.length ?? 0) > 0 && isReady(latest, lookup) && latest.dependencyNotifiedAt === undefined) {
+        enqueue([{ taskId, trigger: 'report' }])
+      }
+      await pump()
     },
     async afterTasksChanged(taskId) {
       if (taskId !== undefined) {

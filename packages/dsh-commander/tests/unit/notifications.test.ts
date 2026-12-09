@@ -155,3 +155,83 @@ test('buildHandoffText keeps the supplement wording free of dispatch instruction
   assert.match(text, /沿用 v2/)
   assert.equal(text.includes('commander_task_dispatch'), false)
 })
+
+test('F1: 报告兜底文案区分上游 done（人验收未留说明）与 review（尚未验收）', () => {
+  const doneUp = task('up_done', { status: 'done', reportSummary: { text: '结论', at: 1 } })
+  const reviewUp = task('up_review', { status: 'review', reportSummary: { text: '结论', at: 1 } })
+  const down = task('down', { status: 'running', dependsOn: ['up_done', 'up_review'] })
+  const lookup = (id: string) => [doneUp, reviewUp].find((row) => row.id === id)
+  const text = buildHandoffText(down, collectHandoffNotes(down, lookup))
+  assert.match(text, /上游「up_done」.*（人验收未留说明，沿用报告结论）/)
+  assert.match(text, /上游「up_review」.*（报告先到，尚未验收）/)
+  assert.doesNotMatch(text, /up_done.*尚未验收/)
+})
+
+test('F4: handoffSeen 持久化——新 notifier（模拟 Host 重启）不重复补投', async () => {
+  const stores = createStores(await createFakeStorageDomain().open(commanderDomainSpec))
+  await stores.tasks.put(task('up', { status: 'done', acceptNote: { text: '交接', at: 1 } }))
+  await stores.tasks.put(task('down', { status: 'running', dependsOn: ['up'] }))
+  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const first = await notifierFor(stores, delivered)
+  await first.afterHandoff('up', 'accept')
+  assert.equal(delivered.filter((item) => item.kind === 'commander-task-handoff').length, 1)
+  const seen = stores.tasks.get('down')?.handoffSeen ?? []
+  assert.equal(seen.length, 1)
+  first.dispose()
+  const second = await notifierFor(stores, delivered)
+  await second.afterHandoff('up', 'accept')
+  assert.equal(delivered.filter((item) => item.kind === 'commander-task-handoff').length, 1)
+  second.dispose()
+})
+
+test('report 档：delivered 解锁下游；done 档不因 report 解锁', async () => {
+  const stores = createStores(await createFakeStorageDomain().open(commanderDomainSpec))
+  await stores.tasks.put(task('up', { status: 'review', reportOutcome: 'delivered', reportSummary: { text: '结论', at: 1 } }))
+  await stores.tasks.put(task('down_report', { dependsOn: ['up'], unlock: { up: 'report' }, updatedAt: 2 }))
+  await stores.tasks.put(task('down_done', { dependsOn: ['up'], updatedAt: 3 }))
+  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const notifier = await notifierFor(stores, delivered)
+  await notifier.afterHandoff('up', 'report')
+  const unblocked = delivered.filter((item) => item.text.includes('[task-unblocked]'))
+  assert.equal(unblocked.length, 1)
+  assert.match(unblocked[0]?.text ?? '', /taskId=down_report/)
+  assert.match(unblocked[0]?.text ?? '', /报告档/)
+  notifier.dispose()
+})
+
+test('afterUpstreamReopened：已开工下游收 [task-upstream-reopened] 并清 notifiedAt', async () => {
+  const stores = createStores(await createFakeStorageDomain().open(commanderDomainSpec))
+  await stores.tasks.put(task('up', { status: 'queued' }))
+  await stores.tasks.put(task('down', { status: 'running', dependsOn: ['up'], dependencyNotifiedAt: 100 }))
+  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const notifier = await notifierFor(stores, delivered)
+  await notifier.afterUpstreamReopened('up')
+  assert.equal(delivered.filter((item) => item.text.includes('[task-upstream-reopened]')).length, 1)
+  assert.match(delivered[0]?.text ?? '', /taskId=down/)
+  assert.equal(stores.tasks.get('down')?.dependencyNotifiedAt, undefined)
+  notifier.dispose()
+})
+
+test('afterGateChanged：放宽后重新入队并投 [task-unblocked]', async () => {
+  const stores = createStores(await createFakeStorageDomain().open(commanderDomainSpec))
+  await stores.tasks.put(task('up', { status: 'review', reportOutcome: 'delivered', reportSummary: { text: '结论', at: 1 } }))
+  await stores.tasks.put(task('down', { dependsOn: ['up'], unlock: { up: 'report' }, dependencyNotifiedAt: 100, updatedAt: 2 }))
+  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const notifier = await notifierFor(stores, delivered)
+  await notifier.afterGateChanged('down')
+  assert.equal(delivered.filter((item) => item.text.includes('[task-unblocked]')).length, 1)
+  assert.notEqual(stores.tasks.get('down')?.dependencyNotifiedAt, undefined)
+  notifier.dispose()
+})
+
+test('cancelled 上游：afterDependencyInvalidated 投 [task-unblocked] 并注明上游已取消', async () => {
+  const stores = createStores(await createFakeStorageDomain().open(commanderDomainSpec))
+  await stores.tasks.put(task('up', { status: 'cancelled' }))
+  await stores.tasks.put(task('down', { dependsOn: ['up'], updatedAt: 2 }))
+  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const notifier = await notifierFor(stores, delivered)
+  await notifier.afterDependencyInvalidated('up')
+  assert.equal(delivered.length, 1)
+  assert.match(delivered[0]?.text ?? '', /上游已取消或归档/)
+  notifier.dispose()
+})

@@ -27,6 +27,7 @@ import {
   handleArchiveList,
   handleBoardPatch,
   handleTaskAccept,
+  handleTaskDependencyUnlock,
   handleTaskCancel,
   handleTaskPause,
   handleTaskContinue,
@@ -47,6 +48,8 @@ export const API_PREFIX = '/commander'
 
 import type { BoardService } from '../board/service.ts'
 import type { TaskActions } from '../tasks/actions.ts'
+import type { TaskRecord } from '../schema.ts'
+import type { DependencyNotifier } from '../tasks/notifications.ts'
 import type { FormerCommander, RotationService, RotationView } from '../rotation/service.ts'
 import type { ScheduleMigrationInput, ScheduleMigrationResult } from '../schedule/migration.ts'
 
@@ -76,6 +79,9 @@ export interface ApiDeps {
   repairTaskReply?: (taskId: string) => Promise<import('../trigger/injection.ts').RepairOutcome>
   /** M5：任务结算（accept/archive）后清理未决派发确认。 */
   onTaskSettled?: (taskId: string) => void
+  /** 人改依赖档位后：广播任务行并让通知服务清 notifiedAt/重新入队。 */
+  onTaskChanged?: (task: TaskRecord) => void
+  dependencyNotifier?: Partial<Pick<DependencyNotifier, 'afterGateChanged'>>
   /** M3：注入 metrics（快照）。 */
   getMetrics?: () => { injections: number; deduped: number; pendingSkipped: number; injectFailures: number; projectionUnavailable: number; sessionCache?: Record<string, unknown> }
   /** 会话读取缓存预热器（手动触发 POST /commander/cache/prewarm；与启动预热同一实例/单飞锁）。 */
@@ -681,6 +687,25 @@ export function createCommanderApi(deps: ApiDeps) {
         sendJson(res, result.status, result.body)
       } catch (error) {
         const apiError = toApiError(error)
+        sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
+      }
+      return
+    }
+    // 依赖档位（人专用）：POST /commander/tasks/:id/dependencies/:depId/unlock
+    const unlockMatch = method === 'POST' ? /^\/commander\/tasks\/([^/]+)\/dependencies\/([^/]+)\/unlock$/.exec(path) : null
+    if (unlockMatch !== null) {
+      try {
+        const body = await readOptionalJson(req)
+        const result = await handleTaskDependencyUnlock(
+          deps,
+          decodeURIComponent(unlockMatch[1] as string),
+          decodeURIComponent(unlockMatch[2] as string),
+          body,
+        )
+        sendJson(res, result.status, result.body)
+      } catch (error) {
+        const apiError = toApiError(error)
+        deps.logger?.warn?.(`[commander] task dependency unlock error ${apiError.code}: ${apiError.message}`)
         sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
       }
       return

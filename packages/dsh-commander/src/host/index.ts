@@ -32,6 +32,7 @@ import { createDispatchService } from './dispatch/service.ts'
 import { createSessionPrewarm } from './session/prewarm.ts'
 import { readSessionTitlesCached, sessionContentMetrics } from './session/session-content.ts'
 import { createDispatchTimeoutNotifier, type DispatchTimeoutNotifier } from './dispatch/timeout.ts'
+import type { DependencyNotifier } from './tasks/notifications.ts'
 import { agentSessionIdOf, createCommanderTools } from './tools/index.ts'
 import { createWorkStatusTracker } from './trigger/status.ts'
 import { createTaskRuntimeTracker, type TaskRuntimeTracker } from './query/task-runtime.ts'
@@ -179,6 +180,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     }
   })
   let dispatchTimeoutNotifier: DispatchTimeoutNotifier | undefined
+  let dependencyNotifierRef: DependencyNotifier | undefined
   const dispatchService = createDispatchService({
     ctx,
     stores,
@@ -187,6 +189,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       dispatchTimeoutNotifier?.onPending(pending)
     },
     onTaskUpdated: (taskId) => broadcastTaskRow(taskId),
+    onUpstreamReopened: (taskId) => dependencyNotifierRef?.afterUpstreamReopened(taskId),
     // H4：spawn 写 task/link 后补偿先到的 turn/start（queued→running）
     reconcileSessionStatus: async (taskId, sessionId) => {
       await workStatusTracker.reconcile(taskId, sessionId)
@@ -249,6 +252,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     logger,
     hasPendingDispatch: () => dispatchService.currentPending() !== null,
   })
+  dependencyNotifierRef = dependencyNotifier
   ctx.effect(() => () => dependencyNotifier.dispose())
   // 启动补提醒：ready 且 dependencyNotifiedAt 缺省的任务投一次（失败留待下次交接/启动）。
   void dependencyNotifier.backfill()
@@ -612,6 +616,8 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     materialAssets,
     sessionImages,
     onTaskSettled: invalidatePendingForTask,
+    onTaskChanged: (task) => broadcastTaskChange(task),
+    dependencyNotifier,
     rotation,
     getRotation: () => rotation.view(),
     getFormerCommanders: () => rotation.formerCommanders(),

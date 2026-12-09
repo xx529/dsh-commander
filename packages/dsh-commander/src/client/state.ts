@@ -826,6 +826,29 @@ export async function pauseTask(baseUrl: string, taskId: string): Promise<HttpRe
 }
 
 /** `POST /commander/tasks/:id/continue` — write the board note + notify the commander (M5). */
+/** `POST /commander/tasks/:id/dependencies/:depId/unlock` — 人专用逐边改档位。 */
+export async function setDependencyUnlock(
+  baseUrl: string,
+  taskId: string,
+  dependencyId: string,
+  unlock: 'done' | 'report',
+  options: { expectedRevision?: number; reset?: boolean } = {},
+): Promise<HttpResult<TaskView>> {
+  const body: Record<string, unknown> = { unlock }
+  if (options.expectedRevision !== undefined) body.expectedRevision = options.expectedRevision
+  if (options.reset === true) body.reset = true
+  const result = await requestJson<Record<string, unknown>>(
+    apiUrl(baseUrl, `/commander/tasks/${encodeURIComponent(taskId)}/dependencies/${encodeURIComponent(dependencyId)}/unlock`),
+    { method: 'POST', body },
+  )
+  if (!result.ok) return result
+  const task = unwrapTask(result.data)
+  if (task === undefined) {
+    return { ok: false, status: result.status, failure: { ok: false, code: 'internal', message: '改档位响应缺少任务数据' } }
+  }
+  return { ok: true, status: result.status, data: task }
+}
+
 export async function reworkTask(baseUrl: string, taskId: string, comment?: string): Promise<HttpResult<TaskView>> {
   const body: Record<string, unknown> = {}
   if (comment !== undefined && comment.trim() !== '') body.comment = comment.trim().slice(0, 1000)

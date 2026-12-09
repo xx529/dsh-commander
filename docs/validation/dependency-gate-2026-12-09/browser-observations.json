@@ -1,0 +1,27 @@
+{
+  "page": "http://127.0.0.1:9416/（真实 lib/client.js + React + applySnapshot/applyEvent；页面不刷新）",
+  "widths": {
+    "1440": {
+      "chips": ["补回滚步骤 · 验收后", "导出流程重构 · 报告后"],
+      "visibleModeLabels": ["验收后", "报告后"],
+      "overflow": "+1",
+      "blockingBadge": "阻塞 1",
+      "releasedSummary": "依赖已放行 · 1",
+      "popover": "锚定 chip，当前档位：验收后（默认）",
+      "confirm": "当前有 2 个下游可被解锁；已开始的任务不会被撤回。"
+    },
+    "1100": {
+      "chips": ["补回滚步骤 · 验收"],
+      "visibleModeLabels": ["验收"],
+      "overflow": "+2",
+      "popover": "锚定 chip，宽 194px，不越出列边界"
+    },
+    "570": {
+      "chips": ["补回滚步骤 · ✓"],
+      "visibleModeLabels": ["✓"],
+      "panel": "底部面板 + 遮罩，aria-modal=true"
+    }
+  },
+  "reloads": 1,
+  "loads": 1
+}

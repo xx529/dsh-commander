@@ -255,7 +255,8 @@ flowchart LR
 - 来源仅 `queued/running/blocked`；其它状态 → `invalid_status`。
 - 当前轮主会话校验保持现状；`acceptance` 为空时不能进 `review`。
 - 目标：`review`（delivered/partial）、`blocked`（blocked）、`running`（no_progress）；从 `blocked` 离开到 `review/running` 时清 `block`。
-- 写入后重算该任务的 `ready`？依赖的是 `done`，报告到 `review` 不解锁下游；不需要。
+- 写入后重算该任务的 `ready`？done 档下游仍等验收；**report 档边在 delivered 时开闸**（见
+  `dependency-gate-contract-patch.md`；2026-12-09 决策取代本行旧口径），由通知服务重推下游。
 - 不写 `proposed/queued/done/archived`。
 
 ### 5.7 人专用路由
@@ -334,11 +335,16 @@ function dependencyMet(dep: TaskRecord): boolean {
 
 ### 6.2 派发守卫
 
-`commander_task_dispatch` 在创建 decision 前检查 `dependenciesMet(task)`（`dependsOn.every(dependencyMet)`），**不是 `ready`**——续派时任务在 `review`，`ready` 为 false 但依赖可能已满足。未满足 → `dependency_unmet`，不产生确认卡。任务保持原状态（`draft/proposed`），看板显示「等待 A/B 验收」badge。
+`commander_task_dispatch` 在创建 decision 前检查 `gatingMet(task)`（逐边档位：done 等验收；report 等
+delivered 报告），**不是 `ready`**——续派时任务在 `review`，`ready` 为 false 但依赖可能已满足。
+未满足 → `dependency_unmet`（文案带档位），不产生确认卡。任务保持原状态（`draft/proposed`），看板显示
+逐边「等待验收/等待报告」chip。
 
 ### 6.3 交接材料就绪后的提醒
 
-> **2026-12-09 解耦**：触发来源不再只有 accept。`accept` 首次成功、或报告整理完（下一张卡接入 `report` 档）都会产生交接材料；先给已开工的未终结后继补投 `[task-handoff]`，再把可派发的后继入队。详见 `accept-handoff-decoupling-contract-patch.md` §2。
+> **2026-12-09 解耦 + 两档门控**：触发来源不再只有 accept。`accept` 首次成功、或报告整理完
+> （delivered/partial）都会产生交接材料；先给已开工的未终结后继补投 `[task-handoff]`，再把可派发的
+> 后继入队。两档边（done/report）的放行判定见 `dependency-gate-contract-patch.md`；partial 不开闸。
 
 `accept` **首次成功**（`duplicate=false`）后：
 
@@ -388,7 +394,10 @@ dependsOn=<A>
 - `restore` 恢复为 `draft`；
 - `commander_task_dispatch` 成功/失败后（派完一个，提醒下一个）。
 
-**依赖被取消/归档（未验收）**：`cancel` 成功后，或 `archive` 一个 `review` 来源的任务后，查它的后继；对仍在 `draft/proposed` 的后继注入 `[task-dependency-blocked]`，列出缺失依赖。Host **不改后继状态**，由用户决定取消后继、改 `dependsOn` 或新建替代任务。`cancelled` 来源归档不重复通知（取消时已发）。
+**依赖被取消/归档（未验收）**：2026-12-09 决策 7 起，该边**视为已满足**：`cancel`/`archive` 后把因此
+ready 的后继入队，`[task-unblocked]` 文案注明「上游已取消或归档，该依赖边视为已满足」；Host 仍不改后继状态。
+report(blocked) 的受阻通知改用 [task-dependency-blocked]（见 `dependency-gate-contract-patch.md`），
+上游返工时已开工下游收 `[task-upstream-reopened]`。
 
 ```text
 [task-dependency-blocked] taskId=<B>

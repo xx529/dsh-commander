@@ -164,30 +164,143 @@ test('confirmed dispatch clears the card and pumps the next ready task only', as
   assert.equal(host.stores.tasks.get('task_next_c')?.dependencyNotifiedAt !== undefined, true)
 })
 
-test('cancel notifies draft/proposed dependents with [task-dependency-blocked] and leaves their status unchanged', async () => {
+test('cancel 视为该边已满足：下游收 [task-unblocked] 并注明上游已取消', async () => {
   const host = await setup()
   seed(host.stores, { id: 'task_cancel_a', status: 'running', primarySessionId: 's-work', assignments: ['s-work'] })
   seed(host.stores, { id: 'task_next_b', status: 'draft', dependsOn: ['task_cancel_a'] })
   const cancelled = await host.webServer.invoke('POST', '/commander/tasks/task_cancel_a/cancel', { requestId: 'req_cancel_1' })
   assert.equal(cancelled.status, 200)
   assert.equal((cancelled.body as { task: { status: string } }).task.status, 'cancelled')
-  const blocked = host.texts().filter((text) => text.includes('[task-dependency-blocked]'))
-  assert.equal(blocked.length, 1)
-  assert.match(blocked[0] ?? '', /taskId=task_next_b/)
+  const unblocked = host.texts().filter((text) => text.includes('[task-unblocked]'))
+  assert.equal(unblocked.length, 1)
+  assert.match(unblocked[0] ?? '', /taskId=task_next_b/)
+  assert.match(unblocked[0] ?? '', /上游已取消或归档/)
   assert.equal(host.stores.tasks.get('task_next_b')?.status, 'draft')
 })
 
-test('archive from review notifies dependents; restore returns to archivedFrom', async () => {
+test('archive from review 视为该边已满足；restore 回到 archivedFrom', async () => {
   const host = await setup()
   seed(host.stores, { id: 'task_arch_a', status: 'review', acceptance })
   seed(host.stores, { id: 'task_next_d', status: 'proposed', dependsOn: ['task_arch_a'] })
   const archived = await host.webServer.invoke('POST', '/commander/tasks/task_arch_a/archive', { requestId: 'req_arch_1' })
   assert.equal(archived.status, 200)
   assert.equal(host.stores.tasks.get('task_arch_a')?.archivedFrom, 'review')
-  const blocked = host.texts().filter((text) => text.includes('[task-dependency-blocked]'))
-  assert.equal(blocked.length, 1)
-  assert.match(blocked[0] ?? '', /task_next_d/)
+  const unblocked = host.texts().filter((text) => text.includes('[task-unblocked]'))
+  assert.equal(unblocked.length, 1)
+  assert.match(unblocked[0] ?? '', /task_next_d/)
+  assert.match(unblocked[0] ?? '', /上游已取消或归档/)
   const restored = await host.webServer.invoke('POST', '/commander/tasks/task_arch_a/restore', {})
   assert.equal(restored.status, 200)
   assert.equal((restored.body as { task: { status: string } }).task.status, 'review')
+})
+
+// ── 两档门控（done/report）─────────────────────────────────────────────
+
+test('人改档位路由：放宽写 unlock + gate 审计并解锁下游；reset 恢复默认', async () => {
+  const host = await setup()
+  seed(host.stores, { id: 'task_gate_up', status: 'review', reportOutcome: 'delivered', reportSummary: { text: '结论', at: 1 } })
+  seed(host.stores, { id: 'task_gate_down', status: 'draft', dependsOn: ['task_gate_up'], version: 1 })
+  const widened = await host.webServer.invoke('POST', '/commander/tasks/task_gate_down/dependencies/task_gate_up/unlock', { unlock: 'report', expectedRevision: 1 })
+  assert.equal(widened.status, 200)
+  const down = host.stores.tasks.get('task_gate_down')
+  assert.equal(down?.unlock?.task_gate_up, 'report')
+  const gate = down?.timeline.filter((item) => item.type === 'gate').at(-1)
+  assert.equal(gate?.actor, 'user')
+  assert.deepEqual(gate?.changes, [{ field: 'unlock.task_gate_up', before: 'default', after: 'report' }])
+  assert.match(host.texts().join('\n'), /\[task-unblocked\] taskId=task_gate_down/)
+  // reset 恢复默认（删除显式键）
+  const reset = await host.webServer.invoke('POST', '/commander/tasks/task_gate_down/dependencies/task_gate_up/unlock', { unlock: 'done', reset: true, expectedRevision: host.stores.tasks.get('task_gate_down')?.version })
+  assert.equal(reset.status, 200)
+  assert.equal(host.stores.tasks.get('task_gate_down')?.unlock, undefined)
+  // 非法参数
+  const badMode = await host.webServer.invoke('POST', '/commander/tasks/task_gate_down/dependencies/task_gate_up/unlock', { unlock: 'none' })
+  assert.equal(badMode.status, 400)
+  const badDep = await host.webServer.invoke('POST', '/commander/tasks/task_gate_down/dependencies/task_other/unlock', { unlock: 'report' })
+  assert.equal(badDep.status, 400)
+  const stale = await host.webServer.invoke('POST', '/commander/tasks/task_gate_down/dependencies/task_gate_up/unlock', { unlock: 'report', expectedRevision: 999 })
+  assert.equal(stale.status, 409)
+})
+
+test('report delivered 解锁 report 档下游；done 档不因 report 解锁', async () => {
+  const host = await setup()
+  seed(host.stores, { id: 'task_rep_up', status: 'running', primarySessionId: 's-up', assignments: ['s-up'] })
+  seed(host.stores, { id: 'task_rep_report', status: 'draft', dependsOn: ['task_rep_up'], unlock: { task_rep_up: 'report' } })
+  seed(host.stores, { id: 'task_rep_done', status: 'draft', dependsOn: ['task_rep_up'] })
+  const result = (await host.specOf('commander_task_report').execute({
+    taskId: 'task_rep_up', sessionId: 's-up', seqFrom: 1, seqTo: 1, outcome: 'delivered', summary: '交付结论',
+    acceptance: [{ text: 'A', evidence: 'e', derivedFromSeq: 1 }],
+  }, host.exec)) as { status?: string; ok?: boolean; code?: string }
+  assert.equal(result.status, 'review')
+  assert.equal(host.stores.tasks.get('task_rep_up')?.reportOutcome, 'delivered')
+  const unblocked = host.texts().filter((text) => text.includes('[task-unblocked]'))
+  assert.equal(unblocked.length, 1)
+  assert.match(unblocked[0] ?? '', /taskId=task_rep_report/)
+  assert.match(unblocked[0] ?? '', /报告档/)
+})
+
+test('report partial 不开 report 闸门；blocked 补受阻通知且不开闸', async () => {
+  const host = await setup()
+  seed(host.stores, { id: 'task_part_up', status: 'running', primarySessionId: 's-part', assignments: ['s-part'] })
+  seed(host.stores, { id: 'task_part_down', status: 'draft', dependsOn: ['task_part_up'], unlock: { task_part_up: 'report' } })
+  const partial = (await host.specOf('commander_task_report').execute({
+    taskId: 'task_part_up', sessionId: 's-part', seqFrom: 1, seqTo: 1, outcome: 'partial', summary: '部分完成',
+    acceptance: [{ text: 'A', evidence: 'e', derivedFromSeq: 1 }],
+  }, host.exec)) as { status?: string }
+  assert.equal(partial.status, 'review')
+  assert.equal(host.texts().filter((text) => text.includes('[task-unblocked]')).length, 0)
+  assert.equal(host.stores.tasks.get('task_part_down')?.dependencyNotifiedAt, undefined)
+
+  // blocked：同一上游从 review 回到 blocked？report 只接受 queued/running/blocked（自动待报），
+  // 这里直接用另一个 running 上游。
+  seed(host.stores, { id: 'task_block_up', status: 'running', primarySessionId: 's-block', assignments: ['s-block'] })
+  seed(host.stores, { id: 'task_block_down', status: 'draft', dependsOn: ['task_block_up'], unlock: { task_block_up: 'report' } })
+  const blocked = (await host.specOf('commander_task_report').execute({
+    taskId: 'task_block_up', sessionId: 's-block', seqFrom: 1, seqTo: 1, outcome: 'blocked', summary: '外部接口不可用', acceptance: [],
+  }, host.exec)) as { status?: string }
+  assert.equal(blocked.status, 'blocked')
+  const blockedText = host.texts().filter((text) => text.includes('[task-dependency-blocked]') && text.includes('task_block_down'))
+  assert.equal(blockedText.length, 1)
+  assert.match(blockedText[0] ?? '', /报告结果为 blocked/)
+  assert.equal(host.stores.tasks.get('task_block_down')?.dependencyNotifiedAt, undefined)
+})
+
+test('done 档：report 不解锁，人验收后解锁；指挥官不能改档位/建边默认 done', async () => {
+  const host = await setup()
+  seed(host.stores, { id: 'task_acc_up', status: 'running', primarySessionId: 's-acc', assignments: ['s-acc'] })
+  seed(host.stores, { id: 'task_acc_down', status: 'draft', dependsOn: ['task_acc_up'] })
+  await host.specOf('commander_task_report').execute({
+    taskId: 'task_acc_up', sessionId: 's-acc', seqFrom: 1, seqTo: 1, outcome: 'delivered', summary: '结论',
+    acceptance: [{ text: 'A', evidence: 'e', derivedFromSeq: 1 }],
+  }, host.exec)
+  assert.equal(host.texts().filter((text) => text.includes('[task-unblocked]')).length, 0)
+  const accepted = await host.webServer.invoke('POST', '/commander/tasks/task_acc_up/accept', {})
+  assert.equal(accepted.status, 200)
+  const unblocked = host.texts().filter((text) => text.includes('[task-unblocked]'))
+  assert.equal(unblocked.length, 1)
+  assert.match(unblocked[0] ?? '', /taskId=task_acc_down/)
+
+  const createWithUnlock = (await host.specOf('commander_task_create').execute({
+    title: 'T', goal: 'G', unlock: { x: 'report' },
+  }, host.exec)) as { ok?: boolean; code?: string }
+  assert.equal(createWithUnlock.ok, false)
+  assert.equal(createWithUnlock.code, 'invalid_request')
+  const updateWithUnlock = (await host.specOf('commander_task_update').execute({
+    taskId: 'task_acc_down', action: 'set_dependencies', dependsOn: [], expectedRevision: host.stores.tasks.get('task_acc_down')?.version, unlock: { x: 'report' },
+  }, host.exec)) as { ok?: boolean; code?: string }
+  assert.equal(updateWithUnlock.ok, false)
+  assert.equal(updateWithUnlock.code, 'invalid_request')
+})
+
+test('set_dependencies 保留仍在依赖里的档位，移除的边档位丢弃', async () => {
+  const host = await setup()
+  seed(host.stores, { id: 'task_sd_a', status: 'review', reportOutcome: 'delivered' })
+  seed(host.stores, { id: 'task_sd_b', status: 'review' })
+  seed(host.stores, { id: 'task_sd_down', status: 'draft', dependsOn: ['task_sd_a', 'task_sd_b'], unlock: { task_sd_a: 'report', task_sd_b: 'report' } })
+  const down = host.stores.tasks.get('task_sd_down')
+  const result = (await host.specOf('commander_task_update').execute({
+    taskId: 'task_sd_down', action: 'set_dependencies', dependsOn: ['task_sd_a'], expectedRevision: down?.version,
+  }, host.exec)) as { ok?: boolean; taskId?: string; code?: string; message?: string }
+  assert.equal(result.code, undefined)
+  assert.equal(result.taskId, 'task_sd_down')
+  assert.deepEqual(host.stores.tasks.get('task_sd_down')?.unlock, { task_sd_a: 'report' })
 })

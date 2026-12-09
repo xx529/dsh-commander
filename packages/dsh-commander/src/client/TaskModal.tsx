@@ -12,7 +12,7 @@ import type { CommanderView } from './store'
 import type { ReportMaterialView, TaskDetailView, TaskTimelineView, TaskView } from './types'
 import {
   acceptanceSummary, buildTaskRounds, canArchiveTask, canCancelTask, canPauseTask, formatClockTime,
-  hasPendingDispatch, priorityLabelKey, statusLabelKey, waitingFor,
+  hasPendingDispatch, priorityLabelKey, statusLabelKey, waitingFor, dependencyEdgesOf, dependencyStateKey,
   boardRequirementKey, boardRequirementOptions, REQUIREMENT_MAX_CHARS,
 } from './board'
 import type { TaskRoundView } from './board'
@@ -49,6 +49,8 @@ export interface TaskModalProps {
   onRequirement: (task: TaskView, requirement: string) => void
   onAccept: (task: TaskView, note?: string) => void
   onRework: (task: TaskView, comment: string) => void
+  /** 点依赖行（或「改档位」）打开 chip 浮层；缺省时抽屉只读。 */
+  onEditGate?: (taskId: string, dependencyId: string, anchor: HTMLElement) => void
 }
 
 /** Timeline event keys are scoped per group so filtering cannot collide. */
@@ -279,44 +281,79 @@ function StageRail({ task, t }: { task: TaskView; t: Translate }): ReactNode {
 }
 
 /** 左列依赖行：dot + 标题 + 状态；只读快照字段。 */
-function DependencyRows({ task, state, t }: { task: TaskView; state: CommanderView; t: Translate }): ReactNode {
+function DependencyRows({ task, state, t, onEditGate }: { task: TaskView; state: CommanderView; t: Translate; onEditGate?: (taskId: string, dependencyId: string, anchor: HTMLElement) => void }): ReactNode {
   const deps = task.dependsOn ?? []
-  const waiting = waitingFor(task)
-  const titleOf = (id: string): string => state.tasks.find(row => row.id === id)?.title ?? id
-  if (deps.length === 0) {
+  const edges = dependencyEdgesOf(task)
+  const waiting = edges.filter(edge => edge.state === 'waiting-accept' || edge.state === 'waiting-report')
+  const titleOf = (id: string): string => state.tasks.find(row => row.id === id)?.title ?? edges.find(edge => edge.taskId === id)?.title ?? id
+  /** 本任务作为上游的出边：下游任务 + 它对本任务的档位。 */
+  const downstream = state.tasks
+    .filter(row => row.id !== task.id && (row.dependsOn ?? []).includes(task.id))
+    .map(row => ({ row, edge: dependencyEdgesOf(row).find(edge => edge.taskId === task.id) }))
+    .filter(item => item.row.status !== 'done' && item.row.status !== 'cancelled' && item.row.status !== 'archived')
+  if (deps.length === 0 && downstream.length === 0) {
     return (
       <React.Fragment>
         <div className="dshc-dm-dep-note">{t('board.modal.depNone')}</div>
-        <div className="dshc-dm-dep-note" data-tone={waiting.length > 0 ? 'warning' : 'success'}>
-          <ModalIcon name={waiting.length > 0 ? 'clock' : 'check'} size={12} />
-          <span>{waiting.length > 0 ? t('board.modal.depWaitingNote', { tasks: waiting.map(titleOf).join('、') }) : t('board.modal.depReadyNote')}</span>
+        <div className="dshc-dm-dep-note" data-tone="success">
+          <ModalIcon name="check" size={12} />
+          <span>{t('board.modal.depReadyNote')}</span>
         </div>
       </React.Fragment>
     )
   }
   return (
     <React.Fragment>
-      <div className="dshc-dm-dep-list">
-        {deps.map(id => {
-          const row = state.tasks.find(item => item.id === id)
-          const isWaiting = waiting.includes(id)
-          return (
-            <div className="dshc-dm-dep-row" key={id}>
-              <span className="dshc-dm-dep-dot" data-state={row?.status === 'done' ? 'done' : isWaiting ? 'waiting' : 'idle'} aria-hidden />
-              <span className="dshc-dm-dep-title" title={row?.title ?? id}>{titleOf(id)}</span>
-              <span className="dshc-dm-dep-meta">{isWaiting ? t('board.modal.depWaiting') : t(statusLabelKey(row?.status))}</span>
-            </div>
-          )
-        })}
-      </div>
+      {deps.length === 0 ? null : (
+        <div className="dshc-dm-dep-list">
+          {deps.map(id => {
+            const edge = edges.find(item => item.taskId === id)
+            const row = state.tasks.find(item => item.id === id)
+            const mode = edge?.mode ?? 'done'
+            const modeText = t(mode === 'report' ? 'board.gate.report' : 'board.gate.done')
+            const source = edge?.explicit === true ? t('board.modal.depGateExplicit') : t('board.modal.depGateDefault')
+            const stateKey = edge === undefined ? 'board.card.depStateWaitingAccept' : dependencyStateKey(edge)
+            return (
+              <button
+                key={id}
+                type="button"
+                className="dshc-dm-dep-row"
+                data-clickable={onEditGate === undefined ? 'false' : 'true'}
+                data-dep-id={id}
+                aria-haspopup={onEditGate === undefined ? undefined : 'dialog'}
+                title={onEditGate === undefined ? undefined : t('board.modal.depGateEdit')}
+                onClick={event => { onEditGate?.(task.id, id, event.currentTarget) }}
+              >
+                <span className="dshc-dm-dep-dot" data-state={edge?.state === 'done' || edge?.state === 'report-ready' ? 'done' : edge?.state === 'cancelled' ? 'muted' : 'waiting'} aria-hidden />
+                <span className="dshc-dm-dep-title" title={row?.title ?? id}>{titleOf(id)}</span>
+                <span className="dshc-dm-dep-mode" data-mode={mode}>{modeText}</span>
+                <span className="dshc-dm-dep-source" data-default={edge?.explicit === true ? 'false' : 'true'}>{source}</span>
+                <span className="dshc-dm-dep-meta">{t(stateKey)}</span>
+                {onEditGate === undefined ? null : <span className="dshc-dm-dep-edit" aria-hidden>{t('board.modal.depGateEdit')} ›</span>}
+              </button>
+            )
+          })}
+        </div>
+      )}
       <div className="dshc-dm-dep-note" data-tone={waiting.length > 0 ? 'warning' : 'success'}>
         <ModalIcon name={waiting.length > 0 ? 'clock' : 'check'} size={12} />
         <span>{waiting.length > 0
-          ? t('board.modal.depWaitingNote', { tasks: waiting.map(titleOf).join('、') })
+          ? t('board.modal.depWaitingNote', { tasks: waiting.map(edge => titleOf(edge.taskId)).join('、') })
           : t('board.modal.depReadyNote')}</span>
       </div>
+      {downstream.length > 0 ? (
+        <div className="dshc-dm-dep-downstream">
+          <span className="dshc-dm-dep-downstream-label">{t('board.modal.depDownstream')}</span>
+          {downstream.map(({ row, edge }) => (
+            <span className="dshc-dm-dep-downstream-item" key={row.id} data-mode={edge?.mode ?? 'done'}>
+              {row.title ?? row.id} · {t(edge?.mode === 'report' ? 'board.gate.report' : 'board.gate.done')}
+            </span>
+          ))}
+        </div>
+      ) : null}
       {task.ready === true && deps.length > 0 ? <div className="dshc-dm-dep-note" data-tone="success">{t('board.modal.depReady')}</div> : null}
       {hasPendingDispatch(task) ? <div className="dshc-dm-dep-note" data-tone="warning">{t('board.modal.depPending')}</div> : null}
+      <div className="dshc-dm-dep-note" data-tone="muted">{t('board.modal.depGateHint')}</div>
       {task.block?.reason === undefined ? null : (
         <div className="dshc-dm-dep-note" data-tone="danger">
           <ModalIcon name="alert" size={12} />
@@ -401,7 +438,7 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const
 
 /** 居中双列任务明细弹窗。 */
 export function TaskModal({
-  t, load, task, state, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onRequirement, onAccept, onRework,
+  t, load, task, state, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onRequirement, onAccept, onRework, onEditGate,
 }: TaskModalProps): ReactNode {
   const [confirmAccept, setConfirmAccept] = React.useState(false)
   const [acceptNote, setAcceptNote] = React.useState('')
@@ -1134,9 +1171,9 @@ export function TaskModal({
                 <div className="dshc-dm-deps-head">
                   <ModalIcon name="link" size={12} />
                   <span>{t('board.modal.deps')}</span>
-                  <span className="dshc-dm-deps-count">{t('board.modal.depsCount', { deps: String((task.dependsOn ?? []).length), waiting: String(waitingFor(task).length) })}</span>
+                  <span className="dshc-dm-deps-count">{t('board.modal.depsCount', { deps: String((task.dependsOn ?? []).length), waiting: String((task.gatingWaitingFor ?? waitingFor(task)).length) })}</span>
                 </div>
-                <DependencyRows task={task} state={state} t={t} />
+                <DependencyRows task={task} state={state} t={t} {...(onEditGate !== undefined ? { onEditGate } : {})} />
               </div>
             </section>
 

@@ -23,7 +23,7 @@ import { buildReportMaterials } from '../report-materials.ts'
 import { stopTaskSessions } from '../tasks/stop-sessions.ts'
 import { transitionTask, isTerminalStatus } from '../tasks/state-machine.ts'
 import type { DependencyNotifier } from '../tasks/notifications.ts'
-import { isReady, validateDependsOn, waitingFor } from '../tasks/dependencies.ts'
+import { isReady, validateDependsOn, waitingFor, gatingWaitingFor, edgeMode, edgeExplicit, edgeState, normalizeUnlock } from '../tasks/dependencies.ts'
 import { performBlock } from '../tasks/actions.ts'
 import { buildDependencyTimeline, buildEditTimeline } from '../tasks/audit.ts'
 import { normalizeRequirement } from '../tasks/requirement.ts'
@@ -142,7 +142,7 @@ export interface CommanderToolsDeps {
   /** 该任务是否已有未决派发确认（task_update 的 pending 冲突 / task_get 派生字段）。 */
   hasPendingDispatch?: (taskId: string) => boolean
   /** 依赖提醒服务（set_dependencies/recover 成功后 pump；dispatch 结算后 pump）。 */
-  dependencyNotifier?: Partial<Pick<DependencyNotifier, 'afterDependencyInvalidated' | 'afterDispatchSettled' | 'afterTasksChanged' | 'afterHandoff'>>
+  dependencyNotifier?: Partial<Pick<DependencyNotifier, 'afterDependencyInvalidated' | 'afterDispatchSettled' | 'afterTasksChanged' | 'afterHandoff' | 'afterReportBlocked'>>
   /** cancel 成功后清掉该任务的未决确认。 */
   onTaskSettled?: (taskId: string) => void
   /** 工作区摘要写入后通知 UI（广播整帧 snapshot；人类改同一字段时也走同一显示路径）。 */
@@ -423,6 +423,21 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
                 version: { type: 'number', required: true },
                 dependsOn: { type: 'array', items: { type: 'string' }, required: true },
                 waitingFor: { type: 'array', items: { type: 'string' }, required: true },
+                gatingWaitingFor: { type: 'array', items: { type: 'string' }, required: true },
+                dependencyEdges: {
+                  type: 'array',
+                  required: true,
+                  items: {
+                    type: 'object',
+                    additionalProperties: false,
+                    properties: {
+                      taskId: { type: 'string', required: true },
+                      mode: { type: 'string', required: true, enum: ['done', 'report'] },
+                      explicit: { type: 'boolean', required: true },
+                      state: { type: 'string', required: true },
+                    },
+                  },
+                },
                 ready: { type: 'boolean', required: true },
               },
             },
@@ -450,6 +465,9 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         const timestamp = now()
         const taskId = createId('task', timestamp)
         const lookup = (id: string): TaskRecord | undefined => deps.stores.tasks.get(id)
+        if (args.unlock !== undefined) {
+          return failure('invalid_request', '依赖档位只能由人在看板修改；指挥官建边只能使用默认的「验收后（done）」档位')
+        }
         const depends = validateDependsOn(taskId, args.dependsOn, lookup, deps.stores.tasks.list())
         if (!depends.ok) return failure(depends.code, depends.message)
         const task: TaskRecord = {
@@ -479,7 +497,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           status: 'draft',
           version: task.version,
           dependsOn: task.dependsOn ?? [],
-          waitingFor: waitingFor(task, lookup),
+          waitingFor: gatingWaitingFor(task, lookup),
           ready: isReady(task, lookup),
         }
       },
@@ -633,6 +651,8 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             priority: record.priority,
             dependsOn: record.dependsOn ?? [],
             waitingFor: record.waitingFor ?? [],
+            gatingWaitingFor: record.gatingWaitingFor ?? [],
+            dependencyEdges: record.dependencyEdges ?? [],
             ready: record.ready,
             ...(record.primarySessionId !== undefined ? { primarySessionId: record.primarySessionId } : {}),
             acceptance: record.acceptance ?? [],
@@ -672,6 +692,12 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           priority: task.priority,
           dependsOn: task.dependsOn ?? [],
           waitingFor: waitingFor(task, lookup),
+          gatingWaitingFor: gatingWaitingFor(task, lookup),
+          dependencyEdges: (task.dependsOn ?? []).map((id) => {
+            const dependency = lookup(id)
+            const mode = edgeMode(task, id)
+            return { taskId: id, mode, explicit: edgeExplicit(task, id), state: edgeState(dependency, mode) }
+          }),
           ready: isReady(task, lookup),
           ...(task.primarySessionId !== undefined ? { primarySessionId: task.primarySessionId } : {}),
           acceptance: acceptanceView(task.acceptance),
@@ -842,6 +868,9 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             return failure('task_stale_revision', 'task version changed; call commander_task_get again')
           }
         }
+        if (args.unlock !== undefined) {
+          return failure('invalid_request', '依赖档位只能由人在看板修改；指挥官不能设置或放宽依赖边')
+        }
         if (action === 'set_dependencies') {
           if (!Array.isArray(args.dependsOn)) return failure('invalid_request', 'dependsOn array is required for action=set_dependencies')
           if (!(task.status === 'draft' || task.status === 'proposed' || (task.status === 'blocked' && (task.round ?? 1) === 1))) {
@@ -854,10 +883,14 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
               const {
                 dependsOn: oldDependsOn,
                 dependencyNotifiedAt: _oldNotifiedAt,
+                unlock: oldUnlock,
                 ...rest
               } = current
               void _oldNotifiedAt
-              return {
+              void oldUnlock
+              // 保留仍在依赖里的边档位，被移除的边档位一并丢弃。
+              const nextUnlock = normalizeUnlock(depends.dependsOn, current.unlock)
+              const next: TaskRecord = {
                 ...rest,
                 ...(depends.dependsOn.length > 0 ? { dependsOn: depends.dependsOn } : {}),
                 updatedAt: timestamp,
@@ -870,6 +903,8 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
                   titleOf: (id) => lookup(id)?.title,
                 })),
               }
+              if (nextUnlock !== undefined) next.unlock = nextUnlock
+              return next
             }, expectedRevision)
             deps.onTaskChanged?.(updated)
             await deps.dependencyNotifier?.afterTasksChanged?.(taskId)
@@ -1458,6 +1493,8 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           return { ok: false, code: 'invalid_request', message: 'outcome must be delivered|partial|blocked|no_progress' }
         }
         if (summary.length > REPORT_SUMMARY_MAX) return { ok: false, code: 'invalid_request', message: `summary exceeds ${REPORT_SUMMARY_MAX} characters` }
+        // 决策 6：空 summary 的 report 拒绝——依赖边要按报告开闸，报告必须有可交接的结论。
+        if (summary === '') return { ok: false, code: 'invalid_request', message: 'summary is required（报告档放行依赖报告结论，空 summary 不接受）' }
         const task = deps.stores.tasks.get(taskId)
         if (task === undefined) return { ok: false, code: 'unknown_task', message: `task '${taskId}' not found` }
         const currentRound = task.round ?? 1
@@ -1546,6 +1583,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           acceptance,
         })
         const reportFields = (current: TaskRecord) => ({
+          reportOutcome: outcome as NonNullable<TaskRecord['reportOutcome']>,
           acceptance,
           // summary 原文落库（看板抽屉「整理报告」行展示）；空串不写，保留上一次的摘要。
           ...(summary !== '' ? { reportSummary: { text: summary, at, round: currentRound } } : {}),
@@ -1575,6 +1613,8 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
             return next
           }, task.version)
           deps.onTaskChanged?.(updated)
+          if (nextStatus === 'review') await deps.dependencyNotifier?.afterHandoff?.(taskId, 'report')
+          else if (nextStatus === 'blocked') await deps.dependencyNotifier?.afterReportBlocked?.(taskId)
           return {
             taskId,
             status: updated.status,
@@ -1606,6 +1646,8 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         )
         if (!transition.ok) return { ok: false, code: transition.code, message: transition.message }
         const updated = transition.task
+        if (nextStatus === 'review') await deps.dependencyNotifier?.afterHandoff?.(taskId, 'report')
+        else if (nextStatus === 'blocked') await deps.dependencyNotifier?.afterReportBlocked?.(taskId)
         return {
           taskId,
           status: updated.status,

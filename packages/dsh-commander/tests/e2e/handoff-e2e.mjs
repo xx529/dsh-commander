@@ -410,15 +410,65 @@ try {
     return list.find((text) => text.includes(B2.id) && text.includes('HANDOFF-REPORT-A2')) ?? null
   }, { timeoutMs: 20000 })
   writeJson(path.join(OUT, '30-report-summary-fallback.json'), { injection: b2Handoff === null ? null : summarizeInjection(b2Handoff), raw: b2Handoff, detail: await detailOf(host, B2.id) })
-  add('S3 没有 acceptNote 时用 reportSummary 兜底（含「报告先到，尚未验收」且不含验收说明）', b2Handoff !== null && b2Handoff.includes('报告先到，尚未验收') && b2Handoff.includes('HANDOFF-REPORT-A2') && !b2Handoff.includes('验收时留下的交接说明'), summarizeInjection(b2Handoff ?? ''))
-  // 发现（INFO，不因它判失败）：兜底在 accept 时触发，此时 A2 已 done，但文案仍写「尚未验收」，事实不符。
-  add('FINDING：accept 无 note 时兜底文案仍写「尚未验收」，与 A2 已 done 不符', !(b2Handoff !== null && b2Handoff.includes('尚未验收') && a2Detail?.status === 'done'), `A2 status=${a2Detail?.status} labelHasNotAccepted=${b2Handoff !== null && b2Handoff.includes('尚未验收')}`, 'info')
+  // F1（2026-12-09 修复）：accept 无 note、上游已 done 时，报告兜底文案必须写「人验收未留说明」，
+  // 不能再写「报告先到，尚未验收」（与 A2 已 done 的事实冲突）。
+  add('F1 兜底文案：上游已 done →「人验收未留说明，沿用报告结论」', b2Handoff !== null && b2Handoff.includes('人验收未留说明') && b2Handoff.includes('HANDOFF-REPORT-A2') && !b2Handoff.includes('验收时留下的交接说明'), summarizeInjection(b2Handoff ?? ''))
+  add('F1 兜底文案不再出现「报告先到，尚未验收」', !(b2Handoff !== null && b2Handoff.includes('尚未验收')), `labelHasNotAccepted=${b2Handoff !== null && b2Handoff.includes('尚未验收')}`)
   const b2After = await detailOf(host, B2.id)
   add('兜底场景下游 B2 状态不变（running）', b2After?.status === 'running', `status=${b2After?.status}`)
   const duplicateA2 = await host.send('POST', `/commander/tasks/${A2.id}/accept`, {})
   await sleep(1000)
   const handoffsAfterA2Duplicate = await detailInjectionTexts(host, commanderSid, '[task-handoff]')
   add('兜底场景重复 accept 也不产生第二条', duplicateA2.body?.duplicate === true && handoffsAfterA2Duplicate.filter((text) => text.includes(B2.id)).length === 1, `duplicate=${duplicateA2.body?.duplicate} b2HandoffCount=${handoffsAfterA2Duplicate.filter((text) => text.includes(B2.id)).length}`)
+
+  // ================================================================ 依赖两档（done/report）真实 Host
+  const E = await createTask(host, 'GATE-E')
+  await dispatchNew(host, E.id, wsId)
+  await waitAutoReview(host, E.id)
+  await reportTask(host, E.id, {
+    outcome: 'delivered',
+    summary: 'GATE-REPORT-E',
+    acceptance: [{ text: 'E 交付完成', evidence: 'tests/artifacts/handoff/e2e', derivedFromSeq: 0 }],
+  })
+  const eReview = await detailOf(host, E.id)
+  add('GATE：上游 E 报告 delivered（review，reportPending 已清、summary 已写）', eReview?.status === 'review' && eReview?.reportSummary?.text === 'GATE-REPORT-E' && eReview?.reportPending === undefined, `status=${eReview?.status} summary=${eReview?.reportSummary?.text ?? 'none'} pending=${eReview?.reportPending === undefined ? 'none' : 'yes'}`)
+
+  const F = await createTask(host, 'GATE-F', [E.id])
+  const fBefore = await detailOf(host, F.id)
+  add('GATE：新边缺省 done，F 未就绪', Array.isArray(fBefore?.dependsOn) && fBefore.dependsOn.includes(E.id) && fBefore?.unlock === undefined && fBefore?.ready === false, `dependsOn=${JSON.stringify(fBefore?.dependsOn ?? [])} unlock=${JSON.stringify(fBefore?.unlock ?? null)} ready=${String(fBefore?.ready)}`)
+
+  const widen = await host.send('POST', `/commander/tasks/${F.id}/dependencies/${E.id}/unlock`, { unlock: 'report', expectedRevision: fBefore.version })
+  const fWide = await detailOf(host, F.id)
+  const fWideView = (await host.tasks()).find((item) => item.id === F.id)
+  writeJson(path.join(OUT, '40-gate-widen.json'), { response: widen, detail: fWide, view: fWideView })
+  add('GATE：人改档位 200 + unlock=report + timeline gate（actor=user）', widen.status === 200 && fWideView?.unlock?.[E.id] === 'report' && Array.isArray(fWide?.timeline) && fWide.timeline.some((item) => item.type === 'gate' && item.actor === 'user'), `http=${widen.status} unlock=${JSON.stringify(fWideView?.unlock ?? null)} gate=${String((fWide?.timeline ?? []).filter((item) => item.type === 'gate').length)}`)
+
+  const fView = (await host.tasks()).find((item) => item.id === F.id)
+  add('GATE：TaskView 暴露 dependencyEdges=report-ready、gatingWaitingFor 空、ready=true', fView?.dependencyEdges?.[0]?.mode === 'report' && fView?.dependencyEdges?.[0]?.state === 'report-ready' && (fView?.gatingWaitingFor ?? []).length === 0 && fView?.ready === true, `edges=${JSON.stringify(fView?.dependencyEdges ?? [])} gatingWaitingFor=${JSON.stringify(fView?.gatingWaitingFor ?? [])} ready=${String(fView?.ready)}`)
+
+  const gateUnblocked = await host.waitFor(async () => {
+    const list = await detailInjectionTexts(host, commanderSid, '[task-unblocked]')
+    return list.find((text) => text.includes(F.id) && text.includes('报告档')) ?? null
+  }, { timeoutMs: 20000 })
+  writeJson(path.join(OUT, '41-gate-unblocked.json'), { injection: gateUnblocked === null ? null : summarizeInjection(gateUnblocked), raw: gateUnblocked })
+  add('GATE：report 到达后放宽即投 [task-unblocked]（注明报告档）', gateUnblocked !== null, summarizeInjection(gateUnblocked ?? ''))
+
+  const fBeforeTighten = await detailOf(host, F.id)
+  const tighten = await host.send('POST', `/commander/tasks/${F.id}/dependencies/${E.id}/unlock`, { unlock: 'done', expectedRevision: fBeforeTighten.version })
+  const fTight = (await host.tasks()).find((item) => item.id === F.id)
+  writeJson(path.join(OUT, '42-gate-tighten.json'), { response: tighten, view: fTight })
+  add('GATE：收紧响应 200', tighten.status === 200, `http=${tighten.status}`)
+  add('GATE：收紧回 done 立即生效（等待验收、不再 ready）', tighten.status === 200 && fTight?.dependencyEdges?.[0]?.mode === 'done' && fTight?.dependencyEdges?.[0]?.state === 'waiting-accept' && fTight?.ready !== true, `http=${tighten.status} edge=${JSON.stringify(fTight?.dependencyEdges?.[0] ?? null)} ready=${String(fTight?.ready)}`)
+
+  const fBeforeReset = await detailOf(host, F.id)
+  const reset = await host.send('POST', `/commander/tasks/${F.id}/dependencies/${E.id}/unlock`, { unlock: 'done', reset: true, expectedRevision: fBeforeReset.version })
+  const fReset = await detailOf(host, F.id)
+  const fResetView = (await host.tasks()).find((item) => item.id === F.id)
+  writeJson(path.join(OUT, '43-gate-reset.json'), { response: reset, detail: fReset, view: fResetView })
+  add('GATE：reset 恢复默认（unlock 键删除、gate 审计继续追加）', reset.status === 200 && fResetView?.unlock?.[E.id] === undefined && (fReset?.timeline ?? []).filter((item) => item.type === 'gate').length >= 2, `http=${reset.status} unlock=${JSON.stringify(fResetView?.unlock ?? null)} gate=${String((fReset?.timeline ?? []).filter((item) => item.type === 'gate').length)}`)
+
+  const invalidDep = await host.send('POST', `/commander/tasks/${F.id}/dependencies/${A.id}/unlock`, { unlock: 'report' })
+  add('GATE：非 dependsOn 的边被拒绝（400）', invalidDep.status === 400, `http=${invalidDep.status} body=${JSON.stringify(invalidDep.body)?.slice(0, 160)}`)
 
   add('隔离 Host 未出现运行时错误', !/Unhandled|TypeError|ReferenceError/.test(host.stderr), host.stderr.slice(-300) || 'clean')
 } catch (error) {

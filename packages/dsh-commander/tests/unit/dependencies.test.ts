@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import type { TaskRecord } from '../../src/host/schema.ts'
 import {
   dependenciesMet, dependencyMet, dependentsOf, hasPendingDependents, isReady, readyDependentsOf, unnotifiedReadyTasks, validateDependsOn, waitingFor,
+  edgeSatisfied, edgeMode, edgeExplicit, edgeState, unlockableDownstreamCount, normalizeUnlock, gatingMet, gatingWaitingFor, blockingDownstreamCount,
 } from '../../src/host/tasks/dependencies.ts'
 
 function task(id: string, overrides: Partial<TaskRecord> = {}): TaskRecord {
@@ -105,4 +106,66 @@ test('hasPendingDependents: any unfinished dependent counts; done/cancelled/arch
   assert.equal(hasPendingDependents([base, cancelled], 'a'), false)
   assert.equal(hasPendingDependents([base, archived], 'a'), false)
   assert.equal(hasPendingDependents([base], 'a'), false)
+})
+
+// 两档门控（done/report）：缺省 done、旧数据零迁移；report 只认 delivered。
+test('edgeSatisfied: done 满足两档；report 只认 delivered；cancelled/archived 视为满足', () => {
+  const review = task('up', { status: 'review', reportSummary: { text: '结论', at: 1 } })
+  assert.equal(edgeSatisfied(review, 'done'), false)
+  assert.equal(edgeSatisfied(review, 'report'), true) // 旧数据兼容：review + summary = delivered
+  assert.equal(edgeSatisfied({ ...review, reportOutcome: 'delivered' }, 'report'), true)
+  assert.equal(edgeSatisfied({ ...review, reportOutcome: 'partial' }, 'report'), false)
+  assert.equal(edgeSatisfied({ ...review, reportOutcome: 'blocked' }, 'report'), false)
+  assert.equal(edgeSatisfied({ ...review, reportOutcome: 'no_progress' }, 'report'), false)
+  assert.equal(edgeSatisfied({ ...review, reportOutcome: 'delivered', reportPending: { since: 2 } }, 'report'), false)
+  assert.equal(edgeSatisfied(task('done', { status: 'done' }), 'report'), true)
+  assert.equal(edgeSatisfied(task('done', { status: 'done' }), 'done'), true)
+  assert.equal(edgeSatisfied(task('c', { status: 'cancelled' }), 'done'), true)
+  assert.equal(edgeSatisfied(task('a', { status: 'archived', archivedFrom: 'review' }), 'report'), true)
+  assert.equal(edgeSatisfied(undefined, 'done'), false)
+})
+
+test('edgeMode/edgeExplicit/edgeState 与 unlockableDownstreamCount', () => {
+  const up = task('up', { status: 'review', reportOutcome: 'delivered', reportSummary: { text: 's', at: 1 } })
+  const down = task('down', { dependsOn: ['up'], unlock: { up: 'report' } })
+  assert.equal(edgeMode(down, 'up'), 'report')
+  assert.equal(edgeMode(task('x'), 'up'), 'done')
+  assert.equal(edgeExplicit(down, 'up'), true)
+  assert.equal(edgeExplicit(task('x'), 'up'), false)
+  assert.equal(edgeState(up, 'report'), 'report-ready')
+  assert.equal(edgeState(up, 'done'), 'waiting-accept')
+  assert.equal(edgeState(task('p', { status: 'review', reportPending: { since: 1 } }), 'report'), 'waiting-report')
+  assert.equal(edgeState(task('d', { status: 'done' }), 'report'), 'done')
+  assert.equal(edgeState(task('c', { status: 'cancelled' }), 'done'), 'cancelled')
+
+  const doneDown = task('down', { dependsOn: ['up'] })
+  const lookup = byId([up, down, doneDown])
+  assert.equal(unlockableDownstreamCount([up, doneDown], 'up', lookup), 1)
+  // 已是 report 的边不再计入；非 draft/proposed 也不计。
+  assert.equal(unlockableDownstreamCount([up, down], 'up', lookup), 0)
+  assert.equal(unlockableDownstreamCount([up, { ...doneDown, status: 'running' }], 'up', lookup), 0)
+  assert.equal(unlockableDownstreamCount([up, doneDown], 'up', byId([{ ...up, status: 'running' }, doneDown])), 0)
+
+  assert.deepEqual(normalizeUnlock(['a', 'b'], { a: 'report', b: 'done', c: 'report' }), { a: 'report', b: 'done' })
+  assert.equal(normalizeUnlock(['a'], {}), undefined)
+})
+
+test('gatingMet/gatingWaitingFor 与 blockingDownstreamCount', () => {
+  const up = task('up', { status: 'review', reportOutcome: 'delivered' })
+  const down = task('down', { dependsOn: ['up'], unlock: { up: 'report' } })
+  const lookup = byId([up, down])
+  assert.equal(gatingMet(down, lookup), true)
+  assert.deepEqual(gatingWaitingFor(down, lookup), [])
+  assert.equal(isReady(down, lookup), true)
+  // 收紧回 done 后不再 ready。
+  const strict = { ...down, unlock: {} }
+  assert.equal(gatingMet(strict, lookup), false)
+  assert.deepEqual(gatingWaitingFor(strict, lookup), ['up'])
+  // 上游 done 时对两档都满足 → 出边阻塞 0；上游 review 下 report 档已放行也是 0。
+  assert.equal(blockingDownstreamCount([down], up, lookup), 0)
+  const upReview = task('up', { status: 'review', reportOutcome: 'delivered' })
+  assert.equal(blockingDownstreamCount([down], upReview, byId([upReview, down])), 0)
+  // done 档的边在上游 review 时阻塞 1。
+  const strictDown = task('down', { dependsOn: ['up'] })
+  assert.equal(blockingDownstreamCount([strictDown], upReview, byId([upReview, strictDown])), 1)
 })

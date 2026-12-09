@@ -22,6 +22,8 @@ import {
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
   BOARD_HIDDEN_STORAGE_KEY, boardKeywordSegments, boardVisibleColumns, applyVisibleBoardColumnFr, normalizeBoardHidden,
   normalizeBoardKeyword, toggleBoardHidden, visibleBoardColumnFr,
+  dependencyEdgesOf, dependencyChipTitle, dependencyModeLabels, dependencyDotTone, dependencyStateKey,
+  dependenciesAllReleased, sortDependencyEdges, blockingDownstreamOf,
 } from './board'
 import type { BoardColumnId, BoardFilter, BoardFilterOption, BoardReadMap, BoardTimeRange } from './board'
 import { assignWorkspaceTones } from './board-colors'
@@ -32,6 +34,8 @@ import { ArchivePane } from './ArchivePane'
 import { DependencyOverlay } from './BoardDependencies'
 import { useBoardMotion } from './useBoardMotion'
 import { TaskModal, type TaskDetailLoad } from './TaskModal'
+import { DependencyGatePopover } from './DependencyGatePopover'
+import type { TaskDependencyEdgeView } from './types'
 
 /** 标题 pending 兜底：首次看到未就绪标题后，隔多久补一次 board 快照（每会话只一次）。 */
 const TITLE_PENDING_RETRY_MS = 4_000
@@ -479,6 +483,23 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   React.useEffect(() => () => { hoverClearRef.current?.dispose() }, [])
   const [focusedColumn, setFocusedColumn] = React.useState<BoardColumnId | null>(null)
   const [filter, setFilter] = React.useState<BoardFilter>(() => ({ ...EMPTY_BOARD_FILTER }))
+  /** 依赖 chip 浮层：锚定被点的 chip（taskId + 上游 id + DOM 锚点）。 */
+  const [gatePopover, setGatePopover] = React.useState<{ taskId: string; dependencyId: string; anchor: HTMLElement } | null>(null)
+  /** 改档位 toast（收紧后 5 秒可撤销）。 */
+  const [gateToast, setGateToast] = React.useState<{ message: string; undo?: () => void } | null>(null)
+  const gateToastTimer = React.useRef<number | undefined>(undefined)
+  const [viewportWidth, setViewportWidth] = React.useState<number>(() => (typeof window === 'undefined' ? 1440 : window.innerWidth))
+  React.useEffect(() => {
+    const onResize = (): void => setViewportWidth(window.innerWidth)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  React.useEffect(() => () => { if (gateToastTimer.current !== undefined) window.clearTimeout(gateToastTimer.current) }, [])
+  const showGateToast = (message: string, undo?: () => void): void => {
+    setGateToast({ message, ...(undo !== undefined ? { undo } : {}) })
+    if (gateToastTimer.current !== undefined) window.clearTimeout(gateToastTimer.current)
+    gateToastTimer.current = window.setTimeout(() => { setGateToast(null); gateToastTimer.current = undefined }, 5000)
+  }
   /** 标题 pending 超过兜底窗口的会话：显示短 id，避免永远停在「标题加载中」。 */
   const [titleGraceOver, setTitleGraceOver] = React.useState<ReadonlySet<string>>(() => new Set())
   const boardWrapRef = React.useRef<HTMLDivElement | null>(null)
@@ -630,6 +651,9 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     () => (activeTaskId === null ? null : boardHighlightGroups(visibleBoardTasks, sessionIndex, activeTaskId)),
     [activeTaskId, visibleBoardTasks, sessionIndex],
   )
+  /** 依赖 chip 数量：1440 宽 2 枚，1100/570 1 枚（超出显示 +N，打开抽屉）。 */
+  const dependencyChipLimit = viewportWidth >= 1360 ? 2 : 1
+  const taskById = React.useMemo(() => new Map(state.tasks.map(task => [task.id, task])), [state.tasks])
   const activeRequirementChain = highlightGroups?.requirement ?? null
   const activeSessionChain = highlightGroups?.session ?? null
   // 锚点 + 同需求/同会话/依赖并集：并集之外都暗淡；无任何关系时只剩锚点自己。
@@ -951,6 +975,10 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   if (unread) cardBadges.push(<span key="unread" className="dshc-board-badge" data-tone="unread" title={t('board.card.unreadHint')}>{t('board.card.unread')}</span>)
                   if (hasPendingDispatch(task, pendingTaskIds)) cardBadges.push(<span key="pending" className="dshc-board-badge" data-tone="pending">{t('board.card.pendingConfirm')}</span>)
                   if (task.pendingContinue === true) cardBadges.push(<span key="continue" className="dshc-board-badge" data-tone="continue">{t('board.card.continueDispatch')}</span>)
+                  const blockingDownstream = blockingDownstreamOf(task)
+                  if (blockingDownstream > 0) {
+                    cardBadges.push(<span key="blocking" className="dshc-board-badge" data-tone="blocking" title={t('board.card.blockingHint', { n: blockingDownstream })}>{t('board.card.blocking', { n: blockingDownstream })}</span>)
+                  }
                   // 状态机仍保留 queued（排队中），但它并入「运行中」列：用徽标区分，不另开列。
                   if (task.status === 'queued') cardBadges.push(<span key="queued" className="dshc-board-badge" data-tone="queued">{t('board.card.queued')}</span>)
                   return (
@@ -1063,6 +1091,74 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                         <span className="dshc-board-card-identity-status" data-kind="round" title={roundText}>{roundText}</span>
                       </div>
                     </div>
+                    {(() => {
+                      const edges = dependencyEdgesOf(task)
+                      if (edges.length === 0) return null
+                      const sorted = sortDependencyEdges(edges)
+                      const allReleased = dependenciesAllReleased(sorted)
+                      const chipIcon = (
+                        <svg className="dshc-dep-strip-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+                          <path d="M6.2 9.8 9.8 6.2M6.6 4.4 7.8 3.2a2.7 2.7 0 0 1 3.8 3.8l-1.2 1.2M9.4 11.6l-1.2 1.2a2.7 2.7 0 0 1-3.8-3.8l1.2-1.2" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+                        </svg>
+                      )
+                      if (allReleased) {
+                        return (
+                          <div className="dshc-dep-strip" data-kind="dependencies" data-state="released">
+                            {chipIcon}
+                            <button
+                              type="button"
+                              className="dshc-dep-summary"
+                              title={t('board.card.depAllReleasedHint', { n: sorted.length })}
+                              onClick={event => { event.stopPropagation(); openDrawer(task.id) }}
+                            >{t('board.card.depAllReleased', { n: sorted.length })}</button>
+                          </div>
+                        )
+                      }
+                      const visibleEdges = sorted.slice(0, dependencyChipLimit)
+                      const hiddenCount = sorted.length - visibleEdges.length
+                      return (
+                        <div className="dshc-dep-strip" data-kind="dependencies">
+                          {chipIcon}
+                          <div className="dshc-dep-chip-list">
+                            {visibleEdges.map(edge => {
+                              const modeLong = t(edge.mode === 'report' ? 'board.card.depModeReport' : 'board.card.depModeDone')
+                              const modeShort = t(edge.mode === 'report' ? 'board.card.depModeReportShort' : 'board.card.depModeDoneShort')
+                              const title = edge.title ?? edge.taskId
+                              return (
+                                <button
+                                  key={edge.taskId}
+                                  type="button"
+                                  className="dshc-dep-chip"
+                                  data-tone={dependencyDotTone(edge)}
+                                  data-mode={edge.mode}
+                                  data-dep-id={edge.taskId}
+                                  aria-haspopup="dialog"
+                                  title={t('board.card.depChipHint', { title, mode: modeLong })}
+                                  onClick={event => {
+                                    event.stopPropagation()
+                                    setGatePopover({ taskId: task.id, dependencyId: edge.taskId, anchor: event.currentTarget })
+                                  }}
+                                >
+                                  <span className="dshc-dep-chip-dot" data-tone={dependencyDotTone(edge)} aria-hidden />
+                                  <span className="dshc-dep-chip-title">{dependencyChipTitle(edge, taskById)}</span>
+                                  <span className="dshc-dep-chip-mode" data-mode-label="long">{modeLong}</span>
+                                  <span className="dshc-dep-chip-mode" data-mode-label="short">{modeShort}</span>
+                                  <span className="dshc-dep-chip-mode" data-mode-label="compact" aria-hidden>{edge.mode === 'report' ? '◐' : '✓'}</span>
+                                </button>
+                              )
+                            })}
+                            {hiddenCount > 0 ? (
+                              <button
+                                type="button"
+                                className="dshc-dep-more"
+                                title={t('board.card.depMoreHint', { n: hiddenCount })}
+                                onClick={event => { event.stopPropagation(); openDrawer(task.id) }}
+                              >{t('board.card.depMore', { n: hiddenCount })}</button>
+                            ) : null}
+                          </div>
+                        </div>
+                      )
+                    })()}
                     {task.block?.reason === undefined && task.block?.code === undefined ? null : (
                       <div className="dshc-board-card-block">
                         {`${t('board.card.blocked')}：${blockDisplayText(task) ?? ''}`}
@@ -1176,6 +1272,53 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
         />
       )}
 
+      {gatePopover === null ? null : (() => {
+        const popTask = state.tasks.find(task => task.id === gatePopover.taskId)
+        const popEdge = popTask === undefined ? undefined : dependencyEdgesOf(popTask).find(edge => edge.taskId === gatePopover.dependencyId)
+        if (popTask === undefined || popEdge === undefined) return null
+        return (
+          <DependencyGatePopover
+            key={`${popTask.id}:${popEdge.taskId}`}
+            task={popTask}
+            edge={popEdge}
+            anchor={gatePopover.anchor}
+            t={t}
+            onChange={async (mode, reset) => {
+              const result = await store.setDependencyUnlock(popTask.id, popEdge.taskId, mode, { reset })
+              if (result.ok) return { ok: true }
+              const message = result.failure.code === 'route_missing'
+                ? t('board.gate.errorOldHost')
+                : result.failure.code === 'conflict'
+                  ? t('board.gate.errorConflict')
+                  : (result.failure.message !== '' ? result.failure.message : t('board.gate.error'))
+              return { ok: false, message }
+            }}
+            onClose={() => setGatePopover(null)}
+            onOpenDrawer={() => { setGatePopover(null); openDrawer(popTask.id) }}
+            onToast={showGateToast}
+          />
+        )
+      })()}
+
+      {gateToast === null ? null : (
+        <div className="dshc-gate-toast" role="status" aria-live="polite">
+          <span className="dshc-gate-toast-text">{gateToast.message}</span>
+          {gateToast.undo === undefined ? null : (
+            <button
+              type="button"
+              className="dshc-gate-toast-undo"
+              title={t('board.gate.undoHint')}
+              onClick={() => {
+                const undo = gateToast.undo
+                setGateToast(null)
+                if (gateToastTimer.current !== undefined) { window.clearTimeout(gateToastTimer.current); gateToastTimer.current = undefined }
+                undo?.()
+              }}
+            >{t('board.gate.undo')}</button>
+          )}
+        </div>
+      )}
+
       {drawer === null ? null : (
         <TaskModal
           t={t}
@@ -1192,6 +1335,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           onRequirement={changeRequirement}
           onAccept={acceptTask}
           onRework={reworkTask}
+          onEditGate={(taskId, dependencyId, anchor) => { setGatePopover({ taskId, dependencyId, anchor }) }}
         />
       )}
 

@@ -10,7 +10,7 @@ import { WORK_SESSIONS_MAX } from '../config.ts'
 import { panelPresence } from './panel.ts'
 import { capabilitySummary } from '../dispatch/capability.ts'
 import type { FormerCommander, RotationView } from '../rotation/service.ts'
-import { isReady, waitingFor, hasPendingDependents } from '../tasks/dependencies.ts'
+import { isReady, waitingFor, hasPendingDependents, gatingWaitingFor, edgeMode, edgeExplicit, edgeState, blockingDownstreamCount, dependentsOf, unlockableDownstreamCount } from '../tasks/dependencies.ts'
 import { readSessionTitlesCached } from '../session/session-content.ts'
 import type { TaskRoundRuntime } from '../query/task-runtime.ts'
 
@@ -27,6 +27,21 @@ export interface WorkspaceView {
 }
 
 export type PrimarySessionTitleState = 'ready' | 'pending' | 'missing'
+
+/** 一条入边（本任务等谁）的只读视图：看板依赖条/浮层/抽屉共用。 */
+export interface DependencyEdgeView {
+  taskId: string
+  title?: string
+  status?: string
+  mode: 'done' | 'report'
+  /** 人是否显式设过档位（否则为缺省 done）。 */
+  explicit: boolean
+  state: 'done' | 'report-ready' | 'waiting-report' | 'waiting-accept' | 'cancelled' | 'missing'
+  /** 上游仍挂「待报」。 */
+  reportPending?: boolean
+  /** 放宽为 report 后能立刻解锁的下游数（仅 done 档）。 */
+  unlockableDownstream?: number
+}
 
 export interface TaskView {
   id: string
@@ -55,7 +70,16 @@ export interface TaskView {
   updatedAt: number
   /** task-state-machine-final §6：依赖与派生 ready（Host 只读派生）。 */
   dependsOn: string[]
+  /** 物理未满足（画图/兼容；不等于派发门控）。 */
   waitingFor: string[]
+  /** 真正拦着派发的依赖 id（按档位）。 */
+  gatingWaitingFor: string[]
+  /** 逐边放行档位（缺省键=done）。 */
+  unlock?: Record<string, 'done' | 'report'>
+  /** 入边只读视图（看板第 4 行/chip 浮层）。 */
+  dependencyEdges: DependencyEdgeView[]
+  /** 未终结下游里被本卡挡住的边数（标题「阻塞 N」）。 */
+  blockingDownstream: number
   ready: boolean
   /** 是否仍有未终结的后继任务（决定验收时是否提示人填写交接说明）。 */
   hasPendingDependents: boolean
@@ -178,6 +202,22 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
 export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; runtime?: TaskRoundRuntime }): TaskView {
   const lookup = dependencies?.lookup ?? (() => undefined)
   const waiting = waitingFor(task, lookup)
+  const gatedWaiting = gatingWaitingFor(task, lookup)
+  const dependencyEdges = (task.dependsOn ?? []).map((id) => {
+    const dependency = lookup(id)
+    const mode = edgeMode(task, id)
+    return {
+      taskId: id,
+      ...(dependency?.title !== undefined ? { title: dependency.title } : {}),
+      ...(dependency?.status !== undefined ? { status: dependency.status } : {}),
+      mode,
+      explicit: edgeExplicit(task, id),
+      state: edgeState(dependency, mode),
+      ...(dependency?.reportPending !== undefined ? { reportPending: true } : {}),
+      ...(mode === 'done' ? { unlockableDownstream: unlockableDownstreamCount(dependencies?.tasks ?? [], id, lookup) } : {}),
+    }
+  })
+  const blockingDownstream = blockingDownstreamCount(dependentsOf(dependencies?.tasks ?? [], task.id), task, lookup)
   const primarySessionTitle = task.primarySessionId === undefined
     ? undefined
     : dependencies?.sessionTitles?.get(task.primarySessionId)?.trim()
@@ -209,6 +249,10 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
     updatedAt: task.updatedAt,
     dependsOn: task.dependsOn ?? [],
     waitingFor: waiting,
+    gatingWaitingFor: gatedWaiting,
+    ...(task.unlock !== undefined ? { unlock: task.unlock } : {}),
+    dependencyEdges,
+    blockingDownstream,
     ready: isReady(task, lookup),
     hasPendingDependents: hasPendingDependents(dependencies?.tasks ?? [], task.id),
     ...(task.acceptedBy !== undefined ? { acceptedBy: task.acceptedBy } : {}),

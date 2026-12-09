@@ -18,7 +18,7 @@ import { spawnDispatch } from './spawn.ts'
 import { normalizeCapabilityNeeds } from './capability.ts'
 import { attachSessionQuestions } from './session-questions.ts'
 import { deriveDecisionId } from '../store/base.ts'
-import { dependenciesMet, waitingFor } from '../tasks/dependencies.ts'
+import { gatingMet, gatingWaitingFor, edgeMode } from '../tasks/dependencies.ts'
 import { transitionTask } from '../tasks/state-machine.ts'
 import { occupyingTask, sessionBusyMessage } from '../tasks/session-occupancy.ts'
 
@@ -107,6 +107,8 @@ export interface DispatchServiceDeps {
   capabilitySleep?: (ms: number) => Promise<void>
   onPendingDispatch?: (pending: PendingDispatchView | null) => void
   onTaskUpdated?: (taskId: string, status: TaskStatus) => void
+  /** 续派成功（review→queued）后：通知已开工下游「上游返工，放行结论可能过期」。 */
+  onUpstreamReopened?: (taskId: string) => void | Promise<void>
   /** H4：spawn 写 task queued + sessions link 之后调用，用于补偿先到的 turn/start。 */
   reconcileSessionStatus?: (taskId: string, sessionId: string) => void | Promise<void>
 }
@@ -404,10 +406,12 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
         pendingInstruction: _previousInstruction,
         reportSummary: _previousSummary,
         reportMaterials: _previousMaterials,
+        reportOutcome: _previousOutcome,
         ...rest
       } = current
       void _previousBlock
       void _previousInstruction
+      void _previousOutcome
       void _previousSummary
       void _previousMaterials
       const historyEntry = prior && (current.acceptance.length > 0 || current.reportSummary !== undefined || (current.reportMaterials?.length ?? 0) > 0)
@@ -504,6 +508,14 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
       await deps.reconcileSessionStatus?.(updated.id, spawn.sessionId)
     } catch {
       /* 补偿失败不影响派发结果 */
+    }
+    // 续派（review→queued）＝上游返工：清已开工下游的提醒并投 [task-upstream-reopened]。
+    if (input.decision.kind === 'continue') {
+      try {
+        await deps.onUpstreamReopened?.(updated.id)
+      } catch (error) {
+        deps.ctx.logger?.warn?.(`[commander] upstream reopened notify failed: ${String((error as Error)?.message ?? error)}`)
+      }
     }
     // H5：dispatched 的 target 必须只含契约字段（内部 ConfirmationCandidate 还带 workspaceName/pWorkspace 等展示字段，
     // 直接复用会被 DSH 工具输出校验（additionalProperties:false）拒绝）。
@@ -649,9 +661,10 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
       return rejected('task_state', `task status '${task.status}' is not dispatchable`)
     }
     const lookup = (id: string): TaskRecord | undefined => deps.stores.tasks.get(id)
-    if (!dependenciesMet(task, lookup)) {
-      const missing = waitingFor(task, lookup)
-      return rejected('dependency_unmet', `dependencies not met: ${missing.join(', ')}（验收依赖任务后再派发；本次未生成确认卡）`)
+    if (!gatingMet(task, lookup)) {
+      const missing = gatingWaitingFor(task, lookup)
+      const detail = missing.map((id) => `${id}（${edgeMode(task, id) === 'report' ? '报告后' : '验收后'}）`).join(', ')
+      return rejected('dependency_unmet', `dependencies not met: ${detail}（按依赖边档位放行后再派发；本次未生成确认卡）`)
     }
     const existingPending = decisions.current()
     if (existingPending !== undefined && !existingPending.used && existingPending.taskId !== task.id) {
@@ -1013,9 +1026,10 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           return rejected('task_state', `task status '${task.status}' is not dispatchable`)
         }
         const lookup = (id: string): TaskRecord | undefined => deps.stores.tasks.get(id)
-        if (!dependenciesMet(task, lookup)) {
-          const missing = waitingFor(task, lookup)
-          return rejected('dependency_unmet', `dependencies not met: ${missing.join(', ')}（验收依赖任务后再派发；本次未生成确认卡）`)
+        if (!gatingMet(task, lookup)) {
+          const missing = gatingWaitingFor(task, lookup)
+          const detail = missing.map((id) => `${id}（${edgeMode(task, id) === 'report' ? '报告后' : '验收后'}）`).join(', ')
+          return rejected('dependency_unmet', `dependencies not met: ${detail}（按依赖边档位放行后再派发；本次未生成确认卡）`)
         }
         const expectedRound = decision.kind === 'continue' ? (task.round ?? 1) + 1 : (task.round ?? 1)
         if (expectedRound !== decision.round) return rejected('decision_expired', '任务轮次已变化，请重新调用 commander_task_dispatch')

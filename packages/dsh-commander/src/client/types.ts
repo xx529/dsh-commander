@@ -256,6 +256,19 @@ export interface TaskRuntimeView {
 
 export type PrimarySessionTitleState = 'ready' | 'pending' | 'missing'
 
+/** 依赖边视图：一条入边（本任务等谁）的档位/状态。 */
+export interface TaskDependencyEdgeView {
+  taskId: string
+  title?: string
+  status?: string
+  mode: 'done' | 'report'
+  explicit: boolean
+  state: 'done' | 'report-ready' | 'waiting-report' | 'waiting-accept' | 'cancelled' | 'missing'
+  reportPending?: boolean
+  /** 放宽为 report 后能立刻解锁的下游数（Host 计算；仅 done 档有意义）。 */
+  unlockableDownstream?: number
+}
+
 export interface TaskView {
   id: string
   title?: string
@@ -292,6 +305,14 @@ export interface TaskView {
   /** 依赖与派生 ready（task-state-machine-final §6）。 */
   dependsOn?: string[]
   waitingFor?: string[]
+  /** 按档位真正拦着派发的依赖 id（Host 加法字段）。 */
+  gatingWaitingFor?: string[]
+  /** 逐边放行档位；缺省键=done（旧 Host 缺省）。 */
+  unlock?: Record<string, 'done' | 'report'>
+  /** 入边只读视图（看板第 4 行/chip 浮层；旧 Host 缺省时客户端按 dependsOn 降级）。 */
+  dependencyEdges?: TaskDependencyEdgeView[]
+  /** 未终结下游里被本卡挡住的边数（标题「阻塞 N」）。 */
+  blockingDownstream?: number
   ready?: boolean
   /** 是否仍有未终结的后继任务（验收时是否要求交接说明 / 指挥官能否验收）。 */
   hasPendingDependents?: boolean
