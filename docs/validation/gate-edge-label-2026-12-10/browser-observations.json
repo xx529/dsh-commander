@@ -1,0 +1,76 @@
+{
+  "page": "http://127.0.0.1:9417/（真实 lib/client.js + React + applySnapshot；页面不刷新）",
+  "server": "packages/dsh-commander/tests/client/harness/board-edge-label-live.mjs",
+  "browser": "Playwright Chromium（真实布局；视口 1440/1100/570 × 900）",
+  "measuredAt": "2026-12-10T01:31+08:00",
+  "snapshot": {
+    "tasks": [
+      { "id": "task_p1", "title": "梳理导出需求", "status": "proposed" },
+      { "id": "task_p2", "title": "补充回滚步骤", "status": "proposed", "dependsOn": ["task_p1"], "edgeMode": "done" },
+      { "id": "task_d1", "title": "推送代码", "status": "proposed", "dependsOn": ["task_r1", "task_r2"], "edgeModes": ["done", "report"] },
+      { "id": "task_r1", "title": "重构导出流程", "status": "running" },
+      { "id": "task_r2", "title": "接入新导出链路", "status": "running" }
+    ]
+  },
+  "runs": [
+    {
+      "viewport": { "width": 1440, "height": 900 },
+      "hover": "task_d1",
+      "wrap": { "width": 1440, "height": 808 },
+      "edges": 2,
+      "labels": [
+        { "text": "验收后", "tier": "full", "mode": "done", "box": { "left": 276.9, "top": 120.7, "right": 315.9, "bottom": 136.7 } },
+        { "text": "报告后", "tier": "full", "mode": "report", "box": { "left": 276.9, "top": 186.2, "right": 315.9, "bottom": 202.2 } }
+      ],
+      "contentOverlaps": [],
+      "insideWrap": true,
+      "screenshot": "shots/01-1440-cross-column.png"
+    },
+    {
+      "viewport": { "width": 1440, "height": 900 },
+      "hover": "task_p2",
+      "wrap": { "width": 1440, "height": 808 },
+      "edges": 1,
+      "labels": [
+        { "text": "验收后", "tier": "full", "mode": "done", "box": { "left": 135.7, "top": 330.9, "right": 174.7, "bottom": 346.9 } }
+      ],
+      "contentOverlaps": [],
+      "screenshot": "shots/02-1440-same-column.png"
+    },
+    {
+      "viewport": { "width": 1100, "height": 900 },
+      "hover": "task_d1",
+      "wrap": { "width": 1100, "height": 776 },
+      "edges": 2,
+      "labels": [
+        { "text": "验收后", "tier": "full", "mode": "done", "box": { "left": 208.9, "top": 119.4, "right": 247.9, "bottom": 135.4 } },
+        { "text": "报告后", "tier": "full", "mode": "report", "box": { "left": 208.9, "top": 184.9, "right": 247.9, "bottom": 200.9 } }
+      ],
+      "contentOverlaps": [],
+      "insideWrap": true,
+      "screenshot": "shots/03-1100-cross-column.png"
+    },
+    {
+      "viewport": { "width": 570, "height": 900 },
+      "hover": "task_d1",
+      "wrap": { "width": 570, "height": 744 },
+      "edges": 2,
+      "labels": [
+        { "text": "✓", "tier": "glyph", "mode": "done", "box": { "left": 189, "top": 117.4, "right": 207, "bottom": 133.4 } },
+        { "text": "◐", "tier": "glyph", "mode": "report", "box": { "left": 189, "top": 187.4, "right": 207, "bottom": 203.4 } }
+      ],
+      "contentOverlaps": [],
+      "insideWrap": true,
+      "columns": [
+        { "id": "proposed", "left": 12, "right": 192 },
+        { "id": "running", "left": 204, "right": 384 },
+        { "id": "blocked", "left": 396, "right": 576 },
+        { "id": "review", "left": 588, "right": 768 },
+        { "id": "done", "left": 780, "right": 960 }
+      ],
+      "screenshot": "shots/04-570-glyph.png"
+    }
+  ],
+  "contentBoxRule": "卡片矩形按 getComputedStyle padding（12px/10px）内缩后视为内容框；标签药丸与任一内容框相交即记 contentOverlaps。",
+  "note": "570 时列间空隙 12px，18px 的单字药丸骑在列间空隙（左右各约 3px 进入列边框/内边距），不进入卡片内容框；1440/1100 的整词药丸落在两卡之间的 39px 空隙。"
+}
