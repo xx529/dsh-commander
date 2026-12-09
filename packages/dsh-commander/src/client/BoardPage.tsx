@@ -1258,6 +1258,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
             tasks={filteredTasks}
             activeTaskId={activeTaskId}
             wrapRef={boardWrapRef}
+            t={t}
             layoutKey={`${columnFr.join(',')}:${hidden.join(',')}:${String(state.rev)}:${String(filteredTasks.length)}`}
           />
         </div>

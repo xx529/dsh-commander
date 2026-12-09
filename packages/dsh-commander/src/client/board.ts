@@ -1558,13 +1558,25 @@ function formatPathPoint(value: number): string {
   return String(Math.round(value * 10) / 10)
 }
 
+/** 依赖连线的三次贝塞尔控制点（与 `dependencyEdgePath` 同一套锚点规则）。 */
+export interface DependencyEdgeCurve {
+  sx: number
+  sy: number
+  c1x: number
+  c1y: number
+  c2x: number
+  c2y: number
+  tx: number
+  ty: number
+}
+
 /**
- * 依赖连线的路径：两卡之间取**最近的一对边**进出，两端都钉在该边的**中点**——
+ * 两卡之间连线的曲线参数：取**最近的一对边**进出，两端都钉在该边的**中点**——
  * 纵排（同一列，x 区间重叠）时连下卡的顶边中点与上卡的底边中点，跨列时连左右相对两条竖边的中点。
  * 中点锚定让「同一张卡的多条连线」共用一个进出点：不会从卡片角落出发，
  * 也不会出现同一个目标卡上三个箭头落在三个高度的乱线。投影/转角内缩已废弃。
  */
-export function dependencyEdgePath(from: BoardCardBox, to: BoardCardBox): string {
+export function dependencyEdgeCurve(from: BoardCardBox, to: BoardCardBox): DependencyEdgeCurve {
   const fromMidX = (from.left + from.right) / 2
   const fromMidY = (from.top + from.bottom) / 2
   const toMidX = (to.left + to.right) / 2
@@ -1577,7 +1589,7 @@ export function dependencyEdgePath(from: BoardCardBox, to: BoardCardBox): string
     const sy = downward ? from.bottom : from.top
     const ty = downward ? to.top : to.bottom
     const control = Math.max(10, Math.abs(ty - sy) * 0.42) * (downward ? 1 : -1)
-    return `M ${formatPathPoint(sx)} ${formatPathPoint(sy)} C ${formatPathPoint(sx)} ${formatPathPoint(sy + control)}, ${formatPathPoint(tx)} ${formatPathPoint(ty - control)}, ${formatPathPoint(tx)} ${formatPathPoint(ty)}`
+    return { sx, sy, c1x: sx, c1y: sy + control, c2x: tx, c2y: ty - control, tx, ty }
   }
   const rightward = toMidX >= fromMidX
   const sx = rightward ? from.right : from.left
@@ -1585,7 +1597,95 @@ export function dependencyEdgePath(from: BoardCardBox, to: BoardCardBox): string
   const sy = fromMidY
   const ty = toMidY
   const control = Math.max(30, Math.abs(tx - sx) * 0.42) * (rightward ? 1 : -1)
-  return `M ${formatPathPoint(sx)} ${formatPathPoint(sy)} C ${formatPathPoint(sx + control)} ${formatPathPoint(sy)}, ${formatPathPoint(tx - control)} ${formatPathPoint(ty)}, ${formatPathPoint(tx)} ${formatPathPoint(ty)}`
+  return { sx, sy, c1x: sx + control, c1y: sy, c2x: tx - control, c2y: ty, tx, ty }
+}
+
+/** 曲线路径字符串；与 `dependencyEdgeCurve` 共用一套锚点。 */
+export function dependencyEdgePath(from: BoardCardBox, to: BoardCardBox): string {
+  const curve = dependencyEdgeCurve(from, to)
+  return `M ${formatPathPoint(curve.sx)} ${formatPathPoint(curve.sy)} C ${formatPathPoint(curve.c1x)} ${formatPathPoint(curve.c1y)}, ${formatPathPoint(curve.c2x)} ${formatPathPoint(curve.c2y)}, ${formatPathPoint(curve.tx)} ${formatPathPoint(curve.ty)}`
+}
+
+/** 曲线上参数 t（0–1）处的点；用于把档位标签钉在线上的可读位置。 */
+export function dependencyEdgePointAt(curve: DependencyEdgeCurve, t: number): { x: number; y: number } {
+  const mt = 1 - t
+  const a = mt * mt * mt
+  const b = 3 * mt * mt * t
+  const c = 3 * mt * t * t
+  const d = t * t * t
+  return {
+    x: a * curve.sx + b * curve.c1x + c * curve.c2x + d * curve.tx,
+    y: a * curve.sy + b * curve.c1y + c * curve.c2y + d * curve.ty,
+  }
+}
+
+/** 连线档位标签的字号与高度（CSS 与测量共用）。 */
+export const DEPENDENCY_LABEL_FONT_SIZE = 9.5
+export const DEPENDENCY_LABEL_HEIGHT = 16
+export const DEPENDENCY_LABEL_GLYPH_WIDTH = 18
+/** 单字退化的最小定位边距（相对 columns-wrap 可视区）。 */
+export const DEPENDENCY_LABEL_MARGIN = 2
+/** 覆盖层宽度低于该值时只画单字档位符号（570 档）。 */
+export const DEPENDENCY_LABEL_FULL_MIN_WIDTH = 640
+
+const CJK_CHAR = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/
+
+/** 标签宽度估算：CJK 全角按字号计，拉丁/数字按 0.56 字号计，再加左右内边距。 */
+export function dependencyEdgeLabelWidth(text: string): number {
+  let units = 0
+  for (const char of Array.from(text)) units += CJK_CHAR.test(char) ? 1 : 0.56
+  return Math.max(DEPENDENCY_LABEL_GLYPH_WIDTH, Math.round(units * DEPENDENCY_LABEL_FONT_SIZE + 10))
+}
+
+/** 标签矩形（覆盖层坐标）。 */
+export interface DependencyLabelBox {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+
+export interface DependencyLabelBounds {
+  width: number
+  height: number
+}
+
+function boxesOverlap(a: DependencyLabelBox, b: DependencyLabelBox): boolean {
+  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+}
+
+/** 标签优先落在线中点；被卡片内容/已有标签挡住时沿曲线前后找最近的空位。 */
+const DEPENDENCY_LABEL_SAMPLES: readonly number[] = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.1, 0.9]
+
+/**
+ * 计算标签中心点：盒子必须留在看板可视区内、不与任何卡片内容框相交、不与已放标签相交。
+ * 找不到位置返回 null（调用方再降级文案或隐藏标签）。
+ */
+export function placeDependencyLabel(
+  curve: DependencyEdgeCurve,
+  width: number,
+  height: number,
+  bounds: DependencyLabelBounds,
+  obstacles: readonly DependencyLabelBox[],
+  placed: readonly DependencyLabelBox[],
+): { x: number; y: number } | null {
+  const halfWidth = width / 2
+  const halfHeight = height / 2
+  for (const t of DEPENDENCY_LABEL_SAMPLES) {
+    const point = dependencyEdgePointAt(curve, t)
+    const box = {
+      left: point.x - halfWidth,
+      right: point.x + halfWidth,
+      top: point.y - halfHeight,
+      bottom: point.y + halfHeight,
+    }
+    if (box.left < DEPENDENCY_LABEL_MARGIN || box.right > bounds.width - DEPENDENCY_LABEL_MARGIN) continue
+    if (box.top < DEPENDENCY_LABEL_MARGIN || box.bottom > bounds.height - DEPENDENCY_LABEL_MARGIN) continue
+    if (obstacles.some(obstacle => boxesOverlap(box, obstacle))) continue
+    if (placed.some(other => boxesOverlap(box, other))) continue
+    return { x: point.x, y: point.y }
+  }
+  return null
 }
 
 /** 看板列宽：默认五列等分；拖动只改相邻两列的 fr 比例。 */

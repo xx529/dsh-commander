@@ -562,6 +562,18 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-dep-edge { fill: none; stroke-width: 1.7; }
 .dshc-dep-edge[data-state='waiting'] { stroke: var(--dsw-alias-state-warn-primary); stroke-dasharray: 4 3; }
 .dshc-dep-edge[data-state='ready'] { stroke: var(--dsw-alias-state-success-primary); stroke-dasharray: 3 3; stroke-width: 1.6; opacity: .8; }
+.dshc-dep-label { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .14)); }
+.dshc-dep-label-bg {
+  fill: var(--dsw-alias-card-fill, #fff);
+  stroke: var(--dsw-alias-border-l2, rgba(0, 0, 0, .16));
+  stroke-width: .6; opacity: .98;
+}
+.dshc-dep-label-text {
+  font-size: 9.5px; font-weight: 500; letter-spacing: .1px;
+  fill: var(--dsw-alias-label-secondary, #6b7280);
+}
+.dshc-dep-label[data-mode='report'] .dshc-dep-label-text { fill: var(--dsw-alias-state-success-primary, #57d9a3); }
+.dshc-dep-label[data-tier='glyph'] .dshc-dep-label-text { font-size: 10px; }
 .dshc-board-column {
   position: relative; min-width: 0; display: flex; flex-direction: column; min-height: 0; border-radius: 12px;
   background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1);

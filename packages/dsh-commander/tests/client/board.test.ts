@@ -12,6 +12,8 @@ import {
   reconcileReviewAnchors, sameLocalDay, shouldCollapseSummary,
   sortColumnTasks, sortReviewColumnTasks, statusLabelKey, storeBoardRead, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
+  dependencyEdgeCurve, dependencyEdgePointAt, dependencyEdgeLabelWidth, placeDependencyLabel,
+  DEPENDENCY_LABEL_GLYPH_WIDTH, DEPENDENCY_LABEL_HEIGHT, DEPENDENCY_LABEL_FULL_MIN_WIDTH,
   buildBoardSessionIndex, sessionHighlightChain, boardVisibleTasks,
   boardHighlightGroups, boardWorkspaceCounts,
   BOARD_HOVER_CLEAR_MS, createHoverHysteresis,
@@ -896,6 +898,70 @@ test('dependencyEdgePath never anchors on a card corner and never emits NaN', ()
     dependencyEdgePath(right, left),
     'M 572 98.5 C 439.7 98.5, 389.3 138.5, 257 138.5',
   )
+})
+
+
+test('dependencyEdgeCurve and dependencyEdgePointAt share the path geometry', () => {
+  const from = { left: 40, right: 257, top: 38, bottom: 239 }
+  const to = { left: 572, right: 815, top: 300, bottom: 420 }
+  const curve = dependencyEdgeCurve(from, to)
+  assert.deepEqual(dependencyEdgePointAt(curve, 0), { x: 257, y: 138.5 })
+  assert.deepEqual(dependencyEdgePointAt(curve, 1), { x: 572, y: 360 })
+  // 跨列对称控制点：t=0.5 落在两端中点的正中。
+  assert.deepEqual(dependencyEdgePointAt(curve, 0.5), { x: 414.5, y: 249.25 })
+  assert.equal(
+    `M ${curve.sx} ${curve.sy}`,
+    dependencyEdgePath(from, to).split(' C ')[0],
+  )
+  // 同列纵排：中点落在两卡之间的竖直空隙。
+  const top = { left: 40, right: 257, top: 38, bottom: 160 }
+  const bottom = { left: 40, right: 257, top: 168, bottom: 290 }
+  const vertical = dependencyEdgeCurve(top, bottom)
+  assert.deepEqual(dependencyEdgePointAt(vertical, 0.5), { x: 148.5, y: 164 })
+})
+
+test('dependencyEdgeLabelWidth estimates CJK and Latin pills for placement', () => {
+  // 三字全角「验收后」：3 × 9.5 + 左右 10 = 39；英文按 0.56 字号计。
+  assert.equal(dependencyEdgeLabelWidth('验收后'), 39)
+  assert.equal(dependencyEdgeLabelWidth('报告后'), 39)
+  assert.equal(dependencyEdgeLabelWidth('Accept'), 42)
+  // 单字符号不窄于最小药丸宽，否则背景框包不住字。
+  assert.equal(dependencyEdgeLabelWidth('✓'), DEPENDENCY_LABEL_GLYPH_WIDTH)
+})
+
+test('placeDependencyLabel keeps the pill in the gutter between card contents', () => {
+  // 卡片内容框内缩 12/10：自由横向缝隙 = 8 + 12 + 12 + 8 = 52px，39px 标签放得下。
+  const from = { left: 0, right: 180, top: 40, bottom: 160 }
+  const to = { left: 220, right: 400, top: 220, bottom: 340 }
+  const obstacles = [
+    { left: 12, right: 168, top: 50, bottom: 150 },
+    { left: 232, right: 388, top: 230, bottom: 330 },
+  ]
+  const curve = dependencyEdgeCurve(from, to)
+  const spot = placeDependencyLabel(curve, 39, DEPENDENCY_LABEL_HEIGHT, { width: 600, height: 500 }, obstacles, [])
+  assert.ok(spot !== null)
+  const pill = {
+    left: spot.x - 19.5, right: spot.x + 19.5,
+    top: spot.y - DEPENDENCY_LABEL_HEIGHT / 2, bottom: spot.y + DEPENDENCY_LABEL_HEIGHT / 2,
+  }
+  assert.ok(obstacles.every((box) => pill.right <= box.left || pill.left >= box.right || pill.bottom <= box.top || pill.top >= box.bottom))
+  // 优先钉在线中点（t=0.5）。
+  assert.equal(spot.x, 200)
+  assert.equal(spot.y, 190)
+  // 没有空位时返回 null，由调用方降级文案。
+  const blocked = [{ left: 150, right: 250, top: 80, bottom: 300 }]
+  assert.equal(placeDependencyLabel(curve, 39, DEPENDENCY_LABEL_HEIGHT, { width: 600, height: 500 }, blocked, []), null)
+  // 中点被已有标签占用时沿曲线找空位，而不是直接消失。
+  const occupied = [{ left: 180, right: 220, top: 182, bottom: 198 }]
+  const shifted = placeDependencyLabel(curve, 39, DEPENDENCY_LABEL_HEIGHT, { width: 600, height: 500 }, obstacles, occupied)
+  assert.ok(shifted !== null)
+  assert.notEqual(shifted.y, 190)
+  // 越出看板可视区时不放标签。
+  assert.equal(placeDependencyLabel(curve, 39, DEPENDENCY_LABEL_HEIGHT, { width: 150, height: 500 }, obstacles, []), null)
+})
+
+test('the full-word label tier is reserved for overlay widths at or above 640', () => {
+  assert.equal(DEPENDENCY_LABEL_FULL_MIN_WIDTH, 640)
 })
 
 

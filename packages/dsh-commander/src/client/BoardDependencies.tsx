@@ -5,8 +5,12 @@
  */
 import * as React from 'react'
 import type { ReactNode } from 'react'
-import { dependencyClosure, dependencyEdgePath, dependencyEdgesOf, statusLabelKey } from './board'
-import type { BoardCardBox } from './board'
+import {
+  DEPENDENCY_LABEL_FULL_MIN_WIDTH, DEPENDENCY_LABEL_GLYPH_WIDTH, DEPENDENCY_LABEL_HEIGHT,
+  dependencyClosure, dependencyEdgeCurve, dependencyEdgeLabelWidth, dependencyEdgePath, dependencyEdgesOf,
+  placeDependencyLabel, statusLabelKey,
+} from './board'
+import type { BoardCardBox, DependencyLabelBox } from './board'
 import type { TaskView } from './types'
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string
@@ -65,24 +69,40 @@ export function DependencyGate({
   )
 }
 
+interface EdgeLabel {
+  text: string
+  tier: 'full' | 'short' | 'glyph'
+  width: number
+  height: number
+  x: number
+  y: number
+}
+
 interface Edge {
   key: string
   d: string
   state: 'waiting' | 'ready'
   mode: 'done' | 'report'
+  label: EdgeLabel | null
 }
+
+/** 卡片内容框内缩：卡片 padding 10px 12px；标签允许压到 padding，不允许压到内容。 */
+const CARD_CONTENT_INSET_X = 12
+const CARD_CONTENT_INSET_Y = 10
+const LABEL_COORD = (value: number): string => String(Math.round(value * 10) / 10)
 
 /**
  * Transient dependency edges over the columns. Coordinates are measured from
  * the wrapper so column-internal scrolling and window resizes stay aligned.
  */
 export function DependencyOverlay({
-  tasks, activeTaskId, wrapRef, layoutKey,
+  tasks, activeTaskId, wrapRef, layoutKey, t,
 }: {
   tasks: readonly TaskView[]
   activeTaskId: string | null
   wrapRef: React.RefObject<HTMLDivElement | null>
   layoutKey: string
+  t: Translate
 }): ReactNode {
   const svgRef = React.useRef<SVGSVGElement | null>(null)
   const [edges, setEdges] = React.useState<Edge[]>([])
@@ -100,20 +120,38 @@ export function DependencyOverlay({
     }
     const chain = dependencyClosure(tasks, activeTaskId)
     const base = wrap.getBoundingClientRect()
+    // 连线只量链上卡片；标签避让要量**全板**卡片内容，避免压到链外卡片。
     const boxes = new Map<string, BoardCardBox>()
+    const contentBoxes: DependencyLabelBox[] = []
     wrap.querySelectorAll<HTMLElement>('[data-task-id]').forEach((element) => {
       const id = element.dataset.taskId
-      if (id === undefined || !chain.has(id)) return
+      if (id === undefined || id === '') return
       const rect = element.getBoundingClientRect()
-      boxes.set(id, {
+      const box: BoardCardBox = {
         left: rect.left - base.left,
         right: rect.right - base.left,
         top: rect.top - base.top,
         bottom: rect.bottom - base.top,
+      }
+      contentBoxes.push({
+        left: box.left + CARD_CONTENT_INSET_X,
+        right: box.right - CARD_CONTENT_INSET_X,
+        top: box.top + CARD_CONTENT_INSET_Y,
+        bottom: box.bottom - CARD_CONTENT_INSET_Y,
       })
+      if (chain.has(id)) boxes.set(id, box)
     })
     const byId = new Map(tasks.map((task) => [task.id, task]))
+    const labelTiers: readonly EdgeLabel['tier'][] = width >= DEPENDENCY_LABEL_FULL_MIN_WIDTH
+      ? ['full', 'short', 'glyph']
+      : ['glyph']
+    const placed: DependencyLabelBox[] = []
     const next: Edge[] = []
+    const labelText = (mode: 'done' | 'report', tier: EdgeLabel['tier']): string => {
+      if (tier === 'glyph') return mode === 'report' ? '◐' : '✓'
+      const suffix = tier === 'full' ? '' : 'Short'
+      return t(`board.card.depMode${mode === 'report' ? 'Report' : 'Done'}${suffix}`)
+    }
     for (const task of tasks) {
       if (!chain.has(task.id)) continue
       for (const depId of task.dependsOn ?? []) {
@@ -127,17 +165,37 @@ export function DependencyOverlay({
         const waiting = edgeView !== undefined
           ? edgeView.state === 'waiting-accept' || edgeView.state === 'waiting-report'
           : byId.get(depId)?.status !== 'done'
+        const mode: 'done' | 'report' = edgeView?.mode ?? 'done'
+        const curve = dependencyEdgeCurve(from, to)
+        let label: EdgeLabel | null = null
+        for (const tier of labelTiers) {
+          const text = labelText(mode, tier)
+          const labelWidth = tier === 'glyph' ? DEPENDENCY_LABEL_GLYPH_WIDTH : dependencyEdgeLabelWidth(text)
+          const spot = placeDependencyLabel(
+            curve, labelWidth, DEPENDENCY_LABEL_HEIGHT, { width, height }, contentBoxes, placed,
+          )
+          if (spot === null) continue
+          label = { text, tier, width: labelWidth, height: DEPENDENCY_LABEL_HEIGHT, x: spot.x, y: spot.y }
+          placed.push({
+            left: spot.x - labelWidth / 2,
+            right: spot.x + labelWidth / 2,
+            top: spot.y - DEPENDENCY_LABEL_HEIGHT / 2,
+            bottom: spot.y + DEPENDENCY_LABEL_HEIGHT / 2,
+          })
+          break
+        }
         next.push({
           key: `${depId}->${task.id}`,
           d: dependencyEdgePath(from, to),
           state: waiting ? 'waiting' : 'ready',
-          mode: edgeView?.mode ?? 'done',
+          mode,
+          label,
         })
       }
     }
     setEdges(next)
     setSize({ width, height })
-  }, [activeTaskId, tasks, wrapRef])
+  }, [activeTaskId, tasks, wrapRef, t])
 
   React.useLayoutEffect(() => { draw() }, [draw, layoutKey])
 
@@ -195,6 +253,29 @@ export function DependencyOverlay({
               ? 'url(#dshc-dep-arrow-report)'
               : edge.state === 'waiting' ? 'url(#dshc-dep-arrow)' : 'url(#dshc-dep-arrow-ready)'}
           />
+        </g>
+      ))}
+      {edges.map((edge) => edge.label === null ? null : (
+        <g
+          key={`${edge.key}:label`}
+          className="dshc-dep-label"
+          data-mode={edge.mode}
+          data-state={edge.state}
+          data-tier={edge.label.tier}
+          data-dep-label={edge.label.text}
+          data-label-width={String(edge.label.width)}
+          data-label-height={String(edge.label.height)}
+          transform={`translate(${LABEL_COORD(edge.label.x)} ${LABEL_COORD(edge.label.y)})`}
+        >
+          <rect
+            className="dshc-dep-label-bg"
+            x={String(-edge.label.width / 2)}
+            y={String(-edge.label.height / 2)}
+            width={String(edge.label.width)}
+            height={String(edge.label.height)}
+            rx={String(edge.label.height / 2)}
+          />
+          <text className="dshc-dep-label-text" textAnchor="middle" dominantBaseline="central" y="0.5">{edge.label.text}</text>
         </g>
       ))}
     </svg>
