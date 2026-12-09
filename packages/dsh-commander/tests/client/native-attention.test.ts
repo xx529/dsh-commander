@@ -67,7 +67,9 @@ test('startNativeAttentionSync retries a failed first fetch and then applies', a
     retryDelays: [1, 1, 1],
     apply: (data) => { applied.push(data.approvals.map(item => (item as { id: string }).id)) },
   })
-  await new Promise(resolve => setTimeout(resolve, 40))
+  // 全量测试并发时固定 40ms 会偶发超时；改为有限轮询，等重试真正落地。
+  const deadline = Date.now() + 2_000
+  while (applied.length === 0 && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 5))
   handle.stop()
   assert.ok(applied.length >= 1)
   assert.deepEqual(applied[0], ['a1'])
