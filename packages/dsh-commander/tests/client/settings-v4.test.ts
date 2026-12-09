@@ -4,7 +4,7 @@
  * 生产页面是 Client 半的 `SettingsSection.tsx`；React 渲染与交互由
  * `tests/client/harness/settings-v4.mjs` 覆盖，这里锁定源码层面的硬约束：
  * 五模块 B 布局、指挥官无模型面、能力禁用态、紧凑工作区、超时单列、
- * 右侧 secondary 换任、保存只提交验收权限。
+ * 右侧 secondary 换任、指挥官模块没有验收开关（2026-12-09 验收只属于人）。
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -54,13 +54,12 @@ test('指挥官模块没有模型与推理，页头 meta 与绑定摘要使用�
   assert.match(SOURCE, /settings\.binding\.summary\.rotation/u)
 })
 
-test('指挥官保存 payload 只包含 allowCommanderAccept', () => {
-  const save = between('const saveCommander', 'const saveRotation')
-  assert.match(save, /allowCommanderAccept: acceptPolicy/u)
-  assert.equal(save.includes('model'), false)
-  assert.equal(save.includes('provider'), false)
-  assert.equal(save.includes('agentPreset'), false)
-  assert.equal(save.includes('reasoningEffort'), false)
+test('指挥官模块没有验收开关，也没有指挥官保存动作（验收只属于人）', () => {
+  assert.equal(SOURCE.includes('allowCommanderAccept'), false)
+  assert.equal(SOURCE.includes('settings.accept.'), false)
+  assert.equal(SOURCE.includes('saveCommander'), false)
+  assert.equal(SOURCE.includes('acceptPolicy'), false)
+  assert.match(SOURCE, /acceptance is human-only/u)
 })
 
 test('能力插件 absent 时 select 与两个 option 都 disabled，并保留原值只读', () => {

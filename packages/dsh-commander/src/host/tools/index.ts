@@ -23,12 +23,12 @@ import { buildReportMaterials } from '../report-materials.ts'
 import { stopTaskSessions } from '../tasks/stop-sessions.ts'
 import { transitionTask, isTerminalStatus } from '../tasks/state-machine.ts'
 import type { DependencyNotifier } from '../tasks/notifications.ts'
-import { hasPendingDependents, isReady, validateDependsOn, waitingFor, dependentsOf } from '../tasks/dependencies.ts'
-import { performAccept, performBlock } from '../tasks/actions.ts'
+import { isReady, validateDependsOn, waitingFor } from '../tasks/dependencies.ts'
+import { performBlock } from '../tasks/actions.ts'
 import { buildDependencyTimeline, buildEditTimeline } from '../tasks/audit.ts'
 import { normalizeRequirement } from '../tasks/requirement.ts'
 
-export const COMMANDER_TOOL_NAMES = ['commander_task_create', 'commander_task_get', 'commander_task_update', 'commander_task_accept', 'commander_task_dispatch', 'commander_task_list', 'commander_task_report', 'commander_workspace_list', 'commander_workspace_update', 'commander_session_list'] as const
+export const COMMANDER_TOOL_NAMES = ['commander_task_create', 'commander_task_get', 'commander_task_update', 'commander_task_dispatch', 'commander_task_list', 'commander_task_report', 'commander_workspace_list', 'commander_workspace_update', 'commander_session_list'] as const
 export type CommanderToolName = (typeof COMMANDER_TOOL_NAMES)[number]
 
 /**
@@ -142,7 +142,7 @@ export interface CommanderToolsDeps {
   /** 该任务是否已有未决派发确认（task_update 的 pending 冲突 / task_get 派生字段）。 */
   hasPendingDispatch?: (taskId: string) => boolean
   /** 依赖提醒服务（set_dependencies/recover 成功后 pump；dispatch 结算后 pump）。 */
-  dependencyNotifier?: Partial<Pick<DependencyNotifier, 'afterDependencyInvalidated' | 'afterDispatchSettled' | 'afterTasksChanged' | 'afterAccepted'>>
+  dependencyNotifier?: Partial<Pick<DependencyNotifier, 'afterDependencyInvalidated' | 'afterDispatchSettled' | 'afterTasksChanged' | 'afterHandoff'>>
   /** cancel 成功后清掉该任务的未决确认。 */
   onTaskSettled?: (taskId: string) => void
   /** 工作区摘要写入后通知 UI（广播整帧 snapshot；人类改同一字段时也走同一显示路径）。 */
@@ -1616,89 +1616,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         }
       },
     })
-    const commander_task_accept = wrap({
-      name: 'commander_task_accept',
-      description: 'Accept one task (review→done) on the user behalf ONLY when it has unfinished dependent tasks; otherwise rejected(code=no_dependents) and the human must accept on the board. Optional note is the handoff message carried into the [task-unblocked] reminder so it can be written into downstream dispatch prompts. Disabled when commander.allowCommanderAccept=false.',
-      parameters: {
-        taskId: { type: 'string', required: true, description: 'Task id in review' },
-        note: { type: 'string', description: `Optional handoff note (≤${REWORK_COMMENT_MAX} chars); strongly recommended as acceptance evidence` },
-        expectedRevision: { type: 'number', description: 'Optional task version from commander_task_get; stale revision is rejected' },
-      },
-      output: {
-        schema: {
-          oneOf: [
-            toolErrorSchema,
-            {
-              type: 'object',
-              additionalProperties: false,
-              properties: {
-                taskId: { type: 'string', required: true },
-                status: { type: 'string', required: true },
-                version: { type: 'number', required: true },
-                acceptedBy: { type: 'string', enum: ['user', 'commander'], required: true },
-                dependents: { type: 'array', items: { type: 'string' }, required: true },
-                duplicate: { type: 'boolean', required: true },
-              },
-            },
-          ],
-        },
-        render: textRender((value) => {
-          const record = (value ?? {}) as { taskId?: string; status?: string; version?: number; dependents?: string[]; duplicate?: boolean; ok?: boolean; code?: string; message?: string }
-          if (record.ok === false) return `Rejected: ${record.code ?? '?'}${record.message !== undefined ? ` — ${record.message}` : ''}`
-          const dependents = record.dependents ?? []
-          return `Task ${record.taskId ?? '?'} accepted: status=${record.status ?? '?'} version=${record.version ?? '?'}${record.duplicate === true ? ' (duplicate)' : ''}${dependents.length > 0 ? ` dependents=${dependents.join(',')}` : ''}`
-        }),
-      },
-      execute: async (args: Record<string, unknown>, exec: ToolExecLike) => {
-        exec.signal?.throwIfAborted?.()
-        const scoped = ensureCommanderScope(exec)
-        if (scoped !== null) return scoped
-        const taskId = asString(args.taskId)
-        if (taskId === undefined) return failure('invalid_request', 'taskId is required')
-        const note = typeof args.note === 'string' ? args.note : undefined
-        if (note !== undefined && note.trim().length > REWORK_COMMENT_MAX) {
-          return failure('invalid_request', `note exceeds ${REWORK_COMMENT_MAX} characters`)
-        }
-        const task = deps.stores.tasks.get(taskId)
-        if (task === undefined) return failure('unknown_task', `task '${taskId}' not found`)
-        const dependents = dependentsOf(deps.stores.tasks.list(), taskId).map((item) => item.id)
-        if (task.status === 'done') {
-          return { taskId, status: task.status, version: task.version, acceptedBy: task.acceptedBy ?? 'user', dependents, duplicate: true }
-        }
-        if (task.status !== 'review') return failure('invalid_status', `commander_task_accept 只接受 review 任务，当前 ${task.status}`)
-        if (deps.stores.config.get().commander.allowCommanderAccept === false) {
-          return failure('accept_disabled', '指挥官验收已关闭（commander.allowCommanderAccept=false），请由人在看板验收')
-        }
-        if (!hasPendingDependents(deps.stores.tasks.list(), taskId)) {
-          return failure('no_dependents', '该任务没有后续任务，请由人在看板验收')
-        }
-        if (args.expectedRevision !== undefined) {
-          if (typeof args.expectedRevision !== 'number' || !Number.isInteger(args.expectedRevision)) {
-            return failure('invalid_request', 'expectedRevision must be an integer')
-          }
-          if (task.version !== args.expectedRevision) {
-            return failure('task_stale_revision', `expected revision ${String(args.expectedRevision)}, current ${task.version}; call commander_task_get again`)
-          }
-        }
-        const result = await performAccept({
-          stores: deps.stores,
-          now,
-          ...(deps.onTaskChanged !== undefined ? { onTaskChanged: deps.onTaskChanged } : {}),
-          ...(deps.onTaskSettled !== undefined ? { onTaskSettled: deps.onTaskSettled } : {}),
-          ...(deps.dependencyNotifier !== undefined ? { dependencyNotifier: deps.dependencyNotifier } : {}),
-        }, taskId, { ...(note !== undefined ? { note } : {}), actor: 'commander' })
-        if (!result.ok) return failure(result.kind === 'not_found' ? 'unknown_task' : result.kind, result.message)
-        return {
-          taskId: result.task.id,
-          status: result.task.status,
-          version: result.task.version,
-          acceptedBy: result.task.acceptedBy ?? 'commander',
-          dependents,
-          duplicate: result.duplicate,
-        }
-      },
-    })
-    return { commander_task_create, commander_task_get, commander_task_update, commander_task_accept, commander_task_dispatch, commander_task_list, commander_task_report, commander_workspace_list, commander_workspace_update, commander_session_list }
+    return { commander_task_create, commander_task_get, commander_task_update, commander_task_dispatch, commander_task_list, commander_task_report, commander_workspace_list, commander_workspace_update, commander_session_list }
   }
   const safeBuildSpecs = (): Record<CommanderToolName, unknown> | null => {
     try {
@@ -1721,7 +1639,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
       defineTool = await (deps.defineToolLoader ?? (() => loadDefineTool(anchor)))()
     },
     /**
-     * 在插件 apply 里注册一次：10 个工具进**全局** tools 表（归属=本插件，插件面板才能正确识别来源），
+     * 在插件 apply 里注册一次：9 个工具进**全局** tools 表（归属=本插件，插件面板才能正确识别来源），
      * 再用 `when` 把可见性/可调用性限定到当前指挥官会话（其它 agent 的 system prompt 看不到）。
      *
      * 注册必须经 `ctx.inject(['tools'], scoped => scoped.tools)` 的属性访问器：cordis 只在

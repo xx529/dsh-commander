@@ -3,7 +3,7 @@
 > 日期：2026-11-22
 > 状态：**定案（已实施，2026-11-22）**。本文取代 `task-state-machine-contract-patch.md` 中的讨论口径；两者冲突时以本文为准。
 > **2026-11-27 补丁**：`accept-handoff-contract.md` 扩展了 `review→done` 的 actor（新增 `commander_accept`，仅限有未终结后继的任务）、新增 `acceptNote/acceptedBy` 字段与 `commander_task_accept` 工具；与本文冲突处以补丁文档为准。
-> **2026-12-09 补丁**：`auto-review-contract-patch.md` 新增「工作会话 `turn/end` 自动 `running→review` + `reportPending`（看板「待报」）」子态，扩展 `running→review` 的 `host_turn` actor 与「自动进 review 后 report 仍可接收」的规则；与本文冲突处以补丁文档为准。
+> **2026-12-09 补丁**：`auto-review-contract-patch.md` 新增「工作会话 `turn/end` 自动 `running→review` + `reportPending`（看板「待报」）」子态，扩展 `running→review` 的 `host_turn` actor 与「自动进 review 后 report 仍可接收」的规则；`accept-handoff-decoupling-contract-patch.md` 删除指挥官验收工具与设置项（`review→done` 只接受 `user_accept`），并把 `[task-unblocked]` 从「accept 后」解耦为未终结后继通用通知（交接说明汇总 `acceptNote`/`reportSummary`，已开工下游用 `[task-handoff]` 补投）；与本文冲突处以补丁文档为准。
 > 范围：**单任务状态机、工具语义、依赖编排、看板与验证**。
 > 不在范围：Task Group / 子任务 / 单任务并行多工作区（仅保留讨论稿，见旧文档 §13）；无人值守全自动；多确认卡。
 > 吸收来源：DSH **0.2.2-rc.3** 的 Agent Team 任务模型（`@deepseek-ai/dsh-agent-team` / `@deepseek-ai/dsh-tool-agent-team`）中可复用的纪律：action enum、`expectedRevision` CAS、`commander_task_get`、派生 `ready`、任务记录单一通用 mutator、不自动启动。
@@ -22,7 +22,7 @@
    - 人专用路由：`accept / archive / restore / cancel`。
 4. **`commander_task_update` 彻底收窄**：不再接受裸 `status`，改为 action enum；**正常路径**不再写 `proposed/queued`，也不从非 `blocked` 状态写 `review/running`；`recover` 仅从 `blocked` 写 `proposed/review/running`。`commander_task_dispatch` 是进入「待派发/待运行」的唯一入口，`commander_task_report` 是进入「待验收」的唯一正常入口。
 5. **吸收 DSH**：`commander_task_update` 必带 `expectedRevision`；新增只读 `commander_task_get`；依赖用 `dependsOn` + 派生 `ready`；Host 只校验和提醒，**不自动派发、不自动改依赖任务状态**。
-6. **依赖编排（阶段 B）**：`dependsOn` DAG；`commander_task_dispatch` 拒绝未满足依赖；`accept` 成功后向 commander 注入 `[task-unblocked]`；就绪队列一次提醒一个，避免单确认卡被顶掉。
+6. **依赖编排（阶段 B）**：`dependsOn` DAG；`commander_task_dispatch` 拒绝未满足依赖；可派发的后继由 `[task-unblocked]` 提醒（2026-12-09 起不再只由 accept 触发；验收/报告的交接材料可用即触发），就绪队列一次提醒一个，避免单确认卡被顶掉；已开工的未终结后继用 `[task-handoff]` 补投交接说明。
 7. **不做 Task Group**：单任务跨工作区只支持**顺序多轮**；并行多工作区/子任务留给后续讨论稿，不进入本期实现。
 
 ---
@@ -318,7 +318,7 @@ flowchart LR
 ```ts
 /** 依赖的任务 id；全部 done（或 done→archived）才允许派发。≤5，禁止环。 */
 dependsOn?: string[]
-/** 最近一次成功投递 [task-unblocked] 的时间；仅提醒去重，不是就绪真相。 */
+/** 最近一次成功投递 [task-unblocked] 的时间；仅提醒去重，不是就绪真相。已开工下游的 [task-handoff] 不写此字段。 */
 dependencyNotifiedAt?: number
 ```
 
@@ -336,7 +336,9 @@ function dependencyMet(dep: TaskRecord): boolean {
 
 `commander_task_dispatch` 在创建 decision 前检查 `dependenciesMet(task)`（`dependsOn.every(dependencyMet)`），**不是 `ready`**——续派时任务在 `review`，`ready` 为 false 但依赖可能已满足。未满足 → `dependency_unmet`，不产生确认卡。任务保持原状态（`draft/proposed`），看板显示「等待 A/B 验收」badge。
 
-### 6.3 验收后提醒
+### 6.3 交接材料就绪后的提醒
+
+> **2026-12-09 解耦**：触发来源不再只有 accept。`accept` 首次成功、或报告整理完（下一张卡接入 `report` 档）都会产生交接材料；先给已开工的未终结后继补投 `[task-handoff]`，再把可派发的后继入队。详见 `accept-handoff-decoupling-contract-patch.md` §2。
 
 `accept` **首次成功**（`duplicate=false`）后：
 
@@ -347,13 +349,29 @@ function dependencyMet(dep: TaskRecord): boolean {
 5. 投递成功写 `dependencyNotifiedAt`；投递失败留在队列，下一次 accept/启动重试；
 6. Host 重启时对 `ready && dependencyNotifiedAt===undefined` 的任务补一次。
 
-`[task-unblocked]` 文本：
+`[task-unblocked]` 文本（2026-12-09 起按触发来源分句，并汇总**全部上游**的交接材料：`acceptNote` 优先、`reportSummary` 兜底）：
 
 ```text
 [task-unblocked] taskId=<B> status=draft
-依赖任务 A（taskId=<A>，标题「…」）已验收通过；B 已满足依赖。
+上游已验收，依赖已满足。本任务可以派发。
+交接说明（请原文写进下游任务下一次的 prompt）：
+- 上游「A」（taskId=<A>）验收时留下的交接说明，第 1 轮：
+<acceptNote.text>
 请调用 commander_task_dispatch(taskId=<B>, requestId=<新ID>, prompt=<你写给工作会话的全文>) 派发。
 首次仍走确认（或按 autoDispatch 配置自动派发）。本次只提醒，不改任务状态。
+---
+dependsOn=<A>
+```
+
+已开工的未终结后继（`queued/running/blocked/review`）不投 `[task-unblocked]`，改投 `[task-handoff]`（信息型、不要求派发、不写 `dependencyNotifiedAt`）：
+
+```text
+[task-handoff] taskId=<B> status=running
+上游交接材料已更新；该下游已经开始，不要重复派发，也不要自行改它的状态。
+交接说明（请原文写进下游任务下一次的 prompt）：
+- 上游「A」（taskId=<A>）验收时留下的交接说明，第 1 轮：
+<acceptNote.text>
+请在下一次给该任务写 prompt（新的首派或续派）时把交接说明原文写进去；已开始的工作会话不会被撤回。
 ---
 dependsOn=<A>
 ```
@@ -362,7 +380,9 @@ dependsOn=<A>
 
 就绪队列的 pump 时机：
 
-- `accept` 成功（任务变成 `done`）；
+- `accept` 成功（任务变成 `done`）——交接材料可用；
+- 报告整理完（`reportSummary` 写入；下一张卡接入 `report` 档触发）；
+- 已开工下游的补投独立于 pump（不占单确认卡）；
 - `commander_task_update(set_dependencies)` 成功（可能把依赖改成全部满足）；
 - `commander_task_update recover to proposed` 成功；
 - `restore` 恢复为 `draft`；
@@ -560,7 +580,7 @@ archivedFrom?: TaskStatus     // archive 时记录，restore 用
 | integration | `commander_task_update` 不能从非 blocked 状态写 queued/proposed/review/running；`expectedRevision` 过期拒绝；pending 冲突 |
 | integration | 看板 PATCH status 400/409；`/cancel` 先停会话，失败不落状态；accept/archive/restore 目标状态与 archivedAt |
 | integration | dispatch：deps 未满足拒绝且无确认卡；另一任务 pending 拒绝；确认/accept 竞态不覆盖终态 |
-| integration | accept A → `[task-unblocked]` B；多依赖最后一个 accept 才提醒；就绪队列一次一条；重复 accept 不重复提醒；A 取消/非 done 归档 → `[task-dependency-blocked]`；改依赖后 ready 补提醒 |
+| integration | accept A → `[task-unblocked]` B；多依赖最后一个 accept 才提醒且汇总全部上游交接材料；就绪队列一次一条；重复 accept 不重复提醒；下游已 running → `[task-handoff]` 补投；A 取消/非 done 归档 → `[task-dependency-blocked]`；改依赖后 ready 补提醒 |
 | client | 五列分组/排序（queued 并入运行中）；无拖拽；依赖/待确认/排队中/继续派发 badge；取消按钮只对非终态；抽屉五段；locale 两份 |
 | e2e | A→B→C；A→(B∥C)→D；顺序跨工作区多轮；`proposed→queued→running→review→done` 全链路 |
 | 手动 | live：五列、依赖提醒、单确认卡、取消停会话、归档/恢复 |
@@ -573,7 +593,7 @@ archivedFrom?: TaskStatus     // archive 时记录，restore 用
 4. `commander_task_dispatch` 是 `proposed/queued` 唯一入口；未满足依赖不生成确认卡。
 5. `commander_task_report` 不能从 done/review/archived 回写。
 6. `done` 仅人 accept；取消先停会话；block/archivedAt/pending 离开状态时清理。
-7. accept 后只提醒 commander，不自动改后继任务状态；就绪队列不漏派。
+7. 交接材料（验收/报告）就绪后只提醒 commander，不自动派发、不自动改后继任务状态；就绪队列不漏派；已开工下游只补投交接说明。
 8. typecheck/test/build/client harness/对应 e2e 全绿。
 
 ---
@@ -589,7 +609,7 @@ archivedFrom?: TaskStatus     // archive 时记录，restore 用
 | 5 | 新增只读 `commander_task_get`；`commander_task_list` 返回 version/ready |
 | 6 | `commander_task_dispatch` 是 `proposed/queued` 唯一入口；`commander_task_report` 是 `review` 唯一正常入口 |
 | 7 | 依赖用 `dependsOn`（等价 DSH `blockedBy`），派生 `ready`；不新增「等待依赖」状态 |
-| 8 | 依赖任务不自动派发；accept 后提醒 commander；就绪队列一次一条 |
+| 8 | 依赖任务不自动派发；交接材料就绪后提醒 commander（可派发 → `[task-unblocked]`，已开工 → `[task-handoff]`）；就绪队列一次一条 |
 | 9 | 全局单 pending 确认卡；不同任务重复首派返回 `pending_dispatch_exists` |
 | 10 | `dependsOn` 最多 5 个；深度/环路校验；不做跨任务组 |
 | 11 | `done` 仅人；`archived` 仅人；工具不可写 |

@@ -7,8 +7,8 @@
  * through the existing Host routes.
  *
  * v4 decisions that this file owns:
- * - the commander module has no model/reasoning surface and saves only
- *   `allowCommanderAccept`;
+ * - the commander module has no model/reasoning surface and no save surface:
+ *   acceptance is human-only, so there is no commander acceptance switch;
  * - the capability dropdown is disabled (select + both options) when the Host
  *   reports `capabilityPanel: 'absent'`, while a stored `auto` stays visible;
  * - workspaces are compact rows whose summary expands in place;
@@ -95,7 +95,6 @@ interface RotationForm {
 }
 
 interface Baselines {
-  accept: boolean
   rotation: RotationForm
   jev: JevForm
   ui: UiForm
@@ -138,7 +137,6 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
   const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)
 
   const [activeModule, setActiveModule] = React.useState<SettingsModule>('commander')
-  const [acceptPolicy, setAcceptPolicy] = React.useState(true)
   const [commanderWorkspaceId, setCommanderWorkspaceId] = React.useState('')
   const [jevForm, setJevForm] = React.useState<JevForm>(initialJevForm)
   const [uiForm, setUiForm] = React.useState<UiForm>(DEFAULT_UI)
@@ -146,7 +144,6 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
   const [workspaces, setWorkspaces] = React.useState<WorkspaceDraft[]>([])
   const [expandedWorkspaces, setExpandedWorkspaces] = React.useState<Record<string, boolean>>({})
   const [baselines, setBaselines] = React.useState<Baselines>(() => ({
-    accept: true,
     rotation: { ...DEFAULT_ROTATION },
     jev: initialJevForm(),
     ui: { ...DEFAULT_UI },
@@ -197,7 +194,6 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
       orbActivity: config?.ui?.orbActivity === 'off' ? 'off' : 'f',
       orbIncludeQueued: config?.ui?.orbIncludeQueued === true,
     }
-    const nextAccept = config?.commander?.allowCommanderAccept !== false
     const nextRotation: RotationForm = {
       enabled: config?.commander?.rotation?.enabled === true,
       periodDays: clampRotationDays(config?.commander?.rotation?.periodDays),
@@ -206,12 +202,11 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
     }
     setJevForm(nextJev)
     setUiForm(nextUi)
-    setAcceptPolicy(nextAccept)
     setRotationForm(nextRotation)
     setCommanderWorkspaceId(current => current !== ''
       ? current
       : (config?.commander?.workspaceId ?? state.binding?.workspaceId ?? ''))
-    setBaselines(current => ({ accept: nextAccept, rotation: nextRotation, jev: nextJev, ui: nextUi, workspaces: current.workspaces }))
+    setBaselines(current => ({ rotation: nextRotation, jev: nextJev, ui: nextUi, workspaces: current.workspaces }))
   }, [state.configLoaded, state.config, state.binding?.workspaceId, jevForm, uiForm.theme])
 
   React.useEffect(() => {
@@ -239,13 +234,13 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
   const capabilityAbsent = state.capabilityPanel === 'absent'
   const bound = status === 'bound' && bindingSessionId !== ''
 
-  const commanderDirty = acceptPolicy !== baselines.accept
   const rotationDirty = !sameJson(rotationForm, baselines.rotation)
   const workspaceDirty = !sameJson(workspaces, baselines.workspaces)
   const dispatchDirty = !sameJson(jevForm, baselines.jev)
   const appearanceDirty = !sameJson(uiForm, baselines.ui)
   const dirtyByModule: Record<SettingsModule, boolean> = {
-    commander: commanderDirty,
+    // 2026-12-09：指挥官模块没有可保存字段（验收只由人做），绑定动作各自即时提交。
+    commander: false,
     rotation: rotationDirty,
     workspace: workspaceDirty,
     dispatch: dispatchDirty,
@@ -295,15 +290,6 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
     } finally {
       setSavingGroup('')
     }
-  }
-
-  /** v4：指挥官只提交验收权限，不提交任何模型字段。 */
-  const saveCommander = (): void => {
-    void runSave(
-      'commander',
-      () => store.saveConfig({ commander: { allowCommanderAccept: acceptPolicy } }),
-      () => { markSaved({ accept: acceptPolicy }) },
-    )
   }
 
   const saveRotation = (): void => {
@@ -394,8 +380,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
   const saveCurrent = (): void => {
     if (savingGroup !== '') return
     if (!currentDirty) return
-    if (activeModule === 'commander') saveCommander()
-    else if (activeModule === 'rotation') saveRotation()
+    if (activeModule === 'rotation') saveRotation()
     else if (activeModule === 'workspace') saveWorkspaces()
     else if (activeModule === 'dispatch') saveDispatch()
     else saveAppearance()
@@ -403,8 +388,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
 
   const discardCurrent = (): void => {
     if (!currentDirty || savingGroup !== '') return
-    if (activeModule === 'commander') setAcceptPolicy(baselines.accept)
-    else if (activeModule === 'rotation') setRotationForm({ ...baselines.rotation })
+    if (activeModule === 'rotation') setRotationForm({ ...baselines.rotation })
     else if (activeModule === 'dispatch') setJevForm({ ...baselines.jev })
     else if (activeModule === 'appearance') setUiForm({ ...baselines.ui })
     else {
@@ -809,15 +793,6 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
                   </div>
                 ) : null}
                 <ResultLine result={results.selectBinding} />
-              </Card>
-
-              <Card title={t('settings.accept.title')} desc={t('settings.accept.desc')} icon="check" focus="accept">
-                <ToggleRow
-                  title={t('settings.accept.commander')}
-                  desc={t('settings.accept.commanderHint')}
-                  checked={acceptPolicy}
-                  onChange={value => { setAcceptPolicy(value) }}
-                />
               </Card>
             </>
           ) : null}

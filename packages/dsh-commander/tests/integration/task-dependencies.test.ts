@@ -1,5 +1,5 @@
 // 依赖编排集成（task-state-machine-final §6）：dispatch 守卫、单确认卡、accept 解锁提醒、
-// cancel/archive 受阻提醒；Host 不自动派发、不自动改后继状态。
+// 已开工下游的交接说明补投、cancel/archive 受阻提醒；Host 不自动派发、不自动改后继状态。
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { apply } from '../../src/host/index.ts'
@@ -45,7 +45,7 @@ async function setup() {
   const exec = { agent: createFakeAgent({ sessionId: commanderSid }), signal: { throwIfAborted: () => undefined } }
   const texts = (): string[] => captured
     .map((message) => (message.content ?? []).map((block) => block.text ?? '').join(''))
-    .filter((text) => text.includes('[task-unblocked]') || text.includes('[task-dependency-blocked]'))
+    .filter((text) => text.includes('[task-unblocked]') || text.includes('[task-dependency-blocked]') || text.includes('[task-handoff]'))
   return { stores, webServer, specOf, exec, texts, captured }
 }
 
@@ -122,6 +122,25 @@ test('accept first success injects one [task-unblocked] and marks dependencyNoti
   // Host 只提醒，不改后继状态
   assert.equal(host.stores.tasks.get('task_next_b')?.status, 'draft')
   assert.equal(host.stores.tasks.get('task_next_c')?.status, 'draft')
+})
+
+test('accept with note reaches a dependent that already started through [task-handoff]; status and dispatch cadence stay unchanged', async () => {
+  const host = await setup()
+  seed(host.stores, { id: 'task_run_a', status: 'review', acceptance })
+  seed(host.stores, { id: 'task_run_b', status: 'running', dependsOn: ['task_run_a'], primarySessionId: 's-work', assignments: ['s-work'] })
+  const accepted = await host.webServer.invoke('POST', '/commander/tasks/task_run_a/accept', { note: '下游已开工：沿用 v2 接口，别重跑迁移', requestId: 'req_accept_running' })
+  assert.equal(accepted.status, 200)
+  const handoff = host.texts().filter((text) => text.includes('[task-handoff]'))
+  assert.equal(handoff.length, 1)
+  assert.match(handoff[0] ?? '', /taskId=task_run_b/)
+  assert.match(handoff[0] ?? '', /沿用 v2 接口，别重跑迁移/)
+  // 已开工的下游不收 [task-unblocked]，也不写 dependencyNotifiedAt、不改状态。
+  assert.equal(host.texts().filter((text) => text.includes('[task-unblocked]')).length, 0)
+  assert.equal(host.stores.tasks.get('task_run_b')?.dependencyNotifiedAt, undefined)
+  assert.equal(host.stores.tasks.get('task_run_b')?.status, 'running')
+  // 幂等重复 accept 不重复补投。
+  await host.webServer.invoke('POST', '/commander/tasks/task_run_a/accept', {})
+  assert.equal(host.texts().filter((text) => text.includes('[task-handoff]')).length, 1)
 })
 
 test('confirmed dispatch clears the card and pumps the next ready task only', async () => {

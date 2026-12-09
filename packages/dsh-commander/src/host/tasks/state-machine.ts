@@ -10,7 +10,6 @@ export type TransitionActor =
   | 'host_dispatch'
   | 'host_turn'
   | 'commander_tool'
-  | 'commander_accept'
   | 'user_accept'
   | 'user_archive'
   | 'user_restore'
@@ -73,7 +72,7 @@ const EDGE_ACTORS: Readonly<Record<string, readonly TransitionActor[]>> = {
   'blocked>cancelled': ['commander_tool', 'user_cancel'],
   'review>queued': ['host_dispatch'],
   'review>blocked': ['host_dispatch', 'commander_tool'],
-  'review>done': ['user_accept', 'commander_accept'],
+  'review>done': ['user_accept'], // 2026-12-09：验收只属于人；指挥官不再有验收工具
   'review>cancelled': ['commander_tool', 'user_cancel'],
   'review>archived': ['user_archive'],
   'done>archived': ['user_archive'],

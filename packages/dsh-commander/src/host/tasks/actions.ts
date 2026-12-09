@@ -36,25 +36,24 @@ export interface TaskActionDeps {
   hasPendingDispatch?: (taskId: string) => boolean
   /** accept 成功后清理该任务的未决确认。 */
   onTaskSettled?: (taskId: string) => void
-  /** 依赖提醒：accept 首次成功后提醒 ready 的后继（不自动派发）。 */
-  dependencyNotifier?: Pick<DependencyNotifier, 'afterAccepted'>
+  /** 依赖提醒：交接材料（验收/报告）可用后提醒未终结后继（不自动派发）。 */
+  dependencyNotifier?: Pick<DependencyNotifier, 'afterHandoff'>
 }
 
 export interface AcceptOptions {
   /** 验收交接说明（≤1000 字）；空白视为无。 */
   note?: string
-  /** 验收来源：人（缺省）或指挥官工具。 */
-  actor?: 'user' | 'commander'
 }
 
 export type AcceptDeps = Omit<Pick<TaskActionDeps, 'stores' | 'now' | 'onTaskChanged' | 'onTaskSettled' | 'dependencyNotifier'>, 'dependencyNotifier'> & {
-  dependencyNotifier?: Partial<Pick<DependencyNotifier, 'afterAccepted'>>
+  dependencyNotifier?: Partial<Pick<DependencyNotifier, 'afterHandoff'>>
 }
 
 /**
- * accept（review→done）的唯一实现：人路由与 commander_task_accept 共用。
+ * accept（review→done）的唯一实现，只由人专用的 `POST /commander/tasks/:id/accept` 调用；
+ * 指挥官没有验收工具（2026-12-09 起 review→done 只接受 user_accept）。
  * 交接说明 acceptNote 与 acceptedBy 在同一次 CAS 写入里落库；
- * 幂等（已 done）时不覆盖已有 acceptNote，也不重复注入依赖提醒。
+ * 幂等（已 done）时不覆盖已有 acceptNote，也不重复投递交接说明。
  */
 export async function performAccept(deps: AcceptDeps, taskId: string, options: AcceptOptions = {}): Promise<TaskActionResult> {
   const now = deps.now ?? (() => Date.now())
@@ -62,7 +61,6 @@ export async function performAccept(deps: AcceptDeps, taskId: string, options: A
   if (noteText.length > REWORK_COMMENT_MAX) {
     return { ok: false, kind: 'invalid_request', message: `note exceeds ${REWORK_COMMENT_MAX} characters` }
   }
-  const byCommander = options.actor === 'commander'
   const task = deps.stores.tasks.get(taskId)
   if (task === undefined) return { ok: false, kind: 'not_found', message: `task '${taskId}' not found` }
   if (task.status === 'done') return { ok: true, task, duplicate: true }
@@ -74,32 +72,31 @@ export async function performAccept(deps: AcceptDeps, taskId: string, options: A
   const reportPending = task.reportPending !== undefined
   const round = task.round ?? 1
   const digest = noteText !== '' ? `，交接说明：${noteText.slice(0, 200)}` : ''
-  const source = byCommander ? '（指挥官验收）' : ''
   const timelineText = reportPending
-    ? `第 ${round} 轮验收通过（报告未整理即验收）${source}${digest}`
+    ? `第 ${round} 轮验收通过（报告未整理即验收）${digest}`
     : emptyAcceptance
-      ? `第 ${round} 轮验收通过（无验收项：历史数据）${source}${digest}`
-      : `第 ${round} 轮验收通过${source}${digest}`
+      ? `第 ${round} 轮验收通过（无验收项：历史数据）${digest}`
+      : `第 ${round} 轮验收通过${digest}`
   const transition = await transitionTask({ stores: deps.stores, now, ...(deps.onTaskChanged !== undefined ? { onTaskChanged: deps.onTaskChanged } : {}) }, {
     taskId,
     to: 'done',
-    actor: byCommander ? 'commander_accept' : 'user_accept',
+    actor: 'user_accept',
     timelineType: 'accept',
     round,
     timelineText,
     timelineExtra: {
-      actor: byCommander ? 'commander' : 'user',
+      actor: 'user',
       changes: [{ field: 'status', before: 'review', after: 'done' }],
     },
     mutate: (_current, at) => ({
-      acceptedBy: byCommander ? ('commander' as const) : ('user' as const),
+      acceptedBy: 'user' as const,
       ...(noteText !== '' ? { acceptNote: { text: noteText, at, round } } : {}),
     }),
   })
   if (!transition.ok) return { ok: false, kind: 'conflict', message: transition.code === 'not_found' ? `task '${taskId}' not found` : transition.message }
   deps.onTaskSettled?.(taskId)
-  // 首次成功才提醒；幂等重复 accept 不重复注入 [task-unblocked]。
-  if (transition.changed) await deps.dependencyNotifier?.afterAccepted?.(taskId)
+  // 首次成功才投递交接材料（[task-unblocked] / 已开工下游的 [task-handoff]）；幂等重复 accept 不重复投。
+  if (transition.changed) await deps.dependencyNotifier?.afterHandoff?.(taskId, 'accept')
   return { ok: true, task: transition.task, duplicate: !transition.changed }
 }
 

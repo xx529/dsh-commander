@@ -718,6 +718,8 @@ commander_task_dispatch(args)
 > **材料补丁（2026-11-20）**：`commander_task_report` 新增可选 `materials[]`（link/file/image），并自动归并工作会话 `deliverables/presented` 事件；`TaskRecord.reportMaterials` / `AcceptanceRound.materials` 保存报告级材料；任务详情返回 `imageUrl`，新增签名资产路由 `GET /commander/tasks/:id/materials/:materialId`。详见 `materials-contract-patch.md`。
 >
 > **验收交接补丁（2026-11-27）**：`POST /accept` 接受可选 `note`（≤1000），写入 `TaskRecord.acceptNote/acceptedBy`；新增第 10 个工具 `commander_task_accept`（仅当任务有未终结后继时允许，actor=`commander_accept`），`[task-unblocked]` 注入携带交接说明；设置项 `commander.allowCommanderAccept`（默认开）。详见 `accept-handoff-contract.md`。
+>
+> **2026-12-09 取代（P1+P2）**：删除 `commander_task_accept` 工具与 `commander.allowCommanderAccept` 设置项，`review→done` 只接受 `user_accept`；`POST /accept` 人路由行为不变。`[task-unblocked]` 不再只由 accept 触发，交接说明汇总全部上游的 `acceptNote`/`reportSummary`，已开工的未终结后继用 `[task-handoff]` 补投。详见 `accept-handoff-decoupling-contract-patch.md`。
 
 ## 10. 工具清单（M0/M1）
 
@@ -757,7 +759,8 @@ commander_task_dispatch(args)
 |---|---|---|---|
 | `commander_task_report` | `taskId/sessionId/seqFrom/seqTo/outcome`（`delivered|partial|blocked|no_progress`）+ `acceptance[{text,verify?,evidence?,derivedFromSeq?}]` + `summary(≤800，必填)` | `{taskId,status,evidenceState:'complete'|'insufficient',insufficient[]}` | tasks（acceptance/timeline/status=review|blocked/reportSummary；seq 越界 → error；不评估） |
 - **M3 新增**：`commander_task_report`（同指挥官会话作用域；schema/行为见 `m2m3-contract-patch.md` §3.2；只整理不评估；seq 越界拒绝；写 acceptance/timeline/status=review|blocked；`summary`（指挥官对最后回复的归纳，Host 不核对来源）原文落 `TaskRecord.reportSummary={text,at}`，经 `GET /commander/tasks/:id` 透出到看板抽屉「整理报告」行的「结论」卡（4 行折叠））。
-- **accept/archive/restore/cancel/continue 是「人专用 HTTP 路由」，不是模型工具**（`POST /commander/tasks/:id/accept|archive|restore|cancel|continue`，仅在界面调用；`done` 只能由 accept 进入）。
+- **accept/archive/restore/cancel/continue 是「人专用 HTTP 路由」，不是模型工具**（`POST /commander/tasks/:id/accept|archive|restore|cancel|continue`，仅在界面调用；`done` 只能由人 accept 进入）。
+- **2026-12-09**：工具总数 9（`commander_task_accept` 已删除）；`review>done` 的 actor 白名单收窄为 `user_accept`；指挥官 system prompt 不再提供代验收路径。
 - 工具 `output.schema` 必须与真实返回一致（`commander_task_dispatch` 用 `oneOf` 覆盖三 variant；`commander_task_report` 输出字段完整），`output.render` 决定模型可见内容；不能用 `tools.schemas()` 作为动态注册的可见性判据。
 - `commander_task_update` 不接受 `status`；`done`/`archived` 不在模型可写集合内。
 - 所有工具 `execute` 返回结构化对象（供模型读），失败返回 `{ok:false, code, message}` 而不是抛异常（工具错误不等于插件崩溃）。

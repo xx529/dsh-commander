@@ -90,8 +90,6 @@ export interface CommanderConfig {
   model: ModelRef
   agentPreset?: string
   rotation?: RotationConfig
-  /** 是否允许指挥官通过 commander_task_accept 验收有下游的任务；缺省视为开启。 */
-  allowCommanderAccept?: boolean
 }
 
 export interface JevConfig {
@@ -341,7 +339,7 @@ export interface TaskRecord {
   block?: { reason: string; code?: string; since: number }
   /** 依赖的任务 id；全部 done（或 done→archived）才允许派发。≤5，禁止自依赖/重复/环。 */
   dependsOn?: string[]
-  /** 最近一次成功投递 [task-unblocked] 的时间；仅提醒去重，不是就绪真相。 */
+  /** 最近一次成功投递 [task-unblocked] 的时间；仅提醒去重，不是就绪真相。已开工下游的 [task-handoff] 不写此字段。 */
   dependencyNotifiedAt?: number
   /** archive 时的原状态；restore 按它回退（缺省回 draft）。 */
   archivedFrom?: TaskStatus
@@ -497,8 +495,7 @@ export const isCommanderConfig: Validator<CommanderConfig> = (value) =>
   isString(value.sessionId) &&
   isModelRef(value.model) &&
   isOptional(isString)(value.agentPreset) &&
-  (value.rotation === undefined || isRotationConfig(value.rotation)) &&
-  (value.allowCommanderAccept === undefined || isBool(value.allowCommanderAccept))
+  (value.rotation === undefined || isRotationConfig(value.rotation))
 
 export const isJevConfig: Validator<JevConfig> = (value) =>
   isObject(value) &&

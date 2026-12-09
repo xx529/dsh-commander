@@ -4,6 +4,8 @@
 > 状态：实现中（Host/Client 改造）
 > 本文是 `task-state-machine-final.md` 的**补丁**：冲突以本文为准。
 > 需求来源：用户 2026-11-27 提出的依赖链痛点（A→B→C 时验收 A 与交接 B 割裂）。
+>
+> **2026-12-09 取代**：`accept-handoff-decoupling-contract-patch.md` 删除了本文 §3（`commander_task_accept`）与 §4（`commander.allowCommanderAccept`），`review→done` 只接受 `user_accept`；交接说明改为未终结后继通用通知（`[task-unblocked]` 汇总 `acceptNote`/`reportSummary`，已开工下游用 `[task-handoff]` 补投）。本文 §2（人验收路由/字段）、§6（派生字段的展示部分）、§7（客户端交接说明框）仍有效；§5 的注入文案以新补丁 §2.4 为准。
 
 ---
 

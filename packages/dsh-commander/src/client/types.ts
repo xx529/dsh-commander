@@ -783,7 +783,7 @@ export interface UiConfig {
 /** Partial `PUT /commander/config` request body. */
 export interface ConfigPatch {
   requestId?: string
-  commander?: { model?: CommanderModel; agentPreset?: string; allowCommanderAccept?: boolean; rotation?: RotationPatch }
+  commander?: { model?: CommanderModel; agentPreset?: string; rotation?: RotationPatch }
   jev?: JevConfig
   ui?: UiConfig
 }
@@ -796,8 +796,6 @@ export interface ConfigView {
     sessionId?: string
     workspaceId?: string
     workspacePath?: string
-    /** 是否允许指挥官验收有下游的任务；缺省开。 */
-    allowCommanderAccept?: boolean
     rotation?: RotationConfigView
   }
   jev?: JevConfig

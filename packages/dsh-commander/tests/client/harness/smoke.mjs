@@ -247,14 +247,14 @@ const settingsCss = rendered.settings ?? ''
 check('sidebar row renders an svg glyph', /<svg[^>]*width="16"/.test(rendered.nav ?? ''), firstLine(rendered.nav))
 check('settings opts into pointer events', /\.dshc-settings\s*\{[^}]*pointer-events:\s*auto/.test(settingsCss))
 check('settings renders five top tabs', countOf(rendered.settings, 'class="dshc-settings-tab"') === 5, String(countOf(rendered.settings, 'class="dshc-settings-tab"')))
-check('settings default tab has binding + acceptance cards after the summary hero', countOf(rendered.settings, '<section class="dshc-card"') === 2, String(countOf(rendered.settings, '<section class="dshc-card"')))
+check('settings default tab has only the binding card after the summary hero', countOf(rendered.settings, '<section class="dshc-card"') === 1, String(countOf(rendered.settings, '<section class="dshc-card"')))
 check('settings renders bound generation meta', rendered.settings?.includes('已绑定 · 第 1 任') === true)
 check('settings binding summary has workspace/session/rotation', rendered.settings?.includes('工作区') === true && rendered.settings?.includes('会话') === true && rendered.settings?.includes('轮换') === true)
 check('settings no longer renders a model surface', rendered.settings?.includes('Provider') === false && rendered.settings?.includes('推理力度') === false && rendered.settings?.includes('Agent 预设') === false)
 check('settings renders binding session', rendered.settings?.includes('sess_1') === true)
 check('settings renders bound workspace', rendered.settings?.includes('HtDot') === true)
 check('settings renders the persistent save bar', rendered.settings?.includes('所有更改已保存') === true)
-check('settings renders acceptance toggle', rendered.settings?.includes('role="switch"') === true && rendered.settings?.includes('允许指挥官验收有下游的任务') === true)
+check('settings has no commander acceptance toggle (acceptance is human-only)', rendered.settings?.includes('允许指挥官验收有下游的任务') === false && rendered.settings?.includes('settings.accept.') === false)
 
 // ---- cleanup: dispose the transport effect so the polling timer is cleared --
 for (const effect of effects) {

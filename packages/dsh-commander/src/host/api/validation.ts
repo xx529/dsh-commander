@@ -82,8 +82,6 @@ export interface ConfigPatch {
   commander?: {
     model?: { provider?: string; model?: string; reasoningEffort?: string }
     agentPreset?: string
-    /** 是否允许指挥官验收有下游的任务；缺省开。 */
-    allowCommanderAccept?: boolean
     rotation?: { enabled?: boolean; periodDays?: number; includeUserTail?: boolean; toolAudit?: boolean }
   }
   jev?: { endpoint?: string; model?: string; apiKeyEnv?: string; threshold?: number; workspaceThreshold?: number; sessionThreshold?: number; timeoutMs?: number; autoDispatch?: boolean; confirmTimeoutMinutes?: number }
@@ -111,7 +109,7 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
   if (requestId !== null) patch.requestId = requestId
   if (record.commander !== undefined) {
     const commander = requireObject(record.commander)
-    rejectUnknown(commander, ['model', 'agentPreset', 'allowCommanderAccept', 'rotation'], 'commander')
+    rejectUnknown(commander, ['model', 'agentPreset', 'rotation'], 'commander')
     if (commander.sessionId !== undefined || commander.workspaceId !== undefined) throw invalid('binding fields are managed by POST /commander/binding', 'commander.sessionId')
     const out: NonNullable<ConfigPatch['commander']> = {}
     if (commander.model !== undefined) {
@@ -135,10 +133,6 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
     if (commander.agentPreset !== undefined) {
       if (!isString(commander.agentPreset, 0, 64)) throw invalid('agentPreset must be ≤64 chars', 'commander.agentPreset')
       out.agentPreset = commander.agentPreset
-    }
-    if (commander.allowCommanderAccept !== undefined) {
-      if (typeof commander.allowCommanderAccept !== 'boolean') throw invalid('allowCommanderAccept must be a boolean', 'commander.allowCommanderAccept')
-      out.allowCommanderAccept = commander.allowCommanderAccept
     }
     if (commander.rotation !== undefined) {
       const rotation = requireObject(commander.rotation)

@@ -422,7 +422,6 @@ export function configView(config: ConfigRecord): Record<string, unknown> {
       sessionId: config.commander.sessionId,
       model: config.commander.model,
       ...(config.commander.agentPreset !== undefined ? { agentPreset: config.commander.agentPreset } : {}),
-      allowCommanderAccept: config.commander.allowCommanderAccept !== false,
       rotation: {
         enabled: rotation.enabled,
         periodDays: rotation.periodDays,
@@ -467,7 +466,6 @@ export async function handleConfigPut(deps: ApiDeps, body: unknown): Promise<Jso
         ...current.commander,
         ...(patch.commander.model !== undefined ? { model: { ...current.commander.model, ...patch.commander.model } } : {}),
         ...(patch.commander.agentPreset !== undefined ? { agentPreset: patch.commander.agentPreset } : {}),
-        ...(patch.commander.allowCommanderAccept !== undefined ? { allowCommanderAccept: patch.commander.allowCommanderAccept } : {}),
       }
       if (patch.commander.rotation !== undefined) {
         const currentRotation = current.commander.rotation

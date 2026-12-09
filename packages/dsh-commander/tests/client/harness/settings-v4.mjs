@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * v4 settings harness: mounts the real Client settings section in jsdom and
- * drives the B-layout tabs, capability disabled states, acceptance-only save,
+ * drives the B-layout tabs, capability disabled states, the removed acceptance switch,
  * compact workspace rows, timeout stack and rotation button placement.
  *
  * Usage: node settings-v4.mjs [path-to-lib/client.js]
@@ -129,7 +129,6 @@ const baseView = {
     commander: {
       sessionId: 'ses_cmdr_8f31a2',
       workspaceId: 'ws_1',
-      allowCommanderAccept: true,
       rotation: { enabled: true, periodDays: 3, includeUserTail: true, toolAudit: true, generation: 4 },
     },
     jev: {
@@ -223,16 +222,11 @@ check('commander module has no model/reasoning surface',
   && panel?.textContent?.includes('Agent 预设') === false)
 check('settings text leaks no i18n key', /\bsettings\.[a-z]/u.test(container.textContent) === false, container.textContent.match(/\bsettings\.[a-z][a-zA-Z.]*/u)?.[0])
 
-// v4：保存指挥官只提交验收权限。
-const acceptSwitch = panel?.querySelector('.dshc-card [role="switch"]')
-check('accept permission switch exists', acceptSwitch !== null)
-await click(acceptSwitch)
-await saveCurrent()
-check('commander save posts only allowCommanderAccept',
-  configPatches.length === 1
-  && JSON.stringify(configPatches[0]) === JSON.stringify({ commander: { allowCommanderAccept: false } }),
-  JSON.stringify(configPatches[0]))
-check('save bar reports the saved module', saveBar?.textContent?.includes('已保存 · 指挥官') === true, saveBar?.textContent)
+// v4（2026-12-09）：验收只属于人，指挥官模块不再有验收开关，也没有可保存字段。
+check('commander module has no acceptance switch or save surface', panel?.querySelector('.dshc-card [role="switch"]') === null)
+check('acceptance permission card is gone', panel?.textContent?.includes('验收权限') === false)
+check('commander tab posts no config patch', configPatches.length === 0, JSON.stringify(configPatches))
+check('save bar reports everything saved on the commander tab', saveBar?.textContent?.includes('已保存') === true, saveBar?.textContent)
 
 // 工作区：插件 absent，两个 option + select 禁用；auto 原值保留只读。
 await click(tab('workspace'))

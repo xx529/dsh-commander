@@ -35,7 +35,7 @@ export function dependentsOf(tasks: readonly TaskRecord[], taskId: string): Task
 /**
  * 是否仍有「未终结」的后继任务（宽松版，用户 2026-11-27 确认）：
  * done/cancelled/archived 视为已终结，其余（draft/proposed/queued/running/blocked/review）都算。
- * 用于 commander_task_accept 的放行守卫：没有后继的任务只能由人验收。
+ * 用于 TaskView.hasPendingDependents：看板据此决定验收时是否让人填交接说明。
  */
 export function hasPendingDependents(tasks: readonly TaskRecord[], taskId: string): boolean {
   return dependentsOf(tasks, taskId).some((task) => task.status !== 'done' && task.status !== 'cancelled' && task.status !== 'archived')

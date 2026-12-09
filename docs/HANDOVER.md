@@ -429,11 +429,17 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **状态枚举不变**（9 个），看板五列：待派发 / 运行中（queued 并入，卡片标「排队中」）/ 受阻 / 待验收 / 已验收；取消/归档在回收站；**删除通用状态拖拽**，人只保留 accept/archive/restore/cancel 按钮。
 - **唯一迁移入口**：`src/host/tasks/state-machine.ts`（迁移图 + actor 权限 + 守卫 + 副作用）。所有写任务状态的入口（dispatch/report/turn/update/accept/archive/restore/cancel）都经它；`src/host/tasks/dependencies.ts` 负责 `dependsOn/ready/waitingFor` 纯函数与 DAG 校验。
 - **工具面**：新增只读 `commander_task_get`；`commander_task_update` 改为 action enum + 必填 `expectedRevision`（stale → `task_stale_revision`，不落盘）；`commander_task_dispatch` 增加 `dependency_unmet` / `pending_dispatch_exists` 守卫；`commander_task_report` 来源仅 queued/running/blocked。
-- **依赖提醒**：`src/host/tasks/notifications.ts`。accept 首次成功 → `[task-unblocked]`（一次一条，dispatch 结算后 pump 下一条；成功写 `dependencyNotifiedAt`）；cancel 成功 / review 来源 archive → `[task-dependency-blocked]`；Host 不自动派发、不自动改后继状态。
+- **依赖提醒**：`src/host/tasks/notifications.ts`。accept 首次成功 → `[task-unblocked]`（一次一条，dispatch 结算后 pump 下一条；成功写 `dependencyNotifiedAt`；2026-12-09 起触发来源扩展为「交接材料就绪」，并新增 `[task-handoff]` 补投，见 §11.1）；cancel 成功 / review 来源 archive → `[task-dependency-blocked]`；Host 不自动派发、不自动改后继状态。
 - **看板/API**：`PATCH /commander/board/tasks/:id` 只允许 priority/title（status → 400）；新增 `POST /commander/tasks/:id/cancel`；archive 写 `archivedFrom`，restore 按 archivedFrom 回退。
 - **验证（本地，2026-11-22）**：typecheck PASS；`test` **373/373**；`build` PASS；`build:client` + client harness **51/51 smoke + 182/182 interact**（合计 233/233）；m1/m1r/m23 e2e 见交付报告。
 - **部署**：Host 改动 + 新增 `lib/host/tasks/*` → `pnpm --filter dsh-commander build` 后**重装插件 + 重启 DSH**；Client 改动 → 硬刷新。存储零迁移（只加可选字段 `dependsOn/dependencyNotifiedAt/archivedFrom`，不新增表）。
 - **破坏性变更**：task_update 参数（status→action+expectedRevision）、看板 PATCH status（移除）、新增 task_get；旧任务记录可继续读写。
+
+### 11.1 增量：验收只属于人 + 交接说明解耦（2026-12-09）
+
+- **验收只属于人**：模型工具 10 → 9，删除 `commander_task_accept`；设置项 `commander.allowCommanderAccept` 删除（旧 profile 残键读取时忽略、不迁移）；`review>done` 只接受 `user_accept`。人专用 `POST /commander/tasks/:id/accept`（可选 `note`）行为不变；历史 `acceptedBy='commander'` 只作展示。
+- **交接说明解耦**：`DependencyNotifier.afterHandoff(taskId, 'accept'|'report')`；可派发的 draft/proposed 后继收 `[task-unblocked]`（汇总全部上游 `acceptNote` 优先 / `reportSummary` 兜底，一次一条）；已开工的 queued/running/blocked/review 后继收 `[task-handoff]` 补投（不派发、不改状态、不写 `dependencyNotifiedAt`）。`dependsOn` 门控语义不变。
+- **契约**：`docs/architecture/accept-handoff-decoupling-contract-patch.md`（取代 `accept-handoff-contract.md` §3/§4）。**验证**：`docs/validation/dependency-gate-p1p2-2026-12-09/REPORT.md`。
 
 ---
 

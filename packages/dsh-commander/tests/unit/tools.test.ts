@@ -23,10 +23,10 @@ async function setup() {
 
 type WhenFn = (context: { agent?: unknown }) => boolean
 
-test('install registers ten global tools; when() admits only the commander session', async () => {
+test('install registers nine global tools (no commander_task_accept); when() admits only the commander session', async () => {
   const { tools, toolsService } = await setup()
   assert.equal(tools.install(), true)
-  assert.deepEqual(toolsService.registered.map((item) => (item.definition as { name: string }).name).sort(), ['commander_session_list', 'commander_task_accept', 'commander_task_create', 'commander_task_dispatch', 'commander_task_get', 'commander_task_list', 'commander_task_report', 'commander_task_update', 'commander_workspace_list', 'commander_workspace_update'])
+  assert.deepEqual(toolsService.registered.map((item) => (item.definition as { name: string }).name).sort(), ['commander_session_list', 'commander_task_create', 'commander_task_dispatch', 'commander_task_get', 'commander_task_list', 'commander_task_report', 'commander_task_update', 'commander_workspace_list', 'commander_workspace_update'])
   const when = toolsService.registered[0]?.options?.when as WhenFn | undefined
   assert.equal(typeof when, 'function')
   // 全局注册（归属=插件），但只有当前指挥官会话的 step 能看到/调用

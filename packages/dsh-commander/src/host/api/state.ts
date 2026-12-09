@@ -57,9 +57,9 @@ export interface TaskView {
   dependsOn: string[]
   waitingFor: string[]
   ready: boolean
-  /** 是否仍有未终结的后继任务（决定验收是否要求交接说明、指挥官能否验收）。 */
+  /** 是否仍有未终结的后继任务（决定验收时是否提示人填写交接说明）。 */
   hasPendingDependents: boolean
-  /** 最近一次验收来源：人/指挥官；旧记录缺省视为人。 */
+  /** 最近一次验收来源；旧记录可能是历史数据里的 commander（展示用，不再产生新值）。 */
   acceptedBy?: 'user' | 'commander'
   /** 全局单确认卡：该任务是否有未决确认。 */
   pendingDispatch: boolean

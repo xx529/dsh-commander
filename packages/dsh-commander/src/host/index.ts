@@ -242,7 +242,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   })
   dispatchTimeoutNotifier.onPending(dispatchService.currentPending())
   ctx.effect(() => () => dispatchTimeoutNotifier?.dispose())
-  // 5a) 依赖提醒服务（只提醒 commander，不自动派发）：accept/restore/改依赖后入队，dispatch 结算后 pump 下一条。
+  // 5a) 依赖提醒/交接说明服务（只提醒 commander，不自动派发）：验收或报告产生交接材料后投递，dispatch 结算后 pump 下一条。
   const dependencyNotifier = createDependencyNotifier({
     stores,
     deliverer,
@@ -250,7 +250,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     hasPendingDispatch: () => dispatchService.currentPending() !== null,
   })
   ctx.effect(() => () => dependencyNotifier.dispose())
-  // 启动补提醒：ready 且 dependencyNotifiedAt 缺省的任务投一次（失败留待下次 accept/启动）。
+  // 启动补提醒：ready 且 dependencyNotifiedAt 缺省的任务投一次（失败留待下次交接/启动）。
   void dependencyNotifier.backfill()
   // 5a2) 模型工具：指挥官会话内可见（需在 deliverer/notifier 之后创建，以便 cancel/依赖提醒）。
   /** 工作区摘要写入后整帧快照广播（api 在步骤 9 创建，先留晚绑定位）。 */
