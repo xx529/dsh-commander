@@ -596,3 +596,48 @@ test('PATCH board: requirement is normalized, can be cleared, and rejects illega
     host.restoreEnv()
   }
 })
+
+test('session/title 事件推送带标题的整行 task.updated（新会话标题/改名都无需刷新）', async () => {
+  const { webServer, stores, ctx, restoreEnv } = await setup()
+  try {
+    const task = seedTask(stores, {
+      id: 'task_title_1',
+      title: '标题实时更新',
+      status: 'running',
+      primarySessionId: 'session-title-1',
+      assignments: ['session-title-1'],
+    })
+    await stores.tasks.put(task)
+    await stores.sessions.upsert({
+      v: 1, sessionId: 'session-title-1', workspaceId: 'ws-a', taskId: task.id,
+      role: 'work', mode: 'new', createdAt: 1, status: 'running',
+    })
+    const stream = await webServer.invoke('GET', '/commander/state', undefined, { accept: 'text/event-stream' })
+    const taskFrames = () => stream.events.join('').split('\n\n')
+      .filter((block) => block.includes('event: task.updated'))
+      .map((block) => JSON.parse((block.split('data: ')[1] ?? '{}')) as { task?: { id?: string; primarySessionTitle?: string; primarySessionTitleState?: string; status?: string } })
+      .filter((frame) => frame.task?.id === task.id)
+
+    // 1) 新会话拿到标题（自动标题 / 派发 pin）
+    ctx.emit('session/event', { id: 'session-title-1' }, { type: 'session/title', time: 1, data: { title: '导出改造' } })
+    await sleep(30)
+    const first = taskFrames().at(-1)
+    assert.equal(first?.task?.primarySessionTitle, '导出改造')
+    assert.equal(first?.task?.primarySessionTitleState, 'ready')
+
+    // 2) 会话改名 → 立刻再推一行
+    ctx.emit('session/event', { id: 'session-title-1' }, { type: 'session/title', time: 2, data: { title: '导出改造 v2' } })
+    await sleep(30)
+    assert.equal(taskFrames().at(-1)?.task?.primarySessionTitle, '导出改造 v2')
+
+    // 3) 之后普通任务变更（turn/end 自动待验收）也带标题，不会把标题冲成 pending
+    ctx.emit('session/event', { id: 'session-title-1' }, { type: 'turn/end', time: 3, data: { turn: 1, reason: { kind: 'completed' } } })
+    await sleep(30)
+    const afterTurn = taskFrames().at(-1)
+    assert.equal(afterTurn?.task?.primarySessionTitle, '导出改造 v2')
+    assert.equal(afterTurn?.task?.primarySessionTitleState, 'ready')
+    assert.equal(afterTurn?.task?.status, 'review')
+  } finally {
+    restoreEnv()
+  }
+})

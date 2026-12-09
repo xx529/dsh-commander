@@ -1,0 +1,17 @@
+{
+  "page": "http://127.0.0.1:9415/（真实 lib/client.js + React + applyEvent + EventSource；页面不刷新）",
+  "reloads": 1,
+  "observations": {
+    "initial": "标题加载中（primarySessionTitleState=pending；4s 兜底窗口内）",
+    "afterTitlePush": "导出流程重构（task.updated 带 primarySessionTitle + state=ready）",
+    "afterRenamePush": "导出流程重构 v2（同一会话改名）",
+    "frames": [
+      "task.updated",
+      "tasks.changed",
+      "task.updated",
+      "tasks.changed"
+    ],
+    "loads": 1,
+    "fallbackNote": "超过 4s 仍 pending 会显示 #last4 短 id（本轮新增，避免永久占位）"
+  }
+}

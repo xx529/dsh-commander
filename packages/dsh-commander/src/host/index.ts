@@ -30,7 +30,7 @@ import { createMaterialAssets } from './api/material-assets.ts'
 import { createSessionImages } from './api/session-images.ts'
 import { createDispatchService } from './dispatch/service.ts'
 import { createSessionPrewarm } from './session/prewarm.ts'
-import { sessionContentMetrics } from './session/session-content.ts'
+import { readSessionTitlesCached, sessionContentMetrics } from './session/session-content.ts'
 import { createDispatchTimeoutNotifier, type DispatchTimeoutNotifier } from './dispatch/timeout.ts'
 import { agentSessionIdOf, createCommanderTools } from './tools/index.ts'
 import { createWorkStatusTracker } from './trigger/status.ts'
@@ -98,20 +98,45 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   // 3) M1：dispatch 服务（全确认/内存决策）——先于 binding 创建，供 tools/onBound 使用
   /** 当前轮运行统计（SSE 步骤增量也要带 runtime；快照构建前会先水合）。 */
   let taskRuntime: TaskRuntimeTracker | undefined
-  /** 任务变化统一推送：整行 `task.updated` + 当前 `tasks.changed` 计数（面板头部 chip 不跟盘会过期）。 */
+  /**
+   * 会话标题内存快照（sessionId → title）：`session/title` 事件（新会话自动标题、派发 pin、用户改名）
+   * 与标题缓存命中时更新。整行 `task.updated` 必须带上它——否则 0.3.15 的整行覆盖会把快照里的标题
+   * “省略”成 pending，看板只能等刷新/重连才拿到真实标题。
+   */
+  const sessionTitleMemo = new Map<string, string>()
+  /** 只为未知会话尝试一次 cacheOnly 标题读取，避免每条 task.updated 都 stat 会话。 */
+  const titleLookupAttempted = new Set<string>()
+
+  /** 任务变化统一推送：整行 `task.updated`（含当前标题）+ 当前 `tasks.changed` 计数。 */
   const broadcastTaskChange = (task: TaskRecord): void => {
     const runtime = task.status === 'running' ? taskRuntime?.get(task.id) : undefined
     const currentRuntime = runtime !== undefined && runtime.round === (task.round ?? 1) ? runtime : undefined
+    const sessionId = task.primarySessionId
+    const title = sessionId === undefined ? undefined : sessionTitleMemo.get(sessionId)
     sse.broadcast('task.updated', {
       task: buildTaskView(task, {
         lookup: (id) => stores.tasks.get(id),
         tasks: stores.tasks.list(),
         ...(dispatchService.currentPending()?.taskId !== undefined ? { pendingDispatchTaskId: dispatchService.currentPending()?.taskId as string } : {}),
         ...(currentRuntime !== undefined ? { runtime: currentRuntime } : {}),
+        ...(sessionId !== undefined && title !== undefined
+          ? { sessionTitles: new Map([[sessionId, title]]), sessionTitleStates: new Map([[sessionId, 'ready' as const]]) }
+          : {}),
       }),
       rev: sse.rev,
     })
     sse.broadcast('tasks.changed', { counts: countTaskStatuses(stores.tasks.list()), rev: sse.rev })
+    // 未知会话：异步试探一次标题缓存（不阻塞广播、不冷读），命中后补推一行。
+    if (sessionId !== undefined && title === undefined && !titleLookupAttempted.has(sessionId)) {
+      titleLookupAttempted.add(sessionId)
+      void readSessionTitlesCached(ctx, [sessionId], { cacheOnly: true }).then((found) => {
+        const foundTitle = found.get(sessionId)?.title.trim()
+        if (foundTitle === undefined || foundTitle === '') return
+        sessionTitleMemo.set(sessionId, foundTitle)
+        const latest = stores.tasks.get(task.id)
+        if (latest !== undefined) broadcastTaskChange(latest)
+      }).catch(() => undefined)
+    }
   }
   const workStatusTracker = createWorkStatusTracker({
     ctx,
@@ -124,6 +149,35 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     const task = stores.tasks.get(taskId)
     if (task !== undefined) broadcastTaskChange(task)
   }
+
+  /**
+   * 会话标题变更（新会话自动标题 / 派发 pin / 用户改名）→ 立刻重推该会话的任务行。
+   * DSH 的每个 committed event 都会发到 `session/event`（含 `session/title`），无需轮询。
+   */
+  ctx.effect(() => {
+    const handler = (...args: unknown[]): void => {
+      const [sessionArg, eventArg] = args as [
+        { id?: unknown } | undefined,
+        { type?: unknown; data?: Record<string, unknown> } | undefined,
+      ]
+      if (eventArg?.type !== 'session/title') return
+      const sessionId = typeof sessionArg?.id === 'string' ? sessionArg.id : undefined
+      const rawTitle = typeof eventArg.data?.title === 'string' ? eventArg.data.title : ''
+      const title = rawTitle.trim().replace(/\s+/gu, ' ')
+      if (sessionId === undefined || title === '') return
+      sessionTitleMemo.set(sessionId, title)
+      // 同步标题缓存：后续快照/断线重连直接命中（只读这一个会话，标题事件很稀疏）。
+      void readSessionTitlesCached(ctx, [sessionId]).catch(() => undefined)
+      for (const task of stores.tasks.list()) {
+        if (task.primarySessionId !== sessionId) continue
+        broadcastTaskChange(task)
+      }
+    }
+    const disposable = ctx.on('session/event', handler)
+    return () => {
+      try { disposable?.() } catch { /* disposer 幂等 */ }
+    }
+  })
   let dispatchTimeoutNotifier: DispatchTimeoutNotifier | undefined
   const dispatchService = createDispatchService({
     ctx,

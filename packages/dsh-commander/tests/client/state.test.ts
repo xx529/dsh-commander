@@ -615,3 +615,25 @@ test('light task.updated ({taskId,status}) still merges instead of replacing', (
   assert.equal(state.tasks[0]?.workspaceId, 'ws-1')
   assert.equal(state.tasks[0]?.status, 'blocked')
 })
+
+test('task.updated full row applies session title changes (pending→ready, rename)', () => {
+  let state = applySnapshot(createInitialState(), snapshot({
+    rev: 1,
+    tasks: [{ id: 'task_1', status: 'running', primarySessionId: 's1', primarySessionTitleState: 'pending' }],
+  }))
+  // Host 随 session/title 事件推整行：标题 + ready 状态一起到。
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ task: { id: 'task_1', status: 'running', primarySessionId: 's1', primarySessionTitle: '导出改造', primarySessionTitleState: 'ready', updatedAt: 2 }, rev: 2 }),
+    id: '2',
+  })
+  assert.equal(state.tasks[0]?.primarySessionTitle, '导出改造')
+  assert.equal(state.tasks[0]?.primarySessionTitleState, 'ready')
+  // 同一会话改名：整行覆盖必须用新标题，而不是沿用旧标题缓存。
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ task: { id: 'task_1', status: 'running', primarySessionId: 's1', primarySessionTitle: '导出改造 v2', primarySessionTitleState: 'ready', updatedAt: 3 }, rev: 3 }),
+    id: '3',
+  })
+  assert.equal(state.tasks[0]?.primarySessionTitle, '导出改造 v2')
+})

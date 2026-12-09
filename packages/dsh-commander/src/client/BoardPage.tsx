@@ -33,6 +33,9 @@ import { DependencyOverlay } from './BoardDependencies'
 import { useBoardMotion } from './useBoardMotion'
 import { TaskModal, type TaskDetailLoad } from './TaskModal'
 
+/** 标题 pending 兜底：首次看到未就绪标题后，隔多久补一次 board 快照（每会话只一次）。 */
+const TITLE_PENDING_RETRY_MS = 4_000
+
 /** 读取已保存的列宽；没有/损坏时回到五列等分。 */
 function readStoredColumnFr(): number[] {
   try {
@@ -476,6 +479,8 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   React.useEffect(() => () => { hoverClearRef.current?.dispose() }, [])
   const [focusedColumn, setFocusedColumn] = React.useState<BoardColumnId | null>(null)
   const [filter, setFilter] = React.useState<BoardFilter>(() => ({ ...EMPTY_BOARD_FILTER }))
+  /** 标题 pending 超过兜底窗口的会话：显示短 id，避免永远停在「标题加载中」。 */
+  const [titleGraceOver, setTitleGraceOver] = React.useState<ReadonlySet<string>>(() => new Set())
   const boardWrapRef = React.useRef<HTMLDivElement | null>(null)
   const boardRef = React.useRef<HTMLDivElement | null>(null)
   const flightLayerRef = React.useRef<HTMLDivElement | null>(null)
@@ -483,6 +488,48 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   // 看板首次打开：让 Host 在 surface=board 的快照里冷读最多 24 个会话标题；
   // 启动/SSE 快照默认只读缓存，避免重启时批量冷读整包日志。
   React.useEffect(() => { void store.refresh('board') }, [store])
+
+  // SSE 断线重连：普通快照只读标题缓存，可能拿不到最新标题；重连后补一次 board 快照（冷读 ≤24）。
+  const connectionWasLost = React.useRef(false)
+  React.useEffect(() => {
+    if (state.connection === 'reconnecting') {
+      connectionWasLost.current = true
+      return
+    }
+    if (state.connection !== 'live' || !connectionWasLost.current) return
+    connectionWasLost.current = false
+    void store.refresh('board')
+  }, [state.connection, store])
+
+  // 标题未就绪兜底：每个会话只在首次看到 pending 时补一次 board 快照（不轮询）。
+  // Host 正常会随 session/title 事件推整行；这里覆盖「断开期间错过标题事件 / 缓存未命中」。
+  const titleRetryDone = React.useRef<Set<string>>(new Set())
+  const titleRetryTimer = React.useRef<number | undefined>(undefined)
+  React.useEffect(() => {
+    if (titleRetryTimer.current !== undefined) return
+    const pending = state.tasks.filter(task => {
+      const sessionId = task.primarySessionId
+      if (sessionId === undefined || sessionId === '') return false
+      if ((task.primarySessionTitle ?? '').trim() !== '') return false
+      if (task.primarySessionTitleState === 'missing') return false
+      return !titleRetryDone.current.has(sessionId)
+    })
+    if (pending.length === 0) return
+    const pendingIds = pending.map(task => task.primarySessionId).filter((id): id is string => id !== undefined)
+    for (const id of pendingIds) titleRetryDone.current.add(id)
+    titleRetryTimer.current = window.setTimeout(() => {
+      titleRetryTimer.current = undefined
+      setTitleGraceOver(previous => {
+        const next = new Set(previous)
+        for (const id of pendingIds) next.add(id)
+        return next
+      })
+      void store.refresh('board')
+    }, TITLE_PENDING_RETRY_MS)
+  }, [state.tasks, store])
+  React.useEffect(() => () => {
+    if (titleRetryTimer.current !== undefined) window.clearTimeout(titleRetryTimer.current)
+  }, [])
 
   // 为「本轮首次以 review 出现」的任务冻结进入待验收的锚点并落 localStorage。
   // 同一轮内 updatedAt 再变不会刷新锚点；续派 round+1 后首次回到 review 会得到新锚点。
@@ -850,8 +897,10 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   const sessionTitle = sessionId === undefined || sessionId === ''
                     ? ''
                     : (task.primarySessionTitle?.trim() || sessionIndex.titles.get(sessionId)?.trim() || '')
-                  const sessionTitlePending = sessionId !== undefined && sessionId !== ''
+                  const sessionTitleLoading = sessionId !== undefined && sessionId !== ''
                     && sessionTitle === '' && task.primarySessionTitleState !== 'missing'
+                  // 兜底窗口内显示「标题加载中」；超时仍无标题则退回短 id（避免永远占位）。
+                  const sessionTitlePending = sessionTitleLoading && !titleGraceOver.has(sessionId ?? '')
                   const sessionName = sessionId === undefined || sessionId === ''
                     ? t('board.card.noSession')
                     : sessionTitle !== ''
@@ -880,7 +929,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                       : t('board.card.requirementNameHint', { name: requirement })
                   const sessionRowTitle = sessionId === undefined || sessionId === ''
                     ? t('board.card.noSession')
-                    : sessionTitlePending
+                    : sessionTitleLoading
                       ? t('board.card.sessionTitlePendingHint', { id: sessionId })
                       : task.primarySessionTitleState === 'missing'
                         ? t('board.card.sessionMissingHint', { name: sessionName, id: sessionId })
