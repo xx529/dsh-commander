@@ -1,0 +1,297 @@
+{
+  "log": "ill,job_list,job_output,list_agents,list_subagent_models,plugin_manager,present,read,read_image,schedule_create,schedule_edit,schedule_list,schedule_view,send_message,skill,subagent,subagent_fork,todo_write,update_goal,wait_agent,web_fetch,workflow,working_directory,write] toolResult=\"Task task_mxg8jtua79c33a updated: status=running version=8\"\n[m1-e2e-probe] session-event sid=823dc63b type=assistant/message seq=164\n[m1-e2e-probe] stream action=text tools=[ask_user_question,bash,commander_session_list,commander_task_create,commander_task_dispatch,commander_task_get,commander_task_list,commander_task_report,commander_task_update,commander_workspace_list,commander_workspace_update,create_goal,edit,get_goal,glob,grep,job_kill,job_list,job_output,list_agents,list_subagent_models,plugin_manager,present,read,read_image,schedule_create,schedule_edit,schedule_list,schedule_view,send_message,skill,subagent,subagent_fork,todo_write,update_goal,wait_agent,web_fetch,workflow,working_directory,write] toolResult=\"Rejected: invalid_status — set_dependencies is only allowed in draft/proposed/blocked(round 1), current running\"\n[m1-e2e-probe] session-event sid=823dc63b type=assistant/message seq=169\n",
+  "detail": {
+    "id": "task_mxg8jtua79c33a",
+    "title": "HANDOFF-B",
+    "goal": "handoff e2e HANDOFF-B",
+    "status": "running",
+    "workspaceId": "b71b6223-e5c1-48de-bb3d-f975003525fb",
+    "priority": "normal",
+    "commandId": "",
+    "round": 1,
+    "workspaceIds": [
+      "b71b6223-e5c1-48de-bb3d-f975003525fb"
+    ],
+    "primarySessionId": "session-309a686c-9806-497c-97ff-56242070b29e",
+    "assignments": [
+      "session-309a686c-9806-497c-97ff-56242070b29e"
+    ],
+    "createdAt": 1796827248082,
+    "updatedAt": 1796827254693,
+    "lastActivityAt": 1796827254693,
+    "version": 8,
+    "dependsOn": [
+      "task_mxg8jpmg1368d7"
+    ],
+    "waitingFor": [
+      "task_mxg8jpmg1368d7"
+    ],
+    "ready": false,
+    "hasPendingDependents": false,
+    "pendingDispatch": false,
+    "ok": true,
+    "task": {
+      "id": "task_mxg8jtua79c33a",
+      "title": "HANDOFF-B",
+      "goal": "handoff e2e HANDOFF-B",
+      "status": "running",
+      "workspaceId": "b71b6223-e5c1-48de-bb3d-f975003525fb",
+      "priority": "normal",
+      "commandId": "",
+      "round": 1,
+      "workspaceIds": [
+        "b71b6223-e5c1-48de-bb3d-f975003525fb"
+      ],
+      "primarySessionId": "session-309a686c-9806-497c-97ff-56242070b29e",
+      "assignments": [
+        "session-309a686c-9806-497c-97ff-56242070b29e"
+      ],
+      "createdAt": 1796827248082,
+      "updatedAt": 1796827254693,
+      "lastActivityAt": 1796827254693,
+      "version": 8,
+      "dependsOn": [
+        "task_mxg8jpmg1368d7"
+      ],
+      "waitingFor": [
+        "task_mxg8jpmg1368d7"
+      ],
+      "ready": false,
+      "hasPendingDependents": false,
+      "pendingDispatch": false
+    },
+    "acceptance": [],
+    "reportSummary": {
+      "text": "B 会话已跑过一轮，等待上游",
+      "at": 1796827252225,
+      "round": 1
+    },
+    "capabilities": {
+      "policy": "auto",
+      "executor": "capability-panel",
+      "status": "applied",
+      "enabled": [
+        "probe-skill-m1"
+      ],
+      "disabled": [],
+      "disabledCount": 0,
+      "durationMs": 7,
+      "at": 1796827250366
+    },
+    "dispatch": {
+      "v": 1,
+      "id": "dec_b5f0d17c6cc135bbf9814c08",
+      "taskId": "task_mxg8jtua79c33a",
+      "createdAt": 1796827249321,
+      "prefilter": {
+        "workspaceIds": [
+          "b71b6223-e5c1-48de-bb3d-f975003525fb"
+        ],
+        "sessionIds": [
+          "session-82741ea2-91ef-4b5a-950e-e3f4cb5fe236"
+        ],
+        "scores": {
+          "b71b6223-e5c1-48de-bb3d-f975003525fb:new": 0.91
+        },
+        "truncated": false
+      },
+      "candidates": [
+        {
+          "workspaceId": "b71b6223-e5c1-48de-bb3d-f975003525fb",
+          "mode": "new",
+          "score": 0.91
+        }
+      ],
+      "modelSuggestion": "b71b6223-e5c1-48de-bb3d-f975003525fb/new",
+      "jev": {
+        "provider": "typesafe",
+        "endpoint": "http://127.0.0.1:64317/v1/systemone",
+        "model": "fake-jev",
+        "requestId": "req_m1_first_1796827249115",
+        "latencyMs": 1,
+        "ok": true,
+        "pMax": 0.82,
+        "concentration": 0.71,
+        "usage": {
+          "input_tokens": 240,
+          "output_tokens": 48
+        }
+      },
+      "outcome": "confirmed",
+      "finalTarget": {
+        "workspaceId": "b71b6223-e5c1-48de-bb3d-f975003525fb",
+        "mode": "new",
+        "sessionId": "session-309a686c-9806-497c-97ff-56242070b29e"
+      },
+      "confirmedBy": "user",
+      "round": 1,
+      "kind": "initial",
+      "brief": "M1E2E_WORKER 任务标题/目标/验收提示由指挥官自己写；结束时说明产出与证据。",
+      "requestId": "req_m1_confirm_1796827250148",
+      "sessionTitle": "M1 e2e 派发标题"
+    },
+    "dispatches": [
+      {
+        "v": 1,
+        "id": "dec_b5f0d17c6cc135bbf9814c08",
+        "taskId": "task_mxg8jtua79c33a",
+        "createdAt": 1796827249321,
+        "prefilter": {
+          "workspaceIds": [
+            "b71b6223-e5c1-48de-bb3d-f975003525fb"
+          ],
+          "sessionIds": [
+            "session-82741ea2-91ef-4b5a-950e-e3f4cb5fe236"
+          ],
+          "scores": {
+            "b71b6223-e5c1-48de-bb3d-f975003525fb:new": 0.91
+          },
+          "truncated": false
+        },
+        "candidates": [
+          {
+            "workspaceId": "b71b6223-e5c1-48de-bb3d-f975003525fb",
+            "mode": "new",
+            "score": 0.91
+          }
+        ],
+        "modelSuggestion": "b71b6223-e5c1-48de-bb3d-f975003525fb/new",
+        "jev": {
+          "provider": "typesafe",
+          "endpoint": "http://127.0.0.1:64317/v1/systemone",
+          "model": "fake-jev",
+          "requestId": "req_m1_first_1796827249115",
+          "latencyMs": 1,
+          "ok": true,
+          "pMax": 0.82,
+          "concentration": 0.71,
+          "usage": {
+            "input_tokens": 240,
+            "output_tokens": 48
+          }
+        },
+        "outcome": "confirmed",
+        "finalTarget": {
+          "workspaceId": "b71b6223-e5c1-48de-bb3d-f975003525fb",
+          "mode": "new",
+          "sessionId": "session-309a686c-9806-497c-97ff-56242070b29e"
+        },
+        "confirmedBy": "user",
+        "round": 1,
+        "kind": "initial",
+        "brief": "M1E2E_WORKER 任务标题/目标/验收提示由指挥官自己写；结束时说明产出与证据。",
+        "requestId": "req_m1_confirm_1796827250148",
+        "sessionTitle": "M1 e2e 派发标题"
+      }
+    ],
+    "timeline": [
+      {
+        "at": 1796827248082,
+        "type": "created",
+        "actor": "commander",
+        "text": "任务已创建（draft）"
+      },
+      {
+        "at": 1796827249321,
+        "type": "status",
+        "text": "needs_confirmation dec_b5f0d17c6cc135bbf9814c08（候选 1，reason=user_confirm_required）",
+        "round": 1,
+        "actor": "host"
+      },
+      {
+        "at": 1796827250433,
+        "type": "dispatch",
+        "round": 1,
+        "actor": "host",
+        "text": "第 1 轮派发到「m1-e2e-ws-0」（new）· confirmed",
+        "sessionId": "session-309a686c-9806-497c-97ff-56242070b29e"
+      },
+      {
+        "at": 1796827250498,
+        "type": "status",
+        "text": "工作会话回合开始",
+        "round": 1,
+        "actor": "host",
+        "changes": [
+          {
+            "field": "status",
+            "before": "queued",
+            "after": "running"
+          }
+        ]
+      },
+      {
+        "at": 1796827251412,
+        "type": "report",
+        "text": "工作会话回合结束，自动进入待验收（待报告）",
+        "round": 1,
+        "actor": "host",
+        "changes": [
+          {
+            "field": "status",
+            "before": "running",
+            "after": "review"
+          }
+        ]
+      },
+      {
+        "at": 1796827252225,
+        "type": "report",
+        "text": "整理报告：outcome=blocked，验收 0 条（证据不足 0），材料 0 项",
+        "round": 1,
+        "actor": "commander",
+        "reason": "B 会话已跑过一轮，等待上游"
+      },
+      {
+        "at": 1796827253456,
+        "type": "set_dependencies",
+        "actor": "commander",
+        "text": "指挥官更新依赖：新增 HANDOFF-A",
+        "deps": {
+          "added": [
+            "task_mxg8jpmg1368d7"
+          ],
+          "removed": []
+        },
+        "changes": [
+          {
+            "field": "dependsOn",
+            "before": [],
+            "after": [
+              "task_mxg8jpmg1368d7"
+            ]
+          }
+        ]
+      },
+      {
+        "at": 1796827254693,
+        "type": "recover",
+        "text": "从受阻恢复为 running（原受阻原因：B 会话已跑过一轮，等待上游）",
+        "round": 1,
+        "actor": "commander",
+        "changes": [
+          {
+            "field": "status",
+            "before": "blocked",
+            "after": "running"
+          }
+        ],
+        "reason": "B 会话已跑过一轮，等待上游"
+      }
+    ],
+    "sessions": [
+      {
+        "sessionId": "session-309a686c-9806-497c-97ff-56242070b29e",
+        "workspaceId": "b71b6223-e5c1-48de-bb3d-f975003525fb",
+        "workspaceName": "m1-e2e-ws-0",
+        "sessionTitle": "M1 e2e 派发标题",
+        "role": "work",
+        "mode": "new",
+        "round": 1,
+        "status": "idle"
+      }
+    ],
+    "boardEdits": [],
+    "rev": 104
+  }
+}

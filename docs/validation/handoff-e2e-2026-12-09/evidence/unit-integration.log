@@ -1,0 +1,100 @@
+(node:73611) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:73612) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: dispatch: unmet dependency is rejected without creating a confirmation card
+ok 1 - dispatch: unmet dependency is rejected without creating a confirmation card
+  ---
+  duration_ms: 62.103292
+  type: 'test'
+  ...
+# Subtest: dispatch: another task with a pending card returns pending_dispatch_exists; same-task retry still allowed
+ok 2 - dispatch: another task with a pending card returns pending_dispatch_exists; same-task retry still allowed
+  ---
+  duration_ms: 13.620833
+  type: 'test'
+  ...
+# Subtest: accept first success injects one [task-unblocked] and marks dependencyNotifiedAt; duplicate accept does not repeat
+ok 3 - accept first success injects one [task-unblocked] and marks dependencyNotifiedAt; duplicate accept does not repeat
+  ---
+  duration_ms: 11.801459
+  type: 'test'
+  ...
+# Subtest: accept with note reaches a dependent that already started through [task-handoff]; status and dispatch cadence stay unchanged
+ok 4 - accept with note reaches a dependent that already started through [task-handoff]; status and dispatch cadence stay unchanged
+  ---
+  duration_ms: 8.943833
+  type: 'test'
+  ...
+# Subtest: confirmed dispatch clears the card and pumps the next ready task only
+ok 5 - confirmed dispatch clears the card and pumps the next ready task only
+  ---
+  duration_ms: 10.617
+  type: 'test'
+  ...
+# Subtest: cancel notifies draft/proposed dependents with [task-dependency-blocked] and leaves their status unchanged
+ok 6 - cancel notifies draft/proposed dependents with [task-dependency-blocked] and leaves their status unchanged
+  ---
+  duration_ms: 5.009833
+  type: 'test'
+  ...
+# Subtest: archive from review notifies dependents; restore returns to archivedFrom
+ok 7 - archive from review notifies dependents; restore returns to archivedFrom
+  ---
+  duration_ms: 5.062458
+  type: 'test'
+  ...
+# (node:73613) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: backfill does not notify plain tasks without dependencies; ready dependent gets one notice and a timestamp
+ok 8 - backfill does not notify plain tasks without dependencies; ready dependent gets one notice and a timestamp
+  ---
+  duration_ms: 5.48425
+  type: 'test'
+  ...
+# Subtest: collectHandoffNotes prefers acceptNote per upstream and falls back to reportSummary
+ok 9 - collectHandoffNotes prefers acceptNote per upstream and falls back to reportSummary
+  ---
+  duration_ms: 0.998125
+  type: 'test'
+  ...
+# Subtest: buildUnblockedText carries handoff notes from every upstream (fan-in supplement)
+ok 10 - buildUnblockedText carries handoff notes from every upstream (fan-in supplement)
+  ---
+  duration_ms: 0.446375
+  type: 'test'
+  ...
+# Subtest: afterHandoff: ready dependents get [task-unblocked]; running dependents get a [task-handoff] supplement
+ok 11 - afterHandoff: ready dependents get [task-unblocked]; running dependents get a [task-handoff] supplement
+  ---
+  duration_ms: 1.642584
+  type: 'test'
+  ...
+# Subtest: afterHandoff supplement is idempotent; a later upstream accept adds only the new note
+ok 12 - afterHandoff supplement is idempotent; a later upstream accept adds only the new note
+  ---
+  duration_ms: 1.322667
+  type: 'test'
+  ...
+# Subtest: afterHandoff(report) uses reportSummary as the earlier fallback and never unblocks a draft dependent
+ok 13 - afterHandoff(report) uses reportSummary as the earlier fallback and never unblocks a draft dependent
+  ---
+  duration_ms: 1.578875
+  type: 'test'
+  ...
+# Subtest: buildHandoffText keeps the supplement wording free of dispatch instructions
+ok 14 - buildHandoffText keeps the supplement wording free of dispatch instructions
+  ---
+  duration_ms: 0.4915
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 474.673708

@@ -1,0 +1,234 @@
+{
+  "generatedAt": "2026-12-09T14:41:24.873Z",
+  "task": "task_mxg7vdgl8f9be7",
+  "checks": [
+    {
+      "id": "隔离真实 Host boot",
+      "ok": true,
+      "evidence": "base=http://127.0.0.1:64329",
+      "kind": "check"
+    },
+    {
+      "id": "probe 工作区就绪",
+      "ok": true,
+      "evidence": "wsId=b71b6223-e5c1-48de-bb3d-f975003525fb",
+      "kind": "check"
+    },
+    {
+      "id": "绑定指挥官会话",
+      "ok": true,
+      "evidence": "sid=session-c7939fdf-d45b-4e5e-b867-54ff823dc63b",
+      "kind": "check"
+    },
+    {
+      "id": "创建任务 HANDOFF-A",
+      "ok": true,
+      "evidence": "id=task_mxg8jpmg1368d7 status=draft",
+      "kind": "check"
+    },
+    {
+      "id": "上游 A 处于 review 且已有 reportSummary（尚无 acceptNote）",
+      "ok": true,
+      "evidence": "status=review reportSummary=HANDOFF-REPORT-A acceptNote=none",
+      "kind": "check"
+    },
+    {
+      "id": "创建任务 HANDOFF-B",
+      "ok": true,
+      "evidence": "id=task_mxg8jtua79c33a status=draft",
+      "kind": "check"
+    },
+    {
+      "id": "下游 B 已真实开工过（primarySessionId 非空）且现在 blocked",
+      "ok": true,
+      "evidence": "status=blocked session=session-309a686c-9806-497c-97ff-56242070b29e",
+      "kind": "check"
+    },
+    {
+      "id": "blocked(round1) 下游可以补依赖（唯一可行的补依赖入口）",
+      "ok": true,
+      "evidence": "dependsOn=[\"task_mxg8jpmg1368d7\"]",
+      "kind": "check"
+    },
+    {
+      "id": "recoverTo running：下游 B 以已开工状态回到 running（保留 primarySessionId）",
+      "ok": true,
+      "evidence": "status=running session=session-309a686c-9806-497c-97ff-56242070b29e",
+      "kind": "check"
+    },
+    {
+      "id": "set_dependencies 对 running 下游被拒绝（invalid_status），依赖未变",
+      "ok": true,
+      "evidence": "Rejected: invalid_status — set_dependencies is only allowed in draft/proposed/blocked(round 1), current running",
+      "kind": "check"
+    },
+    {
+      "id": "创建任务 HANDOFF-D",
+      "ok": true,
+      "evidence": "id=task_mxg8k0ubf8df40 status=draft",
+      "kind": "check"
+    },
+    {
+      "id": "blocked(round1) 的 D 也可以补依赖",
+      "ok": true,
+      "evidence": "dependsOn=[\"task_mxg8jpmg1368d7\"]",
+      "kind": "check"
+    },
+    {
+      "id": "recoverTo review：下游 D 处于 review 且有未满足依赖",
+      "ok": true,
+      "evidence": "status=review dependsOn=[\"task_mxg8jpmg1368d7\"]",
+      "kind": "check"
+    },
+    {
+      "id": "D report(blocked) 带验收项（review 恢复要求 acceptance≥1）",
+      "ok": true,
+      "evidence": "acceptance=1",
+      "kind": "check"
+    },
+    {
+      "id": "set_dependencies 对 review 下游被拒绝（invalid_status）",
+      "ok": true,
+      "evidence": "Rejected: invalid_status — set_dependencies is only allowed in draft/proposed/blocked(round 1), current review",
+      "kind": "check"
+    },
+    {
+      "id": "创建任务 HANDOFF-C",
+      "ok": true,
+      "evidence": "id=task_mxg8k7ub6fe47a status=draft dependsOn=task_mxg8jpmg1368d7",
+      "kind": "check"
+    },
+    {
+      "id": "人 accept 上游 A（带交接说明）成功",
+      "ok": true,
+      "evidence": "http=200 status=done note=HANDOFF-NOTE-A",
+      "kind": "check"
+    },
+    {
+      "id": "S1 running 下游 B 收到一条 [task-handoff]（含 acceptNote，source.kind=commander-task-handoff）",
+      "ok": true,
+      "evidence": "[task-handoff] taskId=task_mxg8jtua79c33a status=running\\n上游交接材料已更新；该下游已经开始，不要重复派发，也不要自行改它的状态。\\n交接说明（请原文写进下游任务下一次的 prompt）：\\n- 上游「HANDOFF-A」（taskId=task_mxg8jpmg1368d7）验收时留下的交接说明，第 1 轮：\\nHANDOFF-NOTE-A\\n请在下一次给该任务写 prompt（新的首派或续派）时把交接说明原文写进去",
+      "kind": "check"
+    },
+    {
+      "id": "S2 review 下游 D 收到一条 [task-handoff]（含 acceptNote）",
+      "ok": true,
+      "evidence": "[task-handoff] taskId=task_mxg8k0ubf8df40 status=review\\n上游交接材料已更新；该下游已经开始，不要重复派发，也不要自行改它的状态。\\n交接说明（请原文写进下游任务下一次的 prompt）：\\n- 上游「HANDOFF-A」（taskId=task_mxg8jpmg1368d7）验收时留下的交接说明，第 1 轮：\\nHANDOFF-NOTE-A\\n请在下一次给该任务写 prompt（新的首派或续派）时把交接说明原文写进去；",
+      "kind": "check"
+    },
+    {
+      "id": "S3 acceptNote 优先：A 同时有 reportSummary 时只送 acceptNote",
+      "ok": true,
+      "evidence": "acceptNote only",
+      "kind": "check"
+    },
+    {
+      "id": "S4 可派发后继 C 仍收到 [task-unblocked]（含 acceptNote，source.kind=commander-task-unblocked）",
+      "ok": true,
+      "evidence": "[task-unblocked] taskId=task_mxg8k7ub6fe47a status=draft\\n上游已验收，依赖已满足。本任务可以派发。\\n交接说明（请原文写进下游任务下一次的 prompt）：\\n- 上游「HANDOFF-A」（taskId=task_mxg8jpmg1368d7）验收时留下的交接说明，第 1 轮：\\nHANDOFF-NOTE-A\\n请调用 commander_task_dispatch(taskId=task_mxg8k7ub6fe47",
+      "kind": "check"
+    },
+    {
+      "id": "S4 [task-unblocked] 只投一条（C 一个可派发后继）",
+      "ok": true,
+      "evidence": "count=1",
+      "kind": "check"
+    },
+    {
+      "id": "S1 下游 B 状态不变（running）、未被重新派发",
+      "ok": true,
+      "evidence": "status=running sessionSame=true dispatches=1",
+      "kind": "check"
+    },
+    {
+      "id": "S2 下游 D 状态不变（review）",
+      "ok": true,
+      "evidence": "status=review",
+      "kind": "check"
+    },
+    {
+      "id": "S4 下游 C 仍 draft，且只收到一条 [task-unblocked]",
+      "ok": true,
+      "evidence": "status=draft unblockedForC=1",
+      "kind": "check"
+    },
+    {
+      "id": "accept 前没有未决确认卡，[task-handoff] 未被单卡门控阻塞",
+      "ok": true,
+      "evidence": "null",
+      "kind": "check"
+    },
+    {
+      "id": "重复 accept 幂等（duplicate=true）",
+      "ok": true,
+      "evidence": "http=200 duplicate=true",
+      "kind": "check"
+    },
+    {
+      "id": "同材料再次触发不产生第二条 [task-handoff]/[task-unblocked]",
+      "ok": true,
+      "evidence": "handoff 2->2 unblocked 1->1",
+      "kind": "check"
+    },
+    {
+      "id": "创建任务 HANDOFF-A2",
+      "ok": true,
+      "evidence": "id=task_mxg8kave0ae312 status=draft",
+      "kind": "check"
+    },
+    {
+      "id": "创建任务 HANDOFF-B2",
+      "ok": true,
+      "evidence": "id=task_mxg8kf0o4845b8 status=draft",
+      "kind": "check"
+    },
+    {
+      "id": "兜底场景：B2 补依赖并回到 running",
+      "ok": true,
+      "evidence": "dependsOn=[\"task_mxg8kave0ae312\"] status=running",
+      "kind": "check"
+    },
+    {
+      "id": "兜底场景：人 accept A2 且不写 acceptNote",
+      "ok": true,
+      "evidence": "http=200 acceptNote=none reportSummary=HANDOFF-REPORT-A2",
+      "kind": "check"
+    },
+    {
+      "id": "S3 没有 acceptNote 时用 reportSummary 兜底（含「报告先到，尚未验收」且不含验收说明）",
+      "ok": true,
+      "evidence": "[task-handoff] taskId=task_mxg8kf0o4845b8 status=running\\n上游交接材料已更新；该下游已经开始，不要重复派发，也不要自行改它的状态。\\n交接说明（请原文写进下游任务下一次的 prompt）：\\n- 上游「HANDOFF-A2」（taskId=task_mxg8kave0ae312）整理的报告结论，第 1 轮（报告先到，尚未验收）：\\nHANDOFF-REPORT-A2\\n请在下一次给该任务写 prompt（新的首派或续派",
+      "kind": "check"
+    },
+    {
+      "id": "FINDING：accept 无 note 时兜底文案仍写「尚未验收」，与 A2 已 done 不符",
+      "ok": false,
+      "evidence": "A2 status=done labelHasNotAccepted=true",
+      "kind": "info"
+    },
+    {
+      "id": "兜底场景下游 B2 状态不变（running）",
+      "ok": true,
+      "evidence": "status=running",
+      "kind": "check"
+    },
+    {
+      "id": "兜底场景重复 accept 也不产生第二条",
+      "ok": true,
+      "evidence": "duplicate=true b2HandoffCount=1",
+      "kind": "check"
+    },
+    {
+      "id": "隔离 Host 未出现运行时错误",
+      "ok": true,
+      "evidence": "[commander] host ready (version=0.1.0, domainVia=defineDomain, configInitialized=true, panel=present)\n",
+      "kind": "check"
+    }
+  ],
+  "summary": {
+    "total": 36,
+    "pass": 36,
+    "fail": 0,
+    "info": 1
+  }
+}

@@ -1,0 +1,43 @@
+(node:73301) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[task-handoff] e2e（证据：tests/artifacts/handoff/e2e）
+  PASS 隔离真实 Host boot —— base=http://127.0.0.1:64329
+  PASS probe 工作区就绪 —— wsId=b71b6223-e5c1-48de-bb3d-f975003525fb
+  PASS 绑定指挥官会话 —— sid=session-c7939fdf-d45b-4e5e-b867-54ff823dc63b
+  PASS 创建任务 HANDOFF-A —— id=task_mxg8jpmg1368d7 status=draft
+  PASS 上游 A 处于 review 且已有 reportSummary（尚无 acceptNote） —— status=review reportSummary=HANDOFF-REPORT-A acceptNote=none
+  PASS 创建任务 HANDOFF-B —— id=task_mxg8jtua79c33a status=draft
+  PASS 下游 B 已真实开工过（primarySessionId 非空）且现在 blocked —— status=blocked session=session-309a686c-9806-497c-97ff-56242070b29e
+  PASS blocked(round1) 下游可以补依赖（唯一可行的补依赖入口） —— dependsOn=["task_mxg8jpmg1368d7"]
+  PASS recoverTo running：下游 B 以已开工状态回到 running（保留 primarySessionId） —— status=running session=session-309a686c-9806-497c-97ff-56242070b29e
+  PASS set_dependencies 对 running 下游被拒绝（invalid_status），依赖未变 —— Rejected: invalid_status — set_dependencies is only allowed in draft/proposed/blocked(round 1), current running
+  PASS 创建任务 HANDOFF-D —— id=task_mxg8k0ubf8df40 status=draft
+  PASS blocked(round1) 的 D 也可以补依赖 —— dependsOn=["task_mxg8jpmg1368d7"]
+  PASS recoverTo review：下游 D 处于 review 且有未满足依赖 —— status=review dependsOn=["task_mxg8jpmg1368d7"]
+  PASS D report(blocked) 带验收项（review 恢复要求 acceptance≥1） —— acceptance=1
+  PASS set_dependencies 对 review 下游被拒绝（invalid_status） —— Rejected: invalid_status — set_dependencies is only allowed in draft/proposed/blocked(round 1), current review
+  PASS 创建任务 HANDOFF-C —— id=task_mxg8k7ub6fe47a status=draft dependsOn=task_mxg8jpmg1368d7
+  PASS 人 accept 上游 A（带交接说明）成功 —— http=200 status=done note=HANDOFF-NOTE-A
+  PASS S1 running 下游 B 收到一条 [task-handoff]（含 acceptNote，source.kind=commander-task-handoff） —— [task-handoff] taskId=task_mxg8jtua79c33a status=running\n上游交接材料已更新；该下游已经开始，不要重复派发，也不要自行改它的状态。\n交接说明（请原文写进下游任务下一次的 prompt）：\n- 上游「HANDOFF-A」（taskId=task_mxg8jpmg1368d7）验收时留下的交接说明，第 1 轮：\nHANDOFF-NOTE-A\n请在下一次给该任务写 prompt（新的首派或续派）时把交接说明原文写进去
+  PASS S2 review 下游 D 收到一条 [task-handoff]（含 acceptNote） —— [task-handoff] taskId=task_mxg8k0ubf8df40 status=review\n上游交接材料已更新；该下游已经开始，不要重复派发，也不要自行改它的状态。\n交接说明（请原文写进下游任务下一次的 prompt）：\n- 上游「HANDOFF-A」（taskId=task_mxg8jpmg1368d7）验收时留下的交接说明，第 1 轮：\nHANDOFF-NOTE-A\n请在下一次给该任务写 prompt（新的首派或续派）时把交接说明原文写进去；
+  PASS S3 acceptNote 优先：A 同时有 reportSummary 时只送 acceptNote —— acceptNote only
+  PASS S4 可派发后继 C 仍收到 [task-unblocked]（含 acceptNote，source.kind=commander-task-unblocked） —— [task-unblocked] taskId=task_mxg8k7ub6fe47a status=draft\n上游已验收，依赖已满足。本任务可以派发。\n交接说明（请原文写进下游任务下一次的 prompt）：\n- 上游「HANDOFF-A」（taskId=task_mxg8jpmg1368d7）验收时留下的交接说明，第 1 轮：\nHANDOFF-NOTE-A\n请调用 commander_task_dispatch(taskId=task_mxg8k7ub6fe47
+  PASS S4 [task-unblocked] 只投一条（C 一个可派发后继） —— count=1
+  PASS S1 下游 B 状态不变（running）、未被重新派发 —— status=running sessionSame=true dispatches=1
+  PASS S2 下游 D 状态不变（review） —— status=review
+  PASS S4 下游 C 仍 draft，且只收到一条 [task-unblocked] —— status=draft unblockedForC=1
+  PASS accept 前没有未决确认卡，[task-handoff] 未被单卡门控阻塞 —— null
+  PASS 重复 accept 幂等（duplicate=true） —— http=200 duplicate=true
+  PASS 同材料再次触发不产生第二条 [task-handoff]/[task-unblocked] —— handoff 2->2 unblocked 1->1
+  PASS 创建任务 HANDOFF-A2 —— id=task_mxg8kave0ae312 status=draft
+  PASS 创建任务 HANDOFF-B2 —— id=task_mxg8kf0o4845b8 status=draft
+  PASS 兜底场景：B2 补依赖并回到 running —— dependsOn=["task_mxg8kave0ae312"] status=running
+  PASS 兜底场景：人 accept A2 且不写 acceptNote —— http=200 acceptNote=none reportSummary=HANDOFF-REPORT-A2
+  PASS S3 没有 acceptNote 时用 reportSummary 兜底（含「报告先到，尚未验收」且不含验收说明） —— [task-handoff] taskId=task_mxg8kf0o4845b8 status=running\n上游交接材料已更新；该下游已经开始，不要重复派发，也不要自行改它的状态。\n交接说明（请原文写进下游任务下一次的 prompt）：\n- 上游「HANDOFF-A2」（taskId=task_mxg8kave0ae312）整理的报告结论，第 1 轮（报告先到，尚未验收）：\nHANDOFF-REPORT-A2\n请在下一次给该任务写 prompt（新的首派或续派
+  FINDING FINDING：accept 无 note 时兜底文案仍写「尚未验收」，与 A2 已 done 不符 —— A2 status=done labelHasNotAccepted=true
+  PASS 兜底场景下游 B2 状态不变（running） —— status=running
+  PASS 兜底场景重复 accept 也不产生第二条 —— duplicate=true b2HandoffCount=1
+  PASS 隔离 Host 未出现运行时错误 —— [commander] host ready (version=0.1.0, domainVia=defineDomain, configInitialized=true, panel=present)
+
+
+汇总：36/36 PASS，0 FAIL，1 INFO

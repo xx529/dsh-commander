@@ -1,0 +1,123 @@
+{
+  "status": 200,
+  "body": {
+    "ok": true,
+    "task": {
+      "id": "task_mxg8jpmg1368d7",
+      "title": "HANDOFF-A",
+      "goal": "handoff e2e HANDOFF-A",
+      "status": "done",
+      "workspaceId": "b71b6223-e5c1-48de-bb3d-f975003525fb",
+      "priority": "normal",
+      "commandId": "",
+      "round": 1,
+      "pendingContinue": false,
+      "primarySessionId": "session-82741ea2-91ef-4b5a-950e-e3f4cb5fe236",
+      "assignments": [
+        "session-82741ea2-91ef-4b5a-950e-e3f4cb5fe236"
+      ],
+      "acceptance": [
+        {
+          "id": "acc_mxg8jsw276563e",
+          "text": "A 交付完成",
+          "evidence": "tests/artifacts/handoff/e2e",
+          "source": "commander",
+          "derivedFrom": {
+            "sessionId": "session-82741ea2-91ef-4b5a-950e-e3f4cb5fe236",
+            "seq": 0
+          },
+          "state": "evidence_present"
+        }
+      ],
+      "timeline": [
+        {
+          "at": 1796827242616,
+          "type": "created",
+          "actor": "commander",
+          "text": "任务已创建（draft）"
+        },
+        {
+          "at": 1796827243969,
+          "type": "status",
+          "text": "needs_confirmation dec_1884e409fd2fb50e626bdcca（候选 1，reason=user_confirm_required）",
+          "round": 1,
+          "actor": "host"
+        },
+        {
+          "at": 1796827245072,
+          "type": "dispatch",
+          "round": 1,
+          "actor": "host",
+          "text": "第 1 轮派发到「m1-e2e-ws-0」（new）· confirmed",
+          "sessionId": "session-82741ea2-91ef-4b5a-950e-e3f4cb5fe236"
+        },
+        {
+          "at": 1796827245143,
+          "type": "status",
+          "text": "工作会话回合开始",
+          "round": 1,
+          "actor": "host",
+          "changes": [
+            {
+              "field": "status",
+              "before": "queued",
+              "after": "running"
+            }
+          ]
+        },
+        {
+          "at": 1796827245971,
+          "type": "report",
+          "text": "工作会话回合结束，自动进入待验收（待报告）",
+          "round": 1,
+          "actor": "host",
+          "changes": [
+            {
+              "field": "status",
+              "before": "running",
+              "after": "review"
+            }
+          ]
+        },
+        {
+          "at": 1796827246850,
+          "type": "report",
+          "round": 1,
+          "actor": "commander",
+          "text": "整理报告：outcome=delivered，验收 1 条（证据不足 0），材料 0 项"
+        },
+        {
+          "at": 1796827266922,
+          "type": "accept",
+          "text": "第 1 轮验收通过，交接说明：HANDOFF-NOTE-A",
+          "round": 1,
+          "actor": "user",
+          "changes": [
+            {
+              "field": "status",
+              "before": "review",
+              "after": "done"
+            }
+          ]
+        }
+      ],
+      "createdAt": 1796827242616,
+      "updatedAt": 1796827266922,
+      "lastActivityAt": 1796827266922,
+      "version": 7,
+      "dependsOn": [],
+      "waitingFor": [],
+      "ready": false,
+      "hasPendingDependents": true,
+      "pendingDispatch": false,
+      "acceptNote": {
+        "text": "HANDOFF-NOTE-A",
+        "at": 1796827266922,
+        "round": 1
+      },
+      "acceptedBy": "user"
+    },
+    "duplicate": false,
+    "rev": 173
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "task_mxg8k7ub6fe47a",
+  "title": "HANDOFF-C",
+  "status": "draft",
+  "workspaceId": "",
+  "workspaceIds": [],
+  "priority": "normal",
+  "round": 1,
+  "pendingContinue": false,
+  "createdAt": 1796827266227,
+  "sessionCount": 0,
+  "acceptanceCount": 0,
+  "evidenceInsufficientCount": 0,
+  "lastActivityAt": 1796827266227,
+  "capability": {
+    "status": "none",
+    "enabledCount": 0,
+    "disabledCount": 0
+  },
+  "updatedAt": 1796827266227,
+  "dependsOn": [
+    "task_mxg8jpmg1368d7"
+  ],
+  "waitingFor": [
+    "task_mxg8jpmg1368d7"
+  ],
+  "ready": false,
+  "hasPendingDependents": false,
+  "pendingDispatch": false
+}

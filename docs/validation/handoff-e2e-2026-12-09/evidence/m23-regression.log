@@ -1,0 +1,36 @@
+(node:73913) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+M2/M3 e2e（证据：tests/artifacts/m2/e2e、tests/artifacts/m3/e2e）
+  PASS M2/M3 boot（隔离真实 Host） —— health 200
+  PASS health panel:present —— {"ok":true,"version":"0.1.0","panel":"present","binding":"unbound","nativeShell":"disabled","nativeShellPid":null,"timeline":{"applyStartedAt":1796827383535,"readyAt":1796827383660,"firstRequestAt":1796827383894,"firstSseAt":0,"processStartedAt":1796827379325}}
+  PASS probe 工作区注册 —— wsId=17acf511-9e2a-4538-ade8-43d0797c01ed
+  PASS 绑定指挥官会话 —— sid=session-05c787c6-2b31-4036-9aa3-dfc1ca92f0c3
+  PASS M2 commander_task_create（T1） —— taskId=task_mxg8msis28e4d1
+  PASS M2 PATCH priority=high → 200 且 task.priority=high —— http=200
+  PASS M2 GET tasks/:id 含 boardEdits 摘要（≥1） —— boardEdits=1
+  PASS M2 GET tasks/:id timeline 含结构化 edit（actor + before→after） —— {"at":1796827386909,"type":"edit","actor":"user","text":"用户改板：优先级「normal」→「high」","changes":[{"field":"priority","before":"normal","after":"high"}]}
+  PASS M2 同 editId 幂等（第二次 200，boardEdits 不重复增加） —— edits=2
+  PASS M2 PATCH status 一律拒绝（400/409，走人专用路由） —— http=400 body={"ok":false,"code":"invalid_request","message":"status 不能通过看板 PATCH 修改：请用 accept/archive/restore/cancel 路由或 commander 工具","field":"field"}
+  PASS M2 PATCH 非法 priority → 400 invalid_request —— http=400
+  PASS M2 `[board-edit]` 注入指挥官（合并窗口=20ms，一次/批） —— messages=1
+  PASS M3 派发后任务进入运行中/已自动待验收并绑定工作会话（T1） —— status=running session=session-2b39fb25-0346-41d6-9ef0-cf863b9aa72d
+  PASS M3 turn/end → 任务自动进待验收并带 reportPending（不等 report） —— status=review reportPending=true
+  PASS M3 turn/end → 指挥官收到 `[session-reply]` 且带工作会话最后一条文本（格式 taskId/sessionId/turnId/seq/truncated） —— count=2
+  PASS M3 9KB 工作回复 → 注入 8KB 截断（6KB 头 + 2KB 尾 + truncated=true） —— {"type":"agent/inbox/spliced","seq":68,"time":1796827390261,"data":{"target":"next-turn","start":0,"inserted":[{"id":"91ac8ff0-6cca-4aa9-a5b8-6ab38a05086c","rol
+  PASS M3 metrics.injections ≥1 —— {"injections":1,"deduped":0,"pendingSkipped":0,"injectFailures":0,"projectionUnavailable":0,"sessionCache":{"titleBatches":2,"titleReads":2,"titleSkipped":0,"contentReads":0,"handleReads":0,"handleFallbacks":0,"freshHits":0,"titleHits":0,"contentHits":0,"staleHits":0,"refreshes":0,"refreshFailures":0,"refreshQueued":0,"refreshDeferred":0,"refreshSkippedDuringDispatch":0,"refreshesInterrupted":0,"sizeMisses":0,"memoryRejected":0,"unstableReads":0,"evictions":0,"cacheEntries":0,"cacheBytes":0,"refreshQueueDepth":0,"refreshActive":0,"prewarm":{"enabled":false,"status":"disabled","runId":"","runs":0,"successes":0,"failures":0,"skipped":0,"candidates":0,"sessions":0,"target":0,"scope":"all","attempted":0,"loaded":0,"skippedNoStat":0,"readFailures":0,"budgetMs":300000,"scheduledAt":0,"delayMs":0,"endedAt":0,"truncated":false,"durationMs":0,"lastAt":0,"retries":0}}}
+  PASS M3 commander_task_report → task review + acceptance≥1 + evidence_present —— status=review acceptance=1
+  PASS M3 report 成功后「待报」标记消失 —— reportPending=false
+  PASS M2 PATCH status 不再接受（400/409） —— http=400
+  PASS M3 POST accept（review→done）+ timeline accept —— http=200 status=done
+  PASS M3 第二个任务 commander_task_report → review —— status=review
+  PASS M5 POST continue（旧 /rework 别名）→ 200，任务保持 review，写批注+continue_request —— http=200 status=review
+  PASS M5 continue 请求注入指挥官（[task-continue] + 批注） —— events=1
+  PASS M5 不再直接给工作会话发「上一轮验收未通过」brief —— events=20
+  PASS M2 archive（done→archived） —— http=200 status=archived
+  PASS M2 GET /commander/archive 包含 T1 —— http=200 tasks=1
+  PASS M2 restore（archived→archivedFrom=done） —— http=200 status=done
+  PASS M2 archiveSummary 存在（archivedCount/cancelledCount） —— {"archivedCount":0,"cancelledCount":0}
+  PASS M3 审批 pending 时跳过注入 e2e —— UNVERIFIED：隔离环境难稳定造 PendingApproval；由集成测试（pending_interaction skip）覆盖
+  PASS M2/M3 live 看板/审批卡走查 —— UNVERIFIED：待 devops 重载 + 页面硬刷新后统一走查（Lead 安排）
+
+汇总：29/29 PASS，0 FAIL，2 INFO
