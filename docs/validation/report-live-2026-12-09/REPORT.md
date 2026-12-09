@@ -112,3 +112,41 @@ test('task.updated full row drops fields the Host cleared (reportPending / requi
 | `verify-bundle` | `ok:true`，881,855 B |
 | interact / board-panel / board-card / board-motion / board-hover | **257/257、83/83、13/13、28、7/7**（`flicker:0`） |
 | `tests/e2e/m23-e2e.mjs`（隔离真实 Host） | **29/29 PASS** |
+
+## 8. 发布与 Desktop 安装（v0.3.15）
+
+| 项 | 值 |
+|---|---|
+| 版本 | **0.3.15** |
+| 功能提交 | `aa5d6f8` `fix(client): report 成功后「待报」徽标即时消失（整行覆盖而非浅合并）` |
+| 发布提交 | `e930bca` `chore: release v0.3.15`（master 已推送） |
+| Tag | annotated `v0.3.15`，tag object `e5aeb58c…`，指向 `e930bca…`，远端已核对 |
+| Release | https://github.com/xx529/dsh-commander/releases/tag/v0.3.15 |
+| 资产 | tgz 2,863,218 B `355622a4…`（下载后 cmp 一致）/ shell 5,799,664 B `1c5c6e67…` / sha256 均 `uploaded` |
+| 塔包 | 88 files，`version=0.3.15`，`scripts.prepare` 已移除；包内产物与仓库构建逐项一致 |
+| Host 产物 | 与已装 0.3.14 **逐字节相同**（`diff -rq lib/host` 无差异）→ 本轮纯 Client 修复 |
+
+安装：
+
+| 项 | 值 |
+|---|---|
+| 备份 | `/tmp/dsh-commander-before-release-0315-20261209-124454/dsh-commander`（旧 0.3.14） |
+| 安装方式 | `plugin_manager remove_bundle` → `install_bundle .../v0.3.15/dsh-commander-0.3.15-release.tgz` |
+| 结果 | `version=0.3.15`，`application=restart-required`（plugin-manager 保守口径），`restartReason=unmanaged-plugin` |
+| 安装后核对 | 版本 `0.3.15`，`scripts.prepare` 不存在；`lib/client.js` SHA `1c8b54a0…`；`lib/host` 与 0.3.14 一致 |
+| profile 依赖 | `~/.dsh/profiles/desktop/package.json` → v0.3.15 Release URL |
+
+## 9. 生效方式：**硬刷新即可**（本轮无 Host 改动）
+
+实测（未重启宿主，宿主 PID 34075 全程存活）：
+
+- live graph `dsh-commander` rev `282a15a7f978 → d9254aae350b`；
+- `GET /plugins/??dsh-commander/client.js&rev=d9254aae350b` 返回 881,925 B，
+  **以已装 `lib/client.js`（`1c8b54a0…`）为前缀 + 70 B sourceMappingURL**（逐字节前缀相等）；即新 Client 已可被页面取到；
+- 安装返回的 `restart-required` 是 plugin-manager 对「插件列表外条目」的保守口径；Host 字节未变，无需重启。
+
+用户操作：**Cmd+Shift+R 硬刷新**一次即可。验收线索：
+
+1. 开着看板，让一张卡跑完一轮 → 「待验收」列自动出现该卡 + 「待报」（不需要刷新，已由浏览器验证）；
+2. 让 commander 对这张待报卡完成 `commander_task_report`（delivered/partial/blocked 任一）→ 不刷新，**≤1s** 内「待报」消失、卡片变普通待验收、列计数同步；
+3. 多标签页同样各自 ≤1s 更新（SSE 广播），断线重连以整包快照对齐。
