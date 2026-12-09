@@ -132,6 +132,14 @@ try {
         overflow: filterBar.scrollWidth > filterBar.clientWidth + 1,
       },
       keywordInput: rect(keywordInput),
+      restoreControl: (() => {
+        const button = document.querySelector('.dshc-board-filter-restore');
+        return button === null ? null : { text: button.textContent, rect: rect(button) };
+      })(),
+      columnsScroll: (() => {
+        const grid = document.querySelector('.dshc-board-columns');
+        return grid === null ? null : { clientWidth: grid.clientWidth, scrollWidth: grid.scrollWidth };
+      })(),
       keywordHits: [...document.querySelectorAll('.dshc-board-keyword-hit')].map(mark => mark.textContent),
       columns,
       cards,

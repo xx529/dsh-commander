@@ -510,6 +510,19 @@ ${BOARD_COLOR_CSS_DARK}
 }
 .dshc-board-filter-clear:hover:not(:disabled) { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
 .dshc-board-filter-clear:disabled { opacity: .45; cursor: default; }
+/* 已隐藏泳道的唯一恢复入口：常驻筛选条右侧，显示列数 + 列名，点击恢复全部。 */
+.dshc-board-filter-restore {
+  height: 24px; padding: 0 9px; border-radius: 6px; font-family: inherit; font-size: 11px;
+  cursor: pointer; white-space: nowrap;
+  color: var(--dshc-board-accent);
+  background: color-mix(in srgb, var(--dshc-board-accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dshc-board-accent) 32%, var(--dsw-alias-border-l1));
+}
+.dshc-board-filter-restore:hover {
+  background: color-mix(in srgb, var(--dshc-board-accent) 18%, transparent);
+  border-color: var(--dshc-board-accent);
+}
+.dshc-board-filter-restore:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
 .dshc-board-filter-count {
   margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-quaternary);
@@ -571,24 +584,21 @@ ${BOARD_COLOR_CSS_DARK}
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 10px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1);
 }
-/* 列头右侧：计数 + 折叠按钮同一组，折叠只换图标方向，不改列宽/列头高度。 */
+/* 列头右侧：计数 + 隐藏按钮同一组；隐藏后整列（含列头）不渲染，宽度让给其他列。 */
 .dshc-board-column-head-end { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-.dshc-board-column-collapse {
+.dshc-board-column-hide {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 20px; height: 20px; padding: 0; border-radius: 5px; cursor: pointer;
   color: var(--dsw-alias-label-tertiary); background: transparent;
   border: 1px solid transparent; font-family: inherit;
   transition: background .12s ease, color .12s ease, border-color .12s ease;
 }
-.dshc-board-column-collapse:hover {
+.dshc-board-column-hide:hover {
   color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover);
   border-color: var(--dsw-alias-border-l1);
 }
-.dshc-board-column-collapse:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
-.dshc-board-column-collapse svg { display: block; }
-.dshc-board-column-collapse[data-collapsed='true'] { color: var(--dsw-alias-label-secondary); }
-/* 收起时只剩列头与计数：正文不渲染（也移出 tab 顺序），列本身仍占原来的宽度。 */
-.dshc-board-column[data-collapsed='true'] .dshc-board-column-head { border-bottom: 0; }
+.dshc-board-column-hide:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
+.dshc-board-column-hide svg { display: block; }
 .dshc-board-column-title { font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
 .dshc-board-column-title::before {
   content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%;

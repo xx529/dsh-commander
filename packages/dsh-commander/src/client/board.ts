@@ -1595,21 +1595,21 @@ export const BOARD_COLUMN_FR_STORAGE_KEY = 'dshc:board-column-fr:v1'
 export const DEFAULT_BOARD_COLUMN_FR: readonly number[] = [1, 1, 1, 1, 1]
 
 /* ---------------------------------------------------------------------------
- * 泳道折叠（列头收起 / 展开）
+ * 泳道隐藏（整列，含列头）
  *
- * 纯视图状态：只隐藏该列的卡片区，不改筛选、不改计数、不改列宽 fr。
- * localStorage 只存列 id 数组；读取时过滤未知 id、去重、按看板列顺序归一化，
- * 旧版本/被手改的存储值不会让布局出问题。
+ * 纯视图状态：隐藏的列不渲染，剩余列按原 fr 比例重新分配宽度；不改筛选、
+ * 不改列计数、不改任务状态。localStorage 只存列 id 数组；读取时过滤未知 id、
+ * 去重、按看板列顺序归一化，旧版本/被手改的存储值不会让布局出问题。
  * ------------------------------------------------------------------------- */
 
-/** localStorage key：收起状态的列 id 数组。 */
-export const BOARD_COLLAPSED_STORAGE_KEY = 'dshc:board-collapsed:v1'
+/** localStorage key：隐藏的列 id 数组（v2 语义 = 整列隐藏；旧 v1 收起正文的键不复用）。 */
+export const BOARD_HIDDEN_STORAGE_KEY = 'dshc:board-hidden:v2'
 
 /**
- * 归一化已收起的列集合：只保留五个已知列 id，去重并按看板列顺序排序。
- * 非数组（或存储损坏）回落空数组 = 全部展开。
+ * 归一化已隐藏的列集合：只保留五个已知列 id，去重并按看板列顺序排序。
+ * 非数组（或存储损坏）回落空数组 = 全部显示。
  */
-export function normalizeBoardCollapsed(value: unknown): BoardColumnId[] {
+export function normalizeBoardHidden(value: unknown): BoardColumnId[] {
   if (!Array.isArray(value)) return []
   const known = new Set<string>(BOARD_COLUMNS.map(column => column.id))
   const picked = new Set<string>()
@@ -1619,10 +1619,45 @@ export function normalizeBoardCollapsed(value: unknown): BoardColumnId[] {
   return BOARD_COLUMNS.map(column => column.id).filter(id => picked.has(id))
 }
 
-/** 点列头折叠按钮：已收起则展开，未收起则收起；返回归一化后的新数组。 */
-export function toggleBoardCollapsed(collapsed: readonly BoardColumnId[], id: BoardColumnId): BoardColumnId[] {
-  const next = collapsed.includes(id) ? collapsed.filter(item => item !== id) : [...collapsed, id]
-  return normalizeBoardCollapsed(next)
+/** 点列头隐藏按钮：已隐藏则显示，未隐藏则隐藏；返回归一化后的新数组。 */
+export function toggleBoardHidden(hidden: readonly BoardColumnId[], id: BoardColumnId): BoardColumnId[] {
+  const next = hidden.includes(id) ? hidden.filter(item => item !== id) : [...hidden, id]
+  return normalizeBoardHidden(next)
+}
+
+/** 当前可见的列（保持看板列顺序）；隐藏列整列不渲染。 */
+export function boardVisibleColumns(hidden: readonly BoardColumnId[]): BoardColumn[] {
+  const hiddenSet = new Set<string>(hidden)
+  return BOARD_COLUMNS.filter(column => !hiddenSet.has(column.id))
+}
+
+/** 只取可见列的 fr：grid 列数随隐藏列减少，剩余列按原比例吃掉空出来的宽度。 */
+export function visibleBoardColumnFr(fr: readonly number[], hidden: readonly BoardColumnId[]): number[] {
+  const hiddenSet = new Set<string>(hidden)
+  return fr.filter((_, index) => {
+    const column = BOARD_COLUMNS[index]
+    return column !== undefined && !hiddenSet.has(column.id)
+  })
+}
+
+/**
+ * 把可见列拖拽后的 fr 写回五列数组：隐藏列保留原值，可见列按顺序落位，
+ * 这样恢复隐藏列时仍回到它原来的宽度比例。
+ */
+export function applyVisibleBoardColumnFr(
+  fr: readonly number[],
+  hidden: readonly BoardColumnId[],
+  visibleFr: readonly number[],
+): number[] {
+  const hiddenSet = new Set<string>(hidden)
+  let cursor = 0
+  return fr.map((value, index) => {
+    const column = BOARD_COLUMNS[index]
+    if (column === undefined || hiddenSet.has(column.id)) return value
+    const next = visibleFr[cursor]
+    cursor += 1
+    return next ?? value
+  })
 }
 
 /** localStorage 读回的列宽必须是 5 个正数，否则回落默认等分。 */

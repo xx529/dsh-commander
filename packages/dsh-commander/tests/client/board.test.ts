@@ -22,7 +22,8 @@ import {
   boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, matchesBoardFilter, parseBoardFilterDate,
   BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
   boardKeywordFields, boardKeywordMatch, boardKeywordSegments, normalizeBoardKeyword,
-  BOARD_COLLAPSED_STORAGE_KEY, normalizeBoardCollapsed, toggleBoardCollapsed,
+  BOARD_HIDDEN_STORAGE_KEY, normalizeBoardHidden, toggleBoardHidden, boardVisibleColumns,
+  visibleBoardColumnFr, applyVisibleBoardColumnFr,
 } from '../../src/client/board.ts'
 import { WORKSPACE_TONE_COUNT, assignWorkspaceTones, workspacePreferredTone } from '../../src/client/board-colors.ts'
 import type { TaskDetailView, TaskSessionLinkView, TaskView } from '../../src/client/types.ts'
@@ -1212,18 +1213,33 @@ test('keyword segments split every case-insensitive occurrence for inline highli
 })
 
 // ---------------------------------------------------------------------------
-// 泳道折叠（只收起卡片区，不改筛选/计数/列宽）
+// 泳道隐藏（整列含列头；剩余列重新分配宽度，不改筛选/计数）
 // ---------------------------------------------------------------------------
 
-test('lane collapse keeps known column ids only and round-trips through storage shape', () => {
-  assert.deepEqual(normalizeBoardCollapsed(undefined), [])
-  assert.deepEqual(normalizeBoardCollapsed('running'), [])
-  assert.deepEqual(normalizeBoardCollapsed(['done', 'running', 'nope', 'running']), ['running', 'done'])
-  assert.deepEqual(normalizeBoardCollapsed([1, null, {}, 'review']), ['review'])
-  assert.deepEqual(toggleBoardCollapsed([], 'blocked'), ['blocked'])
-  assert.deepEqual(toggleBoardCollapsed(['blocked', 'done'], 'blocked'), ['done'])
-  assert.deepEqual(toggleBoardCollapsed(['done'], 'review'), ['review', 'done'])
-  assert.equal(BOARD_COLLAPSED_STORAGE_KEY, 'dshc:board-collapsed:v1')
+test('lane hide keeps known column ids only and round-trips through storage shape', () => {
+  assert.deepEqual(normalizeBoardHidden(undefined), [])
+  assert.deepEqual(normalizeBoardHidden('running'), [])
+  assert.deepEqual(normalizeBoardHidden(['done', 'running', 'nope', 'running']), ['running', 'done'])
+  assert.deepEqual(normalizeBoardHidden([1, null, {}, 'review']), ['review'])
+  assert.deepEqual(toggleBoardHidden([], 'blocked'), ['blocked'])
+  assert.deepEqual(toggleBoardHidden(['blocked', 'done'], 'blocked'), ['done'])
+  assert.deepEqual(toggleBoardHidden(['done'], 'review'), ['review', 'done'])
+  assert.equal(BOARD_HIDDEN_STORAGE_KEY, 'dshc:board-hidden:v2')
+})
+
+test('hidden lanes leave the grid; visible lanes keep their fr ratios and resized widths', () => {
+  // 隐藏两列后只剩三根网格轨道（列头也随之不渲染）。
+  assert.deepEqual(boardVisibleColumns(['proposed', 'done']).map(column => column.id), ['running', 'blocked', 'review'])
+  assert.deepEqual(boardVisibleColumns([]).map(column => column.id), ['proposed', 'running', 'blocked', 'review', 'done'])
+  assert.deepEqual(visibleBoardColumnFr([1, 1, 1, 1, 1], ['proposed', 'done']), [1, 1, 1])
+  assert.deepEqual(visibleBoardColumnFr([2, 1, 1, 1, 3], ['running']), [2, 1, 1, 3])
+
+  // 可见列拖拽只改自己的 fr；隐藏列保留原值，恢复后仍回到原比例。
+  const resizedVisible = [2, 1, 1]
+  assert.deepEqual(applyVisibleBoardColumnFr([2, 1, 1, 1, 3], ['running'], resizedVisible), [2, 1, 1, 1, 3])
+  assert.deepEqual(applyVisibleBoardColumnFr([1, 1, 1, 1, 1], ['proposed', 'done'], [3, 1, 1]), [1, 3, 1, 1, 1])
+  // 空/短缺的可见 fr 不覆盖原值（防御损坏的拖拽状态）。
+  assert.deepEqual(applyVisibleBoardColumnFr([1, 1, 1, 1, 1], ['proposed'], []), [1, 1, 1, 1, 1])
 })
 
 test('capability badge uses task.capability for running and review alike', () => {

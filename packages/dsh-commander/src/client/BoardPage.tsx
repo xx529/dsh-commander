@@ -20,7 +20,8 @@ import {
   formatBoardTime, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   archiveCount, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
-  BOARD_COLLAPSED_STORAGE_KEY, boardKeywordSegments, normalizeBoardCollapsed, normalizeBoardKeyword, toggleBoardCollapsed,
+  BOARD_HIDDEN_STORAGE_KEY, boardKeywordSegments, boardVisibleColumns, applyVisibleBoardColumnFr, normalizeBoardHidden,
+  normalizeBoardKeyword, toggleBoardHidden, visibleBoardColumnFr,
 } from './board'
 import type { BoardColumnId, BoardFilter, BoardFilterOption, BoardReadMap, BoardTimeRange } from './board'
 import { assignWorkspaceTones } from './board-colors'
@@ -55,23 +56,23 @@ function storeColumnFr(fr: readonly number[]): void {
   }
 }
 
-/** 读取已收起的泳道；没有/损坏/未知列 id 时回落全部展开。 */
-function readStoredCollapsed(): ReturnType<typeof normalizeBoardCollapsed> {
+/** 读取已隐藏的泳道；没有/损坏/未知列 id 时回落全部显示。 */
+function readStoredHidden(): ReturnType<typeof normalizeBoardHidden> {
   try {
     if (typeof window === 'undefined' || window.localStorage === null) return []
-    const raw = window.localStorage.getItem(BOARD_COLLAPSED_STORAGE_KEY)
+    const raw = window.localStorage.getItem(BOARD_HIDDEN_STORAGE_KEY)
     if (raw === null) return []
-    return normalizeBoardCollapsed(JSON.parse(raw))
+    return normalizeBoardHidden(JSON.parse(raw))
   } catch {
     return []
   }
 }
 
-/** 折叠状态只影响界面偏好，失败静默（刷新后回到全部展开）。 */
-function storeCollapsed(collapsed: readonly string[]): void {
+/** 隐藏状态只影响界面偏好，失败静默（刷新后回到全部显示）。 */
+function storeHidden(hidden: readonly string[]): void {
   try {
     if (typeof window !== 'undefined' && window.localStorage !== null) {
-      window.localStorage.setItem(BOARD_COLLAPSED_STORAGE_KEY, JSON.stringify(collapsed))
+      window.localStorage.setItem(BOARD_HIDDEN_STORAGE_KEY, JSON.stringify(hidden))
     }
   } catch {
     /* localStorage 不可用时仅本次会话生效 */
@@ -207,8 +208,11 @@ function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }
   )
 }
 
-/** Top filter bar: priority × workspace × session × requirement × time, AND-combined. */
-function BoardFilterBar({ filter, onChange, onClear, workspaces, sessionOptions, requirementOptions, shown, total, t }: {
+/** Top filter bar: priority × workspace × session × requirement × keyword × time, AND-combined. */
+function BoardFilterBar({
+  filter, onChange, onClear, workspaces, sessionOptions, requirementOptions, shown, total,
+  hiddenLabels, onRestoreHidden, t,
+}: {
   filter: BoardFilter
   onChange: (patch: Partial<BoardFilter>) => void
   onClear: () => void
@@ -217,6 +221,9 @@ function BoardFilterBar({ filter, onChange, onClear, workspaces, sessionOptions,
   requirementOptions: readonly BoardFilterOption[]
   shown: number
   total: number
+  /** 已隐藏泳道的列名（决定「已隐藏 N 列 · 恢复」是否出现与文案）。 */
+  hiddenLabels: readonly string[]
+  onRestoreHidden: () => void
   t: Translate
 }): ReactNode {
   const active = hasBoardFilter(filter)
@@ -226,6 +233,7 @@ function BoardFilterBar({ filter, onChange, onClear, workspaces, sessionOptions,
     && !requirementOptions.some(option => option.value === filter.requirement)
   // 「未设置」分组用卡片同一套文案；其余选项直接用快照里的名字。
   const optionLabel = (option: BoardFilterOption, noneKey: string): string => (option.none === true ? t(noneKey) : option.name)
+  const hiddenNames = hiddenLabels.join(t('board.filter.listSeparator'))
   return (
     <div className="dshc-board-filters" role="group" aria-label={t('board.filter.label')}>
       <span className="dshc-board-filter-title" aria-hidden>
@@ -383,6 +391,18 @@ function BoardFilterBar({ filter, onChange, onClear, workspaces, sessionOptions,
       >
         {t('board.filter.clear')}
       </button>
+      {hiddenLabels.length === 0 ? null : (
+        <button
+          type="button"
+          className="dshc-board-filter-restore"
+          data-hidden-count={hiddenLabels.length}
+          title={t('board.filter.restoreHint', { names: hiddenNames })}
+          aria-label={t('board.filter.restoreHint', { names: hiddenNames })}
+          onClick={onRestoreHidden}
+        >
+          {t('board.filter.hidden', { n: hiddenLabels.length, names: hiddenNames })}
+        </button>
+      )}
       <span className="dshc-board-filter-count" aria-live="polite">
         {t('board.filter.summary', { shown, total })}
       </span>
@@ -419,17 +439,31 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   const [columnFr, setColumnFr] = React.useState<number[]>(() => readStoredColumnFr())
   const columnFrRef = React.useRef<number[]>(columnFr)
   columnFrRef.current = columnFr
-  // 泳道折叠：只影响卡片的渲染与列内滚动区，不改列宽 fr、不改筛选与列计数。
-  const [collapsed, setCollapsed] = React.useState<BoardColumnId[]>(() => readStoredCollapsed())
-  const collapsedSet = React.useMemo(() => new Set<BoardColumnId>(collapsed), [collapsed])
-  const toggleCollapsed = React.useCallback((id: BoardColumnId): void => {
+  // 泳道隐藏：整列（含列头）不渲染，剩余列按原 fr 比例重新分配宽度；不改筛选与列计数。
+  const [hidden, setHidden] = React.useState<BoardColumnId[]>(() => readStoredHidden())
+  const hiddenRef = React.useRef<BoardColumnId[]>(hidden)
+  hiddenRef.current = hidden
+  const visibleColumns = React.useMemo(() => boardVisibleColumns(hidden), [hidden])
+  const visibleFr = React.useMemo(() => visibleBoardColumnFr(columnFr, hidden), [columnFr, hidden])
+  const hiddenLabels = React.useMemo(
+    () => BOARD_COLUMNS.filter(column => hidden.includes(column.id)).map(column => t(column.labelKey)),
+    [hidden, t],
+  )
+  const toggleHidden = React.useCallback((id: BoardColumnId): void => {
     // 卡片会被移出 DOM，不会触发 mouseleave：先收掉悬停高亮，避免残留整板暗淡。
     hoverClearRef.current?.clearNow()
     setHoveredTaskId(null)
-    setCollapsed(current => {
-      const next = toggleBoardCollapsed(current, id)
-      storeCollapsed(next)
+    setHidden(current => {
+      const next = toggleBoardHidden(current, id)
+      storeHidden(next)
       return next
+    })
+  }, [])
+  const restoreHidden = React.useCallback((): void => {
+    setHidden(current => {
+      if (current.length === 0) return current
+      storeHidden([])
+      return []
     })
   }, [])
   const [resizingColumns, setResizingColumns] = React.useState(false)
@@ -466,6 +500,13 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     const focus = (column: BoardColumnId): void => {
       if (!BOARD_COLUMNS.some(item => item.id === column)) return
       setTab('board')
+      // 浮球计数点击可能指向已隐藏的列：先恢复显示，再滚动定位，避免「点了没反应」。
+      setHidden(current => {
+        if (!current.includes(column)) return current
+        const next = toggleBoardHidden(current, column)
+        storeHidden(next)
+        return next
+      })
       setFocusedColumn(column)
       window.setTimeout(() => {
         boardWrapRef.current
@@ -583,12 +624,16 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     if (grid === null || grid === undefined) return
     const widths = [...grid.querySelectorAll<HTMLElement>('.dshc-board-column')].map(element => element.getBoundingClientRect().width)
     const available = widths.reduce((sum, width) => sum + width, 0)
-    if (widths.length !== DEFAULT_BOARD_COLUMN_FR.length || available <= 0) return
+    // index 是「可见列」下标：隐藏列不渲染，也不参与分隔条编号。
+    const hiddenNow = hiddenRef.current
+    const startAllFr = [...columnFrRef.current]
+    const startFr = visibleBoardColumnFr(startAllFr, hiddenNow)
+    if (widths.length !== startFr.length || available <= 0) return
     const startX = event.clientX
-    const startFr = [...columnFrRef.current]
     setResizingColumns(true)
     const onMove = (moveEvent: PointerEvent): void => {
-      const next = resizeBoardColumnFr(startFr, index, moveEvent.clientX - startX, available)
+      const nextVisible = resizeBoardColumnFr(startFr, index, moveEvent.clientX - startX, available)
+      const next = applyVisibleBoardColumnFr(startAllFr, hiddenNow, nextVisible)
       columnFrRef.current = next
       setColumnFr(next)
     }
@@ -754,6 +799,8 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           requirementOptions={requirementFilterOptions}
           shown={visibleBoardTasks.length}
           total={allVisibleTasks.length}
+          hiddenLabels={hiddenLabels}
+          onRestoreHidden={restoreHidden}
           t={t}
         />
       ) : null}
@@ -763,15 +810,14 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           <div
             className="dshc-board-columns"
             data-resizing={resizingColumns ? 'true' : 'false'}
-            style={{ gridTemplateColumns: columnFr.map(fr => `minmax(${String(BOARD_COLUMN_MIN_PX)}px, ${String(fr)}fr)`).join(' ') }}
+            style={{ gridTemplateColumns: visibleFr.map(fr => `minmax(${String(BOARD_COLUMN_MIN_PX)}px, ${String(fr)}fr)`).join(' ') }}
           >
-          {BOARD_COLUMNS.map((column, columnIndex) => (
+          {visibleColumns.map((column, columnIndex) => (
             <section
               key={column.id}
               className="dshc-board-column"
               data-column={column.id}
               data-focus={focusedColumn === column.id ? 'true' : 'false'}
-              data-collapsed={collapsedSet.has(column.id) ? 'true' : 'false'}
             >
               <header className="dshc-board-column-head">
                 <span className="dshc-board-column-title">{t(column.labelKey)}</span>
@@ -779,29 +825,18 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   <span className="dshc-board-count">{grouped[column.id].length}</span>
                   <button
                     type="button"
-                    className="dshc-board-column-collapse"
-                    data-collapsed={collapsedSet.has(column.id) ? 'true' : 'false'}
-                    aria-expanded={!collapsedSet.has(column.id)}
-                    aria-controls={collapsedSet.has(column.id) ? undefined : `dshc-board-column-body-${column.id}`}
-                    aria-label={t(
-                      collapsedSet.has(column.id) ? 'board.columns.expand' : 'board.columns.collapse',
-                      { name: t(column.labelKey) },
-                    )}
-                    title={t(
-                      collapsedSet.has(column.id) ? 'board.columns.expand' : 'board.columns.collapse',
-                      { name: t(column.labelKey) },
-                    )}
-                    onClick={() => { toggleCollapsed(column.id) }}
+                    className="dshc-board-column-hide"
+                    aria-label={t('board.columns.hide', { name: t(column.labelKey) })}
+                    title={t('board.columns.hide', { name: t(column.labelKey) })}
+                    onClick={() => { toggleHidden(column.id) }}
                   >
                     <svg viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-                      {collapsedSet.has(column.id)
-                        ? <path d="M8 10l4 4 4-4" />
-                        : <path d="M8 14l4-4 4 4" />}
+                      <path d="M6 6l12 12" />
+                      <path d="M18 6L6 18" />
                     </svg>
                   </button>
                 </span>
               </header>
-              {collapsedSet.has(column.id) ? null : (
               <div className="dshc-board-column-body" id={`dshc-board-column-body-${column.id}`}>
                 {grouped[column.id].length === 0 ? (
                   <div className="dshc-board-column-empty">{t(filterActive ? 'board.filter.empty' : 'board.column.empty')}</div>
@@ -1060,8 +1095,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   )
                 })}
               </div>
-              )}
-              {columnIndex < BOARD_COLUMNS.length - 1 ? (
+              {columnIndex < visibleColumns.length - 1 ? (
                 <span
                   className="dshc-board-resizer"
                   role="separator"
@@ -1079,7 +1113,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
             tasks={filteredTasks}
             activeTaskId={activeTaskId}
             wrapRef={boardWrapRef}
-            layoutKey={`${columnFr.join(',')}:${collapsed.join(',')}:${String(state.rev)}:${String(filteredTasks.length)}`}
+            layoutKey={`${columnFr.join(',')}:${hidden.join(',')}:${String(state.rev)}:${String(filteredTasks.length)}`}
           />
         </div>
       ) : (

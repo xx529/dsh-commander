@@ -47,7 +47,7 @@ const scripts = [
   { name: 'board-card.mjs', args: [clientPath] },
   { name: 'board-motion.mjs', args: [clientPath] },
   { name: 'board-hover.mjs', args: [clientPath] },
-  { name: 'board-keyword-collapse.mjs', args: [clientPath] },
+  { name: 'board-keyword-hide.mjs', args: [clientPath] },
   { name: 'interact.mjs', args: [clientPath] },
   { name: 'settings-v4.mjs', args: [clientPath] },
   { name: 'bubble.mjs', args: [] },
@@ -72,5 +72,5 @@ for (const script of scripts) {
   if (result.status !== 0) failed += 1
 }
 
-console.log(failed === 0 ? '\n[harness] PASS (smoke + board-card + board-motion + board-hover + board-keyword-collapse + interact + bubble + quick + counts + board-panel + attention + approval-reject + peek-actions + expired-click + transcript-scroll + message-images + dispatch-timeout + open-session-main + workspace-mention + window-ball)' : `\n[harness] FAIL (${failed} script(s))`)
+console.log(failed === 0 ? '\n[harness] PASS (smoke + board-card + board-motion + board-hover + board-keyword-hide + interact + bubble + quick + counts + board-panel + attention + approval-reject + peek-actions + expired-click + transcript-scroll + message-images + dispatch-timeout + open-session-main + workspace-mention + window-ball)' : `\n[harness] FAIL (${failed} script(s))`)
 process.exit(failed === 0 ? 0 : 1)

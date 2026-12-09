@@ -334,27 +334,32 @@ test('board filter bar wraps without squeezing columns and right-aligns the resu
   assert.match(count, /font-variant-numeric:\s*tabular-nums;/u)
 })
 
-test('keyword input and lane collapse controls do not change column geometry', () => {
+test('keyword input and lane hide/restore controls keep the column geometry', () => {
   // 关键词输入与下拉同高，固定 168px；筛选条本身已 flex-wrap，窄屏不会挤压列。
   const input = block(STYLES, '.dshc-board-filter-input')
   assert.match(input, /height:\s*24px;/u)
   assert.match(STYLES, /\n\.dshc-board-filter-input \{ width: 168px; \}/u)
   assert.match(STYLES, /\.dshc-board-filter-input:focus-visible/u)
 
-  // 列头右侧：计数 + 20px 折叠按钮同一组；按钮不占列宽栅格。
+  // 列头右侧：计数 + 20px 隐藏按钮同一组；整列隐藏由 JS 换 grid 轨道，CSS 不占列宽。
   const headEnd = block(STYLES, '.dshc-board-column-head-end')
   assert.match(headEnd, /display:\s*inline-flex;/u)
   assert.match(headEnd, /align-items:\s*center;/u)
-  const collapse = block(STYLES, '.dshc-board-column-collapse')
-  assert.match(collapse, /width:\s*20px;/u)
-  assert.match(collapse, /height:\s*20px;/u)
-  assert.match(collapse, /cursor:\s*pointer;/u)
-  assert.match(block(STYLES, '.dshc-board-column-collapse:focus-visible'), /outline:\s*2px solid/u)
+  const hide = block(STYLES, '.dshc-board-column-hide')
+  assert.match(hide, /width:\s*20px;/u)
+  assert.match(hide, /height:\s*20px;/u)
+  assert.match(hide, /cursor:\s*pointer;/u)
+  assert.match(block(STYLES, '.dshc-board-column-hide:focus-visible'), /outline:\s*2px solid/u)
+  // 不再有「只收起正文」的 data-collapsed 规则。
+  assert.equal(STYLES.includes(".dshc-board-column[data-collapsed"), false)
+  assert.equal(STYLES.includes('.dshc-board-column-collapse'), false)
 
-  // 收起只去掉列头下边框；不能出现 width / grid-template-columns 覆盖，列宽与其它列不受影响。
-  const collapsedHead = block(STYLES, ".dshc-board-column[data-collapsed='true'] .dshc-board-column-head")
-  assert.match(collapsedHead, /border-bottom:\s*0;/u)
-  assert.doesNotMatch(collapsedHead, /width:|grid-template|flex-basis|padding:/u)
+  // 恢复入口常驻筛选条（只在有隐藏列时渲染）：单行、强调色、可聚焦。
+  const restore = block(STYLES, '.dshc-board-filter-restore')
+  assert.match(restore, /white-space:\s*nowrap;/u)
+  assert.match(restore, /color:\s*var\(--dshc-board-accent\);/u)
+  assert.match(block(STYLES, '.dshc-board-filter-restore:hover'), /border-color:\s*var\(--dshc-board-accent\);/u)
+  assert.match(block(STYLES, '.dshc-board-filter-restore:focus-visible'), /outline:\s*2px solid/u)
 
   // 命中高亮只加底色、零内边距：不改变标题两行截断与 chip 的 max-content 宽度。
   const hit = block(STYLES, '.dshc-board-keyword-hit')

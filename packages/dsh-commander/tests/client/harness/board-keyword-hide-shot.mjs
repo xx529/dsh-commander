@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 /**
- * 看板「关键词筛选 + 泳道折叠」截图夹具（真实 lib/client.js + jsdom + 真实 CSS/token）。
+ * 看板「关键词筛选 + 整列隐藏泳道」截图夹具（真实 lib/client.js + jsdom + 真实 CSS/token）。
  *
  * 生成自包含 HTML 供无头 Chrome 在 1440 / 1100 / 570 三档截图与几何测量：
- *   - rest：全量、五列展开；
+ *   - rest：全量、五列；
  *   - keyword-title / keyword-requirement / keyword-session：关键词分别命中标题（大小写差异）、
  *     需求（中文子串）、会话标题（workSessions 索引兜底）；
- *   - keyword-and-workspace：关键词 × 工作区 AND 叠加；
- *   - collapsed：收起 proposed / done 两列（只剩列头与计数）；
- *   - collapsed-keyword：折叠 + 关键词叠加（折叠列计数仍反映过滤结果）；
- *   - refresh-collapsed：预置 localStorage 后重新挂载，模拟刷新后保持折叠。
+ *   - keyword-and-workspace：关键词 × 工作区 AND；
+ *   - hidden：点列头隐藏按钮藏掉待派发/已验收 → **整列（含列头）消失**，只剩三列；
+ *   - hidden-keyword：隐藏 + 关键词叠加（隐藏列的命中仍计入显示 X/Y）；
+ *   - restored：点「已隐藏 2 列（…）· 恢复」→ 五列复原；
+ *   - refresh-hidden：预置 localStorage v2 后重新挂载，模拟刷新后仍隐藏。
  *
- * 只读测试：不连 Host、不发请求；默认输出 tests/artifacts/board-keyword-collapse/。
- * 用法：node board-keyword-collapse-shot.mjs [lib/client.js] [out-dir]
+ * 只读测试：不连 Host、不发请求；默认输出 tests/artifacts/board-keyword-hide/。
+ * 用法：node board-keyword-hide-shot.mjs [lib/client.js] [out-dir]
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -33,15 +34,15 @@ function load(name) {
   try {
     return req(name)
   } catch (error) {
-    console.error(`[board-keyword-collapse-shot] missing optional dependency "${name}": ${error.message}`)
-    console.error('[board-keyword-collapse-shot] set DSH_COMMANDER_HARNESS_MODULES=<dir>, see README.md')
+    console.error(`[board-keyword-hide-shot] missing optional dependency "${name}": ${error.message}`)
+    console.error('[board-keyword-hide-shot] set DSH_COMMANDER_HARNESS_MODULES=<dir>, see README.md')
     process.exit(2)
   }
 }
 
 const { JSDOM } = load('jsdom')
 const clientPath = process.argv[2] ?? resolve(here, '../../../lib/client.js')
-const outDir = process.argv[3] ?? resolve(here, '../../artifacts/board-keyword-collapse')
+const outDir = process.argv[3] ?? resolve(here, '../../artifacts/board-keyword-hide')
 const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
   url: 'http://localhost/', pretendToBeVisual: true,
 })
@@ -142,9 +143,8 @@ const store = {
 
 const TOKENS = `${WINDOW_STYLES}\n${STYLES}\nhtml, body { margin: 0; height: 100%; }\nbody { background: var(--dsw-alias-bg-base); }\n#root { height: 100vh; }\n`
 mkdirSync(outDir, { recursive: true })
-let container
-let root
 let rootContainer
+let root
 
 async function mount() {
   rootContainer = document.createElement('div')
@@ -178,7 +178,7 @@ async function click(element) {
   if (element === null || element === undefined) throw new Error('element not found')
   await act(async () => { element.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 }
-const collapseButton = id => q(`.dshc-board-column[data-column="${id}"] .dshc-board-column-collapse`)
+const hideButton = id => q(`.dshc-board-column[data-column="${id}"] .dshc-board-column-hide`)
 
 const results = []
 function write(name, title) {
@@ -194,18 +194,17 @@ function write(name, title) {
     cards: rootContainer.querySelectorAll('.dshc-board-card').length,
     columns: [...rootContainer.querySelectorAll('.dshc-board-column')].map(column => ({
       id: column.dataset.column,
-      collapsed: column.dataset.collapsed === 'true',
       count: column.querySelector('.dshc-board-count')?.textContent ?? '',
-      hasBody: column.querySelector('.dshc-board-column-body') !== null,
     })),
+    gridTracks: (q('.dshc-board-columns')?.style.gridTemplateColumns.match(/minmax\(/gu) ?? []).length,
     keyword: q('.dshc-board-filter-input')?.value ?? '',
     workspace: q(`.dshc-board-filter-select[aria-label="${t('board.filter.workspace')}"]`)?.value ?? '',
     summary: q('.dshc-board-filter-count')?.textContent ?? '',
+    restore: q('.dshc-board-filter-restore')?.textContent ?? '',
     hits: [...rootContainer.querySelectorAll('.dshc-board-keyword-hit')].map(mark => mark.textContent),
   })
 }
 
-// 同一个 jsdom 页面里分阶段渲染；每阶段都先回到全量/展开，避免状态串场。
 await mount()
 write('rest', 'dsh-commander · keyword rest')
 
@@ -221,18 +220,26 @@ write('keyword-and-workspace', 'dsh-commander · keyword AND workspace')
 await click(q('.dshc-board-filter-clear'))
 write('filter-cleared', 'dsh-commander · filters cleared')
 
-await click(collapseButton('proposed'))
-await click(collapseButton('done'))
-write('collapsed', 'dsh-commander · two lanes collapsed')
+await click(hideButton('proposed'))
+await click(hideButton('done'))
+write('hidden', 'dsh-commander · two lanes hidden (headers gone)')
 await setKeyword('登录')
-write('collapsed-keyword', 'dsh-commander · collapsed lanes + keyword')
+write('hidden-keyword', 'dsh-commander · hidden lanes + keyword')
 await setKeyword('')
+await click(q('.dshc-board-filter-restore'))
+write('restored', 'dsh-commander · hidden lanes restored')
+
+// 570 补充：3 列隐藏后剩 2 列，列宽可以超过 180px 最小值。
+await click(hideButton('proposed'))
+await click(hideButton('blocked'))
+await click(hideButton('done'))
+write('hidden-three', 'dsh-commander · three lanes hidden')
 await unmount()
 
-// 刷新：预置 localStorage 再挂载，验证折叠状态从存储恢复。
-window.localStorage.setItem('dshc:board-collapsed:v1', JSON.stringify(['running', 'review']))
+// 刷新：预置 localStorage v2 再挂载，验证隐藏状态从存储恢复。
+window.localStorage.setItem('dshc:board-hidden:v2', JSON.stringify(['proposed', 'done']))
 await mount()
-write('refresh-collapsed', 'dsh-commander · collapsed lanes restored after reload')
+write('refresh-hidden', 'dsh-commander · hidden lanes restored after reload')
 
 await unmount()
 console.log(JSON.stringify({ outDir, results }, null, 2))
