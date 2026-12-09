@@ -1,0 +1,17 @@
+[
+  {
+    "type": "graph",
+    "graphRev": "ba27a97a68f1",
+    "commander": {
+      "id": "dsh-commander",
+      "url": "plugins/??dsh-commander/client.js&rev=282a15a7f978",
+      "rev": "282a15a7f978",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-locale"
+      ],
+      "immediately": true
+    }
+  }
+]

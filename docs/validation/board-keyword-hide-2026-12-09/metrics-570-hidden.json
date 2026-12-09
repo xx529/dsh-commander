@@ -1,0 +1,692 @@
+{
+  "viewport": {
+    "width": 570,
+    "height": 900
+  },
+  "scrollWidth": 570,
+  "summary": "显示 6/6",
+  "filterBar": {
+    "rect": {
+      "x": 0,
+      "y": 53,
+      "right": 570,
+      "bottom": 156,
+      "w": 570,
+      "h": 103
+    },
+    "overflow": false
+  },
+  "keywordInput": {
+    "x": 105,
+    "y": 60,
+    "right": 273,
+    "bottom": 84,
+    "w": 168,
+    "h": 24
+  },
+  "restoreControl": {
+    "text": "已隐藏 2 列（待派发、已验收）· 恢复",
+    "rect": {
+      "x": 20,
+      "y": 124,
+      "right": 219.02,
+      "bottom": 148,
+      "w": 199.02,
+      "h": 24
+    }
+  },
+  "columnsScroll": {
+    "clientWidth": 570,
+    "scrollWidth": 588
+  },
+  "keywordHits": [],
+  "columns": [
+    {
+      "id": "running",
+      "collapsed": false,
+      "count": "1",
+      "rect": {
+        "x": 12,
+        "y": 166,
+        "right": 192,
+        "bottom": 884,
+        "w": 180,
+        "h": 718
+      },
+      "head": {
+        "x": 13,
+        "y": 167,
+        "right": 191,
+        "bottom": 208,
+        "w": 178,
+        "h": 41
+      },
+      "body": {
+        "x": 13,
+        "y": 208,
+        "right": 191,
+        "bottom": 883,
+        "w": 178,
+        "h": 675
+      },
+      "collapseButton": null
+    },
+    {
+      "id": "blocked",
+      "collapsed": false,
+      "count": "1",
+      "rect": {
+        "x": 204,
+        "y": 166,
+        "right": 384,
+        "bottom": 884,
+        "w": 180,
+        "h": 718
+      },
+      "head": {
+        "x": 205,
+        "y": 167,
+        "right": 383,
+        "bottom": 208,
+        "w": 178,
+        "h": 41
+      },
+      "body": {
+        "x": 205,
+        "y": 208,
+        "right": 383,
+        "bottom": 883,
+        "w": 178,
+        "h": 675
+      },
+      "collapseButton": null
+    },
+    {
+      "id": "review",
+      "collapsed": false,
+      "count": "2",
+      "rect": {
+        "x": 396,
+        "y": 166,
+        "right": 576,
+        "bottom": 884,
+        "w": 180,
+        "h": 718
+      },
+      "head": {
+        "x": 397,
+        "y": 167,
+        "right": 575,
+        "bottom": 208,
+        "w": 178,
+        "h": 41
+      },
+      "body": {
+        "x": 397,
+        "y": 208,
+        "right": 575,
+        "bottom": 883,
+        "w": 178,
+        "h": 675
+      },
+      "collapseButton": null
+    }
+  ],
+  "cards": [
+    {
+      "id": "t_title",
+      "unread": false,
+      "card": {
+        "x": 21,
+        "y": 216,
+        "right": 183,
+        "bottom": 332,
+        "w": 162,
+        "h": 116
+      },
+      "badge": null,
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 34,
+            "y": 250,
+            "right": 50,
+            "bottom": 266,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 56,
+            "y": 250,
+            "right": 103.5,
+            "bottom": 266,
+            "w": 47.5,
+            "h": 16
+          },
+          "textScroll": 48,
+          "textClient": 48,
+          "ellipsis": false,
+          "status": null,
+          "chip": {
+            "x": 34,
+            "y": 250,
+            "right": 108.5,
+            "bottom": 266,
+            "w": 74.5,
+            "h": 16
+          },
+          "row": {
+            "x": 34,
+            "y": 250,
+            "right": 170,
+            "bottom": 266,
+            "w": 136,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 34,
+            "y": 268,
+            "right": 50,
+            "bottom": 284,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 56,
+            "y": 268,
+            "right": 123,
+            "bottom": 284,
+            "w": 67,
+            "h": 16
+          },
+          "textScroll": 67,
+          "textClient": 67,
+          "ellipsis": false,
+          "status": {
+            "x": 128,
+            "y": 268,
+            "right": 170,
+            "bottom": 284,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 34,
+            "y": 268,
+            "right": 170,
+            "bottom": 284,
+            "w": 136,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 34,
+            "y": 286,
+            "right": 50,
+            "bottom": 302,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 56,
+            "y": 286,
+            "right": 123,
+            "bottom": 302,
+            "w": 67,
+            "h": 16
+          },
+          "textScroll": 67,
+          "textClient": 67,
+          "ellipsis": false,
+          "status": {
+            "x": 128,
+            "y": 286,
+            "right": 170,
+            "bottom": 302,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 34,
+            "y": 286,
+            "right": 170,
+            "bottom": 302,
+            "w": 136,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "id": "t_blocked",
+      "unread": false,
+      "card": {
+        "x": 213,
+        "y": 216,
+        "right": 375,
+        "bottom": 352,
+        "w": 162,
+        "h": 136
+      },
+      "badge": null,
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 226,
+            "y": 250,
+            "right": 242,
+            "bottom": 266,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 248,
+            "y": 250,
+            "right": 295.5,
+            "bottom": 266,
+            "w": 47.5,
+            "h": 16
+          },
+          "textScroll": 48,
+          "textClient": 48,
+          "ellipsis": false,
+          "status": null,
+          "chip": {
+            "x": 226,
+            "y": 250,
+            "right": 300.5,
+            "bottom": 266,
+            "w": 74.5,
+            "h": 16
+          },
+          "row": {
+            "x": 226,
+            "y": 250,
+            "right": 362,
+            "bottom": 266,
+            "w": 136,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 226,
+            "y": 268,
+            "right": 242,
+            "bottom": 284,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 248,
+            "y": 268,
+            "right": 315,
+            "bottom": 284,
+            "w": 67,
+            "h": 16
+          },
+          "textScroll": 67,
+          "textClient": 67,
+          "ellipsis": false,
+          "status": {
+            "x": 320,
+            "y": 268,
+            "right": 362,
+            "bottom": 284,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 226,
+            "y": 268,
+            "right": 362,
+            "bottom": 284,
+            "w": 136,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 226,
+            "y": 286,
+            "right": 242,
+            "bottom": 302,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 248,
+            "y": 286,
+            "right": 315,
+            "bottom": 302,
+            "w": 67,
+            "h": 16
+          },
+          "textScroll": 67,
+          "textClient": 67,
+          "ellipsis": false,
+          "status": {
+            "x": 320,
+            "y": 286,
+            "right": 362,
+            "bottom": 302,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 226,
+            "y": 286,
+            "right": 362,
+            "bottom": 302,
+            "w": 136,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "id": "t_other",
+      "unread": true,
+      "card": {
+        "x": 405,
+        "y": 216,
+        "right": 567,
+        "bottom": 339,
+        "w": 162,
+        "h": 123
+      },
+      "badge": {
+        "x": 524,
+        "y": 228.5,
+        "right": 554,
+        "bottom": 243.5,
+        "w": 30,
+        "h": 15
+      },
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 418,
+            "y": 250,
+            "right": 434,
+            "bottom": 266,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 440,
+            "y": 250,
+            "right": 487.5,
+            "bottom": 266,
+            "w": 47.5,
+            "h": 16
+          },
+          "textScroll": 48,
+          "textClient": 48,
+          "ellipsis": false,
+          "status": null,
+          "chip": {
+            "x": 418,
+            "y": 250,
+            "right": 492.5,
+            "bottom": 266,
+            "w": 74.5,
+            "h": 16
+          },
+          "row": {
+            "x": 418,
+            "y": 250,
+            "right": 554,
+            "bottom": 266,
+            "w": 136,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 418,
+            "y": 268,
+            "right": 434,
+            "bottom": 284,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 440,
+            "y": 268,
+            "right": 507,
+            "bottom": 284,
+            "w": 67,
+            "h": 16
+          },
+          "textScroll": 67,
+          "textClient": 67,
+          "ellipsis": false,
+          "status": {
+            "x": 512,
+            "y": 268,
+            "right": 554,
+            "bottom": 284,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 418,
+            "y": 268,
+            "right": 554,
+            "bottom": 284,
+            "w": 136,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 418,
+            "y": 286,
+            "right": 434,
+            "bottom": 302,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 440,
+            "y": 286,
+            "right": 507,
+            "bottom": 302,
+            "w": 67,
+            "h": 16
+          },
+          "textScroll": 67,
+          "textClient": 67,
+          "ellipsis": false,
+          "status": {
+            "x": 512,
+            "y": 286,
+            "right": 554,
+            "bottom": 302,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 418,
+            "y": 286,
+            "right": 554,
+            "bottom": 302,
+            "w": 136,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "id": "t_review",
+      "unread": true,
+      "card": {
+        "x": 405,
+        "y": 347,
+        "right": 567,
+        "bottom": 463,
+        "w": 162,
+        "h": 116
+      },
+      "badge": {
+        "x": 524,
+        "y": 359.5,
+        "right": 554,
+        "bottom": 374.5,
+        "w": 30,
+        "h": 15
+      },
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 418,
+            "y": 381,
+            "right": 434,
+            "bottom": 397,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 440,
+            "y": 381,
+            "right": 487.5,
+            "bottom": 397,
+            "w": 47.5,
+            "h": 16
+          },
+          "textScroll": 48,
+          "textClient": 48,
+          "ellipsis": false,
+          "status": null,
+          "chip": {
+            "x": 418,
+            "y": 381,
+            "right": 492.5,
+            "bottom": 397,
+            "w": 74.5,
+            "h": 16
+          },
+          "row": {
+            "x": 418,
+            "y": 381,
+            "right": 554,
+            "bottom": 397,
+            "w": 136,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 418,
+            "y": 399,
+            "right": 434,
+            "bottom": 415,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 440,
+            "y": 399,
+            "right": 507,
+            "bottom": 415,
+            "w": 67,
+            "h": 16
+          },
+          "textScroll": 67,
+          "textClient": 67,
+          "ellipsis": false,
+          "status": {
+            "x": 512,
+            "y": 399,
+            "right": 554,
+            "bottom": 415,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 418,
+            "y": 399,
+            "right": 554,
+            "bottom": 415,
+            "w": 136,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 418,
+            "y": 417,
+            "right": 434,
+            "bottom": 433,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 440,
+            "y": 417,
+            "right": 507,
+            "bottom": 433,
+            "w": 67,
+            "h": 16
+          },
+          "textScroll": 67,
+          "textClient": 67,
+          "ellipsis": false,
+          "status": {
+            "x": 512,
+            "y": 417,
+            "right": 554,
+            "bottom": 433,
+            "w": 42,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 418,
+            "y": 417,
+            "right": 554,
+            "bottom": 433,
+            "w": 136,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    }
+  ],
+  "html": "packages/dsh-commander/tests/artifacts/board-keyword-hide/hidden.html"
+}

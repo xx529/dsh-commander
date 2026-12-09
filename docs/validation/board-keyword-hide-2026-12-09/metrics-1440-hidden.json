@@ -1,0 +1,692 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "scrollWidth": 1440,
+  "summary": "显示 6/6",
+  "filterBar": {
+    "rect": {
+      "x": 0,
+      "y": 53,
+      "right": 1440,
+      "bottom": 92,
+      "w": 1440,
+      "h": 39
+    },
+    "overflow": false
+  },
+  "keywordInput": {
+    "x": 105,
+    "y": 60,
+    "right": 273,
+    "bottom": 84,
+    "w": 168,
+    "h": 24
+  },
+  "restoreControl": {
+    "text": "已隐藏 2 列（待派发、已验收）· 恢复",
+    "rect": {
+      "x": 1050,
+      "y": 60,
+      "right": 1249.02,
+      "bottom": 84,
+      "w": 199.02,
+      "h": 24
+    }
+  },
+  "columnsScroll": {
+    "clientWidth": 1440,
+    "scrollWidth": 1440
+  },
+  "keywordHits": [],
+  "columns": [
+    {
+      "id": "running",
+      "collapsed": false,
+      "count": "1",
+      "rect": {
+        "x": 20,
+        "y": 104,
+        "right": 478.66,
+        "bottom": 880,
+        "w": 458.66,
+        "h": 776
+      },
+      "head": {
+        "x": 21,
+        "y": 105,
+        "right": 477.66,
+        "bottom": 146,
+        "w": 456.66,
+        "h": 41
+      },
+      "body": {
+        "x": 21,
+        "y": 146,
+        "right": 477.66,
+        "bottom": 879,
+        "w": 456.66,
+        "h": 733
+      },
+      "collapseButton": null
+    },
+    {
+      "id": "blocked",
+      "collapsed": false,
+      "count": "1",
+      "rect": {
+        "x": 490.66,
+        "y": 104,
+        "right": 949.33,
+        "bottom": 880,
+        "w": 458.67,
+        "h": 776
+      },
+      "head": {
+        "x": 491.66,
+        "y": 105,
+        "right": 948.33,
+        "bottom": 146,
+        "w": 456.67,
+        "h": 41
+      },
+      "body": {
+        "x": 491.66,
+        "y": 146,
+        "right": 948.33,
+        "bottom": 879,
+        "w": 456.67,
+        "h": 733
+      },
+      "collapseButton": null
+    },
+    {
+      "id": "review",
+      "collapsed": false,
+      "count": "2",
+      "rect": {
+        "x": 961.33,
+        "y": 104,
+        "right": 1419.98,
+        "bottom": 880,
+        "w": 458.66,
+        "h": 776
+      },
+      "head": {
+        "x": 962.33,
+        "y": 105,
+        "right": 1418.98,
+        "bottom": 146,
+        "w": 456.66,
+        "h": 41
+      },
+      "body": {
+        "x": 962.33,
+        "y": 146,
+        "right": 1418.98,
+        "bottom": 879,
+        "w": 456.66,
+        "h": 733
+      },
+      "collapseButton": null
+    }
+  ],
+  "cards": [
+    {
+      "id": "t_title",
+      "unread": false,
+      "card": {
+        "x": 29,
+        "y": 154,
+        "right": 469.66,
+        "bottom": 275,
+        "w": 440.66,
+        "h": 121
+      },
+      "badge": null,
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 42,
+            "y": 188,
+            "right": 58,
+            "bottom": 204,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 64,
+            "y": 188,
+            "right": 114,
+            "bottom": 204,
+            "w": 50,
+            "h": 16
+          },
+          "textScroll": 50,
+          "textClient": 50,
+          "ellipsis": false,
+          "status": null,
+          "chip": {
+            "x": 42,
+            "y": 188,
+            "right": 120,
+            "bottom": 204,
+            "w": 78,
+            "h": 16
+          },
+          "row": {
+            "x": 42,
+            "y": 188,
+            "right": 456.66,
+            "bottom": 204,
+            "w": 414.66,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 42,
+            "y": 206,
+            "right": 58,
+            "bottom": 222,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 64,
+            "y": 206,
+            "right": 398.66,
+            "bottom": 222,
+            "w": 334.66,
+            "h": 16
+          },
+          "textScroll": 335,
+          "textClient": 335,
+          "ellipsis": false,
+          "status": {
+            "x": 404.66,
+            "y": 206,
+            "right": 456.66,
+            "bottom": 222,
+            "w": 52,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 42,
+            "y": 206,
+            "right": 456.66,
+            "bottom": 222,
+            "w": 414.66,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 42,
+            "y": 224,
+            "right": 58,
+            "bottom": 240,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 64,
+            "y": 224,
+            "right": 398.66,
+            "bottom": 240,
+            "w": 334.66,
+            "h": 16
+          },
+          "textScroll": 335,
+          "textClient": 335,
+          "ellipsis": false,
+          "status": {
+            "x": 404.66,
+            "y": 224,
+            "right": 456.66,
+            "bottom": 240,
+            "w": 52,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 42,
+            "y": 224,
+            "right": 456.66,
+            "bottom": 240,
+            "w": 414.66,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "id": "t_blocked",
+      "unread": false,
+      "card": {
+        "x": 499.66,
+        "y": 154,
+        "right": 940.33,
+        "bottom": 295,
+        "w": 440.67,
+        "h": 141
+      },
+      "badge": null,
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 512.66,
+            "y": 188,
+            "right": 528.66,
+            "bottom": 204,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 534.66,
+            "y": 188,
+            "right": 584.66,
+            "bottom": 204,
+            "w": 50,
+            "h": 16
+          },
+          "textScroll": 50,
+          "textClient": 50,
+          "ellipsis": false,
+          "status": null,
+          "chip": {
+            "x": 512.66,
+            "y": 188,
+            "right": 590.66,
+            "bottom": 204,
+            "w": 78,
+            "h": 16
+          },
+          "row": {
+            "x": 512.66,
+            "y": 188,
+            "right": 927.33,
+            "bottom": 204,
+            "w": 414.67,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 512.66,
+            "y": 206,
+            "right": 528.66,
+            "bottom": 222,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 534.66,
+            "y": 206,
+            "right": 869.33,
+            "bottom": 222,
+            "w": 334.67,
+            "h": 16
+          },
+          "textScroll": 335,
+          "textClient": 335,
+          "ellipsis": false,
+          "status": {
+            "x": 875.33,
+            "y": 206,
+            "right": 927.33,
+            "bottom": 222,
+            "w": 52,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 512.66,
+            "y": 206,
+            "right": 927.33,
+            "bottom": 222,
+            "w": 414.67,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 512.66,
+            "y": 224,
+            "right": 528.66,
+            "bottom": 240,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 534.66,
+            "y": 224,
+            "right": 869.33,
+            "bottom": 240,
+            "w": 334.67,
+            "h": 16
+          },
+          "textScroll": 335,
+          "textClient": 335,
+          "ellipsis": false,
+          "status": {
+            "x": 875.33,
+            "y": 224,
+            "right": 927.33,
+            "bottom": 240,
+            "w": 52,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 512.66,
+            "y": 224,
+            "right": 927.33,
+            "bottom": 240,
+            "w": 414.67,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "id": "t_other",
+      "unread": true,
+      "card": {
+        "x": 970.33,
+        "y": 154,
+        "right": 1410.98,
+        "bottom": 277,
+        "w": 440.66,
+        "h": 123
+      },
+      "badge": {
+        "x": 1367.98,
+        "y": 166.5,
+        "right": 1397.98,
+        "bottom": 181.5,
+        "w": 30,
+        "h": 15
+      },
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 983.33,
+            "y": 188,
+            "right": 999.33,
+            "bottom": 204,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 1005.33,
+            "y": 188,
+            "right": 1055.33,
+            "bottom": 204,
+            "w": 50,
+            "h": 16
+          },
+          "textScroll": 50,
+          "textClient": 50,
+          "ellipsis": false,
+          "status": null,
+          "chip": {
+            "x": 983.33,
+            "y": 188,
+            "right": 1061.33,
+            "bottom": 204,
+            "w": 78,
+            "h": 16
+          },
+          "row": {
+            "x": 983.33,
+            "y": 188,
+            "right": 1397.98,
+            "bottom": 204,
+            "w": 414.66,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 983.33,
+            "y": 206,
+            "right": 999.33,
+            "bottom": 222,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 1005.33,
+            "y": 206,
+            "right": 1339.98,
+            "bottom": 222,
+            "w": 334.66,
+            "h": 16
+          },
+          "textScroll": 335,
+          "textClient": 335,
+          "ellipsis": false,
+          "status": {
+            "x": 1345.98,
+            "y": 206,
+            "right": 1397.98,
+            "bottom": 222,
+            "w": 52,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 983.33,
+            "y": 206,
+            "right": 1397.98,
+            "bottom": 222,
+            "w": 414.66,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 983.33,
+            "y": 224,
+            "right": 999.33,
+            "bottom": 240,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 1005.33,
+            "y": 224,
+            "right": 1339.98,
+            "bottom": 240,
+            "w": 334.66,
+            "h": 16
+          },
+          "textScroll": 335,
+          "textClient": 335,
+          "ellipsis": false,
+          "status": {
+            "x": 1345.98,
+            "y": 224,
+            "right": 1397.98,
+            "bottom": 240,
+            "w": 52,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 983.33,
+            "y": 224,
+            "right": 1397.98,
+            "bottom": 240,
+            "w": 414.66,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    },
+    {
+      "id": "t_review",
+      "unread": true,
+      "card": {
+        "x": 970.33,
+        "y": 285,
+        "right": 1410.98,
+        "bottom": 406,
+        "w": 440.66,
+        "h": 121
+      },
+      "badge": {
+        "x": 1367.98,
+        "y": 297.5,
+        "right": 1397.98,
+        "bottom": 312.5,
+        "w": 30,
+        "h": 15
+      },
+      "rows": [
+        {
+          "kind": "workspace",
+          "icon": {
+            "x": 983.33,
+            "y": 319,
+            "right": 999.33,
+            "bottom": 335,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 1005.33,
+            "y": 319,
+            "right": 1055.33,
+            "bottom": 335,
+            "w": 50,
+            "h": 16
+          },
+          "textScroll": 50,
+          "textClient": 50,
+          "ellipsis": false,
+          "status": null,
+          "chip": {
+            "x": 983.33,
+            "y": 319,
+            "right": 1061.33,
+            "bottom": 335,
+            "w": 78,
+            "h": 16
+          },
+          "row": {
+            "x": 983.33,
+            "y": 319,
+            "right": 1397.98,
+            "bottom": 335,
+            "w": 414.66,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "requirement",
+          "icon": {
+            "x": 983.33,
+            "y": 337,
+            "right": 999.33,
+            "bottom": 353,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 1005.33,
+            "y": 337,
+            "right": 1339.98,
+            "bottom": 353,
+            "w": 334.66,
+            "h": 16
+          },
+          "textScroll": 335,
+          "textClient": 335,
+          "ellipsis": false,
+          "status": {
+            "x": 1345.98,
+            "y": 337,
+            "right": 1397.98,
+            "bottom": 353,
+            "w": 52,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 983.33,
+            "y": 337,
+            "right": 1397.98,
+            "bottom": 353,
+            "w": 414.66,
+            "h": 16
+          },
+          "overflow": false
+        },
+        {
+          "kind": "session",
+          "icon": {
+            "x": 983.33,
+            "y": 355,
+            "right": 999.33,
+            "bottom": 371,
+            "w": 16,
+            "h": 16
+          },
+          "text": {
+            "x": 1005.33,
+            "y": 355,
+            "right": 1339.98,
+            "bottom": 371,
+            "w": 334.66,
+            "h": 16
+          },
+          "textScroll": 335,
+          "textClient": 335,
+          "ellipsis": false,
+          "status": {
+            "x": 1345.98,
+            "y": 355,
+            "right": 1397.98,
+            "bottom": 371,
+            "w": 52,
+            "h": 16
+          },
+          "chip": null,
+          "row": {
+            "x": 983.33,
+            "y": 355,
+            "right": 1397.98,
+            "bottom": 371,
+            "w": 414.66,
+            "h": 16
+          },
+          "overflow": false
+        }
+      ]
+    }
+  ],
+  "html": "packages/dsh-commander/tests/artifacts/board-keyword-hide/hidden.html"
+}
