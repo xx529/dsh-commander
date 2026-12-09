@@ -130,3 +130,15 @@ PASS a new approval can still surface after the previous one was handled
 - 原生壳二进制、`lib/window.js` 都改了：**必须重启 DSH**，让 supervisor 重新 spawn 新壳并加载新窗口 bundle。
 - 仅 Cmd+Shift+R 硬刷新 DSH 主页面**不够**：主页面 bundle 与壳内窗口页是两份；壳进程只在启动时加载窗口页。
 - 按惯例发布 v0.3.18 并安装 desktop profile；安装返回 `restart-required` 时提示用户手动重启，不自动重启。
+
+## 6. 发布与安装（v0.3.18）
+
+- Release：https://github.com/xx529/dsh-commander/releases/tag/v0.3.18
+- 资产：`dsh-commander-shell-darwin-arm64`、`.sha256`、`dsh-commander-0.3.18-release.tgz`
+- 三个产物 SHA：
+  - `lib/client.js` `a3645d999953a6404637fb804be26ee23c036e08d39b82e918de7b1991b2043f`
+  - `lib/window.js` `5a42f849c3d773471aef4c52a8286ee8b062884e5743e33cb4163a07dad4ac8a`
+  - `native/dist/darwin-arm64/dsh-commander-shell` `07ac6104de6ca8a05ca9925329189126f856c86b08f08f8f0a6bcb6d5370aed0`
+- Desktop profile 已安装 **0.3.18**，安装来源是上面的 Release URL；安装后三个产物 SHA 与仓库构建逐项一致。
+- 安装过程遇到 GitHub 资产 `ECONNRESET`，pnpm 重试后成功；`lib/client.js` 与 0.3.17 相同（主页面无需为本次改动刷新），但 `lib/window.js` 与原生壳二进制变了。
+- **生效方式：需要重启 DSH**（安装返回 `restart-required`）。重启后 supervisor 才会拉起新壳并加载新窗口 bundle；只硬刷新 DSH 页面不够。按约定不自动重启，由用户选择时机。
