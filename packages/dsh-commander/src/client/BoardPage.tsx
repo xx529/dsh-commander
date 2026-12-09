@@ -20,6 +20,7 @@ import {
   formatBoardTime, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   archiveCount, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
+  BOARD_COLLAPSED_STORAGE_KEY, boardKeywordSegments, normalizeBoardCollapsed, normalizeBoardKeyword, toggleBoardCollapsed,
 } from './board'
 import type { BoardColumnId, BoardFilter, BoardFilterOption, BoardReadMap, BoardTimeRange } from './board'
 import { assignWorkspaceTones } from './board-colors'
@@ -52,6 +53,47 @@ function storeColumnFr(fr: readonly number[]): void {
   } catch {
     /* localStorage 不可用时仅本次会话生效 */
   }
+}
+
+/** 读取已收起的泳道；没有/损坏/未知列 id 时回落全部展开。 */
+function readStoredCollapsed(): ReturnType<typeof normalizeBoardCollapsed> {
+  try {
+    if (typeof window === 'undefined' || window.localStorage === null) return []
+    const raw = window.localStorage.getItem(BOARD_COLLAPSED_STORAGE_KEY)
+    if (raw === null) return []
+    return normalizeBoardCollapsed(JSON.parse(raw))
+  } catch {
+    return []
+  }
+}
+
+/** 折叠状态只影响界面偏好，失败静默（刷新后回到全部展开）。 */
+function storeCollapsed(collapsed: readonly string[]): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage !== null) {
+      window.localStorage.setItem(BOARD_COLLAPSED_STORAGE_KEY, JSON.stringify(collapsed))
+    }
+  } catch {
+    /* localStorage 不可用时仅本次会话生效 */
+  }
+}
+
+/**
+ * 关键词命中高亮：只把命中片段包进 `<mark>`，不改变文本节点顺序与栅格，
+ * 因而不影响 chip 的 `width: max-content` 与省略号逻辑。
+ */
+function BoardKeywordText({ text, keyword }: { text: string; keyword: string }): ReactNode {
+  if (normalizeBoardKeyword(keyword) === '') return <>{text}</>
+  const segments = boardKeywordSegments(text, keyword)
+  return (
+    <>
+      {segments.map((segment, index) => (
+        segment.hit
+          ? <mark key={index} className="dshc-board-keyword-hit">{segment.text}</mark>
+          : <React.Fragment key={index}>{segment.text}</React.Fragment>
+      ))}
+    </>
+  )
 }
 
 /** Locale translate function handed in through the slot inject face. */
@@ -192,6 +234,18 @@ function BoardFilterBar({ filter, onChange, onClear, workspaces, sessionOptions,
         </svg>
         {t('board.filter.label')}
       </span>
+
+      <label className="dshc-board-filter-item">
+        <span>{t('board.filter.keyword')}</span>
+        <input
+          type="search"
+          className="dshc-board-filter-input"
+          value={filter.keyword}
+          placeholder={t('board.filter.keywordPlaceholder')}
+          aria-label={t('board.filter.keyword')}
+          onChange={event => { onChange({ keyword: event.target.value }) }}
+        />
+      </label>
 
       <label className="dshc-board-filter-item">
         <span>{t('board.filter.priority')}</span>
@@ -365,6 +419,19 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   const [columnFr, setColumnFr] = React.useState<number[]>(() => readStoredColumnFr())
   const columnFrRef = React.useRef<number[]>(columnFr)
   columnFrRef.current = columnFr
+  // 泳道折叠：只影响卡片的渲染与列内滚动区，不改列宽 fr、不改筛选与列计数。
+  const [collapsed, setCollapsed] = React.useState<BoardColumnId[]>(() => readStoredCollapsed())
+  const collapsedSet = React.useMemo(() => new Set<BoardColumnId>(collapsed), [collapsed])
+  const toggleCollapsed = React.useCallback((id: BoardColumnId): void => {
+    // 卡片会被移出 DOM，不会触发 mouseleave：先收掉悬停高亮，避免残留整板暗淡。
+    hoverClearRef.current?.clearNow()
+    setHoveredTaskId(null)
+    setCollapsed(current => {
+      const next = toggleBoardCollapsed(current, id)
+      storeCollapsed(next)
+      return next
+    })
+  }, [])
   const [resizingColumns, setResizingColumns] = React.useState(false)
   const [hoveredTaskId, setHoveredTaskId] = React.useState<string | null>(null)
   // 空隙迟滞：离开卡片后延迟清除，进入新卡即取消；离开看板容器立即清除。
@@ -418,7 +485,17 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   const pendingTaskIds = state.pendingDispatch?.taskId === undefined ? [] : [state.pendingDispatch.taskId]
   // 筛选只作用于渲染视图：任务状态、计数口径与任何写操作都不受影响。
   const filterActive = hasBoardFilter(filter)
-  const filteredTasks = React.useMemo(() => filterBoardTasks(state.tasks, filter), [state.tasks, filter])
+  // 筛选项始终从「全集可见卡」生成，不随筛选结果收缩（否则选中后面板只剩一个选项）。
+  const allVisibleTasks = React.useMemo(() => boardVisibleTasks(state.tasks), [state.tasks])
+  const filterSessionIndex = React.useMemo(
+    () => buildBoardSessionIndex(allVisibleTasks, state.workSessions),
+    [allVisibleTasks, state.workSessions],
+  )
+  // 关键词除了卡片自带的标题/需求，也会命中快照索引里的会话标题，所以筛选带上这份索引。
+  const filteredTasks = React.useMemo(
+    () => filterBoardTasks(state.tasks, filter, undefined, filterSessionIndex.titles),
+    [state.tasks, filter, filterSessionIndex],
+  )
   const grouped = groupBoardTasks(filteredTasks, readState)
   // 布局签名只含五列 id 与顺序：hover / 抽屉 / 输入等无关 render 不触发动效事务。
   const motionSignature = BOARD_COLUMNS
@@ -435,12 +512,6 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   const workspaceOptions = React.useMemo(
     () => boardWorkspaceOptions(state.tasks, state.workspaces),
     [state.tasks, state.workspaces],
-  )
-  // 筛选项始终从「全集可见卡」生成，不随筛选结果收缩（否则选中后面板只剩一个选项）。
-  const allVisibleTasks = React.useMemo(() => boardVisibleTasks(state.tasks), [state.tasks])
-  const filterSessionIndex = React.useMemo(
-    () => buildBoardSessionIndex(allVisibleTasks, state.workSessions),
-    [allVisibleTasks, state.workSessions],
   )
   const sessionFilterOptions = React.useMemo(
     () => boardSessionFilterOptions(allVisibleTasks, filterSessionIndex),
@@ -700,12 +771,38 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
               className="dshc-board-column"
               data-column={column.id}
               data-focus={focusedColumn === column.id ? 'true' : 'false'}
+              data-collapsed={collapsedSet.has(column.id) ? 'true' : 'false'}
             >
               <header className="dshc-board-column-head">
                 <span className="dshc-board-column-title">{t(column.labelKey)}</span>
-                <span className="dshc-board-count">{grouped[column.id].length}</span>
+                <span className="dshc-board-column-head-end">
+                  <span className="dshc-board-count">{grouped[column.id].length}</span>
+                  <button
+                    type="button"
+                    className="dshc-board-column-collapse"
+                    data-collapsed={collapsedSet.has(column.id) ? 'true' : 'false'}
+                    aria-expanded={!collapsedSet.has(column.id)}
+                    aria-controls={collapsedSet.has(column.id) ? undefined : `dshc-board-column-body-${column.id}`}
+                    aria-label={t(
+                      collapsedSet.has(column.id) ? 'board.columns.expand' : 'board.columns.collapse',
+                      { name: t(column.labelKey) },
+                    )}
+                    title={t(
+                      collapsedSet.has(column.id) ? 'board.columns.expand' : 'board.columns.collapse',
+                      { name: t(column.labelKey) },
+                    )}
+                    onClick={() => { toggleCollapsed(column.id) }}
+                  >
+                    <svg viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+                      {collapsedSet.has(column.id)
+                        ? <path d="M8 10l4 4 4-4" />
+                        : <path d="M8 14l4-4 4 4" />}
+                    </svg>
+                  </button>
+                </span>
               </header>
-              <div className="dshc-board-column-body">
+              {collapsedSet.has(column.id) ? null : (
+              <div className="dshc-board-column-body" id={`dshc-board-column-body-${column.id}`}>
                 {grouped[column.id].length === 0 ? (
                   <div className="dshc-board-column-empty">{t(filterActive ? 'board.filter.empty' : 'board.column.empty')}</div>
                 ) : null}
@@ -812,7 +909,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     }}
                   >
                     <div className="dshc-board-card-head">
-                      <span className="dshc-board-card-title">{task.title ?? task.id}</span>
+                      <span className="dshc-board-card-title"><BoardKeywordText text={task.title ?? task.id} keyword={filter.keyword} /></span>
                       {cardBadges.length === 0 ? null : <span className="dshc-board-card-flags">{cardBadges}</span>}
                     </div>
                     <div className="dshc-board-card-identity">
@@ -848,7 +945,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                           }}
                         >
                           <span className="dshc-board-card-identity-icon" data-icon="requirement"><BoardIdentityIcon name="requirement" /></span>
-                          <span className="dshc-board-card-identity-text" data-empty={requirement === undefined ? 'true' : 'false'}>{requirementText}</span>
+                          <span className="dshc-board-card-identity-text" data-empty={requirement === undefined ? 'true' : 'false'}><BoardKeywordText text={requirementText} keyword={filter.keyword} /></span>
                         </button>
                         <span
                           className="dshc-board-card-identity-status"
@@ -876,7 +973,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                             className="dshc-board-card-identity-text"
                             data-empty={sessionId === undefined || sessionId === '' ? 'true' : 'false'}
                             data-session-title-state={sessionTitlePending ? 'pending' : task.primarySessionTitleState === 'missing' ? 'missing' : 'ready'}
-                          >{sessionName}</span>
+                          ><BoardKeywordText text={sessionName} keyword={filter.keyword} /></span>
                           {sessionMatch && sessionGroupSize > 1 ? <em className="dshc-board-card-identity-count">{t('board.card.sessionCountShort', { n: sessionGroupSize })}</em> : null}
                         </button>
                         <span className="dshc-board-card-identity-status" data-kind="round" title={roundText}>{roundText}</span>
@@ -963,6 +1060,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   )
                 })}
               </div>
+              )}
               {columnIndex < BOARD_COLUMNS.length - 1 ? (
                 <span
                   className="dshc-board-resizer"
@@ -981,7 +1079,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
             tasks={filteredTasks}
             activeTaskId={activeTaskId}
             wrapRef={boardWrapRef}
-            layoutKey={`${columnFr.join(',')}:${String(state.rev)}:${String(filteredTasks.length)}`}
+            layoutKey={`${columnFr.join(',')}:${collapsed.join(',')}:${String(state.rev)}:${String(filteredTasks.length)}`}
           />
         </div>
       ) : (

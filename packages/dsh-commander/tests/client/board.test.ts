@@ -21,6 +21,8 @@ import {
   EMPTY_BOARD_FILTER, boardCapabilityBadge, boardFilterTaskTime, boardFilterTimeBounds,
   boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, matchesBoardFilter, parseBoardFilterDate,
   BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
+  boardKeywordFields, boardKeywordMatch, boardKeywordSegments, normalizeBoardKeyword,
+  BOARD_COLLAPSED_STORAGE_KEY, normalizeBoardCollapsed, toggleBoardCollapsed,
 } from '../../src/client/board.ts'
 import { WORKSPACE_TONE_COUNT, assignWorkspaceTones, workspacePreferredTone } from '../../src/client/board-colors.ts'
 import type { TaskDetailView, TaskSessionLinkView, TaskView } from '../../src/client/types.ts'
@@ -1120,6 +1122,108 @@ test('card field toggle sets one dimension and the same click clears it', () => 
   assert.equal(toggleBoardFilterValue(base, 'workspaceId', 'ws_1').workspaceId, '')
   // 空值（未设置工作区）不写筛选。
   assert.deepEqual(toggleBoardFilterValue(base, 'workspaceId', ''), base)
+})
+
+// ---------------------------------------------------------------------------
+// 关键词模糊匹配（标题 / 需求 / 会话标题）
+// ---------------------------------------------------------------------------
+
+test('keyword matches task title, requirement, and session title case-insensitively', () => {
+  const rows = [
+    task({ id: 'title', title: 'API Gateway 重构', requirement: '交付', primarySessionId: 's1', primarySessionTitle: '接口联调' }),
+    task({ id: 'requirement', title: '导出联调', requirement: '登录 改造', primarySessionId: 's2', primarySessionTitle: '登录问题排查' }),
+    task({ id: 'session', title: '收尾', requirement: '交付', primarySessionId: 's3', primarySessionTitle: '支付回调排查' }),
+    task({ id: 'none', title: '无关', requirement: '其他' }),
+  ]
+  const ids = (keyword: string | undefined): string[] => filterBoardTasks(rows, filter({ keyword }), FILTER_NOW).map(row => row.id)
+  // 标题：大小写不敏感（输入小写命中大写标题）。
+  assert.deepEqual(ids('api gateway'), ['title'])
+  assert.deepEqual(ids('API GATEWAY'), ['title'])
+  // 标题：中文子串。
+  assert.deepEqual(ids('重构'), ['title'])
+  // 需求：归一化后的中文子串（连续空白已压成一格）。
+  assert.deepEqual(ids('登录 改'), ['requirement'])
+  // 会话标题：任务行自带的标题。
+  assert.deepEqual(ids('支付'), ['session'])
+  // 会话标题不是标题/需求时也能单独命中。
+  assert.deepEqual(ids('接口'), ['title'])
+  // 空关键词等于不筛选；首尾空白不影响命中。
+  assert.deepEqual(ids('  '), ['title', 'requirement', 'session', 'none'])
+  assert.deepEqual(ids(' 重构 '), ['title'])
+  assert.deepEqual(ids(''), ['title', 'requirement', 'session', 'none'])
+  assert.equal(hasBoardFilter(filter({ keyword: '   ' })), false)
+  assert.equal(hasBoardFilter(filter({ keyword: ' 重构 ' })), true)
+  assert.equal(normalizeBoardKeyword('  登录  '), '登录')
+})
+
+test('keyword falls back to the session-title index when the task row has none', () => {
+  const rows = [
+    task({ id: 'indexed', title: '收尾', requirement: '交付', primarySessionId: 's9' }),
+    task({ id: 'unbound', title: '收尾二', requirement: '交付' }),
+  ]
+  const titles = new Map([['s9', '导出接口联调']])
+  assert.deepEqual(filterBoardTasks(rows, filter({ keyword: '导出' }), FILTER_NOW, titles).map(row => row.id), ['indexed'])
+  // 没有索引时不猜会话标题，只用标题/需求。
+  assert.deepEqual(filterBoardTasks(rows, filter({ keyword: '导出' }), FILTER_NOW).map(row => row.id), [])
+  assert.deepEqual(boardKeywordFields(rows[0], titles), { title: '收尾', requirement: '交付', sessionTitle: '导出接口联调' })
+  assert.equal(boardKeywordMatch(rows[1], '导出', titles), false)
+})
+
+test('keyword stacks with workspace and priority filters (AND)', () => {
+  const rows = [
+    task({ id: 'a', title: '登录改造', requirement: '登录改造', workspaceId: 'ws_1', priority: 'high' }),
+    task({ id: 'b', title: '登录验收', requirement: '登录改造', workspaceId: 'ws_2', priority: 'high' }),
+    task({ id: 'c', title: '登录改造', requirement: '登录改造', workspaceId: 'ws_1', priority: 'low' }),
+  ]
+  assert.deepEqual(
+    filterBoardTasks(rows, filter({ keyword: '登录', workspaceId: 'ws_1' }), FILTER_NOW).map(row => row.id),
+    ['a', 'c'],
+  )
+  assert.deepEqual(
+    filterBoardTasks(rows, filter({ keyword: '登录', workspaceId: 'ws_1', priority: 'high' }), FILTER_NOW).map(row => row.id),
+    ['a'],
+  )
+  assert.deepEqual(
+    filterBoardTasks(rows, filter({ keyword: '验收', workspaceId: 'ws_1' }), FILTER_NOW).map(row => row.id),
+    [],
+  )
+  // 清空筛选回到全集（关键词随 EMPTY_BOARD_FILTER 一起清掉）。
+  assert.equal(EMPTY_BOARD_FILTER.keyword, '')
+  assert.deepEqual(filterBoardTasks(rows, { ...EMPTY_BOARD_FILTER }, FILTER_NOW).map(row => row.id), ['a', 'b', 'c'])
+})
+
+test('keyword segments split every case-insensitive occurrence for inline highlight', () => {
+  assert.deepEqual(boardKeywordSegments('API api 重构', 'API'), [
+    { text: 'API', hit: true },
+    { text: ' ', hit: false },
+    { text: 'api', hit: true },
+    { text: ' 重构', hit: false },
+  ])
+  assert.deepEqual(boardKeywordSegments('登录改造', '改造'), [
+    { text: '登录', hit: false },
+    { text: '改造', hit: true },
+  ])
+  // 无关键词 = 单段未命中；空文本 = 空数组。
+  assert.deepEqual(boardKeywordSegments('登录改造', '  '), [{ text: '登录改造', hit: false }])
+  assert.deepEqual(boardKeywordSegments('', '登录'), [])
+  assert.deepEqual(boardKeywordSegments('xxx', 'x'), [
+    { text: 'x', hit: true }, { text: 'x', hit: true }, { text: 'x', hit: true },
+  ])
+})
+
+// ---------------------------------------------------------------------------
+// 泳道折叠（只收起卡片区，不改筛选/计数/列宽）
+// ---------------------------------------------------------------------------
+
+test('lane collapse keeps known column ids only and round-trips through storage shape', () => {
+  assert.deepEqual(normalizeBoardCollapsed(undefined), [])
+  assert.deepEqual(normalizeBoardCollapsed('running'), [])
+  assert.deepEqual(normalizeBoardCollapsed(['done', 'running', 'nope', 'running']), ['running', 'done'])
+  assert.deepEqual(normalizeBoardCollapsed([1, null, {}, 'review']), ['review'])
+  assert.deepEqual(toggleBoardCollapsed([], 'blocked'), ['blocked'])
+  assert.deepEqual(toggleBoardCollapsed(['blocked', 'done'], 'blocked'), ['done'])
+  assert.deepEqual(toggleBoardCollapsed(['done'], 'review'), ['review', 'done'])
+  assert.equal(BOARD_COLLAPSED_STORAGE_KEY, 'dshc:board-collapsed:v1')
 })
 
 test('capability badge uses task.capability for running and review alike', () => {

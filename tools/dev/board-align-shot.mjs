@@ -112,9 +112,32 @@ try {
         rows,
       };
     });
-    return { viewport: { width: innerWidth, height: innerHeight }, scrollWidth: document.documentElement.scrollWidth, cards };
+    const columns = [...document.querySelectorAll('.dshc-board-column')].map(column => ({
+      id: column.dataset.column ?? '',
+      collapsed: column.dataset.collapsed === 'true',
+      count: column.querySelector('.dshc-board-count')?.textContent ?? '',
+      rect: rect(column),
+      head: rect(column.querySelector('.dshc-board-column-head')),
+      body: rect(column.querySelector('.dshc-board-column-body')),
+      collapseButton: rect(column.querySelector('.dshc-board-column-collapse')),
+    }));
+    const filterBar = document.querySelector('.dshc-board-filters');
+    const keywordInput = document.querySelector('.dshc-board-filter-input');
+    return {
+      viewport: { width: innerWidth, height: innerHeight },
+      scrollWidth: document.documentElement.scrollWidth,
+      summary: document.querySelector('.dshc-board-filter-count')?.textContent ?? '',
+      filterBar: filterBar === null ? null : {
+        rect: rect(filterBar),
+        overflow: filterBar.scrollWidth > filterBar.clientWidth + 1,
+      },
+      keywordInput: rect(keywordInput),
+      keywordHits: [...document.querySelectorAll('.dshc-board-keyword-hit')].map(mark => mark.textContent),
+      columns,
+      cards,
+    };
   })()`)
-  const report = { html: htmlPath, viewport: measure.viewport, scrollWidth: measure.scrollWidth, cards: measure.cards }
+  const report = { ...measure, html: htmlPath }
   console.log(JSON.stringify(measure))
 
   if (guides) {

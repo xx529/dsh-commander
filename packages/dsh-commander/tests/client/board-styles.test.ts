@@ -334,6 +334,35 @@ test('board filter bar wraps without squeezing columns and right-aligns the resu
   assert.match(count, /font-variant-numeric:\s*tabular-nums;/u)
 })
 
+test('keyword input and lane collapse controls do not change column geometry', () => {
+  // 关键词输入与下拉同高，固定 168px；筛选条本身已 flex-wrap，窄屏不会挤压列。
+  const input = block(STYLES, '.dshc-board-filter-input')
+  assert.match(input, /height:\s*24px;/u)
+  assert.match(STYLES, /\n\.dshc-board-filter-input \{ width: 168px; \}/u)
+  assert.match(STYLES, /\.dshc-board-filter-input:focus-visible/u)
+
+  // 列头右侧：计数 + 20px 折叠按钮同一组；按钮不占列宽栅格。
+  const headEnd = block(STYLES, '.dshc-board-column-head-end')
+  assert.match(headEnd, /display:\s*inline-flex;/u)
+  assert.match(headEnd, /align-items:\s*center;/u)
+  const collapse = block(STYLES, '.dshc-board-column-collapse')
+  assert.match(collapse, /width:\s*20px;/u)
+  assert.match(collapse, /height:\s*20px;/u)
+  assert.match(collapse, /cursor:\s*pointer;/u)
+  assert.match(block(STYLES, '.dshc-board-column-collapse:focus-visible'), /outline:\s*2px solid/u)
+
+  // 收起只去掉列头下边框；不能出现 width / grid-template-columns 覆盖，列宽与其它列不受影响。
+  const collapsedHead = block(STYLES, ".dshc-board-column[data-collapsed='true'] .dshc-board-column-head")
+  assert.match(collapsedHead, /border-bottom:\s*0;/u)
+  assert.doesNotMatch(collapsedHead, /width:|grid-template|flex-basis|padding:/u)
+
+  // 命中高亮只加底色、零内边距：不改变标题两行截断与 chip 的 max-content 宽度。
+  const hit = block(STYLES, '.dshc-board-keyword-hit')
+  assert.match(hit, /padding:\s*0;/u)
+  assert.match(hit, /background:\s*color-mix\(/u)
+  assert.doesNotMatch(hit, /font-size:|font-weight:|display:/u)
+})
+
 /**
  * 2026-12-03 卡片 hover/focus 返工：hover 只轻微抬升 + 边框提亮，不改底色色相；
  * 键盘 focus-visible 用 2px 强调环；左缘状态色条交给 ::before 单独浮出，

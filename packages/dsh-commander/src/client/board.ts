@@ -183,6 +183,8 @@ export interface BoardFilter {
   sessionId: string
   /** 归一化后的需求名（`boardRequirementKey`）; `BOARD_FILTER_UNSET` = 未设需求; '' = every requirement. */
   requirement: string
+  /** 关键词模糊匹配（标题 / 需求 / 会话标题，大小写不敏感子串）；'' = 不筛选。 */
+  keyword: string
   timeField: BoardTimeField
   timeRange: BoardTimeRange
   /** Custom range start (`YYYY-MM-DD`, local), inclusive. */
@@ -197,6 +199,7 @@ export const EMPTY_BOARD_FILTER: BoardFilter = {
   workspaceId: '',
   sessionId: '',
   requirement: '',
+  keyword: '',
   timeField: 'created',
   timeRange: 'all',
   from: '',
@@ -209,6 +212,7 @@ export function hasBoardFilter(filter: BoardFilter): boolean {
     || filter.workspaceId !== ''
     || filter.sessionId !== ''
     || filter.requirement !== ''
+    || normalizeBoardKeyword(filter.keyword) !== ''
     || filter.timeRange !== 'all'
 }
 
@@ -267,8 +271,92 @@ export function boardFilterTaskTime(task: TaskView, field: BoardTimeField): numb
   return value === undefined || !Number.isFinite(value) || value <= 0 ? undefined : value
 }
 
+/* ---------------------------------------------------------------------------
+ * 关键词模糊匹配（标题 / 需求 / 会话标题）
+ *
+ * 只看快照字段：标题取 `task.title`，需求取与卡片同源的归一化键，会话标题取
+ * `task.primarySessionTitle`，缺失时查调用方传入的会话标题索引（`workSessions`
+ * 或看板会话筛选的同一份索引）。大小写不敏感，中文按子串匹配；纯函数。
+ * ------------------------------------------------------------------------- */
+
+/** 归一化关键词：去首尾空白；全空白等于不筛选。 */
+export function normalizeBoardKeyword(value: string | undefined): string {
+  return (value ?? '').trim()
+}
+
+/** One piece of text split by keyword hits (for optional inline highlighting). */
+export interface BoardKeywordSegment {
+  text: string
+  hit: boolean
+}
+
+/**
+ * 把文本按关键词切成命中/未命中片段（大小写不敏感，返回所有出现位置）。
+ * 关键词为空时返回单段未命中；文本为空时返回空数组。
+ */
+export function boardKeywordSegments(text: string, keyword: string): BoardKeywordSegment[] {
+  if (text === '') return []
+  const needle = normalizeBoardKeyword(keyword)
+  if (needle === '') return [{ text, hit: false }]
+  const haystack = text.toLowerCase()
+  const lowered = needle.toLowerCase()
+  const segments: BoardKeywordSegment[] = []
+  let index = 0
+  while (index < text.length) {
+    const found = haystack.indexOf(lowered, index)
+    if (found < 0) {
+      segments.push({ text: text.slice(index), hit: false })
+      break
+    }
+    if (found > index) segments.push({ text: text.slice(index, found), hit: false })
+    segments.push({ text: text.slice(found, found + needle.length), hit: true })
+    index = found + needle.length
+  }
+  return segments
+}
+
+/** 关键词检索的三处文本（与卡片展示同源）。 */
+export interface BoardKeywordFields {
+  title: string
+  requirement: string
+  sessionTitle: string
+}
+
+/** 取一张卡参与关键词匹配的三个字段；会话标题缺失时用传入的标题索引兜底。 */
+export function boardKeywordFields(
+  task: Pick<TaskView, 'title' | 'requirement' | 'primarySessionId' | 'primarySessionTitle'>,
+  sessionTitles?: ReadonlyMap<string, string>,
+): BoardKeywordFields {
+  const sessionId = task.primarySessionId ?? ''
+  const ownTitle = (task.primarySessionTitle ?? '').trim()
+  const indexedTitle = sessionId === '' ? '' : (sessionTitles?.get(sessionId) ?? '').trim()
+  return {
+    title: task.title ?? '',
+    requirement: boardRequirementKey(task.requirement) ?? '',
+    sessionTitle: ownTitle !== '' ? ownTitle : indexedTitle,
+  }
+}
+
+/** 关键词是否命中该卡的任一字段；关键词为空时不构成约束（返回 false 供调用方短路）。 */
+export function boardKeywordMatch(
+  task: Pick<TaskView, 'title' | 'requirement' | 'primarySessionId' | 'primarySessionTitle'>,
+  keyword: string,
+  sessionTitles?: ReadonlyMap<string, string>,
+): boolean {
+  const needle = normalizeBoardKeyword(keyword).toLowerCase()
+  if (needle === '') return false
+  const fields = boardKeywordFields(task, sessionTitles)
+  return [fields.title, fields.requirement, fields.sessionTitle]
+    .some(text => text.toLowerCase().includes(needle))
+}
+
 /** Whether one task passes every active filter dimension (AND). */
-export function matchesBoardFilter(task: TaskView, filter: BoardFilter, now = Date.now()): boolean {
+export function matchesBoardFilter(
+  task: TaskView,
+  filter: BoardFilter,
+  now = Date.now(),
+  sessionTitles?: ReadonlyMap<string, string>,
+): boolean {
   if (filter.priority !== '' && (task.priority ?? 'normal') !== filter.priority) return false
   if (filter.workspaceId !== '' && (task.workspaceId ?? '') !== filter.workspaceId) return false
   if (filter.sessionId !== '') {
@@ -279,6 +367,7 @@ export function matchesBoardFilter(task: TaskView, filter: BoardFilter, now = Da
     const requirement = boardRequirementKey(task.requirement)
     if (filter.requirement === BOARD_FILTER_UNSET ? requirement !== undefined : requirement !== filter.requirement) return false
   }
+  if (normalizeBoardKeyword(filter.keyword) !== '' && !boardKeywordMatch(task, filter.keyword, sessionTitles)) return false
   const bounds = boardFilterTimeBounds(filter, now)
   if (bounds.from === undefined && bounds.to === undefined) return true
   const at = boardFilterTaskTime(task, filter.timeField)
@@ -289,9 +378,14 @@ export function matchesBoardFilter(task: TaskView, filter: BoardFilter, now = Da
 }
 
 /** Apply the board filters; order is preserved (columns sort afterwards). */
-export function filterBoardTasks(tasks: readonly TaskView[], filter: BoardFilter, now = Date.now()): TaskView[] {
+export function filterBoardTasks(
+  tasks: readonly TaskView[],
+  filter: BoardFilter,
+  now = Date.now(),
+  sessionTitles?: ReadonlyMap<string, string>,
+): TaskView[] {
   if (!hasBoardFilter(filter)) return [...tasks]
-  return tasks.filter(task => matchesBoardFilter(task, filter, now))
+  return tasks.filter(task => matchesBoardFilter(task, filter, now, sessionTitles))
 }
 
 /** One workspace option in the filter bar. */
@@ -1499,6 +1593,37 @@ export const BOARD_COLUMN_COUNT = 5
 export const BOARD_COLUMN_MIN_PX = 180
 export const BOARD_COLUMN_FR_STORAGE_KEY = 'dshc:board-column-fr:v1'
 export const DEFAULT_BOARD_COLUMN_FR: readonly number[] = [1, 1, 1, 1, 1]
+
+/* ---------------------------------------------------------------------------
+ * 泳道折叠（列头收起 / 展开）
+ *
+ * 纯视图状态：只隐藏该列的卡片区，不改筛选、不改计数、不改列宽 fr。
+ * localStorage 只存列 id 数组；读取时过滤未知 id、去重、按看板列顺序归一化，
+ * 旧版本/被手改的存储值不会让布局出问题。
+ * ------------------------------------------------------------------------- */
+
+/** localStorage key：收起状态的列 id 数组。 */
+export const BOARD_COLLAPSED_STORAGE_KEY = 'dshc:board-collapsed:v1'
+
+/**
+ * 归一化已收起的列集合：只保留五个已知列 id，去重并按看板列顺序排序。
+ * 非数组（或存储损坏）回落空数组 = 全部展开。
+ */
+export function normalizeBoardCollapsed(value: unknown): BoardColumnId[] {
+  if (!Array.isArray(value)) return []
+  const known = new Set<string>(BOARD_COLUMNS.map(column => column.id))
+  const picked = new Set<string>()
+  for (const item of value) {
+    if (typeof item === 'string' && known.has(item)) picked.add(item)
+  }
+  return BOARD_COLUMNS.map(column => column.id).filter(id => picked.has(id))
+}
+
+/** 点列头折叠按钮：已收起则展开，未收起则收起；返回归一化后的新数组。 */
+export function toggleBoardCollapsed(collapsed: readonly BoardColumnId[], id: BoardColumnId): BoardColumnId[] {
+  const next = collapsed.includes(id) ? collapsed.filter(item => item !== id) : [...collapsed, id]
+  return normalizeBoardCollapsed(next)
+}
 
 /** localStorage 读回的列宽必须是 5 个正数，否则回落默认等分。 */
 export function normalizeBoardColumnFr(value: unknown): number[] | null {

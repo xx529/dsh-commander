@@ -487,15 +487,21 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-filter-item { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
 .dshc-board-filter-item > span { color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
 .dshc-board-filter-select,
-.dshc-board-filter-date {
+.dshc-board-filter-date,
+.dshc-board-filter-input {
   height: 24px; min-width: 0; max-width: 190px; padding: 0 6px; border-radius: 6px;
   font-family: inherit; font-size: 11px; color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1);
   outline: none;
 }
 .dshc-board-filter-date { max-width: 140px; }
+/* 关键词输入：与下拉同高，宽度放得下常见短词；窄屏随筛选条一起换行，不挤压列。 */
+.dshc-board-filter-input { width: 168px; }
+.dshc-board-filter-input::placeholder { color: var(--dsw-alias-label-quaternary); }
+.dshc-board-filter-input[type='search']::-webkit-search-cancel-button { cursor: pointer; }
 .dshc-board-filter-select:focus-visible,
 .dshc-board-filter-date:focus-visible,
+.dshc-board-filter-input:focus-visible,
 .dshc-board-filter-clear:focus-visible { border-color: var(--dsw-alias-border-selected); }
 .dshc-board-filter-clear {
   height: 24px; padding: 0 9px; border-radius: 6px; font-family: inherit; font-size: 11px;
@@ -565,6 +571,24 @@ ${BOARD_COLOR_CSS_DARK}
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 10px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1);
 }
+/* 列头右侧：计数 + 折叠按钮同一组，折叠只换图标方向，不改列宽/列头高度。 */
+.dshc-board-column-head-end { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.dshc-board-column-collapse {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 20px; height: 20px; padding: 0; border-radius: 5px; cursor: pointer;
+  color: var(--dsw-alias-label-tertiary); background: transparent;
+  border: 1px solid transparent; font-family: inherit;
+  transition: background .12s ease, color .12s ease, border-color .12s ease;
+}
+.dshc-board-column-collapse:hover {
+  color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover);
+  border-color: var(--dsw-alias-border-l1);
+}
+.dshc-board-column-collapse:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
+.dshc-board-column-collapse svg { display: block; }
+.dshc-board-column-collapse[data-collapsed='true'] { color: var(--dsw-alias-label-secondary); }
+/* 收起时只剩列头与计数：正文不渲染（也移出 tab 顺序），列本身仍占原来的宽度。 */
+.dshc-board-column[data-collapsed='true'] .dshc-board-column-head { border-bottom: 0; }
 .dshc-board-column-title { font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
 .dshc-board-column-title::before {
   content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%;
@@ -676,6 +700,11 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-card-title {
   flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; line-height: var(--dshc-board-title-line);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+}
+/* 关键词命中：只加底色，不换字体/内边距，避免影响标题两行截断与 chip 的 max-content 宽度。 */
+.dshc-board-keyword-hit {
+  padding: 0; border-radius: 2px; color: inherit;
+  background: color-mix(in srgb, var(--dshc-board-accent) 26%, transparent);
 }
 /* 徽标容器高度 = 标题首行行高，badge 在容器内居中：单行/两行标题都钉在右上角首行。 */
 .dshc-board-card-flags { display: inline-flex; align-items: center; gap: 4px; flex: none; height: var(--dshc-board-title-line); }
