@@ -109,3 +109,37 @@ FAIL Enter 提交调用 onRework 且带完整文本 — []
   不是同一问题；同类场景保留原行为。
 - 提交后清空是产品要求；若 POST 失败，草稿不会自动恢复（现有提示与重试由 store 处理），
   与修复前按钮提交行为一致。
+
+## 8. 发布与 Desktop 安装（v0.3.16）
+
+| 项 | 值 |
+|---|---|
+| 版本 | **0.3.16** |
+| 功能提交 | `3efbaeb` `fix(client): 继续派发输入框在 SSE 更新期间不再失焦，Enter 提交适配输入法` |
+| 发布提交 | `d0e8349` `chore: release v0.3.16`（master 已推送） |
+| Tag | annotated `v0.3.16`，tag object `43eab256…`，指向 `d0e8349…` |
+| Release | https://github.com/xx529/dsh-commander/releases/tag/v0.3.16 |
+| 资产 | tgz 2,863,702 B `aa2fe8a2…`（下载后 cmp 一致）/ shell 5,799,664 B `1c5c6e67…` / sha256 均 `uploaded` |
+| 塔包 | 88 files，`version=0.3.16`，`scripts.prepare` 已移除；client/window/host/native 与仓库构建逐项一致 |
+| Host 产物 | 与已装 0.3.15 **逐字节相同**（`diff -rq lib/host` 无差异）→ 本轮纯 Client 修复 |
+
+安装：
+
+| 项 | 值 |
+|---|---|
+| 备份 | `/tmp/dsh-commander-before-release-0316-20261209-131148/dsh-commander`（旧 0.3.15） |
+| 安装方式 | `plugin_manager remove_bundle` → `install_bundle .../v0.3.16/dsh-commander-0.3.16-release.tgz` |
+| 结果 | `version=0.3.16`，`application=restart-required`（plugin-manager 保守口径），8.3s |
+| 安装后核对 | 版本 `0.3.16`，`scripts.prepare` 不存在；client `0a988341…`、window `60809b8d…`、host `e07e8dc1…`、native `1c5c6e67…`，与仓库构建一致 |
+| profile 依赖 | `~/.dsh/profiles/desktop/package.json` → v0.3.16 Release URL |
+
+## 9. 生效方式：**硬刷新即可**（本轮无 Host 改动）
+
+未重启宿主（PID 34075 全程存活）实测：
+
+- live graph `dsh-commander` rev `d9254aae350b → 6767efaeefaa`；
+- `GET /plugins/??dsh-commander/client.js&rev=6767efaeefaa` 返回 883,304 B，
+  **以已装 `lib/client.js`（883,234 B / `0a988341…`）为前缀 + 70 B sourceMappingURL**（逐字节前缀相等）。
+
+用户操作：**Cmd+Shift+R 硬刷新**一次即可。验收线索：打开待验收卡 → 继续派发 → 连续打字（含中文输入法）
+并让工作会话产生更新 → 光标始终在框内、文本不乱；Enter 提交、Shift+Enter 换行。
