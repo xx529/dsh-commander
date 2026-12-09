@@ -78,6 +78,19 @@ export function plannedAction(messages) {
   const text = markerText(messages)
   const toolCount = toolCallsSinceLastUser(messages)
   const line = (marker) => text.split('\n').find((item) => item.includes(marker)) ?? ''
+  // 通用工具驱动器（只用于 e2e）：M1E2E_TOOL:<base64({name,args})> → 让 stub 模型真实发起一次工具调用。
+  if (text.includes('M1E2E_TOOL:')) {
+    if (toolCount === 0) {
+      const match = text.match(/M1E2E_TOOL:([A-Za-z0-9+/=]+)/)
+      if (match !== null) {
+        try {
+          const call = JSON.parse(Buffer.from(match[1], 'base64').toString('utf8'))
+          if (typeof call?.name === 'string' && call.args !== null && typeof call.args === 'object') return { kind: 'tool-call', name: call.name, args: call.args }
+        } catch { /* fall through to text */ }
+      }
+    }
+    return { kind: 'text', text: 'm1e2e-tool-done' }
+  }
   if (text.includes('M1E2E_CREATE')) {
     if (toolCount === 0) return { kind: 'tool-call', name: 'commander_task_create', args: { title: 'M1 e2e 任务', goal: '验证全确认派发链路（tester e2e）', priority: 'normal' } }
     return { kind: 'text', text: 'm1-e2e-task-created' }
