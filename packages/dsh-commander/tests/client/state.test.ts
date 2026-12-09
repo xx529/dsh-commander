@@ -353,13 +353,13 @@ test('task.updated merges current-round runtime fields from SSE step events', ()
   const runtime = { round: 2, startedAt: 1_000, elapsedMs: 5_000, steps: 3, sessionRunning: true, sessionLive: true, turnStateKnown: true }
   state = applyEvent(state, {
     event: 'task.updated',
-    data: JSON.stringify({ task: { id: 'task_1', runtime }, rev: 2 }),
+    data: JSON.stringify({ task: { id: 'task_1', title: '运行统计', status: 'running', workspaceId: 'ws-1', updatedAt: 2, runtime }, rev: 2 }),
     id: '2',
   })
   assert.deepEqual(state.tasks[0]?.runtime, runtime)
   state = applyEvent(state, {
     event: 'task.updated',
-    data: JSON.stringify({ task: { id: 'task_1', runtime: { ...runtime, steps: 4, sessionRunning: false, endedAt: 6_000, elapsedMs: 5_000 } }, rev: 3 }),
+    data: JSON.stringify({ task: { id: 'task_1', title: '运行统计', status: 'running', workspaceId: 'ws-1', updatedAt: 3, runtime: { ...runtime, steps: 4, sessionRunning: false, endedAt: 6_000, elapsedMs: 5_000 } }, rev: 3 }),
     id: '3',
   })
   assert.equal(state.tasks[0]?.runtime?.steps, 4)
@@ -374,7 +374,8 @@ test('task.updated drops a stale session title only when primarySessionId change
   }))
   state = applyEvent(state, {
     event: 'task.updated',
-    data: JSON.stringify({ task: { id: 'task_1', status: 'running', updatedAt: 5 }, rev: 2 }),
+    // 真实整行事件始终带 primarySessionId；这里只省略标题，验证同一会话沿用快照标题。
+    data: JSON.stringify({ task: { id: 'task_1', status: 'running', primarySessionId: 's1', updatedAt: 5 }, rev: 2 }),
     id: '2',
   })
   assert.equal(state.tasks[0]?.primarySessionTitle, '导出改造')
@@ -557,4 +558,60 @@ test('workspace snapshot normalizes permissionPreset to a known preset or empty'
   assert.equal(normalizeWorkspacePermissionPreset('danger-full-access'), 'danger-full-access')
   assert.equal(normalizeWorkspacePermissionPreset('custom'), '')
   assert.equal(normalizeWorkspacePermissionPreset(undefined), '')
+})
+
+test('task.updated full row drops fields the Host cleared (reportPending / requirement)', () => {
+  // 真实 Host 的 SSE 行是整行 TaskView：report 成功后 reportPending 被清、requirement 被清空，
+  // 客户端必须覆盖而不是浅合并，否则「待报」只能等刷新/重连才消失。
+  let state = applySnapshot(createInitialState(), snapshot({
+    rev: 1,
+    tasks: [{ id: 'task_1', status: 'review', requirement: '旧需求', reportPending: { since: 5 }, updatedAt: 1 }],
+  }))
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({
+      task: { id: 'task_1', title: '导出开关', status: 'review', acceptanceCount: 1, updatedAt: 2 },
+      rev: 2,
+    }),
+    id: '2',
+  })
+  assert.equal(state.tasks[0]?.reportPending, undefined)
+  assert.equal(state.tasks[0]?.requirement, undefined)
+  assert.equal(state.tasks[0]?.acceptanceCount, 1)
+  assert.equal(state.tasks[0]?.status, 'review')
+})
+
+test('task.updated full row keeps the same-session title cache when Host omits it', () => {
+  let state = applySnapshot(createInitialState(), snapshot({
+    rev: 1,
+    tasks: [{ id: 'task_1', status: 'review', primarySessionId: 's1', primarySessionTitle: '导出改造', updatedAt: 1 }],
+  }))
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ task: { id: 'task_1', status: 'review', primarySessionId: 's1', primarySessionTitleState: 'pending', updatedAt: 2 }, rev: 2 }),
+    id: '2',
+  })
+  assert.equal(state.tasks[0]?.primarySessionTitle, '导出改造')
+  // 主会话换了且 Host 没带新标题：不保留旧标题。
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ task: { id: 'task_1', status: 'review', primarySessionId: 's2', updatedAt: 3 }, rev: 3 }),
+    id: '3',
+  })
+  assert.equal(state.tasks[0]?.primarySessionTitle, undefined)
+})
+
+test('light task.updated ({taskId,status}) still merges instead of replacing', () => {
+  let state = applySnapshot(createInitialState(), snapshot({
+    rev: 1,
+    tasks: [{ id: 'task_1', title: '导出开关', status: 'running', workspaceId: 'ws-1', updatedAt: 1 }],
+  }))
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ taskId: 'task_1', status: 'blocked', rev: 2 }),
+    id: '2',
+  })
+  assert.equal(state.tasks[0]?.title, '导出开关')
+  assert.equal(state.tasks[0]?.workspaceId, 'ws-1')
+  assert.equal(state.tasks[0]?.status, 'blocked')
 })

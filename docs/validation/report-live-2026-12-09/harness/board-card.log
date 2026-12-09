@@ -1,0 +1,17 @@
+(node:69531) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS bundle registers module
+PASS bundle exports createBoardCard
+PASS card id — commander-board
+PASS card title — 任务看板
+PASS card description — 查看派发任务与验收状态
+PASS card single instance
+PASS card has content component
+PASS card content renders without error
+PASS board rendered inside the sidebar tab
+PASS sidebar container marker present
+PASS task rows rendered
+PASS main panel never switched — []
+PASS sidebar tab not auto-closed — []
+
+13/13 checks passed

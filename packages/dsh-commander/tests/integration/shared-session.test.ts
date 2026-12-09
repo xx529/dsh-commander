@@ -161,3 +161,34 @@ test('补投回报路由：回合未结束 409；非 running 409；未知任务 
   const missing = await review.webServer.invoke('POST', '/commander/tasks/task_missing/repair-reply', {})
   assert.equal(missing.status, 404)
 })
+
+test('report 成功后广播整行 task.updated（full:true，清掉 reportPending）', async () => {
+  const { stores, webServer, toolsService, commanderSessionId } = await setup()
+  const task = stores.tasks.get('task_a')
+  assert.ok(task !== undefined)
+  // 等价于 turn/end 自动进待验收：review + 待报标记 + 无验收项。
+  await stores.tasks.put({ ...task, status: 'review', reportPending: { since: 2, sessionId: SESSION }, version: task.version + 1 })
+  const stream = await webServer.invoke('GET', '/commander/state', undefined, { accept: 'text/event-stream' })
+  const report = toolsService.registered
+    .map((entry) => entry.definition as { name?: string; execute?: (args: unknown, exec: unknown) => Promise<unknown> })
+    .find((definition) => definition.name === 'commander_task_report')
+  assert.equal(typeof report?.execute, 'function')
+  const exec = { agent: { id: commanderSessionId }, signal: { throwIfAborted: () => undefined } }
+  const result = await report?.execute({
+    taskId: 'task_a', sessionId: SESSION, seqFrom: 1, seqTo: 9, outcome: 'delivered',
+    acceptance: [{ text: 'A 完成', derivedFromSeq: 3 }], summary: '报告到达',
+  }, exec) as { status?: string } | undefined
+  assert.equal(result?.status, 'review')
+  await sleep(30)
+  const blocks = stream.events.join('').split('\n\n').filter((block) => block.includes('event: task.updated'))
+  assert.ok(blocks.length >= 1, 'report 应广播 task.updated')
+  const last = JSON.parse((blocks.at(-1) ?? '').split('data: ')[1] ?? '{}') as {
+    full?: boolean
+    task?: { status?: string; reportPending?: unknown; acceptanceCount?: number }
+  }
+  assert.equal(last.task?.status, 'review')
+  assert.equal(last.task?.reportPending, undefined)
+  assert.equal(last.task?.acceptanceCount, 1)
+  const changed = stream.events.join('').split('\n\n').filter((block) => block.includes('event: tasks.changed'))
+  assert.ok(changed.length >= 1, 'report 后应同步列计数')
+})

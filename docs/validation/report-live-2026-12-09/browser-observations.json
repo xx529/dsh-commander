@@ -1,0 +1,32 @@
+{
+  "page": "http://127.0.0.1:9413/（真实 lib/client.js + 真实 React + 真实客户端状态机 applyEvent + 真实 EventSource）",
+  "reloads": 1,
+  "note": "window.__loads 全程为 1：三次观察在同一页面内完成，未刷新",
+  "phases": [
+    {
+      "phase": "initial",
+      "frames": [],
+      "cardStatus": "running",
+      "dataReportPending": "false",
+      "badges": [],
+      "columnHeaders": { "running": 1, "review": 0 }
+    },
+    {
+      "phase": "turn/end 自动进待验收（SSE phase 1）",
+      "frames": ["task.updated", "tasks.changed"],
+      "cardStatus": "review",
+      "dataReportPending": "true",
+      "badges": ["待报", "未读"],
+      "columnHeaders": { "running": 0, "review": 1 }
+    },
+    {
+      "phase": "report 成功（SSE phase 2）",
+      "frames": ["task.updated", "tasks.changed", "task.updated", "tasks.changed"],
+      "cardStatus": "review",
+      "dataReportPending": "false",
+      "badges": ["未读"],
+      "columnHeaders": { "running": 0, "review": 1 },
+      "inReviewColumn": true
+    }
+  ]
+}

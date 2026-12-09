@@ -261,13 +261,31 @@ export function applyEvent(state: CommanderState, frame: SSEFrame): CommanderSta
         return { ...state, rev: nextRev, tasks: state.tasks.filter(task => task.id !== incoming.id), lastEventAt: now }
       }
       const existing = state.tasks.find(task => task.id === incoming.id)
-      const merged: TaskView = existing === undefined
-        ? incoming
-        : {
-            ...existing,
-            ...incoming,
-            ...(incoming.updatedAt === undefined ? { updatedAt: Date.now() } : {}),
-          }
+      // 契约：`task` 对象即整行快照；轻量行用 `{ taskId, status }`（§8.4 / m2m3 patch §2.4）。
+      // 因此收到 `task` 一律覆盖，Host 已清掉的字段（reportPending/requirement）才会当场消失。
+      const fullRow = payload.task !== undefined
+      let merged: TaskView
+      if (fullRow) {
+        // 整行快照：覆盖旧行。Host 已清掉的字段——reportPending（待报）、requirement 等——
+        // 必须随快照消失；浅合并会让它们一直留在本地，直到刷新/重连。
+        merged = { ...incoming }
+        if (incoming.updatedAt === undefined) merged.updatedAt = Date.now()
+        // Host 可能因为标题缓存没加载而省略标题：同一主会话时保留已知标题，避免闪成「未命名」。
+        if (existing !== undefined && incoming.primarySessionTitle === undefined
+          && incoming.primarySessionId === existing.primarySessionId
+          && existing.primarySessionTitle !== undefined) {
+          merged.primarySessionTitle = existing.primarySessionTitle
+        }
+      } else {
+        // 旧 Host / 轻量行（只有 taskId+status 或 runtime）：保持合并语义。
+        merged = existing === undefined
+          ? incoming
+          : {
+              ...existing,
+              ...incoming,
+              ...(incoming.updatedAt === undefined ? { updatedAt: Date.now() } : {}),
+            }
+      }
       // 主会话换了但事件没带新标题：丢掉旧标题，避免把上一个会话的标题安到新 id 上。
       if (existing !== undefined && incoming.primarySessionTitle === undefined
         && incoming.primarySessionId !== undefined && incoming.primarySessionId !== existing.primarySessionId) {
