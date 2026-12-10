@@ -5,7 +5,7 @@
  * 只在 commit 时写盘：放宽（done→report）二次确认；收紧/恢复默认立即生效（撤销由看板 toast 提供）。
  */
 import * as React from 'react'
-import { dependencyChipTitle, dependencyDotTone, dependencyStateKey } from './board'
+import { dependencyChipTitle, dependencyDotTone, dependencyStateKey, edgeWaitsNextRound } from './board'
 import type { TaskDependencyEdgeView, TaskView } from './types'
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string
@@ -56,6 +56,10 @@ export function DependencyGatePopover({
   const dotTone = dependencyDotTone(edge)
   const labelOf = (mode: 'done' | 'report'): string => mode === 'report' ? t('board.gate.report') : t('board.gate.done')
   const sourceOf = explicit ? t('board.gate.sourceExplicit') : t('board.gate.sourceDefault')
+  // 已开工任务的未放行边只拦下一次派发：文案明确「下一轮等待」，避免误读成当前轮被停。
+  const edgeStateKey = edgeWaitsNextRound(task, edge)
+    ? (edge.state === 'waiting-report' ? 'board.card.depStateNextRoundWaitingReport' : 'board.card.depStateNextRoundWaitingAccept')
+    : dependencyStateKey(edge)
 
   React.useLayoutEffect(() => {
     previousFocus.current = anchor
@@ -205,7 +209,7 @@ export function DependencyGatePopover({
         <div className="dshc-gate-edge" title={t('board.gate.edgeHint', { title: upstreamTitle, id: edge.taskId })}>
           <span className="dshc-gate-dot" data-tone={dotTone} aria-hidden />
           <span className="dshc-gate-edge-title">{dependencyChipTitle(edge)}</span>
-          <span className="dshc-gate-edge-state">{t(dependencyStateKey(edge))}</span>
+          <span className="dshc-gate-edge-state">{t(edgeStateKey)}</span>
           <span className="dshc-gate-source" data-default={explicit ? 'false' : 'true'}>{sourceOf}</span>
         </div>
         <div className="dshc-gate-current" data-mode={currentMode}>
