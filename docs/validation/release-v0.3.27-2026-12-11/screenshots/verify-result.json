@@ -1,0 +1,310 @@
+{
+  "url": "http://127.0.0.1:61301/?token=P1ljHUHgK6s3JTVGA80DOHXNTtNtyLejm6qJI9MG16U",
+  "consoleErrors": [],
+  "checks": [
+    {
+      "name": "board page mounted with injected running tasks",
+      "pass": true
+    },
+    {
+      "name": "three running cards injected",
+      "pass": true,
+      "detail": 3
+    },
+    {
+      "name": "parallel card collapsed line shows running spinner icon",
+      "pass": true,
+      "detail": {
+        "text": "bashnpm run build --watch·19.2s",
+        "height": 26,
+        "statusText": [],
+        "iconStatus": "running",
+        "iconLabel": "执行中",
+        "hasCircle": true,
+        "hasPath": false,
+        "time": "19.2s",
+        "columnGap": "6px"
+      }
+    },
+    {
+      "name": "parallel card collapsed line keeps 6px icon->name column gap",
+      "pass": true,
+      "detail": "6px"
+    },
+    {
+      "name": "parallel card collapsed line text has no 执行中/完成/失败 status words",
+      "pass": true,
+      "detail": "bashnpm run build --watch·19.2s"
+    },
+    {
+      "name": "all-done card collapsed line shows check icon (done) and fixed duration",
+      "pass": true,
+      "detail": {
+        "text": "editsrc/host/query/tool-activity.ts·340ms",
+        "height": 26,
+        "statusText": [],
+        "iconStatus": "done",
+        "iconLabel": "完成",
+        "hasCircle": false,
+        "hasPath": true,
+        "time": "340ms",
+        "columnGap": "6px"
+      }
+    },
+    {
+      "name": "stopped card keeps 会话已停止 text and error icon",
+      "pass": true,
+      "detail": {
+        "text": "bashnpm run test -- --watch·会话已停止·",
+        "height": 26,
+        "statusText": [
+          "会话已停止"
+        ],
+        "iconStatus": "error",
+        "iconLabel": "会话已停止",
+        "hasCircle": false,
+        "hasPath": true,
+        "time": "",
+        "columnGap": "6px"
+      }
+    },
+    {
+      "name": "parallel card expands to 5 recent tools",
+      "pass": true,
+      "detail": {
+        "count": 5,
+        "height": "120px"
+      }
+    },
+    {
+      "name": "expanded list has 4 finished + 1 running rows",
+      "pass": true,
+      "detail": [
+        "bash:running",
+        "edit:done",
+        "read:done",
+        "grep:done",
+        "write:done"
+      ]
+    },
+    {
+      "name": "every finished row renders a check glyph and never the spinner",
+      "pass": true,
+      "detail": [
+        {
+          "name": "edit",
+          "icon": "done",
+          "circle": false,
+          "path": true
+        },
+        {
+          "name": "read",
+          "icon": "done",
+          "circle": false,
+          "path": true
+        },
+        {
+          "name": "grep",
+          "icon": "done",
+          "circle": false,
+          "path": true
+        },
+        {
+          "name": "write",
+          "icon": "done",
+          "circle": false,
+          "path": true
+        }
+      ]
+    },
+    {
+      "name": "finished row durations are frozen exact values (340ms / 1.2s / 80ms / 700ms)",
+      "pass": true,
+      "detail": [
+        "edit:340ms",
+        "read:1.2s",
+        "grep:80ms",
+        "write:700ms"
+      ]
+    },
+    {
+      "name": "the running row keeps the spinner glyph",
+      "pass": true,
+      "detail": {
+        "status": "running",
+        "name": "bash",
+        "time": "19.2s",
+        "iconStatus": "running",
+        "iconLabel": "执行中",
+        "hasCircle": true,
+        "hasPath": false,
+        "columnGap": "6px"
+      }
+    },
+    {
+      "name": "every expanded row reuses 6px column gap",
+      "pass": true,
+      "detail": [
+        "6px",
+        "6px",
+        "6px",
+        "6px",
+        "6px"
+      ]
+    },
+    {
+      "name": "stopped session expanded list renders an error row with the X glyph",
+      "pass": true,
+      "detail": [
+        "bash:error/会话已停止",
+        "read:done/完成"
+      ]
+    },
+    {
+      "name": "stopped session expanded list keeps the finished row as a check",
+      "pass": true,
+      "detail": [
+        "bash:error",
+        "read:done"
+      ]
+    },
+    {
+      "name": "finished collapsed time stays frozen while the running time keeps advancing",
+      "pass": true,
+      "detail": {
+        "allDone": [
+          "340ms",
+          "340ms"
+        ],
+        "running": [
+          "20.2s",
+          "22.2s"
+        ]
+      }
+    },
+    {
+      "name": "top density control has no mixed pill / wrap layer",
+      "pass": true,
+      "detail": {
+        "options": [
+          {
+            "density": "detailed",
+            "active": "true",
+            "pressed": "true"
+          },
+          {
+            "density": "compact",
+            "active": "false",
+            "pressed": "false"
+          }
+        ],
+        "pill": false,
+        "wrap": false
+      }
+    },
+    {
+      "name": "single-card density toggle compacts only that card",
+      "pass": true,
+      "detail": [
+        {
+          "id": "task_alldone",
+          "density": "compact"
+        },
+        {
+          "id": "task_parallel",
+          "density": "detailed"
+        },
+        {
+          "id": "task_stopped",
+          "density": "detailed"
+        }
+      ]
+    },
+    {
+      "name": "single-card override table stores only the differing card",
+      "pass": true,
+      "detail": "{\"task_alldone\":\"compact\"}"
+    },
+    {
+      "name": "with override the top still highlights the global detailed option and has no pill",
+      "pass": true,
+      "detail": [
+        {
+          "density": "detailed",
+          "active": "true",
+          "pressed": "true"
+        },
+        {
+          "density": "compact",
+          "active": "false",
+          "pressed": "false"
+        }
+      ]
+    },
+    {
+      "name": "board remounts after hard reload",
+      "pass": true
+    },
+    {
+      "name": "after hard reload the compact override persists on the same card",
+      "pass": true,
+      "detail": [
+        {
+          "id": "task_alldone",
+          "density": "compact"
+        },
+        {
+          "id": "task_parallel",
+          "density": "detailed"
+        },
+        {
+          "id": "task_stopped",
+          "density": "detailed"
+        }
+      ]
+    },
+    {
+      "name": "after hard reload top still highlights global detailed without pill",
+      "pass": true
+    },
+    {
+      "name": "after hard reload the collapsed running icon is still a spinner",
+      "pass": true,
+      "detail": "running"
+    },
+    {
+      "name": "top reset clears overrides and returns all cards to detailed",
+      "pass": true,
+      "detail": {
+        "cards": [
+          {
+            "id": "task_alldone",
+            "density": "detailed"
+          },
+          {
+            "id": "task_parallel",
+            "density": "detailed"
+          },
+          {
+            "id": "task_stopped",
+            "density": "detailed"
+          }
+        ],
+        "overrides": "{}"
+      }
+    },
+    {
+      "name": "no console errors / runtime exceptions",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "shots": [
+    "/tmp/dshc-verify-0327/shots/01-collapsed-running.png",
+    "/tmp/dshc-verify-0327/shots/02-expanded-with-finished-icons.png",
+    "/tmp/dshc-verify-0327/shots/03-collapsed-all-done.png"
+  ],
+  "shellOverlaysRemoved": 3,
+  "failed": 0,
+  "passed": 26
+}
