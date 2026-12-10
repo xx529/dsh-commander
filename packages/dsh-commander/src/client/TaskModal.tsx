@@ -9,7 +9,7 @@
 import * as React from 'react'
 import type { ReactNode } from 'react'
 import type { CommanderView } from './store'
-import type { ReportMaterialView, TaskDetailView, TaskTimelineView, TaskView } from './types'
+import type { ReportMaterialView, TaskDetailView, TaskTimelineView, TaskView, TaskDependencyEdgeView } from './types'
 import {
   acceptanceSummary, buildTaskRounds, canArchiveTask, canCancelTask, canPauseTask, formatClockTime,
   hasPendingDispatch, priorityLabelKey, statusLabelKey, waitingFor, dependencyEdgesOf, dependencyStateKey,
@@ -20,6 +20,7 @@ import type { TaskRoundView } from './board'
 import { formatRound } from './locales'
 import { formatRelativeActivity, isUnnamedSession, sessionDisplayTitle, shortSessionId } from './session-display'
 import { MaterialLightbox, MaterialPreviewDialog, isPreviewableImage, openMaterialHtml, openMaterialLink, copyMaterialText } from './Materials'
+import { DependencyModeSwitch } from './BoardDependencies'
 import { previewRendererFor } from './material-preview'
 import {
   currentRoundSessions as pickCurrentRoundSessions, currentRoundWorkspaceId, filterTimeline, groupTimeBounds, groupTimeline,
@@ -50,8 +51,8 @@ export interface TaskModalProps {
   onRequirement: (task: TaskView, requirement: string) => void
   onAccept: (task: TaskView, note?: string) => void
   onRework: (task: TaskView, comment: string) => void
-  /** 点依赖行（或「改档位」）打开 chip 浮层；缺省时抽屉只读。 */
-  onEditGate?: (taskId: string, dependencyId: string, anchor: HTMLElement) => void
+  /** 行内改一条依赖边的档位（卡片与抽屉共用；失败只 toast，不弹确认框）。 */
+  onDependencyMode?: (taskId: string, dependencyId: string, mode: 'done' | 'report') => Promise<{ ok: boolean; message?: string }>
   /** 人专用依赖编辑器保存（全量替换；开工后也可用）。缺省时抽屉只读。 */
   onSetDependencies?: (task: TaskView, dependsOn: string[], reason?: string) => Promise<{ ok: boolean; message?: string }>
 }
@@ -283,11 +284,15 @@ function StageRail({ task, t }: { task: TaskView; t: Translate }): ReactNode {
   )
 }
 
-/** 左列依赖行：dot + 标题 + 状态；只读快照字段。 */
-function DependencyRows({ task, state, t, onEditGate }: { task: TaskView; state: CommanderView; t: Translate; onEditGate?: (taskId: string, dependencyId: string, anchor: HTMLElement) => void }): ReactNode {
+/**
+ * 左列依赖行：锁链 icon + 标题 + 状态 + 行内两档开关。
+ * 与卡片同一数据源（dependencyEdges），不再打开浮层；默认/人设按设置页默认档位判定。
+ */
+function DependencyRows({ task, state, t, onDependencyMode }: { task: TaskView; state: CommanderView; t: Translate; onDependencyMode?: (taskId: string, dependencyId: string, mode: 'done' | 'report') => Promise<{ ok: boolean; message?: string }> }): ReactNode {
   const deps = task.dependsOn ?? []
   const edges = dependencyEdgesOf(task)
   const started = isStartedTaskStatus(task.status)
+  const waitingIds = new Set(task.waitingFor ?? [])
   const waiting = edges.filter(edge => edge.state === 'waiting-accept' || edge.state === 'waiting-report')
   const titleOf = (id: string): string => state.tasks.find(row => row.id === id)?.title ?? edges.find(edge => edge.taskId === id)?.title ?? id
   /** 本任务作为上游的出边：下游任务 + 它对本任务的档位。 */
@@ -313,32 +318,40 @@ function DependencyRows({ task, state, t, onEditGate }: { task: TaskView; state:
           {deps.map(id => {
             const edge = edges.find(item => item.taskId === id)
             const row = state.tasks.find(item => item.id === id)
-            const mode = edge?.mode ?? 'done'
+            const switchEdge: TaskDependencyEdgeView = edge ?? {
+              taskId: id,
+              mode: 'done',
+              explicit: false,
+              state: waitingIds.has(id) ? 'waiting-accept' : 'done',
+            }
+            const mode = switchEdge.mode
             const modeText = t(mode === 'report' ? 'board.gate.report' : 'board.gate.done')
-            const source = edge?.explicit === true ? t('board.modal.depGateExplicit') : t('board.modal.depGateDefault')
+            // 与配置默认档位一致时显示「默认」，只有偏离默认的显式改档才显示「人设」。
+            const isDefault = mode === state.dependencyDefaultMode
+            const source = isDefault ? t('board.modal.depGateDefault') : t('board.modal.depGateExplicit')
             const stateKey = edge === undefined
               ? (started ? 'board.card.depStateNextRoundWaitingAccept' : 'board.card.depStateWaitingAccept')
               : edgeWaitsNextRound(task, edge)
                 ? (edge.state === 'waiting-report' ? 'board.card.depStateNextRoundWaitingReport' : 'board.card.depStateNextRoundWaitingAccept')
                 : dependencyStateKey(edge)
             return (
-              <button
+              <div
                 key={id}
-                type="button"
                 className="dshc-dm-dep-row"
-                data-clickable={onEditGate === undefined ? 'false' : 'true'}
+                data-clickable="false"
                 data-dep-id={id}
-                aria-haspopup={onEditGate === undefined ? undefined : 'dialog'}
-                title={onEditGate === undefined ? undefined : t('board.modal.depGateEdit')}
-                onClick={event => { onEditGate?.(task.id, id, event.currentTarget) }}
+                data-mode={mode}
+                data-state={switchEdge.state}
+                title={`${titleOf(id)} · ${modeText}`}
               >
-                <span className="dshc-dm-dep-dot" data-state={edge?.state === 'done' || edge?.state === 'report-ready' ? 'done' : edge?.state === 'cancelled' ? 'muted' : 'waiting'} aria-hidden />
+                <span className="dshc-dm-dep-icon" aria-hidden><ModalIcon name="link" size={12} /></span>
                 <span className="dshc-dm-dep-title" title={row?.title ?? id}>{titleOf(id)}</span>
-                <span className="dshc-dm-dep-mode" data-mode={mode}>{modeText}</span>
-                <span className="dshc-dm-dep-source" data-default={edge?.explicit === true ? 'false' : 'true'}>{source}</span>
                 <span className="dshc-dm-dep-meta">{t(stateKey)}</span>
-                {onEditGate === undefined ? null : <span className="dshc-dm-dep-edit" aria-hidden>{t('board.modal.depGateEdit')} ›</span>}
-              </button>
+                <span className="dshc-dm-dep-source" data-default={isDefault ? 'true' : 'false'}>{source}</span>
+                {onDependencyMode === undefined
+                  ? <span className="dshc-dm-dep-mode" data-mode={mode}>{modeText}</span>
+                  : <DependencyModeSwitch taskId={task.id} edge={switchEdge} t={t} onChange={onDependencyMode} />}
+              </div>
             )
           })}
         </div>
@@ -562,7 +575,7 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const
 
 /** 居中双列任务明细弹窗。 */
 export function TaskModal({
-  t, load, task, state, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onRequirement, onAccept, onRework, onEditGate, onSetDependencies,
+  t, load, task, state, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onRequirement, onAccept, onRework, onDependencyMode, onSetDependencies,
 }: TaskModalProps): ReactNode {
   const [confirmAccept, setConfirmAccept] = React.useState(false)
   const [acceptNote, setAcceptNote] = React.useState('')
@@ -1313,7 +1326,7 @@ export function TaskModal({
                     >{t('board.modal.depsEdit')}</button>
                   )}
                 </div>
-                <DependencyRows task={task} state={state} t={t} {...(onEditGate !== undefined ? { onEditGate } : {})} />
+                <DependencyRows task={task} state={state} t={t} {...(onDependencyMode !== undefined ? { onDependencyMode } : {})} />
                 {depEditing && onSetDependencies !== undefined ? (
                   <DependencyEditor
                     key={`${task.id}:${String(task.version ?? 0)}`}

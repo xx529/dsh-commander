@@ -716,8 +716,8 @@ const clickSettingsTab = async id => { await act(async () => { settingsTab(id).d
 const settingsSave = () => settingsContainer.querySelector('.dshc-savebar button[data-variant="primary"]')
 check('settings renders five top tabs', settingsContainer.querySelectorAll('.dshc-settings-tab').length === 5)
 check('settings default tab is commander', settingsTab('commander')?.getAttribute('aria-selected') === 'true')
-check('commander tab renders summary + binding cards (no acceptance card)',
-  settingsContainer.querySelectorAll('.dshc-settings-panel section.dshc-card').length === 2,
+check('commander tab renders summary + binding + dependency-default cards (no acceptance card)',
+  settingsContainer.querySelectorAll('.dshc-settings-panel section.dshc-card').length === 3,
   String(settingsContainer.querySelectorAll('.dshc-settings-panel section.dshc-card').length))
 check('commander tab has no model surface',
   !settingsContainer.textContent.includes('settings.model')

@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>看板依赖档位 · 效果图</title>
+<link rel="stylesheet" href="./mock.css" />
+</head>
+<body>
+<div id="app"></div>
+<script>
+const P = new URLSearchParams(location.search)
+const W = Number(P.get('w') || 1440)
+const SCENE = P.get('scene') || 'cards'
+
+/* 真实卡片外宽（metrics-{1440,1100,570}.json）：252.39 / 184.39 / 162
+   内容宽 = 外宽 - padding 24 - border 2 = 226.39 / 158.39 / 136 */
+const CARD_CONTENT = { 1440: 226.39, 1100: 158.39, 570: 136 }
+document.documentElement.style.setProperty('--card-content', CARD_CONTENT[W] + 'px')
+document.documentElement.style.setProperty('--pop-w', (W === 1440 ? 260 : 218) + 'px')
+document.body.dataset.w = String(W)
+const VISIBLE = W === 1440 ? 2 : 1
+
+const ICON = {
+  chain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L10.7 5.23"/><path d="M14 11a5 5 0 0 0-7.07 0L4.81 13.1a5 5 0 0 0 7.07 7.07l1.42-1.41"/></svg>',
+  workspace: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>',
+  requirement: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 4 7 20M17 4l-2 16M5 9h15M4 15h15"/></svg>',
+  session: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 15a3 3 0 0 1-3 3H8l-4 3V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/></svg>',
+  link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L10.7 5.23"/><path d="M14 11a5 5 0 0 0-7.07 0L4.81 13.1a5 5 0 0 0 7.07 7.07l1.42-1.41"/></svg>',
+  close: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+}
+
+const MODE_LONG = { done: '验收后', report: '报告后' }
+const MODE_SHORT = { done: '验收', report: '报告' }
+const MODE_GLYPH = { done: '✓', report: '◐' }
+
+const CARDS = [
+  {
+    title: '整理发布检查清单', ws: 'dsh-commander', req: '发布流程', ses: '任务看板',
+    round: '第 1 轮', pri: '普通', time: '12/04 10:12', run: '1:12 · 8 步',
+    cap: '能力 6/212', deps: [],
+  },
+  {
+    title: '推送代码到发布分支', ws: 'dsh-commander', req: '发布流程', ses: '发布编排',
+    round: '第 2 轮', pri: '高', time: '12/04 10:39', run: '5:15 · 24 步',
+    cap: '能力 12/212', flags: [['阻塞 2', 'block']],
+    deps: [
+      { name: '修复A', mode: 'done', state: 'waiting' },
+      { name: '数据库迁移', mode: 'report', state: 'waiting' },
+      { name: '回滚脚本', mode: 'done', state: 'blocked' },
+    ],
+  },
+  {
+    title: '生成安装包并上传', ws: 'dsh-commander', req: '发布流程', ses: '打包机',
+    round: '第 1 轮', pri: '普通', time: '12/04 10:41', run: '0:48 · 6 步',
+    cap: '能力 8/212',
+    deps: [
+      { name: '修复B', mode: 'report', state: 'waiting' },
+      { name: '文档更新', mode: 'done', state: 'running' },
+      { name: '修复A', mode: 'done', state: 'met' },
+    ],
+  },
+  {
+    title: '更新变更日志', ws: 'dsh-commander', req: '发布流程', ses: '文档',
+    round: '第 1 轮', pri: '普通', time: '12/04 10:44', run: '0:33 · 4 步',
+    cap: '能力 4/212',
+    deps: [
+      { name: '修复A', mode: 'done', state: 'met' },
+      { name: '修复B', mode: 'report', state: 'met' },
+    ],
+  },
+  {
+    title: '发布到生产环境', ws: 'dsh-commander', req: '发布流程', ses: '发布编排',
+    round: '第 3 轮', pri: '紧急', time: '12/04 10:47', run: '12:08 · 61 步',
+    cap: '能力 12/212', flags: [['阻塞 1', 'block']],
+    deps: [
+      { name: '修复A', mode: 'done', state: 'waiting' },
+      { name: '数据库迁移', mode: 'report', state: 'waiting' },
+      { name: '修复B', mode: 'done', state: 'met' },
+      { name: '文档更新', mode: 'report', state: 'running' },
+      { name: '回滚脚本', mode: 'done', state: 'met' },
+    ],
+  },
+  {
+    title: '同步变更到文档站', ws: 'dsh-commander', req: '发布流程', ses: '文档',
+    round: '第 1 轮', pri: '低', time: '12/04 10:49', run: '0:12 · 2 步',
+    cap: '能力 2/212',
+    deps: [
+      { name: '修复A', mode: 'report', state: 'waiting' },
+      { name: '文档迁移', mode: 'done', state: 'running' },
+    ],
+  },
+]
+
+function depChip(d, target) {
+  return `<span class="depchip${target ? ' chip-target' : ''}" data-state="${d.state}" data-mode="${d.mode}" tabindex="${target ? '0' : '-1'}">
+    <i class="dot"></i><span class="name">${d.name}</span>
+    <i class="mode m-long">${MODE_LONG[d.mode]}</i>
+    <i class="mode m-short">${MODE_SHORT[d.mode]}</i>
+    <i class="mode m-glyph">${MODE_GLYPH[d.mode]}</i>
+  </span>`
+}
+
+function depStrip(deps, targetFirst) {
+  if (!deps || deps.length === 0) return ''
+  const allMet = deps.every(d => d.state === 'met')
+  let chips
+  if (allMet) {
+    chips = `<span class="depchip is-met"><i class="dot"></i><span class="name" style="max-width:none">依赖已放行 · ${deps.length}</span></span>`
+  } else {
+    const shown = deps.slice(0, VISIBLE)
+    const hidden = deps.length - shown.length
+    chips = shown.map((d, i) => depChip(d, targetFirst && i === 0)).join('') + (hidden > 0 ? `<span class="depmore">+${hidden}</span>` : '')
+  }
+  return `<div class="depstrip"><span class="depicon">${ICON.chain}</span><span class="depchips">${chips}</span></div>`
+}
+
+function cardHTML(c, opts = {}) {
+  const flags = (c.flags || []).map(([text, tone]) => `<span class="badge" data-tone="${tone}">${text}</span>`).join('')
+  const cls = 'card' + (opts.target ? ' target' : '')
+  return `<article class="${cls}">
+    <div class="chead">
+      <span class="ctitle">${c.title}</span>
+      ${flags ? `<span class="cflags">${flags}</span>` : ''}
+    </div>
+    <div class="identity">
+      <div class="irow">
+        <span class="wschip"><span class="iicon">${ICON.workspace}</span><span class="wstext">${c.ws}</span></span>
+      </div>
+      <div class="irow">
+        <span class="ifield"><span class="iicon">${ICON.requirement}</span><span class="itext">${c.req}</span></span>
+        <span class="istatus" data-priority="${c.pri === '紧急' ? 'urgent' : c.pri === '高' ? 'high' : 'normal'}">${c.pri}</span>
+      </div>
+      <div class="irow">
+        <span class="ifield"><span class="iicon">${ICON.session}</span><span class="itext">${c.ses}</span></span>
+        <span class="istatus">${c.round}</span>
+      </div>
+      ${depStrip(c.deps, opts.chipTarget)}
+    </div>
+    <div class="cfoot">
+      <span class="run">${c.run}</span><span class="sep">·</span><span class="when">${c.time}</span>
+      <span class="cap">${c.cap}</span>
+    </div>
+  </article>`
+}
+
+function cell(c, opts = {}) {
+  return `<div class="cell">${cardHTML(c, opts)}<div class="cap-note"></div></div>`
+}
+
+function column(cards, opts = {}) {
+  return `<section class="column">
+    <header class="column-head"><i></i>待派发<span class="n">${opts.count || cards.length}</span></header>
+    <div class="column-body">${cards.map((c, i) => cell(c, {
+      ...(opts.target === i ? { target: true } : {}),
+      ...(opts.chipTarget === i ? { chipTarget: true } : {}),
+    })).join('')}</div>
+  </section>`
+}
+
+function header(title, sub) {
+  return `<header class="hd">
+    <h1>${title}</h1><span class="tag">${W} · 内容宽 ${CARD_CONTENT[W].toFixed(1)}px</span>
+    <div class="sub">${sub}</div>
+  </header>`
+}
+
+function notes(extra = '') {
+  return `<aside class="notes">
+    <h3>读图说明</h3>
+    <p>卡片外宽 <b>${(CARD_CONTENT[W] + 26).toFixed(1)}px</b>，内容宽 <b>${CARD_CONTENT[W].toFixed(1)}px</b>（与 metrics-${W}.json 的卡片实测一致）。依赖条独占第 4 行，三行身份栅格不动。</p>
+    <div class="legend">
+      <div class="lg"><i style="background:var(--col-review)"></i>被挡（等待验收）<em>done</em></div>
+      <div class="lg"><i style="background:var(--col-review)"></i>被挡（等待报告）<em>report</em></div>
+      <div class="lg"><i style="background:var(--col-done)"></i>已放行<em>met</em></div>
+    </div>
+    <p style="margin-top:9px">本轮为<b>两档</b>：验收后 / 报告后；<code>none</code> 已按 §12 删除。点 chip 直接弹浮层改档，不再强制先进抽屉。</p>
+    <p>缺口数超出可见枚数时显示 <b>+N</b>；1440 两枚、1100/570 各一枚。缺省 done 与人设 done 在卡片上<b>刻意不区分</b>。</p>
+    ${extra}
+  </aside>`
+}
+
+function measure() {
+  document.querySelectorAll('.cell').forEach((cell) => {
+    const card = cell.querySelector('.card')
+    const note = cell.querySelector('.cap-note')
+    if (!card || !note) return
+    const cs = getComputedStyle(card)
+    const content = card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+    const strip = cell.querySelector('.depstrip')
+    const foot = cell.querySelector('.cfoot')
+    const ok = (!strip || strip.scrollWidth <= strip.clientWidth + 1) && (!foot || foot.scrollWidth <= foot.clientWidth + 1)
+    note.innerHTML = `<code>H ${card.offsetHeight} · ${content.toFixed(0)}px · ${ok ? 'dep/foot ✓' : 'OVERFLOW'}</code>`
+  })
+}
+
+/* ---------------------------------------------------------------- 抽屉（完整依赖关系） */
+const TL = [
+  { k: '', t: '12/04 10:32', x: '派发到 <b>dsh-commander</b>（新建会话）· auto' },
+  { k: '', t: '12/04 10:41', x: '工作会话回合结束，自动进入待验收（待报告）' },
+  { k: 'ok', t: '12/04 10:44', x: '整理报告：outcome=delivered，验收 2 条' },
+  { k: 'ok', t: '12/04 10:45', x: '人验收：第 2 轮验收通过' },
+  { k: 'gate', t: '12/04 10:47', x: '依赖档位变更：修复A <b>验收后 → 报告后</b>', chg: true },
+]
+
+function drawerRow(r, opts = {}) {
+  const seg = ['done', 'report'].map((m) => {
+    return `<button type="button" data-active="${r.active === m}">${MODE_LONG[m]}</button>`
+  }).join('')
+  return `<div class="dep-row">
+    <div class="dep-top">
+      <i class="dep-dot" data-s="${r.dot || 'review'}"></i>
+      <span class="dep-title">${r.name}</span>
+      <span class="tag" data-kind="${r.tag === '人设' ? 'custom' : 'default'}">${r.tag}</span>
+      <button class="reset" data-visible="${r.reset}">↺</button>
+    </div>
+    <div class="dep-bottom">
+      <span class="dep-state">${r.state}</span>
+      <span class="seg">${seg}</span>
+    </div>
+  </div>`
+}
+
+function drawer(opts = {}) {
+  const rows = [
+    {
+      name: '修复A', active: 'done', tag: '默认', reset: false, dot: 'review',
+      state: '等待验收（A 在 review，报告已整理）',
+    },
+    {
+      name: '修复B', active: 'report', tag: '人设', reset: true, dot: 'review',
+      state: '报告已整理，已放行',
+    },
+    {
+      name: '数据库迁移', active: 'report', tag: '人设', reset: true, dot: 'running',
+      state: '等待报告（上游仍在运行）',
+    },
+  ]
+  const rowsHTML = rows.map(r => drawerRow(r)).join('')
+  return `<div class="dim"></div>
+  <section class="drawer">
+    <header class="dhead">
+      <div class="id">
+        <div class="kicker"><span class="mono">task_mxfifzz</span><span>·</span><span>第 2 轮</span><span>·</span><span>待派发</span></div>
+        <div class="dtitle">推送代码到发布分支</div>
+        <div class="dsub"><span class="pill">发布流程</span><span class="pill">dsh-commander</span><span class="pill">高</span><span class="pill">3 前置</span></div>
+      </div>
+      <button class="dclose">✕</button>
+    </header>
+    <div class="dbody">
+      <div class="dmeta">
+        <div class="dsum">
+          <div class="row"><span class="badge" data-tone="block">阻塞 2</span><span class="st">草案 · 依赖未满足</span></div>
+          <p class="goal">修复完成后把发布分支推到远端，并触发 CI 的第一段构建；不包含生产发布。</p>
+          <dl class="facts">
+            <div><dt>创建</dt><dd>12/04 10:39</dd></div>
+            <div><dt>更新</dt><dd>12/04 10:47</dd></div>
+            <div><dt>会话</dt><dd>发布编排</dd></div>
+            <div><dt>版本</dt><dd>v18 · rev 642</dd></div>
+          </dl>
+          <div class="stagerail">
+            <div class="stage-item" data-state="current"><i></i>待派发</div>
+            <div class="stage-item"><i></i>待运行</div>
+            <div class="stage-item"><i></i>运行中</div>
+            <div class="stage-item"><i></i>待验收</div>
+          </div>
+        </div>
+
+        <div class="dsection">
+          <div class="dsec-head">${ICON.link}<b>依赖与等待</b><span class="count">3 前置 · 2 未满足 · 阻塞下游 1</span></div>
+          <div class="dep-list">${rowsHTML}</div>
+          <div class="downstream">
+            <div class="dt">阻塞下游</div>
+            <div class="drows">
+              <div class="drow"><span>推送代码到发布分支</span><em>等待验收</em></div>
+              <div class="drow"><span>写发版说明</span><em>等待报告</em></div>
+            </div>
+          </div>
+          <div class="hint">卡片 chip 的浮层是快捷改档；这里看整条依赖关系、审计，将来也放删边与手动放行。改档只影响之后能否派发；已在运行的下游不会被停止。</div>
+        </div>
+      </div>
+      <div class="dtimeline">
+        <div class="tl-head"><b>动态</b><span>· 最近 5 条</span></div>
+        <div class="tl">
+          ${TL.map((it) => `<div class="tl-item" data-k="${it.k}">
+            <div class="t">${it.t}</div>
+            <div class="x">${it.x}</div>
+            ${it.chg ? '<div class="chg"><code>done</code><span class="arrow">→</span><code>report</code><span>by user</span></div>' : ''}
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </section>`
+}
+
+/* ---------------------------------------------------------------- chip 浮层 / 底部面板 */
+function gateBody(opts = {}) {
+  const mode = opts.mode || 'done'
+  const current = opts.current || mode
+  const tiers = opts.tiers || 2
+  const modes = tiers === 3 ? ['done', 'report', 'none'] : ['done', 'report']
+  const seg = modes.map((m) => {
+    const active = mode === m
+    const pending = opts.confirm && m === 'report'
+    return `<button type="button" data-active="${active}" data-pending="${pending}" data-mode="${m}">
+      <i class="g-dot" data-m="${m}"></i>${MODE_LONG[m] || '顺序'}
+    </button>`
+  }).join('')
+  const resetDisabled = opts.tag !== '人设'
+  const confirm = opts.confirm
+    ? `<div class="gate-confirm">
+        <h4>放宽为「报告后」？</h4>
+        <p><b>报告整理完即解锁，不等人验收。</b>当前有 <b>2 个下游</b>可被解锁；已开始的任务不会被撤回。</p>
+        <div class="gate-acts"><button class="btn">取消</button><button class="btn primary">确认放宽</button></div>
+      </div>`
+    : `<p class="gate-desc">验收后：人在看板验收后解锁。<br>报告后：报告整理完即解锁，不等人验收。</p>
+       <div class="gate-actions">
+         <button class="gate-reset" ${resetDisabled ? 'disabled' : ''}>↺ 恢复默认（验收后）</button>
+         <button class="gate-drawer">打开完整依赖抽屉 <span>→</span></button>
+       </div>
+       <div class="gate-foot">Esc 关闭 · ←→ 切换 · ↵ 确认</div>`
+  return `<div class="gate-pop-head"><b>依赖档位</b><button class="gate-close" aria-label="关闭">${ICON.close}</button></div>
+    <div class="gate-cur">
+      <i class="dep-dot" data-s="review"></i>
+      <span class="gate-name">修复A</span>
+      <span class="gate-state">${opts.state || '等待验收（报告已整理）'}</span>
+      <span class="tag" data-kind="${opts.tag === '人设' ? 'custom' : 'default'}">${opts.tag || '默认'}</span>
+    </div>
+    <div class="gate-now">当前档位：<b>${MODE_LONG[current] || '顺序'}</b> <span>（${opts.tag || '默认'}）</span></div>
+    <div class="gate-seg" role="radiogroup" aria-label="放行档位">${seg}</div>
+    ${confirm}`
+}
+
+function gatePop(opts = {}) {
+  return `<div class="gate-pop" id="gate-pop" data-side="below">
+    <span class="gate-pop-arrow" aria-hidden="true"></span>
+    ${gateBody(opts)}
+  </div>`
+}
+
+function gateSheet(opts = {}) {
+  return `<div class="gate-scrim"></div>
+  <div class="gate-sheet" role="dialog" aria-modal="true" aria-label="依赖档位">
+    <span class="gate-grab" aria-hidden="true"></span>
+    ${gateBody(opts)}
+  </div>`
+}
+
+/* ---------------------------------------------------------------- 场景 */
+const scenes = {
+  cards() {
+    return `<div class="page">
+      ${header('任务卡 · 依赖档位（两档：验收后 / 报告后）',
+        '依赖条独占第 4 行：无依赖卡高度不变；被挡边显示上游 + 档位；超出可见枚数折叠为 +N；1440 两枚、1100/570 各一枚（570 用单字形）。')}
+      <div class="stage">
+        ${W === 570
+          ? column(CARDS, { count: 6 })
+          : [CARDS.slice(0, 2), CARDS.slice(2, 4), CARDS.slice(4, 6)].map(g => column(g, { count: 6 })).join('')}
+        ${notes('<p style="margin-top:9px">「已放行」压缩成一枚绿色汇总 chip（不再逐边占位）；`none` 已删，不再有「全顺序」卡。</p>')}
+      </div>
+    </div>`
+  },
+
+  before() {
+    const cards = W === 1440 ? [CARDS[1]] : [CARDS[0], CARDS[1]]
+    const idx = W === 1440 ? 0 : 1
+    return `<div class="page">
+      ${header('① 点 chip 前', '依赖条只读；chip 显示上游与当前档位。点 chip 直接弹浮层，不再先进抽屉。')}
+      <div class="stage">
+        ${column(cards, { target: idx, chipTarget: idx })}
+        ${notes('<p style="margin-top:9px">chip 可 Tab 聚焦、Enter 打开；整个卡片仍是详情的入口。</p>')}
+      </div>
+    </div>`
+  },
+
+  open() {
+    const cards = W === 1440 ? [CARDS[1]] : [CARDS[0], CARDS[1]]
+    const idx = W === 1440 ? 0 : 1
+    return `<div class="page">
+      ${header('② 浮层展开', '当前档位、两档选择、恢复默认、打开完整依赖抽屉。浮层绝对定位在 chip 上方/下方自动翻转，不撑高卡片。')}
+      <div class="stage">
+        ${column(cards, { target: idx, chipTarget: idx })}
+        ${notes(`<p style="margin-top:9px">${W === 1100 ? '1100 档目标卡在列下方，浮层自动翻到 chip 上方；宽度 = 列宽 − 8，不越出列边界。' : '1440 档 chip 下方有空间，浮层向下展开；左缘对齐 chip，右缘收在列内。'}</p>`)}
+      </div>
+      ${gatePop({ mode: 'done', tag: '默认' })}
+    </div>`
+  },
+
+  confirm() {
+    const cards = W === 1440 ? [CARDS[1]] : [CARDS[0], CARDS[1]]
+    const idx = W === 1440 ? 0 : 1
+    return `<div class="page">
+      ${header('③ 二次确认：验收后 → 报告后', '只有放宽才确认；文案点明「报告整理完即解锁，不等人验收」，并给出当前可解锁下游数量。')}
+      <div class="stage">
+        ${column(cards, { target: idx, chipTarget: idx })}
+        ${notes('<p style="margin-top:9px">取消 = Esc 或点「取消」，档位不变；确认后立即写盘并触发解锁提醒。</p>')}
+      </div>
+      ${gatePop({ mode: 'report', current: 'done', tag: '默认', confirm: true, state: '等待验收（报告已整理）' })}
+    </div>`
+  },
+
+  after() {
+    const updated = {
+      ...CARDS[1],
+      deps: [
+        { name: '修复A', mode: 'report', state: 'met' },
+        { name: '数据库迁移', mode: 'report', state: 'waiting' },
+        { name: '回滚脚本', mode: 'done', state: 'blocked' },
+      ],
+    }
+    return `<div class="page">
+      ${header('④ 确认后：chip 回显', '浮层关闭；修复A 的 chip 变成「报告后」并转绿（已放行），其余未满足边仍是等待态。')}
+      <div class="stage">
+        ${column([updated])}
+        ${notes('<p style="margin-top:9px">同时投递 <b>[task-unblocked]</b>，指挥官据此派发下游；卡片的「阻塞 2」仍在，因为另外两条边还没满足。</p>')}
+      </div>
+      <div class="toast">已改为报告后放行 · 2 个下游可派发</div>
+    </div>`
+  },
+
+  undo() {
+    const narrowed = {
+      ...CARDS[1],
+      deps: [
+        { name: '修复A', mode: 'done', state: 'waiting' },
+        { name: '数据库迁移', mode: 'report', state: 'waiting' },
+        { name: '回滚脚本', mode: 'done', state: 'blocked' },
+      ],
+    }
+    return `<div class="page">
+      ${header('⑤ 收紧：验收后 + 5 秒撤销', '收紧（报告后 → 验收后）不弹确认，立即生效；toast 提供撤销，并明确「已开始的下游不会停止」。')}
+      <div class="stage">
+        ${column([narrowed], { target: 0, chipTarget: 0 })}
+        ${notes('<p style="margin-top:9px">撤销 = 用新的 expectedRevision 写回原档位；冲突时提示「任务已变化，已刷新」。</p>')}
+      </div>
+      ${gatePop({ mode: 'done', tag: '人设', state: '等待验收（A 在 review，报告已整理）' })}
+      <div class="toast">已改为验收后放行；已开始的下游不会停止<span class="undo">撤销</span><span class="timer">5s</span></div>
+    </div>`
+  },
+
+  reset() {
+    return `<div class="page">
+      ${header('⑥ 恢复默认（验收后）', '浮层行尾 ↺ 删除显式档位记录，标签回到「默认」；同样留一条 gate 审计，不抹历史。')}
+      <div class="stage">
+        ${column([CARDS[1]], { target: 0, chipTarget: 0 })}
+        ${notes('<p style="margin-top:9px">「默认」与「人设」只在浮层/抽屉里区分；卡片渲染只看生效档位。</p>')}
+      </div>
+      ${gatePop({ mode: 'done', tag: '默认' })}
+      <div class="toast">已恢复默认（验收后）</div>
+    </div>`
+  },
+
+  drawer() {
+    return `<div class="page">${header('完整依赖抽屉（次要入口）', '浮层里的「打开完整依赖抽屉」落到这里：整条关系、审计、将来的删边/手动放行。')}</div>${drawer()}`
+  },
+
+  compare() {
+    return `<div class="page">
+      ${header('缺省 done vs 人设 done', '卡片上刻意不区分：行为完全相同；差异只在浮层/抽屉的「默认 / 人设」标签与审计。')}
+      <div class="stage">
+        <div class="compare">
+          <div>
+            ${cell(CARDS[1])}
+            <div class="cap-note" style="margin:6px 0 14px">缺省继承 done：unlock 无键</div>
+            ${cell(CARDS[1])}
+            <div class="cap-note" style="margin-top:6px">人设 done：unlock[A]='done'，卡面完全一致</div>
+          </div>
+          <div class="panel">
+            <h3>浮层里的唯一差异</h3>
+            <div class="rows">
+              <div class="dep-row">
+                <div class="dep-top"><i class="dep-dot" data-s="review"></i><span class="dep-title">修复A</span><span class="tag">默认</span><button class="reset" data-visible="false">↺</button></div>
+                <div class="dep-bottom"><span class="dep-state">等待验收（缺省档位）</span><span class="seg"><button data-active="true">验收后</button><button data-active="false">报告后</button></span></div>
+              </div>
+              <div class="dep-row">
+                <div class="dep-top"><i class="dep-dot" data-s="review"></i><span class="dep-title">数据库迁移</span><span class="tag" data-kind="custom">人设</span><button class="reset" data-visible="true">↺</button></div>
+                <div class="dep-bottom"><span class="dep-state">等待验收（显式档位）</span><span class="seg"><button data-active="true">验收后</button><button data-active="false">报告后</button></span></div>
+              </div>
+            </div>
+            <div class="kvnote">卡片渲染只看生效档位，不看来源；否则同一条边会出现第 4 种视觉状态，而行为没有差别。</div>
+          </div>
+        </div>
+      </div>
+    </div>`
+  },
+
+  three() {
+    return `<div class="page">
+      ${header('三档对照（仅回溯）', '主案已是两档；三档只用于对照 §12 已确认待删的 `none`，本轮不实现。')}
+      <div class="gate-compare">
+        <div>
+          <div class="compare-label">主案 · 两档（本轮）</div>
+          <div class="gate-pop static">${gateBody({ mode: 'done', tag: '默认' })}</div>
+        </div>
+        <div>
+          <div class="compare-label" data-old="true">对照 · 三档（§12：none 待删）</div>
+          <div class="gate-pop static" data-tiers="3">${gateBody({ mode: 'done', tag: '默认', tiers: 3 })}</div>
+        </div>
+      </div>
+    </div>`
+  },
+
+  sheetOpen() {
+    return `<div class="page">
+      ${header('570 底部面板', '窄宽下浮层改为全宽底部面板；点遮罩或 Esc 关闭。')}
+      <div class="stage">${column([CARDS[1]])}</div>
+    </div>${gateSheet({ mode: 'done', tag: '默认' })}`
+  },
+
+  sheetConfirm() {
+    return `<div class="page">
+      ${header('570 二次确认', '确认区在面板内展开；文案同样点明「报告整理完即解锁，不等人验收」。')}
+      <div class="stage">${column([CARDS[1]])}</div>
+    </div>${gateSheet({ mode: 'report', current: 'done', tag: '默认', confirm: true })}`
+  },
+
+  sheetAfter() {
+    const updated = {
+      ...CARDS[1],
+      deps: [
+        { name: '修复A', mode: 'report', state: 'met' },
+        { name: '数据库迁移', mode: 'report', state: 'waiting' },
+        { name: '回滚脚本', mode: 'done', state: 'blocked' },
+      ],
+    }
+    return `<div class="page">
+      ${header('570 确认后：面板关闭，chip 回显', '底部面板关闭；卡片 chip 变绿；toast 提示已放行。')}
+      <div class="stage">${column([updated])}</div>
+      <div class="toast">已改为报告后放行</div>
+    </div>`
+  },
+}
+
+function render() {
+  document.getElementById('app').innerHTML = scenes[SCENE] ? scenes[SCENE]() : scenes.cards()
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (document.getElementById('gate-pop')) placePop()
+    measure()
+    document.body.dataset.ready = '1'
+  }))
+}
+
+function placePop() {
+  const chip = document.querySelector('.chip-target')
+  const pop = document.getElementById('gate-pop')
+  if (!chip || !pop) return
+  const cr = chip.getBoundingClientRect()
+  const pr = pop.getBoundingClientRect()
+  const col = chip.closest('.column').getBoundingClientRect()
+  const left = Math.max(col.left + 4, Math.min(cr.left, col.right - 4 - pr.width))
+  let top = cr.bottom + 6
+  let side = 'below'
+  if (top + pr.height > window.innerHeight - 8) {
+    const above = cr.top - pr.height - 6
+    if (above >= 8) { top = above; side = 'above' }
+    else top = Math.max(8, window.innerHeight - pr.height - 8)
+  }
+  pop.style.left = left + 'px'
+  pop.style.top = top + 'px'
+  pop.dataset.side = side
+  const arrow = pop.querySelector('.gate-pop-arrow')
+  if (arrow) {
+    const ax = cr.left + cr.width / 2 - left
+    arrow.style.left = Math.max(14, Math.min(ax, pr.width - 14)) + 'px'
+  }
+}
+
+render()
+</script>
+</body>
+</html>

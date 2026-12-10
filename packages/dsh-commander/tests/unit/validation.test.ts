@@ -59,6 +59,14 @@ test('validateConfigPatch accepts floating-entry settings', () => {
   assert.equal(code(() => validateConfigPatch({ ui: { entryPos: { x: 0.1, y: 0.2, z: 1 } } })), 'invalid_request')
 })
 
+test('validateConfigPatch accepts dependency default gate (done|report)', () => {
+  assert.deepEqual(validateConfigPatch({ board: { dependencyDefaultMode: 'report' } }).board, { dependencyDefaultMode: 'report' })
+  assert.deepEqual(validateConfigPatch({ board: { dependencyDefaultMode: 'done' } }).board, { dependencyDefaultMode: 'done' })
+  assert.equal(code(() => validateConfigPatch({ board: { dependencyDefaultMode: 'none' } })), 'invalid_request')
+  assert.equal(code(() => validateConfigPatch({ board: { dependencyDefaultMode: 'report', extra: 1 } })), 'invalid_request')
+  assert.deepEqual(validateConfigPatch({ board: {} }).board, {})
+})
+
 test('validateConfigPatch accepts dispatch confirmation timeout in minutes (1..1440)', () => {
   assert.equal(validateConfigPatch({ jev: { confirmTimeoutMinutes: 1 } }).jev?.confirmTimeoutMinutes, 1)
   assert.equal(validateConfigPatch({ jev: { confirmTimeoutMinutes: 1440 } }).jev?.confirmTimeoutMinutes, 1440)

@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import { dirname, join } from 'node:path'
-import { REPORT_SUMMARY_MAX, REWORK_COMMENT_MAX, WORKSPACE_SUMMARY_MAX } from '../config.ts'
+import { REPORT_SUMMARY_MAX, REWORK_COMMENT_MAX, WORKSPACE_SUMMARY_MAX, resolveDependencyDefaultMode } from '../config.ts'
 import type { CordisContext } from '../dsh-types.ts'
 import type { StoreSet } from '../store/index.ts'
 import { appendTimeline, createId } from '../store/base.ts'
@@ -28,8 +28,9 @@ import type { TaskLookup } from '../tasks/dependencies.ts'
 import { performBlock } from '../tasks/actions.ts'
 import { buildDependencyTimeline, buildEditTimeline } from '../tasks/audit.ts'
 import { normalizeRequirement } from '../tasks/requirement.ts'
+import { createSteeringService } from '../tasks/steering.ts'
 
-export const COMMANDER_TOOL_NAMES = ['commander_task_create', 'commander_task_get', 'commander_task_update', 'commander_task_dispatch', 'commander_task_list', 'commander_task_report', 'commander_workspace_list', 'commander_workspace_update', 'commander_session_list'] as const
+export const COMMANDER_TOOL_NAMES = ['commander_task_create', 'commander_task_get', 'commander_task_update', 'commander_task_dispatch', 'commander_task_list', 'commander_task_report', 'commander_task_steer', 'commander_workspace_list', 'commander_workspace_update', 'commander_session_list'] as const
 export type CommanderToolName = (typeof COMMANDER_TOOL_NAMES)[number]
 
 /**
@@ -220,6 +221,18 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
 
   /** defineTool 的 output.render 返回值：纯文本投影（参考 dsh-better-sidebar 的 textRender）。 */
   const textRender = (fn: (value: unknown) => string) => (_args: unknown, value: unknown) => [{ type: 'text', text: fn(value) }]
+
+  /**
+   * 运行中工作会话的补充指令服务（docs/architecture/steering-contract-patch.md）。
+   * 只读任务/link/Agent + agent.steer；不写任务记录、不创建会话、不派发。
+   */
+  const steering = createSteeringService({
+    ctx: deps.ctx,
+    stores: deps.stores,
+    commanderSessionId: deps.commanderSessionId,
+    now,
+    ...(deps.onDiagnostic !== undefined ? { logger: { warn: deps.onDiagnostic } } : {}),
+  })
 
   /** 工具执行失败返回 {ok:false,code,message}；output schema 必须覆盖它（DSH 运行时会校验返回值）。 */
   const toolErrorSchema = {
@@ -414,7 +427,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     }
     const commander_task_create = wrap({
       name: 'commander_task_create',
-      description: 'Create a task draft for the commander board. `title` and `requirement` answer different questions: title = the ACTION (verb-first, what this task does; e.g. "改：create_task 带需求字段"), requirement = the OWNERSHIP (a noun phrase naming the requirement/theme it belongs to; e.g. "任务板关联与需求层"). requirement must be stable, reusable, and must NOT contain an action verb or a version number; it is not a substitute for title (bad: requirement="改：create_task 带需求字段"; bad: title="任务板关联与需求层" alone). Optional; omit = no requirement. Optional dependsOn declares up to 5 prerequisite task ids (all must be accepted before dispatch). Returns {taskId, status:"draft", version, dependsOn, waitingFor, gatingWaitingFor, dependencyEdges, ready}.',
+      description: 'Create a task draft for the commander board. `title` and `requirement` answer different questions: title = the ACTION (verb-first, what this task does; e.g. "改：create_task 带需求字段"), requirement = the OWNERSHIP (a noun phrase naming the requirement/theme it belongs to; e.g. "任务板关联与需求层"). requirement must be stable, reusable, and must NOT contain an action verb or a version number; it is not a substitute for title (bad: requirement="改：create_task 带需求字段"; bad: title="任务板关联与需求层" alone). Optional; omit = no requirement. Optional dependsOn declares up to 5 prerequisite task ids; new edges use the dependency default gate configured in settings (done=after accept, report=after report). Returns {taskId, status:"draft", version, dependsOn, waitingFor, gatingWaitingFor, dependencyEdges, ready}.',
       parameters: {
         title: { type: 'string', required: true, description: 'The action this task performs: verb-first, e.g. "改：create_task 带需求字段" (NOT the requirement name).' },
         goal: { type: 'string', required: true, description: 'Task goal (what the user wants)' },
@@ -481,10 +494,11 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         const taskId = createId('task', timestamp)
         const lookup = (id: string): TaskRecord | undefined => deps.stores.tasks.get(id)
         if (args.unlock !== undefined) {
-          return failure('invalid_request', '依赖档位只能由人在看板修改；指挥官建边只能使用默认的「验收后（done）」档位')
+          return failure('invalid_request', '依赖档位由人在看板行内切换；指挥官建边只能使用设置页的默认档位')
         }
         const depends = validateDependsOn(taskId, args.dependsOn, lookup, deps.stores.tasks.list())
         if (!depends.ok) return failure(depends.code, depends.message)
+        const dependencyDefaultMode = resolveDependencyDefaultMode(deps.stores.config.get().board)
         const task: TaskRecord = {
           v: 1,
           id: taskId,
@@ -498,6 +512,9 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           assignments: [],
           acceptance: [],
           ...(depends.dependsOn.length > 0 ? { dependsOn: depends.dependsOn } : {}),
+          ...(depends.dependsOn.length > 0 && dependencyDefaultMode === 'report'
+            ? { unlock: Object.fromEntries(depends.dependsOn.map(id => [id, 'report' as const])) as Record<string, 'report'> }
+            : {}),
           ...(capabilityNeeds !== undefined && capabilityNeeds.length > 0 ? { capabilityNeeds } : {}),
           timeline: [{ at: timestamp, type: 'created' as const, actor: 'commander' as const, text: '任务已创建（draft）' }],
           version: 1,
@@ -914,8 +931,14 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
               } = current
               void _oldNotifiedAt
               void oldUnlock
-              // 保留仍在依赖里的边档位，被移除的边档位一并丢弃。
-              const nextUnlock = normalizeUnlock(depends.dependsOn, current.unlock)
+              // 保留仍在依赖里的边档位，被移除的边档位一并丢弃；新增边按设置页默认档位。
+              const nextUnlock = normalizeUnlock(depends.dependsOn, current.unlock) ?? {}
+              const defaultMode = resolveDependencyDefaultMode(deps.stores.config.get().board)
+              if (defaultMode === 'report') {
+                for (const id of depends.dependsOn) {
+                  if (!(oldDependsOn ?? []).includes(id) && nextUnlock[id] === undefined) nextUnlock[id] = 'report'
+                }
+              }
               const next: TaskRecord = {
                 ...rest,
                 ...(depends.dependsOn.length > 0 ? { dependsOn: depends.dependsOn } : {}),
@@ -929,7 +952,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
                   titleOf: (id) => lookup(id)?.title,
                 })),
               }
-              if (nextUnlock !== undefined) next.unlock = nextUnlock
+              if (Object.keys(nextUnlock).length > 0) next.unlock = nextUnlock
               return next
             }, expectedRevision)
             deps.onTaskChanged?.(updated)
@@ -1684,7 +1707,87 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         }
       },
     })
-    return { commander_task_create, commander_task_get, commander_task_update, commander_task_dispatch, commander_task_list, commander_task_report, commander_workspace_list, commander_workspace_update, commander_session_list }
+    const steerAuditSchema = {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        at: { type: 'number', required: true },
+        by: { type: 'string', enum: ['commander'], required: true },
+        commanderSessionId: { type: 'string', required: true },
+        taskId: { type: 'string', required: true },
+        sessionId: { type: 'string', required: true },
+        round: { type: 'number', required: true },
+        chars: { type: 'number', required: true },
+        requestId: { type: 'string', required: true },
+        steerKey: { type: 'string', required: true },
+        eventSeq: { type: 'number' },
+      },
+    }
+    const commander_task_steer = wrap({
+      name: 'commander_task_steer',
+      description: 'Append a steering instruction to the CURRENT running work session of a task. It only appends to the Agent next-step inbox: never replaces the dispatch prompt, never cancels the turn, never interrupts the in-flight tool call, and never changes task status. The target must have task.status=running and a live Agent.status=running; otherwise it returns not_running (wait for the [session-reply] turn end, then use commander_task_report or commander_task_dispatch). It is not a report or continuation channel, and it cannot create sessions or bypass dispatch confirmation. Retries with the same requestId are idempotent (action=duplicate); without requestId, the same instruction in the same round is deduped. instruction is limited to 4000 characters; requestId to 64. Use it for mid-turn scope changes, corrections, urgent instructions to stop the current sub-work, or adding another task conclusion. To actually terminate the session use commander_task_update(action=cancel|block), not steering.',
+      parameters: {
+        taskId: { type: 'string', required: true, description: 'Task id whose current round work session should receive the instruction' },
+        instruction: { type: 'string', required: true, description: 'Additional instruction text (1..4000 chars; appended as commander-steer, does not replace the original task goal)' },
+        sessionId: { type: 'string', description: 'Optional; must equal the current round primary work session id (prevents steering an old round/shared session)' },
+        requestId: { type: 'string', description: 'Optional idempotency key (<=64 chars). Retries with the same key are deduped; a distinct instruction needs a new key.' },
+      },
+      output: {
+        schema: {
+          oneOf: [
+            toolErrorSchema,
+            {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                taskId: { type: 'string', required: true },
+                sessionId: { type: 'string', required: true },
+                round: { type: 'number', required: true },
+                action: { type: 'string', enum: ['appended', 'duplicate'], required: true },
+                taskStatus: { type: 'string', enum: ['running'], required: true },
+                requestId: { type: 'string', required: true },
+                steerKey: { type: 'string', required: true },
+                audit: { ...steerAuditSchema, required: true },
+              },
+            },
+          ],
+        },
+        render: textRender((value) => {
+          const record = (value ?? {}) as {
+            ok?: boolean
+            code?: string
+            message?: string
+            taskId?: string
+            sessionId?: string
+            round?: number
+            action?: string
+            requestId?: string
+            steerKey?: string
+            audit?: { chars?: number; eventSeq?: number; at?: number }
+          }
+          if (record.ok === false) return `Rejected: ${record.code ?? '?'}${record.message !== undefined ? ` — ${record.message}` : ''}`
+          const seq = record.audit?.eventSeq !== undefined ? ` eventSeq=${record.audit.eventSeq}` : ''
+          return `${record.action === 'duplicate' ? 'Already steered' : 'Steered'}: taskId=${record.taskId ?? '?'} sessionId=${record.sessionId ?? '?'} round=${record.round ?? '?'} requestId=${record.requestId ?? '?'} chars=${record.audit?.chars ?? '?'}${seq} at=${record.audit?.at ?? '?'}`
+        }),
+      },
+      execute: async (args: Record<string, unknown>, exec: ToolExecLike) => {
+        exec.signal?.throwIfAborted?.()
+        const scoped = ensureCommanderScope(exec)
+        if (scoped !== null) return scoped
+        const taskId = asString(args.taskId)
+        if (taskId === undefined) return failure('invalid_request', 'taskId is required')
+        const sessionId = asString(args.sessionId)
+        const requestId = asString(args.requestId)
+        const result = await steering.steer({
+          taskId,
+          instruction: typeof args.instruction === 'string' ? args.instruction : '',
+          ...(sessionId !== undefined ? { sessionId } : {}),
+          ...(requestId !== undefined ? { requestId } : {}),
+        })
+        return result
+      },
+    })
+    return { commander_task_create, commander_task_get, commander_task_update, commander_task_dispatch, commander_task_list, commander_task_report, commander_task_steer, commander_workspace_list, commander_workspace_update, commander_session_list }
   }
   const safeBuildSpecs = (): Record<CommanderToolName, unknown> | null => {
     try {
@@ -1707,7 +1810,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
       defineTool = await (deps.defineToolLoader ?? (() => loadDefineTool(anchor)))()
     },
     /**
-     * 在插件 apply 里注册一次：9 个工具进**全局** tools 表（归属=本插件，插件面板才能正确识别来源），
+     * 在插件 apply 里注册一次：10 个工具进**全局** tools 表（归属=本插件，插件面板才能正确识别来源），
      * 再用 `when` 把可见性/可调用性限定到当前指挥官会话（其它 agent 的 system prompt 看不到）。
      *
      * 注册必须经 `ctx.inject(['tools'], scoped => scoped.tools)` 的属性访问器：cordis 只在

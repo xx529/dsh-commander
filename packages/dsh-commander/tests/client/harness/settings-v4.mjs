@@ -141,6 +141,7 @@ const baseView = {
       autoDispatch: false,
       confirmTimeoutMinutes: 30,
     },
+    board: { dependencyDefaultMode: 'done' },
     ui: { theme: 'follow', entryEnabled: true, nativeShell: true, orbActivity: 'f', orbIncludeQueued: false },
   },
   configLoaded: true,
@@ -222,11 +223,22 @@ check('commander module has no model/reasoning surface',
   && panel?.textContent?.includes('Agent 预设') === false)
 check('settings text leaks no i18n key', /\bsettings\.[a-z]/u.test(container.textContent) === false, container.textContent.match(/\bsettings\.[a-z][a-zA-Z.]*/u)?.[0])
 
-// v4（2026-12-09）：验收只属于人，指挥官模块不再有验收开关，也没有可保存字段。
-check('commander module has no acceptance switch or save surface', panel?.querySelector('.dshc-card [role="switch"]') === null)
+// v4（2026-12-09）：验收只属于人；2026-12-11 指挥官模块新增唯一可保存字段「依赖默认档位」。
 check('acceptance permission card is gone', panel?.textContent?.includes('验收权限') === false)
-check('commander tab posts no config patch', configPatches.length === 0, JSON.stringify(configPatches))
+check('commander module exposes dependency default gate', panel?.textContent?.includes('依赖默认档位') === true)
+const depDefaultSelect = panel?.querySelector('[data-role="dependency-default-mode"]')
+check('dependency default reads back done', depDefaultSelect?.value === 'done', depDefaultSelect?.value)
+check('commander tab posts no config patch before saving', configPatches.length === 0, JSON.stringify(configPatches))
 check('save bar reports everything saved on the commander tab', saveBar?.textContent?.includes('已保存') === true, saveBar?.textContent)
+await act(async () => {
+  depDefaultSelect.value = 'report'
+  depDefaultSelect.dispatchEvent(new window.Event('change', { bubbles: true }))
+})
+const depSave = panel?.querySelector('[data-role="dependency-default-save"]')
+check('changing default enables its save button', depSave?.disabled === false)
+await click(depSave)
+check('dependency default save posts board patch', configPatches.length === 1 && configPatches[0]?.board?.dependencyDefaultMode === 'report', JSON.stringify(configPatches[0] ?? null))
+check('dependency default save shows saved text', panel?.textContent?.includes('依赖默认档位已保存') === true)
 
 // 工作区：插件 absent，两个 option + select 禁用；auto 原值保留只读。
 await click(tab('workspace'))

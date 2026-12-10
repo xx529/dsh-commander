@@ -186,9 +186,10 @@ flowchart LR
 | `commander_task_update` | 写（action） | 元数据、依赖、受阻、取消、恢复；**任务记录唯一通用编辑入口** |
 | `commander_task_dispatch` | 写（领域动作） | 派发/续派；写 `proposed/queued/blocked(spawn失败)` |
 | `commander_task_report` | 写（领域动作） | 整理报告/验收；写 `review/blocked/running(no_progress)` |
+| `commander_task_steer` | 会话（不写任务） | 向 running 工作会话追加补充指令（`agent.steer` next-step 安全点）；不推进状态、不替代 report/续派；见 `steering-contract-patch.md` |
 | 人路由 | 写（人） | `accept/archive/restore/cancel`；不接受模型调用 |
 
-原则：任务记录写入分两类——**通用编辑**（`commander_task_create`/`commander_task_update`）与**领域动作**（`commander_task_dispatch`/`commander_task_report`，各自只写自己拥有的状态）；所有写入都经统一迁移服务，不存在第三个通用 status 写入口。
+原则：任务记录写入分两类——**通用编辑**（`commander_task_create`/`commander_task_update`）与**领域动作**（`commander_task_dispatch`/`commander_task_report`，各自只写自己拥有的状态）；所有写入都经统一迁移服务，不存在第三个通用 status 写入口。`commander_task_steer` 不属于任务写入，不改变 §3 迁移图。
 
 ### 5.2 `commander_task_create`
 

@@ -27,6 +27,12 @@ export const MESSAGE_TRUNCATE_TAIL = 2048
 /** 请求文本上限（POST /commander/message）。 */
 export const PROMPT_TEXT_MAX = 8192
 
+/**
+ * 运行中工作会话的补充指令（steering）上限。
+ * 只用 code point 计数；超长拒绝而不是截断（截断会悄悄改变指令含义）。
+ */
+export const STEER_TEXT_MAX = 4000
+
 /** requestId 幂等 LRU（5 分钟）。 */
 export const IDEMPOTENCY_TTL_MS = 5 * 60 * 1000
 export const IDEMPOTENCY_MAX_ENTRIES = 256
@@ -70,6 +76,16 @@ export const DEFAULT_UI = {
   /** 是否把 queued 任务也计入卫星数；默认只算 running。 */
   orbIncludeQueued: false,
   hotkey: '',
+}
+
+/**
+ * 依赖默认档位（设置页「指挥官」模块）：只影响**新建**依赖，不回溯已有边。
+ * 缺省/非法值一律回退 done，保证旧配置行为不变（验收后放行）。
+ */
+export function resolveDependencyDefaultMode(
+  board: { dependencyDefaultMode?: unknown } | undefined,
+): 'done' | 'report' {
+  return board?.dependencyDefaultMode === 'report' ? 'report' : 'done'
 }
 
 export const JEVA_THRESHOLD_MIN = 0.5

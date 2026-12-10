@@ -10,6 +10,7 @@ import { DeliverError } from '../session/deliver.ts'
 import { transitionTask, type TransitionFailureCode } from './state-machine.ts'
 import type { DependencyNotifier } from './notifications.ts'
 import { stopTaskSessions } from './stop-sessions.ts'
+import type { TaskStatusChange } from './status-notices.ts'
 
 export type TaskActionResult =
   | { ok: true; task: TaskRecord; duplicate: boolean }
@@ -38,6 +39,8 @@ export interface TaskActionDeps {
   onTaskSettled?: (taskId: string) => void
   /** 依赖提醒：交接材料（验收/报告）可用后提醒未终结后继（不自动派发）。 */
   dependencyNotifier?: Pick<DependencyNotifier, 'afterHandoff'>
+  /** 人验收成功后的状态变更上报（由 Host 组合根接到 task-status 通知服务）。 */
+  onStatusChange?: (change: TaskStatusChange) => void | Promise<void>
 }
 
 export interface AcceptOptions {
@@ -45,7 +48,7 @@ export interface AcceptOptions {
   note?: string
 }
 
-export type AcceptDeps = Omit<Pick<TaskActionDeps, 'stores' | 'now' | 'onTaskChanged' | 'onTaskSettled' | 'dependencyNotifier'>, 'dependencyNotifier'> & {
+export type AcceptDeps = Pick<TaskActionDeps, 'stores' | 'now' | 'onTaskChanged' | 'onTaskSettled' | 'onStatusChange' | 'logger'> & {
   dependencyNotifier?: Partial<Pick<DependencyNotifier, 'afterHandoff'>>
 }
 
@@ -94,6 +97,13 @@ export async function performAccept(deps: AcceptDeps, taskId: string, options: A
     }),
   })
   if (!transition.ok) return { ok: false, kind: 'conflict', message: transition.code === 'not_found' ? `task '${taskId}' not found` : transition.message }
+  if (transition.changed) {
+    try {
+      await deps.onStatusChange?.({ taskId, from: 'review', to: 'done', at: transition.task.updatedAt })
+    } catch (error) {
+      deps.logger?.warn?.(`[commander] task-status notify failed: ${String((error as Error)?.message ?? error)}`)
+    }
+  }
   deps.onTaskSettled?.(taskId)
   // 首次成功才投递交接材料（[task-unblocked] / 已开工下游的 [task-handoff]）；幂等重复 accept 不重复投。
   if (transition.changed) await deps.dependencyNotifier?.afterHandoff?.(taskId, 'accept')

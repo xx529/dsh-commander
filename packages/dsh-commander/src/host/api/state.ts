@@ -1,5 +1,5 @@
 // GET /commander/state 快照构造（implementation-plan §8.3 + m0-contract-patch §1.6）。
-import { SNAPSHOT_TASKS_MAX } from '../config.ts'
+import { SNAPSHOT_TASKS_MAX, resolveDependencyDefaultMode } from '../config.ts'
 import type { CommanderMessage } from '../session/messages.ts'
 import type { CommanderActivity } from '../session/commander-events.ts'
 import type { BindingView, CommanderStatus } from '../session/binding.ts'
@@ -121,6 +121,8 @@ export interface CommanderSnapshot {
   rotation?: RotationView
   /** R1 加法字段：退役指挥官（≤10，retiredAt 倒序）。 */
   formerCommanders?: FormerCommander[]
+  /** 新建依赖的默认放行档位（设置页配置；缺省 done）。 */
+  dependencyDefaultMode?: 'done' | 'report'
 }
 
 export interface SnapshotDeps {
@@ -440,6 +442,7 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
   const sessionTitles = resolvedTitles.titles
   // v4：一次解析同时服务旧 `panel` 字段与新 `capabilityPanel`，避免两次 ctx.get。
   const capabilityPanel = panelPresence(deps.ctx)
+  const dependencyDefaultMode = resolveDependencyDefaultMode(deps.stores.config.get().board)
   return {
     rev: deps.rev,
     serverTime: now(),
@@ -469,5 +472,6 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
     messages: deps.messages,
     ...(deps.rotation !== undefined ? { rotation: deps.rotation } : {}),
     ...(deps.formerCommanders !== undefined ? { formerCommanders: deps.formerCommanders } : {}),
+    dependencyDefaultMode,
   }
 }

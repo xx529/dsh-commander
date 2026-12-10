@@ -214,6 +214,16 @@ async function setSelectValue(select, value) {
     select.dispatchEvent(new window.Event('change', { bubbles: true }))
   })
 }
+// 工作区多选：打开下拉 → 只保留 ids 勾选 → 关闭。用于与关键词的 AND 叠加断言。
+async function setWorkspaceIds(ids) {
+  const trigger = q('.dshc-board-filter-ws-trigger')
+  if (q('.dshc-board-filter-ws-popover') === null) await click(trigger)
+  for (const input of qa('.dshc-board-filter-ws-option[data-workspace-option] input')) {
+    const wanted = ids.includes(input.dataset.workspaceId)
+    if (input.checked !== wanted) await click(input)
+  }
+  if (q('.dshc-board-filter-ws-popover') !== null) await click(trigger)
+}
 async function click(element) {
   if (element === null || element === undefined) throw new Error('element not found')
   await act(async () => { element.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
@@ -262,11 +272,19 @@ check(
 
 // ---- 关键词 × 工作区（AND） ------------------------------------------------
 await setKeyword('登录')
-const workspaceSelect = q('.dshc-board-filter-select[aria-label="' + t('board.filter.workspace') + '"]')
 check('keyword 登录 matches t_title + t_req', cardIds().join(',') === ['t_title', 't_req'].sort().join(','), cardIds().join(','))
-await setSelectValue(workspaceSelect, 'ws_1')
+await setWorkspaceIds(['ws_1'])
 check('keyword + workspace: AND intersection is t_title', cardIds().join(',') === 't_title', cardIds().join(','))
-await setSelectValue(workspaceSelect, '')
+check('主面板工作区多选摘要显示单个工作区名', q('.dshc-board-filter-ws-trigger')?.textContent === '登录与看板',
+  q('.dshc-board-filter-ws-trigger')?.textContent ?? 'missing')
+await setWorkspaceIds(['ws_1', 'ws_2'])
+check('工作区多选并集 × 关键词仍按 AND（t_title + t_req）',
+  cardIds().join(',') === ['t_title', 't_req'].sort().join(','), cardIds().join(','))
+check('主面板多选摘要显示「2 个工作区」', q('.dshc-board-filter-ws-trigger')?.textContent === '2 个工作区',
+  q('.dshc-board-filter-ws-trigger')?.textContent ?? 'missing')
+check('主面板多选摘要 hover 名单同步', q('.dshc-board-filter-ws-trigger')?.getAttribute('title') === '登录与看板、导出流水线',
+  q('.dshc-board-filter-ws-trigger')?.getAttribute('title') ?? 'missing')
+await setWorkspaceIds([])
 await click(clearButton())
 check('clear: keyword emptied', keywordInput()?.value === '', keywordInput()?.value)
 check('clear: all cards back', cardIds().length === 6)

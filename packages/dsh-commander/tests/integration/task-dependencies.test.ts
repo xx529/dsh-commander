@@ -221,6 +221,39 @@ test('人改档位路由：放宽写 unlock + gate 审计并解锁下游；reset
   assert.equal(stale.status, 409)
 })
 
+test('默认档位配置：PUT 可读回、人用补边走默认、reset 回到配置默认', async () => {
+  const host = await setup()
+  seed(host.stores, { id: 'task_default_up', status: 'review', reportOutcome: 'delivered', reportSummary: { text: '结论', at: 1 } })
+  seed(host.stores, { id: 'task_default_down', status: 'draft', dependsOn: [] })
+  const saved = await host.webServer.invoke('PUT', '/commander/config', { board: { dependencyDefaultMode: 'report' }, requestId: 'req_dep_default_cfg' })
+  assert.equal(saved.status, 200)
+  assert.equal((saved.body as { config: { board: { dependencyDefaultMode: string } } }).config.board.dependencyDefaultMode, 'report')
+  const read = await host.webServer.invoke('GET', '/commander/config')
+  assert.equal((read.body as { config: { board: { dependencyDefaultMode: string } } }).config.board.dependencyDefaultMode, 'report')
+  const snap = await host.webServer.invoke('GET', '/commander/state')
+  assert.equal((snap.body as { dependencyDefaultMode: string }).dependencyDefaultMode, 'report')
+
+  // 人用补边：新边直接落 default(report)。
+  const set = await host.webServer.invoke('POST', '/commander/tasks/task_default_down/dependencies', {
+    dependsOn: ['task_default_up'],
+    expectedRevision: host.stores.tasks.get('task_default_down')?.version,
+  })
+  assert.equal(set.status, 200)
+  assert.equal(host.stores.tasks.get('task_default_down')?.unlock?.task_default_up, 'report')
+
+  // 收紧到 done 后 reset：回到配置默认 report（不是旧硬编码 done）。
+  const tighten = await host.webServer.invoke('POST', '/commander/tasks/task_default_down/dependencies/task_default_up/unlock', {
+    unlock: 'done', expectedRevision: host.stores.tasks.get('task_default_down')?.version,
+  })
+  assert.equal(tighten.status, 200)
+  assert.equal(host.stores.tasks.get('task_default_down')?.unlock?.task_default_up, 'done')
+  const reset = await host.webServer.invoke('POST', '/commander/tasks/task_default_down/dependencies/task_default_up/unlock', {
+    unlock: 'done', reset: true, expectedRevision: host.stores.tasks.get('task_default_down')?.version,
+  })
+  assert.equal(reset.status, 200)
+  assert.equal(host.stores.tasks.get('task_default_down')?.unlock?.task_default_up, 'report')
+})
+
 test('report delivered 解锁 report 档下游；done 档不因 report 解锁', async () => {
   const host = await setup()
   seed(host.stores, { id: 'task_rep_up', status: 'running', primarySessionId: 's-up', assignments: ['s-up'] })

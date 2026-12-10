@@ -38,22 +38,31 @@ const taskDown = {
   dependsOn: ['task_b', 'task_up', 'task_c'], waitingFor: ['task_b', 'task_up'], gatingWaitingFor: ['task_b', 'task_up'],
   dependencyEdges: [
     { taskId: 'task_b', title: '补回滚步骤', status: 'review', mode: 'done', explicit: false, state: 'waiting-accept', reportPending: true, unlockableDownstream: 2 },
-    { taskId: 'task_up', title: '导出流程重构', status: 'review', mode: 'report', explicit: true, state: 'report-ready' },
+    { taskId: 'task_up', title: '导出流程重构', status: 'review', mode: 'report', explicit: true, state: 'waiting-report' },
     { taskId: 'task_c', title: '已放行任务', status: 'done', mode: 'done', explicit: false, state: 'done' },
   ],
   blockingDownstream: 0,
 }
+const taskDone2 = { id: 'task_done2', title: '已验收任务', status: 'done', workspaceId: 'ws-a', priority: 'normal', round: 1, createdAt: now - 68_000, updatedAt: now - 6_500, dependsOn: [], waitingFor: [], dependencyEdges: [] }
 const taskAll = {
   id: 'task_all', title: '全部已放行', status: 'draft', workspaceId: 'ws-a', priority: 'normal', round: 1,
-  createdAt: now - 50_000, updatedAt: now - 5_000, dependsOn: ['task_c'], waitingFor: [],
-  dependencyEdges: [{ taskId: 'task_c', title: '已放行任务', status: 'done', mode: 'done', explicit: false, state: 'done' }],
+  createdAt: now - 50_000, updatedAt: now - 5_000, dependsOn: ['task_c', 'task_done2'], waitingFor: [],
+  dependencyEdges: [
+    { taskId: 'task_c', title: '已放行任务', status: 'done', mode: 'done', explicit: false, state: 'done' },
+    { taskId: 'task_done2', title: '已验收任务', status: 'done', mode: 'done', explicit: false, state: 'done' },
+  ],
+}
+const taskSingle = {
+  id: 'task_single', title: '单条依赖卡', status: 'draft', workspaceId: 'ws-a', priority: 'normal', round: 1,
+  createdAt: now - 55_000, updatedAt: now - 5_000, dependsOn: ['task_b'], waitingFor: ['task_b'], gatingWaitingFor: ['task_b'],
+  dependencyEdges: [{ taskId: 'task_b', title: '补回滚步骤', status: 'review', mode: 'done', explicit: false, state: 'waiting-accept', reportPending: true }],
 }
 const snapshot = {
   rev: 1, connection: 'live',
   binding: { sessionId: 'sess_commander', workspaceId: 'ws-a', workspacePath: '/tmp/a', model: { provider: 'deepseek', model: 'deepseek-flash' } },
   commanderStatus: 'bound', panel: 'present', counts: { running: 1, review: 2, draft: 2, done: 1 },
   workspaces: [{ id: 'ws-a', name: 'dsh-commander', path: '/tmp/a', allowed: true, summary: '', policy: 'inherit' }],
-  tasks: [taskUp, taskB, taskC, taskDown, taskAll], workSessions: [], pendingDispatch: null, messages: [], busy: false, lastTurnId: 0,
+  tasks: [taskUp, taskB, taskC, taskDone2, taskDown, taskSingle, taskAll], workSessions: [], pendingDispatch: null, messages: [], busy: false, lastTurnId: 0,
   ui: { theme: 'follow', entryPosition: 'br' }, sending: false, notice: null, config: null, configLoaded: true,
 }
 const frame = (event, data) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
@@ -116,6 +125,19 @@ const PAGE = `<!doctype html>
   fetch('/state').then(response => response.json()).then(snap => {
     state = B.applySnapshot(state, snap);
     render();
+    // 截图用可选状态：?expand=1 展开多条依赖；?hover=task_b 悬停某条依赖行。
+    const params = new URLSearchParams(location.search);
+    if (params.get('expand') === '1') {
+      setTimeout(() => document.querySelector('.dshc-board-card[data-task-id="task_down"] .dshc-dep-summary')?.click(), 120);
+    }
+    if (params.get('hover') === 'task_b') {
+      setTimeout(() => {
+        const row = document.querySelector('.dshc-board-card[data-task-id="task_down"] .dshc-dep-row[data-dep-id="task_b"]');
+        row?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        document.querySelector('.dshc-board-card[data-task-id="task_down"]')?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      }, 160);
+    }
+    if (params.get('shot') === '1') return;
     const es = new EventSource('/events');
     for (const name of ['task.updated', 'tasks.changed']) es.addEventListener(name, event => window.__dshcLive.apply(name, JSON.parse(event.data)));
   });

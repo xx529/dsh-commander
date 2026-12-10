@@ -112,11 +112,19 @@ export interface JevConfig {
   confirmTimeoutMinutes?: number
 }
 
+/** 依赖边默认档位：done=验收后（保守，旧行为）；report=报告整理完即放行。 */
+export type DependencyDefaultMode = 'done' | 'report'
+
 export interface ConfigRecord {
   v: 1
   commander: CommanderConfig
   jev: JevConfig
-  board: { archiveAfterDays: number; syncUserEdits: boolean }
+  board: {
+    archiveAfterDays: number
+    syncUserEdits: boolean
+    /** 新建依赖（指挥官建卡 / 补边）使用的默认放行档位；缺省 done（旧配置兼容）。 */
+    dependencyDefaultMode?: DependencyDefaultMode
+  }
   /** v0.2.15：会话读取缓存/预热配置；缺省走 resolveSessionCacheConfig(undefined)。 */
   sessionCache?: SessionCacheConfig
   ui: {
@@ -557,6 +565,7 @@ export const isConfigRecord: Validator<ConfigRecord> = (value) =>
   isObject(value.board) &&
   isInt(value.board.archiveAfterDays) &&
   isBool(value.board.syncUserEdits) &&
+  (value.board.dependencyDefaultMode === undefined || isEnum(['done', 'report'] as const)(value.board.dependencyDefaultMode)) &&
   isObject(value.ui) &&
   isEnum(['follow', 'light', 'dark'] as const)(value.ui.theme) &&
   isEnum(['br', 'bl'] as const)(value.ui.entryPosition) &&
@@ -829,7 +838,7 @@ export function defaultConfigRecord(now = Date.now()): ConfigRecord {
       rotation: { enabled: false, periodDays: 1, includeUserTail: true, toolAudit: true, generation: 1, generationStartedAt: now },
     },
     jev: { ...DEFAULT_JEV, keySource: 'env', envVar: DEFAULT_JEV.apiKeyEnv, confirmTimeoutMinutes: DISPATCH_CONFIRM_TIMEOUT_MINUTES_DEFAULT },
-    board: { archiveAfterDays: 30, syncUserEdits: true },
+    board: { archiveAfterDays: 30, syncUserEdits: true, dependencyDefaultMode: 'done' },
     sessionCache: resolveSessionCacheConfig(undefined),
     ui: { ...DEFAULT_UI, hotkey: '' },
     updatedAt: now,

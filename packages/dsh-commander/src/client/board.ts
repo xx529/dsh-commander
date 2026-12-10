@@ -204,12 +204,17 @@ export type BoardTimeRange = 'all' | 'today' | '7d' | '30d' | 'custom'
  */
 export const BOARD_FILTER_UNSET = '__dshc_filter_unset__'
 
-/** Board filter state. Empty string / `all` = that dimension is not constrained. */
+/**
+ * Board filter state. Empty string / `all` / empty array = that dimension is not constrained.
+ *
+ * `workspaceIds` 是唯一的集合维度：多选是并集（任务工作区在集合内即命中）；空数组 = 全部。
+ * 这是纯 Client 视图状态，不进任务数据、不进 Host 契约。
+ */
 export interface BoardFilter {
   /** Exact priority, '' = every priority. */
   priority: string
-  /** Exact workspace id, '' = every workspace. */
-  workspaceId: string
+  /** Selected workspace ids (union); [] = every workspace. */
+  workspaceIds: string[]
   /** Exact session id; `BOARD_FILTER_UNSET` = 未绑定会话; '' = every session. */
   sessionId: string
   /** 归一化后的需求名（`boardRequirementKey`）; `BOARD_FILTER_UNSET` = 未设需求; '' = every requirement. */
@@ -227,7 +232,7 @@ export interface BoardFilter {
 /** No filters active. */
 export const EMPTY_BOARD_FILTER: BoardFilter = {
   priority: '',
-  workspaceId: '',
+  workspaceIds: [],
   sessionId: '',
   requirement: '',
   keyword: '',
@@ -240,7 +245,7 @@ export const EMPTY_BOARD_FILTER: BoardFilter = {
 /** Whether any dimension is constrained (time field alone does not count). */
 export function hasBoardFilter(filter: BoardFilter): boolean {
   return filter.priority !== ''
-    || filter.workspaceId !== ''
+    || filter.workspaceIds.length > 0
     || filter.sessionId !== ''
     || filter.requirement !== ''
     || normalizeBoardKeyword(filter.keyword) !== ''
@@ -389,7 +394,7 @@ export function matchesBoardFilter(
   sessionTitles?: ReadonlyMap<string, string>,
 ): boolean {
   if (filter.priority !== '' && (task.priority ?? 'normal') !== filter.priority) return false
-  if (filter.workspaceId !== '' && (task.workspaceId ?? '') !== filter.workspaceId) return false
+  if (filter.workspaceIds.length > 0 && !filter.workspaceIds.includes(task.workspaceId ?? '')) return false
   if (filter.sessionId !== '') {
     const sessionId = task.primarySessionId ?? ''
     if (filter.sessionId === BOARD_FILTER_UNSET ? sessionId !== '' : sessionId !== filter.sessionId) return false
@@ -444,6 +449,67 @@ export function boardWorkspaceOptions(
     .sort((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id))
 }
 
+/**
+ * 工作区多选下拉的选项：仍从「当前有可见卡的工作区」生成；已选中但暂时没有卡
+ * （例如筛选后快照变化）的工作区追加在末尾，用 id 兜底展示，保证仍可取消勾选。
+ */
+export function boardWorkspaceFilterOptions(
+  tasks: readonly TaskView[],
+  workspaces: readonly { id: string; name?: string }[],
+  selectedIds: readonly string[] = [],
+): BoardWorkspaceOption[] {
+  const options = boardWorkspaceOptions(tasks, workspaces)
+  const known = new Set(options.map(option => option.id))
+  for (const id of selectedIds) {
+    if (id === '' || known.has(id)) continue
+    known.add(id)
+    options.push({ id, name: id })
+  }
+  return options
+}
+
+/** 多选摘要文案：0 = 全部、1 = 工作区名、N = 本地化的「N 个工作区」。 */
+export interface BoardWorkspaceFilterTexts {
+  all: string
+  many: (count: number) => string
+}
+
+/** 触发按钮摘要 + hover 名单（名单用于 title，不改可见文本）。 */
+export interface BoardWorkspaceFilterSummary {
+  label: string
+  names: string[]
+}
+
+/** 纯函数：工作区多选摘要把 id 映射成展示名；未知 id 用 id 兜底。 */
+export function boardWorkspaceFilterSummary(
+  workspaceIds: readonly string[],
+  options: readonly BoardWorkspaceOption[],
+  texts: BoardWorkspaceFilterTexts,
+): BoardWorkspaceFilterSummary {
+  if (workspaceIds.length === 0) return { label: texts.all, names: [] }
+  const namesById = new Map(options.map(option => [option.id, option.name.trim()]))
+  const names = workspaceIds.map(id => {
+    const name = namesById.get(id) ?? ''
+    return name === '' ? id : name
+  })
+  const only = names.length === 1 ? names[0] : undefined
+  return {
+    label: only ?? texts.many(names.length),
+    names,
+  }
+}
+
+/**
+ * 勾选/取消一个工作区（多选下拉的每一行）。
+ * 返回新数组；空 id 不写筛选。顺序保持勾选顺序，便于摘要与 hover 名单稳定。
+ */
+export function toggleBoardWorkspaceSelection(workspaceIds: readonly string[], id: string): string[] {
+  if (id === '') return [...workspaceIds]
+  return workspaceIds.includes(id)
+    ? workspaceIds.filter(current => current !== id)
+    : [...workspaceIds, id]
+}
+
 /** One selectable value in the session / requirement filter bar. */
 export interface BoardFilterOption {
   /** 写入 `BoardFilter` 的值（需求名、sessionId 或 `BOARD_FILTER_UNSET`）。 */
@@ -495,6 +561,9 @@ export function boardRequirementFilterOptions(tasks: readonly TaskView[]): Board
 /**
  * 点卡片字段 = 把该维度设成这个值；再点同一处的同一个值 = 取消该维度。
  * 其它维度保持不变（AND 叠加），不会因为点卡而清掉已有筛选。
+ *
+ * 工作区是例外：多选状态下点卡片工作区 = 「替换为单个」（不是把该工作区追加进集合），
+ * 这样卡片点击与旧行为一致；只有集合恰好是这一个工作区时再点才取消。
  */
 export function toggleBoardFilterValue(
   filter: BoardFilter,
@@ -502,8 +571,11 @@ export function toggleBoardFilterValue(
   value: string,
 ): BoardFilter {
   if (value === '') return filter
+  if (field === 'workspaceId') {
+    const onlySelected = filter.workspaceIds.length === 1 && filter.workspaceIds[0] === value
+    return { ...filter, workspaceIds: onlySelected ? [] : [value] }
+  }
   const next = filter[field] === value ? '' : value
-  if (field === 'workspaceId') return { ...filter, workspaceId: next }
   if (field === 'requirement') return { ...filter, requirement: next }
   return { ...filter, sessionId: next }
 }

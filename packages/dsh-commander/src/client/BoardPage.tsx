@@ -16,32 +16,31 @@ import {
   BOARD_COLUMNS, BOARD_PRIORITIES, boardCapabilityBadge, buildBoardPatch, canAcceptTask, canArchiveTask, canRepairReply,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText,
   boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS,
-  createHoverHysteresis, boardVisibleTasks, boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
+  createHoverHysteresis, boardVisibleTasks, boardWorkspaceFilterOptions, boardWorkspaceFilterSummary,
+  filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
   formatBoardTime, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   archiveCount, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
+  toggleBoardWorkspaceSelection,
   BOARD_HIDDEN_STORAGE_KEY, boardKeywordSegments, boardVisibleColumns, applyVisibleBoardColumnFr, normalizeBoardHidden,
   normalizeBoardKeyword, toggleBoardHidden, visibleBoardColumnFr,
   BOARD_DENSITY_STORAGE_KEY, BOARD_DENSITY_OVERRIDES_STORAGE_KEY, BOARD_DENSITY_EVENT,
   normalizeBoardDensity, normalizeBoardDensityOverrides, readStoredBoardDensity, readStoredBoardDensityOverrides, storeBoardDensityPref,
   boardCardDensity, toggleBoardCardDensity,
-  dependencyEdgesOf, dependencyChipTitle, dependencyModeLabels, dependencyDotTone, dependencyStateKey,
-  dependenciesAllReleased, sortDependencyEdges, blockingDownstreamOf, edgeWaitsNextRound,
 } from './board'
 import type {
   BoardColumnId, BoardDensity, BoardDensityOverrides, BoardFilter, BoardFilterOption, BoardReadMap, BoardTimeRange,
+  BoardWorkspaceOption,
 } from './board'
 import { assignWorkspaceTones } from './board-colors'
 import { subscribeBoardColumnFocus } from './board-nav'
 import { formatRound } from './locales'
 import { STYLES } from './styles'
 import { ArchivePane } from './ArchivePane'
-import { DependencyOverlay } from './BoardDependencies'
+import { BoardDependencyStrip, DependencyOverlay } from './BoardDependencies'
 import { useBoardMotion } from './useBoardMotion'
 import { TaskModal, type TaskDetailLoad } from './TaskModal'
-import { DependencyGatePopover } from './DependencyGatePopover'
 import { BoardActivity, BoardActivityCompact } from './BoardActivity'
-import type { TaskDependencyEdgeView } from './types'
 
 /** 标题 pending 兜底：首次看到未就绪标题后，隔多久补一次 board 快照（每会话只一次）。 */
 const TITLE_PENDING_RETRY_MS = 4_000
@@ -249,6 +248,151 @@ function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }
   )
 }
 
+/**
+ * 工作区多选下拉。
+ *
+ * - 每行一个原生 checkbox，点行即勾选/取消；「全部工作区」= 一键清空所有勾选。
+ * - 触发按钮只读摘要：0 个「全部工作区」、1 个工作区名、N 个「N 个工作区」；
+ *   多个时 title 带完整名单（hover 可见）。
+ * - 键盘：↑/↓ 在选项间移动，空格勾选，Esc 关闭并把焦点还给触发按钮。
+ *
+ * 主面板与右侧栏 panel 渲染的是同一个 BoardPage，因此两处行为天然一致。
+ */
+function BoardWorkspaceMultiSelect({
+  options, selected, onChange, t,
+}: {
+  options: readonly BoardWorkspaceOption[]
+  selected: readonly string[]
+  onChange: (workspaceIds: string[]) => void
+  t: Translate
+}): ReactNode {
+  const [open, setOpen] = React.useState(false)
+  const rootRef = React.useRef<HTMLSpanElement | null>(null)
+  const triggerRef = React.useRef<HTMLButtonElement | null>(null)
+  const listRef = React.useRef<HTMLDivElement | null>(null)
+  const summary = boardWorkspaceFilterSummary(selected, options, {
+    all: t('board.filter.anyWorkspace'),
+    many: count => t('board.filter.workspaceMany', { n: count }),
+  })
+  const names = summary.names.join(t('board.filter.listSeparator'))
+  const title = selected.length === 0
+    ? t('board.filter.anyWorkspace')
+    : selected.length === 1
+      ? (summary.names[0] ?? summary.label)
+      : names
+  const close = (focusTrigger: boolean): void => {
+    setOpen(false)
+    if (focusTrigger) triggerRef.current?.focus()
+  }
+  // 打开时把焦点放到第一项（「全部工作区」），键盘用户可立即用 ↑/↓ + 空格操作。
+  React.useEffect(() => {
+    if (!open) return
+    listRef.current?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.focus()
+  }, [open])
+  // 点外部关闭；打开期间才挂监听，避免常驻 document 事件。
+  React.useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: PointerEvent): void => {
+      if (event.target instanceof Node && rootRef.current?.contains(event.target) === true) return
+      setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => { document.removeEventListener('pointerdown', onPointerDown) }
+  }, [open])
+  const onKeyDown = (event: React.KeyboardEvent<HTMLSpanElement>): void => {
+    if (event.key === 'Escape' && open) {
+      event.preventDefault()
+      event.stopPropagation()
+      close(true)
+      return
+    }
+    if (!open) {
+      // 关闭态按 ↓ 直接展开，视为进入下拉。
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        setOpen(true)
+      }
+      return
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+      // 空格勾选：显式处理并阻止原生激活，避免真实浏览器里 click 再翻转一次。
+      if (event.key === ' ' && event.target instanceof HTMLInputElement && event.target.type === 'checkbox') {
+        event.preventDefault()
+        if (event.target.dataset.workspaceAll === 'true') {
+          onChange([])
+        } else {
+          const id = event.target.dataset.workspaceId
+          if (id !== undefined) onChange(toggleBoardWorkspaceSelection(selected, id))
+        }
+      }
+      return
+    }
+    event.preventDefault()
+    const inputs = [...(listRef.current?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? [])]
+    if (inputs.length === 0) return
+    const current = inputs.indexOf(document.activeElement as HTMLInputElement)
+    const delta = event.key === 'ArrowDown' ? 1 : -1
+    const next = current === -1
+      ? (delta === 1 ? 0 : inputs.length - 1)
+      : (current + delta + inputs.length) % inputs.length
+    inputs[next]?.focus()
+  }
+  return (
+    <span className="dshc-board-filter-ws" ref={rootRef} onKeyDown={onKeyDown}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="dshc-board-filter-ws-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={t('board.filter.workspaceSelection', { label: summary.label })}
+        title={title}
+        onClick={() => { setOpen(current => !current) }}
+      >
+        <span className="dshc-board-filter-ws-text">{summary.label}</span>
+        <svg viewBox="0 0 12 12" width={9} height={9} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+          <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
+        </svg>
+      </button>
+      {open ? (
+        <div
+          ref={listRef}
+          className="dshc-board-filter-ws-popover"
+          role="group"
+          aria-label={t('board.filter.workspace')}
+        >
+          <label className="dshc-board-filter-ws-option" data-all="true" title={t('board.filter.anyWorkspace')}>
+            <input
+              type="checkbox"
+              data-workspace-all="true"
+              checked={selected.length === 0}
+              onChange={() => { onChange([]) }}
+            />
+            <span>{t('board.filter.anyWorkspace')}</span>
+          </label>
+          <span className="dshc-board-filter-ws-divider" aria-hidden />
+          {options.map(option => (
+            <label
+              key={option.id}
+              className="dshc-board-filter-ws-option"
+              data-workspace-option={option.id}
+              title={option.name}
+            >
+              <input
+                type="checkbox"
+                data-workspace-id={option.id}
+                checked={selected.includes(option.id)}
+                onChange={() => { onChange(toggleBoardWorkspaceSelection(selected, option.id)) }}
+              />
+              <span>{option.name}</span>
+            </label>
+          ))}
+        </div>
+      ) : null}
+    </span>
+  )
+}
+
 /** Top filter bar: priority × workspace × session × requirement × keyword × time, AND-combined. */
 function BoardFilterBar({
   filter, onChange, onClear, workspaces, sessionOptions, requirementOptions, shown, total,
@@ -271,7 +415,6 @@ function BoardFilterBar({
   t: Translate
 }): ReactNode {
   const active = hasBoardFilter(filter)
-  const selectedWorkspaceMissing = filter.workspaceId !== '' && !workspaces.some(workspace => workspace.id === filter.workspaceId)
   const selectedSessionMissing = filter.sessionId !== '' && !sessionOptions.some(option => option.value === filter.sessionId)
   const selectedRequirementMissing = filter.requirement !== ''
     && !requirementOptions.some(option => option.value === filter.requirement)
@@ -314,21 +457,15 @@ function BoardFilterBar({
         </select>
       </label>
 
-      <label className="dshc-board-filter-item">
+      <div className="dshc-board-filter-item">
         <span>{t('board.filter.workspace')}</span>
-        <select
-          className="dshc-board-filter-select"
-          value={filter.workspaceId}
-          aria-label={t('board.filter.workspace')}
-          onChange={event => { onChange({ workspaceId: event.target.value }) }}
-        >
-          <option value="">{t('board.filter.anyWorkspace')}</option>
-          {selectedWorkspaceMissing ? <option value={filter.workspaceId}>{filter.workspaceId}</option> : null}
-          {workspaces.map(workspace => (
-            <option key={workspace.id} value={workspace.id}>{workspace.name}</option>
-          ))}
-        </select>
-      </label>
+        <BoardWorkspaceMultiSelect
+          options={workspaces}
+          selected={filter.workspaceIds}
+          onChange={workspaceIds => { onChange({ workspaceIds }) }}
+          t={t}
+        />
+      </div>
 
       <label className="dshc-board-filter-item">
         <span>{t('board.filter.session')}</span>
@@ -611,17 +748,11 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
   React.useEffect(() => () => { hoverClearRef.current?.dispose() }, [])
   const [focusedColumn, setFocusedColumn] = React.useState<BoardColumnId | null>(null)
   const [filter, setFilter] = React.useState<BoardFilter>(() => ({ ...EMPTY_BOARD_FILTER }))
-  /** 依赖 chip 浮层：锚定被点的 chip（taskId + 上游 id + DOM 锚点）。 */
-  const [gatePopover, setGatePopover] = React.useState<{ taskId: string; dependencyId: string; anchor: HTMLElement } | null>(null)
-  /** 改档位 toast（收紧后 5 秒可撤销）。 */
+  /** 悬停某条入边（`depId->taskId`）：覆盖层只高亮这一条。 */
+  const [hoveredDependencyEdge, setHoveredDependencyEdge] = React.useState<string | null>(null)
+  /** 依赖动作 toast（行内改档位 / 依赖编辑撤销）。 */
   const [gateToast, setGateToast] = React.useState<{ message: string; undo?: () => void } | null>(null)
   const gateToastTimer = React.useRef<number | undefined>(undefined)
-  const [viewportWidth, setViewportWidth] = React.useState<number>(() => (typeof window === 'undefined' ? 1440 : window.innerWidth))
-  React.useEffect(() => {
-    const onResize = (): void => setViewportWidth(window.innerWidth)
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
   React.useEffect(() => () => { if (gateToastTimer.current !== undefined) window.clearTimeout(gateToastTimer.current) }, [])
   const showGateToast = (message: string, undo?: () => void): void => {
     setGateToast({ message, ...(undo !== undefined ? { undo } : {}) })
@@ -751,9 +882,11 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     enabled: tab === 'board' && drawer === null && !resizingColumns,
   })
   const workspaceName = (workspaceId: string | undefined): string => workspaceNameOf(state, workspaceId)
+  // 选项从全集可见卡生成，不随筛选结果收缩；已选中但暂时没有卡的工作区追加在末尾，
+  // 保证下拉里仍能看到并取消它（与旧单选保留「缺失工作区」选项的行为一致）。
   const workspaceOptions = React.useMemo(
-    () => boardWorkspaceOptions(state.tasks, state.workspaces),
-    [state.tasks, state.workspaces],
+    () => boardWorkspaceFilterOptions(state.tasks, state.workspaces, filter.workspaceIds),
+    [state.tasks, state.workspaces, filter.workspaceIds],
   )
   const sessionFilterOptions = React.useMemo(
     () => boardSessionFilterOptions(allVisibleTasks, filterSessionIndex),
@@ -784,8 +917,6 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     () => (activeTaskId === null ? null : boardHighlightGroups(visibleBoardTasks, sessionIndex, activeTaskId)),
     [activeTaskId, visibleBoardTasks, sessionIndex],
   )
-  /** 依赖 chip 数量：1440 宽 2 枚，1100/570 1 枚（超出显示 +N，打开抽屉）。 */
-  const dependencyChipLimit = viewportWidth >= 1360 ? 2 : 1
   const taskById = React.useMemo(() => new Map(state.tasks.map(task => [task.id, task])), [state.tasks])
   const activeRequirementChain = highlightGroups?.requirement ?? null
   const activeSessionChain = highlightGroups?.session ?? null
@@ -869,8 +1000,6 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
       storeBoardRead(next)
       setReadState(next)
     }
-    // 明细换卡时收掉看板级依赖档位浮层：浮层锚点属于上一条明细，不能跨卡残留。
-    setGatePopover(null)
     setDrawer({ phase: 'loading', taskId })
     void store.getTaskDetail(taskId).then(result => {
       if (result.ok) {
@@ -888,7 +1017,6 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
    */
   const closeDrawer = (): void => {
     setDrawer(null)
-    setGatePopover(null)
   }
 
   const refreshDrawer = (taskId: string): void => {
@@ -973,6 +1101,29 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
         refreshDrawer(target.id)
       })
     })
+    return { ok: true }
+  }
+
+  /**
+   * 行内改依赖档位：即时写盘，不弹确认框。
+   * 失败只 toast（含旧 Host 路由缺失），成功也 toast 一行动作文案。
+   */
+  const changeDependencyMode = async (
+    taskId: string,
+    dependencyId: string,
+    mode: 'done' | 'report',
+  ): Promise<{ ok: boolean; message?: string }> => {
+    const result = await store.setDependencyUnlock(taskId, dependencyId, mode)
+    if (!result.ok) {
+      const message = result.failure.code === 'route_missing'
+        ? t('board.gate.errorOldHost')
+        : result.failure.code === 'conflict'
+          ? t('board.gate.errorConflict')
+          : (result.failure.message !== '' ? result.failure.message : t('board.gate.error'))
+      showGateToast(message)
+      return { ok: false, message }
+    }
+    showGateToast(t(mode === 'report' ? 'board.card.depModeChangedReport' : 'board.card.depModeChangedDone'))
     return { ok: true }
   }
 
@@ -1107,7 +1258,8 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   const sessionFilterValue = sessionId === undefined || sessionId === '' ? BOARD_FILTER_UNSET : sessionId
                   const requirementFilterActive = filter.requirement === requirementFilterValue
                   const sessionFilterActive = filter.sessionId === sessionFilterValue
-                  const workspaceFilterActive = (task.workspaceId ?? '') !== '' && filter.workspaceId === task.workspaceId
+                  const workspaceFilterActive = (task.workspaceId ?? '') !== ''
+                    && filter.workspaceIds.includes(task.workspaceId ?? '')
                   const reqMatch = activeRequirementChain?.has(task.id) === true
                   const sessionMatch = activeSessionChain?.has(task.id) === true
                   const related = relatedTaskIds?.has(task.id) === true
@@ -1167,10 +1319,6 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                   if (unread) cardBadges.push(<span key="unread" className="dshc-board-badge" data-tone="unread" title={t('board.card.unreadHint')}>{t('board.card.unread')}</span>)
                   if (hasPendingDispatch(task, pendingTaskIds)) cardBadges.push(<span key="pending" className="dshc-board-badge" data-tone="pending">{t('board.card.pendingConfirm')}</span>)
                   if (task.pendingContinue === true) cardBadges.push(<span key="continue" className="dshc-board-badge" data-tone="continue">{t('board.card.continueDispatch')}</span>)
-                  const blockingDownstream = blockingDownstreamOf(task)
-                  if (blockingDownstream > 0) {
-                    cardBadges.push(<span key="blocking" className="dshc-board-badge" data-tone="blocking" title={t('board.card.blockingHint', { n: blockingDownstream })}>{t('board.card.blocking', { n: blockingDownstream })}</span>)
-                  }
                   // 状态机仍保留 queued（排队中），但它并入「运行中」列：用徽标区分，不另开列。
                   if (task.status === 'queued') cardBadges.push(<span key="queued" className="dshc-board-badge" data-tone="queued">{t('board.card.queued')}</span>)
                   return (
@@ -1295,78 +1443,13 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                         <span className="dshc-board-card-identity-status" data-kind="round" title={roundText}>{roundText}</span>
                       </div>
                     </div>
-                    {(() => {
-                      const edges = dependencyEdgesOf(task)
-                      if (edges.length === 0) return null
-                      const sorted = sortDependencyEdges(edges)
-                      const allReleased = dependenciesAllReleased(sorted)
-                      const chipIcon = (
-                        <svg className="dshc-dep-strip-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-                          <path d="M6.2 9.8 9.8 6.2M6.6 4.4 7.8 3.2a2.7 2.7 0 0 1 3.8 3.8l-1.2 1.2M9.4 11.6l-1.2 1.2a2.7 2.7 0 0 1-3.8-3.8l1.2-1.2" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
-                        </svg>
-                      )
-                      if (allReleased) {
-                        return (
-                          <div className="dshc-dep-strip" data-kind="dependencies" data-state="released">
-                            {chipIcon}
-                            <button
-                              type="button"
-                              className="dshc-dep-summary"
-                              title={t('board.card.depAllReleasedHint', { n: sorted.length })}
-                              onClick={event => { event.stopPropagation(); openDrawer(task.id) }}
-                            >{t('board.card.depAllReleased', { n: sorted.length })}</button>
-                          </div>
-                        )
-                      }
-                      const visibleEdges = sorted.slice(0, dependencyChipLimit)
-                      const hiddenCount = sorted.length - visibleEdges.length
-                      return (
-                        <div className="dshc-dep-strip" data-kind="dependencies">
-                          {chipIcon}
-                          <div className="dshc-dep-chip-list">
-                            {visibleEdges.map(edge => {
-                              const modeLong = t(edge.mode === 'report' ? 'board.card.depModeReport' : 'board.card.depModeDone')
-                              const modeShort = t(edge.mode === 'report' ? 'board.card.depModeReportShort' : 'board.card.depModeDoneShort')
-                              const title = edge.title ?? edge.taskId
-                              // 已开工任务：门控只拦下一次派发，chip 文案明确「下一轮等待」，避免误读成当前轮被停。
-                              const nextRound = edgeWaitsNextRound(task, edge)
-                              return (
-                                <button
-                                  key={edge.taskId}
-                                  type="button"
-                                  className="dshc-dep-chip"
-                                  data-tone={dependencyDotTone(edge)}
-                                  data-mode={edge.mode}
-                                  data-next-round={nextRound ? 'true' : 'false'}
-                                  data-dep-id={edge.taskId}
-                                  aria-haspopup="dialog"
-                                  title={t(nextRound ? 'board.card.depChipHintNextRound' : 'board.card.depChipHint', { title, mode: modeLong })}
-                                  onClick={event => {
-                                    event.stopPropagation()
-                                    setGatePopover({ taskId: task.id, dependencyId: edge.taskId, anchor: event.currentTarget })
-                                  }}
-                                >
-                                  <span className="dshc-dep-chip-dot" data-tone={dependencyDotTone(edge)} aria-hidden />
-                                  {nextRound ? <span className="dshc-dep-chip-round">{t('board.card.depNextRound')}</span> : null}
-                                  <span className="dshc-dep-chip-title">{dependencyChipTitle(edge, taskById)}</span>
-                                  <span className="dshc-dep-chip-mode" data-mode-label="long">{modeLong}</span>
-                                  <span className="dshc-dep-chip-mode" data-mode-label="short">{modeShort}</span>
-                                  <span className="dshc-dep-chip-mode" data-mode-label="compact" aria-hidden>{edge.mode === 'report' ? '◐' : '✓'}</span>
-                                </button>
-                              )
-                            })}
-                            {hiddenCount > 0 ? (
-                              <button
-                                type="button"
-                                className="dshc-dep-more"
-                                title={t('board.card.depMoreHint', { n: hiddenCount })}
-                                onClick={event => { event.stopPropagation(); openDrawer(task.id) }}
-                              >{t('board.card.depMore', { n: hiddenCount })}</button>
-                            ) : null}
-                          </div>
-                        </div>
-                      )
-                    })()}
+                    <BoardDependencyStrip
+                      task={task}
+                      taskById={taskById}
+                      t={t}
+                      onChange={changeDependencyMode}
+                      onHoverEdge={setHoveredDependencyEdge}
+                    />
                     {task.block?.reason === undefined && task.block?.code === undefined ? null : (
                       <div className="dshc-board-card-block">
                         {`${t('board.card.blocked')}：${blockDisplayText(task) ?? ''}`}
@@ -1484,6 +1567,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
             activeTaskId={activeTaskId}
             wrapRef={boardWrapRef}
             t={t}
+            highlightEdgeKey={hoveredDependencyEdge}
             layoutKey={`${columnFr.join(',')}:${hidden.join(',')}:${String(state.rev)}:${String(filteredTasks.length)}`}
           />
         </div>
@@ -1497,34 +1581,6 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           onRestore={restoreTask}
         />
       )}
-
-      {gatePopover === null ? null : (() => {
-        const popTask = state.tasks.find(task => task.id === gatePopover.taskId)
-        const popEdge = popTask === undefined ? undefined : dependencyEdgesOf(popTask).find(edge => edge.taskId === gatePopover.dependencyId)
-        if (popTask === undefined || popEdge === undefined) return null
-        return (
-          <DependencyGatePopover
-            key={`${popTask.id}:${popEdge.taskId}`}
-            task={popTask}
-            edge={popEdge}
-            anchor={gatePopover.anchor}
-            t={t}
-            onChange={async (mode, reset) => {
-              const result = await store.setDependencyUnlock(popTask.id, popEdge.taskId, mode, { reset })
-              if (result.ok) return { ok: true }
-              const message = result.failure.code === 'route_missing'
-                ? t('board.gate.errorOldHost')
-                : result.failure.code === 'conflict'
-                  ? t('board.gate.errorConflict')
-                  : (result.failure.message !== '' ? result.failure.message : t('board.gate.error'))
-              return { ok: false, message }
-            }}
-            onClose={() => setGatePopover(null)}
-            onOpenDrawer={() => { setGatePopover(null); openDrawer(popTask.id) }}
-            onToast={showGateToast}
-          />
-        )
-      })()}
 
       {gateToast === null ? null : (
         <div className="dshc-gate-toast" role="status" aria-live="polite">
@@ -1561,7 +1617,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           onRequirement={changeRequirement}
           onAccept={acceptTask}
           onRework={reworkTask}
-          onEditGate={(taskId, dependencyId, anchor) => { setGatePopover({ taskId, dependencyId, anchor }) }}
+          onDependencyMode={changeDependencyMode}
           onSetDependencies={changeDependencies}
         />
       )}

@@ -320,7 +320,7 @@ export function createFakeWorkspaceRegistry(
  */
 export function createFakeSessionQuery(
   sessions: Array<Record<string, unknown>>,
-  options: { titles?: Record<string, string>; titleError?: Error; titleRejectIds?: string[]; titleUpdatedAt?: number } = {},
+  options: { titles?: Record<string, string>; titleError?: Error; titleRejectIds?: string[]; titleUpdatedAt?: number; events?: Record<string, unknown[]> } = {},
 ) {
   const idOf = (session: Record<string, unknown>): string | undefined => {
     const header = session.header as { id?: unknown } | undefined
@@ -362,6 +362,9 @@ export function createFakeSessionQuery(
           },
         }
       })
+    },
+    async readSession(sessionId: string) {
+      return { session: { id: sessionId }, events: [...(options.events?.[sessionId] ?? [])] }
     },
     async get(sessionId: string) {
       const found = sessions.find((session) => idOf(session) === sessionId)
@@ -462,38 +465,53 @@ export function createFakeAgent(options: { sessionId: string; isCommander?: bool
 export interface FakeAgentRecord {
   id: string
   session: { id: string; header: { id: string } }
+  /** 真实 Agent.status：steering 只接受 running。 */
+  status: 'idle' | 'running'
   injected: Array<Record<string, unknown>>
   followups: Array<Record<string, unknown>>
+  steered: Array<Record<string, unknown>>
+  cancels: unknown[]
   whenIdleCalls: number
   inject(message: unknown): void
   followup(message: unknown): void
+  steer(message: unknown): void
+  cancel(cause: unknown): void
   whenIdle(): Promise<void>
 }
 
 export interface FakeAgents {
   agents: Map<string, FakeAgentRecord>
-  add(sessionId: string): FakeAgentRecord
+  add(sessionId: string, options?: { status?: 'idle' | 'running' }): FakeAgentRecord
   get(sessionId: string): FakeAgentRecord | undefined
   list(): FakeAgentRecord[]
 }
 
-/** agents 服务 fake：`get(sessionId)` 返回 live agent，记录 inject/followup。 */
+/** agents 服务 fake：`get(sessionId)` 返回 live agent，记录 inject/followup/steer。 */
 export function createFakeAgents(): FakeAgents {
   const agents = new Map<string, FakeAgentRecord>()
   const registry: FakeAgents = {
     agents,
-    add(sessionId: string) {
+    add(sessionId: string, options?: { status?: 'idle' | 'running' }) {
       const agent: FakeAgentRecord = {
         id: sessionId,
         session: { id: sessionId, header: { id: sessionId } },
+        status: options?.status ?? 'idle',
         injected: [],
         followups: [],
+        steered: [],
+        cancels: [],
         whenIdleCalls: 0,
         inject(message) {
           agent.injected.push(message as Record<string, unknown>)
         },
         followup(message) {
           agent.followups.push(message as Record<string, unknown>)
+        },
+        steer(message) {
+          agent.steered.push(message as Record<string, unknown>)
+        },
+        cancel(cause) {
+          agent.cancels.push(cause)
         },
         async whenIdle() {
           agent.whenIdleCalls += 1

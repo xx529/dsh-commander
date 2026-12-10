@@ -12,7 +12,7 @@
 | `board-motion.mjs` | 看板卡片移动动效：jsdom + 固定布局/WAAPI stub，跨列 ghost/目标槽/落位清理、列内排序抬升、快速连点不堆叠、reduced-motion 即时路径；同时输出事务耗时 p50/p95 | 28 |
 | `board-hover.mjs` | 看板悬停迟滞：横穿 8px 卡片间隙 10 次锚点不掉空、快速扫过 5 张逐个响应、停在空隙超过 120ms 收起、离开看板根节点立即收起；输出事件日志 | 7 |
 | `board-drawer-input.mjs` | 任务明细「继续派发」输入稳定性：打开即聚焦、连续 `task.updated`（整行覆盖、对象引用变化）期间焦点与已输入文本保持、Shift+Enter 换行不提交、输入法 composing 时 Enter 不提交、Enter 提交完整文本并清空收起、提交后焦点回触发按钮、1000 字长文本完整保留 | 14 |
-| `board-dependency-gate.mjs` | 依赖两档：卡片第 4 行 chip/+N/汇总、标题「阻塞 N」、chip 浮层放宽二次确认（含可解锁下游数）/取消不写盘/收紧立即生效+撤销/↺ 恢复默认/Esc 焦点返回、640 以下底部面板+遮罩；**人用依赖编辑器（2026-12-10）**：开工任务 chip「下一轮」、抽屉「下一轮等待」、编辑依赖/开工提示/移除/添加/全量保存/5 秒撤销；**关明细同步收浮层（2026-12-10）**：X/Esc/遮罩关明细后浮层消失、重开不带旧浮层与临时档位、浮层内 Esc 只关浮层 | 59 |
+| `board-dependency-gate.mjs` | 依赖门禁行内切换（2026-12-11）：单条=锁链 icon+标题+两档开关（无彩色圆点、无浮层）、多条折叠「依赖 N · 阻塞 n · 等待 n」/展开逐条、无依赖不渲染、右上角阻塞胶囊移除而待报/未读保留、悬停依赖行只高亮对应入边、点开关直接写 `setDependencyUnlock`（无二次确认）、明细抽屉同一开关与默认/人设判定；**人用依赖编辑器**：开工提示/移除/添加/全量保存/5 秒撤销回归 | 43 |
 | `board-edge-label.mjs` | 连线档位标签：hover 显示验收后/报告后（与 chip/抽屉同文案）、标签盒不压卡片内容且不越出看板可视区、570 档退化为 ✓/◐、卡片位移/隐藏列后重算 | 18 |
 | `board-keyword-hide.mjs` | 看板关键词模糊匹配 + 整列隐藏泳道：标题/需求/会话标题（含 `workSessions` 索引兜底）命中、大小写不敏感、中文子串、与工作区 AND、清空筛选、inline 高亮；隐藏按钮让整列（含列头）消失、grid 轨道减少、列计数/筛选语义不变、「已隐藏 N 列（列名）· 恢复」一键恢复、localStorage v2 持久化、重新挂载后保持 | 54 |
 | `board-density.mjs` | 全局 + 单卡密度：默认详细、单卡折叠/展开只改该卡、顶部按全局基准高亮（单卡覆盖不改顶部选中态、无 pill）、全局一键重置覆盖、覆盖表按 taskId 持久化、重挂载保留、主面板/侧栏同步、紧凑按钮键盘可达、点击不打开详情 | 42 |
@@ -48,9 +48,12 @@
 
 实测（2026-12-07，任务卡隐藏能力降级、只显示数量）：`board-panel.mjs 56/56`，全量 harness PASS（642 checks 合计，19 个脚本）。
 
+实测（2026-12-11，依赖门禁行内切换）：`board-dependency-gate.mjs 43/43`；`settings-v4.mjs 47/47`（指挥官模块新增依赖默认档位，保存 `board.dependencyDefaultMode=report` 并回显）；`board-edge-label.mjs 18/18`；全量 harness 27 脚本 PASS。真实看板截图见 `tests/artifacts/dependency-gate-inline/`。
 实测（2026-12-10，运行中卡片实时活动第 2/3/4 轮：折叠/点击/Esc/时间冻结/入场动画/reduced-motion + description 优先与混排 + icon-only 状态与 6px 间距）：`board-activity-shot.mjs` 38 项断言通过，截图见 `tests/artifacts/board-activity/`。实测（2026-12-11，已完成 tool 仍转圈回归）：展开列表已完成行断言勾、不得转圈，running→done 的 `task.updated` 后 icon 立即切换且耗时冻结；全量 harness 27 脚本 PASS。实测（2026-12-10，连线档位标签）：`board-edge-label.mjs 18/18`，全量 harness PASS。实测（2026-12-10，列内排序改为「进入当前状态的时间」）：`board-motion.mjs 28/28`（fixture 改用 `statusEnteredAt` 驱动同列重排），全量 harness 24 脚本 828 checks PASS。实测（2026-12-10，人用依赖编辑器 + 关明细收浮层）：`board-dependency-gate.mjs 59/59`，全量 harness 24 脚本 784 checks PASS；同轮把 `message-images.mjs` 的两条异步断言从立即读取改为有界等待（全量复跑偶发时序，不是产品回归）。实测（2026-12-09，看板关键词筛选 + 整列隐藏）：`board-keyword-hide.mjs 54/54`（0.3.14 起整列隐藏；0.3.13 的 `board-keyword-collapse.mjs` 已改名）。实测（2026-12-09，继续派发输入稳定性）：`board-drawer-input.mjs 14/14`；实测（2026-12-09，依赖两档）：`board-dependency-gate.mjs 31/31`，全量 harness PASS。
 
 实测（2026-12-10，卡片密度单卡覆盖）：`board-density.mjs 42/42`（单卡折叠/展开、顶部保持全局高亮、全局重置、覆盖持久化、主/侧栏同步），全量 harness 27 脚本 PASS。
+
+实测（2026-12-11，工作区筛选多选）：`board-panel.mjs 110/110`、`board-keyword-hide.mjs 58/58`、`board-density.mjs 43/43`，全量 harness 27 脚本 PASS。覆盖 checkbox 多选 / 并集摘要与 hover 名单 / 与优先级和关键词 AND / ↑↓+空格+Esc / 卡片工作区「替换为单个」/ 清空筛选 / 已隐藏列旁路状态；主面板（client bundle）与 panel（window bundle）分别验证。
 
 ## 前置
 

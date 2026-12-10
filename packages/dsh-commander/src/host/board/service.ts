@@ -16,6 +16,7 @@ import { stopTaskSessions } from '../tasks/stop-sessions.ts'
 import { performBlock } from '../tasks/actions.ts'
 import { buildEditTimeline } from '../tasks/audit.ts'
 import { normalizeRequirement } from '../tasks/requirement.ts'
+import type { TaskStatusChange } from '../tasks/status-notices.ts'
 
 export type BoardField = 'priority' | 'title' | 'requirement'
 
@@ -34,6 +35,11 @@ export interface BoardServiceDeps {
   logger?: { warn?: (message: string) => void }
   /** 依赖提醒：archive(review) 后通知后继；restore 后检查 ready。 */
   dependencyNotifier?: Pick<DependencyNotifier, 'afterDependencyInvalidated' | 'afterTasksChanged'>
+  /**
+   * 人专用状态变更成功后的上报（accept/archive/cancel 之外不调用）。
+   * 由 Host 组合根接到 task-status 通知服务：非 running 取消/归档静默进下一轮，running 取消立即触发。
+   */
+  onStatusChange?: (change: TaskStatusChange) => void | Promise<void>
 }
 
 export interface BoardEditView {
@@ -139,6 +145,15 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
   const merges = new Map<string, MergeRecord>()
   const disposers = new Set<ReturnType<typeof setTimeout>>()
   let disposed = false
+
+  /** 上报失败不阻断人操作：状态已落库，通知服务内部也会把 pending 留给下一轮。 */
+  const reportStatusChange = async (change: TaskStatusChange): Promise<void> => {
+    try {
+      await deps.onStatusChange?.(change)
+    } catch (error) {
+      deps.logger?.warn?.(`[commander] task-status notify failed: ${String((error as Error)?.message ?? error)}`)
+    }
+  }
 
   const clearMergeTimer = (record: MergeRecord): void => {
     if (record.timer !== undefined) {
@@ -325,6 +340,9 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
         },
       })
       if (!transition.ok) return { ok: false, conflict: true, message: transition.message }
+      if (transition.changed) {
+        await reportStatusChange({ taskId, from: task.status, to: 'cancelled', at: transition.task.updatedAt })
+      }
       // 取消成功：依赖它的仍可派发的后继会收到 [task-dependency-blocked]（Host 不改后继状态）。
       await deps.dependencyNotifier?.afterDependencyInvalidated(taskId)
       return { ok: true, task: transition.task, duplicate: !transition.changed }
@@ -395,6 +413,7 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
       })
       if (!transition.ok) return { ok: false, conflict: true, message: transition.message }
       if (!transition.changed) return { ok: true, task: transition.task, duplicate: true }
+      await reportStatusChange({ taskId, from: source, to: 'archived', at: transition.task.updatedAt })
       // review 来源归档 = 依赖不会自动满足；cancelled 来源在取消时已通知，不重复。
       if (source === 'review') await deps.dependencyNotifier?.afterDependencyInvalidated(taskId)
       return { ok: true, task: transition.task, duplicate: false }

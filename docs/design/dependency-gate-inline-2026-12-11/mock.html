@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>依赖门禁行内切换 · 交互方案</title>
+<link rel="stylesheet" href="mock.css">
+</head>
+<body>
+<div class="page">
+  <div class="hd">
+    <h1>依赖门禁行内切换 · 交互方案</h1>
+    <div class="sub">卡片第 4 行直接改档位：<b>锁链 icon + 标题 + 开关</b>；多条默认折叠成「依赖 N · 阻塞 N · 等待 N」，点开逐条改。右上角依赖胶囊删除，其它角标保留。</div>
+  </div>
+  <div id="root"></div>
+</div>
+<script>
+const chain = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.2 9.8 9.8 6.2M6.6 4.4 7.8 3.2a2.7 2.7 0 0 1 3.8 3.8l-1.2 1.2M9.4 11.6l-1.2 1.2a2.7 2.7 0 0 1-3.8-3.8l1.2-1.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>`
+const wsIcon = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5.5h11v7h-11zM2.5 5.5 5 2.8h6l2.5 2.7M6 8.5h4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>`
+const reqIcon = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.8h7.5L13 5.3v7.9H3zM5 7h6M5 9.5h6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>`
+const sesIcon = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.8 3.5h10.4v7.2H8l-2.8 2.2v-2.2H2.8z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>`
+
+function switchFor(mode) {
+  return `<button class="dep-switch" data-mode="${mode}" type="button" role="switch" aria-checked="${mode === 'report'}">
+    <span class="label">${mode === 'report' ? '报告' : '验收'}</span><span class="track"><i></i></span>
+  </button>`
+}
+function depRow(title, mode, state, stateText) {
+  const st = state === 'blocking' ? `<span class="dep-row-state" data-kind="blocking">阻塞</span>`
+    : state === 'waiting' ? `<span class="dep-row-state" data-kind="waiting">等待</span>` : ''
+  return `<div class="dep-row" data-state="${state}" data-mode="${mode}">
+    <span class="dep-strip-icon">${chain}</span>
+    <span class="dep-row-title">${title}</span>
+    ${st}${switchFor(mode)}
+  </div>`
+}
+function summary(count, blocking, waiting, released, expanded) {
+  const bits = [`<span class="dep-count">依赖 ${count}</span>`]
+  if (blocking > 0) bits.push(`<span class="dep-sep">·</span><span class="dep-sum" data-kind="blocking">阻塞 ${blocking}</span>`)
+  if (waiting > 0) bits.push(`<span class="dep-sep">·</span><span class="dep-sum" data-kind="waiting">等待 ${waiting}</span>`)
+  if (released) bits.push(`<span class="dep-sep">·</span><span class="dep-sum" data-kind="released">已放行</span>`)
+  return `<button class="dep-summary" type="button" aria-expanded="${expanded}">
+    ${bits.join('')}<span class="dep-chev">${expanded ? '▾' : '▸'}</span>
+  </button>`
+}
+function card({ title, flags = '', req = '依赖门禁', session = '任务看板', round = '第 2 轮', prio = '普通', deps = '', foot = '5:15 · 24 步', cap = '能力 12/212' }) {
+  return `<article class="card">
+    <div class="chead"><span class="ctitle">${title}</span><span class="cflags">${flags}</span></div>
+    <div class="identity">
+      <div class="irow"><span class="wschip"><span class="iicon">${wsIcon}</span><span class="itext">dsh-commander</span></span></div>
+      <div class="irow"><span class="iicon">${reqIcon}</span><span class="itext">${req}</span><span class="istatus" data-prio="${prio === '高' ? 'high' : ''}">${prio}</span></div>
+      <div class="irow"><span class="iicon">${sesIcon}</span><span class="itext">${session}</span><span class="istatus">${round}</span></div>
+    </div>
+    ${deps}
+    <div class="foot"><span class="when">${foot}</span><span class="cap">${cap}</span></div>
+  </article>`
+}
+function column(name, cards) {
+  return `<div class="column"><div class="column-head"><i></i>${name}<span class="n">${cards.length}</span></div><div class="column-body">${cards.join('')}</div></div>`
+}
+
+const noDeps = card({ title: '没有依赖的任务', flags: '<span class="badge" data-tone="unread">未读</span>' })
+const singleBlock = card({
+  title: '单条依赖 · 验收后未满足', req: '发布流程', prio: '高',
+  deps: `<div class="dep-strip">${depRow('补回滚步骤', 'done', 'blocking')}</div>`,
+})
+const singleWait = card({
+  title: '单条依赖 · 报告后未满足', req: '导出流程', session: '导出流程重构',
+  deps: `<div class="dep-strip">${depRow('导出流程重构', 'report', 'waiting')}</div>`,
+})
+const singleDone = card({
+  title: '单条依赖 · 已放行', req: '依赖门禁',
+  deps: `<div class="dep-strip">${depRow('已放行任务', 'done', 'released')}</div>`,
+  flags: '<span class="badge" data-tone="report">待报</span>',
+})
+const multiCollapsed = card({
+  title: '多条依赖 · 默认折叠', req: '发布流程', prio: '高',
+  deps: `<div class="dep-strip"><span class="dep-strip-icon">${chain}</span>${summary(3, 2, 1, false, false)}</div>`,
+})
+const multiExpanded = card({
+  title: '多条依赖 · 点开逐条切换', req: '发布流程',
+  deps: `<div class="dep-strip"><span class="dep-strip-icon">${chain}</span>${summary(3, 2, 1, false, true)}</div>
+    <div class="dep-list">
+      ${depRow('补回滚步骤', 'done', 'blocking')}
+      ${depRow('更新发布说明', 'done', 'blocking')}
+      ${depRow('导出流程重构', 'report', 'waiting')}
+    </div>`,
+})
+const multiReleased = card({
+  title: '多条依赖 · 全部放行', req: '依赖门禁',
+  deps: `<div class="dep-strip"><span class="dep-strip-icon">${chain}</span>${summary(2, 0, 0, true, false)}</div>`,
+})
+
+function cardsScene() {
+  document.getElementById('root').innerHTML = `
+    <div class="legend">
+      <span><i style="background:var(--warn)"></i>阻塞 = 验收后档位未满足</span>
+      <span><i style="background:var(--review)"></i>等待 = 报告后档位未满足</span>
+      <span><i style="background:var(--ok)"></i>已放行</span>
+    </div>
+    <div class="stage">
+      ${column('待派发', [noDeps, singleBlock, singleWait])}
+      ${column('待验收', [singleDone, multiCollapsed, multiExpanded])}
+      ${column('运行中', [multiReleased])}
+    </div>`
+}
+function cards570() {
+  document.body.classList.add('narrow')
+  document.getElementById('root').innerHTML = `
+    <div class="stage">
+      ${column('待派发', [singleBlock, multiCollapsed, multiExpanded])}
+    </div>`
+}
+function settingsScene() {
+  document.getElementById('root').innerHTML = `
+    <div class="settings">
+      <h2>指挥官</h2>
+      <p class="desc">设置页 · 指挥官模块新增一项；保存后读回，新建依赖按该默认档位创建。</p>
+      <div class="set-card">
+        <div class="set-title">依赖默认档位</div>
+        <div class="set-desc">指挥官建卡或新增依赖时使用的默认放行档位；只影响之后新建的依赖，已有依赖不变。</div>
+        <div class="set-row">
+          <span class="set-label">指挥官创建的依赖默认</span>
+          <div class="seg" role="radiogroup" aria-label="依赖默认档位">
+            <button type="button" data-on="true">验收后</button>
+            <button type="button" data-on="false">报告后</button>
+          </div>
+        </div>
+        <div class="set-actions"><button class="save" type="button">保存</button></div>
+      </div>
+      <div class="legend">
+        <span>验收后 = 人验收后放行（保守，默认）</span>
+        <span>报告后 = 报告整理完即放行（更快）</span>
+      </div>
+    </div>`
+}
+function hoverScene() {
+  document.getElementById('root').innerHTML = `
+    <div class="stage" style="position:relative;gap:120px">
+      ${column('待验收', [singleDone])}
+      ${column('待派发', [card({
+        title: '悬停某条依赖 · 高亮对应连线', req: '发布流程',
+        deps: `<div class="dep-strip">${depRow('补回滚步骤', 'done', 'blocking')}</div>`,
+      })])}
+      <svg style="position:absolute;left:250px;top:100px;width:160px;height:200px;pointer-events:none;overflow:visible" aria-hidden="true">
+        <path d="M0 30 C 70 30, 80 150, 160 150" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.6" stroke-dasharray="4 3"/>
+        <path d="M0 30 C 70 30, 80 150, 160 150" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="4 3" style="filter:drop-shadow(0 0 4px rgba(245,158,11,.55))"/>
+        <circle cx="160" cy="150" r="3" fill="#f59e0b"/>
+      </svg>
+      <div style="position:absolute;left:330px;top:250px;color:#81858c;font-size:10px">鼠标停在「补回滚步骤」行 → 该入边加粗高亮，其余边不变</div>
+    </div>`
+}
+
+const scene = new URLSearchParams(location.search).get('scene') || 'cards'
+if (scene === 'cards') cardsScene()
+else if (scene === 'cards-570') cards570()
+else if (scene === 'settings') settingsScene()
+else if (scene === 'hover') hoverScene()
+</script>
+</body>
+</html>

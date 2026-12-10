@@ -18,6 +18,7 @@ import { createDeliverer } from './session/deliver.ts'
 import { createBoardService } from './board/service.ts'
 import { createTurnReplyInjector } from './trigger/injection.ts'
 import { createTaskActions } from './tasks/actions.ts'
+import { createTaskStatusNotices } from './tasks/status-notices.ts'
 import { createDependencyNotifier } from './tasks/notifications.ts'
 import { createMessageRing } from './session/messages.ts'
 import { backfillCommanderMessages, subscribeCommanderEvents, type CommanderStatusState } from './session/commander-events.ts'
@@ -248,6 +249,17 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
 
   // 5) 投递器（懒 resume 由 sessionController.prompt 完成；失败 markBroken）
   const deliverer = createDeliverer({ ctx, binding, isBusy: () => status.busy, logger })
+  // 5a00) 人操作任务状态变更：非 running 取消/验收/归档静默攒到下一轮 pre-step；
+  // running 取消立即走 deliverContextMessage 触发一轮（不新增投递通道）。
+  const statusNotices = createTaskStatusNotices({
+    ctx,
+    deliverer,
+    commanderSessionId: () => stores.config.get().commander.sessionId,
+    getTaskStatus: (taskId) => stores.tasks.get(taskId)?.status,
+    logger,
+  })
+  ctx.effect(() => statusNotices.attach())
+  ctx.effect(() => () => statusNotices.dispose())
   // 5a0) 派发确认超时提醒：只注入 commander 上下文，不自动派发/不改任务状态。
   dispatchTimeoutNotifier = createDispatchTimeoutNotifier({
     currentPending: () => dispatchService.currentPending(),
@@ -301,6 +313,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     ...(Number.isFinite(boardMergeOverride) && boardMergeOverride > 0 ? { mergeWindowMs: boardMergeOverride } : {}),
     notifyChanged: (taskId) => broadcastTaskRow(taskId),
     dependencyNotifier,
+    onStatusChange: (change) => statusNotices.record(change),
     logger,
   })
   ctx.effect(() => () => boardService.dispose())
@@ -401,6 +414,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     hasPendingDispatch: (taskId) => dispatchService.currentPending()?.taskId === taskId,
     onTaskSettled: invalidatePendingForTask,
     dependencyNotifier,
+    onStatusChange: (change) => statusNotices.record(change),
   })
 
   // 6) 会话事件订阅（assistant 文本 → 消息环 + SSE；turn/start|end → busy + commander.status）

@@ -1,4 +1,4 @@
-// M1+ tools 归属集成：apply() 在**插件上下文**全局注册 9 个工具（插件面板按包识别来源），
+// M1+ tools 归属集成：apply() 在**插件上下文**全局注册 10 个工具（插件面板按包识别来源），
 // 并用 `when` 条件把可见性/可调用性限定到当前指挥官会话（替代旧的按 agent 安装 + restrict + 重试时序）。
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -26,9 +26,9 @@ async function setup(options: { withTools?: boolean } = {}) {
   return { ctx, webServer, controller, toolsService }
 }
 
-test('apply 在插件上下文全局注册 9 个工具，且不含 commander_task_accept（来源=插件）', async () => {
+test('apply 在插件上下文全局注册 10 个工具，且不含 commander_task_accept（来源=插件）', async () => {
   const { toolsService } = await setup()
-  assert.deepEqual(toolsService.registered.map((item) => (item.definition as { name: string }).name).sort(), ['commander_session_list', 'commander_task_create', 'commander_task_dispatch', 'commander_task_get', 'commander_task_list', 'commander_task_report', 'commander_task_update', 'commander_workspace_list', 'commander_workspace_update'])
+  assert.deepEqual(toolsService.registered.map((item) => (item.definition as { name: string }).name).sort(), ['commander_session_list', 'commander_task_create', 'commander_task_dispatch', 'commander_task_get', 'commander_task_list', 'commander_task_report', 'commander_task_steer', 'commander_task_update', 'commander_workspace_list', 'commander_workspace_update'])
   // 每个都带 when 条件：全局可见但按 step 的 agent 放行
   for (const item of toolsService.registered) assert.equal(typeof item.options?.when, 'function')
 })
@@ -69,7 +69,7 @@ test('注册经 inject 的 scoped tools 访问器（保住插件归属，不落�
   })
   await apply(ctx)
   assert.ok(injectCalls.some((names) => names.includes('tools')), '应先等 tools 就绪，再经 inject 回调注册')
-  assert.equal(traced.registered.length, 9, '9 个工具都必须注册在带身份的 scoped 访问器上')
+  assert.equal(traced.registered.length, 10, '10 个工具都必须注册在带身份的 scoped 访问器上')
   assert.equal(raw.registered.length, 0, 'ctx.get 的裸实例不得注册（否则插件面板认不出来源）')
 })
 

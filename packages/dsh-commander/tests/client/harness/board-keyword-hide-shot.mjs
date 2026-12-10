@@ -167,12 +167,20 @@ async function setKeyword(value) {
     input.dispatchEvent(new window.Event('input', { bubbles: true }))
   })
 }
-async function setWorkspace(value) {
-  const select = q(`.dshc-board-filter-select[aria-label="${t('board.filter.workspace')}"]`)
-  await act(async () => {
-    nativeSelectValue.call(select, value)
-    select.dispatchEvent(new window.Event('change', { bubbles: true }))
-  })
+async function setWorkspaceIds(ids) {
+  const trigger = q('.dshc-board-filter-ws-trigger')
+  if (q('.dshc-board-filter-ws-popover') === null) {
+    await act(async () => { trigger.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+  }
+  for (const input of [...rootContainer.querySelectorAll('.dshc-board-filter-ws-option[data-workspace-option] input')]) {
+    const wanted = ids.includes(input.dataset.workspaceId)
+    if (input.checked !== wanted) {
+      await act(async () => { input.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+    }
+  }
+  if (q('.dshc-board-filter-ws-popover') !== null) {
+    await act(async () => { trigger.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+  }
 }
 async function click(element) {
   if (element === null || element === undefined) throw new Error('element not found')
@@ -198,7 +206,8 @@ function write(name, title) {
     })),
     gridTracks: (q('.dshc-board-columns')?.style.gridTemplateColumns.match(/minmax\(/gu) ?? []).length,
     keyword: q('.dshc-board-filter-input')?.value ?? '',
-    workspace: q(`.dshc-board-filter-select[aria-label="${t('board.filter.workspace')}"]`)?.value ?? '',
+    workspace: q('.dshc-board-filter-ws-trigger')?.textContent ?? '',
+    workspaceTitle: q('.dshc-board-filter-ws-trigger')?.getAttribute('title') ?? '',
     summary: q('.dshc-board-filter-count')?.textContent ?? '',
     restore: q('.dshc-board-filter-restore')?.textContent ?? '',
     hits: [...rootContainer.querySelectorAll('.dshc-board-keyword-hit')].map(mark => mark.textContent),
@@ -215,8 +224,19 @@ write('keyword-requirement', 'dsh-commander · keyword hits requirement (Chinese
 await setKeyword('支付')
 write('keyword-session', 'dsh-commander · keyword hits session title (index fallback)')
 await setKeyword('登录')
-await setWorkspace('ws_1')
+await setWorkspaceIds(['ws_1'])
 write('keyword-and-workspace', 'dsh-commander · keyword AND workspace')
+await setKeyword('')
+await setWorkspaceIds(['ws_1', 'ws_2'])
+write('workspace-multi', 'dsh-commander · workspace multi-select (2 workspaces)')
+await act(async () => {
+  q('.dshc-board-filter-ws-trigger').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+write('workspace-multi-open', 'dsh-commander · workspace multi-select dropdown open')
+await act(async () => {
+  q('.dshc-board-filter-ws-trigger').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await setWorkspaceIds([])
 await click(q('.dshc-board-filter-clear'))
 write('filter-cleared', 'dsh-commander · filters cleared')
 

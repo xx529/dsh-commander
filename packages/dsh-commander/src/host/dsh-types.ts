@@ -76,8 +76,18 @@ export interface AgentLike {
   id?: string
   /** 会话身份（部分宿主只挂在 session 上）。 */
   session?: { id?: string; header?: { id?: string } } | unknown
+  /**
+   * live Agent 状态（@deepseek-ai/dsh-agent 的 AgentStatus）。
+   * steering 只接受 `running`；缺省视为无法确认，拒绝投递。
+   */
+  status?: 'idle' | 'running'
   /** 追加一条会开启新一轮的用户角色消息（可带自定义 source，从而渲染成上下文卡）。 */
   followup?(message: unknown): void
+  /**
+   * 提交一条 next-step 输入并唤醒驱动器：会在当前工具执行完成后的安全点被 claim，
+   * 不中断正在执行的工具，也不清空/覆盖已有 inbox。供 commander steering 使用。
+   */
+  steer?(message: unknown): void
   /** R1：加面向模型的上下文但不唤醒驱动器（落在下一个被接纳的 step）。 */
   inject?(message: unknown): void
   /** R1：等待 agent 完全停稳（换任前门控）。 */

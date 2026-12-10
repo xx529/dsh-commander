@@ -58,6 +58,8 @@ export interface CommanderState {
   rotation: RotationView | null
   /** R1: retired commanders (newest retired first, ≤10). */
   formerCommanders: FormerCommander[]
+  /** New dependencies' default gate (`done` / `report`); old Host omits → done. */
+  dependencyDefaultMode: 'done' | 'report'
 }
 
 /** Create the empty state the store starts from. */
@@ -82,6 +84,7 @@ export function createInitialState(): CommanderState {
     ui: { theme: 'follow', entryPosition: 'br', entryEnabled: true, entryPos: null, orbActivity: 'f', orbIncludeQueued: false },
     rotation: null,
     formerCommanders: [],
+    dependencyDefaultMode: 'done',
   }
 }
 
@@ -180,6 +183,7 @@ export function applySnapshot(state: CommanderState, snapshot: CommanderSnapshot
     lastEventAt: Date.now(),
     rotation: normalizeRotation(snapshot.rotation),
     formerCommanders: normalizeFormerCommanders(snapshot.formerCommanders),
+    dependencyDefaultMode: snapshot.dependencyDefaultMode === 'report' ? 'report' : 'done',
     ...(snapshot.nativeShell === undefined ? {} : { nativeShell: snapshot.nativeShell }),
   }
 }

@@ -1,69 +1,230 @@
 /**
- * Board dependency affordances (2026-11-24 design): the card gate answers
- * "how many prerequisites are left", and the SVG overlay draws the chain while
- * a card is hovered or its drawer is open. Read-only: no state writes.
+ * Board dependency affordances (2026-12-11 inline design):
+ * - card row 4 (`.dshc-deps`): one row per dependency when there is a single
+ *   prerequisite, collapsed summary when there are several; every row carries a
+ *   two-position gate switch (验收后 / 报告后), no popover;
+ * - hovering a row asks the overlay to highlight exactly that incoming edge;
+ * - the SVG overlay draws the chain while a card is hovered or its drawer is open.
  */
 import * as React from 'react'
 import type { ReactNode } from 'react'
 import {
   DEPENDENCY_LABEL_FULL_MIN_WIDTH, DEPENDENCY_LABEL_GLYPH_WIDTH, DEPENDENCY_LABEL_HEIGHT,
   dependencyClosure, dependencyEdgeCurve, dependencyEdgeLabelWidth, dependencyEdgePath, dependencyEdgesOf,
-  placeDependencyLabel, statusLabelKey,
+  dependenciesAllReleased, dependencyStateKey, edgeWaitsNextRound, placeDependencyLabel, sortDependencyEdges,
 } from './board'
 import type { BoardCardBox, DependencyLabelBox } from './board'
-import type { TaskView } from './types'
+import type { TaskDependencyEdgeView, TaskView } from './types'
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string
 
-/** Collapsible prerequisite list shown on every card that has dependencies. */
-export function DependencyGate({
-  task, taskById, t, expanded, onToggle,
+/** 行内改档位是否成功；失败时由看板 toast 展示 message（不弹确认框）。 */
+export interface DependencyModeChangeResult {
+  ok: boolean
+  message?: string
+}
+
+/** 锁链 icon：与卡片身份行同一 16px 栅格，不再使用彩色圆点。 */
+function ChainIcon(): ReactNode {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      <path
+        d="M6.2 9.8 9.8 6.2M6.6 4.4 7.8 3.2a2.7 2.7 0 0 1 3.8 3.8l-1.2 1.2M9.4 11.6l-1.2 1.2a2.7 2.7 0 0 1-3.8-3.8l1.2-1.2"
+        fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+function edgeTitleOf(edge: TaskDependencyEdgeView, taskById?: ReadonlyMap<string, TaskView>): string {
+  const raw = (edge.title ?? taskById?.get(edge.taskId)?.title ?? '').trim()
+  if (raw !== '') return raw
+  return `#${edge.taskId.slice(-4)}`
+}
+
+function isUnmet(edge: TaskDependencyEdgeView): boolean {
+  return edge.state === 'waiting-accept' || edge.state === 'waiting-report'
+}
+
+/** 档位 → 未满足的语义：done 未满足=阻塞，report 未满足=等待（与缩略计数同源）。 */
+function unmetKind(edge: TaskDependencyEdgeView): 'blocking' | 'waiting' | null {
+  if (edge.state === 'waiting-accept') return 'blocking'
+  if (edge.state === 'waiting-report') return 'waiting'
+  return null
+}
+
+/**
+ * 两档开关：显示当前档位短词 + 轨道；点击直接切到另一档（不弹确认框）。
+ * 卡内与明细抽屉共用，保证「一处说阻塞、一处说等待」的语义源相同。
+ */
+export function DependencyModeSwitch({
+  taskId, edge, t, onChange,
+}: {
+  taskId: string
+  edge: TaskDependencyEdgeView
+  t: Translate
+  onChange: (taskId: string, dependencyId: string, mode: 'done' | 'report') => Promise<DependencyModeChangeResult>
+}): ReactNode {
+  const [busy, setBusy] = React.useState(false)
+  const mode = edge.mode
+  const next: 'done' | 'report' = mode === 'report' ? 'done' : 'report'
+  const modeLong = t(mode === 'report' ? 'board.card.depModeReport' : 'board.card.depModeDone')
+  const nextLong = t(next === 'report' ? 'board.card.depModeReport' : 'board.card.depModeDone')
+  const modeShort = t(mode === 'report' ? 'board.card.depModeReportShort' : 'board.card.depModeDoneShort')
+  const edgeState = t(dependencyStateKey(edge))
+  const title = t('board.card.depSwitchHint', { title: edgeTitleOf(edge), mode: modeLong, next: nextLong, state: edgeState })
+  const toggle = (): void => {
+    if (busy) return
+    setBusy(true)
+    void onChange(taskId, edge.taskId, next).finally(() => { setBusy(false) })
+  }
+  return (
+    <button
+      type="button"
+      className="dshc-dep-switch"
+      role="switch"
+      aria-checked={mode === 'report'}
+      aria-label={t('board.card.depSwitchAria', { title: edgeTitleOf(edge), mode: modeLong, next: nextLong })}
+      title={title}
+      data-mode={mode}
+      data-busy={busy ? 'true' : 'false'}
+      aria-disabled={busy ? 'true' : undefined}
+      onClick={(event) => { event.stopPropagation(); toggle() }}
+    >
+      <span className="dshc-dep-switch-label">{modeShort}</span>
+      <span className="dshc-dep-switch-track" aria-hidden="true"><i /></span>
+    </button>
+  )
+}
+
+function DependencyRow({
+  task, edge, taskById, t, onChange, onHoverEdge,
 }: {
   task: TaskView
-  taskById: ReadonlyMap<string, TaskView>
+  edge: TaskDependencyEdgeView
+  taskById?: ReadonlyMap<string, TaskView>
   t: Translate
-  expanded: boolean
-  onToggle: () => void
+  onChange: (taskId: string, dependencyId: string, mode: 'done' | 'report') => Promise<DependencyModeChangeResult>
+  onHoverEdge: (key: string | null) => void
 }): ReactNode {
-  const deps = task.dependsOn ?? []
-  const waiting = new Set(task.waitingFor ?? [])
-  const waitingCount = deps.filter((id) => waiting.has(id)).length
-  const doneCount = deps.length - waitingCount
-  const ready = waitingCount === 0
-  const pct = deps.length === 0 ? 0 : Math.round((doneCount / deps.length) * 100)
-  const ordered = [...deps].sort((a, b) => Number(waiting.has(b)) - Number(waiting.has(a)))
-  if (deps.length === 0) return null
+  const title = edgeTitleOf(edge, taskById)
+  const kind = unmetKind(edge)
+  const stateText = kind === null ? '' : t(kind === 'blocking' ? 'board.card.depStateBlocking' : 'board.card.depStateWaiting')
+  const modeLong = t(edge.mode === 'report' ? 'board.card.depModeReport' : 'board.card.depModeDone')
+  const edgeKey = `${edge.taskId}->${task.id}`
+  const stateTextLong = edgeWaitsNextRound(task, edge)
+    ? t(edge.state === 'waiting-report' ? 'board.card.depStateNextRoundWaitingReport' : 'board.card.depStateNextRoundWaitingAccept')
+    : t(dependencyStateKey(edge))
   return (
-    <div className="dshc-dep-gate" data-ready={ready} data-empty="false">
-      <div className="dshc-dep-gate-head">
-        <span className="dshc-dep-gate-label">{t('board.card.prereq', { done: doneCount, total: deps.length })}</span>
-        <span className="dshc-dep-gate-bar" aria-hidden="true"><i style={{ width: `${String(pct)}%` }} /></span>
-        <span className="dshc-dep-gate-state" data-ready={ready}>
-          {ready ? t('board.card.depsReady') : t('board.card.remaining', { n: waitingCount })}
-        </span>
-        <button
-          type="button"
-          className="dshc-dep-gate-toggle"
-          aria-expanded={expanded}
-          onClick={(event) => { event.stopPropagation(); onToggle() }}
-        >
-          {expanded ? t('board.card.collapseDeps') : t('board.card.expandDeps')}
-        </button>
+    <div
+      className="dshc-dep-row"
+      data-mode={edge.mode}
+      data-state={edge.state}
+      data-dep-id={edge.taskId}
+      data-kind={kind ?? 'released'}
+      title={`${title} · ${modeLong} · ${stateTextLong}`}
+      onMouseEnter={() => { onHoverEdge(edgeKey) }}
+      onMouseLeave={() => { onHoverEdge(null) }}
+      onFocus={() => { onHoverEdge(edgeKey) }}
+      onBlur={() => { onHoverEdge(null) }}
+    >
+      <span className="dshc-dep-row-icon" aria-hidden="true"><ChainIcon /></span>
+      <span className="dshc-dep-row-title">{title}</span>
+      {kind === null ? null : <span className="dshc-dep-state" data-kind={kind}>{stateText}</span>}
+      <DependencyModeSwitch taskId={task.id} edge={edge} t={t} onChange={onChange} />
+    </div>
+  )
+}
+
+/**
+ * 卡片第 4 行依赖区：
+ * - 0 条：不渲染（高度不变）；
+ * - 1 条：锁链 icon + 标题 + 开关（常显）；
+ * - >1 条：默认折叠为「icon + 依赖 N · 阻塞 n · 等待 n」，点击展开逐条切换。
+ */
+export function BoardDependencyStrip({
+  task, taskById, t, onChange, onHoverEdge,
+}: {
+  task: TaskView
+  taskById?: ReadonlyMap<string, TaskView>
+  t: Translate
+  onChange: (taskId: string, dependencyId: string, mode: 'done' | 'report') => Promise<DependencyModeChangeResult>
+  onHoverEdge: (key: string | null) => void
+}): ReactNode {
+  const edges = dependencyEdgesOf(task)
+  const [expanded, setExpanded] = React.useState(false)
+  if (edges.length === 0) return null
+  const sorted = sortDependencyEdges(edges)
+  const multi = sorted.length > 1
+  const open = multi && expanded
+  const blockingCount = sorted.filter(edge => edge.mode === 'done' && edge.state === 'waiting-accept').length
+  const waitingCount = sorted.filter(edge => edge.mode === 'report' && edge.state === 'waiting-report').length
+  const allReleased = dependenciesAllReleased(sorted)
+  const first = sorted[0]
+  if (first === undefined) return null
+  const summaryTitle = t('board.card.depSummaryHint', { n: sorted.length })
+  const stateLabel = blockingCount > 0 ? 'blocking' : waitingCount > 0 ? 'waiting' : 'released'
+  return (
+    <div className="dshc-deps" data-kind="dependencies" data-multi={multi ? 'true' : 'false'} data-expanded={open ? 'true' : 'false'}>
+      <div className="dshc-dep-strip" data-state={stateLabel}>
+        {multi ? (
+          <>
+            <span className="dshc-dep-strip-icon" aria-hidden="true"><ChainIcon /></span>
+            <button
+              type="button"
+              className="dshc-dep-summary"
+              aria-expanded={open}
+              aria-label={summaryTitle}
+              title={summaryTitle}
+              onClick={(event) => { event.stopPropagation(); setExpanded(value => !value) }}
+            >
+              <span className="dshc-dep-count">{t('board.card.depCount', { n: sorted.length })}</span>
+              {blockingCount > 0 ? (
+                <>
+                  <span className="dshc-dep-sep" aria-hidden="true">·</span>
+                  <span className="dshc-dep-sum" data-kind="blocking">{t('board.card.depBlockingCount', { n: blockingCount })}</span>
+                </>
+              ) : null}
+              {waitingCount > 0 ? (
+                <>
+                  <span className="dshc-dep-sep" aria-hidden="true">·</span>
+                  <span className="dshc-dep-sum" data-kind="waiting">{t('board.card.depWaitingCount', { n: waitingCount })}</span>
+                </>
+              ) : null}
+              {allReleased ? (
+                <>
+                  <span className="dshc-dep-sep" aria-hidden="true">·</span>
+                  <span className="dshc-dep-sum" data-kind="released">{t('board.card.depReleasedShort')}</span>
+                </>
+              ) : null}
+              <span className="dshc-dep-chev" data-open={open ? 'true' : 'false'} aria-hidden="true" />
+            </button>
+          </>
+        ) : (
+          <DependencyRow
+            task={task}
+            edge={first}
+            {...(taskById !== undefined ? { taskById } : {})}
+            t={t}
+            onChange={onChange}
+            onHoverEdge={onHoverEdge}
+          />
+        )}
       </div>
-      {expanded ? (
-        <ul className="dshc-dep-gate-list" data-expanded="true">
-          {ordered.map((id) => {
-            const dep = taskById.get(id)
-            const ok = !waiting.has(id)
-            return (
-              <li key={id} data-ok={ok} data-status={dep?.status ?? 'archived'}>
-                <i className="dshc-dep-dot" data-status={dep?.status ?? 'archived'} aria-hidden="true" />
-                <span className="dshc-dep-title">{dep?.title ?? id}</span>
-                <em>{dep === undefined ? t('task.status.archived') : t(statusLabelKey(dep.status))}</em>
-              </li>
-            )
-          })}
-        </ul>
+      {open ? (
+        <div className="dshc-dep-list" role="list" aria-label={t('board.card.depListAria', { n: sorted.length })}>
+          {sorted.map(edge => (
+            <DependencyRow
+              key={edge.taskId}
+              task={task}
+              edge={edge}
+              {...(taskById !== undefined ? { taskById } : {})}
+              t={t}
+              onChange={onChange}
+              onHoverEdge={onHoverEdge}
+            />
+          ))}
+        </div>
       ) : null}
     </div>
   )
@@ -94,15 +255,17 @@ const LABEL_COORD = (value: number): string => String(Math.round(value * 10) / 1
 /**
  * Transient dependency edges over the columns. Coordinates are measured from
  * the wrapper so column-internal scrolling and window resizes stay aligned.
+ * `highlightEdgeKey` comes from hovering one dependency row on a card.
  */
 export function DependencyOverlay({
-  tasks, activeTaskId, wrapRef, layoutKey, t,
+  tasks, activeTaskId, wrapRef, layoutKey, t, highlightEdgeKey = null,
 }: {
   tasks: readonly TaskView[]
   activeTaskId: string | null
   wrapRef: React.RefObject<HTMLDivElement | null>
   layoutKey: string
   t: Translate
+  highlightEdgeKey?: string | null
 }): ReactNode {
   const svgRef = React.useRef<SVGSVGElement | null>(null)
   const [edges, setEdges] = React.useState<Edge[]>([])
@@ -241,21 +404,31 @@ export function DependencyOverlay({
           <path d="M0 0 8 4 0 8z" fill="var(--dsw-alias-bg-base, #fff)" stroke="var(--dsw-alias-state-success-primary, #a3be8c)" strokeWidth="1" />
         </marker>
       </defs>
-      {edges.map((edge) => (
-        <g key={edge.key}>
-          {edge.state === 'waiting' ? <path className="dshc-dep-edge-casing" d={edge.d} /> : null}
+      {edges.map((edge) => {
+        const active = highlightEdgeKey === edge.key
+        const dimmed = highlightEdgeKey !== null && !active
+        return (
+        <g key={edge.key} data-highlight={active ? 'true' : 'false'}>
+          {edge.state === 'waiting' ? <path className="dshc-dep-edge-casing" d={edge.d} data-highlight={active ? 'true' : 'false'} data-dimmed={dimmed ? 'true' : 'false'} /> : null}
           <path
             className="dshc-dep-edge"
             data-state={edge.state}
             data-mode={edge.mode}
+            data-highlight={active ? 'true' : 'false'}
+            data-dimmed={dimmed ? 'true' : 'false'}
+            data-edge-key={edge.key}
             d={edge.d}
             markerEnd={edge.mode === 'report'
               ? 'url(#dshc-dep-arrow-report)'
               : edge.state === 'waiting' ? 'url(#dshc-dep-arrow)' : 'url(#dshc-dep-arrow-ready)'}
           />
         </g>
-      ))}
-      {edges.map((edge) => edge.label === null ? null : (
+        )
+      })}
+      {edges.map((edge) => {
+        const active = highlightEdgeKey === edge.key
+        const dimmed = highlightEdgeKey !== null && !active
+        return edge.label === null ? null : (
         <g
           key={`${edge.key}:label`}
           className="dshc-dep-label"
@@ -265,6 +438,8 @@ export function DependencyOverlay({
           data-dep-label={edge.label.text}
           data-label-width={String(edge.label.width)}
           data-label-height={String(edge.label.height)}
+          data-highlight={active ? 'true' : 'false'}
+          data-dimmed={dimmed ? 'true' : 'false'}
           transform={`translate(${LABEL_COORD(edge.label.x)} ${LABEL_COORD(edge.label.y)})`}
         >
           <rect
@@ -277,7 +452,8 @@ export function DependencyOverlay({
           />
           <text className="dshc-dep-label-text" textAnchor="middle" dominantBaseline="central" y="0.5">{edge.label.text}</text>
         </g>
-      ))}
+        )
+      })}
     </svg>
   )
 }

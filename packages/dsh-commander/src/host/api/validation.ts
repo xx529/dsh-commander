@@ -85,6 +85,7 @@ export interface ConfigPatch {
     rotation?: { enabled?: boolean; periodDays?: number; includeUserTail?: boolean; toolAudit?: boolean }
   }
   jev?: { endpoint?: string; model?: string; apiKeyEnv?: string; threshold?: number; workspaceThreshold?: number; sessionThreshold?: number; timeoutMs?: number; autoDispatch?: boolean; confirmTimeoutMinutes?: number }
+  board?: { dependencyDefaultMode?: 'done' | 'report' }
   sessionCache?: SessionCacheConfig
   ui?: {
     theme?: 'follow' | 'light' | 'dark'
@@ -103,7 +104,7 @@ export interface ConfigPatch {
 }
 export function validateConfigPatch(body: unknown): ConfigPatch {
   const record = requireObject(body)
-  rejectUnknown(record, ['requestId', 'commander', 'jev', 'ui', 'sessionCache'], 'body')
+  rejectUnknown(record, ['requestId', 'commander', 'jev', 'board', 'ui', 'sessionCache'], 'body')
   const patch: ConfigPatch = {}
   const requestId = parseRequestId(record.requestId)
   if (requestId !== null) patch.requestId = requestId
@@ -205,6 +206,18 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
     }
     patch.jev = out
   }
+  if (record.board !== undefined) {
+    const board = requireObject(record.board)
+    rejectUnknown(board, ['dependencyDefaultMode'], 'board')
+    const out: NonNullable<ConfigPatch['board']> = {}
+    if (board.dependencyDefaultMode !== undefined) {
+      if (board.dependencyDefaultMode !== 'done' && board.dependencyDefaultMode !== 'report') {
+        throw invalid('dependencyDefaultMode must be one of done|report', 'board.dependencyDefaultMode')
+      }
+      out.dependencyDefaultMode = board.dependencyDefaultMode
+    }
+    patch.board = out
+  }
   if (record.sessionCache !== undefined) {
     const cache = requireObject(record.sessionCache)
     rejectUnknown(cache, ['enabled', 'ttlMs', 'maxUses', 'maxEntries', 'maxBytes', 'prewarmEnabled', 'prewarmDelayMs', 'prewarmTopN', 'prewarmScope', 'prewarmConcurrency', 'prewarmBudgetMs'], 'sessionCache')
@@ -278,7 +291,7 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
     }
     patch.ui = out
   }
-  if (patch.commander === undefined && patch.jev === undefined && patch.ui === undefined && patch.sessionCache === undefined) throw invalid('empty config patch')
+  if (patch.commander === undefined && patch.jev === undefined && patch.board === undefined && patch.ui === undefined && patch.sessionCache === undefined) throw invalid('empty config patch')
   return patch
 }
 

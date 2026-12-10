@@ -300,7 +300,25 @@ const setFilterSelect = (index, value) => {
   setter.call(select, value)
   select.dispatchEvent(new window.Event('change', { bubbles: true }))
 }
+const filterSelectOf = index => doc.querySelectorAll('.dshc-board-filters select')[index]
+const workspaceTrigger = () => doc.querySelector('.dshc-board-filter-ws-trigger')
+const workspacePopover = () => doc.querySelector('.dshc-board-filter-ws-popover')
+const workspaceOption = id => doc.querySelector(`.dshc-board-filter-ws-option[data-workspace-option="${id}"] input`)
+const workspaceAll = () => doc.querySelector('.dshc-board-filter-ws-option[data-all="true"] input')
+const fire = element => element.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+const key = (element, value) => element.dispatchEvent(new window.KeyboardEvent('keydown', { key: value, bubbles: true }))
+const workspaceText = () => workspaceTrigger()?.textContent ?? ''
+const workspaceTitle = () => workspaceTrigger()?.getAttribute('title') ?? ''
 const boardCardCount = () => doc.querySelectorAll('.dshc-board-card').length
+async function setWorkspaceSelection(ids) {
+  if (workspacePopover() === null) fire(workspaceTrigger())
+  await waitFor(() => workspacePopover() !== null)
+  for (const input of [...doc.querySelectorAll('.dshc-board-filter-ws-option[data-workspace-option] input')]) {
+    const wanted = ids.includes(input.dataset.workspaceId)
+    if (input.checked !== wanted) fire(input)
+  }
+  if (workspacePopover() !== null) fire(workspaceTrigger())
+}
 check('筛选前看板显示全部 6 张卡', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
 setFilterSelect(0, 'high')
 check('按优先级筛选后只剩 high 卡', await waitFor(() => boardCardCount() === 1), String(boardCardCount()))
@@ -310,53 +328,129 @@ check('筛选后待验收列计数同步为 0', await waitFor(() =>
   doc.querySelector('.dshc-board-column[data-column="review"] .dshc-board-count')?.textContent === '0'))
 check('筛选结果计数显示 1/6', await waitFor(() =>
   doc.querySelector('.dshc-board-filter-count')?.textContent === '显示 1/6'))
-setFilterSelect(1, 'ws_2')
-check('叠加工作区后无匹配卡', await waitFor(() => boardCardCount() === 0), String(boardCardCount()))
-check('无匹配时列显示筛选空态', await waitFor(() =>
-  doc.querySelector('.dshc-board-column-empty')?.textContent === '无匹配任务'))
+
+// ── 工作区多选：checkbox 列表、摘要、并集与 AND 叠加 ───────────────────────
+check('工作区筛选是自定义多选下拉（不再占用原生 select）',
+  workspaceTrigger()?.getAttribute('aria-haspopup') === 'listbox'
+  && filterSelectOf(1)?.getAttribute('aria-label') === '会话',
+  filterSelectOf(1)?.getAttribute('aria-label') ?? 'missing')
+check('未选工作区时摘要显示「全部工作区」', workspaceText() === '全部工作区', workspaceText())
+fire(workspaceTrigger())
+check('展开后每个工作区前都有 checkbox', await waitFor(() =>
+  doc.querySelectorAll('.dshc-board-filter-ws-option[data-workspace-option] input[type="checkbox"]').length === 2),
+  String(doc.querySelectorAll('.dshc-board-filter-ws-option[data-workspace-option] input[type="checkbox"]').length))
+check('「全部工作区」是勾选态（= 未筛选）', workspaceAll()?.checked === true)
+fire(workspaceOption('ws_1'))
+check('勾选 ws_1 与优先级 high 按 AND 叠加 → 1 张卡', await waitFor(() => boardCardCount() === 1), String(boardCardCount()))
+check('选 1 个时摘要显示工作区名', workspaceText() === 'HtDot', workspaceText())
+fire(workspaceOption('ws_2'))
+check('再勾 ws_2 仍是并集 ∩ high → 1 张卡', await waitFor(() => boardCardCount() === 1), String(boardCardCount()))
+check('选多个时摘要显示「2 个工作区」', workspaceText() === '2 个工作区', workspaceText())
+check('选多个时 hover 名单包含两个工作区', workspaceTitle() === 'HtDot、Research', workspaceTitle())
+check('AND 叠加时汇总仍为 1/6', await waitFor(() =>
+  doc.querySelector('.dshc-board-filter-count')?.textContent === '显示 1/6'))
+fire(workspaceAll())
+check('点「全部工作区」= 清空工作区勾选，优先级筛选保留', await waitFor(() =>
+  boardCardCount() === 1 && workspaceAll()?.checked === true && workspaceText() === '全部工作区'),
+  `${String(boardCardCount())} / ${workspaceText()}`)
+fire(workspaceTrigger())
+setFilterSelect(0, '')
+check('清空优先级后回到全部 6 张卡', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
+
+// 键盘：打开后焦点在第一项，↑↓ 移动，空格勾选，Esc 关闭并还焦点给触发按钮。
+fire(workspaceTrigger())
+check('打开下拉后焦点落在「全部工作区」', await waitFor(() => doc.activeElement === workspaceAll()),
+  doc.activeElement?.getAttribute('data-workspace-all') ?? doc.activeElement?.className ?? 'missing')
+key(workspaceAll(), 'ArrowDown')
+check('↓ 移动到第一个工作区', doc.activeElement === workspaceOption('ws_1'),
+  doc.activeElement?.getAttribute('data-workspace-id') ?? 'missing')
+key(workspaceOption('ws_1'), ' ')
+check('空格勾选第一个工作区 → 4 张卡', await waitFor(() => boardCardCount() === 4), String(boardCardCount()))
+key(workspaceOption('ws_1'), 'Escape')
+check('Esc 关闭下拉', await waitFor(() => workspacePopover() === null))
+check('Esc 后焦点回到触发按钮', doc.activeElement === workspaceTrigger())
+fire(workspaceTrigger())
+await waitFor(() => workspacePopover() !== null)
+fire(workspaceAll())
+check('清空工作区后恢复 6 张卡', await waitFor(() => boardCardCount() === 6))
+
+// 卡片工作区联动：多选状态下点卡片 = 替换为单个；再点同一个 = 取消。
+fire(workspaceOption('ws_1'))
+fire(workspaceOption('ws_2'))
+check('先选出两个工作区（并集 6 张卡）', await waitFor(() => boardCardCount() === 6))
+fire(workspaceTrigger())
+fire(doc.querySelector('.dshc-board-card[data-task-id="t_b"] .dshc-ws-chip'))
+check('点卡片工作区 = 替换为单个工作区（2 张卡）', await waitFor(() => boardCardCount() === 2), String(boardCardCount()))
+check('卡片联动后摘要同步为该工作区名', workspaceText() === 'Research', workspaceText())
+fire(workspaceTrigger())
+await waitFor(() => workspaceOption('ws_2')?.checked === true)
+const onlyWorkspaceSelected = workspaceOption('ws_1')?.checked === false && workspaceAll()?.checked === false
+fire(workspaceTrigger())
+check('卡片联动后下拉只勾选该工作区', onlyWorkspaceSelected)
+fire(doc.querySelector('.dshc-board-card[data-task-id="t_b"] .dshc-ws-chip'))
+check('再点同一工作区 = 取消筛选（6 张卡）', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
+check('取消后摘要回到「全部工作区」', workspaceText() === '全部工作区', workspaceText())
+
+// 清空筛选按钮要把工作区选择一并清空，但旁路状态（已隐藏列）不受影响。
+setWorkspaceSelection(['ws_1'])
+check('清空前工作区筛选生效（4 张卡）', await waitFor(() => boardCardCount() === 4), String(boardCardCount()))
 doc.querySelector('.dshc-board-filter-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-check('清空筛选后恢复 6 张卡', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
+check('清空筛选后工作区选择一并清空', await waitFor(() =>
+  boardCardCount() === 6 && workspaceText() === '全部工作区' && workspaceTrigger()?.getAttribute('aria-expanded') === 'false'))
 check('清空后按钮回到 disabled', await waitFor(() => doc.querySelector('.dshc-board-filter-clear')?.disabled === true))
 
+// 旁路状态（整列隐藏）不受工作区筛选与「清空筛选」影响。
+fire(doc.querySelector('.dshc-board-column[data-column="done"] .dshc-board-column-hide'))
+check('隐藏「已验收」列后列头消失', await waitFor(() =>
+  doc.querySelector('.dshc-board-column[data-column="done"]') === null))
+setWorkspaceSelection(['ws_1'])
+check('隐藏列 + 工作区筛选同时生效（ws_1 只剩 3 张可见卡）', await waitFor(() => boardCardCount() === 3), String(boardCardCount()))
+fire(doc.querySelector('.dshc-board-filter-clear'))
+check('清空筛选不恢复已隐藏列', await waitFor(() => boardCardCount() === 5
+  && doc.querySelector('.dshc-board-column[data-column="done"]') === null
+  && doc.querySelector('.dshc-board-filter-restore') !== null), String(boardCardCount()))
+fire(doc.querySelector('.dshc-board-filter-restore'))
+check('手动恢复隐藏列后回到 6 张卡', await waitFor(() => boardCardCount() === 6
+  && doc.querySelector('.dshc-board-column[data-column="done"]') !== null), String(boardCardCount()))
+
 // ── 新增会话/需求筛选维度：选项来自快照，可叠加、计数同步 ─────────────────
-const filterSelectOf = index => doc.querySelectorAll('.dshc-board-filters select')[index]
 const fieldOf = (taskId, field) => doc.querySelector(`.dshc-board-card[data-task-id="${taskId}"] [data-filter-field="${field}"]`)
 const clickField = element => element.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-check('筛选器新增会话/需求两个下拉', filterSelectOf(2)?.getAttribute('aria-label') === '会话'
-  && filterSelectOf(3)?.getAttribute('aria-label') === '需求',
-  [filterSelectOf(2)?.getAttribute('aria-label'), filterSelectOf(3)?.getAttribute('aria-label')].join(','))
+check('筛选器新增会话/需求两个下拉', filterSelectOf(1)?.getAttribute('aria-label') === '会话'
+  && filterSelectOf(2)?.getAttribute('aria-label') === '需求',
+  [filterSelectOf(1)?.getAttribute('aria-label'), filterSelectOf(2)?.getAttribute('aria-label')].join(','))
 check('会话下拉列出现有会话标题与未绑定会话', (() => {
-  const labels = [...(filterSelectOf(2)?.options ?? [])].map(option => option.textContent)
+  const labels = [...(filterSelectOf(1)?.options ?? [])].map(option => option.textContent)
   return labels.includes('登录问题排查') && labels.includes('登录验收会话') && labels.includes('未绑定会话')
-})(), [...(filterSelectOf(2)?.options ?? [])].map(option => option.textContent).join(' | '))
+})(), [...(filterSelectOf(1)?.options ?? [])].map(option => option.textContent).join(' | '))
 check('需求下拉列出现有需求名', (() => {
-  const labels = [...(filterSelectOf(3)?.options ?? [])].map(option => option.textContent)
+  const labels = [...(filterSelectOf(2)?.options ?? [])].map(option => option.textContent)
   return labels.includes('登录改造') && labels.includes('导出接口')
-})(), [...(filterSelectOf(3)?.options ?? [])].map(option => option.textContent).join(' | '))
+})(), [...(filterSelectOf(2)?.options ?? [])].map(option => option.textContent).join(' | '))
 
-setFilterSelect(2, 'sess_a')
+setFilterSelect(1, 'sess_a')
 check('按会话筛选后只剩该会话的 2 张卡', await waitFor(() => boardCardCount() === 2), String(boardCardCount()))
 check('会话筛选后列计数同步', await waitFor(() =>
   doc.querySelector('.dshc-board-column[data-column="proposed"] .dshc-board-count')?.textContent === '1'
   && doc.querySelector('.dshc-board-column[data-column="running"] .dshc-board-count')?.textContent === '1'))
 check('用筛选器选会话后卡片字段显示激活态', fieldOf('t_p', 'session')?.getAttribute('data-filter-active') === 'true'
   && fieldOf('t_p', 'session')?.getAttribute('aria-pressed') === 'true')
-setFilterSelect(3, '登录改造')
+setFilterSelect(2, '登录改造')
 check('用筛选器选需求后卡片需求字段显示激活态', await waitFor(() => boardCardCount() === 2)
   && fieldOf('t_p', 'requirement')?.getAttribute('data-filter-active') === 'true',
   `${String(boardCardCount())} / ${fieldOf('t_p', 'requirement')?.getAttribute('data-filter-active') ?? 'missing'}`)
-setFilterSelect(3, '导出接口')
+setFilterSelect(2, '导出接口')
 check('会话与需求筛选 AND 叠加后无匹配', await waitFor(() => boardCardCount() === 0), String(boardCardCount()))
 check('会话+需求叠加后汇总 0/6', await waitFor(() =>
   doc.querySelector('.dshc-board-filter-count')?.textContent === '显示 0/6'))
 doc.querySelector('.dshc-board-filter-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('清空会话/需求筛选后恢复 6 张卡', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
-check('清空后会话/需求下拉归零', filterSelectOf(2)?.value === '' && filterSelectOf(3)?.value === '')
+check('清空后会话/需求下拉归零', filterSelectOf(1)?.value === '' && filterSelectOf(2)?.value === '')
 
 // ── 卡片字段点击即筛选：点=设为该值，再点=取消，且不打开详情 ─────────────
 clickField(fieldOf('t_v', 'requirement'))
 check('点需求名 = 全板按该需求筛选', await waitFor(() => boardCardCount() === 3), String(boardCardCount()))
-check('点需求名后筛选器同步为同一值', filterSelectOf(3)?.value === '登录改造', filterSelectOf(3)?.value)
+check('点需求名后筛选器同步为同一值', filterSelectOf(2)?.value === '登录改造', filterSelectOf(2)?.value)
 check('点需求名后需求字段显示激活态', fieldOf('t_v', 'requirement')?.getAttribute('data-filter-active') === 'true'
   && fieldOf('t_v', 'requirement')?.getAttribute('aria-pressed') === 'true'
   && fieldOf('t_p', 'requirement')?.getAttribute('data-filter-active') === 'true')
@@ -369,12 +463,12 @@ check('点需求名后列计数为 1/1/0/1/0', await waitFor(() =>
 check('点需求字段不会打开详情', doc.querySelector('.dshc-dm') === null)
 clickField(fieldOf('t_v', 'requirement'))
 check('再点同一需求 = 取消筛选并恢复 6 张卡', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
-check('取消后筛选器回到全部需求且按钮 disabled', filterSelectOf(3)?.value === ''
+check('取消后筛选器回到全部需求且按钮 disabled', filterSelectOf(2)?.value === ''
   && doc.querySelector('.dshc-board-filter-clear')?.disabled === true)
 
 clickField(fieldOf('t_v', 'session'))
 check('点会话名 = 全板按该会话筛选', await waitFor(() => boardCardCount() === 1), String(boardCardCount()))
-check('点会话名后筛选器与激活态同步', filterSelectOf(2)?.value === 'sess_c'
+check('点会话名后筛选器与激活态同步', filterSelectOf(1)?.value === 'sess_c'
   && fieldOf('t_v', 'session')?.getAttribute('data-filter-active') === 'true'
   && doc.querySelector('.dshc-dm') === null)
 clickField(fieldOf('t_v', 'session'))
@@ -382,7 +476,7 @@ check('再点同一会话 = 取消筛选', await waitFor(() => boardCardCount() 
 
 clickField(fieldOf('t_b', 'workspace'))
 check('点工作区 = 全板按该工作区筛选', await waitFor(() => boardCardCount() === 2), String(boardCardCount()))
-check('点工作区后筛选器与激活态同步', filterSelectOf(1)?.value === 'ws_2'
+check('点工作区后筛选器与激活态同步', workspaceText() === 'Research'
   && fieldOf('t_b', 'workspace')?.getAttribute('data-filter-active') === 'true'
   && doc.querySelector('.dshc-dm') === null)
 check('工作区筛选后列计数同步', await waitFor(() =>
@@ -393,8 +487,8 @@ check('再点同一工作区 = 取消筛选', await waitFor(() => boardCardCount
 
 clickField(fieldOf('t_q', 'session'))
 check('未绑定会话的卡可筛到「未绑定会话」', await waitFor(() => boardCardCount() === 2)
-  && filterSelectOf(2)?.selectedOptions?.[0]?.textContent === '未绑定会话',
-  `${String(boardCardCount())} / ${filterSelectOf(2)?.selectedOptions?.[0]?.textContent ?? 'missing'}`)
+  && filterSelectOf(1)?.selectedOptions?.[0]?.textContent === '未绑定会话',
+  `${String(boardCardCount())} / ${filterSelectOf(1)?.selectedOptions?.[0]?.textContent ?? 'missing'}`)
 clickField(fieldOf('t_q', 'session'))
 check('再点未绑定会话 = 取消筛选', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
 

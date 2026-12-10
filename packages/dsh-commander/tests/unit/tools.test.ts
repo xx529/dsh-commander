@@ -23,10 +23,10 @@ async function setup() {
 
 type WhenFn = (context: { agent?: unknown }) => boolean
 
-test('install registers nine global tools (no commander_task_accept); when() admits only the commander session', async () => {
+test('install registers ten global tools (no commander_task_accept); when() admits only the commander session', async () => {
   const { tools, toolsService } = await setup()
   assert.equal(tools.install(), true)
-  assert.deepEqual(toolsService.registered.map((item) => (item.definition as { name: string }).name).sort(), ['commander_session_list', 'commander_task_create', 'commander_task_dispatch', 'commander_task_get', 'commander_task_list', 'commander_task_report', 'commander_task_update', 'commander_workspace_list', 'commander_workspace_update'])
+  assert.deepEqual(toolsService.registered.map((item) => (item.definition as { name: string }).name).sort(), ['commander_session_list', 'commander_task_create', 'commander_task_dispatch', 'commander_task_get', 'commander_task_list', 'commander_task_report', 'commander_task_steer', 'commander_task_update', 'commander_workspace_list', 'commander_workspace_update'])
   const when = toolsService.registered[0]?.options?.when as WhenFn | undefined
   assert.equal(typeof when, 'function')
   // 全局注册（归属=插件），但只有当前指挥官会话的 step 能看到/调用
@@ -161,7 +161,7 @@ test('commander_task_update recover is blocked-only (review/running are domain a
   tools.dispose()
 })
 
-test('real @deepseek-ai/dsh-tools defineTool accepts all six specs (output.render contract)', async (t) => {
+test('real @deepseek-ai/dsh-tools defineTool accepts the key specs (output.render contract)', async (t) => {
   const realTools = await tryLoadRealTools()
   if (realTools === null) {
     t.skip('real @deepseek-ai/dsh-tools not resolvable in this environment; integration Host test covers registration')
@@ -180,13 +180,13 @@ test('real @deepseek-ai/dsh-tools defineTool accepts all six specs (output.rende
   await tools.prepare()
   const specs = tools.specs()
   assert.notEqual(specs, null)
-  for (const name of ['commander_task_create', 'commander_task_update', 'commander_task_dispatch', 'commander_task_list', 'commander_task_report', 'commander_workspace_update'] as const) {
+  for (const name of ['commander_task_create', 'commander_task_update', 'commander_task_dispatch', 'commander_task_list', 'commander_task_report', 'commander_task_steer', 'commander_workspace_update'] as const) {
     const spec = specs?.[name] as { name: string; output?: { schema?: unknown; render?: unknown } }
     assert.equal(spec.name, name)
     assert.equal(typeof spec.output?.render, 'function', `${name} must expose output.render for real defineTool`)
     assert.equal(typeof spec.output?.schema, 'object')
   }
-  // 真实 defineTool 对六个 spec 都不抛（这一步就是本机真实契约验证）
+  // 真实 defineTool 对这些 spec 都不抛（这一步就是本机真实契约验证）
   assert.equal(tools.install(), true)
   tools.dispose()
 })
@@ -306,6 +306,40 @@ test('commander_task_dispatch output schema accepts every DispatchTaskResult var
     realTools.validateJsonSchemaValue(dispatchSpec.output.schema, returned, 'value')
   }
   // 说明：DSH validator 对 property-level required 的缺失字段校验较宽松；此处契约重点是「三种真实返回都不被拒」。
+  tools.dispose()
+})
+
+test('new dependencies follow the configured default gate (done/report)', async () => {
+  const { stores, tools } = await setup()
+  const specs = tools.specs()
+  const exec = { agent: createFakeAgent({ sessionId: 'session-commander' }), signal: { throwIfAborted: () => undefined } }
+  const create = specs.commander_task_create as { execute: (args: unknown, exec: unknown) => Promise<unknown> }
+  const update = specs.commander_task_update as { execute: (args: unknown, exec: unknown) => Promise<unknown> }
+  const upstream = (await create.execute({ title: '上游任务', goal: 'G' }, exec)) as { taskId: string }
+
+  // 缺省 done：不写 unlock，旧行为不变。
+  const doneDefault = (await create.execute({ title: '默认验收后', goal: 'G', dependsOn: [upstream.taskId] }, exec)) as { taskId: string }
+  assert.equal(stores.tasks.get(doneDefault.taskId)?.unlock, undefined)
+  assert.equal(stores.tasks.get(doneDefault.taskId)?.dependsOn?.[0], upstream.taskId)
+
+  // 设置页改为 report：之后新建的依赖写 report。
+  await stores.config.update((current) => ({ ...current, board: { ...current.board, dependencyDefaultMode: 'report' } }))
+  const reportDefault = (await create.execute({ title: '默认报告后', goal: 'G', dependsOn: [upstream.taskId] }, exec)) as { taskId: string }
+  assert.deepEqual(stores.tasks.get(reportDefault.taskId)?.unlock, { [upstream.taskId]: 'report' })
+
+  // set_dependencies 只给新增边套默认档位，已有边保留。
+  const secondUpstream = (await create.execute({ title: '第二个上游', goal: 'G' }, exec)) as { taskId: string }
+  const draft = (await create.execute({ title: '补边任务', goal: 'G', dependsOn: [upstream.taskId] }, exec)) as { taskId: string }
+  const before = stores.tasks.get(draft.taskId)
+  assert.deepEqual(before?.unlock, { [upstream.taskId]: 'report' })
+  await update.execute({ taskId: draft.taskId, expectedRevision: before?.version, action: 'set_dependencies', dependsOn: [upstream.taskId, secondUpstream.taskId] }, exec)
+  const after = stores.tasks.get(draft.taskId)
+  assert.deepEqual(after?.unlock, { [upstream.taskId]: 'report', [secondUpstream.taskId]: 'report' })
+
+  // 指挥官仍不能显式传 unlock。
+  const explicit = (await create.execute({ title: '显式档位', goal: 'G', dependsOn: [upstream.taskId], unlock: { [upstream.taskId]: 'done' } }, exec)) as { ok: boolean; code: string }
+  assert.equal(explicit.ok, false)
+  assert.equal(explicit.code, 'invalid_request')
   tools.dispose()
 })
 

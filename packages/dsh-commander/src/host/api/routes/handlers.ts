@@ -11,14 +11,14 @@ import { DeliverError } from '../../session/deliver.ts'
 import { defaultWorkspaceRecord, type ConfigRecord, type WorkspaceRecord } from '../../schema.ts'
 import { resolveJevKey, callJev } from '../../jev/client.ts'
 import { capabilitySummary } from '../../dispatch/capability.ts'
-import { resolveDispatchConfirmTimeoutMinutes, resolveJevThresholds, resolveSessionCacheConfig } from '../../config.ts'
+import { resolveDependencyDefaultMode, resolveDispatchConfirmTimeoutMinutes, resolveJevThresholds, resolveSessionCacheConfig } from '../../config.ts'
 import { resolveRotation, patchRotation } from '../../rotation/config.ts'
 import { RotationError } from '../../rotation/service.ts'
 import { migrateCommanderSchedules, scheduleMigrationFailure, type ScheduleMigrationResult } from '../../schedule/migration.ts'
 import { collectWorkspaceSessions } from '../../dispatch/candidates.ts'
 import { isSessionLive, readSessionsByIds } from '../../session/session-records.ts'
 import { imageRefOf } from '../session-images.ts'
-import { dependenciesMet, hasPendingDependents, isReady, waitingFor, edgeMode, edgeExplicit, upstreamClosed, dependencyEditable, validateDependsOn, normalizeUnlock } from '../../tasks/dependencies.ts'
+import { dependenciesMet, hasPendingDependents, isReady, waitingFor, edgeMode, upstreamClosed, dependencyEditable, validateDependsOn, normalizeUnlock } from '../../tasks/dependencies.ts'
 import { buildDependencyTimeline } from '../../tasks/audit.ts'
 import { appendTimeline } from '../../store/base.ts'
 import { deriveStatusEnteredAt } from '../../tasks/status-entered.ts'
@@ -448,7 +448,10 @@ export function configView(config: ConfigRecord): Record<string, unknown> {
       autoDispatch: config.jev.autoDispatch === true,
       confirmTimeoutMinutes: resolveDispatchConfirmTimeoutMinutes(config.jev),
     },
-    board: config.board,
+    board: {
+      ...config.board,
+      dependencyDefaultMode: resolveDependencyDefaultMode(config.board),
+    },
     sessionCache: resolveSessionCacheConfig(config.sessionCache),
     ui: config.ui,
     updatedAt: config.updatedAt,
@@ -496,6 +499,9 @@ export async function handleConfigPut(deps: ApiDeps, body: unknown): Promise<Jso
         ...(patch.jev.autoDispatch !== undefined ? { autoDispatch: patch.jev.autoDispatch } : {}),
         ...(patch.jev.confirmTimeoutMinutes !== undefined ? { confirmTimeoutMinutes: patch.jev.confirmTimeoutMinutes } : {}),
       }
+    }
+    if (patch.board !== undefined) {
+      next.board = { ...current.board, ...patch.board }
     }
     if (patch.ui !== undefined) {
       next.ui = { ...current.ui, ...patch.ui }
@@ -742,23 +748,28 @@ export async function handleTaskDependencyUnlock(deps: ApiDeps, taskId: string, 
   if (task === undefined) throw new ApiError('not_found', `task '${taskId}' not found`)
   if (!(task.dependsOn ?? []).includes(depId)) throw new ApiError('invalid_request', `'${depId}' is not a dependency of '${taskId}'`)
   const dependency = deps.stores.tasks.get(depId)
+  // reset 不再固定回 done：回到设置页当前配置的默认档位（旧配置=done，行为不变）。
+  const configuredDefault = resolveDependencyDefaultMode(deps.stores.config.get().board)
+  const beforeStored = task.unlock?.[depId]
   const beforeMode = edgeMode(task, depId)
-  const beforeExplicit = edgeExplicit(task, depId) ? beforeMode : 'default'
-  const targetExplicit: 'done' | 'report' | 'default' = reset ? 'default' : mode
-  if (beforeExplicit === targetExplicit) {
+  // 缺省键等价 done；reset 且默认 done 时删除键，其它情况写目标档位。
+  const targetStored: 'done' | 'report' | undefined = reset && configuredDefault === 'done' ? undefined : (reset ? configuredDefault : mode)
+  if (beforeStored === targetStored) {
     return { status: 200, body: { ok: true, task: taskSummary(deps, task), duplicate: true, rev: deps.sse.rev } }
   }
+  const changedAfter: 'done' | 'report' | 'default' = reset ? 'default' : mode
   const at = nowOf(deps)
   let updated: TaskRecord | undefined
   try {
     updated = await deps.stores.tasks.update(taskId, (current) => {
       const nextUnlock = { ...(current.unlock ?? {}) }
-      if (targetExplicit === 'default') delete nextUnlock[depId]
-      else nextUnlock[depId] = targetExplicit
+      if (targetStored === undefined) delete nextUnlock[depId]
+      else nextUnlock[depId] = targetStored
       const closedNote = upstreamClosed(dependency) ? '（上游已取消/归档，该边视为已满足）' : ''
-      const text = targetExplicit === 'default'
-        ? `依赖档位：恢复默认「验收后」· 上游${dependency?.title ?? depId}${closedNote}`
-        : `依赖档位：上游${dependency?.title ?? depId} → ${targetExplicit === 'report' ? '报告后放行' : '验收后放行'}${closedNote}`
+      const defaultLabel = configuredDefault === 'report' ? '报告后' : '验收后'
+      const text = changedAfter === 'default'
+        ? `依赖档位：恢复默认「${defaultLabel}」· 上游${dependency?.title ?? depId}${closedNote}`
+        : `依赖档位：上游${dependency?.title ?? depId} → ${changedAfter === 'report' ? '报告后放行' : '验收后放行'}${closedNote}`
       const { unlock: _oldUnlock, ...rest } = current
       void _oldUnlock
       return {
@@ -770,7 +781,7 @@ export async function handleTaskDependencyUnlock(deps: ApiDeps, taskId: string, 
           type: 'gate' as const,
           actor: 'user' as const,
           text,
-          changes: [{ field: `unlock.${depId}`, before: beforeExplicit, after: targetExplicit }],
+          changes: [{ field: `unlock.${depId}`, before: beforeStored ?? (configuredDefault === 'done' ? 'default' : beforeMode), after: changedAfter }],
         }].slice(-100),
       }
     }, typeof input.expectedRevision === 'number' ? input.expectedRevision : task.version)
@@ -829,7 +840,14 @@ export async function handleTaskDependenciesSet(deps: ApiDeps, taskId: string, b
       // 写事务内复检：单进程下 mutate 同步执行，消除「预检通过、写时成环」的窗口。
       const recheck = validateDependsOn(current.id, input.dependsOn, lookup, deps.stores.tasks.list())
       if (!recheck.ok) throw new DependencyWriteError(recheck.message)
-      const nextUnlock = normalizeUnlock(recheck.dependsOn, current.unlock)
+      const nextUnlock = normalizeUnlock(recheck.dependsOn, current.unlock) ?? {}
+      // 新增边（含人用补录）按设置页默认档位创建；已有边保留原档位。
+      const defaultMode = resolveDependencyDefaultMode(deps.stores.config.get().board)
+      if (defaultMode === 'report') {
+        for (const id of recheck.dependsOn) {
+          if (!(current.dependsOn ?? []).includes(id) && nextUnlock[id] === undefined) nextUnlock[id] = 'report'
+        }
+      }
       const {
         dependsOn: oldDependsOn,
         dependencyNotifiedAt: _oldNotifiedAt,
@@ -855,7 +873,7 @@ export async function handleTaskDependenciesSet(deps: ApiDeps, taskId: string, b
           ...(reason !== undefined && reason !== '' ? { reason } : {}),
         })),
       }
-      if (nextUnlock !== undefined) next.unlock = nextUnlock
+      if (Object.keys(nextUnlock).length > 0) next.unlock = nextUnlock
       return next
     }, typeof input.expectedRevision === 'number' ? input.expectedRevision : task.version)
   } catch (error) {

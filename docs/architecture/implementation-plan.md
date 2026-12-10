@@ -758,9 +758,11 @@ commander_task_dispatch(args)
 | 工具 | 入参（要点） | 出参（要点） | 写盘 |
 |---|---|---|---|
 | `commander_task_report` | `taskId/sessionId/seqFrom/seqTo/outcome`（`delivered|partial|blocked|no_progress`）+ `acceptance[{text,verify?,evidence?,derivedFromSeq?}]` + `summary(≤800，必填)` | `{taskId,status,evidenceState:'complete'|'insufficient',insufficient[]}` | tasks（acceptance/timeline/status=review|blocked/reportSummary；seq 越界 → error；不评估） |
+| `commander_task_steer` | `taskId + instruction(≤4000) + sessionId? + requestId?`；只接受 running 任务 + live Agent.status=running | `{taskId,sessionId,round,action:'appended'|'duplicate',taskStatus:'running',requestId,steerKey,audit}` | 否（不写任务/状态/timeline；审计落工作会话 durable `user/message`，source.kind=`commander-steer`；`agent.steer` next-step 安全点投递） |
 - **M3 新增**：`commander_task_report`（同指挥官会话作用域；schema/行为见 `m2m3-contract-patch.md` §3.2；只整理不评估；seq 越界拒绝；写 acceptance/timeline/status=review|blocked；`summary`（指挥官对最后回复的归纳，Host 不核对来源）原文落 `TaskRecord.reportSummary={text,at}`，经 `GET /commander/tasks/:id` 透出到看板抽屉「整理报告」行的「结论」卡（4 行折叠））。
 - **accept/archive/restore/cancel/continue 是「人专用 HTTP 路由」，不是模型工具**（`POST /commander/tasks/:id/accept|archive|restore|cancel|continue`，仅在界面调用；`done` 只能由人 accept 进入）。
 - **2026-12-09**：工具总数 9（`commander_task_accept` 已删除）；`review>done` 的 actor 白名单收窄为 `user_accept`；指挥官 system prompt 不再提供代验收路径。
+- **2026-12-11**：新增 `commander_task_steer`（工具总数 9 → 10）：只向 running 工作会话追加一条补充指令（`agent.steer` next-step 安全点），不改任务状态/模型，不替代 report/续派；契约见 `steering-contract-patch.md`。
 - 工具 `output.schema` 必须与真实返回一致（`commander_task_dispatch` 用 `oneOf` 覆盖三 variant；`commander_task_report` 输出字段完整），`output.render` 决定模型可见内容；不能用 `tools.schemas()` 作为动态注册的可见性判据。
 - `commander_task_update` 不接受 `status`；`done`/`archived` 不在模型可写集合内。
 - 所有工具 `execute` 返回结构化对象（供模型读），失败返回 `{ok:false, code, message}` 而不是抛异常（工具错误不等于插件崩溃）。
@@ -777,6 +779,7 @@ commander_task_dispatch(args)
 6. 能力：只写 `capabilityNeeds`（自然语言短语），不指定能力名、不读目录、不配阈值。
 7. 查询：看板用 `commander_task_list`（筛选/分页/计数），单任务明细用 `commander_task_get`；派发目标用 `commander_workspace_list`（只含已启用工作区），attach 目标用 `commander_session_list({workspaceId})`；**不得猜 workspaceId/sessionId**，也不得把工作区目录塞进任务查询。
 8. 工作区摘要：需要长期维护某个工作区的说明时用 `commander_workspace_update`（与设置页同一字段，≤500 字）；它是可与人共写的背景，不是本轮任务要求，不要塞入任务目标。
+9. 中途补充（steering）：仅当任务 running 且工作会话 live Agent 也 running 时用 `commander_task_steer`（≤4000 字）；Host 在 `agent.steer` next-step 安全点追加，不打断当前工具、不覆盖原目标。它不替代 `commander_task_report`/续派；真正终止会话用 `commander_task_update(action=cancel|block)`；`not_running` 时等回合结束再走续派。
 
 ---
 

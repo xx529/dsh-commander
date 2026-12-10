@@ -108,8 +108,9 @@ type Listener = (payload: unknown, next: () => Promise<{ kind: string; messages?
 
 function preStepListener(ctx: ReturnType<typeof createFakeCtx>): Listener {
   const listeners = (ctx.listeners.get('agent/pre-step') ?? []) as unknown as Listener[]
-  assert.equal(listeners.length, 1, 'Host 应只注册一个 agent/pre-step 接管器')
-  return listeners[0]!
+  // 2026-12-11：Host 现在还会注册 task-status 静默注入监听；rotation 接管器是后注册的那个。
+  assert.ok(listeners.length >= 1, 'Host 应注册 agent/pre-step 监听')
+  return listeners[listeners.length - 1]!
 }
 
 async function drive(listener: Listener, agentId: string, text: string) {

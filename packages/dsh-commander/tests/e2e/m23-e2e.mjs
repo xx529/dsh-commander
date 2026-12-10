@@ -312,6 +312,29 @@ try {
   writeJson(path.join(M2, '23-final-state.json'), finalState)
   add('M2 archiveSummary 存在（archivedCount/cancelledCount）', finalState?.archiveSummary !== undefined && typeof finalState.archiveSummary.archivedCount === 'number', JSON.stringify(finalState?.archiveSummary))
 
+  // ================================================================ 人操作状态变更 → 下一轮静默 context
+  // 取消非 running 的 T2（review→cancelled）：不立即触发；下一条面板消息的 turn 第一步应带 [task-status]。
+  await host.waitIdle()
+  const cancelT2 = await host.send('POST', `/commander/tasks/${t2}/cancel`, { requestId: 'req_m23_cancel_t2' })
+  writeJson(path.join(M2, '24-cancel-nonrunning.json'), cancelT2)
+  add('M2 cancel（review→cancelled）不立即触发回复', cancelT2.status === 200 && cancelT2.body?.task?.status === 'cancelled', `http=${cancelT2.status} status=${cancelT2.body?.task?.status}`)
+  const afterCancel = await host.state()
+  add('M2 cancel 非 running 保持静默（未立即开启回合）', afterCancel?.commanderBusy === false, `commanderBusy=${String(afterCancel?.commanderBusy)}`)
+  await host.waitIdle()
+  await host.send('POST', '/commander/message', { text: 'STATUS_NOTICE_PROBE 请只回复收到', requestId: `req_m23_status_notice_${Date.now()}` })
+  const statusNotices = await host.waitFor(async () => {
+    const events = await host.sessionEvents(commanderSid)
+    const hit = events.filter((event) => {
+      const text = String(event?.text ?? '')
+      return text.includes('[task-status]') && text.includes(`${t2}: review → cancelled`)
+    })
+    return hit.length > 0 ? hit : null
+  }, { timeoutMs: 30000 })
+  writeJson(path.join(M2, '25-task-status-injection.json'), { events: statusNotices ?? [] })
+  add('M2/M3 人操作状态变更静默注入下一轮 context（[task-status] + 最终状态）',
+    (statusNotices?.length ?? 0) >= 1,
+    `events=${statusNotices?.length ?? 0}`)
+
   // 环境限制项
   add('M3 审批 pending 时跳过注入 e2e', true, 'UNVERIFIED：隔离环境难稳定造 PendingApproval；由集成测试（pending_interaction skip）覆盖', 'info')
   add('M2/M3 live 看板/审批卡走查', true, 'UNVERIFIED：待 devops 重载 + 页面硬刷新后统一走查（Lead 安排）', 'info')

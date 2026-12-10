@@ -22,7 +22,8 @@ import {
   BOARD_SESSION_HINT_MAX, boardSessionHint,
   downstreamCounts, groupArchiveByMonthDay, normalizeBoardColumnFr, resizeBoardColumnFr,
   EMPTY_BOARD_FILTER, boardCapabilityBadge, boardFilterTaskTime, boardFilterTimeBounds,
-  boardWorkspaceOptions, filterBoardTasks, hasBoardFilter, matchesBoardFilter, parseBoardFilterDate,
+  boardWorkspaceOptions, boardWorkspaceFilterOptions, boardWorkspaceFilterSummary,
+  toggleBoardWorkspaceSelection, filterBoardTasks, hasBoardFilter, matchesBoardFilter, parseBoardFilterDate,
   BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
   boardKeywordFields, boardKeywordMatch, boardKeywordSegments, normalizeBoardKeyword,
   BOARD_HIDDEN_STORAGE_KEY, normalizeBoardHidden, toggleBoardHidden, boardVisibleColumns,
@@ -1149,9 +1150,9 @@ test('priority and workspace filters stack with AND', () => {
   ]
   assert.deepEqual(filterBoardTasks(rows, filter({ priority: 'high' }), FILTER_NOW).map(row => row.id), ['a', 'b'])
   // 缺省 priority 按 normal 处理，不会混进 high。
-  assert.deepEqual(filterBoardTasks(rows, filter({ workspaceId: 'ws_1' }), FILTER_NOW).map(row => row.id), ['a', 'c', 'd'])
+  assert.deepEqual(filterBoardTasks(rows, filter({ workspaceIds: ['ws_1'] }), FILTER_NOW).map(row => row.id), ['a', 'c', 'd'])
   assert.deepEqual(
-    filterBoardTasks(rows, filter({ priority: 'high', workspaceId: 'ws_1' }), FILTER_NOW).map(row => row.id),
+    filterBoardTasks(rows, filter({ priority: 'high', workspaceIds: ['ws_1'] }), FILTER_NOW).map(row => row.id),
     ['a'],
   )
 })
@@ -1222,6 +1223,94 @@ test('workspace filter options come from visible board cards, sorted by name', (
   ])
 })
 
+test('workspace multi-select filters on the union and stacks with other dimensions', () => {
+  const rows = [
+    task({ id: 'a', status: 'running', workspaceId: 'ws_1', priority: 'high', createdAt: dayOffset(0) }),
+    task({ id: 'b', status: 'review', workspaceId: 'ws_2', priority: 'normal', createdAt: dayOffset(0) }),
+    task({ id: 'c', status: 'blocked', workspaceId: 'ws_3', priority: 'low', createdAt: dayOffset(-20) }),
+    task({ id: 'd', status: 'done', workspaceId: 'ws_1', priority: 'normal' }),
+    task({ id: 'e', status: 'proposed' }),
+  ]
+  // 多选 = 并集（选中集合内即命中），空数组 = 全部（含没有工作区的卡）。
+  assert.deepEqual(filterBoardTasks(rows, filter({ workspaceIds: ['ws_1', 'ws_2'] }), FILTER_NOW).map(row => row.id), ['a', 'b', 'd'])
+  assert.deepEqual(filterBoardTasks(rows, filter({ workspaceIds: ['ws_3'] }), FILTER_NOW).map(row => row.id), ['c'])
+  assert.deepEqual(filterBoardTasks(rows, filter({ workspaceIds: [] }), FILTER_NOW).map(row => row.id), ['a', 'b', 'c', 'd', 'e'])
+  assert.equal(hasBoardFilter(filter({ workspaceIds: [] })), false)
+  assert.equal(hasBoardFilter(filter({ workspaceIds: ['ws_1'] })), true)
+  // 与优先级、时间范围仍按 AND 叠加。
+  assert.deepEqual(
+    filterBoardTasks(rows, filter({ workspaceIds: ['ws_1', 'ws_2', 'ws_3'], priority: 'high' }), FILTER_NOW).map(row => row.id),
+    ['a'],
+  )
+  assert.deepEqual(
+    filterBoardTasks(rows, filter({ workspaceIds: ['ws_1', 'ws_2', 'ws_3'], timeRange: '7d' }), FILTER_NOW).map(row => row.id),
+    ['a', 'b'],
+  )
+  // 选中的工作区没有卡时自然无命中（不会退回「全部」）。
+  assert.deepEqual(filterBoardTasks(rows, filter({ workspaceIds: ['ws_missing'] }), FILTER_NOW).map(row => row.id), [])
+  // 重复 id 不改变并集语义。
+  assert.deepEqual(filterBoardTasks(rows, filter({ workspaceIds: ['ws_1', 'ws_1'] }), FILTER_NOW).map(row => row.id), ['a', 'd'])
+})
+
+test('workspace selection options keep selected ids that no longer have a card', () => {
+  const rows = [
+    task({ id: 'a', status: 'running', workspaceId: 'ws_2' }),
+    task({ id: 'b', status: 'review', workspaceId: 'ws_1' }),
+  ]
+  const workspaces = [{ id: 'ws_1', name: 'Alpha' }, { id: 'ws_2', name: 'Beta' }]
+  // 有卡的工作区照旧按名字排序，不因选中变化而收缩。
+  assert.deepEqual(boardWorkspaceFilterOptions(rows, workspaces), [
+    { id: 'ws_1', name: 'Alpha' }, { id: 'ws_2', name: 'Beta' },
+  ])
+  // 已选中但当前没有可见卡的工作区追加在末尾，仍可在下拉里取消勾选。
+  assert.deepEqual(boardWorkspaceFilterOptions(rows, workspaces, ['ws_gone']), [
+    { id: 'ws_1', name: 'Alpha' }, { id: 'ws_2', name: 'Beta' }, { id: 'ws_gone', name: 'ws_gone' },
+  ])
+})
+
+test('workspace multi-select summary shows all / one name / N workspaces', () => {
+  const options = [
+    { id: 'ws_1', name: 'dsh-commander' },
+    { id: 'ws_2', name: 'football-lab' },
+    { id: 'ws_3', name: 'deepseek-harness' },
+  ]
+  const texts = { all: '全部工作区', many: (count: number): string => `${String(count)} 个工作区` }
+  assert.deepEqual(boardWorkspaceFilterSummary([], options, texts), { label: '全部工作区', names: [] })
+  assert.deepEqual(boardWorkspaceFilterSummary(['ws_2'], options, texts), {
+    label: 'football-lab', names: ['football-lab'],
+  })
+  assert.deepEqual(boardWorkspaceFilterSummary(['ws_1', 'ws_3'], options, texts), {
+    label: '2 个工作区', names: ['dsh-commander', 'deepseek-harness'],
+  })
+  // 缺失的工作区用 id 兜底，不丢选项。
+  assert.deepEqual(boardWorkspaceFilterSummary(['ws_gone', 'ws_1'], options, texts), {
+    label: '2 个工作区', names: ['ws_gone', 'dsh-commander'],
+  })
+})
+
+test('workspace multi-select toggle adds, removes, and ignores empty values', () => {
+  assert.deepEqual(toggleBoardWorkspaceSelection([], 'ws_1'), ['ws_1'])
+  assert.deepEqual(toggleBoardWorkspaceSelection(['ws_1'], 'ws_2'), ['ws_1', 'ws_2'])
+  assert.deepEqual(toggleBoardWorkspaceSelection(['ws_1', 'ws_2'], 'ws_1'), ['ws_2'])
+  // 重复 id 不会重复追加；空 id 不写筛选。
+  assert.deepEqual(toggleBoardWorkspaceSelection(['ws_1'], 'ws_1'), [])
+  assert.deepEqual(toggleBoardWorkspaceSelection(['ws_1'], ''), ['ws_1'])
+})
+
+test('card workspace click replaces a multi-selection with that single workspace', () => {
+  const multi = filter({ workspaceIds: ['ws_1', 'ws_2'], priority: 'high' })
+  const replaced = toggleBoardFilterValue(multi, 'workspaceId', 'ws_2')
+  assert.deepEqual(replaced.workspaceIds, ['ws_2'])
+  // 其它维度（优先级）不被卡片点击清掉。
+  assert.equal(replaced.priority, 'high')
+  // 已经只剩它时再点 = 取消工作区，其它维度仍在。
+  const cleared = toggleBoardFilterValue(replaced, 'workspaceId', 'ws_2')
+  assert.deepEqual(cleared.workspaceIds, [])
+  assert.equal(cleared.priority, 'high')
+  // 点在未选中的工作区 = 替换为那个单值，而不是追加进集合。
+  assert.deepEqual(toggleBoardFilterValue(multi, 'workspaceId', 'ws_3').workspaceIds, ['ws_3'])
+})
+
 test('session and requirement filters stack with the existing dimensions', () => {
   const rows = [
     task({ id: 'a', status: 'running', workspaceId: 'ws_1', priority: 'high', requirement: '登录改造', primarySessionId: 'sess_a' }),
@@ -1234,7 +1323,7 @@ test('session and requirement filters stack with the existing dimensions', () =>
   // 需求名按 Host 写入的归一化键比较（trim + 连续空白压一）。
   assert.deepEqual(filterBoardTasks([task({ id: 'x', requirement: ' 登录   改造 ' })], filter({ requirement: '登录 改造' }), FILTER_NOW).map(row => row.id), ['x'])
   assert.deepEqual(
-    filterBoardTasks(rows, filter({ workspaceId: 'ws_1', requirement: '登录改造', sessionId: 'sess_b' }), FILTER_NOW).map(row => row.id),
+    filterBoardTasks(rows, filter({ workspaceIds: ['ws_1'], requirement: '登录改造', sessionId: 'sess_b' }), FILTER_NOW).map(row => row.id),
     ['b'],
   )
   // 未设置分组：无需求 / 未绑定会话各成一档。
@@ -1270,12 +1359,12 @@ test('session/requirement filter options come from the full visible board', () =
 })
 
 test('card field toggle sets one dimension and the same click clears it', () => {
-  const base = filter({ priority: 'high', workspaceId: 'ws_1' })
+  const base = filter({ priority: 'high', workspaceIds: ['ws_1'] })
   const withRequirement = toggleBoardFilterValue(base, 'requirement', '登录改造')
   assert.equal(withRequirement.requirement, '登录改造')
   // 其它维度保持不动。
   assert.equal(withRequirement.priority, 'high')
-  assert.equal(withRequirement.workspaceId, 'ws_1')
+  assert.deepEqual(withRequirement.workspaceIds, ['ws_1'])
   // 再点同一值 = 取消该维度，其它筛选仍在。
   const cleared = toggleBoardFilterValue(withRequirement, 'requirement', '登录改造')
   assert.equal(cleared.requirement, '')
@@ -1283,8 +1372,8 @@ test('card field toggle sets one dimension and the same click clears it', () => 
   // 点另一个值 = 替换该维度。
   assert.equal(toggleBoardFilterValue(withRequirement, 'requirement', '导出接口').requirement, '导出接口')
   assert.equal(toggleBoardFilterValue(base, 'sessionId', 'sess_a').sessionId, 'sess_a')
-  assert.equal(toggleBoardFilterValue(base, 'workspaceId', 'ws_1').workspaceId, '')
-  // 空值（未设置工作区）不写筛选。
+  // 工作区集合恰好只有它时，再点卡片 = 取消；空值（未设置工作区）不写筛选。
+  assert.deepEqual(toggleBoardFilterValue(base, 'workspaceId', 'ws_1').workspaceIds, [])
   assert.deepEqual(toggleBoardFilterValue(base, 'workspaceId', ''), base)
 })
 
@@ -1340,15 +1429,15 @@ test('keyword stacks with workspace and priority filters (AND)', () => {
     task({ id: 'c', title: '登录改造', requirement: '登录改造', workspaceId: 'ws_1', priority: 'low' }),
   ]
   assert.deepEqual(
-    filterBoardTasks(rows, filter({ keyword: '登录', workspaceId: 'ws_1' }), FILTER_NOW).map(row => row.id),
+    filterBoardTasks(rows, filter({ keyword: '登录', workspaceIds: ['ws_1'] }), FILTER_NOW).map(row => row.id),
     ['a', 'c'],
   )
   assert.deepEqual(
-    filterBoardTasks(rows, filter({ keyword: '登录', workspaceId: 'ws_1', priority: 'high' }), FILTER_NOW).map(row => row.id),
+    filterBoardTasks(rows, filter({ keyword: '登录', workspaceIds: ['ws_1'], priority: 'high' }), FILTER_NOW).map(row => row.id),
     ['a'],
   )
   assert.deepEqual(
-    filterBoardTasks(rows, filter({ keyword: '验收', workspaceId: 'ws_1' }), FILTER_NOW).map(row => row.id),
+    filterBoardTasks(rows, filter({ keyword: '验收', workspaceIds: ['ws_1'] }), FILTER_NOW).map(row => row.id),
     [],
   )
   // 清空筛选回到全集（关键词随 EMPTY_BOARD_FILTER 一起清掉）。

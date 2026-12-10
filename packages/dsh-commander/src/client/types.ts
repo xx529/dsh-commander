@@ -466,6 +466,8 @@ export interface CommanderSnapshot {
   rotation?: RotationView
   /** R1: retired commanders (≤10, newest retired first). */
   formerCommanders?: FormerCommander[]
+  /** New dependencies' default gate (`done` / `report`); old Host omits → done. */
+  dependencyDefaultMode?: 'done' | 'report'
 }
 
 /** R1: command-session rotation status (`state.rotation`). */
@@ -835,11 +837,18 @@ export interface UiConfig {
   orbIncludeQueued?: boolean
 }
 
+/** `board` segment of `PUT /commander/config`. */
+export interface BoardConfig {
+  /** New dependencies' default gate. */
+  dependencyDefaultMode?: 'done' | 'report'
+}
+
 /** Partial `PUT /commander/config` request body. */
 export interface ConfigPatch {
   requestId?: string
   commander?: { model?: CommanderModel; agentPreset?: string; rotation?: RotationPatch }
   jev?: JevConfig
+  board?: BoardConfig
   ui?: UiConfig
 }
 
@@ -854,6 +863,7 @@ export interface ConfigView {
     rotation?: RotationConfigView
   }
   jev?: JevConfig
+  board?: BoardConfig
   ui?: UiConfig
   updatedAt?: number
 }

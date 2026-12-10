@@ -86,6 +86,11 @@ interface UiForm {
   orbIncludeQueued: boolean
 }
 
+/** 依赖默认档位草稿（board 段）。 */
+interface BoardForm {
+  dependencyDefaultMode: 'done' | 'report'
+}
+
 /** R1：轮换草稿（generation/generationStartedAt 由 Host 管理，不在这里编辑）。 */
 interface RotationForm {
   enabled: boolean
@@ -98,6 +103,7 @@ interface Baselines {
   rotation: RotationForm
   jev: JevForm
   ui: UiForm
+  board: BoardForm
   workspaces: WorkspaceDraft[]
 }
 
@@ -131,6 +137,7 @@ function initialJevForm(): JevForm {
 
 const DEFAULT_ROTATION: RotationForm = { enabled: false, periodDays: 1, includeUserTail: true, toolAudit: true }
 const DEFAULT_UI: UiForm = { theme: 'follow', entryEnabled: true, nativeShell: true, orbActivity: 'f', orbIncludeQueued: false }
+const DEFAULT_BOARD: BoardForm = { dependencyDefaultMode: 'done' }
 
 /** Render the v4 commander settings page. */
 export function CommanderSettingsSection({ store, t, openSession }: CommanderSettingsProps): ReactNode {
@@ -140,6 +147,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
   const [commanderWorkspaceId, setCommanderWorkspaceId] = React.useState('')
   const [jevForm, setJevForm] = React.useState<JevForm>(initialJevForm)
   const [uiForm, setUiForm] = React.useState<UiForm>(DEFAULT_UI)
+  const [boardForm, setBoardForm] = React.useState<BoardForm>(DEFAULT_BOARD)
   const [rotationForm, setRotationForm] = React.useState<RotationForm>(DEFAULT_ROTATION)
   const [workspaces, setWorkspaces] = React.useState<WorkspaceDraft[]>([])
   const [expandedWorkspaces, setExpandedWorkspaces] = React.useState<Record<string, boolean>>({})
@@ -147,6 +155,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
     rotation: { ...DEFAULT_ROTATION },
     jev: initialJevForm(),
     ui: { ...DEFAULT_UI },
+    board: { ...DEFAULT_BOARD },
     workspaces: [],
   }))
 
@@ -200,13 +209,17 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
       includeUserTail: config?.commander?.rotation?.includeUserTail !== false,
       toolAudit: config?.commander?.rotation?.toolAudit !== false,
     }
+    const nextBoard: BoardForm = {
+      dependencyDefaultMode: config?.board?.dependencyDefaultMode === 'report' ? 'report' : 'done',
+    }
     setJevForm(nextJev)
     setUiForm(nextUi)
     setRotationForm(nextRotation)
+    setBoardForm(nextBoard)
     setCommanderWorkspaceId(current => current !== ''
       ? current
       : (config?.commander?.workspaceId ?? state.binding?.workspaceId ?? ''))
-    setBaselines(current => ({ rotation: nextRotation, jev: nextJev, ui: nextUi, workspaces: current.workspaces }))
+    setBaselines(current => ({ rotation: nextRotation, jev: nextJev, ui: nextUi, board: nextBoard, workspaces: current.workspaces }))
   }, [state.configLoaded, state.config, state.binding?.workspaceId, jevForm, uiForm.theme])
 
   React.useEffect(() => {
@@ -238,9 +251,10 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
   const workspaceDirty = !sameJson(workspaces, baselines.workspaces)
   const dispatchDirty = !sameJson(jevForm, baselines.jev)
   const appearanceDirty = !sameJson(uiForm, baselines.ui)
+  const boardDirty = !sameJson(boardForm, baselines.board)
   const dirtyByModule: Record<SettingsModule, boolean> = {
-    // 2026-12-09：指挥官模块没有可保存字段（验收只由人做），绑定动作各自即时提交。
-    commander: false,
+    // 指挥官模块唯一可保存字段：依赖默认档位；绑定动作各自即时提交。
+    commander: boardDirty,
     rotation: rotationDirty,
     workspace: workspaceDirty,
     dispatch: dispatchDirty,
@@ -306,6 +320,15 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
         },
       }),
       () => { markSaved({ rotation: { ...rotationForm } }) },
+    )
+  }
+
+  const saveDependencyDefault = (): void => {
+    void runSave(
+      'commander',
+      () => store.saveConfig({ board: { dependencyDefaultMode: boardForm.dependencyDefaultMode } }),
+      () => { markSaved({ board: { ...boardForm } }) },
+      t('settings.deps.saved'),
     )
   }
 
@@ -383,6 +406,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
     if (activeModule === 'rotation') saveRotation()
     else if (activeModule === 'workspace') saveWorkspaces()
     else if (activeModule === 'dispatch') saveDispatch()
+    else if (activeModule === 'commander') saveDependencyDefault()
     else saveAppearance()
   }
 
@@ -391,6 +415,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
     if (activeModule === 'rotation') setRotationForm({ ...baselines.rotation })
     else if (activeModule === 'dispatch') setJevForm({ ...baselines.jev })
     else if (activeModule === 'appearance') setUiForm({ ...baselines.ui })
+    else if (activeModule === 'commander') setBoardForm({ ...baselines.board })
     else {
       workspacesDirty.current = false
       setWorkspaces(baselines.workspaces.map(row => ({ ...row })))
@@ -793,6 +818,43 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
                   </div>
                 ) : null}
                 <ResultLine result={results.selectBinding} />
+              </Card>
+
+              <Card
+                title={t('settings.deps.title')}
+                desc={t('settings.deps.desc')}
+                icon="link"
+                extra={<Pill tone={boardForm.dependencyDefaultMode === 'report' ? 'success' : 'default'}>{boardForm.dependencyDefaultMode === 'report' ? t('settings.deps.report') : t('settings.deps.done')}</Pill>}
+              >
+                <Field label={t('settings.deps.label')} hint={t('settings.deps.hint')}>
+                  <select
+                    className="dshc-field-select"
+                    data-role="dependency-default-mode"
+                    value={boardForm.dependencyDefaultMode}
+                    disabled={savingGroup === 'commander'}
+                    onChange={event => {
+                      const mode = event.target.value === 'report' ? 'report' : 'done'
+                      setBoardForm({ dependencyDefaultMode: mode })
+                    }}
+                  >
+                    <option value="done">{t('settings.deps.done')}</option>
+                    <option value="report">{t('settings.deps.report')}</option>
+                  </select>
+                </Field>
+                <div className="dshc-row-actions dshc-row-actions-start">
+                  <button
+                    type="button"
+                    className="dshc-button"
+                    data-variant="primary"
+                    data-size="sm"
+                    data-role="dependency-default-save"
+                    disabled={savingGroup !== '' || !boardDirty}
+                    onClick={saveDependencyDefault}
+                  >
+                    {savingGroup === 'commander' ? t('settings.save.saving') : t('settings.save.button')}
+                  </button>
+                </div>
+                <ResultLine result={results.commander} />
               </Card>
             </>
           ) : null}

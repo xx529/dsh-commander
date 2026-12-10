@@ -247,7 +247,7 @@ const settingsCss = rendered.settings ?? ''
 check('sidebar row renders an svg glyph', /<svg[^>]*width="16"/.test(rendered.nav ?? ''), firstLine(rendered.nav))
 check('settings opts into pointer events', /\.dshc-settings\s*\{[^}]*pointer-events:\s*auto/.test(settingsCss))
 check('settings renders five top tabs', countOf(rendered.settings, 'class="dshc-settings-tab"') === 5, String(countOf(rendered.settings, 'class="dshc-settings-tab"')))
-check('settings default tab has only the binding card after the summary hero', countOf(rendered.settings, '<section class="dshc-card"') === 1, String(countOf(rendered.settings, '<section class="dshc-card"')))
+check('settings default tab has binding + dependency-default cards after the summary hero', countOf(rendered.settings, '<section class="dshc-card"') === 2, String(countOf(rendered.settings, '<section class="dshc-card"')))
 check('settings renders bound generation meta', rendered.settings?.includes('已绑定 · 第 1 任') === true)
 check('settings binding summary has workspace/session/rotation', rendered.settings?.includes('工作区') === true && rendered.settings?.includes('会话') === true && rendered.settings?.includes('轮换') === true)
 check('settings no longer renders a model surface', rendered.settings?.includes('Provider') === false && rendered.settings?.includes('推理力度') === false && rendered.settings?.includes('Agent 预设') === false)

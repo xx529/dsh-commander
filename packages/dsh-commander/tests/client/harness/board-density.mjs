@@ -166,8 +166,8 @@ function compactOption(container) {
 function detailedOption(container) {
   return container.querySelector('.dshc-board-density-option[data-density="detailed"]')
 }
-function workspaceSelect(container) {
-  return container.querySelector('.dshc-board-filter-select[aria-label="工作区"]')
+function workspaceFilterText(container) {
+  return container.querySelector('.dshc-board-filter-ws-trigger')?.textContent ?? 'missing'
 }
 function cardOf(container, taskId) {
   return container.querySelector(`.dshc-board-card[data-task-id="${taskId}"]`)
@@ -264,19 +264,19 @@ check('global detailed resets every card and clears all overrides',
 // ---- 3. filter first, then switch density ---------------------------------
 const orderDetailed = orderOf(main.container)
 await click(main.container.querySelector('.dshc-board-card[data-task-id="t_p"] .dshc-ws-chip'))
-check('workspace chip filters to ws_1', workspaceSelect(main.container)?.value === 'ws_1'
-  && cardsOf(main.container).length === 4, `${workspaceSelect(main.container)?.value ?? 'missing'} / ${String(cardsOf(main.container).length)}`)
+check('workspace chip filters to ws_1', workspaceFilterText(main.container) === 'HtDot'
+  && cardsOf(main.container).length === 4, `${workspaceFilterText(main.container)} / ${String(cardsOf(main.container).length)}`)
 const filteredOrder = orderOf(main.container)
-const filterSelectBefore = workspaceSelect(main.container)?.value ?? ''
+const filterTextBefore = workspaceFilterText(main.container)
 
 await click(compactOption(main.container))
 check('compact option activates', densityOf(main.container) === 'compact'
   && compactOption(main.container)?.getAttribute('aria-pressed') === 'true'
   && detailedOption(main.container)?.getAttribute('aria-pressed') === 'false', densityOf(main.container))
 check('switching density keeps the filter and card order',
-  workspaceSelect(main.container)?.value === filterSelectBefore
+  workspaceFilterText(main.container) === filterTextBefore
   && orderOf(main.container) === filteredOrder,
-  `${workspaceSelect(main.container)?.value ?? 'missing'} / ${orderOf(main.container)}`)
+  `${workspaceFilterText(main.container)} / ${orderOf(main.container)}`)
 check('workspace chip stays active in compact mode',
   main.container.querySelector('.dshc-board-card[data-task-id="t_p"] .dshc-ws-chip')?.getAttribute('data-filter-active') === 'true')
 check('compact cards render title + workspace only', cardsOf(main.container).every(card => (
@@ -360,6 +360,9 @@ check('global compact clears the persisted override',
 // ---- 6. sidebar shape + same-document sync --------------------------------
 const descriptor = moduleExports.createBoardCard({ store, t })
 const sidebar = await mount(React.createElement(descriptor.component, {}))
+check('sidebar board exposes the same workspace multi-select',
+  sidebar.container.querySelector('.dshc-board-filter-ws-trigger')?.textContent === '全部工作区',
+  workspaceFilterText(sidebar.container))
 check('sidebar renders the same board in compact mode',
   densityOf(sidebar.container) === 'compact'
   && cardsOf(sidebar.container).every(card => card.querySelectorAll('.dshc-board-card-identity-row').length === 0))

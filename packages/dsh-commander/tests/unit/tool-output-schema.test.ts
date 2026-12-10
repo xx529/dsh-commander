@@ -12,8 +12,10 @@ import { createCommanderTools, hostModuleAnchors } from '../../src/host/tools/in
 import { createStores } from '../../src/host/store/index.ts'
 import { commanderDomainSpec } from '../../src/host/domain.ts'
 import { transitionTask } from '../../src/host/tasks/state-machine.ts'
+import { STEER_TEXT_MAX } from '../../src/host/config.ts'
 import {
   createFakeAgent,
+  createFakeAgents,
   createFakeCtx,
   createFakeSessionController,
   createFakeStorageDomain,
@@ -74,9 +76,12 @@ async function setup(real: RealTools) {
     prune: () => 0,
     decisions: {} as never,
   }
+  const agents = createFakeAgents()
+  agents.add('session-work-1', { status: 'running' })
   const services = {
     tools: createFakeTools(),
     sessions: { get: async (sessionId: string) => ({ id: sessionId, events: [{ seq: 1 }, { seq: 5 }, { seq: 10 }] }) },
+    agents,
     sessionController: createFakeSessionController(),
     sessionQuery: createFakeSessionQuery([{ id: 'session-1', title: '会话一', cwd: '/tmp/ws-a', createdAt: 1000, updatedAt: 2000 }]),
     workspaceRegistry: createFakeWorkspaceRegistry([{ id: 'ws-a', name: 'Workspace A', path: '/tmp/ws-a', sessionIds: ['session-1'] }]),
@@ -233,6 +238,42 @@ test('commander_task_get 未知任务走 toolError 分支且合 schema', async (
   const got = await call('commander_task_get', { taskId: 'task_missing' })
   assert.equal(got.ok, false)
   assert.equal(got.code, 'unknown_task')
+  tools.dispose()
+})
+
+test('commander_task_steer appended/duplicate/error 返回体合 schema', async (t) => {
+  const real = await loadRealTools()
+  if (real === null) {
+    t.skip('real @deepseek-ai/dsh-tools not resolvable; e2e Host round is the contract test')
+    return
+  }
+  const { stores, tools, call } = await setup(real)
+  await stores.tasks.put(baseTask({
+    id: 'task_schema_steer',
+    status: 'running',
+    workspaceId: 'ws-a',
+    primarySessionId: 'session-work-1',
+    assignments: ['session-work-1'],
+    round: 1,
+  }))
+  await stores.sessions.upsert({
+    v: 1,
+    sessionId: 'session-work-1',
+    workspaceId: 'ws-a',
+    taskId: 'task_schema_steer',
+    role: 'work',
+    mode: 'new',
+    createdAt: 1,
+    status: 'running',
+    round: 1,
+  })
+  const first = await call('commander_task_steer', { taskId: 'task_schema_steer', instruction: '补充：先跑回归', requestId: 'schema-steer-1' })
+  assert.equal(first.action, 'appended')
+  const duplicate = await call('commander_task_steer', { taskId: 'task_schema_steer', instruction: '补充：先跑回归', requestId: 'schema-steer-1' })
+  assert.equal(duplicate.action, 'duplicate')
+  const tooLong = await call('commander_task_steer', { taskId: 'task_schema_steer', instruction: 'x'.repeat(STEER_TEXT_MAX + 1) })
+  assert.equal(tooLong.ok, false)
+  assert.equal(tooLong.code, 'invalid_request')
   tools.dispose()
 })
 
