@@ -4,6 +4,7 @@
 > 任务：`task_mxgeeytj1f38ef`（high，工作区 `dsh-commander`）
 > 基线：master `4c68190`（依赖连线档位标签已推送）
 > 实现提交：`72911b4` `feat(deps): 已开工任务的人用依赖编辑器（补/删边 + 补投 + 审计）`
+> 收尾提交：`3b1d2e8` `fix(client): 已开工任务的依赖浮层也显示「下一轮等待」`
 > 依据：`docs/architecture/dependency-backfill-entry-evaluation-2026-12-10.md` §5/§7/§8.4；
 > 契约：`docs/architecture/dependency-backfill-contract-patch.md`
 > 未发版、未安装、未重启 live DSH；版本仍 `0.3.21`。
@@ -34,6 +35,7 @@
 - `packages/dsh-commander/src/client/store.ts` — store 方法
 - `packages/dsh-commander/src/client/TaskModal.tsx` — 依赖编辑器 + 下一轮文案
 - `packages/dsh-commander/src/client/BoardPage.tsx` — 保存/撤销接线 + chip「下一轮」
+- `packages/dsh-commander/src/client/DependencyGatePopover.tsx` — chip 浮层状态文案同步「下一轮等待」（收尾提交）
 - `packages/dsh-commander/src/client/board.ts` — `isStartedTaskStatus` / `edgeWaitsNextRound`
 - `packages/dsh-commander/src/client/styles.ts` — 编辑器与 chip 样式
 - `packages/dsh-commander/src/client/locales.ts` — zh/en 新 key
@@ -71,11 +73,14 @@
 构建产物 SHA-256（0.3.21 + 本轮源码，未发版）：
 
 ```
-445378b6b2f75a4a8c1ff85938359c4291e2011b2b517dc8f67a0b863d8400ed  lib/client.js
-5e61bdcdf894ca63280cf23812645b21a50a925adc3eef5c23824c3f8dc4ac9d  lib/window.js
+e432ab4388fc40d16783c6f3ecde3410b859cf0ea98cdd4d8650955b88e3ac28  lib/client.js
+c0825a61f86141d5cf9a9fa54703d974e693752932f223f0eb05670e8b2d7edc  lib/window.js
 d642ed5c4da92dae97a54f2ecb1e800fe6c818fffdea7b693772b8e6466a760a  lib/host/index.js
 07ac6104de6ca8a05ca9925329189126f856c86b08f08f8f0a6bcb6d5370aed0  native/dist/darwin-arm64/dsh-commander-shell
 ```
+
+最终复核在 `3b1d2e8`（Host 源码与 `72911b4` 相同）上重跑：typecheck PASS、958/958 单测、build、
+build:native、24 脚本 784 checks harness、m23 29/29、handoff 48/48。
 
 ## 4. 语义默认（评估 §8.4 未拍板处，按任务口径实现）
 
