@@ -1,0 +1,288 @@
+// 运行中卡片活动投影：参数摘要、工具折叠、失败/停止降级与合并推送。
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  ACTIVITY_ERROR_SESSION_STOPPED,
+  ACTIVITY_ERROR_TURN_ENDED,
+  ACTIVITY_RECENT_LIMIT,
+  foldRoundActivity,
+  summarizeToolArguments,
+} from '../../src/host/query/tool-activity.ts'
+import { computeRoundRuntime, createTaskRuntimeTracker } from '../../src/host/query/task-runtime.ts'
+import type { SessionEventLike } from '../../src/host/dsh-types.ts'
+import type { DispatchRecord, SessionLinkRecord, TaskRecord } from '../../src/host/schema.ts'
+import type { StoreSet } from '../../src/host/store/index.ts'
+
+const ev = (seq: number, type: string, time: number, data: Record<string, unknown> = {}): SessionEventLike => ({
+  seq, type, time, data: { turn: 1, ...data },
+})
+
+const call = (seq: number, time: number, name: string, args: unknown, callId: string): SessionEventLike =>
+  ev(seq, 'tool/call', time, { name, arguments: typeof args === 'string' ? args : JSON.stringify(args), callId })
+
+const result = (seq: number, time: number, callId: string, extra: Record<string, unknown> = {}): SessionEventLike =>
+  ev(seq, 'tool/result', time, { callId, ...extra })
+
+test('summarizeToolArguments mirrors trace-inspect: bash first line, file path, pattern, MCP, unknown', () => {
+  assert.equal(summarizeToolArguments('bash', '{"command":"npm run build\\n--watch"}'), 'npm run build')
+  assert.equal(summarizeToolArguments('bash', '{"description":"构建产物"}'), '构建产物')
+  assert.equal(summarizeToolArguments('read', '{"file_path":"/repo/packages/dsh-commander/src/host/index.ts"}'), '/repo/packages/dsh-commander/src/host/index.ts')
+  assert.equal(summarizeToolArguments('grep', '{"pattern":"onProgress"}'), 'onProgress')
+  assert.equal(summarizeToolArguments('web_search', '{"query":"dsh commander"}'), 'dsh commander')
+  assert.equal(summarizeToolArguments('todo_write', '{"todos":[{"a":1},{"a":2}]}'), '2 项')
+  assert.equal(summarizeToolArguments('skill', '{"name":"dsh-doc"}'), 'dsh-doc')
+  assert.equal(summarizeToolArguments('mcp__figma__create_frame', '{"nodeId":"12:3"}'), 'nodeId 12:3')
+  assert.equal(summarizeToolArguments('mystery', '{"foo":"bar","n":3}'), 'foo bar')
+  // 非 JSON：退化成首行纯文本；空参数：空串（不显示假的 JSON）。
+  assert.equal(summarizeToolArguments('bash', 'not-json'), 'not-json')
+  assert.equal(summarizeToolArguments('bash', undefined), '')
+  assert.equal(summarizeToolArguments('bash', {}), '')
+})
+
+test('summarizeToolArguments collapses whitespace and clips to 120 chars', () => {
+  const long = 'x'.repeat(300)
+  const detail = summarizeToolArguments('read', JSON.stringify({ file_path: `/tmp/${long}` }))
+  assert.equal(detail.length, 120)
+  assert.ok(detail.endsWith('…'))
+  assert.equal(summarizeToolArguments('bash', '{"command":"  echo   a   b  \\nsecond"}'), 'echo a b')
+})
+
+test('foldRoundActivity pairs call/result, computes duration, keeps newest first and picks the running tool', () => {
+  const activity = foldRoundActivity({
+    events: [
+      ev(1, 'turn/start', 1_000),
+      call(2, 1_100, 'read', { file_path: 'src/a.ts' }, 'c1'),
+      result(3, 1_400, 'c1', { content: [{ type: 'text', text: 'ok' }] }),
+      call(4, 1_500, 'bash', { command: 'npm run build' }, 'c2'),
+      ev(5, 'assistant/message', 1_550, { message: { content: [{ type: 'text', text: '继续' }] } }),
+    ],
+    roundStartAt: 1_000,
+    sessionRunning: true,
+    sessionLive: true,
+    turnStateKnown: true,
+  })
+  assert.equal(activity.toolCalls, 2)
+  assert.equal(activity.phase, 'tool')
+  assert.equal(activity.current?.name, 'bash')
+  assert.equal(activity.current?.detail, 'npm run build')
+  assert.equal(activity.current?.status, 'running')
+  assert.deepEqual(activity.recent.map((entry) => entry.name), ['bash', 'read'])
+  assert.equal(activity.recent[1]?.durationMs, 300)
+  assert.equal(activity.recent[1]?.status, 'done')
+  assert.equal(activity.lastReplyAt, 1_550)
+  assert.equal(activity.lastEventAt, 1_550)
+})
+
+test('foldRoundActivity reads error{} / isError / message.isError as failures and derives thinking after tools', () => {
+  const failed = foldRoundActivity({
+    events: [
+      ev(1, 'turn/start', 1_000),
+      call(2, 1_100, 'bash', '{"command":"false"}', 'c1'),
+      result(3, 1_300, 'c1', { error: { name: 'BashError', code: 'E1' } }),
+      call(4, 1_400, 'read', '{"file_path":"x"}', 'c2'),
+      result(5, 1_500, 'c2', { isError: true }),
+    ],
+    roundStartAt: 1_000,
+    sessionRunning: true,
+    sessionLive: true,
+    turnStateKnown: true,
+  })
+  assert.equal(failed.recent[0]?.status, 'error')
+  assert.equal(failed.recent[0]?.error, 'error')
+  assert.equal(failed.recent[1]?.error, 'BashError')
+  assert.equal(failed.recent[1]?.durationMs, 200)
+  assert.equal(failed.phase, 'thinking')
+
+  const messageFlag = foldRoundActivity({
+    events: [
+      ev(1, 'turn/start', 1_000),
+      call(2, 1_100, 'read', '{"file_path":"x"}', 'c1'),
+      result(3, 1_200, 'c1', { message: { isError: true } }),
+    ],
+    roundStartAt: 1_000,
+    sessionRunning: true,
+    sessionLive: true,
+    turnStateKnown: true,
+  })
+  assert.equal(messageFlag.recent[0]?.status, 'error')
+})
+
+test('foldRoundActivity switches to waiting once the assistant replies after the last tool', () => {
+  const activity = foldRoundActivity({
+    events: [
+      ev(1, 'turn/start', 1_000),
+      call(2, 1_100, 'read', { file_path: 'a.ts' }, 'c1'),
+      result(3, 1_200, 'c1', { content: [{ type: 'text', text: 'ok' }] }),
+      ev(4, 'assistant/message', 1_300, { message: { content: [{ type: 'text', text: '看完了' }] } }),
+    ],
+    roundStartAt: 1_000,
+    sessionRunning: true,
+    sessionLive: true,
+    turnStateKnown: true,
+  })
+  assert.equal(activity.phase, 'waiting')
+  assert.equal(activity.lastReplyAt, 1_300)
+})
+
+test('foldRoundActivity ignores events before the round and marks a dead session’s running tool as failed', () => {
+  const activity = foldRoundActivity({
+    events: [
+      call(1, 900, 'read', { file_path: 'old' }, 'old'),
+      ev(2, 'turn/start', 1_000),
+      call(3, 1_100, 'bash', { command: 'sleep 30' }, 'c1'),
+    ],
+    roundStartAt: 1_000,
+    sessionRunning: false,
+    sessionLive: false,
+    turnStateKnown: true,
+  })
+  assert.equal(activity.toolCalls, 1)
+  assert.equal(activity.recent[0]?.status, 'error')
+  assert.equal(activity.recent[0]?.error, ACTIVITY_ERROR_SESSION_STOPPED)
+  assert.equal(activity.phase, 'ended')
+})
+
+test('turn/end closes a still-running tool and a late result cannot flip it to success', () => {
+  const activity = foldRoundActivity({
+    events: [
+      ev(1, 'turn/start', 1_000),
+      call(2, 1_100, 'bash', { command: 'sleep 30' }, 'c1'),
+      ev(3, 'turn/end', 1_200),
+      result(4, 1_300, 'c1', { content: [{ type: 'text', text: 'late ok' }] }),
+    ],
+    roundStartAt: 1_000,
+    sessionRunning: false,
+    sessionLive: true,
+    turnStateKnown: true,
+  })
+  assert.equal(activity.recent[0]?.status, 'error')
+  assert.equal(activity.recent[0]?.error, ACTIVITY_ERROR_TURN_ENDED)
+  assert.equal(activity.recent[0]?.durationMs, 100)
+})
+
+test('recent is capped at ACTIVITY_RECENT_LIMIT while toolCalls keeps the full round total', () => {
+  const events: SessionEventLike[] = [ev(1, 'turn/start', 1_000)]
+  for (let i = 0; i < ACTIVITY_RECENT_LIMIT + 3; i += 1) {
+    events.push(call(2 + i, 1_100 + i * 10, 'read', { file_path: `f${String(i)}` }, `c${String(i)}`))
+  }
+  const activity = foldRoundActivity({
+    events,
+    roundStartAt: 1_000,
+    sessionRunning: true,
+    sessionLive: true,
+    turnStateKnown: true,
+  })
+  assert.equal(activity.recent.length, ACTIVITY_RECENT_LIMIT)
+  assert.equal(activity.toolCalls, ACTIVITY_RECENT_LIMIT + 3)
+  assert.equal(activity.recent[0]?.detail, `f${String(ACTIVITY_RECENT_LIMIT + 2)}`)
+})
+
+test('computeRoundRuntime carries the activity projection', () => {
+  const runtime = computeRoundRuntime({
+    events: [
+      ev(1, 'turn/start', 1_000),
+      call(2, 1_100, 'read', { file_path: 'a.ts' }, 'c1'),
+    ],
+    roundStartAt: 1_000,
+    sessionLive: true,
+    now: 1_500,
+  })
+  assert.equal(runtime.activity.phase, 'tool')
+  assert.equal(runtime.activity.current?.name, 'read')
+})
+
+function baseTask(overrides: Partial<TaskRecord> = {}): TaskRecord {
+  return {
+    v: 1, id: 'task_activity', title: '活动', goal: '目标', status: 'running',
+    workspaceId: 'ws-a', priority: 'normal', commandId: '', assignments: [],
+    primarySessionId: 'sess-1', acceptance: [], round: 2, timeline: [], version: 1,
+    createdAt: 100, updatedAt: 100, lastActivityAt: 1_300,
+    ...overrides,
+  }
+}
+
+function fakeStores(task: TaskRecord, dispatches: DispatchRecord[] = [], links: SessionLinkRecord[] = []): StoreSet {
+  return {
+    tasks: { get: (id: string) => (id === task.id ? task : undefined), list: () => [task] },
+    dispatches: { list: () => dispatches },
+    sessions: { list: () => links },
+  } as unknown as StoreSet
+}
+
+function trackerFixture(initialEvents: SessionEventLike[]) {
+  const task = baseTask()
+  const link: SessionLinkRecord = {
+    v: 1, sessionId: 'sess-1', workspaceId: 'ws-a', taskId: task.id, role: 'work', mode: 'new', createdAt: 900, round: 2, status: 'running',
+  }
+  const stores = fakeStores(task, [{ v: 1, id: 'd2', taskId: task.id, round: 2, createdAt: 1_000 } as DispatchRecord], [link])
+  const emitted: string[] = []
+  let scheduled: (() => void) | undefined
+  const tracker = createTaskRuntimeTracker({
+    ctx: { get: () => undefined, on: () => () => undefined, effect: () => () => undefined } as never,
+    stores,
+    now: () => 2_000,
+    onRuntime: (taskId) => { emitted.push(taskId) },
+    sessionLive: async () => true,
+    readEvents: async () => initialEvents,
+    setTimer: (fn) => { scheduled = fn; return 1 },
+    clearTimer: () => { scheduled = undefined },
+  })
+  return {
+    task, tracker, emitted,
+    flush: () => { const fn = scheduled; scheduled = undefined; fn?.() },
+    pending: () => scheduled !== undefined,
+  }
+}
+
+test('tracker updates activity incrementally and coalesces tool notifications', async () => {
+  const { task, tracker, emitted, flush, pending } = trackerFixture([
+    ev(1, 'turn/start', 1_000),
+    ev(2, 'step/start', 1_010),
+  ])
+  const hydrated = await tracker.ensure(task)
+  assert.equal(hydrated?.activity?.phase, 'thinking')
+  assert.equal(emitted.length, 0)
+
+  await tracker.handleEvent('sess-1', call(3, 1_100, 'read', { file_path: 'a.ts' }, 'c1'))
+  assert.equal(tracker.get(task.id)?.activity?.current?.name, 'read')
+  assert.equal(tracker.get(task.id)?.activity?.current?.status, 'running')
+  // 工具事件不立即推送，先进 150ms 合并窗口。
+  assert.equal(emitted.length, 0)
+  assert.equal(pending(), true)
+
+  await tracker.handleEvent('sess-1', result(4, 1_250, 'c1', { content: [{ type: 'text', text: 'ok' }] }))
+  assert.equal(tracker.get(task.id)?.activity?.current?.status, 'done')
+  assert.equal(tracker.get(task.id)?.activity?.current?.durationMs, 150)
+  flush()
+  assert.deepEqual(emitted, [task.id])
+
+  await tracker.handleEvent('sess-1', ev(5, 'turn/end', 1_400))
+  assert.equal(tracker.get(task.id)?.activity?.phase, 'ended')
+  // 回合事件保持立即推送。
+  assert.equal(emitted.length, 2)
+  tracker.dispose()
+})
+
+test('tracker marks runaway tools failed when the session dies and recomputes the phase', async () => {
+  let live = true
+  const task = baseTask()
+  const link: SessionLinkRecord = {
+    v: 1, sessionId: 'sess-1', workspaceId: 'ws-a', taskId: task.id, role: 'work', mode: 'new', createdAt: 900, round: 2, status: 'running',
+  }
+  const stores = fakeStores(task, [{ v: 1, id: 'd2', taskId: task.id, round: 2, createdAt: 1_000 } as DispatchRecord], [link])
+  const tracker = createTaskRuntimeTracker({
+    ctx: { get: () => undefined, on: () => () => undefined, effect: () => () => undefined } as never,
+    stores,
+    now: () => 2_000,
+    sessionLive: async () => live,
+    readEvents: async () => [ev(1, 'turn/start', 1_000), call(2, 1_100, 'bash', { command: 'sleep 30' }, 'c1')],
+  })
+  const first = await tracker.ensure(task)
+  assert.equal(first?.activity?.current?.status, 'running')
+  live = false
+  const second = await tracker.ensure(task)
+  assert.equal(second?.activity?.current?.status, 'error')
+  assert.equal(second?.activity?.current?.error, ACTIVITY_ERROR_SESSION_STOPPED)
+  assert.equal(second?.activity?.phase, 'ended')
+  tracker.dispose()
+})

@@ -240,6 +240,34 @@ export interface TaskCapabilitySummary {
 }
 
 /** 当前轮运行统计（Host 加法字段；旧宿主缺省）。 */
+export type TaskToolStatus = 'running' | 'done' | 'error'
+
+/** 一条工具调用的卡片视图（Host 已压成单行摘要，Client 不再解析完整参数）。 */
+export interface TaskToolActivityView {
+  callId: string
+  name: string
+  detail: string
+  startedAt: number
+  endedAt?: number
+  durationMs?: number
+  status: TaskToolStatus
+  error?: string
+}
+
+export type TaskActivityPhase = 'starting' | 'thinking' | 'waiting' | 'tool' | 'ended'
+
+/** 当前轮实时活动（Host 加法字段；旧 Host 缺省）。 */
+export interface TaskRoundActivityView {
+  phase: TaskActivityPhase
+  current?: TaskToolActivityView
+  /** 最新在前，≤5 条。 */
+  recent: TaskToolActivityView[]
+  lastEventAt?: number
+  turnStartedAt?: number
+  lastReplyAt?: number
+  toolCalls: number
+}
+
 export interface TaskRuntimeView {
   round: number
   startedAt: number
@@ -252,6 +280,8 @@ export interface TaskRuntimeView {
   sessionLive: boolean
   /** 是否从会话事件确认过回合状态；false = 未知，不显示「补投回报」。 */
   turnStateKnown: boolean
+  /** 当前轮实时工具活动（可选；旧 Host 不返回时卡片不渲染活动块）。 */
+  activity?: TaskRoundActivityView
 }
 
 export type PrimarySessionTitleState = 'ready' | 'pending' | 'missing'

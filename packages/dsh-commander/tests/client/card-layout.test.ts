@@ -28,6 +28,18 @@ function between(body: string, from: string, to: string): string {
   return body.slice(start, end)
 }
 
+/**
+ * 工作区 chip 在卡片外先构建，详细卡与紧凑卡共用。
+ * 因此工作区字段的 icon / 文本 / 筛选属性从这里取，需求与会话仍取身份行。
+ */
+function workspaceChipSource(): string {
+  const start = SOURCE.indexOf('const workspaceChip = (')
+  assert.ok(start >= 0, 'workspaceChip missing')
+  const end = SOURCE.indexOf('const priorityText', start)
+  assert.ok(end > start, 'workspaceChip not closed before priorityText')
+  return SOURCE.slice(start, end)
+}
+
 test('card renders head → three identity rows → foot in order', () => {
   const body = cardBody()
   const head = body.indexOf('dshc-board-card-head')
@@ -53,13 +65,18 @@ test('identity rows are workspace / requirement / session, each with icon + text
   const wsRow = identity.slice(workspace, requirement)
   const reqRow = identity.slice(requirement, session)
   const sessRow = identity.slice(session)
-  for (const row of [reqRow, wsRow, sessRow]) {
+  // 工作区 chip 提到卡片外构建（两种密度共用），身份行里只剩挂载点。
+  assert.match(wsRow, /\{workspaceChip\}/u)
+  const wsChip = workspaceChipSource()
+  for (const row of [reqRow, sessRow]) {
     assert.match(row, /dshc-board-card-identity-icon/u)
     assert.match(row, /dshc-board-card-identity-text/u)
+    assert.match(row, /dshc-board-card-identity-status/u)
   }
-  for (const row of [reqRow, sessRow]) assert.match(row, /dshc-board-card-identity-status/u)
-  assert.match(wsRow, /className="dshc-ws-chip"/u)
-  assert.match(wsRow, /<BoardIdentityIcon name="workspace"/u)
+  assert.match(wsChip, /className="dshc-ws-chip"/u)
+  assert.match(wsChip, /dshc-board-card-identity-icon/u)
+  assert.match(wsChip, /dshc-board-card-identity-text/u)
+  assert.match(wsChip, /<BoardIdentityIcon name="workspace"/u)
   // 工作区行不保留状态节点；chip 宽度随文本自适应，超出全板上限 196px / 行宽−30px 才截断。
   assert.equal(wsRow.includes('dshc-board-card-identity-status'), false)
   assert.match(reqRow, /<BoardIdentityIcon name="requirement"/u)
@@ -71,18 +88,21 @@ test('identity rows are workspace / requirement / session, each with icon + text
 test('identity fields are filter toggle buttons that never open the drawer', () => {
   const body = cardBody()
   const identity = between(body, 'dshc-board-card-identity', 'dshc-board-card-block')
+  const wsChip = workspaceChipSource()
   // 三处字段都是可点击元素，带独立筛选字段名与激活态（再点取消由 toggle 同一维度实现）。
-  for (const field of ['workspace', 'requirement', 'session']) {
+  for (const field of ['requirement', 'session']) {
     assert.match(identity, new RegExp(`data-filter-field="${field}"`, 'u'))
   }
-  assert.match(identity, /data-filter-active=\{workspaceFilterActive/u)
+  assert.match(wsChip, /data-filter-field="workspace"/u)
+  assert.match(wsChip, /data-filter-active=\{workspaceFilterActive/u)
   assert.match(identity, /data-filter-active=\{requirementFilterActive/u)
   assert.match(identity, /data-filter-active=\{sessionFilterActive/u)
-  assert.match(identity, /toggleCardFilter\('workspaceId'/u)
+  assert.match(wsChip, /toggleCardFilter\('workspaceId'/u)
   assert.match(identity, /toggleCardFilter\('requirement'/u)
   assert.match(identity, /toggleCardFilter\('sessionId'/u)
-  // 字段点击必须阻止冒泡，否则会触发卡片 onClick 打开详情。
-  assert.ok((identity.match(/event\.stopPropagation\(\)/gu) ?? []).length >= 3)
+  // 字段点击必须阻止冒泡，否则会触发卡片 onClick 打开详情。工作区 chip 在卡片外定义。
+  const fieldsSource = `${wsChip}\n${identity}`
+  assert.ok((fieldsSource.match(/event\.stopPropagation\(\)/gu) ?? []).length >= 3)
   // 未设置需求/未绑定会话也归入「未设置」分组，保持和筛选器一致。
   assert.match(SOURCE, /requirement \?\? BOARD_FILTER_UNSET/u)
   assert.match(SOURCE, /BOARD_FILTER_UNSET : sessionId/u)

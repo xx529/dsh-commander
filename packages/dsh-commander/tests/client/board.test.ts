@@ -27,6 +27,7 @@ import {
   boardKeywordFields, boardKeywordMatch, boardKeywordSegments, normalizeBoardKeyword,
   BOARD_HIDDEN_STORAGE_KEY, normalizeBoardHidden, toggleBoardHidden, boardVisibleColumns,
   visibleBoardColumnFr, applyVisibleBoardColumnFr,
+  BOARD_DENSITY_STORAGE_KEY, normalizeBoardDensity, readStoredBoardDensity, storeBoardDensity,
 } from '../../src/client/board.ts'
 import { WORKSPACE_TONE_COUNT, assignWorkspaceTones, workspacePreferredTone } from '../../src/client/board-colors.ts'
 import type { TaskDetailView, TaskSessionLinkView, TaskView } from '../../src/client/types.ts'
@@ -1018,6 +1019,27 @@ test('normalizeBoardColumnFr accepts only five positive numbers', () => {
   assert.equal(normalizeBoardColumnFr([1, 1, 1, 1, 0]), null)
   assert.equal(normalizeBoardColumnFr('nope'), null)
   assert.equal(normalizeBoardColumnFr([1, 1, 1, 1, Number.NaN]), null)
+})
+
+test('board density is a compact/detailed preference with a safe fallback', () => {
+  assert.equal(BOARD_DENSITY_STORAGE_KEY, 'dshc:board-density:v1')
+  assert.equal(normalizeBoardDensity('compact'), 'compact')
+  assert.equal(normalizeBoardDensity('detailed'), 'detailed')
+  // 缺失/损坏/未知值一律回落详细卡，避免旧偏好让看板变成意外形态。
+  assert.equal(normalizeBoardDensity(undefined), 'detailed')
+  assert.equal(normalizeBoardDensity('tiny'), 'detailed')
+
+  const memory = new Map<string, string>()
+  const storage = {
+    getItem: (key: string): string | null => memory.get(key) ?? null,
+    setItem: (key: string, value: string): void => { memory.set(key, value) },
+  }
+  assert.equal(readStoredBoardDensity(storage), 'detailed')
+  storeBoardDensity('compact', storage)
+  assert.equal(memory.get(BOARD_DENSITY_STORAGE_KEY), 'compact')
+  assert.equal(readStoredBoardDensity(storage), 'compact')
+  storeBoardDensity('detailed', storage)
+  assert.equal(readStoredBoardDensity(storage), 'detailed')
 })
 
 test('hover bubble counts merge draft+proposed, queued+running, and exclude trash/unknown', () => {

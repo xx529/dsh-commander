@@ -1717,6 +1717,59 @@ export const BOARD_COLUMN_FR_STORAGE_KEY = 'dshc:board-column-fr:v1'
 export const DEFAULT_BOARD_COLUMN_FR: readonly number[] = [1, 1, 1, 1, 1]
 
 /* ---------------------------------------------------------------------------
+ * 卡片密度（纯界面偏好）
+ *
+ * `detailed` = 现有三段大卡；`compact` = 只渲染标题 + 工作区的小卡。
+ * 只影响渲染，不进入任务数据、筛选或排序。localStorage 存字符串枚举；
+ * 缺失/损坏/未知值一律回落 detailed。
+ * ------------------------------------------------------------------------- */
+
+/** 卡片密度。 */
+export type BoardDensity = 'detailed' | 'compact'
+
+/** localStorage key（只存界面偏好）。 */
+export const BOARD_DENSITY_STORAGE_KEY = 'dshc:board-density:v1'
+
+/** 同文档多实例（主面板 + 右侧栏页签）同步用的自定义事件。 */
+export const BOARD_DENSITY_EVENT = 'dshc:board-density-changed'
+
+/** 归一化密度值：只有显式 compact 才紧凑，其它一律详细。 */
+export function normalizeBoardDensity(value: unknown): BoardDensity {
+  return value === 'compact' ? 'compact' : 'detailed'
+}
+
+/** 读取本地密度偏好；localStorage 不可用/损坏时回落 detailed。 */
+export function readStoredBoardDensity(storage: BoardReadStorage | undefined = defaultBoardReadStorage()): BoardDensity {
+  try {
+    return normalizeBoardDensity(storage?.getItem(BOARD_DENSITY_STORAGE_KEY) ?? null)
+  } catch {
+    return 'detailed'
+  }
+}
+
+/**
+ * 写入本地密度偏好，并在同文档广播（主面板与右侧栏页签各有一个 BoardPage）。
+ * 跨窗口同步由另一个 BoardPage 监听 `storage` 事件完成。写入失败静默。
+ */
+export function storeBoardDensity(
+  density: BoardDensity,
+  storage: BoardReadStorage | undefined = defaultBoardReadStorage(),
+): void {
+  const next = normalizeBoardDensity(density)
+  try {
+    storage?.setItem(BOARD_DENSITY_STORAGE_KEY, next)
+  } catch {
+    /* localStorage 不可用时仅本次会话生效 */
+  }
+  if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return
+  try {
+    window.dispatchEvent(new CustomEvent(BOARD_DENSITY_EVENT, { detail: next }))
+  } catch {
+    /* 自定义事件不可用时由调用方本地 state 兜底 */
+  }
+}
+
+/* ---------------------------------------------------------------------------
  * 泳道隐藏（整列，含列头）
  *
  * 纯视图状态：隐藏的列不渲染，剩余列按原 fr 比例重新分配宽度；不改筛选、

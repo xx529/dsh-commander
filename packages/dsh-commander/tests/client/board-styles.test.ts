@@ -57,6 +57,31 @@ test('card title is 13.5px/600 with the two-line clamp preserved', () => {
   assert.match(block(STYLES, '.dshc-board-card'), /--dshc-board-title-line:\s*18px;/u)
 })
 
+/**
+ * 紧凑密度（2026-12-10）：只显示标题 + 工作区，约 51px 两行。
+ * 这里锁住尺寸与单行省略，避免以后被详细卡的两行 clamp 覆盖。
+ */
+test('compact density keeps a two-line 48–60px card with a single-line title', () => {
+  const card = block(STYLES, ".dshc-board-card[data-density='compact']")
+  assert.match(card, /padding:\s*7px 10px;/u)
+  assert.match(card, /gap:\s*3px;/u)
+  // 工作区 chip 不再为未读徽标预留 30px。
+  assert.match(card, /--dshc-board-ws-chip-reserve:\s*0px;/u)
+
+  const title = block(STYLES, ".dshc-board-card[data-density='compact'] .dshc-board-card-title")
+  assert.match(title, /display:\s*block;/u)
+  assert.match(title, /font-size:\s*12\.5px;/u)
+  assert.match(title, /line-height:\s*16px;/u)
+  assert.match(title, /white-space:\s*nowrap;/u)
+  assert.match(title, /text-overflow:\s*ellipsis;/u)
+
+  assert.match(block(STYLES, '.dshc-board-card-compact-workspace'), /height:\s*16px;/u)
+  assert.match(
+    block(STYLES, ".dshc-board[data-density='compact'] .dshc-board-column-body"),
+    /gap:\s*5px;/u,
+  )
+})
+
 test('card identity rows share one 16px line and a fixed right status column', () => {
   const card = block(STYLES, '.dshc-board-card')
   assert.match(card, /--dshc-board-identity-line:\s*16px;/u)
@@ -325,12 +350,16 @@ test('workspace chip restores tone colors and same-color icon/text', () => {
   assert.match(name, /white-space:\s*nowrap;/u)
 })
 
-test('board filter bar wraps without squeezing columns and right-aligns the result count', () => {
+test('board filter bar wraps without squeezing columns and right-aligns the density control + count', () => {
   const bar = block(STYLES, '.dshc-board-filters')
   assert.match(bar, /display:\s*flex;/u)
   assert.match(bar, /flex-wrap:\s*wrap;/u)
+  // 密度切换贴右；「显示 N/N」紧跟其后，仍是整行最右锚点。
+  const density = block(STYLES, '.dshc-board-density')
+  assert.match(density, /margin-left:\s*auto;/u)
+  assert.match(density, /height:\s*24px;/u)
   const count = block(STYLES, '.dshc-board-filter-count')
-  assert.match(count, /margin-left:\s*auto;/u)
+  assert.match(count, /margin-left:\s*8px;/u)
   assert.match(count, /font-variant-numeric:\s*tabular-nums;/u)
 })
 
@@ -567,4 +596,15 @@ test('pending-report badge uses the review lane tone with a soft fill', () => {
   assert.match(badge, /color:\s*var\(--dshc-col-review\);/u)
   assert.match(badge, /border-color:\s*color-mix\(in srgb, var\(--dshc-col-review\) 62%, transparent\);/u)
   assert.match(badge, /background:\s*color-mix\(in srgb, var\(--dshc-col-review\) 14%, transparent\);/u)
+})
+
+test('frame top clearance stays on the main panel and is dropped in the sidebar tab', () => {
+  // DSH 根元素恒定发布 --dsh-frame-top-clearance（macOS 48px），供主面板入口页让位；
+  // 右侧栏页签已在标题栏下方，继承它会在看板顶部多出一条空带（2026-12-10 用户反馈）。
+  assert.match(block(STYLES, '.dshc-board'), /padding-top:\s*var\(--dsh-frame-top-clearance, 0px\);/u)
+  assert.match(block(STYLES, '[data-commander-board-sidebar] .dshc-board'), /padding-top:\s*0;/u)
+  // 覆盖规则必须比 `.dshc-board` 更具体（属性选择器 + 类名），不能靠先后顺序碰巧生效。
+  const boardAt = STYLES.indexOf('.dshc-board {')
+  const sidebarAt = STYLES.indexOf('[data-commander-board-sidebar] .dshc-board {')
+  assert.ok(boardAt >= 0 && sidebarAt > boardAt, 'sidebar override must follow the base rule')
 })

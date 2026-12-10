@@ -108,6 +108,10 @@ test('board/approval/system copy is actually localized (spot checks)', () => {
   assert.equal(DICTIONARIES.zh['board.column.running'], '运行中')
   assert.equal(DICTIONARIES.zh['board.card.queued'], '排队中')
   assert.equal(DICTIONARIES.en['board.card.queued'], 'Queued')
+  assert.equal(DICTIONARIES.zh['board.density.detailed'], '详细')
+  assert.equal(DICTIONARIES.zh['board.density.compact'], '紧凑')
+  assert.equal(DICTIONARIES.en['board.density.detailed'], 'Detailed')
+  assert.equal(DICTIONARIES.en['board.density.compact'], 'Compact')
   // A v3 卡片底行/胶囊 tooltip：zh/en 两侧都要落地，缺一侧 live 会直出 key。
   assert.equal(DICTIONARIES.zh['board.card.steps'], '{steps} 步')
   assert.equal(DICTIONARIES.en['board.card.steps'], '{steps} steps')

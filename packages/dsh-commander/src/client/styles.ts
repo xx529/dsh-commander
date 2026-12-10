@@ -441,6 +441,7 @@ export const STYLES = `
 /* ------------------------------------------------- M2 board page */
 .dshc-board {
   position: relative; isolation: isolate; display: flex; flex-direction: column; height: 100%; min-height: 0; box-sizing: border-box;
+  /* DSH 根元素恒定发布 48px「窗口顶部让位」（macOS），只有主面板入口页需要；右侧栏页签见下方覆盖。 */
   padding-top: var(--dsh-frame-top-clearance, 0px);
   background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary);
   pointer-events: auto;
@@ -462,6 +463,12 @@ ${BOARD_COLOR_CSS_DARK}
     --dshc-requirement-accent: #f0b44c;
   }
 }
+/*
+ * 右侧栏页签（BoardCardEntry 的容器标记）：宿主已把内容放在页签标题栏下方，
+ * 再继承主面板的 48px 顶部让位就变成顶部一条空带（2026-12-10 用户反馈）。
+ * 该规则比基础规则多一个属性选择器，稳定压过上面的 padding-top。
+ */
+[data-commander-board-sidebar] .dshc-board { padding-top: 0; }
 /* 列头色点 + 计数、卡片左边框都取本列的 --dshc-col。 */
 .dshc-board-column[data-column='proposed'] { --dshc-col: var(--dshc-col-proposed); }
 .dshc-board-column[data-column='running'] { --dshc-col: var(--dshc-col-running); }
@@ -523,8 +530,31 @@ ${BOARD_COLOR_CSS_DARK}
   border-color: var(--dshc-board-accent);
 }
 .dshc-board-filter-restore:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
+/* 卡片密度切换：贴右的分段控件，始终在「显示 N/N」左侧。 */
+.dshc-board-density {
+  display: inline-flex; align-items: center; gap: 2px; flex: none;
+  height: 24px; padding: 2px; margin-left: auto; border-radius: 7px;
+  background: var(--dsw-alias-bg-layer-2);
+  border: 1px solid var(--dsw-alias-border-l1);
+}
+.dshc-board-density-option {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  height: 20px; padding: 0 7px; border: 0; border-radius: 5px; font-family: inherit;
+  font-size: 10.5px; line-height: 20px; color: var(--dsw-alias-label-tertiary);
+  background: transparent; cursor: pointer;
+  transition: background-color .12s ease, color .12s ease, box-shadow .12s ease;
+}
+.dshc-board-density-option:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
+.dshc-board-density-option[data-active='true'] {
+  color: var(--dsw-alias-label-primary); font-weight: 600;
+  background: var(--dsw-alias-card-fill, var(--dsw-alias-bg-base));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+}
+.dshc-board-density-option:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
+.dshc-board-density-option svg { display: block; flex: none; opacity: .82; }
+.dshc-board-density-option[data-active='true'] svg { opacity: 1; }
 .dshc-board-filter-count {
-  margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums;
+  margin-left: 8px; white-space: nowrap; font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-quaternary);
 }
 .dshc-board-tabs {
@@ -658,7 +688,6 @@ ${BOARD_COLOR_CSS_DARK}
   outline: 2px solid var(--dsw-alias-border-selected);
   outline-offset: 2px;
 }
-
 /* ---------------------------------------------------------------- 卡片移动动效
  * 飞层固定在看板根节点内、列滚动容器外；ghost 用 fixed 定位，避免被列 body 裁剪。
  * 看板根节点 isolation:isolate 把 z-index 收在自己的 stacking context 里。
@@ -838,6 +867,148 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   background: color-mix(in srgb, var(--dshc-col-review) 14%, transparent);
 }
 .dshc-board-card[data-unread='true'] { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, var(--dsw-alias-border-l1)); }
+
+/* ---------------------------------------------------------------- 运行中活动（tool call）
+ * 详细卡：第一行工具名 + 参数摘要，第二行状态 + 时长，固定 3 行迷你时间线。
+ * hover/聚焦在卡片内绝对定位展开浮层；不占文档流，卡片高度不变。
+ * 紧凑卡：只在工作区行右侧放脉冲点 + 工具名，不新增行。
+ */
+.dshc-activity {
+  position: relative;
+  display: flex; flex-direction: column; gap: 3px;
+  min-width: 0; margin-top: 1px; padding: 6px 7px 5px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--dshc-col-running, var(--dsw-alias-brand-primary)) 5%, var(--dsw-alias-bg-layer-1));
+  border: 1px solid color-mix(in srgb, var(--dshc-col-running, var(--dsw-alias-brand-primary)) 18%, var(--dsw-alias-border-l1));
+  font-size: 10px; color: var(--dsw-alias-label-secondary);
+  cursor: default; outline: none;
+}
+.dshc-activity:focus-visible { outline: 1px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
+.dshc-activity[data-tone='warn'] {
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 7%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 30%, var(--dsw-alias-border-l1));
+}
+.dshc-activity[data-tone='error'] {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 7%, var(--dsw-alias-bg-layer-1));
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 30%, var(--dsw-alias-border-l1));
+}
+.dshc-activity-head { display: flex; align-items: center; gap: 5px; min-width: 0; height: 13px; }
+.dshc-activity-pulse {
+  flex: none; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--dshc-col-running, var(--dsw-alias-state-success-primary));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dshc-col-running, var(--dsw-alias-state-success-primary)) 18%, transparent);
+  animation: dshc-activity-pulse 1.8s ease-in-out infinite;
+}
+.dshc-activity-pulse[data-tone='success'] { background: var(--dsw-alias-state-success-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent); animation: none; }
+.dshc-activity-pulse[data-tone='warn'] { background: var(--dsw-alias-state-warn-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent); }
+.dshc-activity-pulse[data-tone='error'] { background: var(--dsw-alias-state-error-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, transparent); animation: none; }
+.dshc-activity-pulse[data-tone='idle'] { background: var(--dsw-alias-label-quaternary); box-shadow: none; animation: none; }
+@keyframes dshc-activity-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .55; transform: scale(.82); }
+}
+.dshc-activity-name {
+  flex: none; max-width: 46%; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10px; font-weight: 600; color: var(--dsw-alias-label-primary);
+}
+.dshc-activity-name[data-kind='phase'] {
+  font-family: inherit; font-weight: 500; color: var(--dsw-alias-label-secondary);
+}
+.dshc-activity-detail {
+  flex: 1 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 9.5px; color: var(--dsw-alias-label-tertiary);
+}
+.dshc-activity-meta {
+  display: flex; align-items: center; gap: 4px; min-width: 0; height: 12px;
+  overflow: hidden; white-space: nowrap;
+  font-size: 9.5px; color: var(--dsw-alias-label-quaternary); font-variant-numeric: tabular-nums;
+}
+.dshc-activity-status[data-tone='live'] { color: var(--dshc-col-running, var(--dsw-alias-state-success-primary)); }
+.dshc-activity-status[data-tone='success'] { color: var(--dsw-alias-state-success-primary); }
+.dshc-activity-status[data-tone='warn'] { color: var(--dsw-alias-state-warn-primary); }
+.dshc-activity-status[data-tone='error'] { color: var(--dsw-alias-state-error-primary); }
+.dshc-activity-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.dshc-activity-row {
+  display: grid; grid-template-columns: 12px max-content minmax(0, 1fr) auto;
+  align-items: center; gap: 4px; height: 14px; min-height: 14px;
+  font-size: 9.5px; color: var(--dsw-alias-label-tertiary); min-width: 0;
+}
+.dshc-activity-row-icon { display: inline-flex; align-items: center; justify-content: center; color: var(--dsw-alias-label-quaternary); }
+.dshc-activity-row[data-status='running'] .dshc-activity-row-icon { color: var(--dshc-col-running, var(--dsw-alias-brand-primary)); }
+.dshc-activity-row[data-status='done'] .dshc-activity-row-icon { color: var(--dsw-alias-state-success-primary); }
+.dshc-activity-row[data-status='error'] .dshc-activity-row-icon { color: var(--dsw-alias-state-error-primary); }
+.dshc-activity-glyph { display: block; }
+.dshc-activity-row-name {
+  max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  color: var(--dsw-alias-label-secondary);
+}
+.dshc-activity-row[data-status='running'] .dshc-activity-row-name { color: var(--dsw-alias-label-primary); font-weight: 600; }
+.dshc-activity-row-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-quaternary); }
+.dshc-activity-row-time { color: var(--dsw-alias-label-quaternary); font-variant-numeric: tabular-nums; }
+.dshc-activity-row[data-status='running'] .dshc-activity-row-time { color: var(--dshc-col-running, var(--dsw-alias-brand-primary)); }
+.dshc-activity-row[data-status='error'] .dshc-activity-row-time { color: var(--dsw-alias-state-error-primary); }
+.dshc-activity-row[data-empty='true'] { display: block; opacity: .5; }
+.dshc-activity-empty-line {
+  display: block; height: 1px; margin-top: 6px;
+  border-top: 1px dashed color-mix(in srgb, var(--dsw-alias-label-quaternary) 32%, transparent);
+}
+/* 浮层锚点：绝对定位在活动块下方/上方，不参与卡片布局，因此不会把卡片撑高或推开相邻卡。 */
+.dshc-activity-popover-anchor {
+  position: absolute; left: 0; right: 0; z-index: 26;
+  top: calc(100% + 6px);
+}
+.dshc-activity-popover-anchor[data-placement='above'] { top: auto; bottom: calc(100% + 6px); }
+.dshc-activity-popover {
+  max-height: 268px; overflow-y: auto; box-sizing: border-box;
+  padding: 9px 10px; border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l2);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .20);
+  font-size: 10px; color: var(--dsw-alias-label-secondary); cursor: default;
+}
+.dshc-activity-popover[data-tone='error'] { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 42%, var(--dsw-alias-border-l2)); }
+.dshc-activity-popover-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+.dshc-activity-popover-title { font-size: 10.5px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.dshc-activity-popover-count { font-size: 9.5px; color: var(--dsw-alias-label-quaternary); font-variant-numeric: tabular-nums; }
+.dshc-activity-popover-empty { padding: 6px 0 8px; color: var(--dsw-alias-label-quaternary); }
+.dshc-activity-pop-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.dshc-activity-pop-row { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: 5px; align-items: start; }
+.dshc-activity-pop-icon { display: inline-flex; align-items: center; height: 13px; color: var(--dsw-alias-label-quaternary); }
+.dshc-activity-pop-row[data-status='running'] .dshc-activity-pop-icon { color: var(--dshc-col-running, var(--dsw-alias-brand-primary)); }
+.dshc-activity-pop-row[data-status='done'] .dshc-activity-pop-icon { color: var(--dsw-alias-state-success-primary); }
+.dshc-activity-pop-row[data-status='error'] .dshc-activity-pop-icon { color: var(--dsw-alias-state-error-primary); }
+.dshc-activity-pop-body { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.dshc-activity-pop-title { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+.dshc-activity-pop-name {
+  flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10px; font-weight: 600; color: var(--dsw-alias-label-primary);
+}
+.dshc-activity-pop-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-tertiary); }
+.dshc-activity-pop-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 9px; color: var(--dsw-alias-label-quaternary); font-variant-numeric: tabular-nums; }
+.dshc-activity-pop-error { color: var(--dsw-alias-state-error-primary); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshc-activity-popover-foot {
+  margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--dsw-alias-border-l1);
+  font-size: 9px; color: var(--dsw-alias-label-quaternary);
+}
+/* 紧凑卡：工作区 chip 让出右侧空间，活动指示单行省略；高度仍为一行。 */
+.dshc-activity-compact {
+  margin-left: auto; flex: 0 1 auto; min-width: 0; max-width: 54%;
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 9.5px; color: var(--dsw-alias-label-tertiary);
+  white-space: nowrap; overflow: hidden;
+}
+.dshc-board-card[data-density='compact'] .dshc-board-card-compact-workspace .dshc-ws-chip {
+  flex: 0 1 auto; max-width: calc(100% - 74px);
+}
+.dshc-activity-compact-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dshc-activity-compact[data-state='stopped'] .dshc-activity-compact-text { color: var(--dsw-alias-state-error-primary); }
+.dshc-activity-compact[data-state='disconnected'] .dshc-activity-compact-text,
+.dshc-activity-compact[data-state='stalled'] .dshc-activity-compact-text { color: var(--dsw-alias-state-warn-primary); }
 /* 第三段：底行 = 时长 · 步数 · 绝对时间 | 能力；hover 能力让位给右下角操作。 */
 .dshc-board-card-foot {
   display: flex; align-items: center; gap: 8px; min-height: 14px; padding-top: 6px;
@@ -980,6 +1151,29 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 .dshc-dep-gate-list li[data-ok='true'] .dshc-dep-title { color: var(--dsw-alias-label-tertiary); text-decoration: line-through; }
 .dshc-dep-more { justify-content: center; color: var(--dsw-alias-label-quaternary); font-size: 9px; }
 .dshc-board-state { padding: 24px; text-align: center; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
+/* 紧凑卡：只留「标题一行 + 工作区」两行；padding 7/10、gap 3、16px 行高 ⇒ 约 51px。
+   详细卡的三段身份/底行/操作按钮在 JSX 里不渲染，这里只负责紧凑态尺寸与省略。
+   放在详细卡规则之后：选择器更长，既覆盖基类，也不打乱基类的声明块锚点。 */
+.dshc-board-card[data-density='compact'] {
+  gap: 3px; padding: 7px 10px;
+  /* 没有未读徽标占位：工作区 chip 可用满整行宽度。 */
+  --dshc-board-ws-chip-max: 100%;
+  --dshc-board-ws-chip-reserve: 0px;
+}
+.dshc-board-card[data-density='compact'] .dshc-board-card-head { align-items: center; }
+.dshc-board-card[data-density='compact'] .dshc-board-card-title {
+  display: block; font-size: 12.5px; line-height: 16px;
+  white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal;
+}
+.dshc-board-card-compact-workspace { display: flex; align-items: center; min-width: 0; height: 16px; }
+/* 与工作区行同选择器、放在后面的覆盖：即使行内还有活动指示器，也让 chip 先按内容
+   取宽，再由同一 flex 行按需收缩（覆盖更早的「预留 74px」静态上限）。 */
+.dshc-board-card[data-density='compact'] .dshc-board-card-compact-workspace .dshc-ws-chip {
+  height: 16px; max-width: 100%;
+}
+.dshc-board-card[data-density='compact'] .dshc-ws-chip .dshc-board-card-identity-text { font-size: 9.5px; }
+/* 紧凑模式只收卡片间距，不改列宽/列最小宽度与拖拽逻辑。 */
+.dshc-board[data-density='compact'] .dshc-board-column-body { gap: 5px; }
 
 /* ------------------------------------------------- archive (trash) */
 .dshc-archive { flex: 1; min-height: 0; display: flex; flex-direction: column; }

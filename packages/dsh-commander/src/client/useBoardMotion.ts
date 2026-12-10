@@ -74,6 +74,11 @@ export interface BoardMotionOptions {
   signature: string
   /** 抽屉打开、回收站 tab、列宽拖拽时关闭，避免 ghost 压住抽屉或和 resize 打架。 */
   enabled?: boolean
+  /**
+   * 布局形态切换（如卡片密度）。变化时取消在飞动画、重测当前 rects 并直接落位，
+   * 不把旧形态的高度当成 FLIP 起点，避免切换后第一次任务更新从错误位置飞入。
+   */
+  resetKey?: string
 }
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect
@@ -187,9 +192,10 @@ function cloneGhost(
  * 事务失败/动画不可用时静默退回最终布局，不阻塞任何看板操作。
  */
 export function useBoardMotion(options: BoardMotionOptions): void {
-  const { boardRef, flightLayerRef, signature, enabled = true } = options
+  const { boardRef, flightLayerRef, signature, enabled = true, resetKey = '' } = options
   const previousRef = React.useRef<Map<string, LiveSnapshot> | null>(null)
   const initializedRef = React.useRef(false)
+  const resetKeyRef = React.useRef(resetKey)
   const flightsRef = React.useRef(new Map<string, FlightState>())
   const temporaryRef = React.useRef(new Map<string, TemporaryState>())
   const exitsRef = React.useRef(new Set<ExitState>())
@@ -495,6 +501,14 @@ export function useBoardMotion(options: BoardMotionOptions): void {
     }
     const board = boardRef.current
     if (board === null) return
+    if (resetKey !== resetKeyRef.current) {
+      // 形态切换：旧 rect 属于另一套卡片高度，不能当 FLIP 起点。
+      resetKeyRef.current = resetKey
+      settleAll()
+      previousRef.current = measureBoard(board).live
+      initializedRef.current = true
+      return
+    }
     const startedAt = nowMs()
 
     const carried = suspendFlights()
@@ -577,7 +591,7 @@ export function useBoardMotion(options: BoardMotionOptions): void {
     board.dataset.motionLastFlights = String(plan.flights.length)
     board.dataset.motionLastFlips = String(plan.flips.length)
     board.dataset.motionLastMs = (nowMs() - startedAt).toFixed(2)
-  }, [signature, enabled])
+  }, [signature, enabled, resetKey])
 
   // 滚动 / 窗口 resize / 列宽变化：不硬接动画，先落位再刷新 rects。
   React.useEffect(() => {

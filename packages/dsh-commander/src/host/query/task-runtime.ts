@@ -11,6 +11,18 @@ import type { StoreSet } from '../store/index.ts'
 import type { TaskRecord } from '../schema.ts'
 import { isSessionLive, readSessionEvents } from '../session/session-records.ts'
 import { findWorkLink } from '../trigger/status.ts'
+import {
+  ACTIVITY_ERROR_SESSION_STOPPED,
+  ACTIVITY_ERROR_TURN_ENDED,
+  ACTIVITY_RECENT_LIMIT,
+  applyToolResult,
+  closeRunningTools,
+  emptyActivity,
+  foldRoundActivity,
+  refreshActivityPhase,
+  toolActivityFromCall,
+  type TaskRoundActivity,
+} from './tool-activity.ts'
 
 /** 卡片可消费的当前轮运行视图（字段均为加法；旧 Client 忽略）。 */
 export interface TaskRoundRuntime {
@@ -30,6 +42,8 @@ export interface TaskRoundRuntime {
   sessionLive: boolean
   /** 是否从事件确认过回合状态；false 时 Client 不显示「补投回报」。 */
   turnStateKnown: boolean
+  /** 当前轮实时活动（工具调用 / 思考中）；可选，旧 Client 忽略。 */
+  activity?: TaskRoundActivity
 }
 
 export interface TaskRuntimeTracker {
@@ -37,13 +51,15 @@ export interface TaskRuntimeTracker {
   get(taskId: string): TaskRoundRuntime | undefined
   /** 快照/首次事件时水合，并刷新 live 状态；非 running 任务直接清空。 */
   ensure(task: TaskRecord): Promise<TaskRoundRuntime | undefined>
-  /** 处理 session/event；只消费 turn/start、step/start、turn/end。 */
+  /** 处理 session/event；消费回合、工具与助手事件。 */
   handleEvent(sessionId: string, event: SessionEventLike): Promise<void>
   subscribe(): () => void
   dispose(): void
 }
 
 interface RuntimeState extends TaskRoundRuntime {
+  /** 运行中任务始终持有活动对象（空活动也可读）。 */
+  activity: TaskRoundActivity
   roundStartAt: number
   /** 已水合事件的最后 seq / time，避免同一事件在水合后再计一次 step。 */
   lastSeq: number
@@ -59,9 +75,17 @@ interface RuntimeDeps {
   /** 测试注入：默认 isSessionLive/readSessionEvents。 */
   sessionLive?: (ctx: CordisContext, sessionId: string) => Promise<boolean>
   readEvents?: (ctx: CordisContext, sessionId: string) => Promise<SessionEventLike[]>
+  /** 测试注入：工具事件合并推送的定时器（默认全局 setTimeout）。 */
+  setTimer?: (fn: () => void, ms: number) => unknown
+  clearTimer?: (handle: unknown) => void
 }
 
-const TURN_TYPES = new Set(['turn/start', 'step/start', 'turn/end'])
+/** 工具事件合并窗口：同一任务在一个窗口内最多推一次整行。 */
+export const RUNTIME_NOTIFY_WINDOW_MS = 150
+
+/** 活动折叠需要的事件集合（步骤事件也推进 lastEventAt，用于「多久没动静」判断）。 */
+const RUNTIME_EVENT_TYPES = new Set(['turn/start', 'step/start', 'turn/end', 'tool/call', 'tool/result', 'assistant/message'])
+
 const eventTime = (event: SessionEventLike): number => (typeof event.time === 'number' && Number.isFinite(event.time) ? event.time : 0)
 const eventSeq = (event: SessionEventLike): number => (typeof event.seq === 'number' && Number.isFinite(event.seq) ? event.seq : 0)
 
@@ -87,6 +111,7 @@ interface ComputedRuntime {
   turnStateKnown: boolean
   lastSeq: number
   lastEventAt: number
+  activity: TaskRoundActivity
 }
 
 /** 从完整事件日志折出当前轮统计（纯函数，便于单测）。 */
@@ -98,7 +123,7 @@ export function computeRoundRuntime(input: {
   lastActivityAt?: number
 }): ComputedRuntime {
   const relevant = input.events
-    .filter((event) => TURN_TYPES.has(event.type ?? '') && eventTime(event) >= input.roundStartAt)
+    .filter((event) => RUNTIME_EVENT_TYPES.has(event.type ?? '') && eventTime(event) >= input.roundStartAt)
     .sort((left, right) => eventTime(left) - eventTime(right) || eventSeq(left) - eventSeq(right))
   let startedAt = 0
   let lastStartAt = 0
@@ -139,6 +164,13 @@ export function computeRoundRuntime(input: {
     turnStateKnown,
     lastSeq,
     lastEventAt,
+    activity: foldRoundActivity({
+      events: input.events,
+      roundStartAt: input.roundStartAt,
+      sessionRunning,
+      sessionLive: input.sessionLive,
+      turnStateKnown,
+    }),
   }
 }
 
@@ -153,6 +185,7 @@ function viewOf(state: RuntimeState, now: number): TaskRoundRuntime {
     sessionRunning: state.sessionRunning,
     sessionLive: state.sessionLive,
     turnStateKnown: state.turnStateKnown,
+    activity: state.activity,
   }
 }
 
@@ -206,6 +239,7 @@ export function createTaskRuntimeTracker(deps: RuntimeDeps): TaskRuntimeTracker 
       roundStartAt,
       lastSeq: computed.lastSeq,
       lastEventAt: computed.lastEventAt,
+      activity: computed.activity,
     }
     states.set(task.id, state)
     return state
@@ -239,16 +273,63 @@ export function createTaskRuntimeTracker(deps: RuntimeDeps): TaskRuntimeTracker 
     if (!live && state.sessionRunning) {
       state.sessionRunning = false
       state.endedAt = Math.max(state.startedAt, task.lastActivityAt ?? now())
-    } else if (live && state.sessionLive) {
-      // 会话重新 live 不等于回合在跑：保持事件推导出的 sessionRunning。
     }
+    // 会话停止时把仍在 running 的工具标失败；重新 live 不会把失败的调用翻回成功。
+    if (!live) closeRunningTools(state.activity, ACTIVITY_ERROR_SESSION_STOPPED)
+    refreshActivityPhase(state.activity, {
+      sessionRunning: state.sessionRunning,
+      sessionLive: live,
+      turnStateKnown: state.turnStateKnown,
+    })
     const at = now()
     return viewOf(state, at)
   }
 
-  const handleEvent = async (sessionId: string, event: SessionEventLike): Promise<void> => {
+  // 工具事件合并推送：turn/step/assistant 保持即时，tool/call|tool/result 走 150ms 尾随窗口，
+  // 避免并行工具批次把看板整页重渲染很多次。
+  const setTimer = deps.setTimer ?? ((fn: () => void, ms: number): unknown => setTimeout(fn, ms))
+  const clearTimer = deps.clearTimer ?? ((handle: unknown): void => { clearTimeout(handle as ReturnType<typeof setTimeout>) })
+  const pendingNotify = new Set<string>()
+  let notifyTimer: unknown
+  let notifyTimerActive = false
+  let disposed = false
+  const flushNotify = (): void => {
+    if (notifyTimerActive) {
+      notifyTimerActive = false
+      notifyTimer = undefined
+    }
+    if (pendingNotify.size === 0) return
+    const ids = [...pendingNotify]
+    pendingNotify.clear()
+    for (const taskId of ids) deps.onRuntime?.(taskId)
+  }
+  const scheduleNotify = (taskId: string): void => {
+    if (disposed) return
+    pendingNotify.add(taskId)
+    if (notifyTimerActive) return
+    notifyTimerActive = true
+    notifyTimer = setTimer(flushNotify, RUNTIME_NOTIFY_WINDOW_MS)
+  }
+
+  // 同一会话的事件串行处理：tool/call 与 tool/result 的匹配不能被 ensure 的异步读状态打乱。
+  const queues = new Map<string, Promise<void>>()
+  const enqueue = (sessionId: string, event: SessionEventLike): Promise<void> => {
+    const previous = queues.get(sessionId) ?? Promise.resolve()
+    const next = previous.then(
+      () => handleEventNow(sessionId, event),
+      () => handleEventNow(sessionId, event),
+    )
+    const tracked = next.catch(() => undefined)
+    queues.set(sessionId, tracked)
+    void tracked.finally(() => {
+      if (queues.get(sessionId) === tracked) queues.delete(sessionId)
+    })
+    return next
+  }
+
+  const handleEventNow = async (sessionId: string, event: SessionEventLike): Promise<void> => {
     const type = event.type ?? ''
-    if (!TURN_TYPES.has(type)) return
+    if (!RUNTIME_EVENT_TYPES.has(type)) return
     const found = findWorkLink(deps.stores, sessionId)
     if (found === undefined) return
     const task = deps.stores.tasks.get(found.taskId)
@@ -259,25 +340,51 @@ export function createTaskRuntimeTracker(deps: RuntimeDeps): TaskRuntimeTracker 
     if (state === undefined) return
     const seq = eventSeq(event)
     const at = eventTime(event) || now()
-    // 水合时已经把这条事件算进去时跳过，避免 step 重复计数。
+    // 水合时已经把这条事件算进去时跳过，避免 step / tool 重复计数。
     if (seq > 0 && seq <= state.lastSeq) return
     if (seq === 0 && at <= state.lastEventAt) return
     if (seq > 0) state.lastSeq = seq
     state.lastEventAt = Math.max(state.lastEventAt, at)
+    const activity = state.activity
     if (type === 'turn/start') {
       state.sessionRunning = true
       state.sessionLive = true
       delete state.endedAt
       state.startedAt = state.startedAt > 0 ? Math.min(state.startedAt, at) : at
+      activity.turnStartedAt = Math.max(activity.turnStartedAt ?? 0, at)
     } else if (type === 'step/start') {
       if (state.sessionRunning) state.steps += 1
-    } else {
+    } else if (type === 'turn/end') {
       state.sessionRunning = false
       state.endedAt = at
+      if (activity.phase !== 'ended') closeRunningTools(activity, ACTIVITY_ERROR_TURN_ENDED)
+    } else if (type === 'tool/call') {
+      const entry = toolActivityFromCall(event)
+      activity.toolCalls += 1
+      activity.recent.unshift(entry)
+      if (activity.recent.length > ACTIVITY_RECENT_LIMIT) activity.recent.length = ACTIVITY_RECENT_LIMIT
+    } else if (type === 'tool/result') {
+      applyToolResult(activity, event)
+    } else if (type === 'assistant/message') {
+      activity.lastReplyAt = at
     }
+    activity.lastEventAt = Math.max(activity.lastEventAt ?? 0, at)
+    refreshActivityPhase(activity, {
+      sessionRunning: state.sessionRunning,
+      sessionLive: state.sessionLive,
+      turnStateKnown: state.turnStateKnown,
+    })
     state.elapsedMs = Math.max(0, (state.endedAt ?? now()) - state.startedAt)
-    deps.onRuntime?.(task.id)
+    if (type === 'tool/call' || type === 'tool/result') {
+      scheduleNotify(task.id)
+    } else {
+      // 回合事件立即推：若同一任务还有待合并的工具通知，直接并入这次整行，避免重复广播。
+      pendingNotify.delete(task.id)
+      deps.onRuntime?.(task.id)
+    }
   }
+
+  const handleEvent = (sessionId: string, event: SessionEventLike): Promise<void> => enqueue(sessionId, event)
 
   return {
     get(taskId) {
@@ -303,6 +410,14 @@ export function createTaskRuntimeTracker(deps: RuntimeDeps): TaskRuntimeTracker 
       }
     },
     dispose() {
+      disposed = true
+      if (notifyTimerActive) {
+        notifyTimerActive = false
+        clearTimer(notifyTimer)
+        notifyTimer = undefined
+      }
+      pendingNotify.clear()
+      queues.clear()
       states.clear()
       hydrating.clear()
     },

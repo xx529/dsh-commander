@@ -22,10 +22,11 @@ import {
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
   BOARD_HIDDEN_STORAGE_KEY, boardKeywordSegments, boardVisibleColumns, applyVisibleBoardColumnFr, normalizeBoardHidden,
   normalizeBoardKeyword, toggleBoardHidden, visibleBoardColumnFr,
+  BOARD_DENSITY_STORAGE_KEY, BOARD_DENSITY_EVENT, normalizeBoardDensity, readStoredBoardDensity, storeBoardDensity,
   dependencyEdgesOf, dependencyChipTitle, dependencyModeLabels, dependencyDotTone, dependencyStateKey,
   dependenciesAllReleased, sortDependencyEdges, blockingDownstreamOf, edgeWaitsNextRound,
 } from './board'
-import type { BoardColumnId, BoardFilter, BoardFilterOption, BoardReadMap, BoardTimeRange } from './board'
+import type { BoardColumnId, BoardDensity, BoardFilter, BoardFilterOption, BoardReadMap, BoardTimeRange } from './board'
 import { assignWorkspaceTones } from './board-colors'
 import { subscribeBoardColumnFocus } from './board-nav'
 import { formatRound } from './locales'
@@ -35,6 +36,7 @@ import { DependencyOverlay } from './BoardDependencies'
 import { useBoardMotion } from './useBoardMotion'
 import { TaskModal, type TaskDetailLoad } from './TaskModal'
 import { DependencyGatePopover } from './DependencyGatePopover'
+import { BoardActivity, BoardActivityCompact } from './BoardActivity'
 import type { TaskDependencyEdgeView } from './types'
 
 /** 标题 pending 兜底：首次看到未就绪标题后，隔多久补一次 board 快照（每会话只一次）。 */
@@ -218,7 +220,7 @@ function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }
 /** Top filter bar: priority × workspace × session × requirement × keyword × time, AND-combined. */
 function BoardFilterBar({
   filter, onChange, onClear, workspaces, sessionOptions, requirementOptions, shown, total,
-  hiddenLabels, onRestoreHidden, t,
+  hiddenLabels, onRestoreHidden, density, onDensityChange, t,
 }: {
   filter: BoardFilter
   onChange: (patch: Partial<BoardFilter>) => void
@@ -231,6 +233,9 @@ function BoardFilterBar({
   /** 已隐藏泳道的列名（决定「已隐藏 N 列 · 恢复」是否出现与文案）。 */
   hiddenLabels: readonly string[]
   onRestoreHidden: () => void
+  /** 当前卡片密度；只影响卡片渲染，不影响筛选结果。 */
+  density: BoardDensity
+  onDensityChange: (density: BoardDensity) => void
   t: Translate
 }): ReactNode {
   const active = hasBoardFilter(filter)
@@ -410,6 +415,39 @@ function BoardFilterBar({
           {t('board.filter.hidden', { n: hiddenLabels.length, names: hiddenNames })}
         </button>
       )}
+      {/* 密度切换：贴右、位于「显示 N/N」左侧；只改卡片渲染，不碰筛选/排序。 */}
+      <div className="dshc-board-density" role="group" aria-label={t('board.density.label')}>
+        <button
+          type="button"
+          className="dshc-board-density-option"
+          data-density="detailed"
+          data-active={density === 'detailed' ? 'true' : 'false'}
+          aria-pressed={density === 'detailed'}
+          title={t('board.density.detailedHint')}
+          onClick={() => { onDensityChange('detailed') }}
+        >
+          <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+            <rect x="2" y="1.7" width="10" height="10.6" rx="1.5" />
+            <path d="M4.2 4.4h5.6M4.2 6.7h5.6M4.2 9h3.4" />
+          </svg>
+          <span>{t('board.density.detailed')}</span>
+        </button>
+        <button
+          type="button"
+          className="dshc-board-density-option"
+          data-density="compact"
+          data-active={density === 'compact' ? 'true' : 'false'}
+          aria-pressed={density === 'compact'}
+          title={t('board.density.compactHint')}
+          onClick={() => { onDensityChange('compact') }}
+        >
+          <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+            <rect x="1.7" y="2.2" width="10.6" height="4" rx="1.1" />
+            <rect x="1.7" y="7.8" width="10.6" height="4" rx="1.1" />
+          </svg>
+          <span>{t('board.density.compact')}</span>
+        </button>
+      </div>
       <span className="dshc-board-filter-count" aria-live="polite">
         {t('board.filter.summary', { shown, total })}
       </span>
@@ -472,6 +510,30 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
       storeHidden([])
       return []
     })
+  }, [])
+  // 卡片密度：纯界面偏好。主面板与右侧栏页签各挂一个 BoardPage，
+  // 同文档用自定义事件同步，跨窗口（原生看板窗）用 storage 事件同步。
+  const [density, setDensity] = React.useState<BoardDensity>(() => readStoredBoardDensity())
+  React.useEffect(() => {
+    const apply = (value: unknown): void => {
+      const next = normalizeBoardDensity(value)
+      setDensity(current => (current === next ? current : next))
+    }
+    const onLocal = (event: Event): void => { apply((event as CustomEvent).detail) }
+    const onStorage = (event: StorageEvent): void => {
+      if (event.key !== BOARD_DENSITY_STORAGE_KEY) return
+      apply(event.newValue)
+    }
+    window.addEventListener(BOARD_DENSITY_EVENT, onLocal)
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener(BOARD_DENSITY_EVENT, onLocal)
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [])
+  const changeDensity = React.useCallback((next: BoardDensity): void => {
+    setDensity(next)
+    storeBoardDensity(next)
   }, [])
   const [resizingColumns, setResizingColumns] = React.useState(false)
   const [hoveredTaskId, setHoveredTaskId] = React.useState<string | null>(null)
@@ -614,6 +676,8 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     boardRef,
     flightLayerRef,
     signature: motionSignature,
+    // 密度切换会整体改卡片高度：先落位重测，不把旧高度当 FLIP 起点。
+    resetKey: density,
     // 抽屉/回收站/列宽拖拽期间不做卡片飞行：避免 ghost 压住抽屉、和 resize 互相测量。
     enabled: tab === 'board' && drawer === null && !resizingColumns,
   })
@@ -859,6 +923,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     <div
       className="dshc-board dshc-root"
       ref={boardRef}
+      data-density={density}
       aria-label={t('board.title')}
       onMouseLeave={() => { hoverClearRef.current?.clearNow() }}
     >
@@ -903,6 +968,8 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           total={allVisibleTasks.length}
           hiddenLabels={hiddenLabels}
           onRestoreHidden={restoreHidden}
+          density={density}
+          onDensityChange={changeDensity}
           t={t}
         />
       ) : null}
@@ -992,6 +1059,27 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                           ? t('board.card.sessionGroupHint', { name: sessionName, n: sessionGroupSize, id: sessionId })
                           : t('board.card.sessionNameHint', { name: sessionName, id: sessionId })
                   const workspaceTitle = t('board.card.workspaceCountHint', { name: workspace, n: workspaceCardCount })
+                  const compact = density === 'compact'
+                  // 工作区 chip 两种密度共用：详细卡里是身份行第一行，紧凑卡里是第二行。
+                  const workspaceChip = (
+                    <button
+                      type="button"
+                      className="dshc-ws-chip"
+                      data-tone={workspaceToneValue === undefined ? 'unknown' : String(workspaceToneValue)}
+                      data-filter-field="workspace"
+                      data-filter-active={workspaceFilterActive ? 'true' : 'false'}
+                      aria-pressed={workspaceFilterActive}
+                      disabled={(task.workspaceId ?? '') === ''}
+                      onClick={event => {
+                        // 字段点击只改筛选，绝不冒泡成「打开详情」。
+                        event.stopPropagation()
+                        toggleCardFilter('workspaceId', task.workspaceId ?? '')
+                      }}
+                    >
+                      <span className="dshc-board-card-identity-icon" data-icon="workspace"><BoardIdentityIcon name="workspace" /></span>
+                      <span className="dshc-board-card-identity-text">{workspace}</span>
+                    </button>
+                  )
                   const priorityText = t(priorityLabelKey(task.priority))
                   const roundText = formatRound(t, task.round)
                   const cardTime = formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt)
@@ -1017,6 +1105,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     key={task.id}
                     className="dshc-board-card"
                     data-task-id={task.id}
+                    data-density={compact ? 'compact' : 'detailed'}
                     data-status={task.status ?? ''}
                     data-unread={unread ? 'true' : 'false'}
                     data-report-pending={reportPending ? 'true' : 'false'}
@@ -1052,28 +1141,30 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     }}
                   >
                     <div className="dshc-board-card-head">
-                      <span className="dshc-board-card-title"><BoardKeywordText text={task.title ?? task.id} keyword={filter.keyword} /></span>
-                      {cardBadges.length === 0 ? null : <span className="dshc-board-card-flags">{cardBadges}</span>}
+                      <span
+                        className="dshc-board-card-title"
+                        title={compact ? (task.title ?? task.id) : undefined}
+                      ><BoardKeywordText text={task.title ?? task.id} keyword={filter.keyword} /></span>
+                      {compact || cardBadges.length === 0 ? null : <span className="dshc-board-card-flags">{cardBadges}</span>}
                     </div>
+                    {compact ? (
+                      // 紧凑卡：只留标题 + 工作区两行；筛选/详情/键盘交互仍在外层 article 上。
+                      <div className="dshc-board-card-compact-workspace" title={workspaceTitle}>
+                        {workspaceChip}
+                        {showsRun && (task.runtime as TaskRuntimeView).activity !== undefined ? (
+                          <BoardActivityCompact
+                            runtime={task.runtime as TaskRuntimeView}
+                            activity={(task.runtime as TaskRuntimeView).activity!}
+                            connection={state.connection}
+                            t={t}
+                          />
+                        ) : null}
+                      </div>
+                    ) : (
+                    <>
                     <div className="dshc-board-card-identity">
                       <div className="dshc-board-card-identity-row" data-kind="workspace" title={workspaceTitle}>
-                        <button
-                          type="button"
-                          className="dshc-ws-chip"
-                          data-tone={workspaceToneValue === undefined ? 'unknown' : String(workspaceToneValue)}
-                          data-filter-field="workspace"
-                          data-filter-active={workspaceFilterActive ? 'true' : 'false'}
-                          aria-pressed={workspaceFilterActive}
-                          disabled={(task.workspaceId ?? '') === ''}
-                          onClick={event => {
-                            // 字段点击只改筛选，绝不冒泡成「打开详情」。
-                            event.stopPropagation()
-                            toggleCardFilter('workspaceId', task.workspaceId ?? '')
-                          }}
-                        >
-                          <span className="dshc-board-card-identity-icon" data-icon="workspace"><BoardIdentityIcon name="workspace" /></span>
-                          <span className="dshc-board-card-identity-text">{workspace}</span>
-                        </button>
+                        {workspaceChip}
                       </div>
                       <div className="dshc-board-card-identity-row" data-kind="requirement" title={requirementTitle}>
                         <button
@@ -1199,6 +1290,14 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                         {`${t('board.card.blocked')}：${blockDisplayText(task) ?? ''}`}
                       </div>
                     )}
+                    {showsRun && (task.runtime as TaskRuntimeView).activity !== undefined ? (
+                      <BoardActivity
+                        runtime={task.runtime as TaskRuntimeView}
+                        activity={(task.runtime as TaskRuntimeView).activity!}
+                        connection={state.connection}
+                        t={t}
+                      />
+                    ) : null}
                     <div className="dshc-board-card-foot">
                       <span className="dshc-board-card-run-group">
                         {showsRun ? <BoardRunStat runtime={task.runtime as TaskRuntimeView} t={t} /> : null}
@@ -1271,6 +1370,8 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                         />
                       ) : null}
                     </div>
+                    </>
+                    )}
                   </article>
                   )
                 })}

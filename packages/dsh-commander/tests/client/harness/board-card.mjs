@@ -152,6 +152,13 @@ try {
 check('card content renders without error', renderError === null, renderError?.message)
 check('board rendered inside the sidebar tab', container.querySelector('.dshc-board') !== null)
 check('sidebar container marker present', container.querySelector('[data-commander-board-sidebar="true"]') !== null)
+// 侧栏形态必须消掉主面板的 48px 顶部让位：否则看板顶部多出一条空带（2026-12-10 反馈）。
+const bundleStyles = (container.querySelector('style')?.textContent ?? '').replace(/\s+/g, ' ')
+check(
+  'sidebar drops frame top clearance',
+  /\[data-commander-board-sidebar\] \.dshc-board \{ padding-top: 0; \}/.test(bundleStyles),
+  bundleStyles.includes('[data-commander-board-sidebar] .dshc-board'),
+)
 check('task rows rendered', container.textContent.includes('订单导出加开关'))
 check('main panel never switched', selectedPanels.length === 0, JSON.stringify(selectedPanels))
 check('sidebar tab not auto-closed', closedTabs.length === 0, JSON.stringify(closedTabs))

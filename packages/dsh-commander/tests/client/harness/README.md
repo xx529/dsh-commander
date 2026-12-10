@@ -15,6 +15,7 @@
 | `board-dependency-gate.mjs` | 依赖两档：卡片第 4 行 chip/+N/汇总、标题「阻塞 N」、chip 浮层放宽二次确认（含可解锁下游数）/取消不写盘/收紧立即生效+撤销/↺ 恢复默认/Esc 焦点返回、640 以下底部面板+遮罩；**人用依赖编辑器（2026-12-10）**：开工任务 chip「下一轮」、抽屉「下一轮等待」、编辑依赖/开工提示/移除/添加/全量保存/5 秒撤销；**关明细同步收浮层（2026-12-10）**：X/Esc/遮罩关明细后浮层消失、重开不带旧浮层与临时档位、浮层内 Esc 只关浮层 | 59 |
 | `board-edge-label.mjs` | 连线档位标签：hover 显示验收后/报告后（与 chip/抽屉同文案）、标签盒不压卡片内容且不越出看板可视区、570 档退化为 ✓/◐、卡片位移/隐藏列后重算 | 18 |
 | `board-keyword-hide.mjs` | 看板关键词模糊匹配 + 整列隐藏泳道：标题/需求/会话标题（含 `workSessions` 索引兜底）命中、大小写不敏感、中文子串、与工作区 AND、清空筛选、inline 高亮；隐藏按钮让整列（含列头）消失、grid 轨道减少、列计数/筛选语义不变、「已隐藏 N 列（列名）· 恢复」一键恢复、localStorage v2 持久化、重新挂载后保持 | 54 |
+| `board-activity-shot.mjs` | 运行中卡片实时活动：详细卡工具名/参数摘要/状态/3 行迷你时间线、空态（刚派发）与会话停止态、hover 浮层列出 5 条工具且卡片高度不变、紧凑卡单行脉冲点+工具名、queued 卡不显示活动块；输出自包含 HTML 供无头 Chrome 截图 | 18 |
 | `attention.mjs` | jsdom 加载真实 `lib/window.js`（`role=bubble`）+ 多卡平铺：审批完整原因/工具/命令、黄色主题、提问完整题干/单选自动跳题/多选/末题提交、派发取消、B 卡头/图标/命令标签/标题换行、无展开/card、悬停不灭卡、有卡 hover 输入/提交/离开只收输入、6px 紧间距、卡/输入同宽、1–3 卡不压扁/紧凑、每题自由输入/草稿、打开会话/失败提示、m/n+三色点、末题无跳过、派发目标/候选/自定义入口、超时自动移除、会话下拉 | 52 |
 | `approval-reject.mjs` | 审批拒绝一次点击只发一次 POST 并收卡（平铺）；无「确认允许/确认拒绝」 | 5 |
 | `peek-actions.mjs` | 审批允许/提问选项+提交/派发采用都能在 336×124 peek 直接完成，全程不展开 card；多卡通过 set_bubble_stack 自适应高度 | 12 |
@@ -46,7 +47,7 @@
 
 实测（2026-12-07，任务卡隐藏能力降级、只显示数量）：`board-panel.mjs 56/56`，全量 harness PASS（642 checks 合计，19 个脚本）。
 
-实测（2026-12-10，连线档位标签）：`board-edge-label.mjs 18/18`，全量 harness PASS。实测（2026-12-10，列内排序改为「进入当前状态的时间」）：`board-motion.mjs 28/28`（fixture 改用 `statusEnteredAt` 驱动同列重排），全量 harness 24 脚本 828 checks PASS。实测（2026-12-10，人用依赖编辑器 + 关明细收浮层）：`board-dependency-gate.mjs 59/59`，全量 harness 24 脚本 784 checks PASS；同轮把 `message-images.mjs` 的两条异步断言从立即读取改为有界等待（全量复跑偶发时序，不是产品回归）。实测（2026-12-09，看板关键词筛选 + 整列隐藏）：`board-keyword-hide.mjs 54/54`（0.3.14 起整列隐藏；0.3.13 的 `board-keyword-collapse.mjs` 已改名）。实测（2026-12-09，继续派发输入稳定性）：`board-drawer-input.mjs 14/14`；实测（2026-12-09，依赖两档）：`board-dependency-gate.mjs 31/31`，全量 harness PASS。
+实测（2026-12-10，运行中卡片实时活动）：`board-activity-shot.mjs 18/18`，截图见 `tests/artifacts/board-activity/`。实测（2026-12-10，连线档位标签）：`board-edge-label.mjs 18/18`，全量 harness PASS。实测（2026-12-10，列内排序改为「进入当前状态的时间」）：`board-motion.mjs 28/28`（fixture 改用 `statusEnteredAt` 驱动同列重排），全量 harness 24 脚本 828 checks PASS。实测（2026-12-10，人用依赖编辑器 + 关明细收浮层）：`board-dependency-gate.mjs 59/59`，全量 harness 24 脚本 784 checks PASS；同轮把 `message-images.mjs` 的两条异步断言从立即读取改为有界等待（全量复跑偶发时序，不是产品回归）。实测（2026-12-09，看板关键词筛选 + 整列隐藏）：`board-keyword-hide.mjs 54/54`（0.3.14 起整列隐藏；0.3.13 的 `board-keyword-collapse.mjs` 已改名）。实测（2026-12-09，继续派发输入稳定性）：`board-drawer-input.mjs 14/14`；实测（2026-12-09，依赖两档）：`board-dependency-gate.mjs 31/31`，全量 harness PASS。
 
 ## 前置
 
