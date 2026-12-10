@@ -14,6 +14,7 @@ import {
   toolTimeOf,
 } from '../../src/client/activity.ts'
 import { fallbackTranslate } from '../../src/client/locales.ts'
+import { STYLES } from '../../src/client/styles.ts'
 import type { TaskRoundActivityView, TaskRuntimeView, TaskToolActivityView } from '../../src/client/types.ts'
 
 const t = (key: string, vars?: Record<string, string | number>): string => fallbackTranslate(key, vars)
@@ -163,4 +164,24 @@ test('waiting phase has its own headline and no duplicate status line', () => {
 test('activityMotionOf turns animations off under prefers-reduced-motion', () => {
   assert.equal(activityMotionOf(false), 'animated')
   assert.equal(activityMotionOf(true), 'instant')
+})
+
+function cssRule(selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+  const match = STYLES.match(new RegExp(`${escaped}\\s*\\{([\\s\\S]*?)\\}`, 'u'))
+  assert.ok(match, `missing CSS rule ${selector}`)
+  return match[1] ?? ''
+}
+
+test('activity icon→text gap reuses the 6px identity-row variable', () => {
+  const card = cssRule('.dshc-board-card')
+  assert.match(card, /--dshc-board-identity-x-gap:\s*6px;/u)
+  const identityRow = cssRule('.dshc-board-card-identity-row')
+  assert.match(identityRow, /gap:\s*var\(--dshc-board-identity-x-gap\);/u)
+  const line = cssRule('.dshc-activity-line')
+  assert.match(line, /gap:\s*var\(--dshc-board-identity-x-gap, 6px\);/u)
+  const row = cssRule('.dshc-activity-row')
+  assert.match(row, /column-gap:\s*var\(--dshc-board-identity-x-gap, 6px\);/u)
+  // 状态文案列已删除：展开行只剩 icon + 名称 + 摘要 + 耗时。
+  assert.equal(STYLES.includes('.dshc-activity-row-status'), false)
 })

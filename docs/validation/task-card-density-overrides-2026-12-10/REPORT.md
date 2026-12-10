@@ -1,5 +1,7 @@
 # 任务卡密度 · 单卡独立切换 · 验收记录（2026-12-10）
 
+> 历史记录：本报告对应 v0.3.25 的「混合 pill」版本。第 3 轮已按用户反馈移除 pill，当前行为见 `docs/validation/task-card-density-pill-removal-2026-12-10/REPORT.md`。
+
 > 基于已发布并安装的 v0.3.24（全局密度切换）。
 > 设计说明：[`docs/design/task-card-density-overrides-2026-12-10.md`](../../design/task-card-density-overrides-2026-12-10.md)。
 > 本轮按要求**不发布、不安装**，只落源码、构建与隔离验证。

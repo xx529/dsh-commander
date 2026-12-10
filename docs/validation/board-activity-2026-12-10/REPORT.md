@@ -24,7 +24,7 @@
 
 ```bash
 pnpm --filter dsh-commander typecheck   # 通过
-pnpm --filter dsh-commander test        # 990 tests, 990 pass
+pnpm --filter dsh-commander test        # 996 tests, 996 pass
 pnpm --filter dsh-commander build       # host + client + window 产物构建通过
 DSH_COMMANDER_HARNESS_MODULES=/tmp/dshc-harness-modules/node_modules \
   node packages/dsh-commander/tests/client/harness/run-harness.mjs
@@ -121,3 +121,36 @@ node tools/dev/board-a2-prod-shot.mjs \
 `description-compare.png` 由 `running-collapsed.html` 截图中裁出 `task_live`（无 description）与 `task_desc`（有 description）两张卡拼接；`description-expanded.png` 由 `running-description-expanded.html` 裁出。
 
 边界：截图来自 client harness（真实 bundle + 真实样式，mock 数据），不是 live 会话；按本轮要求未发版安装。
+
+## 7. 第 4 轮：状态改由 icon 表达（2026-12-10）
+
+### 改动
+
+- 折叠行与展开列表都移除可见的「执行中 / 完成 / 失败」文字；状态只由 icon 表达：
+  - 进行中：旋转的虚线圆环；
+  - 完成：打勾；
+  - 失败：叉。
+- 保留耗时数字（进行中自增、完成固定），不改变第 2/3 轮的时间逻辑。
+- 失败的原始错误名仍在行 `title` 与 icon `aria-label`；环境级降级（`会话已停止` / `事件流已断开` / `较久无新事件`）仍保留文字，因为一个图标无法区分这三种系统状态。
+- 折叠行 icon→工具名间距改为 **6px**，直接复用 `.dshc-board-card-identity-row` 的 `--dshc-board-identity-x-gap: 6px`（工作区/需求/轮次行同一变量）；展开行 `column-gap` 同源。
+- 展开行删除 `dshc-activity-row-status` 列，名称/摘要获得更宽空间。
+
+### 验证
+
+```bash
+pnpm --filter dsh-commander typecheck   # 通过
+pnpm --filter dsh-commander test        # 996 tests, 996 pass
+pnpm --filter dsh-commander build       # 通过
+DSH_COMMANDER_HARNESS_MODULES=/tmp/dshc-harness-modules/node_modules \
+  node packages/dsh-commander/tests/client/harness/run-harness.mjs
+# [harness] PASS（26 个脚本）
+```
+
+harness 新增：折叠行/展开行 `textContent` 不含「执行中/完成/失败」；状态 icon 仍在且 `role=img`/`aria-label` 正确；`getComputedStyle(line).columnGap === '6px'`。单测新增 CSS 规则断言：活动行 gap 与身份行同用 `--dshc-board-identity-x-gap: 6px`，且 `.dshc-activity-row-status` 已不存在。
+
+### 截图
+
+- `docs/validation/board-activity-2026-12-10/collapsed-before-after.png`：折叠行 before（有「执行中」文字）/ after（icon + 耗时）
+- `docs/validation/board-activity-2026-12-10/expanded-before-after.png`：展开列表 before（每行有「执行中/完成」）/ after（仅 icon + 耗时）
+
+复现见第 4 节命令；截图来自 client harness（真实 bundle + 样式，mock 数据），按本轮要求未发版安装。

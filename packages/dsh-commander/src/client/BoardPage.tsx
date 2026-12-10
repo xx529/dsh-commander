@@ -252,7 +252,7 @@ function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }
 /** Top filter bar: priority × workspace × session × requirement × keyword × time, AND-combined. */
 function BoardFilterBar({
   filter, onChange, onClear, workspaces, sessionOptions, requirementOptions, shown, total,
-  hiddenLabels, onRestoreHidden, density, onDensityChange, mixedDensity, overrideCount, t,
+  hiddenLabels, onRestoreHidden, density, onDensityChange, t,
 }: {
   filter: BoardFilter
   onChange: (patch: Partial<BoardFilter>) => void
@@ -265,13 +265,9 @@ function BoardFilterBar({
   /** 已隐藏泳道的列名（决定「已隐藏 N 列 · 恢复」是否出现与文案）。 */
   hiddenLabels: readonly string[]
   onRestoreHidden: () => void
-  /** 当前全局卡片密度；只影响卡片渲染，不影响筛选结果。 */
+  /** 当前全局卡片密度；单卡覆盖不改变这里的选中态。 */
   density: BoardDensity
   onDensityChange: (density: BoardDensity) => void
-  /** 存在单卡覆盖（有效形态与全局不同）时顶部进入中性混合态。 */
-  mixedDensity: boolean
-  /** 当前看板内有覆盖的卡数（混合 pill tooltip）。 */
-  overrideCount: number
   t: Translate
 }): ReactNode {
   const active = hasBoardFilter(filter)
@@ -452,54 +448,38 @@ function BoardFilterBar({
         </button>
       )}
       {/* 密度切换：贴右、位于「显示 N/N」左侧；只改卡片渲染，不碰筛选/排序。
-          有单卡覆盖时两个选项都不高亮，左侧出现中性「混合」pill。 */}
-      <div className="dshc-board-density-wrap" data-overrides={overrideCount}>
-        {mixedDensity ? (
-          <span
-            className="dshc-board-density-mixed"
-            role="status"
-            title={t('board.density.mixedHint', { n: overrideCount })}
-          >
-            {t('board.density.mixed')}
-          </span>
-        ) : null}
-        <div
-          className="dshc-board-density"
-          role="group"
-          aria-label={t('board.density.label')}
-          data-mixed={mixedDensity ? 'true' : 'false'}
+          顶部始终按全局基准高亮；单卡覆盖不改变这里的选中态。 */}
+      <div className="dshc-board-density" role="group" aria-label={t('board.density.label')}>
+        <button
+          type="button"
+          className="dshc-board-density-option"
+          data-density="detailed"
+          data-active={density === 'detailed' ? 'true' : 'false'}
+          aria-pressed={density === 'detailed'}
+          title={t('board.density.detailedHint')}
+          onClick={() => { onDensityChange('detailed') }}
         >
-          <button
-            type="button"
-            className="dshc-board-density-option"
-            data-density="detailed"
-            data-active={!mixedDensity && density === 'detailed' ? 'true' : 'false'}
-            aria-pressed={!mixedDensity && density === 'detailed'}
-            title={t('board.density.detailedHint')}
-            onClick={() => { onDensityChange('detailed') }}
-          >
-            <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-              <rect x="2" y="1.7" width="10" height="10.6" rx="1.5" />
-              <path d="M4.2 4.4h5.6M4.2 6.7h5.6M4.2 9h3.4" />
-            </svg>
-            <span>{t('board.density.detailed')}</span>
-          </button>
-          <button
-            type="button"
-            className="dshc-board-density-option"
-            data-density="compact"
-            data-active={!mixedDensity && density === 'compact' ? 'true' : 'false'}
-            aria-pressed={!mixedDensity && density === 'compact'}
-            title={t('board.density.compactHint')}
-            onClick={() => { onDensityChange('compact') }}
-          >
-            <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-              <rect x="1.7" y="2.2" width="10.6" height="4" rx="1.1" />
-              <rect x="1.7" y="7.8" width="10.6" height="4" rx="1.1" />
-            </svg>
-            <span>{t('board.density.compact')}</span>
-          </button>
-        </div>
+          <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+            <rect x="2" y="1.7" width="10" height="10.6" rx="1.5" />
+            <path d="M4.2 4.4h5.6M4.2 6.7h5.6M4.2 9h3.4" />
+          </svg>
+          <span>{t('board.density.detailed')}</span>
+        </button>
+        <button
+          type="button"
+          className="dshc-board-density-option"
+          data-density="compact"
+          data-active={density === 'compact' ? 'true' : 'false'}
+          aria-pressed={density === 'compact'}
+          title={t('board.density.compactHint')}
+          onClick={() => { onDensityChange('compact') }}
+        >
+          <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+            <rect x="1.7" y="2.2" width="10.6" height="4" rx="1.1" />
+            <rect x="1.7" y="7.8" width="10.6" height="4" rx="1.1" />
+          </svg>
+          <span>{t('board.density.compact')}</span>
+        </button>
       </div>
       <span className="dshc-board-filter-count" aria-live="polite">
         {t('board.filter.summary', { shown, total })}
@@ -754,15 +734,6 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     [state.tasks, filter, filterSessionIndex],
   )
   const grouped = groupBoardTasks(filteredTasks)
-  // 混合态只统计当前看板里存在的任务；归档卡的旧覆盖不把顶部拖成「混合」。
-  const cardOverrideCount = React.useMemo(
-    () => state.tasks.reduce(
-      (count, task) => count + (overrides[task.id] !== undefined && overrides[task.id] !== density ? 1 : 0),
-      0,
-    ),
-    [state.tasks, overrides, density],
-  )
-  const mixedDensity = cardOverrideCount > 0
   // 布局签名含每张可见卡的有效密度：单卡切换时签名变化，触发一次 FLIP 事务；
   // 全局切换仍由 resetKey 先拦下并直接重测落位。
   const motionSignature = BOARD_COLUMNS
@@ -1068,8 +1039,6 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           onRestoreHidden={restoreHidden}
           density={density}
           onDensityChange={changeDensity}
-          mixedDensity={mixedDensity}
-          overrideCount={cardOverrideCount}
           t={t}
         />
       ) : null}

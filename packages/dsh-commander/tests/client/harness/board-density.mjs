@@ -4,8 +4,8 @@
  *
  * 断言：
  *   1. 默认详细：筛选栏右侧有「详细 | 紧凑」分段控件，卡片仍是三段身份 + 底行。
- *   2. 单卡切换：详细卡操作区第一枚、紧凑卡右上 floating 按钮；只改该卡，顶部进入
- *      「混合」态（两个选项都不高亮），点击不会打开详情/触发筛选。
+ *   2. 单卡切换：详细卡操作区第一枚、紧凑卡右上 floating 按钮；只改该卡，顶部仍按
+ *      全局基准高亮（无混合 pill），点击不会打开详情/触发筛选。
  *   3. 全局重置：顶部「详细 / 紧凑」清空全部覆盖，所有卡统一形态。
  *   4. 覆盖持久化：`dshc:board-density-overrides:v1` 按 taskId 保存；重新挂载保留。
  *   5. 全局紧凑：每张卡只剩标题 + 工作区；切换不影响筛选与列内顺序。
@@ -175,8 +175,14 @@ function cardOf(container, taskId) {
 function densityOfCard(container, taskId) {
   return cardOf(container, taskId)?.getAttribute('data-density') ?? 'missing'
 }
-function mixedPill(container) {
-  return container.querySelector('.dshc-board-density-mixed')
+function topPressed(container) {
+  return {
+    detailed: detailedOption(container)?.getAttribute('aria-pressed') === 'true',
+    compact: compactOption(container)?.getAttribute('aria-pressed') === 'true',
+  }
+}
+function hasPill(container) {
+  return container.querySelector('.dshc-board-density-mixed') !== null
 }
 function overridesOf() {
   try {
@@ -220,11 +226,12 @@ check('single-card collapse changes only that card',
   && densityOfCard(main.container, 't_q') === 'detailed',
   `${densityOfCard(main.container, 't_p')} / ${densityOfCard(main.container, 't_q')}`)
 check('single-card toggle does not open the detail modal', document.querySelector('.dshc-dm') === null)
-check('top control enters the neutral mixed state',
-  main.container.querySelector('.dshc-board-density')?.getAttribute('data-mixed') === 'true'
-  && detailedOption(main.container)?.getAttribute('aria-pressed') === 'false'
-  && compactOption(main.container)?.getAttribute('aria-pressed') === 'false'
-  && mixedPill(main.container)?.textContent?.trim() === '混合')
+// 方案 B：有单卡覆盖时，顶部仍按全局基准高亮（此时全局 = detailed），且不出现任何 pill。
+check('top keeps the global detailed option active when an override exists',
+  topPressed(main.container).detailed === true
+  && topPressed(main.container).compact === false
+  && hasPill(main.container) === false,
+  JSON.stringify({ ...topPressed(main.container), pill: hasPill(main.container) }))
 check('single-card override is persisted by task id',
   overridesOf().t_p === 'compact', JSON.stringify(overridesOf()))
 const floatingExpand = cardButton(main.container, 't_p', '.dshc-board-card-density-toggle[data-action="toggle-density"]')
@@ -238,8 +245,9 @@ check('compact density button is keyboard reachable', document.activeElement ===
 await click(floatingExpand)
 check('compact card toggle back restores detailed and clears the override',
   densityOfCard(main.container, 't_p') === 'detailed'
-  && mixedPill(main.container) === null
-  && detailedOption(main.container)?.getAttribute('aria-pressed') === 'true'
+  && hasPill(main.container) === false
+  && topPressed(main.container).detailed === true
+  && topPressed(main.container).compact === false
   && JSON.stringify(overridesOf()) === '{}',
   JSON.stringify(overridesOf()))
 
@@ -248,9 +256,10 @@ await click(cardButton(main.container, 't_p', '.dshc-board-card-actions [data-ac
 await click(detailedOption(main.container))
 check('global detailed resets every card and clears all overrides',
   cardsOf(main.container).every(card => card.getAttribute('data-density') === 'detailed')
-  && mixedPill(main.container) === null
+  && hasPill(main.container) === false
   && JSON.stringify(overridesOf()) === '{}'
-  && detailedOption(main.container)?.getAttribute('aria-pressed') === 'true')
+  && topPressed(main.container).detailed === true
+  && topPressed(main.container).compact === false)
 
 // ---- 3. filter first, then switch density ---------------------------------
 const orderDetailed = orderOf(main.container)
@@ -293,20 +302,23 @@ check('global compact clears earlier overrides', JSON.stringify(overridesOf()) =
 // ---- 3. per-card expand under global compact ------------------------------
 const compactExpand = cardButton(main.container, 't_q', '.dshc-board-card-density-toggle[data-action="toggle-density"]')
 await click(compactExpand)
-check('single-card expand changes only that card',
+// 方案 B：全局是 compact，单卡展开后顶部仍高亮 compact，且没有 pill。
+check('single-card expand changes only that card and keeps the global compact active',
   densityOfCard(main.container, 't_q') === 'detailed'
   && densityOfCard(main.container, 't_p') === 'compact'
-  && compactOption(main.container)?.getAttribute('aria-pressed') === 'false'
-  && mixedPill(main.container) !== null,
-  `${densityOfCard(main.container, 't_q')} / ${densityOfCard(main.container, 't_p')}`)
+  && topPressed(main.container).compact === true
+  && topPressed(main.container).detailed === false
+  && hasPill(main.container) === false,
+  `${densityOfCard(main.container, 't_q')} / ${densityOfCard(main.container, 't_p')} / ${JSON.stringify(topPressed(main.container))}`)
 check('compact-mode override is persisted by task id',
   overridesOf().t_q === 'detailed', JSON.stringify(overridesOf()))
 await click(compactOption(main.container))
 check('global compact resets every card and clears all overrides',
   cardsOf(main.container).every(card => card.getAttribute('data-density') === 'compact')
-  && mixedPill(main.container) === null
+  && hasPill(main.container) === false
   && JSON.stringify(overridesOf()) === '{}'
-  && compactOption(main.container)?.getAttribute('aria-pressed') === 'true')
+  && topPressed(main.container).compact === true
+  && topPressed(main.container).detailed === false)
 
 // ---- 4. compact card still opens detail -----------------------------------
 await click(main.container.querySelector('.dshc-board-card[data-task-id="t_p"]'))
@@ -325,22 +337,24 @@ check('remount reads compact from localStorage',
 await click(cardButton(remount.container, 't_p', '.dshc-board-card-density-toggle[data-action="toggle-density"]'))
 check('per-card override is written in compact mode',
   densityOfCard(remount.container, 't_p') === 'detailed'
-  && mixedPill(remount.container) !== null
+  && hasPill(remount.container) === false
+  && topPressed(remount.container).compact === true
   && overridesOf().t_p === 'detailed',
   JSON.stringify(overridesOf()))
 await act(async () => { remount.root.unmount() })
 remount.container.remove()
 const remount2 = await mount(React.createElement(board.component, mainProps))
-check('remount keeps the per-card override and mixed state',
+check('remount keeps the per-card override; top stays on the global compact',
   densityOf(remount2.container) === 'compact'
   && densityOfCard(remount2.container, 't_p') === 'detailed'
-  && mixedPill(remount2.container) !== null
-  && compactOption(remount2.container)?.getAttribute('aria-pressed') === 'false',
+  && hasPill(remount2.container) === false
+  && topPressed(remount2.container).compact === true
+  && topPressed(remount2.container).detailed === false,
   `${densityOfCard(remount2.container, 't_p')} / ${JSON.stringify(overridesOf())}`)
 await click(compactOption(remount2.container))
 check('global compact clears the persisted override',
   cardsOf(remount2.container).every(card => card.getAttribute('data-density') === 'compact')
-  && mixedPill(remount2.container) === null
+  && hasPill(remount2.container) === false
   && JSON.stringify(overridesOf()) === '{}')
 
 // ---- 6. sidebar shape + same-document sync --------------------------------
@@ -361,17 +375,20 @@ check('main board returns to detailed rows after sync',
   remount2.container.querySelector('.dshc-board-card .dshc-board-card-identity-row') !== null)
 // 单卡覆盖也要跨主面板/侧栏同步。
 await click(cardButton(sidebar.container, 't_b', '.dshc-board-card-actions [data-action="toggle-density"]'))
-check('sidebar single-card override syncs the main board',
+check('sidebar single-card override syncs the main board; both tops stay on detailed',
   densityOfCard(sidebar.container, 't_b') === 'compact'
   && densityOfCard(remount2.container, 't_b') === 'compact'
-  && mixedPill(sidebar.container) !== null
-  && mixedPill(remount2.container) !== null,
+  && hasPill(sidebar.container) === false
+  && hasPill(remount2.container) === false
+  && topPressed(sidebar.container).detailed === true
+  && topPressed(remount2.container).detailed === true,
   `${densityOfCard(sidebar.container, 't_b')} / ${densityOfCard(remount2.container, 't_b')}`)
 await click(detailedOption(remount2.container))
 check('main global reset clears the sidebar override',
   densityOf(sidebar.container) === 'detailed'
   && densityOf(remount2.container) === 'detailed'
-  && mixedPill(sidebar.container) === null
+  && hasPill(sidebar.container) === false
+  && topPressed(sidebar.container).detailed === true
   && JSON.stringify(overridesOf()) === '{}')
 await click(compactOption(remount2.container))
 check('main toggle syncs the sidebar instance back to compact',

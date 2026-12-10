@@ -255,8 +255,17 @@ if (live.getAttribute('data-expanded') !== 'false') throw new Error('activity mu
 if (live.getAttribute('data-motion') !== 'animated') throw new Error(`unexpected motion mode: ${String(live.getAttribute('data-motion'))}`)
 const lineText = lineOf('task_live')?.textContent ?? ''
 if (!lineText.includes('bash') || !lineText.includes('npm run build --watch')) throw new Error(`collapsed line missing tool/detail: ${lineText}`)
-if (!lineText.includes('执行中')) throw new Error(`collapsed line missing status: ${lineText}`)
+if (lineText.includes('执行中') || lineText.includes('完成') || lineText.includes('失败')) {
+  throw new Error(`collapsed line must not render status text: ${lineText}`)
+}
 if (!/\d/.test(lineText)) throw new Error(`collapsed line missing live time: ${lineText}`)
+const liveIcon = lineOf('task_live')?.querySelector('.dshc-activity-status-icon')
+if (liveIcon?.getAttribute('data-status') !== 'running') throw new Error('running tool must show the running icon')
+if (liveIcon?.getAttribute('aria-label') !== '执行中') throw new Error(`running icon aria-label=${String(liveIcon?.getAttribute('aria-label'))}`)
+if (liveIcon?.getAttribute('role') !== 'img') throw new Error('status icon must expose role=img')
+// 图标→工具名间距：与卡片身份行共用 6px（--dshc-board-identity-x-gap）。
+const lineGap = window.getComputedStyle(lineOf('task_live')).columnGap
+if (lineGap !== '' && lineGap !== '6px') throw new Error(`activity line gap=${lineGap}, expected 6px`)
 // description 优先：带 description 的卡片显示「工具名 · description」，不带的不显示点号。
 const descLine = lineOf('task_desc')?.textContent ?? ''
 if (!descLine.includes('监听构建并增量重新打包')) throw new Error(`description card missing description: ${descLine}`)
@@ -274,7 +283,10 @@ for (const taskId of ['task_desc', 'task_think', 'task_stopped', 'task_compact']
 if (activityOf('task_queued') !== undefined) throw new Error('queued card must not render activity')
 const missingCard = activityOf('task_think')
 const missingLine = lineOf('task_think')?.textContent ?? ''
-if (!missingLine.includes('已完成')) throw new Error(`missing-end tool must show 已完成: ${missingLine}`)
+const missingIcon = lineOf('task_think')?.querySelector('.dshc-activity-status-icon')
+if (missingIcon?.getAttribute('data-status') !== 'done') throw new Error('missing-end tool must show the done icon')
+if (missingIcon?.getAttribute('aria-label') !== '已完成') throw new Error(`missing-end icon aria-label=${String(missingIcon?.getAttribute('aria-label'))}`)
+if (missingLine.includes('完成')) throw new Error(`missing-end tool must not render status text: ${missingLine}`)
 if (missingCard === undefined || missingCard.querySelector('.dshc-activity-time') !== null) throw new Error('missing-end tool must not show a time')
 const collapsedHtml = snapshotHtml('dsh-commander · running activity collapsed')
 
@@ -330,6 +342,13 @@ if (afterRows[0]?.getAttribute('data-status') !== 'running') throw new Error('ne
 if (expandOf('task_live')?.style.height !== '120px') throw new Error(`expanded 5-row height=${String(expandOf('task_live')?.style.height)}`)
 const afterHeight = expandOf('task_live')?.style.height
 if (!(lineOf('task_live')?.textContent ?? '').includes('本轮工具轨迹')) throw new Error('expanded header should show the section title')
+for (const row of afterRows) {
+  const text = row.textContent ?? ''
+  if (text.includes('执行中') || text.includes('完成') || text.includes('失败')) throw new Error(`expanded row must not render status text: ${text}`)
+  const icon = row.querySelector('.dshc-activity-status-icon')
+  if (icon === null) throw new Error('expanded row must keep the status icon')
+  if ((icon.getAttribute('aria-label') ?? '') === '') throw new Error('expanded row icon needs an aria-label')
+}
 const expandedHtml = snapshotHtml('dsh-commander · running activity expanded')
 writeFileSync(resolve(outDir, 'running-expanded.html'), expandedHtml)
 
@@ -436,6 +455,7 @@ console.log(JSON.stringify({
   collapsedLine: lineText,
   finishedTime: editAfter,
   expandedRows: afterRows.length,
+  lineGap,
   expandedHeight: afterHeight,
   motion: reduced?.getAttribute('data-motion'),
   compactText: compact.textContent.trim(),

@@ -130,13 +130,17 @@ const RecentRow = React.memo(function RecentRow({ entry, fresh, t, register }: R
       data-fresh={fresh ? 'true' : 'false'}
       title={error === '' ? `${entry.name} · ${entry.detail}` : `${entry.name} · ${entry.detail} · ${error}`}
     >
-      <span className="dshc-activity-row-icon" aria-hidden><ToolStatusIcon status={entry.status} /></span>
+      <span
+        className="dshc-activity-row-icon dshc-activity-status-icon"
+        data-status={entry.status}
+        role="img"
+        aria-label={toolStatusText(entry, t)}
+      ><ToolStatusIcon status={entry.status} /></span>
       <span className="dshc-activity-row-name">{entry.name}</span>
       <span className="dshc-activity-row-detail">
         {entry.detailSource === 'description' ? <span className="dshc-activity-desc-dot" aria-hidden>· </span> : null}
         {entry.detail}
       </span>
-      <span className="dshc-activity-row-status">{toolStatusText(entry, t)}</span>
       <ToolTime entry={entry} className="dshc-activity-row-time" />
     </li>
   )
@@ -264,7 +268,16 @@ export function BoardActivity({ runtime, activity, connection, t }: BoardActivit
           toggle()
         }}
       >
-        <span className="dshc-activity-pulse" data-tone={view.tone} aria-hidden />
+        {view.tool === undefined ? (
+          <span className="dshc-activity-pulse" data-tone={view.tone} aria-hidden />
+        ) : (
+          <span
+            className="dshc-activity-status-icon"
+            data-status={view.tool.status}
+            role="img"
+            aria-label={view.status}
+          ><ToolStatusIcon status={view.tool.status} /></span>
+        )}
         {expanded ? (
           <>
             <span className="dshc-activity-name" data-kind="phase">{t('board.activity.popoverTitle')}</span>
@@ -279,12 +292,12 @@ export function BoardActivity({ runtime, activity, connection, t }: BoardActivit
                 {view.detail}
               </span>
             )}
-            {view.status === '' ? null : (
+            {(view.stopped || view.connectionLost || view.stalled) && view.status !== '' ? (
               <>
                 <span className="dshc-activity-sep" aria-hidden>·</span>
                 <span className="dshc-activity-status" data-tone={view.tone}>{view.status}</span>
               </>
-            )}
+            ) : null}
             {view.tool === undefined ? null : (
               <>
                 <span className="dshc-activity-sep" aria-hidden>·</span>

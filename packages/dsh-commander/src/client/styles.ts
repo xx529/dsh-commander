@@ -530,26 +530,10 @@ ${BOARD_COLOR_CSS_DARK}
   border-color: var(--dshc-board-accent);
 }
 .dshc-board-filter-restore:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
-/* 卡片密度切换：贴右的容器；混合 pill 出现在控件左侧，不推动控件与右侧计数。 */
-.dshc-board-density-wrap {
-  display: inline-flex; align-items: center; gap: 6px; flex: none; margin-left: auto;
-}
-.dshc-board-density-mixed {
-  display: inline-flex; align-items: center; gap: 4px; flex: none;
-  height: 20px; padding: 0 6px; border-radius: 999px; white-space: nowrap;
-  font-size: 9.5px; color: var(--dsw-alias-label-tertiary);
-  background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 9%, transparent);
-  border: 1px solid var(--dsw-alias-border-l1);
-}
-.dshc-board-density-mixed::before {
-  content: ''; flex: none; width: 4px; height: 4px; border-radius: 50%;
-  background: currentColor;
-}
-/* 混合态时两个选项都不高亮，但按钮仍可点 = 全部重置为该形态。 */
-.dshc-board-density[data-mixed='true'] { border-color: var(--dsw-alias-border-l2); }
+/* 卡片密度切换：贴右的分段控件；顶部始终按全局基准高亮。 */
 .dshc-board-density {
   display: inline-flex; align-items: center; gap: 2px; flex: none;
-  height: 24px; padding: 2px; border-radius: 7px;
+  height: 24px; padding: 2px; margin-left: auto; border-radius: 7px;
   background: var(--dsw-alias-bg-layer-2);
   border: 1px solid var(--dsw-alias-border-l1);
 }
@@ -911,7 +895,9 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 30%, var(--dsw-alias-border-l1));
 }
 .dshc-activity-line {
-  display: flex; align-items: center; gap: 4px; min-width: 0; width: 100%;
+  /* 与卡片身份行同一 icon→文本间距：--dshc-board-identity-x-gap = 6px（.dshc-board-card 定义）。 */
+  display: flex; align-items: center; gap: var(--dshc-board-identity-x-gap, 6px);
+  min-width: 0; width: 100%;
   height: 24px; margin: 0; padding: 0 7px; box-sizing: border-box;
   border: 0; border-radius: 7px; background: transparent; color: inherit;
   font: inherit; text-align: left; cursor: pointer;
@@ -928,6 +914,16 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 .dshc-activity-pulse[data-tone='warn'] { background: var(--dsw-alias-state-warn-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent); }
 .dshc-activity-pulse[data-tone='error'] { background: var(--dsw-alias-state-error-primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-error-primary) 16%, transparent); animation: none; }
 .dshc-activity-pulse[data-tone='idle'] { background: var(--dsw-alias-label-quaternary); box-shadow: none; animation: none; }
+/* 工具状态 icon：以图形表达成功/失败/进行中，折叠行与展开行同形。 */
+.dshc-activity-status-icon {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 10px; height: 10px; color: var(--dsw-alias-label-quaternary);
+}
+.dshc-activity-status-icon[data-status='running'] { color: var(--dshc-col-running, var(--dsw-alias-brand-primary)); }
+.dshc-activity-status-icon[data-status='done'] { color: var(--dsw-alias-state-success-primary); }
+.dshc-activity-status-icon[data-status='error'] { color: var(--dsw-alias-state-error-primary); }
+.dshc-activity-status-icon[data-status='running'] .dshc-activity-glyph { animation: dshc-activity-spin 1.6s linear infinite; }
+@keyframes dshc-activity-spin { to { transform: rotate(360deg); } }
 @keyframes dshc-activity-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: .55; transform: scale(.82); }
@@ -961,8 +957,9 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 .dshc-activity[data-motion='instant'] .dshc-activity-expand { transition: none; }
 .dshc-activity-list { list-style: none; margin: 0; padding: 0 4px; }
 .dshc-activity-row {
-  display: grid; grid-template-columns: 12px minmax(0, auto) minmax(0, 1fr) auto auto;
-  align-items: center; gap: 4px; height: 24px; min-height: 24px; box-sizing: border-box;
+  display: grid; grid-template-columns: 12px minmax(0, auto) minmax(0, 1fr) auto;
+  align-items: center; column-gap: var(--dshc-board-identity-x-gap, 6px);
+  height: 24px; min-height: 24px; box-sizing: border-box;
   padding: 0 3px; font-size: 9.5px; color: var(--dsw-alias-label-tertiary); min-width: 0;
 }
 .dshc-activity-row[data-fresh='true'] {
@@ -985,9 +982,6 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 }
 .dshc-activity-row[data-status='running'] .dshc-activity-row-name { color: var(--dsw-alias-label-primary); font-weight: 600; }
 .dshc-activity-row-detail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-quaternary); }
-.dshc-activity-row-status { color: var(--dsw-alias-label-quaternary); white-space: nowrap; }
-.dshc-activity-row[data-status='running'] .dshc-activity-row-status { color: var(--dshc-col-running, var(--dsw-alias-brand-primary)); }
-.dshc-activity-row[data-status='error'] .dshc-activity-row-status { color: var(--dsw-alias-state-error-primary); }
 .dshc-activity-row-time { color: var(--dsw-alias-label-tertiary); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .dshc-activity-row[data-status='running'] .dshc-activity-row-time { color: var(--dshc-col-running, var(--dsw-alias-brand-primary)); }
 /* 紧凑卡：工作区 chip 让出右侧空间，活动指示单行省略；高度仍为一行。 */
@@ -1008,8 +1002,10 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 @media (prefers-reduced-motion: reduce) {
   .dshc-activity-expand { transition: none; }
   .dshc-activity-row[data-fresh='true'] { animation: none; }
+  .dshc-activity-status-icon[data-status='running'] .dshc-activity-glyph { animation: none; }
   .dshc-activity-chevron { transition: none; }
 }
+.dshc-activity[data-motion='instant'] .dshc-activity-status-icon[data-status='running'] .dshc-activity-glyph { animation: none; }
 .dshc-board-card-foot {
   display: flex; align-items: center; gap: 8px; min-height: 14px; padding-top: 6px;
   border-top: 1px solid var(--dsw-alias-border-l1);

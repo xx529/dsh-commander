@@ -92,28 +92,32 @@ interface TaskToolActivity {
 
 `sessionLive=false` 时：仍在 running 的工具统一标成 `error`（`error='session-stopped'`），phase 归 `ended`；`turn/end` 到达时仍在跑的工具标 `error='turn-ended'`。不猜测「成功」。
 
-## 3. 信息层级（2026-12-10 第 2 轮修订）
+## 3. 信息层级（2026-12-10 第 4 轮修订）
 
 ### 3.1 详细卡：默认一行，点击展开
 
 ```
+折叠（默认，只占一行；◌ = 进行中转圈，✓ = 完成，✕ = 失败）：
 ┌───────────────────────────────────────────────┐
-│ ● bash · 监听构建并增量重新打包 · 执行中 · 5s ⌄ │  ← 默认折叠：只占一行（兜底摘要无 `·`）
+│ ◌ bash · 监听构建并增量重新打包          5s ⌄ │
 └───────────────────────────────────────────────┘
 
-点击后（同一位置向下展开，高度 200ms 过渡）：
+点击后（高度 200ms 过渡，每行不再有「执行中/完成」文字）：
 ┌───────────────────────────────────────────────┐
-│ ● 本轮工具轨迹                    12 次工具调用 ⌃ │
-│   ● bash · 监听构建并增量重新打包  执行中  5s   │
-│   ✓ write  docs/...md             完成   340ms │  ← 无 description：路径兜底
-│   ✓ edit   src/client/BoardPage…  完成   1.2s  │
-│   ✓ read   src/client/styles.ts   完成   80ms  │
-│   ✓ grep   dshc-board-card-…      完成   16ms  │
+│ ◌ 本轮工具轨迹                    12 次工具调用 ⌃ │
+│   ◌ bash · 监听构建并增量重新打包        5s     │
+│   ✓ write  docs/...md                 340ms   │  ← 无 description：路径兜底
+│   ✓ edit   src/client/BoardPage…       1.2s    │
+│   ✓ read   src/client/styles.ts        80ms    │
+│   ✓ grep   dshc-board-card-…           16ms    │
 └───────────────────────────────────────────────┘
 ```
 
-- 折叠行：脉冲点 + 工具名 + 参数摘要 + `· 状态 · 时间`；没有工具时显示「思考中 / 等待回复 / 刚派发…」。
-- 点击折叠行展开最近 `ACTIVITY_EXPANDED_LIMIT = 5` 条；再次点击 / 点外部 / `Esc` 收起。hover 只提亮，不作为展开触发。
+- 状态只由 icon 表达：进行中转圈、完成打勾、失败叉；折叠行与展开行都不渲染「执行中/完成/失败」文字。失败工具的原始错误名仍在行 `title` 与 icon `aria-label` 里。
+- 环境级降级（`会话已停止` / `事件流已断开` / `较久无新事件`）保留文字：这三种状态无法只靠一个图标区分，文字是必要的失败说明。
+- icon → 工具名间距为 **6px**，直接复用 `.dshc-board-card-identity-row` 的 `--dshc-board-identity-x-gap`（卡片身份行：工作区/需求/轮次）；展开行 `column-gap` 同源。
+- 没有工具时仍显示脉冲点 +「思考中 / 等待回复 / 刚派发…」。
+- 点击折叠行展开最近 `ACTIVITY_EXPANDED_LIMIT = 5` 条；再次点击 / 点外部 / `Esc` 收起。hover 只提亮，不作为展开触发。时间仍按第 2 轮口径：进行中自增、完成固定、缺 endTime 不显示时间。
 - 展开容器 `height: 0 ↔ n × 24px`，CSS `transition: height 200ms`。
 - 新工具到达：新行 `data-fresh` 滑入/淡入（220ms），旧行用 FLIP `transform` 从旧位置过渡到新位置；连续多条在同一帧合并动画，不逐条排队。
 - `prefers-reduced-motion: reduce`：`data-motion="instant"`，高度与行入场直接跳变。

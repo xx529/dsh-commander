@@ -246,7 +246,9 @@ for (const taskId of mixedTaskIds) {
   await click(rootContainer.querySelector(`.dshc-board-card[data-task-id="${taskId}"] .dshc-board-card-actions [data-action="toggle-density"]`))
 }
 writeFileSync(resolve(outDir, 'mixed.html'), snapshotHtml('dsh-commander · mixed card density'))
-const mixedPill = rootContainer.querySelector('.dshc-board-density-mixed')?.textContent?.trim() ?? 'missing'
+const topDetailedPressed = rootContainer.querySelector('.dshc-board-density-option[data-density="detailed"]')?.getAttribute('aria-pressed') ?? 'missing'
+const topCompactPressed = rootContainer.querySelector('.dshc-board-density-option[data-density="compact"]')?.getAttribute('aria-pressed') ?? 'missing'
+const mixedPillPresent = rootContainer.querySelector('.dshc-board-density-mixed') !== null
 const mixedCards = rootContainer.querySelectorAll('.dshc-board-card[data-density="compact"]').length
 const overrideStored = window.localStorage.getItem('dshc:board-density-overrides:v1') ?? 'null'
 
@@ -266,7 +268,9 @@ const summary = {
   detailedCards: readFileSync(resolve(outDir, 'detailed.html'), 'utf8').match(/class="dshc-board-card"/gu)?.length ?? 0,
   compactCards: readFileSync(resolve(outDir, 'compact.html'), 'utf8').match(/class="dshc-board-card"/gu)?.length ?? 0,
   mixedCards,
-  mixedPill,
+  topDetailedPressed,
+  topCompactPressed,
+  mixedPillPresent,
   overrideStored,
   sidebarCards: readFileSync(resolve(outDir, 'compact-sidebar.html'), 'utf8').match(/class="dshc-board-card"/gu)?.length ?? 0,
   density: sidebar.container.querySelector('.dshc-board')?.getAttribute('data-density') ?? 'missing',

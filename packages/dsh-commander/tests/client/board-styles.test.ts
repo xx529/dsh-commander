@@ -369,22 +369,16 @@ test('workspace chip restores tone colors and same-color icon/text', () => {
   assert.match(name, /white-space:\s*nowrap;/u)
 })
 
-test('board filter bar right-aligns the density wrapper, mixed pill and count', () => {
+test('board filter bar right-aligns the density control and count, with no mixed pill', () => {
   const bar = block(STYLES, '.dshc-board-filters')
   assert.match(bar, /display:\s*flex;/u)
   assert.match(bar, /flex-wrap:\s*wrap;/u)
-  // 右对齐落在外层 wrapper：混合 pill 出现时只向左长，控件与右侧计数不移动。
-  const wrap = block(STYLES, '.dshc-board-density-wrap')
-  assert.match(wrap, /margin-left:\s*auto;/u)
-  assert.match(wrap, /display:\s*inline-flex;/u)
   const density = block(STYLES, '.dshc-board-density')
   assert.match(density, /height:\s*24px;/u)
-  assert.doesNotMatch(density, /margin-left:\s*auto;/u)
-  const mixed = block(STYLES, '.dshc-board-density-mixed')
-  assert.match(mixed, /border-radius:\s*999px;/u)
-  assert.match(mixed, /white-space:\s*nowrap;/u)
-  assert.match(block(STYLES, '.dshc-board-density-mixed::before'), /border-radius:\s*50%;/u)
-  assert.match(block(STYLES, ".dshc-board-density[data-mixed='true']"), /border-color:/u)
+  // 顶部按全局基准高亮；没有混合态包装层或 pill 预留。
+  assert.match(density, /margin-left:\s*auto;/u)
+  assert.equal(STYLES.includes('.dshc-board-density-wrap'), false)
+  assert.equal(STYLES.includes('.dshc-board-density-mixed'), false)
   const count = block(STYLES, '.dshc-board-filter-count')
   assert.match(count, /margin-left:\s*8px;/u)
   assert.match(count, /font-variant-numeric:\s*tabular-nums;/u)
