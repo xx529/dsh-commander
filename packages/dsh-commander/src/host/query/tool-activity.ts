@@ -295,13 +295,30 @@ function isClosedByLifecycle(entry: TaskToolActivity): boolean {
     && (entry.error === ACTIVITY_ERROR_SESSION_STOPPED || entry.error === ACTIVITY_ERROR_TURN_ENDED)
 }
 
+/** 从 `tool/result` 取 callId：DSH 实际把它放在 `message.toolCallId` / `message.source.callId`，
+ *  顶层 `data.callId` 只是旧形态兼容。取不到时返回空串，由调用方走「仅一条 running」兜底。 */
+export function toolResultCallId(event: SessionEventLike): string {
+  const data = event.data ?? {}
+  const direct = data.callId
+  if (typeof direct === 'string' && direct !== '') return direct
+  const toolCallId = data.toolCallId
+  if (typeof toolCallId === 'string' && toolCallId !== '') return toolCallId
+  const message = record(data.message)
+  const messageCallId = message?.toolCallId
+  if (typeof messageCallId === 'string' && messageCallId !== '') return messageCallId
+  const source = record(message?.source)
+  const sourceCallId = source?.callId
+  if (typeof sourceCallId === 'string' && sourceCallId !== '') return sourceCallId
+  return ''
+}
+
 /** 把一条 `tool/result` 合并进还在 running 的同 callId 记录。 */
 export function applyToolResult(activity: TaskRoundActivity, event: SessionEventLike): boolean {
-  const data = event.data ?? {}
-  const callId = typeof data.callId === 'string' ? data.callId : ''
+  const callId = toolResultCallId(event)
   let entry = callId === '' ? undefined : activity.recent.find((item) => item.callId === callId)
-  if (entry === undefined) {
-    // callId 缺失/对不上时的兜底：只有一条仍在执行时才能安全配对；并行多条不猜，避免把结果安给错误工具。
+  if (callId === '') {
+    // 只有拿不到 id 时才兜底：恰好一条仍在执行才配对；并行多条不猜。
+    // 有 id 但对不上（例如该调用已滚出 recent）也不猜，避免把结果安给错误工具。
     const running = activity.recent.filter((item) => item.status === 'running')
     if (running.length !== 1) return false
     entry = running[0]

@@ -307,6 +307,38 @@ if (live.getAttribute('data-expanded') !== 'true') throw new Error('click did no
 if (expandOf('task_live')?.style.height !== '96px') throw new Error(`expanded 4-row height=${String(expandOf('task_live')?.style.height)}`)
 if (expandOf('task_live')?.getAttribute('aria-hidden') !== 'false') throw new Error('expanded rows must be visible')
 if (rowsOf('task_live').length !== 4) throw new Error('expanded list should show the 4 existing tools')
+
+// 展开列表的状态 icon 必须与行数据一致：已完成打勾（不是转圈），进行中转圈（不是勾）。
+const iconStatusOf = (row) => row.querySelector('.dshc-activity-status-icon')?.getAttribute('data-status')
+for (const row of rowsOf('task_live')) {
+  const status = row.getAttribute('data-status')
+  if (iconStatusOf(row) !== status) throw new Error(`row icon status ${String(iconStatusOf(row))} != row ${String(status)}`)
+  const glyph = row.querySelector('.dshc-activity-status-icon .dshc-activity-glyph')
+  if (status === 'done') {
+    if (glyph?.querySelector('circle') !== null) throw new Error('done tool must not render the running spinner glyph')
+    if (glyph?.querySelector('path') === null) throw new Error('done tool must render the check glyph')
+  } else if (status === 'running') {
+    if (glyph?.querySelector('circle') === null) throw new Error('running tool must render the spinner glyph')
+    if (glyph?.querySelector('path') !== null) throw new Error('running tool must not render the check glyph')
+  }
+}
+// 状态从 running 切到 done（真实 task.updated 形状）：icon 立即从转圈换勾，耗时冻结。
+const bashDoneNow = { ...bashRunning, status: 'done', endedAt: now - 1_000, durationMs: 4_000 }
+const bashDoneTasks = baseTasks.map(task => task.id === 'task_live'
+  ? { ...task, updatedAt: now, runtime: { ...task.runtime, activity: liveActivity([bashDoneNow, editDone, readDone, grepDone], bashDoneNow, 11) } }
+  : task)
+await act(async () => { store.notify({ tasks: bashDoneTasks }) })
+await act(async () => {})
+const switchedRow = rowByName('task_live', 'bash')
+if (switchedRow?.getAttribute('data-status') !== 'done') throw new Error('finished tool row must switch to done')
+if (iconStatusOf(switchedRow) !== 'done') throw new Error('finished tool icon must switch to done')
+if (switchedRow?.querySelector('.dshc-activity-status-icon .dshc-activity-glyph circle') !== null) throw new Error('finished tool must not keep the running spinner')
+if (lineOf('task_live')?.querySelector('.dshc-activity-status-icon')?.getAttribute('data-status') !== 'done') throw new Error('collapsed line icon must switch to done')
+const bashTime = switchedRow?.querySelector('.dshc-activity-row-time')?.textContent ?? ''
+if (bashTime !== '4.0s') throw new Error(`finished tool time=${bashTime}, expected 4.0s`)
+await act(async () => { await new Promise(resolve => setTimeout(resolve, 1_100)) })
+const bashTimeLater = switchedRow?.querySelector('.dshc-activity-row-time')?.textContent ?? ''
+if (bashTimeLater !== bashTime) throw new Error(`finished tool time changed after icon switch: ${bashTime} → ${bashTimeLater}`)
 writeFileSync(resolve(outDir, 'running-transition-before.html'), snapshotHtml('dsh-commander · before new tool'))
 
 // 展开列表混排：带 description 与不带 description 各一条，使用同一套摘要逻辑。
@@ -349,6 +381,21 @@ for (const row of afterRows) {
   if (icon === null) throw new Error('expanded row must keep the status icon')
   if ((icon.getAttribute('aria-label') ?? '') === '') throw new Error('expanded row icon needs an aria-label')
 }
+// 展开列表里已完成 tool 必须是完成 icon，不得再渲染 running icon / 转圈 glyph。
+const doneRows = afterRows.filter(row => row.getAttribute('data-status') === 'done')
+if (doneRows.length !== 4) throw new Error(`expected 4 finished rows, got ${String(doneRows.length)}`)
+for (const row of doneRows) {
+  const icon = row.querySelector('.dshc-activity-status-icon')
+  if (icon?.getAttribute('data-status') !== 'done') throw new Error(`finished row icon=${String(icon?.getAttribute('data-status'))}, expected done`)
+  if (icon?.getAttribute('role') !== 'img') throw new Error('finished row icon must expose role=img')
+  if (icon?.querySelector('.dshc-activity-glyph circle') !== null) throw new Error('finished row must not render the running spinner')
+  if (icon?.querySelector('.dshc-activity-glyph path') === null) throw new Error('finished row must render the check glyph')
+}
+const runningRow = afterRows.find(row => row.getAttribute('data-status') === 'running')
+if (runningRow === undefined) throw new Error('expected one running row')
+const runningIcon = runningRow.querySelector('.dshc-activity-status-icon')
+if (runningIcon?.getAttribute('data-status') !== 'running') throw new Error('running row icon must stay running')
+if (runningIcon?.querySelector('.dshc-activity-glyph circle') === null) throw new Error('running row must render the spinner glyph')
 const expandedHtml = snapshotHtml('dsh-commander · running activity expanded')
 writeFileSync(resolve(outDir, 'running-expanded.html'), expandedHtml)
 

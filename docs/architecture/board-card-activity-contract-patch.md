@@ -10,7 +10,7 @@
 |---|---|
 | 工具名 | `tool/call.data.name` |
 | 参数 | `tool/call.data.arguments`（JSON 字符串，wire 上按 `ARGS_CAP` 截断） |
-| 调用/结果配对 | `tool/call.data.callId` ↔ `tool/result.data.callId` |
+| 调用/结果配对 | `tool/call.data.callId` ↔ `tool/result.data.message.toolCallId`（兜底 `data.message.source.callId`；兼容旧形态 `data.callId`） |
 | 成功/失败 | `tool/result.data.error`（`{name,code}`）或 `data.isError === true` / `data.message.isError === true` |
 | 耗时 | 端上以 `tool/call.time` / `tool/result.time` 求差（`trail-model.ts` 的 `startedAt` / `endedAt`） |
 | 参数摘要 | `src/client/tool-summary.ts` 的 `summarizeToolCall()`：`bash` 取命令首行（无则 `description`），`read/write/edit` 取文件名，`glob/grep` 取 pattern，MCP 拆 `mcp__server__tool`，未知工具取首个可读参数 |
@@ -136,7 +136,7 @@ interface TaskToolActivity {
 | 已结束但 `durationMs` 与 `endedAt` 都缺失 | 状态显示「已完成」，**不显示时间** | 不递增 |
 | `startedAt` 缺失的进行中工具 | 状态显示「执行中」，不显示假时间 | — |
 
-`callId` 配对失败时 Host 只在「恰好一条工具仍在执行」时兜底配对；并行多条不猜，避免把结果安给错误工具。
+`callId` 配对优先用 id：`tool/result` 的真实 id 在 `data.message.toolCallId` / `data.message.source.callId`（顶层 `data.callId` 是旧形态兼容）。取不到 id 时，Host 只在「恰好一条工具仍在执行」时兜底配对；并行多条不猜，避免把结果安给错误工具。若 id 取错导致并行批次的结果全部配不上，工具会一直停在「执行中」直到回合结束被标失败——这正是 2026-12-11 修复的回归（图标化后表现为所有已完成工具仍在转圈）。
 
 ### 3.4 状态
 

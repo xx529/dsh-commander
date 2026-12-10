@@ -215,6 +215,99 @@ test('tool/result without a usable callId pairs only when exactly one tool is ru
   assert.equal(parallel.recent[1]?.status, 'running')
 })
 
+test('tool/result pairs by message.toolCallId in parallel batches (real DSH shape)', () => {
+  // DSH 真实事件把 callId 放在 data.message.toolCallId / data.message.source.callId；
+  // 顶层没有 data.callId。并行两条都在跑时，旧实现会因为「不敢猜」而把结果全部丢掉。
+  const realResult = (seq: number, time: number, callId: string, extra: Record<string, unknown> = {}): SessionEventLike =>
+    ev(seq, 'tool/result', time, {
+      message: { role: 'tool', toolCallId: callId, source: { kind: 'tool', callId }, ...extra },
+    })
+  const activity = foldRoundActivity({
+    events: [
+      ev(1, 'turn/start', 1_000),
+      call(2, 1_100, 'read', { file_path: 'a.ts' }, 'c1'),
+      call(3, 1_120, 'bash', { command: 'ls' }, 'c2'),
+      realResult(4, 1_400, 'c2'),
+      realResult(5, 1_600, 'c1'),
+    ],
+    roundStartAt: 1_000,
+    sessionRunning: true,
+    sessionLive: true,
+    turnStateKnown: true,
+  })
+  assert.equal(activity.recent[0]?.status, 'done')
+  assert.equal(activity.recent[0]?.callId, 'c2')
+  assert.equal(activity.recent[0]?.durationMs, 280)
+  assert.equal(activity.recent[1]?.status, 'done')
+  assert.equal(activity.recent[1]?.callId, 'c1')
+  assert.equal(activity.recent[1]?.durationMs, 500)
+  assert.equal(activity.phase, 'thinking')
+
+  // 只有 message.source.callId、没有 message.toolCallId 时同样按 id 配对（不靠「唯一 running」兜底）。
+  const sourceOnly = foldRoundActivity({
+    events: [
+      ev(1, 'turn/start', 1_000),
+      call(2, 1_100, 'read', { file_path: 'a.ts' }, 'c1'),
+      call(3, 1_110, 'read', { file_path: 'b.ts' }, 'c2'),
+      ev(4, 'tool/result', 1_300, { message: { role: 'tool', source: { kind: 'tool', callId: 'c2' } } }),
+    ],
+    roundStartAt: 1_000,
+    sessionRunning: true,
+    sessionLive: true,
+    turnStateKnown: true,
+  })
+  assert.equal(sourceOnly.recent[0]?.status, 'done')
+  assert.equal(sourceOnly.recent[0]?.callId, 'c2')
+  assert.equal(sourceOnly.recent[1]?.status, 'running')
+
+  // 旧形态顶层 data.callId 仍然有效。
+  const legacy = foldRoundActivity({
+    events: [
+      ev(1, 'turn/start', 1_000),
+      call(2, 1_100, 'grep', { pattern: 'x' }, 'c1'),
+      call(3, 1_110, 'grep', { pattern: 'y' }, 'c2'),
+      result(4, 1_300, 'c1'),
+    ],
+    roundStartAt: 1_000,
+    sessionRunning: true,
+    sessionLive: true,
+    turnStateKnown: true,
+  })
+  assert.equal(legacy.recent[1]?.status, 'done')
+  assert.equal(legacy.recent[1]?.callId, 'c1')
+  assert.equal(legacy.recent[0]?.status, 'running')
+
+  // 有 id 但对不上（调用已滚出 recent）时不回落到「唯一 running」，避免把结果安给错误工具。
+  const unknownId = foldRoundActivity({
+    events: [
+      ev(1, 'turn/start', 1_000),
+      call(2, 1_100, 'read', { file_path: 'a.ts' }, 'c1'),
+      realResult(3, 1_300, 'c_gone'),
+    ],
+    roundStartAt: 1_000,
+    sessionRunning: true,
+    sessionLive: true,
+    turnStateKnown: true,
+  })
+  assert.equal(unknownId.recent[0]?.status, 'running')
+})
+
+test('tracker flips both parallel tools to done when only the nested callId is present', async () => {
+  const { task, tracker } = trackerFixture([ev(1, 'turn/start', 1_000), ev(2, 'step/start', 1_010)])
+  await tracker.ensure(task)
+  await tracker.handleEvent('sess-1', call(3, 1_100, 'read', { file_path: 'a.ts' }, 'c1'))
+  await tracker.handleEvent('sess-1', call(4, 1_110, 'bash', { command: 'ls' }, 'c2'))
+  const realResult = (seq: number, time: number, callId: string): SessionEventLike =>
+    ev(seq, 'tool/result', time, { message: { role: 'tool', toolCallId: callId, source: { kind: 'tool', callId } } })
+  await tracker.handleEvent('sess-1', realResult(5, 1_300, 'c1'))
+  await tracker.handleEvent('sess-1', realResult(6, 1_350, 'c2'))
+  const recent = tracker.get(task.id)?.activity?.recent ?? []
+  assert.deepEqual(recent.map((entry) => `${entry.callId}:${entry.status}`), ['c2:done', 'c1:done'])
+  assert.equal(recent[0]?.durationMs, 240)
+  assert.equal(recent[1]?.durationMs, 200)
+  tracker.dispose()
+})
+
 test('foldRoundActivity switches to waiting once the assistant replies after the last tool', () => {
   const activity = foldRoundActivity({
     events: [
