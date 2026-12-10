@@ -177,3 +177,25 @@ test('review card shows the pending-report badge only for the auto-review sub-st
   assert.match(SOURCE, /board\.card\.pendingReportHint/u)
   assert.match(cardBody(), /data-report-pending=\{reportPending \? 'true' : 'false'\}/u)
 })
+
+test('per-card density feeds the motion signature while global density keeps resetKey', () => {
+  const signature = between(SOURCE, 'const motionSignature', 'useBoardMotion')
+  // 单卡切换：有效密度进签名 → 触发一次 FLIP 事务。
+  assert.match(signature, /boardCardDensity\(density, overrides, task\.id\)/u)
+  // 全局切换：仍由 resetKey 先重测落位，避免把旧卡高当 FLIP 起点。
+  assert.match(between(SOURCE, 'useBoardMotion({', '})'), /resetKey:\s*density/u)
+})
+
+test('per-card density toggle exists in both detailed action row and compact corner', () => {
+  const body = cardBody()
+  // 详细卡：操作区第一枚（视图动作）后接分隔线；紧凑卡：floating 右上按钮。
+  assert.match(body, /<BoardCardDensityToggle\s+floating/u)
+  assert.match(body, /<BoardCardDensityToggle\s+target=\{densityTarget\}/u)
+  assert.match(body, /dshc-board-card-action-sep/u)
+  assert.equal((body.match(/onClick=\{\(\) => \{ toggleCardDensity\(task\.id\) \}\}/gu) ?? []).length, 2)
+  // 按钮本身：语义 label、目标形态 data 属性、阻止冒泡（不打开详情）。
+  assert.match(SOURCE, /data-action="toggle-density"/u)
+  assert.match(SOURCE, /data-target-density=\{target\}/u)
+  assert.match(SOURCE, /aria-label=\{label\}/u)
+  assert.match(SOURCE, /event\.stopPropagation\(\); onClick\(\)/u)
+})

@@ -112,6 +112,10 @@ test('board/approval/system copy is actually localized (spot checks)', () => {
   assert.equal(DICTIONARIES.zh['board.density.compact'], '紧凑')
   assert.equal(DICTIONARIES.en['board.density.detailed'], 'Detailed')
   assert.equal(DICTIONARIES.en['board.density.compact'], 'Compact')
+  assert.equal(DICTIONARIES.zh['board.density.cardToCompact'], '折叠为紧凑卡')
+  assert.equal(DICTIONARIES.zh['board.density.cardToDetailed'], '展开为详细卡')
+  assert.equal(DICTIONARIES.zh['board.density.mixed'], '混合')
+  assert.equal(DICTIONARIES.en['board.density.mixed'], 'Mixed')
   // A v3 卡片底行/胶囊 tooltip：zh/en 两侧都要落地，缺一侧 live 会直出 key。
   assert.equal(DICTIONARIES.zh['board.card.steps'], '{steps} 步')
   assert.equal(DICTIONARIES.en['board.card.steps'], '{steps} steps')

@@ -23,7 +23,7 @@ const dom = new JSDOM('<!doctype html><html><head></head><body><div id="root"></
 const { window } = dom
 window.__COMMANDER_SHELL__ = { token: 'harness', locale: 'zh', role: 'window', session: 'sess_scroll' }
 const wait = ms => new Promise(r => setTimeout(r, ms))
-async function waitFor(fn) { for (let i = 0; i < 120; i += 1) { if (fn()) return true; await wait(20) } return false }
+async function waitFor(fn) { for (let i = 0; i < 300; i += 1) { if (fn()) return true; await wait(20) } return false }
 let resolveTranscript
 window.fetch = async (url) => {
   const u = String(url)
@@ -44,6 +44,8 @@ Object.defineProperty(body, 'scrollHeight', { configurable: true, get: () => 100
 Object.defineProperty(body, 'clientHeight', { configurable: true, get: () => 200 })
 Object.defineProperty(body, 'scrollTop', { configurable: true, get: () => top, set: v => { top = v } })
 check('loading state before transcript data', body.textContent.includes('加载中'), body.textContent.slice(0, 30))
+// 窗口 bundle 可能先渲染壳、再发起 transcript 请求；等 fetch 真正到达后再 resolve。
+if (!(await waitFor(() => typeof resolveTranscript === 'function'))) throw new Error('transcript request was never made')
 resolveTranscript({ messages: [
   { role: 'user', text: '第一条' },
   { role: 'assistant', text: '第二条' },

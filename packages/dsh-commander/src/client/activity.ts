@@ -2,8 +2,11 @@
  * 运行中卡片的实时活动视图模型（纯函数，可单测）。
  *
  * Host 已经把会话事件折成 `runtime.activity`：工具名、单行摘要、开始/结束时间与成败。
- * 这里只负责「现在该显示什么」：当前动作、距今多久、状态文案、3 条迷你时间线，
- * 以及空态/会话停止/事件断流/长时间无事件的降级。不读 DOM、不发请求。
+ * 这里只负责「现在该显示什么」：当前动作、状态文案、最近 5 条轨迹，以及空态/会话停止/
+ * 事件断流/长时间无事件的降级。工具耗时由渲染层区分：
+ *   - 进行中：每秒自增（只有这一行起 interval）；
+ *   - 已结束：固定为 call/result 的差值（缺 endTime 时显示「已完成」、不显示递增时间）。
+ * 不读 DOM、不发请求。
  */
 import type {
   ConnectionPhase,
@@ -16,8 +19,19 @@ import type {
 /** 回合在跑但超过该时长没有任何事件 → 标「可能无响应」（本回合不在工具执行中时）。 */
 export const ACTIVITY_STALL_MS = 120_000
 
-/** 详细卡固定展示的迷你时间线行数。 */
-export const ACTIVITY_TIMELINE_ROWS = 3
+/** 点击展开时最多展示的最近工具数。 */
+export const ACTIVITY_EXPANDED_LIMIT = 5
+
+/** 展开列表单行固定高度（px）；高度过渡用它计算目标高度，避免读 DOM。 */
+export const ACTIVITY_ROW_HEIGHT = 24
+
+/** 动效模式：prefers-reduced-motion 下直接跳变。 */
+export type ActivityMotion = 'animated' | 'instant'
+
+/** 根据系统 reduced-motion 偏好选择动效模式（纯函数，便于单测分支）。 */
+export function activityMotionOf(reducedMotion: boolean): ActivityMotion {
+  return reducedMotion ? 'instant' : 'animated'
+}
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string
 
@@ -26,30 +40,24 @@ export type ActivityTone = 'live' | 'success' | 'warn' | 'error' | 'idle'
 export interface ActivityView {
   tone: ActivityTone
   phase: TaskActivityPhase
-  /** 最近一次工具调用；无工具时缺省。 */
+  /** 当前/最近一次工具调用；无工具时缺省。 */
   tool?: TaskToolActivityView
-  /** 第一行主文案：工具名，或无工具时的阶段文案。 */
+  /** 折叠态主文案：工具名，或无工具时的阶段文案。 */
   headline: string
   /** 紧凑卡的单行文案（短标签）。 */
   compactText: string
   /** 工具参数摘要（无工具时为空串）。 */
   detail: string
-  /** 第二行状态文案：执行中 / 完成 / 失败 / 思考中 / 会话已停止… */
+  /** 状态文案：执行中 / 完成 / 已完成 / 失败 / 思考中 / 会话已停止… */
   status: string
-  /** 距今多久（`5s 前`）；刚派发且无事件时为空串。 */
-  ageText: string
-  ageMs?: number
   stopped: boolean
   connectionLost: boolean
   stalled: boolean
   running: boolean
-  /** 迷你时间线（最新在前，≤3 条）。 */
-  timeline: readonly TaskToolActivityView[]
-  /** hover 浮层（最新在前，≤5 条）。 */
+  /** 最近工具（最新在前，≤5 条）；展开列表用。 */
   all: readonly TaskToolActivityView[]
+  /** 本轮工具调用总数（含已滚出 `all` 的）。 */
   toolCalls: number
-  /** hover 底部「更新于 …」；无事件时为空串。 */
-  updatedText: string
   /** 完整 tooltip（工具名 + 摘要 + 状态）。 */
   title: string
 }
@@ -65,7 +73,7 @@ export function formatActivityAge(ms: number): string {
   return `${String(Math.floor(hours / 24))}d`
 }
 
-/** 工具耗时的紧凑写法：`12ms` / `1.4s` / `2m 5s`。 */
+/** 工具耗时的紧凑写法：`12ms` / `1.4s` / `3.9s` / `2m 5s`。 */
 export function formatToolDuration(ms: number | undefined): string {
   if (ms === undefined || !Number.isFinite(ms)) return ''
   const value = Math.max(0, ms)
@@ -75,16 +83,49 @@ export function formatToolDuration(ms: number | undefined): string {
   return `${String(Math.floor(total / 60))}m ${String(total % 60)}s`
 }
 
-/** 一条工具记录从调用到结束（仍在跑则到 now）的耗时。 */
-export function toolElapsedMs(entry: TaskToolActivityView, now: number): number {
-  if (entry.status === 'running') return Math.max(0, now - entry.startedAt)
-  return entry.durationMs ?? Math.max(0, (entry.endedAt ?? entry.startedAt) - entry.startedAt)
+/**
+ * 已结束工具的实际耗时；缺 `durationMs` 时用 `endedAt - startedAt` 兜底。
+ * 两者都缺失/不合法 → undefined（UI 显示「已完成」，不显示会递增的时间）。
+ */
+export function finishedDurationOf(entry: TaskToolActivityView): number | undefined {
+  if (typeof entry.durationMs === 'number' && Number.isFinite(entry.durationMs) && entry.durationMs >= 0) {
+    return entry.durationMs
+  }
+  if (typeof entry.endedAt === 'number' && Number.isFinite(entry.endedAt) && entry.endedAt >= entry.startedAt) {
+    return entry.endedAt - entry.startedAt
+  }
+  return undefined
 }
 
-/** 工具状态文案；生命周期错误码映射成「已停止/已中止」，真实错误名不在这里暴露。 */
+/** 一条工具的显示时间：进行中实时递增，已结束固定耗时；缺失时 text 为空。 */
+export interface ToolTime {
+  text: string
+  /** true = 需要每秒自增；false = 固定值，不再重渲染。 */
+  live: boolean
+  /** true = 已结束但没有可信 endTime。 */
+  unknown: boolean
+}
+
+export function toolTimeOf(entry: TaskToolActivityView, now: number): ToolTime {
+  if (entry.status === 'running') {
+    if (!(entry.startedAt > 0) || !Number.isFinite(now)) return { text: '', live: true, unknown: true }
+    return {
+      text: formatToolDuration(Math.max(0, now - entry.startedAt)),
+      live: true,
+      unknown: false,
+    }
+  }
+  const duration = finishedDurationOf(entry)
+  if (duration === undefined) return { text: '', live: false, unknown: true }
+  return { text: formatToolDuration(duration), live: false, unknown: false }
+}
+
+/** 工具状态文案；已完成但缺 endTime 时显示「已完成」，不显示会增长的耗时。 */
 export function toolStatusText(entry: TaskToolActivityView, t: Translate): string {
   if (entry.status === 'running') return t('board.activity.running')
-  if (entry.status === 'done') return t('board.activity.done')
+  if (entry.status === 'done') {
+    return finishedDurationOf(entry) === undefined ? t('board.activity.finished') : t('board.activity.done')
+  }
   if (entry.error === 'session-stopped') return t('board.activity.stopped')
   if (entry.error === 'turn-ended') return t('board.activity.aborted')
   return t('board.activity.failed')
@@ -116,6 +157,8 @@ function connectionLostOf(connection: ConnectionPhase): boolean {
  *
  * 降级优先级：会话停止 > 事件断流 > 长时间无事件 > 工具自身状态 > phase。
  * 这样失败态永远比「还在思考」更显眼。
+ *
+ * @param now - 仅用于判断「长时间无事件」；工具时间的自增由渲染层的 LiveTime 负责。
  */
 export function deriveActivityView(input: {
   activity: TaskRoundActivityView | undefined
@@ -137,15 +180,6 @@ export function deriveActivityView(input: {
     && current?.status !== 'running'
     && now - lastAt > ACTIVITY_STALL_MS
 
-  const ageBase = current === undefined
-    ? activity.lastEventAt
-    : current.status === 'running'
-      ? current.startedAt
-      : current.endedAt ?? current.startedAt
-  const ageMs = ageBase === undefined ? undefined : Math.max(0, now - ageBase)
-  const ageText = ageMs === undefined ? '' : t('board.activity.ago', { time: formatActivityAge(ageMs) })
-
-  // 降级文案优先于工具自身状态；无当前工具时第一行直接承载它，第二行只留「多久以前」。
   const degraded = stopped
     ? t('board.activity.stopped')
     : connectionLost
@@ -177,10 +211,7 @@ export function deriveActivityView(input: {
         ? current.name
         : t(`board.activity.short.${activity.phase}`)
   const detail = current?.detail ?? ''
-  const updatedText = activity.lastEventAt === undefined
-    ? ''
-    : t('board.activity.updated', { time: formatActivityAge(now - activity.lastEventAt) })
-  const titleParts = [headline, detail, status, ageText].filter((part) => part !== '')
+  const titleParts = [headline, detail, status].filter((part) => part !== '')
   return {
     tone,
     phase: activity.phase,
@@ -189,16 +220,12 @@ export function deriveActivityView(input: {
     compactText,
     detail,
     status,
-    ageText,
-    ...(ageMs !== undefined ? { ageMs } : {}),
     stopped,
     connectionLost,
     stalled,
     running,
-    timeline: activity.recent.slice(0, ACTIVITY_TIMELINE_ROWS),
-    all: activity.recent.slice(0, 5),
+    all: activity.recent.slice(0, ACTIVITY_EXPANDED_LIMIT),
     toolCalls: activity.toolCalls,
-    updatedText,
     title: titleParts.join(' · '),
   }
 }

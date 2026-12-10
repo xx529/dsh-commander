@@ -1,24 +1,23 @@
 /**
  * 看板运行中卡片的实时活动块（Host `runtime.activity` 的展示层）。
  *
- * 详细卡：第一行工具名 + 参数摘要，第二行状态 + 距今时长，固定 3 行迷你时间线；
- * hover/键盘聚焦在卡片内绝对定位展开「本轮工具轨迹」（≤5 条），不占文档流、不撑高卡片。
- * 紧凑卡：只在工作区行右侧放「脉冲点 + 工具名」，不新增行。
- *
- * 只对 running 卡挂载（由 BoardPage 控制），活动数据完全来自已下发的 runtime，
- * hover 不触发网络请求。
+ * 折叠态（默认）：一行 `工具名 参数摘要 · 状态 · 时间`，不占额外高度。
+ * 点击该行展开最近 5 条工具轨迹；再次点击 / 点外部 / Esc 收起。展开/收起用高度过渡，
+ * 新工具进入时新行滑入、旧行由 FLIP transform 下推；prefers-reduced-motion 下直接跳变。
+ * 工具时间：进行中每秒自增（只有该行组件起 interval），已结束固定为实际耗时；
+ * 缺 endTime 时只显示「已完成」，不显示递增时间。
+ * 紧凑卡仍只有「脉冲点 + 工具名」，不撑高卡片。
  */
 import * as React from 'react'
 import type { ReactNode } from 'react'
 import {
-  ACTIVITY_TIMELINE_ROWS,
+  ACTIVITY_ROW_HEIGHT,
+  activityMotionOf,
   deriveActivityView,
-  formatActivityAge,
+  finishedDurationOf,
   formatToolDuration,
-  toolElapsedMs,
   toolErrorDetail,
   toolStatusText,
-  type ActivityView,
 } from './activity'
 import type { ConnectionPhase, TaskRoundActivityView, TaskRuntimeView, TaskToolActivityView } from './types'
 
@@ -31,20 +30,53 @@ export interface BoardActivityProps {
   t: Translate
 }
 
-const POPOVER_CLOSE_DELAY_MS = 160
+/** prefers-reduced-motion：初始读一次，并跟随系统设置变化。 */
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = React.useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  })
+  React.useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return undefined
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = (): void => { setReduced(media.matches) }
+    media.addEventListener?.('change', update)
+    return () => { media.removeEventListener?.('change', update) }
+  }, [])
+  return reduced
+}
 
-/** 每秒自增的 now；只为已挂载的运行中卡片起 interval（其它卡不挂载本组件）。 */
-function useActivityNow(active: boolean): number {
+/** 只为「回合在跑且没有进行中工具」的情况起 stall 检测 interval（工具时间另有 LiveTime）。 */
+function useStallNow(active: boolean): number {
   const [now, setNow] = React.useState(() => Date.now())
   React.useEffect(() => {
-    if (!active) {
-      setNow(Date.now())
-      return undefined
-    }
+    if (!active) return undefined
+    setNow(Date.now())
     const timer = window.setInterval(() => { setNow(Date.now()) }, 1_000)
     return () => { window.clearInterval(timer) }
   }, [active])
   return now
+}
+
+/** 进行中工具的实时耗时：只有这个小组件每秒重渲染，已完成行不参与。 */
+function LiveTime({ startedAt, className }: { startedAt: number; className?: string | undefined }): ReactNode {
+  const [now, setNow] = React.useState(() => Date.now())
+  React.useEffect(() => {
+    if (!(startedAt > 0)) return undefined
+    setNow(Date.now())
+    const timer = window.setInterval(() => { setNow(Date.now()) }, 1_000)
+    return () => { window.clearInterval(timer) }
+  }, [startedAt])
+  if (!(startedAt > 0)) return null
+  return <span className={className}>{formatToolDuration(Math.max(0, now - startedAt))}</span>
+}
+
+/** 一条工具的显示时间：进行中用 LiveTime，已完成用固定耗时（缺失则什么都不显示）。 */
+function ToolTime({ entry, className }: { entry: TaskToolActivityView; className?: string | undefined }): ReactNode {
+  if (entry.status === 'running') return <LiveTime startedAt={entry.startedAt} className={className} />
+  const duration = finishedDurationOf(entry)
+  if (duration === undefined) return null
+  return <span className={className}>{formatToolDuration(duration)}</span>
 }
 
 function ToolStatusIcon({ status }: { status: TaskToolActivityView['status'] }): ReactNode {
@@ -69,117 +101,143 @@ function ToolStatusIcon({ status }: { status: TaskToolActivityView['status'] }):
   )
 }
 
-function TimelineRow({ entry, now, t }: { entry: TaskToolActivityView; now: number; t: Translate }): ReactNode {
-  const duration = formatToolDuration(toolElapsedMs(entry, now))
+function Chevron({ expanded }: { expanded: boolean }): ReactNode {
   return (
-    <li className="dshc-activity-row" data-status={entry.status} title={`${entry.name} · ${entry.detail}`}>
-      <span className="dshc-activity-row-icon" aria-hidden><ToolStatusIcon status={entry.status} /></span>
-      <span className="dshc-activity-row-name">{entry.name}</span>
-      <span className="dshc-activity-row-detail">{entry.detail}</span>
-      <span className="dshc-activity-row-time">{duration}</span>
-    </li>
+    <svg className="dshc-activity-chevron" viewBox="0 0 12 12" width="10" height="10" aria-hidden focusable="false">
+      <path
+        d={expanded ? 'M3 7.2 6 4.2l3 3' : 'M3 4.8 6 7.8l3-3'}
+        fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"
+      />
+    </svg>
   )
 }
 
-function TimelineSlot({ entry, now, t }: { entry: TaskToolActivityView | undefined; now: number; t: Translate }): ReactNode {
-  if (entry !== undefined) return <TimelineRow entry={entry} now={now} t={t} />
-  return (
-    <li className="dshc-activity-row" data-empty="true" aria-hidden>
-      <span className="dshc-activity-empty-line" />
-    </li>
-  )
+interface RecentRowProps {
+  entry: TaskToolActivityView
+  fresh: boolean
+  t: Translate
+  register: (callId: string, element: HTMLLIElement | null) => void
 }
 
-function PopoverRow({ entry, now, t }: { entry: TaskToolActivityView; now: number; t: Translate }): ReactNode {
-  const duration = formatToolDuration(toolElapsedMs(entry, now))
-  const at = entry.endedAt ?? entry.startedAt
-  const age = formatActivityAge(Math.max(0, now - at))
+/** 展开列表的一条：默认在同一条数据上不重渲染（父级 stall tick 不更新已完成行）。 */
+const RecentRow = React.memo(function RecentRow({ entry, fresh, t, register }: RecentRowProps): ReactNode {
   const error = toolErrorDetail(entry)
   return (
-    <li className="dshc-activity-pop-row" data-status={entry.status}>
-      <span className="dshc-activity-pop-icon" aria-hidden><ToolStatusIcon status={entry.status} /></span>
-      <span className="dshc-activity-pop-body">
-        <span className="dshc-activity-pop-title">
-          <span className="dshc-activity-pop-name">{entry.name}</span>
-          {entry.detail === '' ? null : <span className="dshc-activity-pop-detail">{entry.detail}</span>}
-        </span>
-        <span className="dshc-activity-pop-meta">
-          <span>{toolStatusText(entry, t)}</span>
-          {duration === '' || entry.status === 'running' ? null : <span>{duration}</span>}
-          <span>{t('board.activity.ago', { time: age })}</span>
-          {error === '' ? null : <span className="dshc-activity-pop-error" title={error}>{error}</span>}
-        </span>
+    <li
+      ref={(element) => { register(entry.callId, element) }}
+      className="dshc-activity-row"
+      data-status={entry.status}
+      data-fresh={fresh ? 'true' : 'false'}
+      title={error === '' ? `${entry.name} · ${entry.detail}` : `${entry.name} · ${entry.detail} · ${error}`}
+    >
+      <span className="dshc-activity-row-icon" aria-hidden><ToolStatusIcon status={entry.status} /></span>
+      <span className="dshc-activity-row-name">{entry.name}</span>
+      <span className="dshc-activity-row-detail">
+        {entry.detailSource === 'description' ? <span className="dshc-activity-desc-dot" aria-hidden>· </span> : null}
+        {entry.detail}
       </span>
+      <span className="dshc-activity-row-status">{toolStatusText(entry, t)}</span>
+      <ToolTime entry={entry} className="dshc-activity-row-time" />
     </li>
   )
-}
+})
 
-function ActivityPopover({ view, entries, now, t }: {
-  view: ActivityView
-  entries: readonly TaskToolActivityView[]
-  now: number
-  t: Translate
-}): ReactNode {
-  const foot = view.updatedText === ''
-    ? view.status
-    : `${view.updatedText} · ${view.status}`
-  return (
-    <div className="dshc-activity-popover" data-tone={view.tone} role="tooltip">
-      <div className="dshc-activity-popover-head">
-        <span className="dshc-activity-popover-title">{t('board.activity.popoverTitle')}</span>
-        <span className="dshc-activity-popover-count">{t('board.activity.count', { n: view.toolCalls })}</span>
-      </div>
-      {entries.length === 0
-        ? <div className="dshc-activity-popover-empty">{t('board.activity.noEvents')}</div>
-        : (
-          <ul className="dshc-activity-pop-list">
-            {entries.map((entry) => <PopoverRow key={entry.callId} entry={entry} now={now} t={t} />)}
-          </ul>
-        )}
-      <div className="dshc-activity-popover-foot">{foot}</div>
-    </div>
-  )
-}
-
-/** 详细卡活动块：固定 3 行时间线 + hover 浮层。 */
+/** 详细卡活动块：默认一行，点击展开最近 5 条工具轨迹。 */
 export function BoardActivity({ runtime, activity, connection, t }: BoardActivityProps): ReactNode {
-  // 只挂在 running 卡上；时长/年龄持续自增，回合结束后也保留「多久以前」。
-  const now = useActivityNow(true)
+  const reducedMotion = useReducedMotion()
+  const motion = activityMotionOf(reducedMotion)
+  const hasRunningTool = activity.recent.some((entry) => entry.status === 'running')
+  const now = useStallNow(runtime.sessionRunning === true && runtime.sessionLive !== false && !hasRunningTool)
   const view = deriveActivityView({ activity, runtime, connection, now, t })
-  const [open, setOpen] = React.useState(false)
-  const [placement, setPlacement] = React.useState<'below' | 'above'>('below')
+  const rows = view.all
+  const expandable = rows.length > 1
+  const [expanded, setExpanded] = React.useState(false)
   const rootRef = React.useRef<HTMLDivElement | null>(null)
-  const closeTimer = React.useRef<number | undefined>(undefined)
+  const rowElements = React.useRef<Map<string, HTMLLIElement>>(new Map())
+  const previousTops = React.useRef<Map<string, number>>(new Map())
+  const idsKey = JSON.stringify(rows.map((entry) => entry.callId))
 
-  const cancelClose = (): void => {
-    if (closeTimer.current === undefined) return
-    window.clearTimeout(closeTimer.current)
-    closeTimer.current = undefined
-  }
-  const openPopover = (): void => {
-    cancelClose()
-    const root = rootRef.current
-    if (root !== null && typeof root.getBoundingClientRect === 'function') {
-      const body = root.closest('.dshc-board-column-body') as HTMLElement | null
-      const rect = root.getBoundingClientRect()
-      const bodyRect = body?.getBoundingClientRect()
-      const spaceBelow = (bodyRect?.bottom ?? window.innerHeight) - rect.bottom
-      const spaceAbove = rect.top - (bodyRect?.top ?? 0)
-      setPlacement(spaceBelow < 230 && spaceAbove > spaceBelow ? 'above' : 'below')
+  const registerRow = React.useCallback((callId: string, element: HTMLLIElement | null): void => {
+    if (element === null) rowElements.current.delete(callId)
+    else rowElements.current.set(callId, element)
+  }, [])
+
+  // 新工具：进入动画只做一次，且保留 ≥280ms，避免连续事件把动画中途撤掉。
+  const seen = React.useRef<Set<string>>(new Set(rows.map((entry) => entry.callId)))
+  const [fresh, setFresh] = React.useState<ReadonlySet<string>>(() => new Set())
+  const freshTimer = React.useRef<number | undefined>(undefined)
+  React.useEffect(() => {
+    const currentIds = rows.map((entry) => entry.callId)
+    const added = currentIds.filter((id) => !seen.current.has(id))
+    seen.current = new Set(currentIds)
+    if (added.length === 0) return undefined
+    setFresh((previous) => {
+      const next = new Set(previous)
+      for (const id of added) next.add(id)
+      return next
+    })
+    if (freshTimer.current !== undefined) window.clearTimeout(freshTimer.current)
+    freshTimer.current = window.setTimeout(() => {
+      freshTimer.current = undefined
+      setFresh(new Set())
+    }, 280)
+    return undefined
+  }, [idsKey])
+  React.useEffect(() => () => {
+    if (freshTimer.current !== undefined) window.clearTimeout(freshTimer.current)
+  }, [])
+
+  // 点外部 / Esc 收起（只在展开时挂监听）。
+  React.useEffect(() => {
+    if (!expanded) return undefined
+    const onPointerDown = (event: Event): void => {
+      const root = rootRef.current
+      const target = event.target
+      if (root !== null && target instanceof Node && root.contains(target)) return
+      setExpanded(false)
     }
-    setOpen(true)
-  }
-  const scheduleClose = (): void => {
-    cancelClose()
-    closeTimer.current = window.setTimeout(() => {
-      closeTimer.current = undefined
-      setOpen(false)
-    }, POPOVER_CLOSE_DELAY_MS)
-  }
-  React.useEffect(() => () => { cancelClose() }, [])
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      setExpanded(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKeyDown, true)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDown, true)
+    }
+  }, [expanded])
 
-  const timeline: Array<TaskToolActivityView | undefined> = [...view.timeline]
-  while (timeline.length < ACTIVITY_TIMELINE_ROWS) timeline.push(undefined)
+  // FLIP：新行插入导致旧行下移时，先反向 transform 再过渡回 0；reduced-motion 直接跳过。
+  React.useLayoutEffect(() => {
+    const nextTops = new Map<string, number>()
+    for (const [callId, element] of rowElements.current) nextTops.set(callId, element.offsetTop)
+    if (motion === 'animated') {
+      for (const [callId, element] of rowElements.current) {
+        const before = previousTops.current.get(callId)
+        const after = nextTops.get(callId)
+        if (before === undefined || after === undefined || before === after) continue
+        element.style.transition = 'none'
+        element.style.transform = `translateY(${String(before - after)}px)`
+        // 强制一次排版，让浏览器把反向位移记为动画起点。
+        void element.offsetHeight
+        element.style.transition = 'transform 200ms cubic-bezier(.4, 0, .2, 1)'
+        element.style.transform = ''
+      }
+    } else {
+      // 运行中切换 reduced-motion：清掉可能残留的 FLIP 内联样式。
+      for (const element of rowElements.current.values()) {
+        element.style.transition = 'none'
+        element.style.transform = ''
+      }
+    }
+    previousTops.current = nextTops
+  }, [idsKey, expanded, motion])
+
+  const toggle = (): void => {
+    if (!expandable) return
+    setExpanded((value) => !value)
+  }
 
   return (
     <div
@@ -188,60 +246,80 @@ export function BoardActivity({ runtime, activity, connection, t }: BoardActivit
       data-tone={view.tone}
       data-phase={view.phase}
       data-state={view.stopped ? 'stopped' : view.connectionLost ? 'disconnected' : view.stalled ? 'stalled' : 'live'}
-      data-open={open ? 'true' : 'false'}
-      tabIndex={0}
+      data-expanded={expanded ? 'true' : 'false'}
+      data-motion={motion}
+      data-expandable={expandable ? 'true' : 'false'}
       role="group"
       aria-label={view.title}
-      onMouseEnter={openPopover}
-      onMouseLeave={scheduleClose}
-      onFocus={openPopover}
-      onBlur={(event) => {
-        const next = event.relatedTarget
-        if (next instanceof Node && rootRef.current?.contains(next)) return
-        scheduleClose()
-      }}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !open) return
-        event.stopPropagation()
-        setOpen(false)
-      }}
       onClick={(event) => { event.stopPropagation() }}
     >
-      <div className="dshc-activity-head">
+      <button
+        type="button"
+        className="dshc-activity-line"
+        aria-expanded={expandable ? expanded : undefined}
+        aria-label={expanded ? t('board.activity.collapse') : t('board.activity.expand')}
+        tabIndex={expandable ? 0 : -1}
+        onClick={(event) => {
+          event.stopPropagation()
+          toggle()
+        }}
+      >
         <span className="dshc-activity-pulse" data-tone={view.tone} aria-hidden />
-        <span className="dshc-activity-name" data-kind={view.tool === undefined ? 'phase' : 'tool'}>{view.headline}</span>
-        {view.detail === '' ? null : <span className="dshc-activity-detail">{view.detail}</span>}
+        {expanded ? (
+          <>
+            <span className="dshc-activity-name" data-kind="phase">{t('board.activity.popoverTitle')}</span>
+            <span className="dshc-activity-count">{t('board.activity.count', { n: view.toolCalls })}</span>
+          </>
+        ) : (
+          <>
+            <span className="dshc-activity-name" data-kind={view.tool === undefined ? 'phase' : 'tool'}>{view.headline}</span>
+            {view.detail === '' ? null : (
+              <span className="dshc-activity-detail">
+                {view.tool?.detailSource === 'description' ? <span className="dshc-activity-desc-dot" aria-hidden>· </span> : null}
+                {view.detail}
+              </span>
+            )}
+            {view.status === '' ? null : (
+              <>
+                <span className="dshc-activity-sep" aria-hidden>·</span>
+                <span className="dshc-activity-status" data-tone={view.tone}>{view.status}</span>
+              </>
+            )}
+            {view.tool === undefined ? null : (
+              <>
+                <span className="dshc-activity-sep" aria-hidden>·</span>
+                <ToolTime entry={view.tool} className="dshc-activity-time" />
+              </>
+            )}
+          </>
+        )}
+        {expandable ? <Chevron expanded={expanded} /> : null}
+      </button>
+      <div
+        className="dshc-activity-expand"
+        data-open={expanded ? 'true' : 'false'}
+        style={{ height: expanded ? rows.length * ACTIVITY_ROW_HEIGHT : 0 }}
+        aria-hidden={!expanded}
+      >
+        <ul className="dshc-activity-list" aria-label={t('board.activity.timelineLabel')}>
+          {rows.map((entry) => (
+            <RecentRow
+              key={entry.callId}
+              entry={entry}
+              fresh={expanded && motion === 'animated' && fresh.has(entry.callId)}
+              t={t}
+              register={registerRow}
+            />
+          ))}
+        </ul>
       </div>
-      <div className="dshc-activity-meta">
-        {view.status === '' ? null : <span className="dshc-activity-status" data-tone={view.tone}>{view.status}</span>}
-        {view.status === '' || view.ageText === '' ? null : <span className="dshc-board-card-sep" aria-hidden>·</span>}
-        {view.ageText === '' ? null : <span className="dshc-activity-age">{view.ageText}</span>}
-      </div>
-      <ul className="dshc-activity-timeline" aria-label={t('board.activity.timelineLabel')}>
-        {timeline.map((entry, index) => (
-          <TimelineSlot key={entry?.callId ?? `empty_${String(index)}`} entry={entry} now={now} t={t} />
-        ))}
-      </ul>
-      {open
-        ? (
-          <div
-            className="dshc-activity-popover-anchor"
-            data-placement={placement}
-            onMouseEnter={cancelClose}
-            onMouseLeave={scheduleClose}
-          >
-            <ActivityPopover view={view} entries={view.all} now={now} t={t} />
-          </div>
-        )
-        : null}
     </div>
   )
 }
 
-/** 紧凑卡活动指示：单行脉冲点 + 工具名，不新增行。 */
+/** 紧凑卡活动指示：单行脉冲点 + 工具名，不新增行、不再起 interval。 */
 export function BoardActivityCompact({ runtime, activity, connection, t }: BoardActivityProps): ReactNode {
-  const now = useActivityNow(runtime.sessionRunning === true && runtime.sessionLive !== false)
-  const view = deriveActivityView({ activity, runtime, connection, now, t })
+  const view = deriveActivityView({ activity, runtime, connection, now: Date.now(), t })
   return (
     <span
       className="dshc-activity-compact"

@@ -1,9 +1,15 @@
 #!/usr/bin/env node
 /**
- * 运行中卡片实时活动截图夹具（真实 `lib/client.js` + jsdom + 真实 CSS/token）：
- * 四张「运行中」卡 —— 工具执行中（含 5 条轨迹）、刚派发无工具、会话已停止、紧凑卡；
- * 生成自包含 HTML 供无头 Chrome 截图，并断言活动块/紧凑指示只出现在运行中卡、
- * hover 浮层不改变卡片高度。
+ * 运行中卡片实时活动截图夹具（真实 `lib/client.js` + jsdom + 真实 CSS/token）。
+ *
+ * 覆盖第 2 轮交互：默认一行折叠、点击展开/再点收起、点外部/Esc 收起、
+ * 已完成工具时间冻结、新 tool 到达时 data-fresh 入场、reduced-motion 直接跳变。
+ * 输出自包含 HTML 供无头 Chrome 截图：
+ *   - running-collapsed.html        折叠态（一行）
+ *   - running-expanded.html         展开态（5 条）
+ *   - running-transition-before.html 新 tool 到达前（4 条）
+ *   - running-transition-mid.html   入场动画 60ms 处（脚本暂停 CSS 动画）
+ *   - running-compact.html          紧凑卡单行指示
  *
  * 用法：node board-activity-shot.mjs [lib/client.js] [out-dir]
  * 默认输出：packages/dsh-commander/tests/artifacts/board-activity/
@@ -45,15 +51,6 @@ for (const key of ['Node', 'Element', 'HTMLElement', 'Event', 'MouseEvent', 'Key
   if (window[key] !== undefined) globalThis[key] = window[key]
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-// jsdom 没有布局：给活动块一个稳定的矩形，浮层下方展开（与真实 Chrome 中的位置一致）。
-const originalRect = window.Element.prototype.getBoundingClientRect
-window.Element.prototype.getBoundingClientRect = function patchedRect() {
-  const rect = (top, bottom) => ({ x: 20, y: top, top, left: 20, right: 220, bottom, width: 200, height: bottom - top, toJSON() { return this } })
-  if (this instanceof window.HTMLElement && this.classList.contains('dshc-activity')) return rect(300, 348)
-  // 列 body 在地面上从 0 到 1100：让浮层判定「下方有空间」，与真实看板一致（否则 jsdom 零矩形会选上方并被裁）。
-  if (this instanceof window.HTMLElement && this.classList.contains('dshc-board-column-body')) return rect(0, 1100)
-  return originalRect.call(this)
-}
 
 const React = load('react')
 const { createRoot } = load('react-dom/client')
@@ -86,21 +83,31 @@ const t = (key, vars) => fallbackTranslate(key, vars)
 const now = Date.now()
 const WS = 'ws_activity'
 const runRuntime = (extra = {}) => ({
-  round: 1,
-  startedAt: now - 9 * 60_000,
-  elapsedMs: 9 * 60_000,
-  steps: 24,
-  sessionRunning: true,
-  sessionLive: true,
-  turnStateKnown: true,
-  ...extra,
+  round: 1, startedAt: now - 9 * 60_000, elapsedMs: 9 * 60_000, steps: 24,
+  sessionRunning: true, sessionLive: true, turnStateKnown: true, ...extra,
 })
 const tool = (extra) => ({
   callId: 'c1', name: 'read', detail: 'src/host/index.ts', startedAt: now - 8_000,
   endedAt: now - 7_800, durationMs: 200, status: 'done', ...extra,
 })
+const bashRunning = tool({ callId: 'c_bash', name: 'bash', detail: 'npm run build --watch', startedAt: now - 5_000, endedAt: undefined, durationMs: undefined, status: 'running' })
+const editDone = tool({ callId: 'c_edit', name: 'edit', detail: 'src/client/BoardPage.tsx', startedAt: now - 12_000, endedAt: now - 11_660, durationMs: 340 })
+const readDone = tool({ callId: 'c_read', name: 'read', detail: 'src/client/styles.ts', startedAt: now - 15_000, endedAt: now - 13_800, durationMs: 1_200 })
+const grepDone = tool({ callId: 'c_grep', name: 'grep', detail: 'dshc-board-card-identity', startedAt: now - 17_000, endedAt: now - 16_920, durationMs: 80 })
+const writeRunning = tool({ callId: 'c_write', name: 'write', detail: 'docs/architecture/board-card-activity-contract-patch.md', startedAt: now - 1_000, endedAt: undefined, durationMs: undefined, status: 'running' })
+const bashDone = tool({ callId: 'c_bash', name: 'bash', detail: 'npm run build --watch', startedAt: now - 6_000, endedAt: now - 800, durationMs: 5_200, status: 'done' })
+// 同一批数据：同名工具、同一命令，只差一个 description 参数。
+const bashDescribed = tool({ callId: 'c_bash_desc', name: 'bash', detail: '监听构建并增量重新打包', detailSource: 'description', startedAt: now - 2_000, endedAt: undefined, durationMs: undefined, status: 'running' })
+const readFallback = tool({ callId: 'c_read_fallback', name: 'read', detail: 'src/client/BoardActivity.tsx', startedAt: now - 9_000, endedAt: now - 8_800, durationMs: 200, status: 'done' })
+// 已完成但没有 endTime/duration：界面必须显示「已完成」且没有时间。
+const readMissingEnd = tool({ callId: 'c_missing', name: 'read', detail: 'src/host/query/tool-activity.ts', startedAt: now - 20_000, endedAt: undefined, durationMs: undefined, status: 'done' })
 
-const tasks = [
+const liveActivity = (recent, current, toolCalls) => ({
+  phase: 'tool', current, recent, toolCalls,
+  lastEventAt: now - 1_000, turnStartedAt: now - 9 * 60_000, lastReplyAt: now - 40_000,
+})
+
+const baseTasks = [
   {
     id: 'task_live', title: '让运行中卡片展示当前会话的 tool call', status: 'running',
     workspaceId: WS, requirement: '运行中实时状态', priority: 'high',
@@ -109,20 +116,20 @@ const tasks = [
     acceptanceCount: 0,
     runtime: runRuntime({
       steps: 24,
+      activity: liveActivity([bashRunning, editDone, readDone, grepDone], bashRunning, 11),
+    }),
+  },
+  {
+    id: 'task_desc', title: '同一命令带 description 的摘要', status: 'running',
+    workspaceId: WS, requirement: '运行中实时状态', priority: 'normal',
+    updatedAt: now - 2_000, createdAt: now - 3 * 60_000, statusEnteredAt: now - 1_500, round: 1,
+    primarySessionId: 'sess_desc', primarySessionTitle: 'description 优先展示',
+    acceptanceCount: 0,
+    runtime: runRuntime({
+      startedAt: now - 3 * 60_000, steps: 2,
       activity: {
-        phase: 'tool',
-        current: tool({ callId: 'c_build', name: 'bash', detail: 'npm run build --watch', startedAt: now - 5_000, endedAt: undefined, durationMs: undefined, status: 'running' }),
-        recent: [
-          tool({ callId: 'c_build', name: 'bash', detail: 'npm run build --watch', startedAt: now - 5_000, endedAt: undefined, durationMs: undefined, status: 'running' }),
-          tool({ callId: 'c_edit', name: 'edit', detail: 'src/client/BoardPage.tsx', startedAt: now - 12_000, endedAt: now - 11_660, durationMs: 340 }),
-          tool({ callId: 'c_read', name: 'read', detail: 'src/client/styles.ts', startedAt: now - 15_000, endedAt: now - 13_800, durationMs: 1_200 }),
-          tool({ callId: 'c_grep', name: 'grep', detail: 'dshc-board-card-identity', startedAt: now - 17_000, endedAt: now - 16_920, durationMs: 80 }),
-          tool({ callId: 'c_write', name: 'write', detail: 'docs/architecture/board-card-activity-contract-patch.md', startedAt: now - 21_000, endedAt: now - 18_900, durationMs: 2_100 }),
-        ],
-        lastEventAt: now - 3_000,
-        turnStartedAt: now - 9 * 60_000,
-        lastReplyAt: now - 40_000,
-        toolCalls: 24,
+        phase: 'tool', current: bashDescribed, recent: [bashDescribed, readFallback], toolCalls: 2,
+        lastEventAt: now - 2_000, turnStartedAt: now - 3 * 60_000, lastReplyAt: now - 30_000,
       },
     }),
   },
@@ -135,8 +142,8 @@ const tasks = [
     runtime: runRuntime({
       startedAt: now - 4 * 60_000, steps: 8,
       activity: {
-        phase: 'thinking', recent: [], toolCalls: 0,
-        lastEventAt: now - 3_000, turnStartedAt: now - 60_000, lastReplyAt: now - 40_000,
+        phase: 'waiting', current: readMissingEnd, recent: [readMissingEnd], toolCalls: 1,
+        lastEventAt: now - 3_000, turnStartedAt: now - 60_000, lastReplyAt: now - 3_000,
       },
     }),
   },
@@ -195,7 +202,7 @@ function makeView(taskRows) {
   }
 }
 const listeners = new Set()
-let view = makeView(tasks)
+let view = makeView(baseTasks)
 const store = {
   getSnapshot: () => view,
   subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
@@ -219,64 +226,201 @@ mkdirSync(outDir, { recursive: true })
 
 let rootContainer = document.createElement('div')
 document.body.appendChild(rootContainer)
-function snapshotHtml(title) {
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><style>${TOKENS}</style></head><body><div id="root">${rootContainer.innerHTML}</div></body></html>`
+function snapshotHtml(title, extraScript = '') {
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><style>${TOKENS}</style></head><body><div id="root">${rootContainer.innerHTML}</div>${extraScript}</body></html>`
+}
+function mount() {
+  const root = createRoot(rootContainer)
+  return { root, ready: (async () => {
+    await act(async () => { root.render(React.createElement(board.component, { ...board.options.inject(), store, t })) })
+    await act(async () => {})
+  })() }
 }
 
-let root = createRoot(rootContainer)
-await act(async () => { root.render(React.createElement(board.component, { ...board.options.inject(), store, t })) })
-await act(async () => {})
+let mounted = mount()
+await mounted.ready
 
 const cards = () => [...rootContainer.querySelectorAll('.dshc-board-card')]
 const cardOf = taskId => cards().find(card => card.dataset.taskId === taskId)
 const activityOf = taskId => cardOf(taskId)?.querySelector('.dshc-activity') ?? undefined
+const lineOf = taskId => activityOf(taskId)?.querySelector('.dshc-activity-line') ?? undefined
+const expandOf = taskId => activityOf(taskId)?.querySelector('.dshc-activity-expand') ?? undefined
+const rowsOf = taskId => [...(activityOf(taskId)?.querySelectorAll('.dshc-activity-row') ?? [])]
+const rowByName = (taskId, name) => rowsOf(taskId).find(row => row.querySelector('.dshc-activity-row-name')?.textContent === name)
 
-// 断言：只有带 activity 的 running 卡渲染详细活动块；queued 卡没有。
-for (const [taskId, expected] of [['task_live', true], ['task_think', true], ['task_stopped', true], ['task_compact', true], ['task_queued', false]]) {
-  const has = activityOf(taskId) !== undefined
-  if (has !== expected) throw new Error(`task ${taskId}: activity block=${String(has)}, expected ${String(expected)}`)
-}
+// ---------------------------------------------------------------- 折叠态（默认一行）
 const live = activityOf('task_live')
-if (live === null || live === undefined) throw new Error('live activity block missing')
-if (!live.textContent.includes('bash') || !live.textContent.includes('npm run build --watch')) throw new Error(`live headline missing tool/detail: ${live.textContent}`)
-if (!live.textContent.includes('执行中')) throw new Error(`live status missing: ${live.textContent}`)
-if (live.querySelectorAll('.dshc-activity-row').length !== 3) throw new Error('detailed card must render exactly 3 timeline rows')
-if (!live.textContent.includes('edit') || !live.textContent.includes('read')) throw new Error('timeline rows missing')
-const stopped = activityOf('task_stopped')
-if (stopped?.getAttribute('data-state') !== 'stopped') throw new Error(`stopped card state=${String(stopped?.getAttribute('data-state'))}`)
-if (stopped === undefined || !stopped.textContent.includes('会话已停止')) throw new Error('stopped card must say the session stopped')
-const think = activityOf('task_think')
-if (think === undefined || !think.textContent.includes('思考中')) throw new Error('thinking card must show 思考中')
-const heightBefore = Math.round(live.getBoundingClientRect().height)
+if (live === undefined) throw new Error('live activity block missing')
+if (live.getAttribute('data-expanded') !== 'false') throw new Error('activity must start collapsed')
+if (live.getAttribute('data-motion') !== 'animated') throw new Error(`unexpected motion mode: ${String(live.getAttribute('data-motion'))}`)
+const lineText = lineOf('task_live')?.textContent ?? ''
+if (!lineText.includes('bash') || !lineText.includes('npm run build --watch')) throw new Error(`collapsed line missing tool/detail: ${lineText}`)
+if (!lineText.includes('执行中')) throw new Error(`collapsed line missing status: ${lineText}`)
+if (!/\d/.test(lineText)) throw new Error(`collapsed line missing live time: ${lineText}`)
+// description 优先：带 description 的卡片显示「工具名 · description」，不带的不显示点号。
+const descLine = lineOf('task_desc')?.textContent ?? ''
+if (!descLine.includes('监听构建并增量重新打包')) throw new Error(`description card missing description: ${descLine}`)
+if (lineOf('task_desc')?.querySelector('.dshc-activity-desc-dot') === null) throw new Error('description card must show the dot separator')
+if ((lineOf('task_live')?.textContent ?? '').includes('监听构建')) throw new Error('fallback card must not borrow another tool description')
+if (lineOf('task_live')?.querySelector('.dshc-activity-desc-dot') !== null) throw new Error('fallback card must not show the description dot')
+const expand = expandOf('task_live')
+if (expand?.getAttribute('aria-hidden') !== 'true') throw new Error('collapsed rows must be aria-hidden')
+if (expand?.getAttribute('data-open') !== 'false') throw new Error('collapsed expand area must be closed')
+if (expand?.style.height !== '0px') throw new Error(`collapsed height=${String(expand?.style.height)}`)
+if (rowsOf('task_live').length !== 4) throw new Error('collapsed block should still keep 4 rows for height measurement')
+for (const taskId of ['task_desc', 'task_think', 'task_stopped', 'task_compact']) {
+  if (activityOf(taskId) === undefined) throw new Error(`missing activity block on ${taskId}`)
+}
+if (activityOf('task_queued') !== undefined) throw new Error('queued card must not render activity')
+const missingCard = activityOf('task_think')
+const missingLine = lineOf('task_think')?.textContent ?? ''
+if (!missingLine.includes('已完成')) throw new Error(`missing-end tool must show 已完成: ${missingLine}`)
+if (missingCard === undefined || missingCard.querySelector('.dshc-activity-time') !== null) throw new Error('missing-end tool must not show a time')
+const collapsedHtml = snapshotHtml('dsh-commander · running activity collapsed')
 
-// 详细卡静态截图（无 hover）。
-writeFileSync(resolve(outDir, 'running-detailed.html'), snapshotHtml('dsh-commander · running card activity'))
+// 已完成工具的时间必须冻结；进行中工具每秒自增。
+const timeBefore = lineOf('task_live')?.querySelector('.dshc-activity-time')?.textContent ?? ''
+const editBefore = rowByName('task_live', 'edit')?.querySelector('.dshc-activity-row-time')?.textContent ?? ''
+await act(async () => { await new Promise(resolve => setTimeout(resolve, 1_100)) })
+const timeAfter = lineOf('task_live')?.querySelector('.dshc-activity-time')?.textContent ?? ''
+const editAfter = rowByName('task_live', 'edit')?.querySelector('.dshc-activity-row-time')?.textContent ?? ''
+if (timeBefore === timeAfter) throw new Error(`running time did not tick: ${timeBefore} → ${timeAfter}`)
+if (editBefore !== editAfter) throw new Error(`finished time changed: ${editBefore} → ${editAfter}`)
 
-// hover：在真实 React 事件下打开浮层；浮层是绝对定位子节点，卡片高度不变。
-const hoverTarget = live.querySelector('.dshc-activity-head') ?? live
+// ---------------------------------------------------------------- 点击展开
 await act(async () => {
-  hoverTarget.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true, relatedTarget: null }))
+  lineOf('task_live')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+if (live.getAttribute('data-expanded') !== 'true') throw new Error('click did not expand activity')
+if (expandOf('task_live')?.style.height !== '96px') throw new Error(`expanded 4-row height=${String(expandOf('task_live')?.style.height)}`)
+if (expandOf('task_live')?.getAttribute('aria-hidden') !== 'false') throw new Error('expanded rows must be visible')
+if (rowsOf('task_live').length !== 4) throw new Error('expanded list should show the 4 existing tools')
+writeFileSync(resolve(outDir, 'running-transition-before.html'), snapshotHtml('dsh-commander · before new tool'))
+
+// 展开列表混排：带 description 与不带 description 各一条，使用同一套摘要逻辑。
+await act(async () => {
+  lineOf('task_desc')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 })
 await act(async () => {})
-if (live.getAttribute('data-open') !== 'true') throw new Error('hover did not open the activity popover')
-const popover = live.querySelector('.dshc-activity-popover')
-if (popover === null) throw new Error('activity popover missing after hover')
-if (!popover.textContent.includes('本轮工具轨迹') || !popover.textContent.includes('24 次工具调用')) throw new Error(`popover header wrong: ${popover.textContent}`)
-if (popover.querySelectorAll('.dshc-activity-pop-row').length !== 5) throw new Error('popover must list 5 recent tools')
-if (!popover.textContent.includes('失败') && !popover.textContent.includes('完成')) throw new Error('popover must show success/failure')
-const heightAfter = Math.round(live.getBoundingClientRect().height)
-if (heightAfter !== heightBefore) throw new Error(`hover changed card height: ${String(heightBefore)} → ${String(heightAfter)}`)
-writeFileSync(resolve(outDir, 'running-hover.html'), snapshotHtml('dsh-commander · running card activity hover'))
+const descRows = rowsOf('task_desc')
+if (activityOf('task_desc')?.getAttribute('data-expanded') !== 'true') throw new Error('description card did not expand')
+if (descRows.length !== 2) throw new Error(`description card should expand to 2 rows, got ${String(descRows.length)}`)
+if (descRows[0]?.querySelector('.dshc-activity-desc-dot') === null) throw new Error('described row must show the dot separator')
+if (descRows[0]?.textContent?.includes('监听构建并增量重新打包') !== true) throw new Error('described row lost its description')
+if (descRows[1]?.querySelector('.dshc-activity-desc-dot') !== null) throw new Error('fallback row must not show the dot separator')
+if (descRows[1]?.textContent?.includes('src/client/BoardActivity.tsx') !== true) throw new Error('fallback row lost its path summary')
+writeFileSync(resolve(outDir, 'running-description-expanded.html'), snapshotHtml('dsh-commander · description mixed rows'))
+await act(async () => {
+  lineOf('task_desc')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
 
-// 紧凑卡：只有脉冲点 + 工具名，不新增活动块。
-await act(async () => { root.unmount() })
+// ---------------------------------------------------------------- 新 tool 到达（展开状态）
+const nextTasks = baseTasks.map(task => task.id === 'task_live'
+  ? { ...task, updatedAt: now, runtime: { ...task.runtime, activity: liveActivity([writeRunning, bashDone, editDone, readDone, grepDone], writeRunning, 12) } }
+  : task)
+await act(async () => { store.notify({ tasks: nextTasks }) })
+await act(async () => {})
+const afterLive = activityOf('task_live')
+if (afterLive?.getAttribute('data-expanded') !== 'true') throw new Error('new tool must not collapse the expanded panel')
+const afterRows = rowsOf('task_live')
+if (afterRows.length !== 5) throw new Error(`expected 5 rows after new tool, got ${String(afterRows.length)}`)
+if (afterRows[0]?.querySelector('.dshc-activity-row-name')?.textContent !== 'write') throw new Error('new tool must be the first row')
+if (afterRows[0]?.getAttribute('data-fresh') !== 'true') throw new Error('new tool row must carry the entry animation flag')
+if (afterRows[0]?.getAttribute('data-status') !== 'running') throw new Error('new tool row status must be running')
+if (expandOf('task_live')?.style.height !== '120px') throw new Error(`expanded 5-row height=${String(expandOf('task_live')?.style.height)}`)
+const afterHeight = expandOf('task_live')?.style.height
+if (!(lineOf('task_live')?.textContent ?? '').includes('本轮工具轨迹')) throw new Error('expanded header should show the section title')
+const expandedHtml = snapshotHtml('dsh-commander · running activity expanded')
+writeFileSync(resolve(outDir, 'running-expanded.html'), expandedHtml)
+
+// 入场动画 60ms 帧：把 DOM 从 4 行状态重放到 5 行，暂停在 60ms（真实 CSS keyframes / height transition）。
+const freezeScript = `<script>(function(){
+  function freeze(){
+    var root = document.querySelector('[data-task-id="task_live"] .dshc-activity');
+    if (!root) return;
+    var expand = root.querySelector('.dshc-activity-expand');
+    var rows = root.querySelectorAll('.dshc-activity-row');
+    var first = rows[0];
+    var older = Array.prototype.slice.call(rows, 1);
+    if (!expand || !first) return;
+    first.setAttribute('data-fresh', 'false');
+    first.style.display = 'none';
+    older.forEach(function(row){ row.style.transition = 'none'; row.style.transform = 'translateY(-24px)' });
+    expand.style.transition = 'none';
+    expand.style.height = '96px';
+    void expand.offsetHeight;
+    requestAnimationFrame(function(){
+      first.style.display = '';
+      void first.offsetHeight;
+      expand.style.transition = 'height 200ms cubic-bezier(.4, 0, .2, 1)';
+      expand.style.height = '120px';
+      older.forEach(function(row){ row.style.transition = 'transform 200ms cubic-bezier(.4, 0, .2, 1)'; row.style.transform = '' });
+      first.setAttribute('data-fresh', 'true');
+      setTimeout(function(){
+        (document.getAnimations ? document.getAnimations() : []).forEach(function(animation){
+          try { animation.pause(); animation.currentTime = 60 } catch (error) { /* ignore */ }
+        });
+      }, 90);
+    });
+  }
+  if (document.readyState === 'complete') freeze(); else window.addEventListener('load', freeze);
+})();</script>`
+writeFileSync(resolve(outDir, 'running-transition-mid.html'), snapshotHtml('dsh-commander · new tool transition frame', freezeScript))
+
+// ---------------------------------------------------------------- 收起：再点一次
+await act(async () => {
+  lineOf('task_live')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+if (activityOf('task_live')?.getAttribute('data-expanded') !== 'false') throw new Error('second click did not collapse')
+if (expandOf('task_live')?.style.height !== '0px') throw new Error('collapsed height must return to 0')
+
+// 点外部收起
+await act(async () => {
+  lineOf('task_live')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await act(async () => {
+  document.body.dispatchEvent(new window.Event('pointerdown', { bubbles: true }))
+})
+if (activityOf('task_live')?.getAttribute('data-expanded') !== 'false') throw new Error('outside pointerdown did not collapse')
+
+// Esc 收起
+await act(async () => {
+  lineOf('task_live')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+})
+await act(async () => {
+  document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+})
+if (activityOf('task_live')?.getAttribute('data-expanded') !== 'false') throw new Error('Escape did not collapse')
+
+writeFileSync(resolve(outDir, 'running-collapsed.html'), collapsedHtml)
+
+// ---------------------------------------------------------------- reduced-motion 分支
+await act(async () => { mounted.root.unmount() })
 rootContainer.remove()
+const originalMatchMedia = window.matchMedia
+window.matchMedia = (query) => ({
+  matches: String(query).includes('prefers-reduced-motion'),
+  media: query, onchange: null,
+  addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
+  dispatchEvent() { return false },
+})
+rootContainer = document.createElement('div')
+document.body.appendChild(rootContainer)
+mounted = mount()
+await mounted.ready
+const reduced = activityOf('task_live')
+if (reduced?.getAttribute('data-motion') !== 'instant') throw new Error(`reduced-motion should be instant, got ${String(reduced?.getAttribute('data-motion'))}`)
+writeFileSync(resolve(outDir, 'running-reduced.html'), snapshotHtml('dsh-commander · reduced motion'))
+await act(async () => { mounted.root.unmount() })
+rootContainer.remove()
+window.matchMedia = originalMatchMedia
+
+// ---------------------------------------------------------------- 紧凑卡
 window.localStorage.setItem('dshc:board-density:v1', 'compact')
 rootContainer = document.createElement('div')
 document.body.appendChild(rootContainer)
-root = createRoot(rootContainer)
-await act(async () => { root.render(React.createElement(board.component, { ...board.options.inject(), store, t })) })
-await act(async () => {})
+mounted = mount()
+await mounted.ready
 const compactCard = cardOf('task_compact')
 const compact = compactCard?.querySelector('.dshc-activity-compact')
 if (compact === null || compact === undefined) throw new Error('compact card must show the activity indicator')
@@ -289,11 +433,13 @@ writeFileSync(resolve(outDir, 'running-compact.html'), snapshotHtml('dsh-command
 
 console.log(JSON.stringify({
   outDir,
-  cards: cards().length,
-  detailedHeight: heightBefore,
-  hoverRows: popover.querySelectorAll('.dshc-activity-pop-row').length,
+  collapsedLine: lineText,
+  finishedTime: editAfter,
+  expandedRows: afterRows.length,
+  expandedHeight: afterHeight,
+  motion: reduced?.getAttribute('data-motion'),
   compactText: compact.textContent.trim(),
 }, null, 2))
-await act(async () => { root.unmount() })
+await act(async () => { mounted.root.unmount() })
 rootContainer.remove()
 process.exit(0)

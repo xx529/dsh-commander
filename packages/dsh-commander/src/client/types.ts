@@ -247,6 +247,8 @@ export interface TaskToolActivityView {
   callId: string
   name: string
   detail: string
+  /** 摘要来源：description 或工具兜底；旧 Host 缺省。 */
+  detailSource?: 'description' | 'fallback'
   startedAt: number
   endedAt?: number
   durationMs?: number

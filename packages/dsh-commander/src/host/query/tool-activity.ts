@@ -21,12 +21,17 @@ export const ACTIVITY_ERROR_TURN_ENDED = 'turn-ended'
 
 export type ToolActivityStatus = 'running' | 'done' | 'error'
 
+/** 摘要来源：工具参数里的 description，或工具特定兜底（命令首行/路径/pattern…）。 */
+export type ToolDetailSource = 'description' | 'fallback'
+
 /** 一条工具调用在卡片上的只读投影。 */
 export interface TaskToolActivity {
   callId: string
   name: string
-  /** 单行参数摘要（文件路径 / 命令首行 / pattern…），已截断。 */
+  /** 单行参数摘要（description / 文件路径 / 命令首行 / pattern…），已截断。 */
   detail: string
+  /** 摘要取自 description 还是兜底；无摘要时缺省。 */
+  detailSource?: ToolDetailSource
   startedAt: number
   endedAt?: number
   durationMs?: number
@@ -113,9 +118,62 @@ function clip(text: string, max: number = ACTIVITY_DETAIL_MAX): string {
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat
 }
 
+/** description 嵌套搜索的深度/节点上限，避免异常参数把折叠拖慢。 */
+const DESCRIPTION_MAX_DEPTH = 6
+const DESCRIPTION_MAX_NODES = 500
+
+/**
+ * 在工具参数里逐层找 `description`（BFS，浅层优先）。
+ *
+ * 只接受「trim 后非空字符串」；空串/纯空白/对象/数组/数字/布尔一律视为没有，
+ * 继续向嵌套对象/数组里找。找不到返回 undefined，由调用方回退到工具特定摘要。
+ */
+export function findToolDescription(args: Record<string, unknown> | null): string | undefined {
+  if (args === null) return undefined
+  let level: unknown[] = [args]
+  const seen = new WeakSet<object>()
+  let nodes = 0
+  for (let depth = 0; depth <= DESCRIPTION_MAX_DEPTH && level.length > 0; depth += 1) {
+    const next: unknown[] = []
+    for (const value of level) {
+      if (nodes >= DESCRIPTION_MAX_NODES) return undefined
+      nodes += 1
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          if (item !== null && typeof item === 'object') next.push(item)
+        }
+        continue
+      }
+      const obj = record(value)
+      if (obj === undefined || seen.has(obj)) continue
+      seen.add(obj)
+      const candidate = obj.description
+      if (typeof candidate === 'string' && candidate.trim() !== '') return candidate
+      for (const [key, child] of Object.entries(obj)) {
+        // 非字符串的 description 视为「没有」：不往这个值里钻，避免把对象内部字段误当 description。
+        if (key === 'description') continue
+        if (child !== null && typeof child === 'object') next.push(child)
+      }
+    }
+    level = next
+  }
+  return undefined
+}
+
+/** 摘要 + 来源；text 为空时不带 source。 */
+export interface ToolDetailSummary {
+  text: string
+  source?: ToolDetailSource
+}
+
+function summaryOf(text: string, source: ToolDetailSource): ToolDetailSummary {
+  const clipped = clip(text)
+  return clipped === '' ? { text: '' } : { text: clipped, source }
+}
+
 /** 以「键 值」形式压一个可读摘要；用于未知工具与 MCP。 */
 function oneLinePair(args: Record<string, unknown>): string {
-  for (const key of ['description', 'command', 'file_path', 'path', 'pattern', 'query', 'url', 'prompt', 'name']) {
+  for (const key of ['command', 'file_path', 'path', 'pattern', 'query', 'url', 'prompt', 'name']) {
     const value = str(args, key)
     if (value !== undefined) return clip(key === 'file_path' || key === 'path' ? value : firstLine(value))
   }
@@ -135,60 +193,67 @@ function mcpDetail(args: Record<string, unknown> | null, fallback: string): stri
 }
 
 /**
- * 把一次工具调用压成一行人类可读的参数摘要。
+ * 把一次工具调用压成一行人类可读的摘要（含来源）。
  *
- * 规则与 trace-inspect 的 `summarizeToolCall` 同源：
- * - `bash/shell`：命令首行优先，其次 `description`（用户明确要「命令首行」）；
- * - `read/write/edit/append`：文件路径；
- * - `glob/grep/search`：pattern / query；
- * - `web_search`：query；`web_fetch`：url；
- * - `todo_write`：N 项；`skill`：技能名；
- * - MCP 与未知工具：首个可读参数，绝不直接倾倒原始 JSON。
+ * 取值优先级：
+ * 1. 参数里的 `description`（顶层或任意嵌套层，trim 后非空字符串）；
+ * 2. 工具特定兜底：bash 命令首行、read/write/edit 文件路径、glob/grep pattern、
+ *    web_search query、web_fetch url、todo N 项、skill 技能名；
+ * 3. MCP / 未知工具的首个可读参数；
+ * 4. 参数不是合法 JSON 对象时，用原始字符串首行（不会再倾倒 `{}` 之类对象字面量）。
+ *
+ * 所有结果统一单行化并截断到 `ACTIVITY_DETAIL_MAX`，空摘要返回空串。
  *
  * @param name - 事件里的工具名。
  * @param rawArgs - `tool/call.data.arguments`（字符串或对象）。
- * @returns 单行摘要；无法解析时返回空串。
  */
-export function summarizeToolArguments(name: string, rawArgs: unknown): string {
+export function summarizeToolCall(name: string, rawArgs: unknown): ToolDetailSummary {
   const args = parseToolArguments(rawArgs)
-  const fallback = typeof rawArgs === 'string' ? rawArgs : ''
-  const lower = name.toLowerCase()
-  if (args === null) return clip(firstLine(fallback))
+  // 只有解析失败时才允许拿原始字符串兜底；合法对象缺字段时绝不回显 JSON 字面量。
+  const rawFallback = args === null && typeof rawArgs === 'string' ? rawArgs : ''
+  if (args === null) return summaryOf(rawFallback, 'fallback')
 
+  const description = findToolDescription(args)
+  if (description !== undefined) return summaryOf(description, 'description')
+
+  const lower = name.toLowerCase()
   if (lower === 'bash' || lower === 'shell' || lower === 'exec') {
     const command = str(args, 'command')
-    if (command !== undefined) return clip(firstLine(command))
-    const description = str(args, 'description')
-    return description !== undefined ? clip(description) : clip(firstLine(fallback))
+    return summaryOf(command !== undefined ? firstLine(command) : '', 'fallback')
   }
   if (lower === 'read' || lower === 'read_image' || lower === 'write' || lower === 'edit' || lower === 'append' || lower === 'str_replace_editor') {
     const file = str(args, 'file_path') ?? str(args, 'path')
-    return file !== undefined ? clip(file) : clip(firstLine(fallback))
+    return summaryOf(file ?? '', 'fallback')
   }
   if (lower === 'glob' || lower === 'grep' || lower === 'search') {
     const pattern = str(args, 'pattern') ?? str(args, 'query')
-    return pattern !== undefined ? clip(pattern) : clip(firstLine(fallback))
+    return summaryOf(pattern !== undefined ? firstLine(pattern) : '', 'fallback')
   }
   if (lower === 'web_search') {
     const query = str(args, 'query')
-    return query !== undefined ? clip(query) : clip(firstLine(fallback))
+    return summaryOf(query !== undefined ? firstLine(query) : '', 'fallback')
   }
   if (lower === 'web_fetch') {
     const url = str(args, 'url')
-    return url !== undefined ? clip(url) : clip(firstLine(fallback))
+    return summaryOf(url !== undefined ? firstLine(url) : '', 'fallback')
   }
   if (lower === 'todo_write' || lower === 'todo_read') {
     const todos = args.todos
-    return Array.isArray(todos) ? `${String(todos.length)} 项` : clip(firstLine(fallback))
+    return summaryOf(Array.isArray(todos) ? `${String(todos.length)} 项` : '', 'fallback')
   }
   if (lower === 'skill') {
     const skill = str(args, 'name') ?? str(args, 'skill')
-    return skill !== undefined ? clip(skill) : clip(firstLine(fallback))
+    return summaryOf(skill !== undefined ? firstLine(skill) : '', 'fallback')
   }
   if (lower.startsWith('mcp__') || lower.startsWith('mcp_')) {
-    return mcpDetail(args, fallback)
+    return summaryOf(mcpDetail(args, rawFallback), 'fallback')
   }
-  return oneLinePair(args)
+  return summaryOf(oneLinePair(args), 'fallback')
+}
+
+/** 只要摘要文本的兼容入口。 */
+export function summarizeToolArguments(name: string, rawArgs: unknown): string {
+  return summarizeToolCall(name, rawArgs).text
 }
 
 /** 从 tool/result 判定失败：`error{}`、`isError`、`message.isError` 三种真实形状。 */
@@ -213,10 +278,12 @@ export function toolActivityFromCall(event: SessionEventLike): TaskToolActivity 
   const name = typeof rawName === 'string' && rawName !== '' ? rawName : 'tool'
   const rawCallId = data.callId
   const callId = typeof rawCallId === 'string' && rawCallId !== '' ? rawCallId : `seq_${String(event.seq ?? 0)}`
+  const summary = summarizeToolCall(name, data.arguments)
   return {
     callId,
     name,
-    detail: summarizeToolArguments(name, data.arguments),
+    detail: summary.text,
+    ...(summary.source !== undefined ? { detailSource: summary.source } : {}),
     startedAt: eventTime(event),
     status: 'running',
   }
@@ -232,8 +299,13 @@ function isClosedByLifecycle(entry: TaskToolActivity): boolean {
 export function applyToolResult(activity: TaskRoundActivity, event: SessionEventLike): boolean {
   const data = event.data ?? {}
   const callId = typeof data.callId === 'string' ? data.callId : ''
-  if (callId === '') return false
-  const entry = activity.recent.find((item) => item.callId === callId)
+  let entry = callId === '' ? undefined : activity.recent.find((item) => item.callId === callId)
+  if (entry === undefined) {
+    // callId 缺失/对不上时的兜底：只有一条仍在执行时才能安全配对；并行多条不猜，避免把结果安给错误工具。
+    const running = activity.recent.filter((item) => item.status === 'running')
+    if (running.length !== 1) return false
+    entry = running[0]
+  }
   if (entry === undefined || entry.status !== 'running' || isClosedByLifecycle(entry)) return false
   const at = eventTime(event)
   entry.endedAt = at

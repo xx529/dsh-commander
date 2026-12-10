@@ -22,11 +22,15 @@ import {
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
   BOARD_HIDDEN_STORAGE_KEY, boardKeywordSegments, boardVisibleColumns, applyVisibleBoardColumnFr, normalizeBoardHidden,
   normalizeBoardKeyword, toggleBoardHidden, visibleBoardColumnFr,
-  BOARD_DENSITY_STORAGE_KEY, BOARD_DENSITY_EVENT, normalizeBoardDensity, readStoredBoardDensity, storeBoardDensity,
+  BOARD_DENSITY_STORAGE_KEY, BOARD_DENSITY_OVERRIDES_STORAGE_KEY, BOARD_DENSITY_EVENT,
+  normalizeBoardDensity, normalizeBoardDensityOverrides, readStoredBoardDensity, readStoredBoardDensityOverrides, storeBoardDensityPref,
+  boardCardDensity, toggleBoardCardDensity,
   dependencyEdgesOf, dependencyChipTitle, dependencyModeLabels, dependencyDotTone, dependencyStateKey,
   dependenciesAllReleased, sortDependencyEdges, blockingDownstreamOf, edgeWaitsNextRound,
 } from './board'
-import type { BoardColumnId, BoardDensity, BoardFilter, BoardFilterOption, BoardReadMap, BoardTimeRange } from './board'
+import type {
+  BoardColumnId, BoardDensity, BoardDensityOverrides, BoardFilter, BoardFilterOption, BoardReadMap, BoardTimeRange,
+} from './board'
 import { assignWorkspaceTones } from './board-colors'
 import { subscribeBoardColumnFocus } from './board-nav'
 import { formatRound } from './locales'
@@ -147,7 +151,7 @@ function BoardIdentityIcon({ name }: { name: BoardIdentityIconName }): ReactNode
 }
 
 /** 卡片操作图标：只做装饰，语义由按钮的 aria-label/title 提供。 */
-type BoardCardIconName = 'open' | 'pause' | 'repair' | 'cancel' | 'accept' | 'archive'
+type BoardCardIconName = 'open' | 'pause' | 'repair' | 'cancel' | 'accept' | 'archive' | 'collapse' | 'expand'
 
 function BoardCardIcon({ name }: { name: BoardCardIconName }): ReactNode {
   const paths: Record<BoardCardIconName, ReactNode> = {
@@ -157,6 +161,9 @@ function BoardCardIcon({ name }: { name: BoardCardIconName }): ReactNode {
     cancel: <><path d="M6 6l12 12" /><path d="M18 6L6 18" /></>,
     accept: <path d="M5 12l4 4L19 6" />,
     archive: <><path d="M4 7h16" /><path d="M6 7v12h12V7" /><path d="M9 11h6" /></>,
+    // 折叠 / 展开：双箭头方向比「卡片形状」更容易在 14px 下辨认。
+    collapse: <><path d="m6 11 6-6 6 6" /><path d="m6 17 6-6 6 6" /></>,
+    expand: <><path d="m6 7 6 6 6-6" /><path d="m6 13 6 6 6-6" /></>,
   }
   return (
     <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
@@ -182,6 +189,31 @@ function BoardCardAction({ action, icon, label, onClick }: {
       onClick={event => { event.stopPropagation(); onClick() }}
     >
       <BoardCardIcon name={icon} />
+    </button>
+  )
+}
+
+/**
+ * 单卡密度按钮：详细卡嵌在右下 hover 操作区；紧凑卡浮在右上角（`floating`）。
+ * 图标表示目标形态；点击只切换这一张，`stopPropagation` 避免打开详情/触发字段筛选。
+ */
+function BoardCardDensityToggle({ target, label, onClick, floating = false }: {
+  target: BoardDensity
+  label: string
+  onClick: () => void
+  floating?: boolean
+}): ReactNode {
+  return (
+    <button
+      type="button"
+      className={floating ? 'dshc-board-card-icon dshc-board-card-density-toggle' : 'dshc-board-card-icon'}
+      data-action="toggle-density"
+      data-target-density={target}
+      title={label}
+      aria-label={label}
+      onClick={event => { event.stopPropagation(); onClick() }}
+    >
+      <BoardCardIcon name={target === 'compact' ? 'collapse' : 'expand'} />
     </button>
   )
 }
@@ -220,7 +252,7 @@ function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }
 /** Top filter bar: priority × workspace × session × requirement × keyword × time, AND-combined. */
 function BoardFilterBar({
   filter, onChange, onClear, workspaces, sessionOptions, requirementOptions, shown, total,
-  hiddenLabels, onRestoreHidden, density, onDensityChange, t,
+  hiddenLabels, onRestoreHidden, density, onDensityChange, mixedDensity, overrideCount, t,
 }: {
   filter: BoardFilter
   onChange: (patch: Partial<BoardFilter>) => void
@@ -233,9 +265,13 @@ function BoardFilterBar({
   /** 已隐藏泳道的列名（决定「已隐藏 N 列 · 恢复」是否出现与文案）。 */
   hiddenLabels: readonly string[]
   onRestoreHidden: () => void
-  /** 当前卡片密度；只影响卡片渲染，不影响筛选结果。 */
+  /** 当前全局卡片密度；只影响卡片渲染，不影响筛选结果。 */
   density: BoardDensity
   onDensityChange: (density: BoardDensity) => void
+  /** 存在单卡覆盖（有效形态与全局不同）时顶部进入中性混合态。 */
+  mixedDensity: boolean
+  /** 当前看板内有覆盖的卡数（混合 pill tooltip）。 */
+  overrideCount: number
   t: Translate
 }): ReactNode {
   const active = hasBoardFilter(filter)
@@ -415,38 +451,55 @@ function BoardFilterBar({
           {t('board.filter.hidden', { n: hiddenLabels.length, names: hiddenNames })}
         </button>
       )}
-      {/* 密度切换：贴右、位于「显示 N/N」左侧；只改卡片渲染，不碰筛选/排序。 */}
-      <div className="dshc-board-density" role="group" aria-label={t('board.density.label')}>
-        <button
-          type="button"
-          className="dshc-board-density-option"
-          data-density="detailed"
-          data-active={density === 'detailed' ? 'true' : 'false'}
-          aria-pressed={density === 'detailed'}
-          title={t('board.density.detailedHint')}
-          onClick={() => { onDensityChange('detailed') }}
+      {/* 密度切换：贴右、位于「显示 N/N」左侧；只改卡片渲染，不碰筛选/排序。
+          有单卡覆盖时两个选项都不高亮，左侧出现中性「混合」pill。 */}
+      <div className="dshc-board-density-wrap" data-overrides={overrideCount}>
+        {mixedDensity ? (
+          <span
+            className="dshc-board-density-mixed"
+            role="status"
+            title={t('board.density.mixedHint', { n: overrideCount })}
+          >
+            {t('board.density.mixed')}
+          </span>
+        ) : null}
+        <div
+          className="dshc-board-density"
+          role="group"
+          aria-label={t('board.density.label')}
+          data-mixed={mixedDensity ? 'true' : 'false'}
         >
-          <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-            <rect x="2" y="1.7" width="10" height="10.6" rx="1.5" />
-            <path d="M4.2 4.4h5.6M4.2 6.7h5.6M4.2 9h3.4" />
-          </svg>
-          <span>{t('board.density.detailed')}</span>
-        </button>
-        <button
-          type="button"
-          className="dshc-board-density-option"
-          data-density="compact"
-          data-active={density === 'compact' ? 'true' : 'false'}
-          aria-pressed={density === 'compact'}
-          title={t('board.density.compactHint')}
-          onClick={() => { onDensityChange('compact') }}
-        >
-          <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-            <rect x="1.7" y="2.2" width="10.6" height="4" rx="1.1" />
-            <rect x="1.7" y="7.8" width="10.6" height="4" rx="1.1" />
-          </svg>
-          <span>{t('board.density.compact')}</span>
-        </button>
+          <button
+            type="button"
+            className="dshc-board-density-option"
+            data-density="detailed"
+            data-active={!mixedDensity && density === 'detailed' ? 'true' : 'false'}
+            aria-pressed={!mixedDensity && density === 'detailed'}
+            title={t('board.density.detailedHint')}
+            onClick={() => { onDensityChange('detailed') }}
+          >
+            <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+              <rect x="2" y="1.7" width="10" height="10.6" rx="1.5" />
+              <path d="M4.2 4.4h5.6M4.2 6.7h5.6M4.2 9h3.4" />
+            </svg>
+            <span>{t('board.density.detailed')}</span>
+          </button>
+          <button
+            type="button"
+            className="dshc-board-density-option"
+            data-density="compact"
+            data-active={!mixedDensity && density === 'compact' ? 'true' : 'false'}
+            aria-pressed={!mixedDensity && density === 'compact'}
+            title={t('board.density.compactHint')}
+            onClick={() => { onDensityChange('compact') }}
+          >
+            <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+              <rect x="1.7" y="2.2" width="10.6" height="4" rx="1.1" />
+              <rect x="1.7" y="7.8" width="10.6" height="4" rx="1.1" />
+            </svg>
+            <span>{t('board.density.compact')}</span>
+          </button>
+        </div>
       </div>
       <span className="dshc-board-filter-count" aria-live="polite">
         {t('board.filter.summary', { shown, total })}
@@ -511,18 +564,38 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
       return []
     })
   }, [])
-  // 卡片密度：纯界面偏好。主面板与右侧栏页签各挂一个 BoardPage，
-  // 同文档用自定义事件同步，跨窗口（原生看板窗）用 storage 事件同步。
+  // 卡片密度：全局基准 + 单卡覆盖。主面板与右侧栏页签各挂一个 BoardPage，
+  // 同文档用自定义事件同步完整载荷，跨窗口（原生看板窗）用两个 storage key 重读。
   const [density, setDensity] = React.useState<BoardDensity>(() => readStoredBoardDensity())
+  const [overrides, setOverrides] = React.useState<BoardDensityOverrides>(() => readStoredBoardDensityOverrides())
+  const densityRef = React.useRef(density)
+  densityRef.current = density
+  const overridesRef = React.useRef(overrides)
+  overridesRef.current = overrides
   React.useEffect(() => {
-    const apply = (value: unknown): void => {
-      const next = normalizeBoardDensity(value)
-      setDensity(current => (current === next ? current : next))
+    const apply = (nextDensity: unknown, nextOverrides: unknown): void => {
+      const resolvedDensity = normalizeBoardDensity(nextDensity)
+      const resolvedOverrides = normalizeBoardDensityOverrides(nextOverrides)
+      densityRef.current = resolvedDensity
+      overridesRef.current = resolvedOverrides
+      setDensity(current => (current === resolvedDensity ? current : resolvedDensity))
+      setOverrides(current => (current === resolvedOverrides ? current : resolvedOverrides))
     }
-    const onLocal = (event: Event): void => { apply((event as CustomEvent).detail) }
+    const onLocal = (event: Event): void => {
+      const detail = (event as CustomEvent).detail as unknown
+      if (typeof detail === 'string') {
+        // 兼容只带全局值的旧事件：视为清空覆盖。
+        apply(detail, {})
+        return
+      }
+      if (typeof detail !== 'object' || detail === null) return
+      const row = detail as { density?: unknown; overrides?: unknown }
+      apply(row.density, row.overrides)
+    }
     const onStorage = (event: StorageEvent): void => {
-      if (event.key !== BOARD_DENSITY_STORAGE_KEY) return
-      apply(event.newValue)
+      if (event.key !== BOARD_DENSITY_STORAGE_KEY && event.key !== BOARD_DENSITY_OVERRIDES_STORAGE_KEY) return
+      // 两个 key 分开写：任一变化都重读完整偏好，避免半更新。
+      apply(readStoredBoardDensity(), readStoredBoardDensityOverrides())
     }
     window.addEventListener(BOARD_DENSITY_EVENT, onLocal)
     window.addEventListener('storage', onStorage)
@@ -531,9 +604,22 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
       window.removeEventListener('storage', onStorage)
     }
   }, [])
+  /** 顶部全局切换：所有卡统一形态，并清空单卡覆盖。 */
   const changeDensity = React.useCallback((next: BoardDensity): void => {
-    setDensity(next)
-    storeBoardDensity(next)
+    const resolved = normalizeBoardDensity(next)
+    densityRef.current = resolved
+    overridesRef.current = {}
+    setDensity(resolved)
+    setOverrides({})
+    storeBoardDensityPref(resolved, {})
+  }, [])
+  /** 单卡切换：只改这一张；切回全局值时自动删除覆盖。 */
+  const toggleCardDensity = React.useCallback((taskId: string): void => {
+    const next = toggleBoardCardDensity(overridesRef.current, taskId, densityRef.current)
+    if (next === overridesRef.current) return
+    overridesRef.current = next
+    setOverrides(next)
+    storeBoardDensityPref(densityRef.current, next)
   }, [])
   const [resizingColumns, setResizingColumns] = React.useState(false)
   const [hoveredTaskId, setHoveredTaskId] = React.useState<string | null>(null)
@@ -668,9 +754,21 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     [state.tasks, filter, filterSessionIndex],
   )
   const grouped = groupBoardTasks(filteredTasks)
-  // 布局签名只含五列 id 与顺序：hover / 抽屉 / 输入等无关 render 不触发动效事务。
+  // 混合态只统计当前看板里存在的任务；归档卡的旧覆盖不把顶部拖成「混合」。
+  const cardOverrideCount = React.useMemo(
+    () => state.tasks.reduce(
+      (count, task) => count + (overrides[task.id] !== undefined && overrides[task.id] !== density ? 1 : 0),
+      0,
+    ),
+    [state.tasks, overrides, density],
+  )
+  const mixedDensity = cardOverrideCount > 0
+  // 布局签名含每张可见卡的有效密度：单卡切换时签名变化，触发一次 FLIP 事务；
+  // 全局切换仍由 resetKey 先拦下并直接重测落位。
   const motionSignature = BOARD_COLUMNS
-    .map(column => `${column.id}:${grouped[column.id].map(task => task.id).join(',')}`)
+    .map(column => `${column.id}:${grouped[column.id]
+      .map(task => `${task.id}:${boardCardDensity(density, overrides, task.id)}`)
+      .join(',')}`)
     .join('|')
   useBoardMotion({
     boardRef,
@@ -970,6 +1068,8 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           onRestoreHidden={restoreHidden}
           density={density}
           onDensityChange={changeDensity}
+          mixedDensity={mixedDensity}
+          overrideCount={cardOverrideCount}
           t={t}
         />
       ) : null}
@@ -1059,7 +1159,11 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                           ? t('board.card.sessionGroupHint', { name: sessionName, n: sessionGroupSize, id: sessionId })
                           : t('board.card.sessionNameHint', { name: sessionName, id: sessionId })
                   const workspaceTitle = t('board.card.workspaceCountHint', { name: workspace, n: workspaceCardCount })
-                  const compact = density === 'compact'
+                  // 有效密度：单卡覆盖优先；顶部全局切换会把覆盖清空，所以这里始终是最终形态。
+                  const cardDensity = boardCardDensity(density, overrides, task.id)
+                  const compact = cardDensity === 'compact'
+                  const densityTarget: BoardDensity = compact ? 'detailed' : 'compact'
+                  const densityToggleLabel = compact ? t('board.density.cardToDetailed') : t('board.density.cardToCompact')
                   // 工作区 chip 两种密度共用：详细卡里是身份行第一行，紧凑卡里是第二行。
                   const workspaceChip = (
                     <button
@@ -1105,7 +1209,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                     key={task.id}
                     className="dshc-board-card"
                     data-task-id={task.id}
-                    data-density={compact ? 'compact' : 'detailed'}
+                    data-density={cardDensity}
                     data-status={task.status ?? ''}
                     data-unread={unread ? 'true' : 'false'}
                     data-report-pending={reportPending ? 'true' : 'false'}
@@ -1140,6 +1244,15 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDrawer(task.id) }
                     }}
                   >
+                    {compact ? (
+                      // 紧凑卡没有常驻操作行：右上角 hover/键盘聚焦才出现，不占 51px 布局。
+                      <BoardCardDensityToggle
+                        floating
+                        target={densityTarget}
+                        label={densityToggleLabel}
+                        onClick={() => { toggleCardDensity(task.id) }}
+                      />
+                    ) : null}
                     <div className="dshc-board-card-head">
                       <span
                         className="dshc-board-card-title"
@@ -1321,6 +1434,13 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                       })()}
                     </div>
                     <div className="dshc-board-card-actions" role="group" aria-label={t('board.card.actions')}>
+                      {/* 视图动作排第一，与任务动作用 1px 分隔线隔开。 */}
+                      <BoardCardDensityToggle
+                        target={densityTarget}
+                        label={densityToggleLabel}
+                        onClick={() => { toggleCardDensity(task.id) }}
+                      />
+                      <span className="dshc-board-card-action-sep" aria-hidden />
                       {task.primarySessionId === undefined || openSession === undefined ? null : (
                         <BoardCardAction
                           action="open-session"

@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * 卡片密度截图夹具：用真实 `lib/client.js` 在 jsdom 里挂载看板，导出
- * 详细卡 / 紧凑卡 / 侧栏紧凑卡三份自包含 HTML，供无头 Chrome 出图。
+ * 详细卡 / 紧凑卡 / 混合态 / 侧栏紧凑卡四份自包含 HTML，供无头 Chrome 出图。
  *
  * 用法：node board-density-shot.mjs [lib/client.js] [out-dir]
- * 输出：detailed.html / compact.html / compact-sidebar.html
+ * 输出：detailed.html / compact.html / mixed.html / compact-sidebar.html
  * 默认：packages/dsh-commander/tests/artifacts/board-density/
  *
  * 只读测试：不连 Host、不发请求；只写 out-dir 下的 HTML。
@@ -231,10 +231,27 @@ writeFileSync(resolve(outDir, 'detailed.html'), snapshotHtml('dsh-commander · d
 
 const compact = rootContainer.querySelector('.dshc-board-density-option[data-density="compact"]')
 if (compact === null) throw new Error('compact density option missing')
-await act(async () => { compact.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
-await act(async () => {})
+async function click(element) {
+  if (element === null || element === undefined) throw new Error('click target missing')
+  await act(async () => { element.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+  await act(async () => {})
+}
+await click(compact)
 writeFileSync(resolve(outDir, 'compact.html'), snapshotHtml('dsh-commander · compact cards'))
 
+// 回到详细，再单卡切出「混合态」：每列挑一张变紧凑。
+await click(rootContainer.querySelector('.dshc-board-density-option[data-density="detailed"]'))
+const mixedTaskIds = ['task_proposed_2', 'task_running_2', 'task_blocked_3', 'task_review_4', 'task_done_3']
+for (const taskId of mixedTaskIds) {
+  await click(rootContainer.querySelector(`.dshc-board-card[data-task-id="${taskId}"] .dshc-board-card-actions [data-action="toggle-density"]`))
+}
+writeFileSync(resolve(outDir, 'mixed.html'), snapshotHtml('dsh-commander · mixed card density'))
+const mixedPill = rootContainer.querySelector('.dshc-board-density-mixed')?.textContent?.trim() ?? 'missing'
+const mixedCards = rootContainer.querySelectorAll('.dshc-board-card[data-density="compact"]').length
+const overrideStored = window.localStorage.getItem('dshc:board-density-overrides:v1') ?? 'null'
+
+// 侧栏截图回到全局紧凑，避免混合态干扰。
+await click(rootContainer.querySelector('.dshc-board-density-option[data-density="compact"]'))
 await act(async () => { root.unmount() })
 rootContainer.remove()
 
@@ -248,6 +265,9 @@ const summary = {
   tasks: tasks.length,
   detailedCards: readFileSync(resolve(outDir, 'detailed.html'), 'utf8').match(/class="dshc-board-card"/gu)?.length ?? 0,
   compactCards: readFileSync(resolve(outDir, 'compact.html'), 'utf8').match(/class="dshc-board-card"/gu)?.length ?? 0,
+  mixedCards,
+  mixedPill,
+  overrideStored,
   sidebarCards: readFileSync(resolve(outDir, 'compact-sidebar.html'), 'utf8').match(/class="dshc-board-card"/gu)?.length ?? 0,
   density: sidebar.container.querySelector('.dshc-board')?.getAttribute('data-density') ?? 'missing',
 }

@@ -28,6 +28,9 @@ import {
   BOARD_HIDDEN_STORAGE_KEY, normalizeBoardHidden, toggleBoardHidden, boardVisibleColumns,
   visibleBoardColumnFr, applyVisibleBoardColumnFr,
   BOARD_DENSITY_STORAGE_KEY, normalizeBoardDensity, readStoredBoardDensity, storeBoardDensity,
+  BOARD_DENSITY_OVERRIDES_STORAGE_KEY, normalizeBoardDensityOverrides, parseBoardDensityOverrides,
+  readStoredBoardDensityOverrides, storeBoardDensityOverrides, boardCardDensity, toggleBoardCardDensity,
+  storeBoardDensityPref,
 } from '../../src/client/board.ts'
 import { WORKSPACE_TONE_COUNT, assignWorkspaceTones, workspacePreferredTone } from '../../src/client/board-colors.ts'
 import type { TaskDetailView, TaskSessionLinkView, TaskView } from '../../src/client/types.ts'
@@ -1040,6 +1043,49 @@ test('board density is a compact/detailed preference with a safe fallback', () =
   assert.equal(readStoredBoardDensity(storage), 'compact')
   storeBoardDensity('detailed', storage)
   assert.equal(readStoredBoardDensity(storage), 'detailed')
+})
+
+test('card density overrides persist by task id and toggle back to the global value', () => {
+  assert.equal(BOARD_DENSITY_OVERRIDES_STORAGE_KEY, 'dshc:board-density-overrides:v1')
+  assert.deepEqual(normalizeBoardDensityOverrides(null), {})
+  assert.deepEqual(normalizeBoardDensityOverrides('compact'), {})
+  assert.deepEqual(
+    normalizeBoardDensityOverrides({ t1: 'compact', t2: 'tiny', '': 'detailed', t3: 1 }),
+    { t1: 'compact' },
+  )
+  // 手改存储里的危险 key 直接丢弃。
+  assert.deepEqual(
+    parseBoardDensityOverrides('{"__proto__":"compact","constructor":"detailed","prototype":"compact","ok":"detailed"}'),
+    { ok: 'detailed' },
+  )
+  assert.deepEqual(parseBoardDensityOverrides('not-json'), {})
+
+  const memory = new Map<string, string>()
+  const storage = {
+    getItem: (key: string): string | null => memory.get(key) ?? null,
+    setItem: (key: string, value: string): void => { memory.set(key, value) },
+  }
+  storeBoardDensityOverrides({ t1: 'compact' }, storage)
+  assert.deepEqual(readStoredBoardDensityOverrides(storage), { t1: 'compact' })
+
+  assert.equal(boardCardDensity('detailed', {}, 't1'), 'detailed')
+  assert.equal(boardCardDensity('detailed', { t1: 'compact' }, 't1'), 'compact')
+  assert.equal(boardCardDensity('compact', { t1: 'detailed' }, 't1'), 'detailed')
+
+  // 详细 → 紧凑：写入覆盖；再点回详细：等于全局，覆盖删除。
+  const compactOne = toggleBoardCardDensity({}, 't1', 'detailed')
+  assert.deepEqual(compactOne, { t1: 'compact' })
+  assert.deepEqual(toggleBoardCardDensity(compactOne, 't1', 'detailed'), {})
+  // 全局紧凑时反向同理。
+  const detailedOne = toggleBoardCardDensity({}, 't1', 'compact')
+  assert.deepEqual(detailedOne, { t1: 'detailed' })
+  assert.deepEqual(toggleBoardCardDensity(detailedOne, 't1', 'compact'), {})
+
+  // 全局切换：同时写全局值与空覆盖表。
+  storeBoardDensityPref('compact', {}, storage)
+  assert.equal(memory.get(BOARD_DENSITY_STORAGE_KEY), 'compact')
+  assert.deepEqual(JSON.parse(memory.get(BOARD_DENSITY_OVERRIDES_STORAGE_KEY) ?? 'null'), {})
+  assert.deepEqual(readStoredBoardDensityOverrides(storage), {})
 })
 
 test('hover bubble counts merge draft+proposed, queued+running, and exclude trash/unknown', () => {

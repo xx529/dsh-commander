@@ -5,8 +5,11 @@ import {
   ACTIVITY_ERROR_SESSION_STOPPED,
   ACTIVITY_ERROR_TURN_ENDED,
   ACTIVITY_RECENT_LIMIT,
+  findToolDescription,
   foldRoundActivity,
   summarizeToolArguments,
+  summarizeToolCall,
+  toolActivityFromCall,
 } from '../../src/host/query/tool-activity.ts'
 import { computeRoundRuntime, createTaskRuntimeTracker } from '../../src/host/query/task-runtime.ts'
 import type { SessionEventLike } from '../../src/host/dsh-types.ts'
@@ -37,6 +40,79 @@ test('summarizeToolArguments mirrors trace-inspect: bash first line, file path, 
   assert.equal(summarizeToolArguments('bash', 'not-json'), 'not-json')
   assert.equal(summarizeToolArguments('bash', undefined), '')
   assert.equal(summarizeToolArguments('bash', {}), '')
+})
+
+test('description wins over the tool-specific fallback and reports its source', () => {
+  const withDescription = summarizeToolCall('bash', { command: 'npm run build --watch', description: '监听构建并增量重新打包' })
+  assert.deepEqual(withDescription, { text: '监听构建并增量重新打包', source: 'description' })
+  // 即使命令首行更短，也优先 description。
+  assert.equal(summarizeToolArguments('bash', { command: 'ls', description: '查看目录' }), '查看目录')
+  const withoutDescription = summarizeToolCall('bash', { command: 'npm run build --watch' })
+  assert.deepEqual(withoutDescription, { text: 'npm run build --watch', source: 'fallback' })
+  // description 优先同样覆盖路径/pattern 类工具。
+  assert.deepEqual(
+    summarizeToolCall('read', { file_path: 'src/a.ts', description: '读取入口文件' }),
+    { text: '读取入口文件', source: 'description' },
+  )
+  assert.deepEqual(
+    summarizeToolCall('grep', { pattern: 'onProgress', description: '找进度回调' }),
+    { text: '找进度回调', source: 'description' },
+  )
+})
+
+test('description is ignored when empty, whitespace-only or not a string, then falls back', () => {
+  const cases: unknown[] = ['', '   ', '\n\t', 42, true, null, { text: 'x' }, ['x']]
+  for (const description of cases) {
+    assert.deepEqual(
+      summarizeToolCall('bash', { command: 'npm test', description }),
+      { text: 'npm test', source: 'fallback' },
+      `description=${JSON.stringify(description)}`,
+    )
+  }
+  // description 缺失/无效时不应出现 undefined/null/{} 之类字面量。
+  assert.equal(summarizeToolArguments('bash', { description: undefined }), '')
+  assert.equal(summarizeToolArguments('bash', {}), '')
+  assert.equal(summarizeToolArguments('bash', '{}'), '')
+  assert.equal(summarizeToolArguments('mystery', { flag: true }), 'flag true')
+})
+
+test('description is searched through nested objects and arrays, shallowest first', () => {
+  assert.equal(findToolDescription({ input: { description: '嵌套一层' } }), '嵌套一层')
+  assert.equal(findToolDescription({ params: { options: { description: '嵌套两层' } } }), '嵌套两层')
+  assert.equal(findToolDescription({ steps: [{ description: '数组内' }] }), '数组内')
+  assert.equal(findToolDescription({ input: { description: '   ' }, nested: { description: '有效' } }), '有效')
+  // 非字符串 description 视为没有，即使它内部还藏着 description 字符串。
+  assert.equal(findToolDescription({ description: { description: '不应使用' } }), undefined)
+  assert.equal(findToolDescription({ input: {} }), undefined)
+  assert.equal(
+    summarizeToolArguments('mcp__figma__create_frame', { input: { description: '创建画框', nodeId: '12:3' } }),
+    '创建画框',
+  )
+})
+
+test('description clipping is unified: single line and at most 120 chars', () => {
+  const long = `第一行\n${'x'.repeat(300)}`
+  const summary = summarizeToolCall('bash', { command: 'irrelevant', description: long })
+  assert.equal(summary.source, 'description')
+  assert.equal(summary.text.length, 120)
+  assert.ok(summary.text.endsWith('…'))
+  assert.equal(summary.text.includes('\n'), false)
+})
+
+test('toolActivityFromCall carries the summary source', () => {
+  const described = toolActivityFromCall({
+    seq: 1, type: 'tool/call', time: 1_000,
+    data: { name: 'bash', callId: 'c1', arguments: JSON.stringify({ command: 'ls', description: '列目录' }) },
+  })
+  assert.equal(described.detail, '列目录')
+  assert.equal(described.detailSource, 'description')
+
+  const fallback = toolActivityFromCall({
+    seq: 2, type: 'tool/call', time: 1_100,
+    data: { name: 'read', callId: 'c2', arguments: JSON.stringify({ file_path: 'src/a.ts' }) },
+  })
+  assert.equal(fallback.detail, 'src/a.ts')
+  assert.equal(fallback.detailSource, 'fallback')
 })
 
 test('summarizeToolArguments collapses whitespace and clips to 120 chars', () => {
@@ -105,6 +181,38 @@ test('foldRoundActivity reads error{} / isError / message.isError as failures an
     turnStateKnown: true,
   })
   assert.equal(messageFlag.recent[0]?.status, 'error')
+})
+
+test('tool/result without a usable callId pairs only when exactly one tool is running', () => {
+  const single = foldRoundActivity({
+    events: [
+      ev(1, 'turn/start', 1_000),
+      call(2, 1_100, 'read', { file_path: 'a.ts' }, 'c1'),
+      result(3, 1_350, ''),
+    ],
+    roundStartAt: 1_000,
+    sessionRunning: true,
+    sessionLive: true,
+    turnStateKnown: true,
+  })
+  assert.equal(single.recent[0]?.status, 'done')
+  assert.equal(single.recent[0]?.durationMs, 250)
+  assert.equal(single.phase, 'thinking')
+
+  const parallel = foldRoundActivity({
+    events: [
+      ev(1, 'turn/start', 1_000),
+      call(2, 1_100, 'read', { file_path: 'a.ts' }, 'c1'),
+      call(3, 1_110, 'grep', { pattern: 'x' }, 'c2'),
+      result(4, 1_350, ''),
+    ],
+    roundStartAt: 1_000,
+    sessionRunning: true,
+    sessionLive: true,
+    turnStateKnown: true,
+  })
+  assert.equal(parallel.recent[0]?.status, 'running')
+  assert.equal(parallel.recent[1]?.status, 'running')
 })
 
 test('foldRoundActivity switches to waiting once the assistant replies after the last tool', () => {

@@ -51,6 +51,7 @@ interface TaskToolActivity {
   callId: string
   name: string
   detail: string          // 参数摘要，单行、已截断（≤120 字），不下发完整参数
+  detailSource?: 'description' | 'fallback'  // 摘要取自 description 还是工具兜底；无摘要时缺省
   startedAt: number
   endedAt?: number
   durationMs?: number
@@ -60,6 +61,24 @@ interface TaskToolActivity {
 ```
 
 兼容性：字段可选。旧 Client 忽略；旧 Host 不返回时卡片不渲染活动块，其余行为不变。`runtime.round / task.round` 对齐规则沿用既有契约。
+
+### 2.1 摘要取值优先级（第 3 轮）
+
+每条工具摘要按以下顺序取值，命中即停止：
+
+1. **`description`**：在工具参数里逐层（BFS，浅层优先）查找键名 `description`，只接受 trim 后非空的字符串；顶层没有就找嵌套对象/数组，最多 6 层 / 500 个节点。
+2. **工具特定兜底**：
+   - `bash/shell/exec` → `command` 首行；
+   - `read/read_image/write/edit/append` → `file_path` 或 `path`；
+   - `glob/grep/search` → `pattern` 或 `query`；
+   - `web_search` → `query`；`web_fetch` → `url`；
+   - `todo_write/todo_read` → `N 项`；`skill` → 技能名；
+   - MCP / 未知工具 → 首个可读参数（`key value` / `N 项` / `N 个参数`）。
+3. **原始字符串兜底**：只有 `arguments` 不是合法 JSON 对象时才用原始字符串首行；合法对象缺字段时返回空串，绝不把 `{}`、`undefined`、`null` 当摘要。
+
+健壮性：`description` 为空串/纯空白/对象/数组/数字/布尔/`null` 时视为没有，继续回退；所有结果统一单行化并截断到 120 字（119 字 + `…`）。`detailSource='description'` 时卡片在工具名后显示 `·` 再接摘要；兜底不显示该点号。
+
+展开列表里的每一条使用同一 `detail` / `detailSource`，混排（一条带 description、一条不带）时各自展示。
 
 ### 2.1 phase 口径
 
@@ -73,48 +92,65 @@ interface TaskToolActivity {
 
 `sessionLive=false` 时：仍在 running 的工具统一标成 `error`（`error='session-stopped'`），phase 归 `ended`；`turn/end` 到达时仍在跑的工具标 `error='turn-ended'`。不猜测「成功」。
 
-## 3. 信息层级
+## 3. 信息层级（2026-12-10 第 2 轮修订）
 
-### 3.1 详细卡（默认密度）
-
-在「三行身份 → 依赖条/阻因」之后、底行之前插入活动块，固定 3 行迷你时间线，避免工具到达时卡片跳高：
+### 3.1 详细卡：默认一行，点击展开
 
 ```
-┌────────────────────────────────────────┐
-│ ● bash  npm run build --watch          │  ← 第一行：脉冲点（live）/状态点 + 工具名 + 参数摘要
-│   执行中 · 5s 前                        │  ← 第二行：动作状态 + 距现在多久
-│   ✓ read   src/host/index.ts    120ms  │  ← 迷你时间线 3 行，最新在前
-│   ✓ edit   src/host/api/sse.ts   34ms  │
-│   ● bash   npm run build --watch        │  （无工具时显示 3 个占位槽，保持高度）
-└────────────────────────────────────────┘
+┌───────────────────────────────────────────────┐
+│ ● bash · 监听构建并增量重新打包 · 执行中 · 5s ⌄ │  ← 默认折叠：只占一行（兜底摘要无 `·`）
+└───────────────────────────────────────────────┘
+
+点击后（同一位置向下展开，高度 200ms 过渡）：
+┌───────────────────────────────────────────────┐
+│ ● 本轮工具轨迹                    12 次工具调用 ⌃ │
+│   ● bash · 监听构建并增量重新打包  执行中  5s   │
+│   ✓ write  docs/...md             完成   340ms │  ← 无 description：路径兜底
+│   ✓ edit   src/client/BoardPage…  完成   1.2s  │
+│   ✓ read   src/client/styles.ts   完成   80ms  │
+│   ✓ grep   dshc-board-card-…      完成   16ms  │
+└───────────────────────────────────────────────┘
 ```
 
-- 第一行：`current` 存在时显示工具名 + `detail`（CSS 单行省略，tooltip 给全摘要）；无工具时显示 phase 文案（思考中 / 等待回复 / 刚派发…），失败态优先显示「会话已停止 / 事件流已断开 / 较久无新事件」。
-- 第二行：`状态 · Ns/m/h 前`；`running` 的耗时由 Client 每秒自增，`done/error` 用 `endedAt`；无工具时只显示距现在多久，避免与第一行重复。
-- 迷你时间线：最新 3 条，圆形状态点 + 工具名 + 摘要 + 耗时/失败标记。
-- hover / 键盘聚焦：在卡片内绝对定位展开「本轮工具轨迹」浮层（≤5 条，含成功/失败、耗时、完整摘要、更新时间和连接状态），浮层 `pointer-events: none`，不占文档流，**不改变卡片高度、不推开相邻卡片**。
+- 折叠行：脉冲点 + 工具名 + 参数摘要 + `· 状态 · 时间`；没有工具时显示「思考中 / 等待回复 / 刚派发…」。
+- 点击折叠行展开最近 `ACTIVITY_EXPANDED_LIMIT = 5` 条；再次点击 / 点外部 / `Esc` 收起。hover 只提亮，不作为展开触发。
+- 展开容器 `height: 0 ↔ n × 24px`，CSS `transition: height 200ms`。
+- 新工具到达：新行 `data-fresh` 滑入/淡入（220ms），旧行用 FLIP `transform` 从旧位置过渡到新位置；连续多条在同一帧合并动画，不逐条排队。
+- `prefers-reduced-motion: reduce`：`data-motion="instant"`，高度与行入场直接跳变。
+- 浮层/换行不再使用；展开列表在活动块内部占位，卡片高度随展开过渡，不再弹浮层。
 
 ### 3.2 紧凑卡
 
-只在已有的「工作区」这一行右侧追加 `● 工具名`（单行、省略、不换行），**不新增行、不撑高卡片**；无工具时 `● 等待` / `● 思考中` / `● 等待回复` / `● 已结束`（短标签），失败态显示 `● 会话已停止` / `● 事件流断开`。`title` 提供摘要。
+保持第 1 轮形态：工作区行右侧 `● 工具名`（单行、省略、不换行），**不新增行、不撑高卡片**；无工具时 `● 等待 / 思考中 / 等待回复 / 已结束`，失败态 `● 会话已停止 / ● 事件流断开`。
 
-### 3.3 状态
+### 3.3 工具时间口径（第 2 轮修复）
+
+| 状态 | 显示 | 刷新 |
+|---|---|---|
+| 进行中 | `formatToolDuration(now - startedAt)`，如 `3s` / `3.9s` | 只有该行 `LiveTime` 每秒自增 |
+| 已结束（有 `durationMs` 或 `endedAt`） | **固定** `formatToolDuration(durationMs 或 endedAt-startedAt)` | 不再随时间变化，不挂 interval |
+| 已结束但 `durationMs` 与 `endedAt` 都缺失 | 状态显示「已完成」，**不显示时间** | 不递增 |
+| `startedAt` 缺失的进行中工具 | 状态显示「执行中」，不显示假时间 | — |
+
+`callId` 配对失败时 Host 只在「恰好一条工具仍在执行」时兜底配对；并行多条不猜，避免把结果安给错误工具。
+
+### 3.4 状态
 
 | 状态 | 卡片表现 |
 |---|---|
-| 空态（刚派发） | 灰点 +「刚派发，等待会话响应」；3 个虚占位时间线，不显示 0ms 之类假数据 |
-| 会话停止 | 红点 +「会话已停止 · 2m 前」；running 工具显示失败（`session-stopped`） |
-| 事件断流 | SSE `connection !== 'live'` 且卡片仍在跑：琥珀色 +「事件流已断开 · 2m 前」 |
-| 长时间无事件 | 回合在跑、无 running 工具、`>2min` 无事件：琥珀色 +「2m 无新事件」 |
-| 回合结束 | 灰点 +「本轮已结束」，保留最近工具供回看 |
+| 空态（刚派发） | 灰点 +「刚派发，等待会话响应」，不显示假时间 |
+| 会话停止 | 红点 +「会话已停止」；running 工具显示失败（`session-stopped`） |
+| 事件断流 | SSE `connection !== 'live'` 且卡片仍在跑：琥珀色 +「事件流已断开」 |
+| 长时间无事件 | 回合在跑、无 running 工具、`>2min` 无事件：琥珀色 +「较久无新事件」 |
+| 回合结束 | 灰点 +「本轮已结束」，保留最近工具供展开回看 |
 
 ## 4. 刷新与性能
 
 - **只对 running 卡生效**：活动块只在 `task.status === 'running' && runtime.round === task.round` 时挂载；其它卡片零额外开销。
 - **Host 合并推送**：`turn/start`、`step/start`、`turn/end` 保持既有立即 `task.updated`；高频的 `tool/call` / `tool/result` 走 150ms 尾随合并（同一任务一个窗口最多推一次整行）。SSE 事件名与客户端合并逻辑不变。
-- **Client 不做全量重算**：活动视图由纯函数 `deriveActivityView()` 生成；活动块只挂在 running 卡上，仅该块每秒 tick 相对时间（其它卡无 interval），工具列表不随秒数重算。
+- **Client 时间刷新**：进行中工具由 `LiveTime` 小组件每秒 tick，只有这一行重渲染；已完成行 `React.memo` + 固定耗时，父级 stall tick 也不会重渲染它们。无 running 工具时才为「长时间无事件」起 1s tick。
 - **不新增轮询**：冷启动/重连沿用快照水合；断流由 `connection` 状态和 `lastEventAt` 判定。
-- **hover 不触发网络请求**：浮层数据全部来自已经下发的 `recent`。
+- **展开不发请求**：列表数据全部来自已经下发的 `recent`。
 
 ## 5. 明确不做
 

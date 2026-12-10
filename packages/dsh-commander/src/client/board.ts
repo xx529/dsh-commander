@@ -1727,15 +1727,48 @@ export const DEFAULT_BOARD_COLUMN_FR: readonly number[] = [1, 1, 1, 1, 1]
 /** 卡片密度。 */
 export type BoardDensity = 'detailed' | 'compact'
 
-/** localStorage key（只存界面偏好）。 */
+/** 单卡覆盖：taskId → 该卡的密度；只存与全局基准不同的卡。 */
+export type BoardDensityOverrides = Readonly<Record<string, BoardDensity>>
+
+/** localStorage key（全局基准）。 */
 export const BOARD_DENSITY_STORAGE_KEY = 'dshc:board-density:v1'
+
+/** localStorage key（单卡覆盖，按 taskId）。 */
+export const BOARD_DENSITY_OVERRIDES_STORAGE_KEY = 'dshc:board-density-overrides:v1'
 
 /** 同文档多实例（主面板 + 右侧栏页签）同步用的自定义事件。 */
 export const BOARD_DENSITY_EVENT = 'dshc:board-density-changed'
 
+/** 自定义事件载荷：全局基准 + 覆盖表一起带，避免两个 BoardPage 读到半更新状态。 */
+export interface BoardDensityEventDetail {
+  density: BoardDensity
+  overrides: BoardDensityOverrides
+}
+
 /** 归一化密度值：只有显式 compact 才紧凑，其它一律详细。 */
 export function normalizeBoardDensity(value: unknown): BoardDensity {
   return value === 'compact' ? 'compact' : 'detailed'
+}
+
+/** 解析覆盖表：非对象/非法条目丢弃；`__proto__` 等危险 key 不接收。 */
+export function normalizeBoardDensityOverrides(value: unknown): BoardDensityOverrides {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {}
+  const overrides: Record<string, BoardDensity> = {}
+  for (const [taskId, density] of Object.entries(value as Record<string, unknown>)) {
+    if (taskId === '' || taskId === '__proto__' || taskId === 'constructor' || taskId === 'prototype') continue
+    if (density === 'compact' || density === 'detailed') overrides[taskId] = density
+  }
+  return overrides
+}
+
+/** 解析 localStorage 里的覆盖表 JSON；损坏时整表丢弃。 */
+export function parseBoardDensityOverrides(raw: string | null): BoardDensityOverrides {
+  if (raw === null || raw === '') return {}
+  try {
+    return normalizeBoardDensityOverrides(JSON.parse(raw))
+  } catch {
+    return {}
+  }
 }
 
 /** 读取本地密度偏好；localStorage 不可用/损坏时回落 detailed。 */
@@ -1747,26 +1780,94 @@ export function readStoredBoardDensity(storage: BoardReadStorage | undefined = d
   }
 }
 
-/**
- * 写入本地密度偏好，并在同文档广播（主面板与右侧栏页签各有一个 BoardPage）。
- * 跨窗口同步由另一个 BoardPage 监听 `storage` 事件完成。写入失败静默。
- */
-export function storeBoardDensity(
-  density: BoardDensity,
+/** 读取单卡覆盖；localStorage 不可用/损坏时回落空表。 */
+export function readStoredBoardDensityOverrides(
+  storage: BoardReadStorage | undefined = defaultBoardReadStorage(),
+): BoardDensityOverrides {
+  try {
+    return parseBoardDensityOverrides(storage?.getItem(BOARD_DENSITY_OVERRIDES_STORAGE_KEY) ?? null)
+  } catch {
+    return {}
+  }
+}
+
+/** 写覆盖表；只影响界面偏好，失败静默。 */
+export function storeBoardDensityOverrides(
+  overrides: BoardDensityOverrides,
   storage: BoardReadStorage | undefined = defaultBoardReadStorage(),
 ): void {
-  const next = normalizeBoardDensity(density)
   try {
-    storage?.setItem(BOARD_DENSITY_STORAGE_KEY, next)
+    storage?.setItem(BOARD_DENSITY_OVERRIDES_STORAGE_KEY, JSON.stringify(normalizeBoardDensityOverrides(overrides)))
+  } catch {
+    /* localStorage 不可用时仅本次会话生效 */
+  }
+}
+
+/** 某张卡的有效密度：有覆盖用覆盖，否则用全局基准。 */
+export function boardCardDensity(
+  globalDensity: BoardDensity,
+  overrides: BoardDensityOverrides,
+  taskId: string,
+): BoardDensity {
+  return overrides[taskId] ?? globalDensity
+}
+
+/**
+ * 单卡切换：目标 = 当前有效密度的反面。
+ * 若目标等于全局基准，删除覆盖（回到跟随全局）；否则写入覆盖。
+ * 已无变化时返回原引用，避免无谓 re-render。
+ */
+export function toggleBoardCardDensity(
+  overrides: BoardDensityOverrides,
+  taskId: string,
+  globalDensity: BoardDensity,
+): BoardDensityOverrides {
+  const current = boardCardDensity(globalDensity, overrides, taskId)
+  const next = current === 'compact' ? 'detailed' : 'compact'
+  if (next === globalDensity) {
+    if (overrides[taskId] === undefined) return overrides
+    const copy: Record<string, BoardDensity> = { ...overrides }
+    delete copy[taskId]
+    return copy
+  }
+  if (overrides[taskId] === next) return overrides
+  return { ...overrides, [taskId]: next }
+}
+
+/**
+ * 写入全局基准 + 覆盖表，并在同文档广播完整载荷。
+ * 顶部全局切换传 `{}` 覆盖表，即「全部切详细/紧凑并清空单卡覆盖」。
+ * 跨窗口同步由另一个 BoardPage 监听两个 storage key 完成；写入失败静默。
+ */
+export function storeBoardDensityPref(
+  density: BoardDensity,
+  overrides: BoardDensityOverrides,
+  storage: BoardReadStorage | undefined = defaultBoardReadStorage(),
+): void {
+  const nextDensity = normalizeBoardDensity(density)
+  const nextOverrides = normalizeBoardDensityOverrides(overrides)
+  try {
+    storage?.setItem(BOARD_DENSITY_STORAGE_KEY, nextDensity)
+    storage?.setItem(BOARD_DENSITY_OVERRIDES_STORAGE_KEY, JSON.stringify(nextOverrides))
   } catch {
     /* localStorage 不可用时仅本次会话生效 */
   }
   if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') return
   try {
-    window.dispatchEvent(new CustomEvent(BOARD_DENSITY_EVENT, { detail: next }))
+    window.dispatchEvent(new CustomEvent(BOARD_DENSITY_EVENT, {
+      detail: { density: nextDensity, overrides: nextOverrides } satisfies BoardDensityEventDetail,
+    }))
   } catch {
     /* 自定义事件不可用时由调用方本地 state 兜底 */
   }
+}
+
+/** 兼容入口：只改全局基准并清空覆盖。 */
+export function storeBoardDensity(
+  density: BoardDensity,
+  storage: BoardReadStorage | undefined = defaultBoardReadStorage(),
+): void {
+  storeBoardDensityPref(density, {}, storage)
 }
 
 /* ---------------------------------------------------------------------------

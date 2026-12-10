@@ -1277,10 +1277,10 @@ await act(async () => {
   boardStore.notify({ tasks: tasksBeforeMulti, counts: { review: 1, done: 1 }, pendingDispatch: null })
 })
 
-// 悬停操作顺序固定：打开会话 → 暂停会话 → 补投回报 → 取消（accept/archive 在这四个之后）。
-check('card actions keep the fixed order open → pause → repair → cancel',
+// 悬停操作顺序固定：密度视图动作 → 打开会话 → 暂停会话 → 补投回报 → 取消。
+check('card actions keep the fixed order density → open → pause → repair → cancel',
   JSON.stringify([...cardEl('task_a').querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action')))
-  === JSON.stringify(['open-session', 'pause', 'repair-reply', 'cancel']),
+  === JSON.stringify(['toggle-density', 'open-session', 'pause', 'repair-reply', 'cancel']),
   JSON.stringify([...cardEl('task_a').querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action'))))
 
 // Review 卡片 hover 快捷验收：一次点击直接 POST，不打开详情抽屉。

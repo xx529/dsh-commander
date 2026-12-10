@@ -82,6 +82,23 @@ test('compact density keeps a two-line 48–60px card with a single-line title',
   )
 })
 
+test('per-card density toggle is hover-only and never reserves layout', () => {
+  const toggle = block(STYLES, '.dshc-board-card-density-toggle')
+  assert.match(toggle, /position:\s*absolute;/u)
+  assert.match(toggle, /top:\s*3px;/u)
+  assert.match(toggle, /right:\s*3px;/u)
+  assert.match(toggle, /opacity:\s*0;/u)
+  assert.match(toggle, /pointer-events:\s*none;/u)
+
+  const reveal = block(STYLES, '.dshc-board-card:hover .dshc-board-card-density-toggle,\n.dshc-board-card:focus-visible .dshc-board-card-density-toggle,\n.dshc-board-card:focus-within .dshc-board-card-density-toggle')
+  assert.match(reveal, /opacity:\s*1;/u)
+  assert.match(reveal, /pointer-events:\s*auto;/u)
+
+  const sep = block(STYLES, '.dshc-board-card-action-sep')
+  assert.match(sep, /width:\s*1px;/u)
+  assert.match(sep, /height:\s*12px;/u)
+})
+
 test('card identity rows share one 16px line and a fixed right status column', () => {
   const card = block(STYLES, '.dshc-board-card')
   assert.match(card, /--dshc-board-identity-line:\s*16px;/u)
@@ -277,7 +294,9 @@ test('centered task modal uses the prototype dimensions and responsive breakpoin
   const medium = STYLES.slice(STYLES.indexOf('@media (max-width: 960px)'), STYLES.indexOf('@media (max-width: 640px)'))
   assert.match(medium, /\.dshc-dm-body \{ display: block; overflow-y: auto; \}/u)
   assert.match(medium, /\.dshc-dm-timeline-scroll \{ overflow: visible;/u)
-  const narrow = STYLES.slice(STYLES.indexOf('@media (max-width: 640px)'), STYLES.indexOf('@media (prefers-reduced-motion: reduce)'))
+  // 前面还有活动区的 reduced-motion 块；从 640 之后找下一个，避免切到空串。
+  const narrowStart = STYLES.indexOf('@media (max-width: 640px)')
+  const narrow = STYLES.slice(narrowStart, STYLES.indexOf('@media (prefers-reduced-motion: reduce)', narrowStart))
   assert.match(narrow, /width:\s*100vw; height:\s*100dvh;/u)
 })
 
@@ -350,14 +369,22 @@ test('workspace chip restores tone colors and same-color icon/text', () => {
   assert.match(name, /white-space:\s*nowrap;/u)
 })
 
-test('board filter bar wraps without squeezing columns and right-aligns the density control + count', () => {
+test('board filter bar right-aligns the density wrapper, mixed pill and count', () => {
   const bar = block(STYLES, '.dshc-board-filters')
   assert.match(bar, /display:\s*flex;/u)
   assert.match(bar, /flex-wrap:\s*wrap;/u)
-  // 密度切换贴右；「显示 N/N」紧跟其后，仍是整行最右锚点。
+  // 右对齐落在外层 wrapper：混合 pill 出现时只向左长，控件与右侧计数不移动。
+  const wrap = block(STYLES, '.dshc-board-density-wrap')
+  assert.match(wrap, /margin-left:\s*auto;/u)
+  assert.match(wrap, /display:\s*inline-flex;/u)
   const density = block(STYLES, '.dshc-board-density')
-  assert.match(density, /margin-left:\s*auto;/u)
   assert.match(density, /height:\s*24px;/u)
+  assert.doesNotMatch(density, /margin-left:\s*auto;/u)
+  const mixed = block(STYLES, '.dshc-board-density-mixed')
+  assert.match(mixed, /border-radius:\s*999px;/u)
+  assert.match(mixed, /white-space:\s*nowrap;/u)
+  assert.match(block(STYLES, '.dshc-board-density-mixed::before'), /border-radius:\s*50%;/u)
+  assert.match(block(STYLES, ".dshc-board-density[data-mixed='true']"), /border-color:/u)
   const count = block(STYLES, '.dshc-board-filter-count')
   assert.match(count, /margin-left:\s*8px;/u)
   assert.match(count, /font-variant-numeric:\s*tabular-nums;/u)
