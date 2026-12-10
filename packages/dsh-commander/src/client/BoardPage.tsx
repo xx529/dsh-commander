@@ -736,6 +736,8 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
       storeBoardRead(next)
       setReadState(next)
     }
+    // 明细换卡时收掉看板级依赖档位浮层：浮层锚点属于上一条明细，不能跨卡残留。
+    setGatePopover(null)
     setDrawer({ phase: 'loading', taskId })
     void store.getTaskDetail(taskId).then(result => {
       if (result.ok) {
@@ -744,6 +746,16 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
       }
       setDrawer({ phase: 'error', taskId, message: result.failure.message })
     })
+  }
+
+  /**
+   * 关明细的唯一入口（X / Esc / 点遮罩 / 归档 / 取消都走这里）。
+   * 依赖档位浮层挂在 BoardPage 而不是明细内部，必须与明细共用同一卸载时机：
+   * 否则明细关了、浮层会留在看板上。
+   */
+  const closeDrawer = (): void => {
+    setDrawer(null)
+    setGatePopover(null)
   }
 
   const refreshDrawer = (taskId: string): void => {
@@ -756,13 +768,13 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
 
   const archiveTask = (task: TaskView): void => {
     void store.archiveTask(task.id).then(result => {
-      if (result.ok && drawer !== null && drawer.taskId === task.id) setDrawer(null)
+      if (result.ok && drawer !== null && drawer.taskId === task.id) closeDrawer()
     })
   }
 
   const cancelTask = (task: TaskView): void => {
     void store.cancelTask(task.id).then(result => {
-      if (result.ok && drawer !== null && drawer.taskId === task.id) setDrawer(null)
+      if (result.ok && drawer !== null && drawer.taskId === task.id) closeDrawer()
     })
   }
 
@@ -1350,7 +1362,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
           task={drawerTask}
           state={state}
           openSession={openSession}
-          onClose={() => { setDrawer(null) }}
+          onClose={closeDrawer}
           onArchive={archiveTask}
           onCancel={cancelTask}
           onPause={pauseTask}

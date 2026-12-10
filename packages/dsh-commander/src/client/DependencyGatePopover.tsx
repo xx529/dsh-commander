@@ -157,7 +157,9 @@ export function DependencyGatePopover({
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
     if (event.key === 'Escape') {
+      // 浮层挂在 BoardPage、明细的 Esc 监听在 document 上：不拦住冒泡会被明细一起关掉。
       event.preventDefault()
+      event.stopPropagation()
       if (confirming) { setConfirming(false); setSelected(currentMode); currentRef.current?.focus() }
       else close()
       return

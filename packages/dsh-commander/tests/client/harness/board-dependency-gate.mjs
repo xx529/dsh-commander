@@ -299,6 +299,82 @@ await act(async () => { undoDeps?.dispatchEvent(new window.MouseEvent('click', {
 await wait(30)
 check('5 秒撤销写回旧依赖', depCalls.length === 2 && JSON.stringify(depCalls[1].dependsOn) === JSON.stringify(['task_b']), JSON.stringify(depCalls[1] ?? null))
 
+// 9) 明细内打开档位浮层：关明细（X / Esc / 遮罩）必须同步收掉浮层；
+//    重开明细不带出旧浮层，也不残留上一条边的临时档位选择；浮层内 Esc 只关浮层。
+const clickDrawerClose = async () => {
+  const closeButton = q(`.dshc-dm-head-actions [aria-label="${t('board.drawer.close')}"]`)
+  await act(async () => { closeButton?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+  await wait(30)
+}
+const openDownDrawer = async () => {
+  const cardDown = q('.dshc-board-card[data-task-id="task_down"]')
+  await act(async () => { cardDown?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+  await wait(40)
+}
+const openDrawerGate = async depId => {
+  const row = q(`.dshc-dm-dep-row[data-dep-id="${depId}"]`)
+  await act(async () => { row?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+  await wait(20)
+}
+const escOn = async node => {
+  await act(async () => { node?.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
+  await wait(30)
+}
+
+// 先收掉上一段打开的 task_run 明细。
+await clickDrawerClose()
+check('上一段明细已关闭', q('.dshc-dm') === null)
+
+// 9a) 点 X 关明细
+await openDownDrawer()
+check('明细打开（task_down）', q('.dshc-dm') !== null && q('.dshc-dm-dep-row[data-dep-id="task_b"]') !== null)
+await openDrawerGate('task_b')
+check('明细内打开依赖档位浮层', q('.dshc-gate-pop') !== null)
+await act(async () => { all('.dshc-gate-seg-btn')[1]?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await flush()
+check('临时选择「报告后」进入确认态', q('.dshc-gate-confirm') !== null)
+await clickDrawerClose()
+check('X 关明细后浮层消失', q('.dshc-gate-pop') === null && q('.dshc-gate-sheet') === null)
+check('X 关明细后明细消失', q('.dshc-dm') === null)
+
+// 9b) 重开明细：无旧浮层、无上一条边的临时选择
+await openDownDrawer()
+check('重开明细不带出旧浮层', q('.dshc-gate-pop') === null && q('.dshc-gate-confirm') === null)
+await openDrawerGate('task_b')
+check('重开浮层复位到当前档位（验收后）无确认态',
+  q('.dshc-gate-confirm') === null
+  && q('.dshc-gate-current')?.textContent?.includes('验收后（默认）') === true
+  && all('.dshc-gate-seg-btn')[0]?.getAttribute('data-selected') === 'true',
+  q('.dshc-gate-current')?.textContent ?? 'null')
+
+// 9c) 浮层内 Esc：只关浮层，不连带关闭明细
+await escOn(q('.dshc-gate-pop'))
+check('浮层内 Esc 只关浮层', q('.dshc-gate-pop') === null && q('.dshc-dm') !== null)
+
+// 9d) 焦点不在浮层内时按 Esc（文档级）：关明细，同时浮层必须一起消失
+await openDrawerGate('task_b')
+check('再次打开浮层', q('.dshc-gate-pop') !== null)
+await escOn(q('.dshc-dm'))
+check('Esc 关明细后浮层消失', q('.dshc-dm') === null && q('.dshc-gate-pop') === null && q('.dshc-gate-sheet') === null)
+
+// 9e) 点遮罩关明细
+await openDownDrawer()
+await openDrawerGate('task_up')
+check('遮罩场景浮层已打开', q('.dshc-gate-pop') !== null)
+await act(async () => { q('.dshc-dm-backdrop')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await wait(30)
+check('点遮罩关明细后浮层消失', q('.dshc-dm') === null && q('.dshc-gate-pop') === null)
+
+// 9f) 再开明细：浮层默认关闭，且不残留上一条边（task_up）的临时档位
+await openDownDrawer()
+check('遮罩关闭后再开明细无旧浮层', q('.dshc-gate-pop') === null)
+await openDrawerGate('task_up')
+check('重开浮层复位到上一条边的当前档位（报告后）',
+  q('.dshc-gate-confirm') === null && q('.dshc-gate-current')?.textContent?.includes('报告后（人设）') === true,
+  q('.dshc-gate-current')?.textContent ?? 'null')
+await clickDrawerClose()
+check('收尾关闭明细无残留浮层', q('.dshc-dm') === null && q('.dshc-gate-pop') === null)
+
 await act(async () => { root.unmount() })
 container.remove()
 const failed = checks.filter(item => !item.ok)
