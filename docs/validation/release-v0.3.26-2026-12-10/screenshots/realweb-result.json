@@ -1,0 +1,539 @@
+{
+  "url": "http://127.0.0.1:49528/?token=IMsuZkkZxvyLtv7-I8NFqRmUJ0NyzMpop7VHcfEAywM",
+  "consoleErrors": [],
+  "checks": [
+    {
+      "name": "ball rendered in real web shell",
+      "pass": true
+    },
+    {
+      "name": "board page mounted with injected tasks",
+      "pass": true
+    },
+    {
+      "name": "default global density is detailed",
+      "pass": true,
+      "detail": "detailed"
+    },
+    {
+      "name": "all 8 cards detailed by default",
+      "pass": true,
+      "detail": 8
+    },
+    {
+      "name": "top control shows no mixed pill / no wrap layer / no data-mixed",
+      "pass": true,
+      "detail": {
+        "options": [
+          {
+            "density": "detailed",
+            "active": "true",
+            "pressed": "true"
+          },
+          {
+            "density": "compact",
+            "active": "false",
+            "pressed": "false"
+          }
+        ],
+        "pillPresent": false,
+        "wrapPresent": false,
+        "dataMixed": null,
+        "rect": {
+          "x": 1251,
+          "y": 92,
+          "w": 110,
+          "h": 30
+        }
+      }
+    },
+    {
+      "name": "top control highlights the global detailed option by default",
+      "pass": true,
+      "detail": [
+        {
+          "density": "detailed",
+          "active": "true",
+          "pressed": "true"
+        },
+        {
+          "density": "compact",
+          "active": "false",
+          "pressed": "false"
+        }
+      ]
+    },
+    {
+      "name": "single-card toggles only change that card",
+      "pass": true,
+      "detail": [
+        {
+          "id": "task_run_desc",
+          "density": "compact",
+          "height": 51
+        },
+        {
+          "id": "task_run_plain",
+          "density": "detailed",
+          "height": 155
+        },
+        {
+          "id": "task_run_stopped",
+          "density": "detailed",
+          "height": 173
+        },
+        {
+          "id": "task_queued",
+          "density": "detailed",
+          "height": 123
+        },
+        {
+          "id": "task_blocked",
+          "density": "detailed",
+          "height": 143
+        },
+        {
+          "id": "task_review",
+          "density": "compact",
+          "height": 51
+        },
+        {
+          "id": "task_proposed",
+          "density": "detailed",
+          "height": 123
+        },
+        {
+          "id": "task_done",
+          "density": "detailed",
+          "height": 123
+        }
+      ]
+    },
+    {
+      "name": "with overrides the top still highlights the global detailed option (方案 B)",
+      "pass": true,
+      "detail": [
+        {
+          "density": "detailed",
+          "active": "true",
+          "pressed": "true"
+        },
+        {
+          "density": "compact",
+          "active": "false",
+          "pressed": "false"
+        }
+      ]
+    },
+    {
+      "name": "with overrides there is still no pill / dot / mixed copy",
+      "pass": true,
+      "detail": {
+        "options": [
+          {
+            "density": "detailed",
+            "active": "true",
+            "pressed": "true"
+          },
+          {
+            "density": "compact",
+            "active": "false",
+            "pressed": "false"
+          }
+        ],
+        "pillPresent": false,
+        "wrapPresent": false,
+        "dataMixed": null,
+        "rect": {
+          "x": 1251,
+          "y": 92,
+          "w": 110,
+          "h": 30
+        }
+      }
+    },
+    {
+      "name": "override table stores only the two differing cards by taskId",
+      "pass": true,
+      "detail": "{\"task_run_desc\":\"compact\",\"task_review\":\"compact\"}"
+    },
+    {
+      "name": "after hard reload the same two cards stay compact",
+      "pass": true,
+      "detail": [
+        {
+          "id": "task_run_desc",
+          "density": "compact",
+          "height": 51
+        },
+        {
+          "id": "task_run_plain",
+          "density": "detailed",
+          "height": 155
+        },
+        {
+          "id": "task_run_stopped",
+          "density": "detailed",
+          "height": 173
+        },
+        {
+          "id": "task_queued",
+          "density": "detailed",
+          "height": 123
+        },
+        {
+          "id": "task_blocked",
+          "density": "detailed",
+          "height": 143
+        },
+        {
+          "id": "task_review",
+          "density": "compact",
+          "height": 51
+        },
+        {
+          "id": "task_proposed",
+          "density": "detailed",
+          "height": 123
+        },
+        {
+          "id": "task_done",
+          "density": "detailed",
+          "height": 123
+        }
+      ]
+    },
+    {
+      "name": "after hard reload the top still highlights global detailed and has no pill",
+      "pass": true,
+      "detail": {
+        "top": [
+          {
+            "density": "detailed",
+            "active": "true",
+            "pressed": "true"
+          },
+          {
+            "density": "compact",
+            "active": "false",
+            "pressed": "false"
+          }
+        ],
+        "pill": false
+      }
+    },
+    {
+      "name": "top reset clears every override and returns all cards to detailed",
+      "pass": true,
+      "detail": {
+        "density": "detailed",
+        "cards": [
+          {
+            "id": "task_run_desc",
+            "density": "detailed",
+            "height": 173
+          },
+          {
+            "id": "task_run_plain",
+            "density": "detailed",
+            "height": 155
+          },
+          {
+            "id": "task_run_stopped",
+            "density": "detailed",
+            "height": 173
+          },
+          {
+            "id": "task_queued",
+            "density": "detailed",
+            "height": 123
+          },
+          {
+            "id": "task_blocked",
+            "density": "detailed",
+            "height": 143
+          },
+          {
+            "id": "task_review",
+            "density": "detailed",
+            "height": 141
+          },
+          {
+            "id": "task_proposed",
+            "density": "detailed",
+            "height": 123
+          },
+          {
+            "id": "task_done",
+            "density": "detailed",
+            "height": 123
+          }
+        ],
+        "overrides": "{}"
+      }
+    },
+    {
+      "name": "after reset the top still has no pill and detailed stays active",
+      "pass": true,
+      "detail": [
+        {
+          "density": "detailed",
+          "active": "true",
+          "pressed": "true"
+        },
+        {
+          "density": "compact",
+          "active": "false",
+          "pressed": "false"
+        }
+      ]
+    },
+    {
+      "name": "activity block defaults to one collapsed line (height 0, one 24px row)",
+      "pass": true,
+      "detail": {
+        "expanded": "false",
+        "expandHeight": "0px",
+        "blockHeight": 26
+      }
+    },
+    {
+      "name": "collapsed line renders no 执行中 / 完成 / 失败 text",
+      "pass": true,
+      "detail": "bash· 监听构建并增量重新打包·22.9s"
+    },
+    {
+      "name": "collapsed line keeps tool name + description summary + live time",
+      "pass": true,
+      "detail": "bash· 监听构建并增量重新打包·22.9s"
+    },
+    {
+      "name": "collapsed line has an icon carrying the running status",
+      "pass": true,
+      "detail": {
+        "status": "running",
+        "role": "img",
+        "label": "执行中"
+      }
+    },
+    {
+      "name": "description summary still renders its dot separator",
+      "pass": true,
+      "detail": true
+    },
+    {
+      "name": "icon -> tool name gap is 6px on the activity line and both sides read the same token",
+      "pass": true,
+      "detail": {
+        "cardWidth": 196,
+        "wireWidth": 170,
+        "iconToNameGapPx": 6,
+        "lineColumnGap": "6px",
+        "identityGap": "5px",
+        "identityVar": "6px",
+        "lineText": "bash· 监听构建并增量重新打包·23.9s",
+        "blockHeight": 26
+      }
+    },
+    {
+      "name": "card identity row reads the same 6px token (narrow cards shrink it to 5px via the pre-existing <208px container rule)",
+      "pass": true,
+      "detail": {
+        "cardWidth": 196,
+        "identityGap": "5px",
+        "narrow": {
+          "identity": "5px",
+          "line": "6px",
+          "px": 6
+        }
+      }
+    },
+    {
+      "name": "click expands the most recent 5 tool rows",
+      "pass": true,
+      "detail": {
+        "count": 5,
+        "height": "120px"
+      }
+    },
+    {
+      "name": "no expanded row renders 执行中 / 完成 / 失败 text",
+      "pass": true,
+      "detail": [
+        "bash· 监听构建并增量重新打包23.9s",
+        "editsrc/client/BoardPage.tsx340ms",
+        "readsrc/client/styles.ts1.2s",
+        "grepdshc-board-card-activity80ms",
+        "writedocs/architecture/board-card-activity-contract-patch.md700ms"
+      ]
+    },
+    {
+      "name": "every expanded row keeps an icon with role=img and an aria-label",
+      "pass": true,
+      "detail": [
+        {
+          "s": "running",
+          "l": "执行中"
+        },
+        {
+          "s": "done",
+          "l": "完成"
+        },
+        {
+          "s": "done",
+          "l": "完成"
+        },
+        {
+          "s": "done",
+          "l": "完成"
+        },
+        {
+          "s": "done",
+          "l": "完成"
+        }
+      ]
+    },
+    {
+      "name": "the old status column is gone from both DOM and CSS",
+      "pass": true,
+      "detail": false
+    },
+    {
+      "name": "expanded row column-gap reuses the same 6px token on every row",
+      "pass": true,
+      "detail": [
+        "6px",
+        "6px",
+        "6px",
+        "6px",
+        "6px"
+      ]
+    },
+    {
+      "name": "expanded row icon sits in a 12px grid cell (pixel gap = 6px gap + 2px cell slack)",
+      "pass": true,
+      "detail": {
+        "px": [
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "cell": "12px"
+      }
+    },
+    {
+      "name": "mixed rows still show the description dot only on the description row",
+      "pass": true,
+      "detail": [
+        true,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "finished tool keeps a fixed duration (340ms) and a done icon",
+      "pass": true,
+      "detail": {
+        "text": "editsrc/client/BoardPage.tsx340ms",
+        "name": "edit",
+        "time": "340ms",
+        "legacyStatusColumn": false,
+        "iconStatus": "done",
+        "iconRole": "img",
+        "iconLabel": "完成",
+        "iconToNameGapPx": 8,
+        "columnGap": "6px",
+        "dot": false,
+        "title": "edit · src/client/BoardPage.tsx"
+      }
+    },
+    {
+      "name": "running row time advances while finished row stays frozen",
+      "pass": true,
+      "detail": {
+        "tickA": {
+          "running": "24.9s",
+          "done": "340ms"
+        },
+        "tickB": {
+          "running": "25.9s",
+          "done": "340ms"
+        }
+      }
+    },
+    {
+      "name": "Escape collapses the activity block back to one line",
+      "pass": true,
+      "detail": {
+        "afterEsc": "false",
+        "escVia": "document Escape"
+      }
+    },
+    {
+      "name": "environment-level state keeps its text (会话已停止) instead of icon only",
+      "pass": true,
+      "detail": "bashnpm run test -- --watch·会话已停止·"
+    },
+    {
+      "name": "stopped tool still renders an error icon carrying the environment label",
+      "pass": true,
+      "detail": {
+        "text": "bashnpm run test -- --watch·会话已停止·",
+        "iconStatus": "error",
+        "iconLabel": "会话已停止",
+        "tooltip": null
+      }
+    },
+    {
+      "name": "card with description shows the description text",
+      "pass": true,
+      "detail": {
+        "text": "bash· 监听构建并增量重新打包·26.7s",
+        "detail": "· 监听构建并增量重新打包",
+        "dot": true
+      }
+    },
+    {
+      "name": "card without description falls back to the command with no dot",
+      "pass": true,
+      "detail": {
+        "text": "bashnpm run build·25.0s",
+        "detail": "npm run build",
+        "dot": false
+      }
+    },
+    {
+      "name": "board text contains no undefined / {} / [object Object] / NaN",
+      "pass": true,
+      "detail": false
+    },
+    {
+      "name": "no page console errors / exceptions",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "shots": [
+    "/tmp/dshc-verify-0326/shots/01-top-detailed.png",
+    "/tmp/dshc-verify-0326/shots/02-top-with-overrides.png",
+    "/tmp/dshc-verify-0326/shots/03-board-with-overrides.png",
+    "/tmp/dshc-verify-0326/shots/04-collapsed-narrow.png",
+    "/tmp/dshc-verify-0326/shots/04-collapsed.png",
+    "/tmp/dshc-verify-0326/shots/05-expanded.png"
+  ],
+  "previewNoticeDismissed": false,
+  "shellOverlaysRemoved": 4,
+  "narrowCardGap": {
+    "identity": "5px",
+    "line": "6px",
+    "px": 6
+  },
+  "sidebarHiddenForActivityShots": {
+    "cls": "pI_x6G_sidebarCol",
+    "width": 0
+  }
+}
