@@ -504,6 +504,8 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           createdAt: timestamp,
           updatedAt: timestamp,
           lastActivityAt: timestamp,
+          // 新任务从 draft 开始；列内排序用「进入当前状态的时间」，创建即进入 draft。
+          statusEnteredAt: timestamp,
         }
         await deps.stores.tasks.put(task)
         deps.onTaskChanged?.(task)

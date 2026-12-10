@@ -183,7 +183,7 @@ test('commander_task_report 写入显式材料并自动归并 present 文件', a
 })
 
 // ---------------------------------------------------------------- 自动进待验收（待报）后的 report
-const pendingTask = (overrides: Partial<TaskRecord> = {}) => setup({ status: 'review', reportPending: { since: 3, sessionId: 'session-work-1' }, ...overrides })
+const pendingTask = (overrides: Partial<TaskRecord> = {}) => setup({ status: 'review', statusEnteredAt: 3, reportPending: { since: 3, sessionId: 'session-work-1' }, ...overrides })
 
 test('commander_task_report 接收自动进 review 的待报任务：delivered 清标记并写验收', async () => {
   const { stores, spec, exec, tools } = await pendingTask()
@@ -197,6 +197,9 @@ test('commander_task_report 接收自动进 review 的待报任务：delivered �
   assert.equal(task?.reportPending, undefined)
   assert.equal(task?.acceptance.length, 1)
   assert.deepEqual(task?.reportSummary, { text: '报告到达', at: 5000, round: 1 })
+  // 清「待报」只更新 updatedAt；列内排序键仍是进入 review 的时刻。
+  assert.equal(task?.updatedAt, 5000)
+  assert.equal(task?.statusEnteredAt, 3)
   assert.equal(task?.timeline.at(-1)?.type, 'report')
   tools.dispose()
 })

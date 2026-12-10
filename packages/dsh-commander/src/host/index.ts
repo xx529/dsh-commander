@@ -36,6 +36,7 @@ import type { DependencyNotifier } from './tasks/notifications.ts'
 import { agentSessionIdOf, createCommanderTools } from './tools/index.ts'
 import { createWorkStatusTracker } from './trigger/status.ts'
 import { createTaskRuntimeTracker, type TaskRuntimeTracker } from './query/task-runtime.ts'
+import { backfillStatusEnteredAt } from './tasks/status-entered.ts'
 import { createRotationService } from './rotation/service.ts'
 import { createRotationRedirector } from './rotation/redirect.ts'
 import { setSessionToolAudit } from './rotation/tool-audit.ts'
@@ -95,6 +96,16 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   // 2) store + config 默认（不建会话）
   const stores = createStores(domain)
   const { initialized } = await stores.config.ensureInitialized()
+  // 2.1) 存量任务回填列内排序键 statusEnteredAt（缺字段才写；不阻塞启动，投影侧另有近似兜底）。
+  void backfillStatusEnteredAt(stores.tasks)
+    .then((result) => {
+      if (result.updated > 0 || result.failed > 0) {
+        logger.info?.(`[commander] statusEnteredAt backfill ${JSON.stringify(result)}`)
+      }
+    })
+    .catch((error: unknown) => {
+      logger.warn?.(`[commander] statusEnteredAt backfill failed: ${String((error as Error)?.message ?? error)}`)
+    })
 
   // 3) M1：dispatch 服务（全确认/内存决策）——先于 binding 创建，供 tools/onBound 使用
   /** 当前轮运行统计（SSE 步骤增量也要带 runtime；快照构建前会先水合）。 */

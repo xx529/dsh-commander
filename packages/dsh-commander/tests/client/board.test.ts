@@ -10,7 +10,7 @@ import {
   canAcceptTask, canArchiveTask, canCancelTask, canPauseTask, canRepairReply, blockDisplayText, canRestoreTask, formatBoardTime, formatClockTime, formatDayLabel, formatRunDurationCompact, groupBoardTasks,
   hasPendingDispatch, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, newBoardRequestId, newEditId, parseBoardReadMap, priorityLabelKey, readStoredBoardRead,
   reconcileReviewAnchors, sameLocalDay, shouldCollapseSummary,
-  sortColumnTasks, sortReviewColumnTasks, statusLabelKey, storeBoardRead, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
+  sortColumnTasks, sortProposedColumnTasks, boardStatusEnteredAt, statusLabelKey, storeBoardRead, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
   dependencyEdgeCurve, dependencyEdgePointAt, dependencyEdgeLabelWidth, placeDependencyLabel,
   DEPENDENCY_LABEL_GLYPH_WIDTH, DEPENDENCY_LABEL_HEIGHT, DEPENDENCY_LABEL_FULL_MIN_WIDTH,
@@ -64,29 +64,31 @@ test('cancel is available for non-terminal tasks only; dependency badges derive 
   assert.equal(hasPendingDispatch(task({ id: 't' }), ['other']), false)
 })
 
-test('groupBoardTasks sorts every column by createdAt ascending', () => {
+test('groupBoardTasks: 待派发按创建时间降序，其余列按进入当前状态时间降序', () => {
   const grouped = groupBoardTasks([
-    task({ id: 'p1', status: 'proposed', createdAt: 50, updatedAt: 5 }),
-    task({ id: 'p2', status: 'proposed', createdAt: 10, updatedAt: 9 }),
-    task({ id: 'p3', status: 'draft', createdAt: 30, updatedAt: 1 }),
-    task({ id: 'q1', status: 'queued', createdAt: 20, updatedAt: 2 }),
-    task({ id: 'q2', status: 'queued', createdAt: 40, updatedAt: 20 }),
-    task({ id: 'r1', status: 'running', createdAt: 10, lastActivityAt: 30 }),
-    task({ id: 'r2', status: 'running', createdAt: 30, lastActivityAt: 10 }),
-    task({ id: 'b1', status: 'blocked', createdAt: 40, block: { since: 4 } }),
-    task({ id: 'b2', status: 'blocked', createdAt: 20, block: { since: 8 } }),
-    task({ id: 'v1', status: 'review', createdAt: 30, updatedAt: 3 }),
-    task({ id: 'v2', status: 'review', createdAt: 10, updatedAt: 9 }),
-    task({ id: 'd1', status: 'done', createdAt: 20, updatedAt: 2 }),
+    task({ id: 'p1', status: 'proposed', createdAt: 50, statusEnteredAt: 1 }),
+    task({ id: 'p2', status: 'proposed', createdAt: 10, statusEnteredAt: 9 }),
+    task({ id: 'p3', status: 'draft', createdAt: 30, statusEnteredAt: 100 }),
+    task({ id: 'q1', status: 'queued', createdAt: 20, statusEnteredAt: 7 }),
+    task({ id: 'q2', status: 'queued', createdAt: 40, statusEnteredAt: 3 }),
+    task({ id: 'r1', status: 'running', createdAt: 10, statusEnteredAt: 20 }),
+    task({ id: 'r2', status: 'running', createdAt: 30, statusEnteredAt: 50 }),
+    task({ id: 'b1', status: 'blocked', createdAt: 40, statusEnteredAt: 4 }),
+    task({ id: 'b2', status: 'blocked', createdAt: 20, statusEnteredAt: 8 }),
+    task({ id: 'v1', status: 'review', createdAt: 30, statusEnteredAt: 60 }),
+    task({ id: 'v2', status: 'review', createdAt: 10, statusEnteredAt: 90 }),
+    task({ id: 'd1', status: 'done', createdAt: 20, statusEnteredAt: 70 }),
     task({ id: 'tr1', status: 'archived', createdAt: 1 }),
   ])
-  // 最早的创建时间在最上；待确认卡（pendingDispatch）不再置顶，仅保留高亮。
-  assert.deepEqual(grouped.proposed.map(row => row.id), ['p2', 'p3', 'p1'])
-  // queued 与 running 同列，沿用列内 createdAt 升序，不把 queued 特殊置顶/置底。
-  assert.deepEqual(grouped.running.map(row => row.id), ['r1', 'q1', 'r2', 'q2'])
+  // 待派发（draft+proposed）只按创建时间降序：50 → 30 → 10，与进入状态时间无关。
+  assert.deepEqual(grouped.proposed.map(row => row.id), ['p1', 'p3', 'p2'])
+  // queued 与 running 同列，统一按进入当前状态的时间降序（50/20/7/3），不把 queued 特殊置顶/置底。
+  assert.deepEqual(grouped.running.map(row => row.id), ['r2', 'r1', 'q1', 'q2'])
   assert.deepEqual(grouped.blocked.map(row => row.id), ['b2', 'b1'])
   assert.deepEqual(grouped.review.map(row => row.id), ['v2', 'v1'])
   assert.deepEqual(grouped.done.map(row => row.id), ['d1'])
+  // 回收站仍不进五列。
+  assert.equal(grouped.proposed.some(row => row.id === 'tr1'), false)
 })
 
 test('trash listing keeps archived/cancelled sorted by createdAt ascending', () => {
@@ -162,21 +164,46 @@ test('formatRunDurationCompact renders m:ss (and h:mm:ss) for the card foot', ()
   assert.equal(formatRunDurationCompact(Number.NaN), '0:00')
 })
 
-test('sortColumnTasks is creation-ascending with id as stable tie-break', () => {
+test('sortColumnTasks sorts by status entry time descending, id stable on ties', () => {
   const sorted = sortColumnTasks([
-    task({ id: 'r2', status: 'review', createdAt: 8, updatedAt: 1 }),
-    task({ id: 'r1', status: 'review', createdAt: 2, updatedAt: 9 }),
-    task({ id: 'r3', status: 'review', createdAt: 2, updatedAt: 5 }),
+    task({ id: 'r2', status: 'review', createdAt: 8, statusEnteredAt: 10 }),
+    task({ id: 'r1', status: 'review', createdAt: 2, statusEnteredAt: 30 }),
+    task({ id: 'r3', status: 'review', createdAt: 2, statusEnteredAt: 30 }),
   ])
+  // 30 在前；同值按创建时间降序（这里相等）再按 id 升序。
   assert.deepEqual(sorted.map(row => row.id), ['r1', 'r3', 'r2'])
 })
 
-test('sortColumnTasks falls back to updatedAt when an old snapshot omits createdAt', () => {
+test('同值兜底稳定：进入时间相同按创建时间降序，再按 id；两次渲染顺序一致', () => {
+  const rows = [
+    task({ id: 'a', status: 'running', createdAt: 10, statusEnteredAt: 100 }),
+    task({ id: 'c', status: 'running', createdAt: 30, statusEnteredAt: 100 }),
+    task({ id: 'b', status: 'running', createdAt: 30, statusEnteredAt: 100 }),
+    task({ id: 'd', status: 'running', createdAt: 20, statusEnteredAt: 100 }),
+    task({ id: 'e', status: 'running', createdAt: 40, statusEnteredAt: 200 }),
+  ]
+  const first = groupBoardTasks(rows).running.map(row => row.id)
+  const second = groupBoardTasks([...rows].reverse()).running.map(row => row.id)
+  assert.deepEqual(first, ['e', 'b', 'c', 'd', 'a'])
+  assert.deepEqual(second, first)
+  // 待派发同值也稳定：创建时间降序 → id 升序。
+  const proposed = groupBoardTasks([
+    task({ id: 'p_b', status: 'proposed', createdAt: 30 }),
+    task({ id: 'p_a', status: 'proposed', createdAt: 30 }),
+    task({ id: 'p_c', status: 'draft', createdAt: 10 }),
+  ]).proposed.map(row => row.id)
+  assert.deepEqual(proposed, ['p_a', 'p_b', 'p_c'])
+})
+
+test('旧 Host 缺 statusEnteredAt：待派发退创建时间，其余退 updatedAt', () => {
+  assert.equal(boardStatusEnteredAt(task({ id: 'a', status: 'proposed', createdAt: 5, updatedAt: 9 })), 5)
+  assert.equal(boardStatusEnteredAt(task({ id: 'a', status: 'draft', createdAt: 5, updatedAt: 9 })), 5)
+  assert.equal(boardStatusEnteredAt(task({ id: 'a', status: 'running', createdAt: 5, updatedAt: 9 })), 9)
   const sorted = sortColumnTasks([
     task({ id: 'newer', status: 'done', updatedAt: 9 }),
     task({ id: 'older', status: 'done', updatedAt: 1 }),
   ])
-  assert.deepEqual(sorted.map(row => row.id), ['older', 'newer'])
+  assert.deepEqual(sorted.map(row => row.id), ['newer', 'older'])
 })
 
 // ---------------------------------------------------------------------------
@@ -233,31 +260,32 @@ test('reconcileReviewAnchors freezes one anchor per round and ignores non-review
   assert.equal(advanced.v?.reviewEnteredAt, 700)
 })
 
-test('sortReviewColumnTasks puts unread first, then creation-ascending within each group', () => {
-  const read = {
-    // 已读：进入 review 后打开过。
-    a: { lastSeenAt: 50, reviewRound: 1, reviewEnteredAt: 40 },
-    // 未读：最后一次打开早于本轮进入 review。
-    b: { lastSeenAt: 10, reviewRound: 1, reviewEnteredAt: 20 },
-    // 已读：更早创建的卡。
-    d: { lastSeenAt: 50, reviewRound: 1, reviewEnteredAt: 40 },
-  }
+test('待验收排序不受待报置位/清除与未读/已读变化影响', () => {
   const rows = [
-    task({ id: 'a', status: 'review', round: 1, createdAt: 30, updatedAt: 100 }),
-    task({ id: 'b', status: 'review', round: 1, createdAt: 10, updatedAt: 100 }),
-    task({ id: 'c', status: 'review', round: 1, createdAt: 20, updatedAt: 100 }),
-    task({ id: 'd', status: 'review', round: 1, createdAt: 5, updatedAt: 100 }),
+    task({ id: 'v_old', status: 'review', createdAt: 10, statusEnteredAt: 100, updatedAt: 100 }),
+    task({ id: 'v_new', status: 'review', createdAt: 20, statusEnteredAt: 300, updatedAt: 300 }),
   ]
-  // 未读组 b(10) → c(20)；已读组 d(5) → a(30)。
-  assert.deepEqual(sortReviewColumnTasks(rows, read).map(row => row.id), ['b', 'c', 'd', 'a'])
-  // 进入分列后，只有待验收列应用未读优先；运行中列仍按创建时间升序。
-  const grouped = groupBoardTasks([
-    ...rows,
-    task({ id: 'r2', status: 'running', createdAt: 8, updatedAt: 100 }),
-    task({ id: 'r1', status: 'running', createdAt: 1, updatedAt: 100 }),
-  ], read)
-  assert.deepEqual(grouped.review.map(row => row.id), ['b', 'c', 'd', 'a'])
-  assert.deepEqual(grouped.running.map(row => row.id), ['r1', 'r2'])
+  const order = (items: TaskView[]): string[] => groupBoardTasks(items).review.map(row => row.id)
+  assert.deepEqual(order(rows), ['v_new', 'v_old'])
+
+  // reportPending 置位（同一 review 子态）：updatedAt 变了，排序仍只看 statusEnteredAt。
+  const pending = rows.map((row, index) => ({
+    ...row,
+    updatedAt: 1_000 + index,
+    reportPending: { since: row.statusEnteredAt ?? 0 },
+  }))
+  assert.deepEqual(order(pending), ['v_new', 'v_old'])
+
+  // reportPending 清除：updatedAt 再变一次，顺序不变。
+  const cleared = pending.map(({ reportPending: _pending, ...row }) => ({ ...row, updatedAt: 9_000 }))
+  assert.deepEqual(order(cleared), ['v_new', 'v_old'])
+
+  // 未读/已读只翻转卡片标识，不重排。
+  const unread = cleared.map(row => isReviewTaskUnread(row, undefined))
+  const seen = cleared.map(row => isReviewTaskUnread(row, { lastSeenAt: 10_000, reviewRound: 1, reviewEnteredAt: row.statusEnteredAt ?? 0 }))
+  assert.deepEqual(unread, [true, true])
+  assert.deepEqual(seen, [false, false])
+  assert.deepEqual(order(cleared), ['v_new', 'v_old'])
 })
 
 test('board read state storage round-trips and drops corrupt entries', () => {

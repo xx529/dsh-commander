@@ -174,7 +174,7 @@ const t = key => key
 function task(id, status, createdAt, extra = {}) {
   return {
     id, title: `任务 ${id}`, status, workspaceId: 'ws_1', priority: 'normal',
-    createdAt, updatedAt: createdAt, round: 1, lastActivityAt: createdAt, ...extra,
+    createdAt, statusEnteredAt: createdAt, updatedAt: createdAt, round: 1, lastActivityAt: createdAt, ...extra,
   }
 }
 function baseTasks() {
@@ -300,16 +300,17 @@ check('cross-column motion active flag is cleared', rootBoard?.getAttribute('dat
 // ---- same-column reorder ------------------------------------------------
 await updateTasks(store, baseTasks())
 await sleep(450)
-const reordered = initialTasks.map(row => (row.id === 'task_r2' ? { ...row, createdAt: 4 } : row))
+// 列内排序键是 statusEnteredAt（进入待验收的时间）：把 r2 的进入时间改早 → 它移到 r 之后。
+const reordered = initialTasks.map(row => (row.id === 'task_r2' ? { ...row, statusEnteredAt: 4 } : row))
 await updateTasks(store, reordered)
 check('same-column reorder creates no flight ghost', ghosts(container) === 0, String(ghosts(container)))
 check('same-column reorder FLIPs the affected cards', animated(container) >= 2, String(animated(container)))
 check('same-column reorder lifts exactly one card',
   container.querySelectorAll('.dshc-board-card[data-motion-sort="true"]').length === 1,
   String(container.querySelectorAll('.dshc-board-card[data-motion-sort="true"]').length))
-check('same-column reorder puts the newest older card first',
+check('same-column reorder keeps status-entered-desc order',
   [...container.querySelectorAll('.dshc-board-column[data-column="review"] .dshc-board-card')]
-    .map(element => element.getAttribute('data-task-id')).join(',') === 'task_r2,task_r')
+    .map(element => element.getAttribute('data-task-id')).join(',') === 'task_r,task_r2')
 await sleep(350)
 check('same-column reorder cleans motion attributes', animated(container) === 0, String(animated(container)))
 

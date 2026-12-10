@@ -46,8 +46,10 @@ test('POST accept: review→done（timeline accept），重复幂等；非 revie
   seedReview(host.stores)
   const accepted = await host.webServer.invoke('POST', '/commander/tasks/task_m3_1/accept', {})
   assert.equal(accepted.status, 200)
-  const body = accepted.body as { ok: boolean; task: { status: string; timeline: Array<{ type: string }> }; duplicate: boolean }
+  const body = accepted.body as { ok: boolean; task: { status: string; statusEnteredAt?: number; timeline: Array<{ type: string }> }; duplicate: boolean }
   assert.equal(body.task.status, 'done')
+  // 人专用动作的响应也带上列内排序键（Client upsertTask 整行覆盖时不会丢字段）。
+  assert.equal(typeof body.task.statusEnteredAt, 'number')
   assert.ok(body.task.timeline.some((item) => item.type === 'accept'))
   const again = await host.webServer.invoke('POST', '/commander/tasks/task_m3_1/accept', {})
   assert.equal(again.status, 200)

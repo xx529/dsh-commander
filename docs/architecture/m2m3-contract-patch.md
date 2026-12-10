@@ -88,6 +88,7 @@ target=workspaceId:<ws>;mode:attach;sessionId:<sid>
 ### 2.2 六列映射（唯一，2026-11-22 定案）
 
 > 历史口径：2026-12-03 起 `queued` 并入「运行中」列（卡片标「排队中」），现行五列见 `task-state-machine-final.md` §8.1；下表保留当时定案记录。
+> 2026-12-10 起列内排序已改：待派发按创建时间降序，其余列按 `statusEnteredAt`（进入当前状态的时间）降序（同值按创建时间降序、id 升序）。下表「排序」列仅保留当时定案，现行规则见 `board-status-entered-sort-contract-patch.md`。
 
 | 列 | 任务状态 | 排序 |
 |---|---|---|

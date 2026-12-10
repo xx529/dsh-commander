@@ -46,7 +46,7 @@
 
 实测（2026-12-07，任务卡隐藏能力降级、只显示数量）：`board-panel.mjs 56/56`，全量 harness PASS（642 checks 合计，19 个脚本）。
 
-实测（2026-12-10，连线档位标签）：`board-edge-label.mjs 18/18`，全量 harness PASS。实测（2026-12-10，人用依赖编辑器 + 关明细收浮层）：`board-dependency-gate.mjs 59/59`，全量 harness 24 脚本 784 checks PASS；同轮把 `message-images.mjs` 的两条异步断言从立即读取改为有界等待（全量复跑偶发时序，不是产品回归）。实测（2026-12-09，看板关键词筛选 + 整列隐藏）：`board-keyword-hide.mjs 54/54`（0.3.14 起整列隐藏；0.3.13 的 `board-keyword-collapse.mjs` 已改名）。实测（2026-12-09，继续派发输入稳定性）：`board-drawer-input.mjs 14/14`；实测（2026-12-09，依赖两档）：`board-dependency-gate.mjs 31/31`，全量 harness PASS。
+实测（2026-12-10，连线档位标签）：`board-edge-label.mjs 18/18`，全量 harness PASS。实测（2026-12-10，列内排序改为「进入当前状态的时间」）：`board-motion.mjs 28/28`（fixture 改用 `statusEnteredAt` 驱动同列重排），全量 harness 24 脚本 828 checks PASS。实测（2026-12-10，人用依赖编辑器 + 关明细收浮层）：`board-dependency-gate.mjs 59/59`，全量 harness 24 脚本 784 checks PASS；同轮把 `message-images.mjs` 的两条异步断言从立即读取改为有界等待（全量复跑偶发时序，不是产品回归）。实测（2026-12-09，看板关键词筛选 + 整列隐藏）：`board-keyword-hide.mjs 54/54`（0.3.14 起整列隐藏；0.3.13 的 `board-keyword-collapse.mjs` 已改名）。实测（2026-12-09，继续派发输入稳定性）：`board-drawer-input.mjs 14/14`；实测（2026-12-09，依赖两档）：`board-dependency-gate.mjs 31/31`，全量 harness PASS。
 
 ## 前置
 

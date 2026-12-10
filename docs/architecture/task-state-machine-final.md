@@ -492,6 +492,9 @@ export function checkTransition(task: TaskRecord, to: TaskStatus, ctx: Transitio
 | 回收站 | `cancelled`、`archived` | 状态/归档时间 | archived 可恢复 |
 
 - **不做状态拖拽**；状态推进通过 commander 工具或人专用按钮。
+- **列内排序（2026-12-10）**：待派发按 `createdAt` 降序；运行中/受阻/待验收/已验收按 `statusEnteredAt`（进入当前状态的时间）降序，
+  同值退到 `createdAt` 降序再按 `id`。待报/未读变化不参与排序；回收站保持原状。见
+  `board-status-entered-sort-contract-patch.md`。
 - `board PATCH` 仅 priority/title/requirement；状态字段拒绝。
 - 验收通过、归档、恢复、取消是看板按钮，不是拖拽。
 

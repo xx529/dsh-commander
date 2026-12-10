@@ -137,7 +137,7 @@ export function buildBoardPatch(
 }
 
 /**
- * 任务排序：创建时间升序（最早在上），同毫秒按 id 升序保证稳定。
+ * 任务排序（回收站/同日内）：创建时间升序（最早在上），同毫秒按 id 升序保证稳定。
  *
  * 旧快照/旧 Host 缺 `createdAt` 时退到 `updatedAt`（近似创建先后），最后仍用 id
  * 兜底；纯函数，列内滚动/筛选/高亮都只读顺序，不改变行为。
@@ -147,9 +147,40 @@ function compareTaskCreatedAt(a: TaskView, b: TaskView): number {
   return created !== 0 ? created : a.id.localeCompare(b.id)
 }
 
-/** Sort one column's tasks: creation time ascending, id ascending on ties. */
+/** 创建时间降序（最新在上），同毫秒按 id 升序保证稳定。 */
+function compareTaskCreatedAtDesc(a: TaskView, b: TaskView): number {
+  const created = (b.createdAt ?? b.updatedAt ?? 0) - (a.createdAt ?? a.updatedAt ?? 0)
+  return created !== 0 ? created : a.id.localeCompare(b.id)
+}
+
+/**
+ * 列内排序键：卡片进入当前状态的时间（`statusEnteredAt`，Host 在每次状态迁移时写入）。
+ *
+ * 待派发列按创建时间；旧 Host 缺字段时：draft/proposed 退到 createdAt，其余退到
+ * updatedAt/lastActivityAt。reportPending 置位/清除与未读/已读变化不参与排序。
+ */
+export function boardStatusEnteredAt(
+  task: Pick<TaskView, 'status' | 'statusEnteredAt' | 'createdAt' | 'updatedAt' | 'lastActivityAt'>,
+): number {
+  if (typeof task.statusEnteredAt === 'number' && Number.isFinite(task.statusEnteredAt)) return task.statusEnteredAt
+  if (task.status === 'draft' || task.status === 'proposed') return task.createdAt ?? task.updatedAt ?? 0
+  return task.updatedAt ?? task.lastActivityAt ?? task.createdAt ?? 0
+}
+
+/** 进入状态时间降序；同值退到创建时间降序，再按 id 升序保持稳定。 */
+function compareStatusEnteredAtDesc(a: TaskView, b: TaskView): number {
+  const entered = boardStatusEnteredAt(b) - boardStatusEnteredAt(a)
+  return entered !== 0 ? entered : compareTaskCreatedAtDesc(a, b)
+}
+
+/** 待派发列（draft+proposed）：创建时间降序，同毫秒按 id 升序。 */
+export function sortProposedColumnTasks(tasks: readonly TaskView[]): TaskView[] {
+  return [...tasks].sort(compareTaskCreatedAtDesc)
+}
+
+/** Sort one non-proposed column: status entry time descending, creation/id on ties. */
 export function sortColumnTasks(tasks: readonly TaskView[]): TaskView[] {
-  return [...tasks].sort(compareTaskCreatedAt)
+  return [...tasks].sort(compareStatusEnteredAtDesc)
 }
 
 /* ---------------------------------------------------------------------------
@@ -510,7 +541,7 @@ export function boardCapabilityBadge(task: TaskView): BoardCapabilityBadge | nul
 }
 
 /** Group snapshot tasks into the five columns (trash excluded; see `trashTasks`). */
-export function groupBoardTasks(tasks: readonly TaskView[], read: BoardReadMap = {}): Record<BoardColumnId, TaskView[]> {
+export function groupBoardTasks(tasks: readonly TaskView[]): Record<BoardColumnId, TaskView[]> {
   const grouped: Record<BoardColumnId, TaskView[]> = { proposed: [], running: [], blocked: [], review: [], done: [] }
   for (const task of tasks) {
     const column = boardColumnOf(task.status)
@@ -518,9 +549,9 @@ export function groupBoardTasks(tasks: readonly TaskView[], read: BoardReadMap =
     grouped[column].push(task)
   }
   for (const column of BOARD_COLUMNS) {
-    // 待验收列：未读优先，组内仍按创建时间升序；其它列不受已读状态影响。
-    grouped[column.id] = column.id === 'review'
-      ? sortReviewColumnTasks(grouped[column.id], read)
+    // 待派发按创建时间降序；其余列按进入当前状态的时间降序。待验收的未读标识只影响卡片外观。
+    grouped[column.id] = column.id === 'proposed'
+      ? sortProposedColumnTasks(grouped[column.id])
       : sortColumnTasks(grouped[column.id])
   }
   return grouped
@@ -530,8 +561,8 @@ export function groupBoardTasks(tasks: readonly TaskView[], read: BoardReadMap =
  * 待验收未读（Client-only，localStorage）
  *
  * 需要回答的问题只有一个：任务「本次进入 review」发生在用户「最后一次打开详情」之后吗？
- * 「本次进入 review」没有独立 Host 字段，这里用「首次观察到该任务以 (round, status=review)
- * 出现时的 updatedAt」作为锚点，并按 taskId 持久化：
+ * Host 已有 `statusEnteredAt`，但未读标识仍沿用此前的客户端锚点（不改未读语义）：
+ * 「首次观察到该任务以 (round, status=review) 出现时的 updatedAt」作为锚点，并按 taskId 持久化：
  *   - 同一轮内 updatedAt 再变（改优先级/标题、续派批注）不会刷新锚点，避免已读回退成未读；
  *   - 续派会把 round +1，新轮首次进入 review 时自然产生新锚点 → 重新未读；
  *   - 运行中打开过详情不算读过本次验收：那时锚点尚未存在，进入 review 时锚点晚于 lastSeenAt。
@@ -666,16 +697,7 @@ export function isReportPendingTask(task: Pick<TaskView, 'status' | 'reportPendi
   return task.status === 'review' && task.reportPending !== undefined
 }
 
-/** 待验收列排序：未读在前，各自按创建时间升序（同毫秒按 id，保持稳定）。 */
-export function sortReviewColumnTasks(tasks: readonly TaskView[], read: BoardReadMap): TaskView[] {
-  const unread: TaskView[] = []
-  const seen: TaskView[] = []
-  for (const task of tasks) {
-    if (isReviewTaskUnread(task, read[task.id])) unread.push(task)
-    else seen.push(task)
-  }
-  return [...unread.sort(compareTaskCreatedAt), ...seen.sort(compareTaskCreatedAt)]
-}
+/** 待验收未读只影响卡片标识，不参与列内排序（排序键见 `boardStatusEnteredAt`）。 */
 
 /** Trash rows from a snapshot/counts fallback (archived|cancelled), same creation order. */
 export function trashTasks(tasks: readonly TaskView[]): TaskView[] {

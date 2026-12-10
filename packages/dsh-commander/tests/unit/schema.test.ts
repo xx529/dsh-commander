@@ -73,6 +73,8 @@ test('task record validator checks status enum and timeline', () => {
   }
   assert.equal(isTaskRecord(task), true)
   assert.equal(isTaskRecord({ ...task, status: 'nope' }), false)
+  assert.equal(isTaskRecord({ ...task, statusEnteredAt: 2 }), true)
+  assert.equal(isTaskRecord({ ...task, statusEnteredAt: 'x' }), false)
   assert.equal(isTaskRecord({ ...task, timeline: [{ at: 1, type: 'bogus', text: 'x' }] }), false)
   // reportSummary（commander_task_report 的 summary 原件）：可选；形状/长度受校验。
   assert.equal(isTaskRecord({ ...task, reportSummary: { text: '摘要', at: 2 } }), true)

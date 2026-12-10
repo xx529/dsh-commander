@@ -21,6 +21,7 @@ import { imageRefOf } from '../session-images.ts'
 import { dependenciesMet, hasPendingDependents, isReady, waitingFor, edgeMode, edgeExplicit, upstreamClosed, dependencyEditable, validateDependsOn, normalizeUnlock } from '../../tasks/dependencies.ts'
 import { buildDependencyTimeline } from '../../tasks/audit.ts'
 import { appendTimeline } from '../../store/base.ts'
+import { deriveStatusEnteredAt } from '../../tasks/status-entered.ts'
 import type { TaskRecord } from '../../schema.ts'
 
 export interface JsonResult { status: number; body: unknown }
@@ -138,6 +139,7 @@ export async function handleTaskGet(deps: ApiDeps, taskId: string): Promise<Json
         ...(task.primarySessionId !== undefined ? { primarySessionId: task.primarySessionId } : {}),
         assignments: task.assignments,
         createdAt: task.createdAt,
+        statusEnteredAt: deriveStatusEnteredAt(task),
         updatedAt: task.updatedAt,
         lastActivityAt: task.lastActivityAt,
         version: task.version,
@@ -199,6 +201,7 @@ function taskSummary(deps: ApiDeps, task: import('../../schema.ts').TaskRecord) 
     acceptance: task.acceptance,
     timeline: task.timeline,
     createdAt: task.createdAt,
+    statusEnteredAt: deriveStatusEnteredAt(task),
     updatedAt: task.updatedAt,
     lastActivityAt: task.lastActivityAt,
     version: task.version,

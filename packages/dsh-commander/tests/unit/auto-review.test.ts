@@ -56,6 +56,7 @@ test('turn/end 让 running 任务自动进待验收并打「待报」，链接�
   assert.equal(result?.status, 'review')
   const task = stores.tasks.get('task_a')
   assert.equal(task?.status, 'review')
+  assert.equal(task?.statusEnteredAt, 2_000) // 迁移时刻 = turn/end 事件时间
   assert.equal(task?.reportPending?.since, 2_000) // turn/end 事件时间
   assert.equal(task?.reportPending?.sessionId, SESSION)
   assert.match(task?.timeline.at(-1)?.text ?? '', /回合结束，自动进入待验收/u)

@@ -238,6 +238,8 @@ export async function transitionTask(deps: TransitionTaskDeps, input: Transition
     const next: TaskRecord = {
       ...current,
       status: input.to,
+      // 列内排序键：只随状态迁移更新。title/priority 编辑、reportPending 置位/清除、未读变化都不走这里。
+      statusEnteredAt: at,
       updatedAt: at,
       lastActivityAt: at,
     }

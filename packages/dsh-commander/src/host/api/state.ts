@@ -13,6 +13,7 @@ import type { FormerCommander, RotationView } from '../rotation/service.ts'
 import { isReady, waitingFor, hasPendingDependents, gatingWaitingFor, edgeMode, edgeExplicit, edgeState, blockingDownstreamCount, dependentsOf, unlockableDownstreamCount } from '../tasks/dependencies.ts'
 import { readSessionTitlesCached } from '../session/session-content.ts'
 import type { TaskRoundRuntime } from '../query/task-runtime.ts'
+import { deriveStatusEnteredAt } from '../tasks/status-entered.ts'
 
 export interface WorkspaceView {
   id: string
@@ -59,8 +60,10 @@ export interface TaskView {
   primarySessionTitle?: string
   /** 标题派生状态：ready=有标题；pending=会话存在/未读到；missing=会话不存在/已删除。 */
   primarySessionTitleState?: PrimarySessionTitleState
-  /** 任务创建时间；看板五列按此升序（同毫秒按 id）。 */
+  /** 任务创建时间；待派发列按此降序，其余列的同值兜底键。 */
   createdAt: number
+  /** 进入当前状态的时间（列内排序主键；旧记录由启动回填写入，投影时仍有近似兜底）。 */
+  statusEnteredAt: number
   sessionCount: number
   acceptanceCount: number
   evidenceInsufficientCount: number
@@ -240,6 +243,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
     ...(primarySessionTitle !== undefined && primarySessionTitle !== '' ? { primarySessionTitle } : {}),
     ...(primarySessionTitleState !== undefined ? { primarySessionTitleState } : {}),
     createdAt: task.createdAt,
+    statusEnteredAt: deriveStatusEnteredAt(task),
     sessionCount: task.assignments.length,
     acceptanceCount: task.acceptance.length,
     evidenceInsufficientCount: task.acceptance.filter((item) => item.state === 'insufficient').length,

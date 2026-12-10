@@ -605,7 +605,7 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
     () => filterBoardTasks(state.tasks, filter, undefined, filterSessionIndex.titles),
     [state.tasks, filter, filterSessionIndex],
   )
-  const grouped = groupBoardTasks(filteredTasks, readState)
+  const grouped = groupBoardTasks(filteredTasks)
   // 布局签名只含五列 id 与顺序：hover / 抽屉 / 输入等无关 render 不触发动效事务。
   const motionSignature = BOARD_COLUMNS
     .map(column => `${column.id}:${grouped[column.id].map(task => task.id).join(',')}`)

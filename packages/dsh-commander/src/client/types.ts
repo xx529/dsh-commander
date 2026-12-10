@@ -277,6 +277,8 @@ export interface TaskView {
   requirement?: string
   /** Task creation time (snapshot and detail rows carry it; older hosts may omit). */
   createdAt?: number
+  /** 进入当前状态的时间（Host 状态迁移写入；列内排序主键；旧 Host 缺省时客户端兜底）。 */
+  statusEnteredAt?: number
   /** Optimistic-concurrency version (detail payload). */
   version?: number
   status?: string

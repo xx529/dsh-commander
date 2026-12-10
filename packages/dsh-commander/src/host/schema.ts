@@ -353,6 +353,11 @@ export interface TaskRecord {
   handoffSeen?: string[]
   /** 最近一次成功投递 [task-unblocked] 的时间；仅提醒去重，不是就绪真相。已开工下游的 [task-handoff] 不写此字段。 */
   dependencyNotifiedAt?: number
+  /**
+   * 进入当前状态的时间（每次状态迁移写入；看板列内排序键）。
+   * reportPending/未读等 review 子态变化、标题/优先级编辑都不写它；旧记录由启动回填写入。
+   */
+  statusEnteredAt?: number
   /** archive 时的原状态；restore 按它回退（缺省回 draft）。 */
   archivedFrom?: TaskStatus
   timeline: TaskTimelineItem[]
@@ -760,6 +765,7 @@ export const isTaskRecord: Validator<TaskRecord> = (value) =>
   (value.reportOutcome === undefined || isEnum(['delivered', 'partial', 'blocked', 'no_progress'] as const)(value.reportOutcome)) &&
   (value.handoffSeen === undefined || (isArrayOf(isString)(value.handoffSeen) && value.handoffSeen.length <= 50)) &&
   (value.dependencyNotifiedAt === undefined || isNumber(value.dependencyNotifiedAt)) &&
+  (value.statusEnteredAt === undefined || isNumber(value.statusEnteredAt)) &&
   (value.archivedFrom === undefined || isEnum(TASK_STATUSES)(value.archivedFrom)) &&
   isArrayOf(isTimelineItem)(value.timeline) &&
   isInt(value.version) &&

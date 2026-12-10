@@ -323,6 +323,7 @@ interface TaskRecord {
   createdAt: number
   updatedAt: number
   lastActivityAt: number
+  statusEnteredAt?: number           // 进入当前状态的时间；看板列内排序键（每次状态迁移写入；旧记录启动回填）
   archivedAt?: number
 }
 
