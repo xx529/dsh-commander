@@ -145,6 +145,24 @@ test('card identity rows share one 16px line and a fixed right status column', (
   assert.equal(STYLES.includes('.dshc-board-round'), false)
 })
 
+test('requirement/session field hit area shrinks to icon + text like the workspace chip', () => {
+  const field = block(STYLES, '.dshc-board-card-field')
+  // 与工作区胶囊同一套内容宽度：不再 flex:1 拉满整行，行尾空白不命中。
+  assert.match(field, /flex:\s*0 1 auto;/u)
+  assert.match(field, /^\s*width:\s*max-content;/mu)
+  assert.doesNotMatch(field, /^\s*flex:\s*1;/mu)
+  assert.match(field, /min-width:\s*0;/u)
+  assert.match(field, /margin:\s*0;/u)
+  assert.match(field, /padding:\s*0;/u)
+  // 文本 auto 基准参与 max-content 计算；超长时按钮收缩、文本单行省略。
+  assert.match(block(STYLES, '.dshc-board-card-field .dshc-board-card-identity-text'), /flex:\s*1 1 auto;/u)
+  // 状态列仍钉在行右缘，不跟着字段一起收窄。
+  assert.match(block(STYLES, '.dshc-board-card-identity-status'), /margin-left:\s*auto;/u)
+  // hover / 选中底色只属于字段按钮；身份行本身没有整条底色。
+  assert.match(block(STYLES, '.dshc-board-card-field:hover'), /background:/u)
+  assert.doesNotMatch(block(STYLES, '.dshc-board-card-identity-row'), /background:/u)
+})
+
 test('workspace chip shares the bare rows icon grid and text start', () => {
   const chip = block(STYLES, '.dshc-ws-chip')
   // 胶囊不再用边框占位：边框画成 inset box-shadow，左内边距 0，icon 左缘与裸 icon 行重合。

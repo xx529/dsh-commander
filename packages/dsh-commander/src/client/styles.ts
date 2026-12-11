@@ -851,13 +851,19 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-card-identity-text[data-empty='true'] { color: var(--dsw-alias-label-quaternary); opacity: .8; }
 .dshc-board-card-identity-text[data-session-title-state='pending'] { color: var(--dsw-alias-label-tertiary); opacity: .78; }
 .dshc-ws-chip .dshc-board-card-identity-text { flex: 1 1 auto; color: inherit; font-size: 10px; line-height: var(--dshc-board-identity-line); }
-/* 身份行字段点击即筛选：hover 底色 + cursor 提示；激活态用需求/会话/工作区色标出。 */
+/* 身份行字段点击即筛选：hover 底色 + cursor 提示；激活态用需求/会话/工作区色标出。
+   命中区只到「icon + 文本」：与工作区胶囊同一套 max-content 宽度，不再 flex:1 拉满整行；
+   行尾空白不命中、hover/选中底色也只覆盖内容。flex-shrink 负责在上限内收窄并让文本省略。 */
 .dshc-board-card-field {
-  flex: 1; min-width: 0; display: inline-flex; align-items: center; gap: var(--dshc-board-identity-x-gap);
-  margin: 0 -3px; padding: 0 3px; border: 0; border-radius: 5px;
+  flex: 0 1 auto; min-width: 0;
+  width: max-content;
+  display: inline-flex; align-items: center; gap: var(--dshc-board-identity-x-gap);
+  margin: 0; padding: 0; border: 0; border-radius: 5px;
   font: inherit; color: inherit; background: transparent; text-align: left; cursor: pointer;
   transition: background-color .12s ease;
 }
+/* 文本用 auto 基准参与 max-content 计算；超长时由按钮收缩，文本单行省略。 */
+.dshc-board-card-field .dshc-board-card-identity-text { flex: 1 1 auto; }
 .dshc-board-card-field:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .dshc-board-card-field:focus-visible { outline: 1px solid var(--dsw-alias-border-selected); outline-offset: 0; }
 .dshc-board-card-field[data-filter-active='true'] {
@@ -883,7 +889,8 @@ button.dshc-ws-chip:disabled { cursor: default; }
   font-variant-numeric: tabular-nums;
 }
 .dshc-board-card-identity-status {
-  flex: none; width: var(--dshc-board-status-width);
+  /* 字段按钮按内容取宽后，状态列用 auto margin 钉回行右缘（与收窄前同一位置）。 */
+  flex: none; width: var(--dshc-board-status-width); margin-left: auto;
   display: inline-flex; align-items: center; justify-content: flex-end;
   font-size: 9.5px; line-height: var(--dshc-board-identity-line); white-space: nowrap; overflow: hidden;
   font-variant-numeric: tabular-nums; color: var(--dsw-alias-label-tertiary);
