@@ -15,6 +15,7 @@ import { randomUUID } from 'node:crypto'
 import type { CordisContext, SessionEventLike } from '../dsh-types.ts'
 import type { ConfigRecord, SessionLinkRecord } from '../schema.ts'
 import { buildContextMessage, type ContextMessageLike } from '../session/deliver.ts'
+import { buildInjectionPreviewTitle } from '../session/preview-title.ts'
 import { readSessionEvents, readSessionTitles } from '../session/session-records.ts'
 import { formatLocalDateTime } from '../query/time-input.ts'
 import { rotationTitle } from './title.ts'
@@ -292,6 +293,10 @@ export function createRotationRedirector(deps: RotationRedirectDeps) {
         {
           kind: outcome.kind,
           summary: outcome.summary,
+          previewTitle: buildInjectionPreviewTitle(
+            outcome.kind === ROTATION_REDIRECT_KIND ? 'rotation-redirect' : 'rotation-notice',
+            { title: `第${former.currentGeneration}任` },
+          ),
           generation: former.generation,
           metadata: { newSessionId: former.currentSessionId, newGeneration: former.currentGeneration },
         },

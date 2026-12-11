@@ -15,6 +15,7 @@ import { join } from 'node:path'
 import { createStores } from './store/index.ts'
 import { createBindingService } from './session/binding.ts'
 import { createDeliverer } from './session/deliver.ts'
+import { buildInjectionPreviewTitle } from './session/preview-title.ts'
 import { createBoardService } from './board/service.ts'
 import { createTurnReplyInjector } from './trigger/injection.ts'
 import { createTaskActions } from './tasks/actions.ts'
@@ -372,9 +373,14 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   const injector = createTurnReplyInjector({
     stores,
     deliver: async (text, requestId, context) => {
+      const task = stores.tasks.get(context.taskId)
       const result = await deliverer.deliverContextMessage(text, requestId, {
         kind: 'commander-session-reply',
         senderSessionId: context.sessionId,
+        previewTitle: buildInjectionPreviewTitle(
+          'session-reply',
+          task === undefined ? { id: context.taskId } : { title: task.title, id: task.id },
+        ),
       })
       return { accepted: result.accepted, queued: result.queued }
     },

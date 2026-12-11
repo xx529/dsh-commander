@@ -10,6 +10,7 @@ import {
   ROTATION_TIMEOUT_MS,
 } from '../config.ts'
 import { buildContextMessage } from '../session/deliver.ts'
+import { buildInjectionPreviewTitle } from '../session/preview-title.ts'
 import { readSessionEvents } from '../session/session-records.ts'
 import type { BindingService } from '../session/binding.ts'
 import type { ConfigStore } from '../store/config.ts'
@@ -336,6 +337,7 @@ export function createRotationService(deps: RotationServiceDeps) {
     agent.inject(buildContextMessage(brief.text, {
       kind: 'commander-handoff',
       summary: `第 ${current.generation} 任交接简报（${brief.stats.chars} 字）`,
+      previewTitle: buildInjectionPreviewTitle('commander-handoff', { title: `第${current.generation}任` }),
       generation: current.generation,
     }))
     // 标题是展示层产物：简报落定后再命名；失败只记 warn，不阻断交接（不参与提交条件）。

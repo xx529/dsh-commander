@@ -11,9 +11,12 @@ import { createHash } from 'node:crypto'
 import type { AgentLike, CordisContext, DisposableLike } from '../dsh-types.ts'
 import type { TaskStatus } from '../schema.ts'
 import { buildContextMessage, type Deliverer } from '../session/deliver.ts'
+import { buildTaskStatusPreviewTitle } from '../session/preview-title.ts'
 
 export interface TaskStatusChange {
   taskId: string
+  /** 变更时的任务标题：只用于预览标题，在投递时固化，不参与任务数据。 */
+  title?: string
   from: TaskStatus
   to: TaskStatus
   /** transition 后的 task.updatedAt（与同一次任务写入的 timeline.at 一致）。 */
@@ -210,6 +213,7 @@ export function createTaskStatusNotices(deps: TaskStatusNoticesDeps): TaskStatus
       const result = await deps.deliverer.deliverContextMessage(text, requestIdOf(entries), {
         kind: 'commander-task-status',
         summary: '看板任务状态变更（取消运行中任务）',
+        previewTitle: buildTaskStatusPreviewTitle(entries),
       })
       if (result?.accepted === false) throw new Error('context delivery was not accepted')
       if (disposed) return
@@ -240,6 +244,7 @@ export function createTaskStatusNotices(deps: TaskStatusNoticesDeps): TaskStatus
       // 同一任务在下一轮前发生多次变更：只保留最终状态，但把每次的 key 都记下来。
       pending.set(change.taskId, {
         taskId: change.taskId,
+        ...((change.title ?? current.title) !== undefined ? { title: change.title ?? current.title } : {}),
         from: current.from,
         to: change.to,
         at: Math.max(current.at, change.at),
@@ -272,6 +277,7 @@ export function createTaskStatusNotices(deps: TaskStatusNoticesDeps): TaskStatus
       notice = buildContextMessage(buildTaskStatusNoticeText(entries, false), {
         kind: 'commander-task-status',
         summary: '看板任务状态变更',
+        previewTitle: buildTaskStatusPreviewTitle(entries),
       })
     } catch (error) {
       deps.logger?.warn?.(`[commander] task-status notice build failed: ${String((error as Error)?.message ?? error)}`)

@@ -17,12 +17,12 @@ function task(id: string, overrides: Partial<TaskRecord> = {}): TaskRecord {
   }
 }
 
-async function notifierFor(stores: ReturnType<typeof createStores>, delivered: Array<{ text: string; requestId: string; kind: string }>, now = 500) {
+async function notifierFor(stores: ReturnType<typeof createStores>, delivered: Array<{ text: string; requestId: string; kind: string; previewTitle?: string }>, now = 500) {
   const notifier = createDependencyNotifier({
     stores,
     deliverer: {
-      deliverContextMessage: async (text: string, requestId: string, options: { kind: string }) => {
-        delivered.push({ text, requestId, kind: options.kind })
+      deliverContextMessage: async (text: string, requestId: string, options: { kind: string; previewTitle?: string }) => {
+        delivered.push({ text, requestId, kind: options.kind, ...(options.previewTitle !== undefined ? { previewTitle: options.previewTitle } : {}) })
         return { accepted: true, queued: false, busy: false, sessionId: 's' }
       },
     } as never,
@@ -36,11 +36,13 @@ test('backfill does not notify plain tasks without dependencies; ready dependent
   await stores.tasks.put(task('task_a', { status: 'done' }))
   await stores.tasks.put(task('task_b', { dependsOn: ['task_a'], updatedAt: 2 }))
   await stores.tasks.put(task('task_plain'))
-  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const delivered: Array<{ text: string; requestId: string; kind: string; previewTitle?: string }> = []
   const notifier = await notifierFor(stores, delivered)
   await notifier.backfill()
   assert.equal(delivered.length, 1)
   assert.match(delivered[0]?.text ?? '', /\[task-unblocked\] taskId=task_b/)
+  // backfill 没有单一上游：对象取第一条依赖标题（比下游标题更贴近「解锁」的原因）。
+  assert.equal(delivered[0]?.previewTitle, '依赖解锁 · task_a')
   assert.equal(stores.tasks.get('task_b')?.dependencyNotifiedAt, 500)
   assert.equal(stores.tasks.get('task_plain')?.dependencyNotifiedAt, undefined)
   // 已提醒过：再次 backfill 不重复
@@ -88,7 +90,7 @@ test('afterHandoff: ready dependents get [task-unblocked]; running dependents ge
   await stores.tasks.put(task('task_a', { status: 'review', acceptNote: { text: '下游必须沿用 v2 API', at: 7 } }))
   await stores.tasks.put(task('task_b', { dependsOn: ['task_a'], updatedAt: 2 }))
   await stores.tasks.put(task('task_c', { dependsOn: ['task_a'], status: 'running', updatedAt: 3, primarySessionId: 's-work' }))
-  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const delivered: Array<{ text: string; requestId: string; kind: string; previewTitle?: string }> = []
   const notifier = await notifierFor(stores, delivered, 800)
   // accept 时任务先变 done，再触发交接投递。
   await stores.tasks.update('task_a', (current) => ({ ...current, status: 'done' }))
@@ -98,8 +100,11 @@ test('afterHandoff: ready dependents get [task-unblocked]; running dependents ge
   const handoff = delivered.find((item) => item.kind === 'commander-task-handoff')
   assert.match(unblocked?.text ?? '', /\[task-unblocked\] taskId=task_b/)
   assert.match(unblocked?.text ?? '', /下游必须沿用 v2 API/)
+  // 依赖解锁/上游交接的对象是触发这次投递的上游任务标题。
+  assert.equal(unblocked?.previewTitle, '依赖解锁 · task_a')
   assert.match(handoff?.text ?? '', /\[task-handoff\] taskId=task_c status=running/)
   assert.match(handoff?.text ?? '', /下游必须沿用 v2 API/)
+  assert.equal(handoff?.previewTitle, '上游交接 · task_a')
   assert.match(handoff?.text ?? '', /不要重复派发/)
   // [task-unblocked] 只标可派发任务；已开工任务不写 dependencyNotifiedAt。
   assert.equal(stores.tasks.get('task_b')?.dependencyNotifiedAt, 800)
@@ -113,7 +118,7 @@ test('afterHandoff supplement is idempotent; a later upstream accept adds only t
   await stores.tasks.put(task('task_a', { status: 'done', acceptNote: { text: 'A 的交接', at: 7 } }))
   await stores.tasks.put(task('task_b', { status: 'review', acceptNote: { text: 'B 的交接', at: 8 } }))
   await stores.tasks.put(task('task_c', { dependsOn: ['task_a', 'task_b'], status: 'running', updatedAt: 2, primarySessionId: 's-work' }))
-  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const delivered: Array<{ text: string; requestId: string; kind: string; previewTitle?: string }> = []
   const notifier = await notifierFor(stores, delivered)
   await stores.tasks.update('task_b', (current) => ({ ...current, status: 'done' }))
   await notifier.afterHandoff('task_b', 'accept')
@@ -137,7 +142,7 @@ test('afterHandoff(report) uses reportSummary as the earlier fallback and never 
   await stores.tasks.put(task('task_a', { status: 'review', reportSummary: { text: '报告：迁移完成', at: 6 } }))
   await stores.tasks.put(task('task_b', { dependsOn: ['task_a'], status: 'draft', updatedAt: 2 }))
   await stores.tasks.put(task('task_c', { dependsOn: ['task_a'], status: 'running', updatedAt: 3, primarySessionId: 's-work' }))
-  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const delivered: Array<{ text: string; requestId: string; kind: string; previewTitle?: string }> = []
   const notifier = await notifierFor(stores, delivered)
   await notifier.afterHandoff('task_a', 'report')
   // report 尚未满足 done 门控：draft 后继不发 [task-unblocked]；已开工下游补投报告结论。
@@ -171,7 +176,7 @@ test('F4: handoffSeen 持久化——新 notifier（模拟 Host 重启）不重�
   const stores = createStores(await createFakeStorageDomain().open(commanderDomainSpec))
   await stores.tasks.put(task('up', { status: 'done', acceptNote: { text: '交接', at: 1 } }))
   await stores.tasks.put(task('down', { status: 'running', dependsOn: ['up'] }))
-  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const delivered: Array<{ text: string; requestId: string; kind: string; previewTitle?: string }> = []
   const first = await notifierFor(stores, delivered)
   await first.afterHandoff('up', 'accept')
   assert.equal(delivered.filter((item) => item.kind === 'commander-task-handoff').length, 1)
@@ -189,7 +194,7 @@ test('report 档：delivered 解锁下游；done 档不因 report 解锁', async
   await stores.tasks.put(task('up', { status: 'review', reportOutcome: 'delivered', reportSummary: { text: '结论', at: 1 } }))
   await stores.tasks.put(task('down_report', { dependsOn: ['up'], unlock: { up: 'report' }, updatedAt: 2 }))
   await stores.tasks.put(task('down_done', { dependsOn: ['up'], updatedAt: 3 }))
-  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const delivered: Array<{ text: string; requestId: string; kind: string; previewTitle?: string }> = []
   const notifier = await notifierFor(stores, delivered)
   await notifier.afterHandoff('up', 'report')
   const unblocked = delivered.filter((item) => item.text.includes('[task-unblocked]'))
@@ -203,7 +208,7 @@ test('afterUpstreamReopened：已开工下游收 [task-upstream-reopened] 并清
   const stores = createStores(await createFakeStorageDomain().open(commanderDomainSpec))
   await stores.tasks.put(task('up', { status: 'queued' }))
   await stores.tasks.put(task('down', { status: 'running', dependsOn: ['up'], dependencyNotifiedAt: 100 }))
-  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const delivered: Array<{ text: string; requestId: string; kind: string; previewTitle?: string }> = []
   const notifier = await notifierFor(stores, delivered)
   await notifier.afterUpstreamReopened('up')
   assert.equal(delivered.filter((item) => item.text.includes('[task-upstream-reopened]')).length, 1)
@@ -216,7 +221,7 @@ test('afterGateChanged：放宽后重新入队并投 [task-unblocked]', async ()
   const stores = createStores(await createFakeStorageDomain().open(commanderDomainSpec))
   await stores.tasks.put(task('up', { status: 'review', reportOutcome: 'delivered', reportSummary: { text: '结论', at: 1 } }))
   await stores.tasks.put(task('down', { dependsOn: ['up'], unlock: { up: 'report' }, dependencyNotifiedAt: 100, updatedAt: 2 }))
-  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const delivered: Array<{ text: string; requestId: string; kind: string; previewTitle?: string }> = []
   const notifier = await notifierFor(stores, delivered)
   await notifier.afterGateChanged('down')
   assert.equal(delivered.filter((item) => item.text.includes('[task-unblocked]')).length, 1)
@@ -228,7 +233,7 @@ test('cancelled 上游：afterDependencyInvalidated 投 [task-unblocked] 并注�
   const stores = createStores(await createFakeStorageDomain().open(commanderDomainSpec))
   await stores.tasks.put(task('up', { status: 'cancelled' }))
   await stores.tasks.put(task('down', { dependsOn: ['up'], updatedAt: 2 }))
-  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const delivered: Array<{ text: string; requestId: string; kind: string; previewTitle?: string }> = []
   const notifier = await notifierFor(stores, delivered)
   await notifier.afterDependencyInvalidated('up')
   assert.equal(delivered.length, 1)

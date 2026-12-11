@@ -10,6 +10,7 @@ import type { TaskRecord, TaskTimelineItem } from '../schema.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { Deliverer } from '../session/deliver.ts'
 import { DeliverError } from '../session/deliver.ts'
+import { buildInjectionPreviewTitle } from '../session/preview-title.ts'
 import { VersionConflictError } from '../store/base.ts'
 import { dependentsOf, isReady, edgeSatisfied, edgeMode, gatingWaitingFor } from './dependencies.ts'
 
@@ -71,6 +72,8 @@ interface QueueEntry {
   taskId: string
   /** 触发本次就绪的交接来源，用于提醒文案；backfill/改依赖时缺省。 */
   trigger?: UnblockTrigger
+  /** 触发本次就绪的上游任务（用于「依赖解锁 · <上游标题>」）；backfill/改依赖时缺省。 */
+  sourceTaskId?: string
 }
 
 /** 已开工（尚未终结）的后继：这类任务不会再走 [task-unblocked]，只补投交接说明。 */
@@ -228,7 +231,7 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
     return dependentsOf(tasks, taskId)
       .filter((task) => (task.status === 'draft' || task.status === 'proposed') && (task.dependsOn?.length ?? 0) > 0 && isReady(task, lookup) && task.dependencyNotifiedAt === undefined)
       .sort((left, right) => left.updatedAt - right.updatedAt)
-      .map((task) => ({ taskId: task.id, ...(trigger !== undefined ? { trigger } : {}) }))
+      .map((task) => ({ taskId: task.id, sourceTaskId: taskId, ...(trigger !== undefined ? { trigger } : {}) }))
   }
 
   const markNotified = async (taskId: string, at: number): Promise<void> => {
@@ -258,10 +261,21 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
         if (task === undefined || (task.status !== 'draft' && task.status !== 'proposed') || task.dependencyNotifiedAt !== undefined) continue
         if (!isReady(task, lookup)) continue
         const at = now()
+        // 对象优先「刚完成、使这条边放行」的上游；backfill/改依赖没有单一上游时取第一条依赖，
+        // 都没有才退回本任务标题。
+        const unlockedBy = entry.sourceTaskId !== undefined
+          ? lookup(entry.sourceTaskId)
+          : (task.dependsOn?.[0] === undefined ? undefined : lookup(task.dependsOn[0]))
         try {
           await deps.deliverer.deliverContextMessage(buildUnblockedText(task, lookup, entry.trigger), `task-unblocked-${task.id}-${entry.trigger ?? 'auto'}-${String(at)}`, {
             kind: 'commander-task-unblocked',
             summary: '依赖已满足，可派发',
+            previewTitle: buildInjectionPreviewTitle(
+              'task-unblocked',
+              unlockedBy === undefined
+                ? { title: task.title, id: task.id }
+                : { title: unlockedBy.title, id: unlockedBy.id },
+            ),
           })
           await markNotified(task.id, at)
           return // 一次只投一条；下一条等 dispatch 结算后再 pump
@@ -310,9 +324,17 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
     if (fresh.length === 0) return
     const fingerprint = fresh.map((note) => handoffKey(note)).join(',')
     try {
+      const firstNote = fresh[0]
       await deps.deliverer.deliverContextMessage(buildHandoffText(task, fresh), `task-handoff-${task.id}-${fingerprint}`, {
         kind: 'commander-task-handoff',
         summary: '上游交接说明可补投',
+        previewTitle: buildInjectionPreviewTitle(
+          'task-handoff',
+          firstNote === undefined
+            ? { title: task.title, id: task.id }
+            : { title: firstNote.title, id: firstNote.taskId },
+          fresh.length > 1 ? ` 等${fresh.length}条` : '',
+        ),
       })
       const keys = fresh.map((note) => handoffKey(note))
       for (const note of fresh) deliveredHandoff.add(memoryKey(task.id, note))
@@ -353,6 +375,7 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
         await deps.deliverer.deliverContextMessage(buildUpstreamBlockedText(task, source), `task-dependency-blocked-report-${task.id}-${String(now())}`, {
           kind: 'commander-task-dependency-blocked',
           summary: '上游报告受阻，依赖未放行',
+          previewTitle: buildInjectionPreviewTitle('task-upstream-blocked', { title: task.title, id: task.id }),
         })
       } catch (error) {
         deps.logger?.warn?.(`[commander] task-dependency-blocked delivery failed: ${String((error as Error)?.message ?? error)}`)
@@ -370,6 +393,7 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
         await deps.deliverer.deliverContextMessage(buildDependencyBlockedText(task, source), `task-dependency-blocked-${task.id}-${String(now())}`, {
           kind: 'commander-task-dependency-blocked',
           summary: '依赖任务已取消/归档',
+          previewTitle: buildInjectionPreviewTitle('task-dependency-blocked', { title: task.title, id: task.id }),
         })
       } catch (error) {
         deps.logger?.warn?.(`[commander] task-dependency-blocked delivery failed: ${String((error as Error)?.message ?? error)}`)
@@ -429,6 +453,7 @@ export function createDependencyNotifier(deps: DependencyNotifierDeps): Dependen
           await deps.deliverer.deliverContextMessage(buildUpstreamReopenedText(task, source), `task-upstream-reopened-${task.id}-${String(at)}`, {
             kind: 'commander-task-upstream-reopened',
             summary: '上游返工，放行结论可能过期',
+            previewTitle: buildInjectionPreviewTitle('task-upstream-reopened', { title: task.title, id: task.id }),
           })
         } catch (error) {
           deps.logger?.warn?.(`[commander] task-upstream-reopened delivery failed: ${String((error as Error)?.message ?? error)}`)

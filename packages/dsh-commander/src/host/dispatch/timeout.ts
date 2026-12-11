@@ -1,6 +1,7 @@
 // 派发确认超时提醒：只向 commander 注入上下文，不自动派发、不改任务状态。
 // 30m TTL 是提醒阈值而非硬失效；卡片保留，由 commander 决定继续等待或重新发起。
 import type { Deliverer } from '../session/deliver.ts'
+import { buildInjectionPreviewTitle } from '../session/preview-title.ts'
 import type { PendingDispatchView } from './service.ts'
 
 export interface DispatchTimeoutNotifierDeps {
@@ -79,7 +80,15 @@ export function createDispatchTimeoutNotifier(deps: DispatchTimeoutNotifierDeps)
         void deps.deliverer.deliverContextMessage(
           buildDispatchTimeoutText(current, at),
           `dispatch-timeout-${decisionId}-${String(at)}`,
-          { kind: 'commander-dispatch-timeout', summary: '派发确认等待超时' },
+          {
+            kind: 'commander-dispatch-timeout',
+            summary: '派发确认等待超时',
+            previewTitle: buildInjectionPreviewTitle(
+              'dispatch-timeout',
+              { title: current.taskTitle, id: current.taskId },
+              ` · 第${current.round}轮`,
+            ),
+          },
         ).catch((error: unknown) => {
           deps.logger?.warn?.(`[commander] dispatch-timeout injection failed: ${String((error as Error)?.message ?? error)}`)
         })

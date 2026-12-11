@@ -88,8 +88,8 @@ test('buildTaskStatusNoticeText: 只带 taskId + from→to，按时间排序', (
 
 test('非运行取消/验收/归档：不 followup；下一轮 pre-step 合并成一条注入；后续轮不重复', async () => {
   const { notices, followups } = setup()
-  await notices.record({ taskId: 'task_a', from: 'review', to: 'done', at: 100 })
-  await notices.record({ taskId: 'task_b', from: 'queued', to: 'cancelled', at: 200 })
+  await notices.record({ taskId: 'task_a', title: '权限配置', from: 'review', to: 'done', at: 100 })
+  await notices.record({ taskId: 'task_b', title: '任务二', from: 'queued', to: 'cancelled', at: 200 })
   assert.equal(notices.pending(), 2)
   assert.equal(followups.length, 0, '静默路径不得触发 followup')
 
@@ -101,6 +101,9 @@ test('非运行取消/验收/归档：不 followup；下一轮 pre-step 合并�
   assert.match(text, /task_b: queued → cancelled/u)
   assert.match(text, /count=2/u)
   assert.match(text, /不要因此额外行动/u)
+  const notice = (first.messages as Array<{ content?: Array<{ text?: string }>; source?: Record<string, unknown> }>)
+    .find((message) => String(message.content?.[0]?.text ?? '').includes('[task-status]'))
+  assert.equal(notice?.source?.['previewTitle'], '看板状态 · 权限配置 待验收→已验收 等2项')
   assert.equal(notices.pending(), 0)
   assert.equal(followups.length, 0)
 
@@ -142,10 +145,11 @@ test('去重：同 taskId+to+at 在注入前后都不会重复', async () => {
 
 test('取消 running 任务：立即 followup 触发，且下一轮静默列表不重复', async () => {
   const { notices, followups } = setup()
-  await notices.record({ taskId: 'task_r', from: 'running', to: 'cancelled', at: 300 })
+  await notices.record({ taskId: 'task_r', title: '运行中的任务', from: 'running', to: 'cancelled', at: 300 })
   assert.equal(followups.length, 1)
   assert.match(followups[0]?.text ?? '', /人从看板取消了正在运行的任务/u)
   assert.match(followups[0]?.text ?? '', /task_r: running → cancelled/u)
+  assert.equal(followups[0]?.options['previewTitle'], '看板状态 · 运行中的任务 运行中→已取消')
   assert.equal(notices.pending(), 0)
 
   const decision = await runStep(notices)
@@ -166,7 +170,7 @@ test('running 取消后、立即投递前又被归档：仍立即触发一次，
 
 test('running 取消立即投递失败：回到 pending，下一轮按静默列表补一次', async () => {
   const { notices, followups } = setup({ failDelivery: true })
-  await notices.record({ taskId: 'task_r', from: 'running', to: 'cancelled', at: 300 })
+  await notices.record({ taskId: 'task_r', title: '运行中的任务', from: 'running', to: 'cancelled', at: 300 })
   assert.equal(followups.length, 0)
   assert.equal(notices.pending(), 1)
   const decision = await runStep(notices)

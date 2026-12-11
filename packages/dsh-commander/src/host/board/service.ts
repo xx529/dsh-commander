@@ -9,6 +9,7 @@ import type { StoreSet } from '../store/index.ts'
 import type { CordisContext } from '../dsh-types.ts'
 import type { Deliverer } from '../session/deliver.ts'
 import { DeliverError } from '../session/deliver.ts'
+import { buildInjectionPreviewTitle } from '../session/preview-title.ts'
 import { appendTimeline, VersionConflictError } from '../store/base.ts'
 import { transitionTask, restoreTargetOf } from '../tasks/state-machine.ts'
 import type { DependencyNotifier } from '../tasks/notifications.ts'
@@ -184,6 +185,7 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
       await deps.deliverer.deliverContextMessage(text, `board-edit-${boardEditInjectionKey(record.taskId, record.editIds).slice(0, 16)}`, {
         kind: 'commander-board-edit',
         summary: '看板人工改动',
+        previewTitle: buildInjectionPreviewTitle('board-edit', { title: task.title, id: task.id }),
       })
       await markInjected(record, at)
     } catch (error) {
@@ -341,7 +343,7 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
       })
       if (!transition.ok) return { ok: false, conflict: true, message: transition.message }
       if (transition.changed) {
-        await reportStatusChange({ taskId, from: task.status, to: 'cancelled', at: transition.task.updatedAt })
+        await reportStatusChange({ taskId, title: transition.task.title, from: task.status, to: 'cancelled', at: transition.task.updatedAt })
       }
       // 取消成功：依赖它的仍可派发的后继会收到 [task-dependency-blocked]（Host 不改后继状态）。
       await deps.dependencyNotifier?.afterDependencyInvalidated(taskId)
@@ -413,7 +415,7 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
       })
       if (!transition.ok) return { ok: false, conflict: true, message: transition.message }
       if (!transition.changed) return { ok: true, task: transition.task, duplicate: true }
-      await reportStatusChange({ taskId, from: source, to: 'archived', at: transition.task.updatedAt })
+      await reportStatusChange({ taskId, title: transition.task.title, from: source, to: 'archived', at: transition.task.updatedAt })
       // review 来源归档 = 依赖不会自动满足；cancelled 来源在取消时已通知，不重复。
       if (source === 'review') await deps.dependencyNotifier?.afterDependencyInvalidated(taskId)
       return { ok: true, task: transition.task, duplicate: false }
@@ -521,6 +523,7 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
           await deps.deliverer.deliverContextMessage(buildBoardEditText(task, record), `board-edit-backfill-${boardEditInjectionKey(taskId, record.editIds).slice(0, 16)}`, {
             kind: 'commander-board-edit',
             summary: '看板人工改动',
+            previewTitle: buildInjectionPreviewTitle('board-edit', { title: task.title, id: task.id }),
           })
           await markInjected(record, now())
         } catch (error) {

@@ -33,14 +33,22 @@ export interface SlotRegistrationOptions {
   key?: string
   /** Ordering inside a list slot. */
   order?: number
+  /** Chain election order; lower priority is considered first. */
+  priority?: number
   /** Registrant-localized navigation label (`settings.section`). */
   label?: () => string
   /** Locale namespace handed to the component as `t`. */
   locale?: string
+  /** Chain-slot routing selector; non-null elects this entry. */
+  select?: (owner: Record<string, unknown>) => unknown
   /** Injected face merged into the component props. */
   inject?: () => Record<string, unknown>
   /** Child slot declarations owned by this entry. */
-  children?: Record<string, { kind: 'single' | 'list' | 'keyed'; scope: 'root'; inline?: boolean }>
+  children?: Record<string, {
+    kind: 'single' | 'list' | 'keyed' | 'chain'
+    scope: 'root' | 'session' | 'session-maybe'
+    inline?: boolean
+  }>
 }
 
 /** Component rendered into a slot. Props are the owner share plus the inject face. */

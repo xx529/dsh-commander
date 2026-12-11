@@ -34,6 +34,11 @@ export interface ContextDeliveryOptions {
   senderSessionId?: string
   /** 折叠态一行摘要（无 sender 时的 notice 卡片用）。 */
   summary?: string
+  /**
+   * 会话 turn-trigger 卡片折叠行的预览标题（投递时固化，之后不随任务改名）。
+   * 由 `preview-title.ts` 生成；Client 只负责把 DOM 标题替换成它。
+   */
+  previewTitle?: string
   /** R1：交接简报来源的旧任序号（只在 `kind='commander-handoff'` 时使用）。 */
   generation?: number
   /**
@@ -43,7 +48,7 @@ export interface ContextDeliveryOptions {
   metadata?: Readonly<Record<string, string | number | boolean>>
 }
 
-const RESERVED_SOURCE_KEYS = new Set(['kind', 'form', 'senderSessionId', 'summary', 'generation', 'requestId'])
+const RESERVED_SOURCE_KEYS = new Set(['kind', 'form', 'senderSessionId', 'summary', 'previewTitle', 'generation', 'requestId'])
 
 /** 构造上下文 source：保留字段优先，metadata 只补业务字段。 */
 function contextSource(options: ContextDeliveryOptions, requestId: string): Record<string, unknown> {
@@ -56,6 +61,9 @@ function contextSource(options: ContextDeliveryOptions, requestId: string): Reco
     if (options.summary !== undefined && options.summary !== '') source['summary'] = options.summary
   }
   if (options.generation !== undefined) source['generation'] = options.generation
+  if (options.previewTitle !== undefined && options.previewTitle.trim() !== '') {
+    source['previewTitle'] = options.previewTitle
+  }
   for (const [key, value] of Object.entries(options.metadata ?? {})) {
     if (RESERVED_SOURCE_KEYS.has(key)) continue
     source[key] = value

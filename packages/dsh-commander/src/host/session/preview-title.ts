@@ -1,0 +1,123 @@
+// 注入消息的预览标题（会话里 turn-trigger 卡片折叠行的标题）。
+//
+// 设计口径（task `task_mxiojodt15ff63` 第 1 轮）：
+// - 标题在**投递时**生成并写进 durable `user/message.source.previewTitle`，之后不再随任务改名；
+// - 对象优先任务标题，过长按统一规则截断；取不到标题再退回短 id；
+// - 只影响展示，不改注入正文、投递时机或任务数据。
+import type { TaskStatus } from '../schema.ts'
+
+/** 标题里任务对象的最大码点数（含省略号）；统一规则，避免长标题把卡片撑成多行。 */
+export const PREVIEW_TITLE_OBJECT_MAX = 40
+
+/** 注入类型 → 预览标题前缀。新增注入类型必须同时在这里登记。 */
+export const INJECTION_PREVIEW_LABELS = {
+  'task-continue': '任务续派',
+  'task-unblocked': '依赖解锁',
+  'task-handoff': '上游交接',
+  'task-upstream-reopened': '上游返工',
+  'task-dependency-blocked': '依赖取消',
+  'task-upstream-blocked': '上游受阻',
+  'task-status': '看板状态',
+  'dispatch-confirm': '确认卡',
+  'dispatch-timeout': '确认超时',
+  'session-reply': '工作会话回报',
+  'commander-handoff': '轮换简报',
+  'board-edit': '看板改动',
+  'steer': '补充指令',
+  'rotation-redirect': '换任转投',
+  'rotation-notice': '换任提醒',
+} as const
+
+export type InjectionPreviewKind = keyof typeof INJECTION_PREVIEW_LABELS
+
+/** 预览标题的对象（一般是一个任务）；`title` 为空时用 `id` 的短写。 */
+export interface PreviewSubject {
+  title?: string | undefined
+  id?: string | undefined
+}
+
+/** 看板状态的中文短名（Host 侧固定文案；与标题一起在投递时固化）。 */
+export const TASK_STATUS_LABELS: Readonly<Record<TaskStatus, string>> = {
+  draft: '草案',
+  proposed: '待派发',
+  queued: '待运行',
+  running: '运行中',
+  blocked: '受阻',
+  review: '待验收',
+  done: '已验收',
+  cancelled: '已取消',
+  archived: '已归档',
+}
+
+/** 按码点截断，保留一个省略号；不会把代理对（emoji）切成半个。换行/连续空白压成一个空格。 */
+export function truncatePreviewTitle(text: string, max = PREVIEW_TITLE_OBJECT_MAX): string {
+  const chars = Array.from(String(text ?? '').replace(/\s+/gu, ' ').trim())
+  if (chars.length <= max) return chars.join('')
+  if (max <= 1) return '…'
+  return `${chars.slice(0, max - 1).join('')}…`
+}
+
+/** 任务 id 的短写：`task_mxiojodt15ff63` → `#15ff63`。 */
+export function shortTaskId(id: string | undefined): string {
+  const value = String(id ?? '').trim()
+  if (value === '') return ''
+  return `#${value.length <= 6 ? value : value.slice(-6)}`
+}
+
+/** 标题对象：优先截断后的任务标题，否则短 id，再否则空串。 */
+export function previewSubject(subject: PreviewSubject | undefined): string {
+  const title = truncatePreviewTitle(subject?.title ?? '')
+  return title !== '' ? title : shortTaskId(subject?.id)
+}
+
+/**
+ * 生成固定格式的预览标题：`<类型> · <对象><后缀>`。
+ * @param kind - 注入类型（决定前缀）。
+ * @param subject - 任务标题 / 短 id；省略时只渲染类型与后缀。
+ * @param suffix - 状态迁移、轮次等后缀（自带分隔符，例如 ` · 第2轮`、` 待验收→已验收`）。
+ */
+export function buildInjectionPreviewTitle(
+  kind: InjectionPreviewKind,
+  subject?: PreviewSubject,
+  suffix = '',
+): string {
+  const label = INJECTION_PREVIEW_LABELS[kind]
+  const object = previewSubject(subject)
+  const tail = suffix.trim() === '' ? '' : suffix
+  return object === '' ? `${label}${tail}` : `${label} · ${object}${tail}`
+}
+
+/** 状态迁移的展示短名：`待验收→已验收`。 */
+export function statusTransitionLabel(from: TaskStatus, to: TaskStatus): string {
+  return `${TASK_STATUS_LABELS[from] ?? from}→${TASK_STATUS_LABELS[to] ?? to}`
+}
+
+/** 一条看板状态变更的标题输入（`taskId` 用于标题缺失时退回短 id）。 */
+export interface StatusPreviewEntry {
+  taskId: string
+  title?: string | undefined
+  from: TaskStatus
+  to: TaskStatus
+  /** 变更时间；有值时按与注入正文相同的顺序（早→晚）取第一条。 */
+  at?: number | undefined
+}
+
+/**
+ * 合并后的看板状态通知标题：
+ * - 单条：`看板状态 · <任务标题> 待验收→已验收`
+ * - 多条：`看板状态 · <第一条任务标题> <迁移> 等N项`
+ *   （条目顺序由调用方按时间排好，与注入正文一致）。
+ */
+export function buildTaskStatusPreviewTitle(entries: readonly StatusPreviewEntry[]): string {
+  if (entries.length === 0) return INJECTION_PREVIEW_LABELS['task-status']
+  const ordered = entries.every((entry) => typeof entry.at === 'number')
+    ? [...entries].sort((left, right) => (left.at as number) - (right.at as number) || left.taskId.localeCompare(right.taskId))
+    : entries
+  const first = ordered[0] as StatusPreviewEntry
+  const more = entries.length > 1 ? ` 等${entries.length}项` : ''
+  return buildInjectionPreviewTitle(
+    'task-status',
+    { title: first.title, id: first.taskId },
+    ` ${statusTransitionLabel(first.from, first.to)}${more}`,
+  )
+}

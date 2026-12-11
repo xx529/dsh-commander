@@ -92,6 +92,7 @@ test('POST continue: 写批注+timeline，状态保持 review，通知指挥官�
   assert.notEqual(injected, undefined)
   assert.equal(injected?.source.kind, 'commander-task-continue')
   assert.equal(injected?.source.form, 'notice')
+  assert.equal(injected?.source.previewTitle, '任务续派 · M3 任务')
   const text = String(injected?.content[0]?.text ?? '')
   assert.match(text, /边界用例没覆盖/)
   assert.match(text, /task_m3_1/)

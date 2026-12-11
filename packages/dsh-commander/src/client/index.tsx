@@ -16,6 +16,8 @@ import { CommanderOverlay } from './Overlay'
 import { CommanderSettingsSection } from './SettingsSection'
 import { BoardPage } from './BoardPage'
 import { BoardNavIcon } from './BoardNavIcon'
+import { InjectionTitleSeat } from './injection-title-seat'
+import { attachInjectionTitleBridge } from './injection-titles'
 import { createBoardCard } from './BoardCardEntry'
 import { installBoardCard } from './board-card'
 import { BOARD_NAV_ORDER, BOARD_PANEL_ID as BOARD_KEY, registerBoardNav } from './board-nav'
@@ -184,6 +186,28 @@ function applyClient(ctx: ClientContext): void {
     overlay: overlayRegistered, settings: settingsRegistered, board: boardRegistered, nav: navRegistered,
   })
 
+  // 注入消息预览标题：session-scoped 隐形座位发布 Chat 快照，DOM 桥把 Host 固化的
+  // `source.previewTitle` 写到 turn-trigger 卡片上。slot 未声明时 inject 等待，不阻塞 apply。
+  let injectionTitlesRegistered = false
+  try {
+    ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
+      name: 'conversation.session.header.utilities',
+      id: 'commander-injection-title',
+      order: 95,
+      inject: () => ({}),
+    }, InjectionTitleSeat as unknown as SlotComponent))
+    injectionTitlesRegistered = true
+  } catch (error) {
+    console.error('[commander] injection title seat registration failed', error)
+  }
+  let injectionTitleBridge = false
+  try {
+    ctx.effect(() => attachInjectionTitleBridge(), 'commander: injection preview titles')
+    injectionTitleBridge = true
+  } catch (error) {
+    console.error('[commander] injection title bridge installation failed', error)
+  }
+
   // better-sidebar 开始页的「任务看板」快捷入口（可选依赖，缺席时静默跳过）。
   // 只在右侧栏当前会话 == 指挥官绑定会话时注册；切换会话会注销/重注册。
   // 卡片内容渲染在右侧栏页签里（BoardPage），不碰主区域。
@@ -224,6 +248,8 @@ function applyClient(ctx: ClientContext): void {
     board: boardRegistered ? BOARD_PANEL_ID : null,
     nav: navRegistered ? BOARD_PANEL_ID : null,
     boardCard: boardCardInstalled,
+    injectionTitles: injectionTitlesRegistered,
+    injectionTitleBridge,
     locale: locale !== undefined,
     layout: layout !== undefined,
     openSession: openSession !== undefined,

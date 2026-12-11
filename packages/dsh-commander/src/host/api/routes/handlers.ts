@@ -8,6 +8,7 @@ import { readSessionEvents } from '../../session/session-records.ts'
 import type { SessionEventLike } from '../../dsh-types.ts'
 import { BindingError } from '../../session/binding.ts'
 import { DeliverError } from '../../session/deliver.ts'
+import { buildInjectionPreviewTitle } from '../../session/preview-title.ts'
 import { defaultWorkspaceRecord, type ConfigRecord, type WorkspaceRecord } from '../../schema.ts'
 import { resolveJevKey, callJev } from '../../jev/client.ts'
 import { capabilitySummary } from '../../dispatch/capability.ts'
@@ -662,9 +663,16 @@ export async function handleMessagePost(deps: ApiDeps, body: unknown): Promise<J
       throw new ApiError('invalid_request', "injection='dispatch-confirm' requires text starting with '[dispatch-confirm] <action>'")
     }
     try {
+      const task = envelope.taskId === undefined ? undefined : deps.stores.tasks.get(envelope.taskId)
+      const round = task?.round ?? 1
       const result = await deps.deliverer.deliverContextMessage(parsed.text, parsed.requestId, {
         kind: 'commander-dispatch-confirm',
         summary: `派发确认 · ${DISPATCH_ACTION_LABEL[envelope.action] ?? envelope.action}`,
+        previewTitle: buildInjectionPreviewTitle(
+          'dispatch-confirm',
+          task === undefined ? { id: envelope.taskId } : { title: task.title, id: task.id },
+          task === undefined ? '' : ` · 第${round}轮`,
+        ),
         metadata: {
           protocol: 'dispatch-confirm',
           action: envelope.action,

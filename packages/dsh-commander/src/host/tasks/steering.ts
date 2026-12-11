@@ -12,6 +12,7 @@ import { REQUEST_ID_MAX, STEER_TEXT_MAX } from '../config.ts'
 import type { AgentLike, AgentsService, CordisContext, SessionEventLike } from '../dsh-types.ts'
 import type { SessionLinkRecord } from '../schema.ts'
 import { buildContextMessage } from '../session/deliver.ts'
+import { buildInjectionPreviewTitle } from '../session/preview-title.ts'
 import { readSessionEvents } from '../session/session-records.ts'
 import type { StoreSet } from '../store/index.ts'
 
@@ -297,6 +298,7 @@ export function createSteeringService(deps: SteerDeps) {
       {
         kind: STEER_SOURCE_KIND,
         summary: `指挥官补充指令 · ${task.title}`,
+        previewTitle: buildInjectionPreviewTitle('steer', { title: task.title, id: task.id }),
         metadata: {
           actor: 'commander',
           taskId,

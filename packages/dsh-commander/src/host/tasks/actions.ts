@@ -7,6 +7,7 @@ import type { StoreSet } from '../store/index.ts'
 import { appendTimeline } from '../store/base.ts'
 import type { Deliverer } from '../session/deliver.ts'
 import { DeliverError } from '../session/deliver.ts'
+import { buildInjectionPreviewTitle } from '../session/preview-title.ts'
 import { transitionTask, type TransitionFailureCode } from './state-machine.ts'
 import type { DependencyNotifier } from './notifications.ts'
 import { stopTaskSessions } from './stop-sessions.ts'
@@ -99,7 +100,7 @@ export async function performAccept(deps: AcceptDeps, taskId: string, options: A
   if (!transition.ok) return { ok: false, kind: 'conflict', message: transition.code === 'not_found' ? `task '${taskId}' not found` : transition.message }
   if (transition.changed) {
     try {
-      await deps.onStatusChange?.({ taskId, from: 'review', to: 'done', at: transition.task.updatedAt })
+      await deps.onStatusChange?.({ taskId, title: transition.task.title, from: 'review', to: 'done', at: transition.task.updatedAt })
     } catch (error) {
       deps.logger?.warn?.(`[commander] task-status notify failed: ${String((error as Error)?.message ?? error)}`)
     }
@@ -281,6 +282,7 @@ export function createTaskActions(deps: TaskActionDeps) {
         await deliverer.deliverContextMessage(injectionText, requestId ?? `continue-${taskId}-${at}`, {
           kind: 'commander-task-continue',
           summary: '任务继续派发请求',
+          previewTitle: buildInjectionPreviewTitle('task-continue', { title: updated.title, id: updated.id }),
         })
       } catch (error) {
         deps.logger?.warn?.(`[commander] continue request delivery failed: ${String((error as Error)?.message ?? error)}`)

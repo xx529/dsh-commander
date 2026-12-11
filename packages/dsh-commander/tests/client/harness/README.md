@@ -23,6 +23,7 @@
 | `expired-click.mjs` | staleAt 过期后按钮仍可点；Host 404 显示明确「请求已过期」且不静默收卡 | 4 |
 | `open-session-main.mjs` | 主窗口 bundle：SSE `?client=main`、`native.open-session` → `uiWorkspace.openSession` → ack switched；uiWorkspace 缺失 / 同步抛错 → ack failed；脏帧/重复 requestId 不重复执行 | 10 |
 | `workspace-mention.mjs` | 指挥官 `@` 工作区：bundle 经 `ctx.inject` 晚解析 `inputTriggers` 且不进入 boot inject、只注册一个 `@` 来源；普通会话零候选；指挥官会话只列 `allowed=true`、名称+路径、去重名 id8；选中返回 `@name ` 纯文本 | 18 |
+| `injection-titles.mjs` | 注入消息预览标题桥：真实 bundle 注册 session-scoped 隐形座位；`useChat` 快照只把 `source.previewTitle` 写到指挥官 turn-trigger 卡片；非指挥官来源不动；聊天重渲染后自动补写；座位卸载后停止 | 9 |
 | `window-ball.mjs` | 原生球窗口（role=ball）：running=3 时 F Canvas 存在、review 不显示球角标、`ui.orbActivity=off` 卸载 Canvas、`commander.config` 推送后设置即时生效 | 7 |
 | `run-harness.mjs` | 依次跑上面全部脚本并汇总退出码 | — |
 
