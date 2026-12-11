@@ -63,9 +63,10 @@
 2. 宿主启动后 10s 对账一次（覆盖 turn/end 未送达的崩溃/重启遗留）；
 3. 每 30 分钟低频兜底一次（高频对账会误伤机器 block 后 `recoverTo=running` 的既有「只改状态」语义）；定时器全部 `unref`，插件卸载/测试进程可 dispose。
 
-不做：不自动 cancelled（不自动通知下游依赖失效）、不自动 blocked（blocked 当前不能直接续派）、
-不向指挥官自动注入消息。`review + reportPending` 的可行动路径仍是指挥官 report、人 accept、
-或看板 continue/cancel。
+不做：不自动 cancelled（不自动通知下游依赖失效）、不自动 blocked（blocked 当前不能直接续派）。
+原「不向指挥官自动注入消息」已由 `session-stopped-injection-contract-patch.md`（2026-12-11）修订：
+对账补 review 成功后投一条 `[task-session-stopped]` 背景同步通知，明确不是新指令。
+`review + reportPending` 的可行动路径仍是指挥官 report、人 accept、或看板 continue/cancel。
 
 ## 4. 依赖与下游提示
 

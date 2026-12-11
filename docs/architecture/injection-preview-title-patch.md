@@ -49,7 +49,8 @@ source: {
 | 看板状态 | `commander-task-status` | `看板状态 · <任务标题> <from→to>`（多条追加 `等N项`） |
 | 确认卡 | `commander-dispatch-confirm` | `确认卡 · <任务标题> · 第N轮` |
 | 确认超时 | `commander-dispatch-timeout` | `确认超时 · <任务标题> · 第N轮` |
-| 工作会话回报 | `commander-session-reply` | `工作会话回报 · <任务标题>` |
+| 任务回报 | `commander-session-reply` | `任务回报 · 第 N 轮 · <任务标题>` |
+| 工作会话停止（对账补 review） | `commander-task-session-stopped` | `工作会话停止 · 第 N 轮 · <任务标题>` |
 | 轮换简报 | `commander-handoff` | `轮换简报 · 第N任` |
 | 换任转投/提醒 | `commander-rotation-*` | `换任转投/提醒 · 第N任` |
 | 看板改动 | `commander-board-edit` | `看板改动 · <任务标题>` |
@@ -100,3 +101,15 @@ DSH 没有“按 kind 注册标题”的扩展点，因此采用与 `dsh-diff-ap
 - Client harness（真实 bundle + React 19 + jsdom）：6 种来源卡片、非指挥官来源不动、
   重渲染自动补写、卸载停止。
 - 对照截图：`before-after.png`（6 种注入，改前统一 / 改后区分，含长标题截断）。
+
+
+## 7. 0.3.31 调整：任务回报加轮次并精简类型名
+
+任务 `task_mxj39ps67332e6` 第 1 轮（0.3.30 之后）：
+
+- `session-reply` 前缀从「工作会话回报」缩短为「任务回报」。
+- 轮次放在前缀之后、任务标题之前：`任务回报 · 第 N 轮 · <任务标题>`。
+  - 轮次取投递时的 `task.round`（缺省/非法值按第 1 轮），与标题一起固化进 `source.previewTitle`；
+  - 历史消息不回填，仍保留旧标题。
+- 其它类型保持不变：`确认卡` / `确认超时` 已在尾部带轮次，`任务续派` / `依赖解锁` / `上游返工` / `看板状态` 不是“第几轮回报”，本轮不扩散改动。
+- 任务对象仍按 40 码点截断；轮次前缀不参与截断。
