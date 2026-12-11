@@ -1,0 +1,64 @@
+{
+  "source": "无头 Chromium（Playwright 页面）+ 真实 lib/client.js + React 19；探针见 ./probe/",
+  "date": "2026-12-12",
+  "environment": "DSH 0.2.2-rc.3 / dsh-commander 0.3.32（旧）与本轮修复（新）",
+  "scenarios": {
+    "storm": {
+      "description": "100 张已映射的 turn-trigger 卡片；1.5s 内用 MessageChannel 连续修改一张无关文本，模拟流式/打字机带来的高频 mutation 批次。",
+      "old": {
+        "bundle": "/old.js",
+        "elapsedMs": 1500,
+        "mutationBatches": 8208,
+        "initialAttributeWrites": 200,
+        "attributeWritesDuringStorm": 820800,
+        "moCallbacksDuringStorm": 8208,
+        "longTasks": []
+      },
+      "new": {
+        "bundle": "/new.js",
+        "elapsedMs": 1500,
+        "mutationBatches": 185222,
+        "initialAttributeWrites": 100,
+        "attributeWritesDuringStorm": 0,
+        "moCallbacksDuringStorm": 185222,
+        "longTasks": []
+      },
+      "reading": "旧桥对每批无关 mutation 都做一次全页扫描，并给 100 张卡各写一次 data-commander-injection-title（820,800 次 / 1.5s）；新桥只回调、不做 DOM 写（0 次），同样 1.5s 内可处理的批次数从 8,208 提升到 185,222（约 22.6 倍）。"
+    },
+    "hostile": {
+      "description": "1 张已映射卡片；外部 MutationObserver 在 300ms 内最多把标题改回默认值 5000 次，模拟另一个页面观察者/插件与桥抢同一文本节点。",
+      "old": {
+        "bundle": "/old.js",
+        "elapsedMs": 301,
+        "reverts": 5000,
+        "attributeWritesDelta": 5002,
+        "moCallbacksDelta": 5002,
+        "longTasks": [{ "startMs": 881, "durationMs": 57 }]
+      },
+      "new": {
+        "bundle": "/new.js",
+        "elapsedMs": 301,
+        "reverts": 11,
+        "attributeWritesDelta": 0,
+        "moCallbacksDelta": 12,
+        "longTasks": []
+      },
+      "reading": "旧桥每被改回一次就再写一次，5000 次上限用完才停（若不设上限就是无限 microtask 互写，主线程无法回到渲染，即用户看到的卡死）。新桥在 12 次写入后熔断，外部写者停在 11 次，无长任务；代价是熔断期间保留对方最后写入的默认标题，而不是继续抢。"
+    }
+  },
+  "harness": {
+    "old": { "checks": "12/16", "unchanged_title_snapshots": { "attributeWrites": 20, "fullPageScans": 10, "snapshots": 10 }, "unrelatedMutations": { "attributeWrites": 120, "batches": 60 }, "reactTextNodePreserved": false },
+    "new": { "checks": "16/16", "unchanged_title_snapshots": { "attributeWrites": 0, "fullPageScans": 0, "snapshots": 10 }, "unrelatedMutations": { "attributeWrites": 0, "batches": 60 }, "reactTextNodePreserved": true }
+  },
+  "realHost": {
+    "description": "隔离 DSH_HOME + 真实 Host + 真实浏览器页面；加载一条含「任务回报」和「工作会话停止」两张指挥官注入卡的会话。",
+    "firstFrameWithCards": {
+      "cardCount": 2,
+      "titles": ["任务回报 · 第 1 轮 · 说hello并等待归档", "工作会话停止 · 第 1 轮 · 说hello并等待归档"],
+      "marked": 2
+    },
+    "mutationObserverCallbacksAfterLoad": 7,
+    "longTasks": [{ "startMs": 20976, "durationMs": 73 }],
+    "unrelatedMutationStorm": { "batches": 300, "titleAttributeWrites": 0, "titlesStable": true }
+  }
+}

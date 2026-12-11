@@ -20,6 +20,12 @@ export interface InjectionTitleSeatProps {
 const noChat: UseChatLike = <T,>(selector: (snapshot: unknown) => T): T => selector(undefined)
 
 /**
+ * 稳定选择器：每次都新传 `(value) => value` 会让 useSyncExternalStore 的 selector
+ * memo 失效；模块级函数保证引用不变。
+ */
+const wholeSnapshot = (value: unknown): unknown => value
+
+/**
  * 浏览器里用 layout effect：标题映射在 DOM 提交后、浏览器绘制前发布；
  * 服务端/无 DOM 环境退回普通 effect，避免 React 的 SSR useLayoutEffect 警告。
  */
@@ -32,11 +38,19 @@ const useCommitEffect = typeof window === 'undefined' ? useEffect : useLayoutEff
  */
 export function InjectionTitleSeat(props: InjectionTitleSeatProps): null {
   const useChat = typeof props.useChat === 'function' ? props.useChat : noChat
-  const snapshot = useChat((value) => value)
+  const snapshot = useChat(wholeSnapshot)
+  // 只在快照变化时发布，不在每次变化前 withdraw：否则映射会被清空再发布，
+  // 流式输出期间每个 commit 都会触发一次全页扫描。映射本身是整表替换，
+  // 会话切换时新快照会覆盖旧 key，不会把上一个会话的标题写给新会话。
   useCommitEffect(() => {
-    if (snapshot === undefined) return
+    if (snapshot === undefined) {
+      // shell 暂时没给快照：撤回旧映射，避免把上一个会话的标题写给新会话。
+      withdrawInjectionTitles()
+      return
+    }
     publishInjectionTitles(snapshot)
-    return () => { withdrawInjectionTitles() }
   }, [snapshot])
+  // 只有座位真正卸载才撤回映射，避免把映射留给下一个会话。
+  useCommitEffect(() => () => { withdrawInjectionTitles() }, [])
   return null
 }

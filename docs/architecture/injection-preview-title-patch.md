@@ -159,3 +159,33 @@ DSH 没有“按 kind 注册标题”的扩展点，因此采用与 `dsh-diff-ap
 一帧。要彻底消除，只能让宿主在 turn-trigger 渲染时直接读取 `source` 上的标题，或允许替换
 `conversation.chat.node` 的 `turn-trigger` renderer；DSH 0.2.2-rc.3 没有这两个扩展点。
 dsh-diff-approval 也受同一限制。
+
+
+## 9. 0.3.32 卡死修复：同步桥的过滤、去重与熔断
+
+用户实测 0.3.32：指挥官会话里出现「任务回报」注入卡后整页卡死。根因不是 React 提交循环，
+而是 `8e99189` 去 rAF 后桥变同步，却仍保留「对 `document.body` 的每批 mutation 做全页
+扫描 + 给每张已映射卡无条件写标记属性」：
+
+- 页面上任何无关文本变化（流式输出、打字机插件、计时器）都触发全页扫描；live profile 里
+  `dsh-smooth-stream` / `dsh-genui` / `dsh-quick-action` 等会高频改 DOM，放大成主线程写爆。
+- 桥自己 `span.textContent = title` 会产生新的 childList 记录，且不 `takeRecords()`；
+  有另一个观察者/React 把标题改回时，两边在 microtask 里无限互写。
+- 座位每次快照变化都 `withdraw` 再 `publish`，`publish` 又无条件 `notify`，所以流式期间
+  每个 commit 都会触发一次全页扫描。
+
+修复（`injection-titles.ts` / `injection-title-seat.tsx`）：
+
+1. 观察器先过滤：只处理「卡片内部 characterData / childList」与「新增/删除卡片或含卡片
+   子树」；其它 mutation 直接跳过。
+2. `run` 写完 `observer.takeRecords()`：自己的写入不再唤醒自己。安全前提是 `run` 每次
+   全页扫描，丢掉自己的记录不会漏卡。
+3. 标题优先改 `firstChild.nodeValue`，保留 React 文本节点；标记属性只在缺失时写。
+4. `publishInjectionTitles` 比较映射内容，不变不通知；座位只在卸载（或快照明确缺失）时 `withdraw`。
+5. 同一张卡 1s 内最多重写 12 次，超出熔断 2s；发布新标题重置预算。只在持续共写者时
+   触发，失败形态是保留最后一次/对方标题，而不是继续抢到卡死。
+
+不变的口径：首帧仍同步（layout effect 发布 + 绘制前 microtask），不排 rAF；`commander-*`
+过滤、40 码点截断、历史不回填、其它来源不动都保持。
+
+验证与逐项数字见 `docs/validation/injection-title-loop-2026-12-12/REPORT.md`。

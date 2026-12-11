@@ -44,6 +44,21 @@ globalThis.requestAnimationFrame = window.requestAnimationFrame.bind(window)
 globalThis.cancelAnimationFrame = window.cancelAnimationFrame.bind(window)
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
+// 统计桥对标记属性的写入次数：这是「有没有做无变化的 DOM 写」的直接证据。
+const titleAttrWrites = { count: 0 }
+const originalSetAttribute = window.Element.prototype.setAttribute
+window.Element.prototype.setAttribute = function setAttribute(name, value) {
+  if (name === 'data-commander-injection-title') titleAttrWrites.count += 1
+  return originalSetAttribute.call(this, name, value)
+}
+// 统计桥的全页扫描次数：内容不变的流式快照不应再触发扫描。
+const titleScans = { count: 0 }
+const originalQuerySelectorAll = window.Document.prototype.querySelectorAll
+window.Document.prototype.querySelectorAll = function querySelectorAll(selector) {
+  if (selector === '[data-chat-flow-kind="turn-trigger"]') titleScans.count += 1
+  return originalQuerySelectorAll.call(this, selector)
+}
+
 const React = load('react')
 const { createRoot } = load('react-dom/client')
 const { act } = React
@@ -114,6 +129,7 @@ function makeCard(key) {
 }
 
 const ours = makeCard('node-continue')
+const oursTextNode = ours.title.firstChild
 const reply = makeCard('node-reply')
 const other = makeCard('node-other')
 const snapshot = {
@@ -143,6 +159,43 @@ check('commander task-continue card retitled', ours.title.textContent === '任�
 check('commander session-reply card retitled with round', reply.title.textContent === '任务回报 · 第 1 轮 · 登录重试', reply.title.textContent)
 check('non-commander card untouched', other.title.textContent === '收到执行请求', other.title.textContent)
 check('retitled card marked', ours.card.hasAttribute('data-commander-injection-title'))
+check('retitle keeps the React-owned text node', ours.title.firstChild === oursTextNode)
+
+// 发布/流式快照内容不变时不得重写 DOM。构造 10 个只有节点身份变化、标题映射不变的新快照：
+// 旧实现每次 publish 都会重扫全页并给每张卡重写标记属性；新实现应保持 0 次额外写入。
+const writesBeforeStreaming = titleAttrWrites.count
+const scansBeforeStreaming = titleScans.count
+for (let index = 0; index < 10; index += 1) {
+  const sameTitles = {
+    nodes: {
+      values: () => [
+        { key: 'node-continue', data: { source: { kind: 'commander-task-continue', previewTitle: '任务续派 · 优化登录重试' } } },
+        { key: 'node-reply', data: { source: { kind: 'commander-session-reply', previewTitle: '任务回报 · 第 1 轮 · 登录重试' } } },
+        { key: 'node-other', data: { source: { kind: 'diff-comment' } } },
+        { key: 'node-late', data: { source: { kind: 'commander-task-continue', previewTitle: '任务续派 · 晚出现的卡片' } } },
+        { key: 'node-streaming', data: { source: { kind: 'assistant-step' }, text: `chunk-${index}` } },
+      ],
+    },
+  }
+  await act(async () => {
+    root.render(React.createElement(seat.component, { useChat: selector => selector(sameTitles) }))
+  })
+}
+check('unchanged title map writes no attribute again', titleAttrWrites.count === writesBeforeStreaming, `writes=${titleAttrWrites.count - writesBeforeStreaming}`)
+check('unchanged title map triggers no full-page scan', titleScans.count === scansBeforeStreaming, `scans=${titleScans.count - scansBeforeStreaming}`)
+
+// 无关的聊天文本变化（流式输出/计时器）不得触发标题扫描与写入。
+const stream = window.document.createElement('div')
+const streamText = window.document.createTextNode('stream')
+stream.append(streamText)
+window.document.body.append(stream)
+const writesBeforeUnrelated = titleAttrWrites.count
+for (let index = 0; index < 60; index += 1) {
+  streamText.nodeValue = `stream-${index}`
+  await new Promise(resolve => setTimeout(resolve, 0))
+}
+check('unrelated chat mutations write no title attribute', titleAttrWrites.count === writesBeforeUnrelated, `writes=${titleAttrWrites.count - writesBeforeUnrelated}`)
+check('unrelated chat mutations keep the title', ours.title.textContent === '任务续派 · 优化登录重试', ours.title.textContent)
 
 // 聊天重渲染会把标题重置成 DSH 默认值；MutationObserver 桥应补写回来。
 ours.title.textContent = '收到执行请求'
