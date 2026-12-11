@@ -20,7 +20,7 @@ export const INJECTION_PREVIEW_LABELS = {
   'task-status': '看板状态',
   'dispatch-confirm': '确认卡',
   'dispatch-timeout': '确认超时',
-  'session-reply': '工作会话回报',
+  'session-reply': '任务回报',
   'commander-handoff': '轮换简报',
   'board-edit': '看板改动',
   'steer': '补充指令',
@@ -85,6 +85,25 @@ export function buildInjectionPreviewTitle(
   const object = previewSubject(subject)
   const tail = suffix.trim() === '' ? '' : suffix
   return object === '' ? `${label}${tail}` : `${label} · ${object}${tail}`
+}
+
+/** 轮次展示：`第 1 轮`；缺省/非法值按第 1 轮处理。 */
+export function previewRoundLabel(round: number | undefined): string {
+  const value = typeof round === 'number' && Number.isFinite(round) ? Math.max(1, Math.trunc(round)) : 1
+  return `第 ${value} 轮`
+}
+
+/**
+ * 任务回报的预览标题：`任务回报 · 第 N 轮 · <任务标题>`。
+ * 轮次固定放前缀（扫读时先看到哪一轮，再看到是哪条任务）；对象仍按 40 码点截断。
+ * @param subject - 任务标题 / 短 id。
+ * @param round - 任务当前轮次（`task.round`）。
+ */
+export function buildTaskReplyPreviewTitle(subject?: PreviewSubject, round?: number): string {
+  const label = INJECTION_PREVIEW_LABELS['session-reply']
+  const roundText = previewRoundLabel(round)
+  const object = previewSubject(subject)
+  return object === '' ? `${label} · ${roundText}` : `${label} · ${roundText} · ${object}`
 }
 
 /** 状态迁移的展示短名：`待验收→已验收`。 */

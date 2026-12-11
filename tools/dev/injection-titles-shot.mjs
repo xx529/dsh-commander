@@ -16,6 +16,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   buildInjectionPreviewTitle,
+  buildTaskReplyPreviewTitle,
   buildTaskStatusPreviewTitle,
 } from '../../packages/dsh-commander/src/host/session/preview-title.ts'
 
@@ -43,7 +44,7 @@ const cards = [
   },
   {
     // 故意用长标题：展示统一截断规则，卡片仍不横向撑破。
-    title: buildInjectionPreviewTitle('session-reply', { title: longTaskTitle }),
+    title: buildTaskReplyPreviewTitle({ title: longTaskTitle }, 1),
     time: '15:38',
     duration: '41s',
   },

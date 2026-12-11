@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  INJECTION_PREVIEW_LABELS,
   PREVIEW_TITLE_OBJECT_MAX,
   buildInjectionPreviewTitle,
+  buildTaskReplyPreviewTitle,
   buildTaskStatusPreviewTitle,
   previewSubject,
   shortTaskId,
@@ -37,11 +39,25 @@ test('buildInjectionPreviewTitle uses one label table and fixed separators', () 
   assert.equal(buildInjectionPreviewTitle('task-handoff', { title: '需求文档 v6' }), '上游交接 · 需求文档 v6')
   assert.equal(buildInjectionPreviewTitle('task-upstream-reopened', { title: '下游验收' }), '上游返工 · 下游验收')
   assert.equal(buildInjectionPreviewTitle('task-dependency-blocked', { title: '下游任务' }), '依赖取消 · 下游任务')
-  assert.equal(buildInjectionPreviewTitle('session-reply', { title: '登录重试' }), '工作会话回报 · 登录重试')
+  assert.equal(INJECTION_PREVIEW_LABELS['session-reply'], '任务回报')
   assert.equal(buildInjectionPreviewTitle('dispatch-confirm', { title: '登录重试' }, ' · 第2轮'), '确认卡 · 登录重试 · 第2轮')
   assert.equal(buildInjectionPreviewTitle('commander-handoff', { title: '第36任' }), '轮换简报 · 第36任')
   assert.equal(buildInjectionPreviewTitle('task-continue', { id: 'task_abcdef123456' }), '任务续派 · #123456')
   assert.equal(buildInjectionPreviewTitle('task-continue', undefined), '任务续派')
+})
+
+test('task reply titles put the round between the type and the task title', () => {
+  assert.equal(buildTaskReplyPreviewTitle({ title: '优化登录重试' }, 1), '任务回报 · 第 1 轮 · 优化登录重试')
+  assert.equal(buildTaskReplyPreviewTitle({ title: '优化登录重试' }, 2), '任务回报 · 第 2 轮 · 优化登录重试')
+  assert.equal(buildTaskReplyPreviewTitle({ id: 'task_abcdef123456' }, 3), '任务回报 · 第 3 轮 · #123456')
+  assert.equal(buildTaskReplyPreviewTitle(undefined, 1), '任务回报 · 第 1 轮')
+  // 缺省 / 非法轮次按第 1 轮，不能出现「第 undefined 轮」。
+  assert.equal(buildTaskReplyPreviewTitle({ title: 'x' }, undefined), '任务回报 · 第 1 轮 · x')
+  assert.equal(buildTaskReplyPreviewTitle({ title: 'x' }, Number.NaN), '任务回报 · 第 1 轮 · x')
+  // 长标题仍按 40 码点截断，轮次前缀不参与截断。
+  const long = buildTaskReplyPreviewTitle({ title: '长'.repeat(50) }, 2)
+  assert.equal(long, `任务回报 · 第 2 轮 · ${'长'.repeat(39)}…`)
+  assert.equal(Array.from(long.split(' · ')[2] ?? '').length, 40)
 })
 
 test('status titles use readable Chinese transitions and count the merged entries', () => {
@@ -87,4 +103,11 @@ test('context source persists previewTitle and keeps it out of metadata override
 
   const omitted = buildContextMessage('正文', { kind: 'commander-task-continue', previewTitle: '   ' })
   assert.equal('previewTitle' in omitted.source, false)
+})
+test('session-stopped titles reuse the same round/object layout as task replies', () => {
+  assert.equal(INJECTION_PREVIEW_LABELS['task-session-stopped'], '工作会话停止')
+  assert.equal(buildSessionStoppedPreviewTitle({ title: '导入修复' }, 1), '工作会话停止 · 第 1 轮 · 导入修复')
+  assert.equal(buildSessionStoppedPreviewTitle({ title: '导入修复' }, 3), '工作会话停止 · 第 3 轮 · 导入修复')
+  assert.equal(buildSessionStoppedPreviewTitle({ id: 'task_abcdef123456' }, undefined), '工作会话停止 · 第 1 轮 · #123456')
+  assert.equal(buildSessionStoppedPreviewTitle(undefined, 2), '工作会话停止 · 第 2 轮')
 })

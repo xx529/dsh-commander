@@ -17,7 +17,7 @@ test('collectInjectionTitles reads the nodes.values() snapshot shape', () => {
       values: () => [
         commanderNode('k1', '任务续派 · 优化登录重试'),
         { key: 'k2', data: { source: { kind: 'user' } } },
-        { key: 'k3', data: { source: { kind: 'commander-session-reply', previewTitle: '工作会话回报 · 登录重试' } } },
+        { key: 'k3', data: { source: { kind: 'commander-session-reply', previewTitle: '任务回报 · 第 1 轮 · 登录重试' } } },
         { key: 'k4', data: { source: { kind: 'commander-task-status', previewTitle: '   ' } } },
         { key: 'k5', data: { source: { kind: 'commander-task-status', previewTitle: 42 } } },
         // 旧消息没有 previewTitle：必须保持 DSH 默认标题，不能被回填。
@@ -27,7 +27,7 @@ test('collectInjectionTitles reads the nodes.values() snapshot shape', () => {
   })
   assert.deepEqual([...titles.entries()], [
     ['k1', '任务续派 · 优化登录重试'],
-    ['k3', '工作会话回报 · 登录重试'],
+    ['k3', '任务回报 · 第 1 轮 · 登录重试'],
   ])
 })
 

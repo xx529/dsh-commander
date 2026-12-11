@@ -350,6 +350,8 @@ test('注入以 DSH 上下文消息投递到 live 指挥官（system-reminder + 
   assert.notEqual(reply, undefined, '工作会话 turn/end 应作为上下文消息注入')
   assert.equal(reply?.source.senderSessionId, 'session-ctx-work')
   assert.equal(reply?.source.form, 'relay')
+  // 回报标题带当前轮次；标题在投递时固化，历史消息不会因任务改名/轮次变化被回溯。
+  assert.equal(reply?.source.previewTitle, '任务回报 · 第 1 轮 · ctx')
   assert.match(reply?.content[0]?.text ?? '', /^<system-reminder>[\s\S]*\[session-reply\][\s\S]*<\/system-reminder>$/)
   assert.equal(controller.prompts.length, 0)
 })
