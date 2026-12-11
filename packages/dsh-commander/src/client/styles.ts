@@ -1939,6 +1939,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 .dshc-dm-acc-evidence.empty { color: var(--dsw-alias-state-warn-primary); }
 .dshc-dm-acc-verify { margin-top: 2px; color: var(--dsw-alias-label-quaternary); font-size: 9.5px; }
 .dshc-dm-acc-verify span { color: var(--dsw-alias-label-tertiary); }
+.dshc-dm-acc-note { margin-top: 6px; color: var(--dsw-alias-label-quaternary); font-size: 9.5px; line-height: 1.45; }
 .dshc-dm-mat-list { margin-top: 0; }
 
 /* timeline toolbar */

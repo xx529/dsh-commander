@@ -245,6 +245,7 @@ GET /commander/archive?limit=60&cursor=<updatedAt>
   "summary":"≤800 字；指挥官对最后回复的归纳（Host 原文落库，不核对来源）" }
 ```
 - 行为：校验 task 存在/绑定会话匹配；`seqFrom..seqTo` 必须落在该 session 事件区间（只读取 session log）；每条 acceptance 的 `derivedFromSeq` 必须在区间内（缺失则 error）；写 `TaskRecord.acceptance`（state=`evidence_present` 若 evidence 非空，否则 `insufficient`）+ timeline `{type:'report'}` + `status = outcome∈{delivered,partial}?'review': (outcome==='blocked'?'blocked':'running')`；**不评估是否达标**。
+- **证据口径补注（2026-12-11，判定未改）**：验收项 `state` 只由 `acceptance[].evidence` 决定（`asString` 后非空 → `evidence_present`，缺省/空串 → `insufficient`，见 `src/host/tools/index.ts` 的 `state:` 行）；`verify` 只作展示（验证方法），`derivedFromSeq` 只做窗口定位，**二者都不计入证据**。只填 `{text, verify, derivedFromSeq}` 的报告会让全部验收项 `insufficient`、工具返回 `evidenceState='insufficient'`、看板显示「尚未提供证据」。工具描述与返回 render 已写明该口径（缺证据时 render 输出 `evidenceGap=…`）；`evidence` 传非字符串改为 `invalid_request`，不再静默丢弃。**不要把 `verify` 放宽成证据**——那属于判定规则变更，需另立契约并让人拍板。
 - `summary` 落库：写 `TaskRecord.reportSummary={text,at}`（≤800 字，空串不写）；`GET /commander/tasks/:id` 详情透出该字段，看板抽屉「整理报告」行在验收清单上方渲染 summary 正文（缺字段=老数据，不渲染）。
 - 返回：`{taskId, status, evidenceState:'complete'|'insufficient', insufficient:[text…]}`；错误 `invalid_request/not_found/conflict`（review 要求 ≥1 acceptance）。
 - 调用自由：指挥官可先 `commander_task_update` 或直接 `commander_task_report`；工具全局注册、`when` 只对指挥官会话放行（与其它六个工具同机制）。

@@ -647,3 +647,14 @@ test('frame top clearance stays on the main panel and is dropped in the sidebar 
   const sidebarAt = STYLES.indexOf('[data-commander-board-sidebar] .dshc-board {')
   assert.ok(boardAt >= 0 && sidebarAt > boardAt, 'sidebar override must follow the base rule')
 })
+
+/**
+ * 证据口径（2026-12-11）：验收项「尚未提供证据」只表示报告里 acceptance[].evidence 为空，
+ * verify（验证方法）不计入证据。抽屉在存在缺口时必须给出这句解释，避免把「验证方法」误读成证据。
+ */
+test('acceptance gap note explains verify is not evidence', () => {
+  const source = readFileSync(join(CLIENT_DIR, 'TaskModal.tsx'), 'utf8')
+  assert.match(source, /acceptance\.insufficient > 0[\s\S]{0,120}board\.modal\.evidenceGapNote/u)
+  assert.match(readFileSync(join(CLIENT_DIR, 'locales.ts'), 'utf8'), /'board\.modal\.evidenceGapNote':\s*'[^']*acceptance\[\]\.evidence/u)
+  assert.match(block(STYLES, '.dshc-dm-acc-note'), /color:\s*var\(--dsw-alias-label-quaternary\);/u)
+})

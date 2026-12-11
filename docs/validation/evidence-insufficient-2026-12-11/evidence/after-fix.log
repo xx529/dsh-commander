@@ -1,0 +1,11 @@
+(node:47870) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+=== A. 现场形态：只有 text/verify/derivedFromSeq（无 evidence） ===
+tool result: {"taskId":"task_mxiuwuax069b2c","status":"review","evidenceState":"insufficient","insufficient":["导出 CSV 可用","空数据提示正确"],"materials":0,"materialWarnings":["materials[0] 文件不存在、不是普通文件或不在允许范围：/home/sunteng/Open Design/out/report.pdf"]}
+render     : Report organized: taskId=task_mxiuwuax069b2c status=review evidenceState=insufficient materials=0 insufficient=2 evidenceGap=item(s) without acceptance[].evidence; verify/derivedFromSeq do not count as evidence materialWarnings=1
+stored     : [{"text":"导出 CSV 可用","verify":"点击导出并检查文件","state":"insufficient"},{"text":"空数据提示正确","verify":"空数据导出观察提示","state":"insufficient"}]
+
+=== B. 同样两条，但每条补上 evidence ===
+tool result: {"taskId":"task_mxiuwuax069b2c","status":"review","evidenceState":"complete","materials":0,"materialWarnings":["materials[0] 文件不存在、不是普通文件或不在允许范围：/home/sunteng/Open Design/out/report.pdf"]}
+render     : Report organized: taskId=task_mxiuwuax069b2c status=review evidenceState=complete materials=0 materialWarnings=1
+stored     : [{"text":"导出 CSV 可用","verify":"点击导出并检查文件","evidence":"seq 9 tool/result: export.csv 3 行，exit 0","state":"evidence_present"},{"text":"空数据提示正确","verify":"空数据导出观察提示","evidence":"seq 10 assistant: 提示「没有可导出的数据」","state":"evidence_present"}]

@@ -1467,7 +1467,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     })
     const commander_task_report = wrap({
       name: 'commander_task_report',
-      description: 'Organize a work-session report into task acceptance/timeline/status and report-level materials. Only organizes; does not judge acceptance. Accepted from queued/running/blocked, and also from review when the task auto-moved there at turn end and still has reportPending=true (badge 「待报」); a successful report clears that marker. outcome=no_progress is not valid for an auto-reviewed task (use delivered/partial/blocked).',
+      description: 'Organize a work-session report into task acceptance/timeline/status and report-level materials. Only organizes; does not judge acceptance. Item state is decided ONLY by acceptance[].evidence: a non-empty evidence marks the item evidence_present; missing/empty evidence marks it insufficient even when text/verify/derivedFromSeq are filled (verify is the display-only verification method and derivedFromSeq only locates the window event). Write the concrete observed result (tool output, command log, commit, file path, URL) into evidence. Accepted from queued/running/blocked, and also from review when the task auto-moved there at turn end and still has reportPending=true (badge 「待报」); a successful report clears that marker. outcome=no_progress is not valid for an auto-reviewed task (use delivered/partial/blocked).',
       parameters: {
         taskId: { type: 'string', required: true, description: 'Task id' },
         sessionId: { type: 'string', required: true, description: 'Work session id bound to the task' },
@@ -1478,7 +1478,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           type: 'array',
           required: true,
           items: { type: 'object', additionalProperties: true },
-          description: 'Acceptance items: {text, verify?, evidence?, derivedFromSeq}',
+          description: 'Acceptance items: {text, verify?, evidence?, derivedFromSeq}. text and integer derivedFromSeq are required. evidence is what counts: only a non-empty evidence yields state=evidence_present; without it the item is insufficient regardless of verify (verification method) or derivedFromSeq (window locator).',
         },
         materials: {
           type: 'array',
@@ -1521,7 +1521,10 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           const record = (value ?? {}) as { taskId?: string; status?: string; evidenceState?: string; insufficient?: string[]; materials?: number; materialWarnings?: string[]; ok?: boolean; code?: string; message?: string }
           if (record.ok === false) return `Rejected: ${record.code ?? '?'}${record.message !== undefined ? ` — ${record.message}` : ''}`
           const warning = (record.materialWarnings ?? []).length > 0 ? ` materialWarnings=${String((record.materialWarnings ?? []).length)}` : ''
-          return `Report organized: taskId=${record.taskId ?? '?'} status=${record.status ?? '?'} evidenceState=${record.evidenceState ?? '?'} materials=${String(record.materials ?? 0)}${(record.insufficient ?? []).length > 0 ? ` insufficient=${(record.insufficient ?? []).length}` : ''}${warning}`
+          const gap = (record.insufficient ?? []).length > 0
+            ? ` evidenceGap=item(s) without acceptance[].evidence; verify/derivedFromSeq do not count as evidence`
+            : ''
+          return `Report organized: taskId=${record.taskId ?? '?'} status=${record.status ?? '?'} evidenceState=${record.evidenceState ?? '?'} materials=${String(record.materials ?? 0)}${(record.insufficient ?? []).length > 0 ? ` insufficient=${(record.insufficient ?? []).length}` : ''}${gap}${warning}`
         }),
       },
       execute: async (args: Record<string, unknown>, exec: ToolExecLike) => {
@@ -1558,14 +1561,20 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           const record = (item ?? {}) as Record<string, unknown>
           const text = asString(record.text)
           if (text === undefined) return { ok: false, code: 'invalid_request', message: 'each acceptance item requires text' }
+          // evidence 是唯一的证据字段：非字符串会静默丢失并把条目误判成 insufficient，这里直接拒绝。
+          if (record.evidence !== undefined && typeof record.evidence !== 'string') {
+            return { ok: false, code: 'invalid_request', message: 'acceptance[].evidence must be a string (put the concrete observed result there; verify is only the method)' }
+          }
+          const verify = asString(record.verify)
+          const evidence = asString(record.evidence)
           const derivedFromSeq = typeof record.derivedFromSeq === 'number' ? record.derivedFromSeq : undefined
           if (derivedFromSeq === undefined || !Number.isInteger(derivedFromSeq)) {
             return { ok: false, code: 'invalid_request', message: 'each acceptance item requires integer derivedFromSeq' }
           }
           parsedAcceptance.push({
             text,
-            ...(asString(record.verify) !== undefined ? { verify: asString(record.verify) as string } : {}),
-            ...(asString(record.evidence) !== undefined ? { evidence: asString(record.evidence) as string } : {}),
+            ...(verify !== undefined ? { verify } : {}),
+            ...(evidence !== undefined ? { evidence } : {}),
             derivedFromSeq,
           })
         }
@@ -1610,6 +1619,8 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           return { ok: false, code: 'delivery_failed', message: `报告受阻前停止工作会话失败：${detail}` }
         }
         const stoppedSuffix = stop.stopped.length > 0 ? `；已停止 ${stop.stopped.length} 个关联会话` : ''
+        // 证据口径（唯一）：只看 acceptance[].evidence。非空 → evidence_present，缺省/空串 → insufficient。
+        // verify 是给人看的「验证方法」、derivedFromSeq 只做窗口定位，二者都不计入证据（不要放宽成它们）。
         const acceptance = parsedAcceptance.map((item) => ({
           id: createId('task').replace(/^task_/, 'acc_'),
           text: item.text,

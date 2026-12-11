@@ -1452,6 +1452,7 @@ export function TaskModal({
                       </div>
                     )
                   })}
+                  {acceptance.insufficient > 0 ? <div className="dshc-dm-acc-note">{t('board.modal.evidenceGapNote')}</div> : null}
                 </div>
               )}
             </section>

@@ -246,6 +246,61 @@ test('普通待验收（无待报标记）仍拒绝 report，语义不变', asyn
   tools.dispose()
 })
 
+// ---------------------------------------------------------------- 证据口径回归（2026-12-11）
+// 现场形态：指挥官只填 text/verify/derivedFromSeq、不填 evidence → 全部验收项判 insufficient。
+test('commander_task_report：只填 text+verify+derivedFromSeq → 全部 insufficient（verify/derivedFromSeq 不算证据）', async () => {
+  const { stores, spec, exec, tools } = await setup()
+  const result = (await spec.execute({
+    taskId: 'task_report_1', sessionId: 'session-work-1', seqFrom: 1, seqTo: 10, outcome: 'delivered',
+    acceptance: [
+      { text: '导出 CSV 可用', verify: '点击导出并检查文件', derivedFromSeq: 10 },
+      { text: '空数据提示正确', verify: '空数据导出观察提示', derivedFromSeq: 10 },
+    ],
+    summary: '两项已实现。',
+  }, exec)) as { status: string; evidenceState: string; insufficient?: string[] }
+  assert.equal(result.status, 'review')
+  assert.equal(result.evidenceState, 'insufficient')
+  assert.deepEqual(result.insufficient, ['导出 CSV 可用', '空数据提示正确'])
+  const task = stores.tasks.get('task_report_1')
+  assert.deepEqual(task?.acceptance.map((item) => item.state), ['insufficient', 'insufficient'])
+  // verify 原样保留（只做展示），但不参与 state 判定。
+  assert.equal(task?.acceptance[0]?.verify, '点击导出并检查文件')
+  assert.equal(task?.acceptance[0]?.evidence, undefined)
+  tools.dispose()
+})
+
+test('commander_task_report render：insufficient 时点名 acceptance[].evidence（verify 不计入）', async () => {
+  const { spec, exec, tools } = await setup()
+  const result = await spec.execute({
+    taskId: 'task_report_1', sessionId: 'session-work-1', seqFrom: 1, seqTo: 10, outcome: 'delivered',
+    acceptance: [
+      { text: 'A', verify: '看日志', derivedFromSeq: 10 },
+      { text: 'B', verify: '看截图', derivedFromSeq: 10 },
+    ],
+    summary: 's',
+  }, exec)
+  const render = (spec as unknown as { output: { render: (args: unknown, value: unknown) => Array<{ text: string }> } }).output.render
+  const text = render({}, result).map((block) => block.text).join('\n')
+  assert.match(text, /insufficient=2/u)
+  assert.match(text, /acceptance\[\]\.evidence/u)
+  assert.match(text, /verify/u)
+  tools.dispose()
+})
+
+test('commander_task_report：evidence 非字符串 → invalid_request（不再静默丢字段）', async () => {
+  const { stores, spec, exec, tools } = await setup()
+  const result = (await spec.execute({
+    taskId: 'task_report_1', sessionId: 'session-work-1', seqFrom: 1, seqTo: 10, outcome: 'delivered',
+    acceptance: [{ text: 'A', evidence: ['seq 5'], derivedFromSeq: 5 }],
+    summary: 's',
+  }, exec)) as { ok: boolean; code: string; message: string }
+  assert.equal(result.ok, false)
+  assert.equal(result.code, 'invalid_request')
+  assert.match(result.message, /evidence/u)
+  assert.equal(stores.tasks.get('task_report_1')?.status, 'running')
+  tools.dispose()
+})
+
 test('commander_task_get 暴露 reportPending：自动进待验收为 true，report 后为 false', async () => {
   const { tools, spec, exec } = await pendingTask()
   const getSpec = tools.specs()?.commander_task_get as { execute: (args: unknown, exec: unknown) => Promise<unknown> }
