@@ -1,8 +1,9 @@
-// 看板人工状态变更（accept/archive/cancel）的静默注入。
+// 看板人工状态变更（accept/archive/cancel/pause）的静默注入。
 //
 // 边界（docs/architecture/task-status-notice-contract-patch.md）：
 // - 变更来源：人专用路由成功后显式上报的 TaskStatusChange（不按快照做差，避免混入机器迁移）；
-// - 静默：非 running 的取消 / 验收 / 归档只进内存 pending，不 followup、不唤醒；
+//   2026-12-11 第 2 轮起看板「暂停会话」（running/queued → blocked manual）也上报，cause='pause'；
+// - 静默：非 running 的取消 / 验收 / 归档 / 暂停只进内存 pending，不 followup、不唤醒；
 // - 下一轮：指挥官会话下一个 turn 的第一个 `agent/pre-step`（step===1）把 pending 合并成一条 [task-status]，
 //   插进该 step 的 messages；agent loop 会把它落成 durable user/message（source.kind 非 user）；
 // - 立即：取消 running 任务走既有 deliverContextMessage（followup）触发一轮，并从 pending 取出，避免下一轮重复；
@@ -11,16 +12,20 @@ import { createHash } from 'node:crypto'
 import type { AgentLike, CordisContext, DisposableLike } from '../dsh-types.ts'
 import type { TaskStatus } from '../schema.ts'
 import { buildContextMessage, type Deliverer } from '../session/deliver.ts'
-import { buildTaskStatusPreviewTitle } from '../session/preview-title.ts'
+import { TASK_STATUS_LABELS, buildTaskPausedPreviewTitle, buildTaskStatusPreviewTitle } from '../session/preview-title.ts'
 
 export interface TaskStatusChange {
   taskId: string
-  /** 变更时的任务标题：只用于预览标题，在投递时固化，不参与任务数据。 */
+  /** 变更时的任务标题：只用于预览标题/暂停文案，在投递时固化，不参与任务数据。 */
   title?: string
   from: TaskStatus
   to: TaskStatus
   /** transition 后的 task.updatedAt（与同一次任务写入的 timeline.at 一致）。 */
   at: number
+  /** 人暂停（看板 pause → manual block）：文案写清「由人暂停/受阻/可恢复」，单条时用「任务暂停」标题。 */
+  cause?: 'pause'
+  /** 任务当前轮次（暂停文案用）；缺省按第 1 轮。 */
+  round?: number
 }
 
 export interface TaskStatusNoticesDeps {
@@ -103,17 +108,37 @@ const agentSessionIdOf = (agent: AgentLike | undefined): string | undefined => {
   return typeof agent.id === 'string' && agent.id !== '' ? agent.id : undefined
 }
 
-/** 静默/立即两种文案：都只带 taskId + from→to，不展开任务内容。 */
+/** 静默/立即两种文案：都只带 taskId + from→to；暂停条目额外写清「人暂停/受阻/可恢复」。 */
 export function buildTaskStatusNoticeText(entries: readonly TaskStatusChange[], immediate: boolean): string {
   const ordered = [...entries].sort((a, b) => a.at - b.at || a.taskId.localeCompare(b.taskId))
   const lines = [
     immediate
       ? '[task-status] 人从看板取消了正在运行的任务；以下状态变更仅作同步，不要重新派发已取消的任务'
-      : '[task-status] 看板人工状态变更（背景同步；不要因此额外行动，按当前请求继续）',
+      : '[task-status] 看板人工状态变更（背景同步，不是新指令；不要因此额外行动，按当前请求继续）',
   ]
-  for (const entry of ordered) lines.push(`- ${entry.taskId}: ${entry.from} → ${entry.to}`)
+  for (const entry of ordered) {
+    if (entry.cause === 'pause' && entry.to === 'blocked') {
+      const title = (entry.title ?? '').trim()
+      const name = title !== '' ? `「${title}」` : ''
+      const round = typeof entry.round === 'number' && Number.isFinite(entry.round) ? Math.max(1, Math.trunc(entry.round)) : 1
+      const from = TASK_STATUS_LABELS[entry.from] ?? entry.from
+      const to = TASK_STATUS_LABELS[entry.to] ?? entry.to
+      lines.push(`- ${name}taskId=${entry.taskId} 第 ${round} 轮：用户从看板暂停（${from}→${to}）；当前状态=${to}，可恢复运行。Host 不会自动恢复或续派。`)
+      continue
+    }
+    lines.push(`- ${entry.taskId}: ${entry.from} → ${entry.to}`)
+  }
   lines.push('---', `count=${ordered.length}`)
   return lines.join('\n')
+}
+
+/** 单条暂停用「任务暂停 · 第 N 轮 · 标题」；与其它变更合并时保持「看板状态」标题。 */
+function previewTitleOf(entries: readonly TaskStatusChange[]): string {
+  const first = entries[0]
+  if (entries.length === 1 && first !== undefined && first.cause === 'pause') {
+    return buildTaskPausedPreviewTitle({ title: first.title, id: first.taskId }, first.round)
+  }
+  return buildTaskStatusPreviewTitle(entries)
 }
 
 export function createTaskStatusNotices(deps: TaskStatusNoticesDeps): TaskStatusNotices {
@@ -155,15 +180,23 @@ export function createTaskStatusNotices(deps: TaskStatusNoticesDeps): TaskStatus
     deps.logger?.warn?.(`[commander] task-status pending overflow: dropped ${victims.length}`)
   }
 
-  /** 同任务合并：from 取最早、to 取最新、at 取最新、keys 累积、urgent 保留。 */
-  const mergeEntries = (earlier: PendingEntry, later: PendingEntry): PendingEntry => ({
-    taskId: later.taskId,
-    from: earlier.from,
-    to: later.to,
-    at: Math.max(earlier.at, later.at),
-    keys: [...earlier.keys, ...later.keys],
-    urgent: earlier.urgent || later.urgent,
-  })
+  /** 同任务合并：from 取最早、to 取最新、at 取最新、keys 累积、urgent 保留；暂停标记只在最终态仍是受阻时保留。 */
+  const mergeEntries = (earlier: PendingEntry, later: PendingEntry): PendingEntry => {
+    const paused = later.to === 'blocked' && (earlier.cause === 'pause' || later.cause === 'pause')
+    const title = later.title ?? earlier.title
+    const round = later.round ?? earlier.round
+    return {
+      taskId: later.taskId,
+      ...(title !== undefined ? { title } : {}),
+      from: earlier.from,
+      to: later.to,
+      at: Math.max(earlier.at, later.at),
+      keys: [...earlier.keys, ...later.keys],
+      urgent: earlier.urgent || later.urgent,
+      ...(paused ? { cause: 'pause' as const } : {}),
+      ...(round !== undefined ? { round } : {}),
+    }
+  }
 
   const restorePending = (entries: readonly PendingEntry[]): void => {
     for (const entry of entries) {
@@ -213,7 +246,7 @@ export function createTaskStatusNotices(deps: TaskStatusNoticesDeps): TaskStatus
       const result = await deps.deliverer.deliverContextMessage(text, requestIdOf(entries), {
         kind: 'commander-task-status',
         summary: '看板任务状态变更（取消运行中任务）',
-        previewTitle: buildTaskStatusPreviewTitle(entries),
+        previewTitle: previewTitleOf(entries),
       })
       if (result?.accepted === false) throw new Error('context delivery was not accepted')
       if (disposed) return
@@ -242,6 +275,8 @@ export function createTaskStatusNotices(deps: TaskStatusNoticesDeps): TaskStatus
       pending.set(change.taskId, { ...change, keys: [key], urgent })
     } else {
       // 同一任务在下一轮前发生多次变更：只保留最终状态，但把每次的 key 都记下来。
+      const paused = change.to === 'blocked' && (current.cause === 'pause' || change.cause === 'pause')
+      const round = change.round ?? current.round
       pending.set(change.taskId, {
         taskId: change.taskId,
         ...((change.title ?? current.title) !== undefined ? { title: change.title ?? current.title } : {}),
@@ -250,6 +285,8 @@ export function createTaskStatusNotices(deps: TaskStatusNoticesDeps): TaskStatus
         at: Math.max(current.at, change.at),
         keys: [...current.keys, key],
         urgent: current.urgent || urgent,
+        ...(paused ? { cause: 'pause' as const } : {}),
+        ...(round !== undefined ? { round } : {}),
       })
     }
     trimPending()
@@ -277,7 +314,7 @@ export function createTaskStatusNotices(deps: TaskStatusNoticesDeps): TaskStatus
       notice = buildContextMessage(buildTaskStatusNoticeText(entries, false), {
         kind: 'commander-task-status',
         summary: '看板任务状态变更',
-        previewTitle: buildTaskStatusPreviewTitle(entries),
+        previewTitle: previewTitleOf(entries),
       })
     } catch (error) {
       deps.logger?.warn?.(`[commander] task-status notice build failed: ${String((error as Error)?.message ?? error)}`)

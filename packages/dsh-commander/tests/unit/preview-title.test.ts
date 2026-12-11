@@ -5,6 +5,7 @@ import {
   PREVIEW_TITLE_OBJECT_MAX,
   buildInjectionPreviewTitle,
   buildSessionStoppedPreviewTitle,
+  buildTaskPausedPreviewTitle,
   buildTaskReplyPreviewTitle,
   buildTaskStatusPreviewTitle,
   previewSubject,
@@ -112,4 +113,12 @@ test('session-stopped titles reuse the same round/object layout as task replies'
   assert.equal(buildSessionStoppedPreviewTitle({ title: '导入修复' }, 3), '工作会话停止 · 第 3 轮 · 导入修复')
   assert.equal(buildSessionStoppedPreviewTitle({ id: 'task_abcdef123456' }, undefined), '工作会话停止 · 第 1 轮 · #123456')
   assert.equal(buildSessionStoppedPreviewTitle(undefined, 2), '工作会话停止 · 第 2 轮')
+})
+
+test('task-paused titles use the same round/object layout', () => {
+  assert.equal(INJECTION_PREVIEW_LABELS['task-paused'], '任务暂停')
+  assert.equal(buildTaskPausedPreviewTitle({ title: '权限配置' }, 1), '任务暂停 · 第 1 轮 · 权限配置')
+  assert.equal(buildTaskPausedPreviewTitle({ title: '权限配置' }, 2), '任务暂停 · 第 2 轮 · 权限配置')
+  assert.equal(buildTaskPausedPreviewTitle({ id: 'task_abcdef123456' }, undefined), '任务暂停 · 第 1 轮 · #123456')
+  assert.equal(buildTaskPausedPreviewTitle(undefined, 3), '任务暂停 · 第 3 轮')
 })

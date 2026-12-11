@@ -396,6 +396,17 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
         { reason: '用户暂停（看板）', actor: 'user_block' },
       )
       if (!blocked.ok) return { ok: false, conflict: true, message: blocked.message }
+      // 人暂停 → 同步给指挥官：与 accept/cancel/archive 同一静默通道（[task-status]），
+      // 只在下一个 turn 的第一个 pre-step 注入，不立刻唤醒对话（2026-12-11 第 2 轮口径更正）。
+      await reportStatusChange({
+        taskId,
+        title: blocked.task.title,
+        from: task.status,
+        to: 'blocked',
+        at: blocked.task.updatedAt,
+        cause: 'pause',
+        round: blocked.task.round ?? 1,
+      })
       return { ok: true, task: blocked.task, duplicate: false }
     },
 

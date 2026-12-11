@@ -689,3 +689,54 @@ test('session/disposed: 对账补 review 时给指挥官投一条 [task-session-
     host.restoreEnv()
   }
 })
+
+test('POST pause: 人暂停在下一轮 [task-status] 同步给指挥官（不立即唤醒），带「任务暂停」预览标题且不重复', async () => {
+  const host = await setup({ mergeMs: 20 })
+  try {
+    seedTask(host.stores, { status: 'running', primarySessionId: 's-work', assignments: ['s-work'], round: 2, statusEnteredAt: 1 })
+    await host.stores.sessions.upsert({ v: 1, sessionId: 's-work', workspaceId: 'ws-a', taskId: 'task_m2_1', role: 'work', mode: 'new', createdAt: 1, status: 'running' })
+    const followups: unknown[] = []
+    host.setLiveAgent({ followup: (message: unknown) => { followups.push(message) } })
+    host.controller.cancel = async () => ({ accepted: true }) as never
+    const response = await host.webServer.invoke('POST', '/commander/tasks/task_m2_1/pause', {})
+    assert.equal(response.status, 200, JSON.stringify(response.body))
+    assert.equal(host.stores.tasks.get('task_m2_1')?.status, 'blocked')
+    // 不立刻触发指挥官对话：暂停只进 pending，不 followup。
+    assert.equal(followups.length, 0)
+
+    const commanderSid = host.stores.config.get().commander.sessionId
+    const listeners = host.ctx.listeners.get('agent/pre-step') ?? []
+    assert.ok(listeners.length >= 1)
+    const claimed = { id: 'u-next', role: 'user', content: [{ type: 'text', text: '下一轮用户消息' }], source: { kind: 'user' } }
+    const payload = { agent: { id: commanderSid, session: { id: commanderSid } }, messages: [claimed], turn: 2, step: 1 }
+    type PreStepDecision = { messages?: Array<{ content?: Array<{ text?: string }>; source?: Record<string, unknown> }> }
+    let pausedListener: ((payload: unknown, next: () => Promise<unknown>) => Promise<unknown>) | undefined
+    let injectedText = ''
+    let injectedSource: Record<string, unknown> | undefined
+    for (const candidate of listeners) {
+      const call = candidate as (payload: unknown, next: () => Promise<unknown>) => Promise<unknown>
+      const result = await call(payload, async () => ({ kind: 'enter', messages: [claimed] })) as PreStepDecision
+      const hit = (result?.messages ?? []).find((message) => String(message.content?.[0]?.text ?? '').includes('[task-status]'))
+      if (hit === undefined) continue
+      pausedListener = call
+      injectedText = String(hit.content?.[0]?.text ?? '')
+      injectedSource = hit.source
+      break
+    }
+    assert.ok(injectedText !== '', '暂停后下一轮 pre-step 应有 [task-status] 注入')
+    assert.match(injectedText, /背景同步，不是新指令/u)
+    assert.match(injectedText, /第 2 轮/u)
+    assert.match(injectedText, /用户从看板暂停（运行中→受阻）/u)
+    assert.match(injectedText, /当前状态=受阻，可恢复运行/u)
+    assert.equal(injectedSource?.['previewTitle'], '任务暂停 · 第 2 轮 · M2 任务')
+    assert.equal(injectedSource?.['kind'], 'commander-task-status')
+
+    // 同一暂停事件只投一次：下一轮不再出现。
+    assert.ok(pausedListener !== undefined)
+    const again = await pausedListener({ ...payload, turn: 3 }, async () => ({ kind: 'enter', messages: [claimed] })) as PreStepDecision
+    assert.equal((again.messages ?? []).filter((message) => String(message.content?.[0]?.text ?? '').includes('[task-status]')).length, 0)
+    assert.equal(followups.length, 0)
+  } finally {
+    host.restoreEnv()
+  }
+})

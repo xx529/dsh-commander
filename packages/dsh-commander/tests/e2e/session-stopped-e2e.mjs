@@ -153,37 +153,54 @@ class Host {
   async events(sessionId) { return (await this.get(`/m1r/events?sessionId=${encodeURIComponent(sessionId)}`)).body?.events ?? [] }
 }
 
-/** 从一条会话事件里取 commander-task-session-stopped 注入（兼容 user/message 与 inbox spliced）。 */
-function injectionFromEvent(event) {
+/** 一条会话事件里的注入消息（兼容 user/message 与 inbox spliced）。 */
+function messageInjectionsOfEvent(event) {
   const data = event?.data ?? {}
   const messages = []
+  // user/message 的 data 就是消息本身；inbox spliced 在 data.inserted 里。
+  if (data?.source !== undefined) messages.push(data)
   if (data?.message !== undefined && data.message !== null) messages.push(data.message)
   if (Array.isArray(data?.inserted)) messages.push(...data.inserted)
+  const out = []
   for (const message of messages) {
     const source = message?.source ?? {}
-    if (source?.kind !== 'commander-task-session-stopped') continue
+    if (typeof source?.kind !== 'string' || !source.kind.startsWith('commander-')) continue
     const text = Array.isArray(message.content)
       ? message.content.filter((block) => block?.type === 'text').map((block) => block.text).join('\n')
       : ''
-    return { event, message, source, text }
+    out.push({ event, message, source, text })
   }
-  return null
+  return out
+}
+
+/**
+ * 指挥官会话里所有 commander-* 注入（durable，Host 重启后仍可读；source.previewTitle 是投递时固化的）。
+ * 按 message.id 去重（同一消息可能同时出现在 user/message 与 inbox spliced 事件里）。
+ */
+async function durableInjections(host, commanderSid) {
+  const read = await host.get(`/m1r/read?sessionId=${encodeURIComponent(commanderSid)}`).catch(() => null)
+  const durableEvents = read?.body?.events ?? []
+  const out = []
+  const seen = new Set()
+  for (const event of durableEvents) {
+    for (const found of messageInjectionsOfEvent(event)) {
+      const id = String(found.message?.id ?? '')
+      if (id !== '' && seen.has(id)) continue
+      if (id !== '') seen.add(id)
+      out.push(found)
+    }
+  }
+  return out
 }
 
 /**
  * 指挥官会话里所有 [task-session-stopped] 注入。
- * 主路径：sessionQuery.readSession 的 durable 事件（Host 重启后仍可读，source.previewTitle 是投递时固化的）；
- * 兜底：probe 内存事件日志（仅本进程内，重启后为空）。
+ * 主路径：sessionQuery.readSession 的 durable 事件；兜底：probe 内存事件日志（仅本进程内）。
  */
 async function stoppedInjections(host, commanderSid) {
-  const read = await host.get(`/m1r/read?sessionId=${encodeURIComponent(commanderSid)}`).catch(() => null)
-  const durableEvents = read?.body?.events ?? []
-  const out = []
-  for (const event of durableEvents) {
-    const found = injectionFromEvent(event)
-    if (found !== null) out.push(found)
-  }
-  if (out.length > 0 || durableEvents.length > 0) return out
+  const durable = await durableInjections(host, commanderSid)
+  const out = durable.filter((item) => item.source?.kind === 'commander-task-session-stopped')
+  if (out.length > 0 || durable.length > 0) return out
   const events = await host.events(commanderSid)
   for (const event of events) {
     const text = String(event?.text ?? '')
@@ -404,6 +421,36 @@ try {
   writeJson('06-pause-regression.json', { task: t2Detail, beforePause, afterPause: afterPause.length })
   add('看板暂停后任务进入 blocked（不是 review）', t2Detail?.status === 'blocked', `status=${t2Detail?.status}`)
   add('看板暂停不触发 [task-session-stopped]（计数不变）', afterPause.length === beforePause, `before=${beforePause} after=${afterPause.length}`)
+
+  // 人暂停的同步：不立刻唤醒，只在下一轮对话的第一个 pre-step 作为 [task-status] 注入。
+  const pauseInjectionsNow = (await durableInjections(host, commanderSid)).filter((item) => item.source?.kind === 'commander-task-status')
+  add('暂停后不立刻唤醒指挥官（无立即 task-status 注入、commanderBusy=false）',
+    pauseInjectionsNow.length === 0 && (await host.state())?.commanderBusy === false,
+    `immediate=${pauseInjectionsNow.length}`)
+  const nextTurnSent = await host.post('/commander/message', { text: '收到，开始下一轮', requestId: reqId('req_ss_next_turn') })
+  add('下一轮消息已投递给指挥官', nextTurnSent.status === 200 && nextTurnSent.body?.accepted !== false,
+    `http=${nextTurnSent.status} body=${JSON.stringify(nextTurnSent.body)?.slice(0, 200)}`)
+  await host.waitIdle(60000)
+  const pauseInjections = await host.waitFor(async () => {
+    const list = (await durableInjections(host, commanderSid))
+      .filter((item) => item.source?.kind === 'commander-task-status' && String(item.source?.previewTitle ?? '').startsWith('任务暂停'))
+    return list.length > 0 ? list : null
+  }, { timeoutMs: 30000 }) ?? []
+  writeJson('07-pause-next-turn.json', { count: pauseInjections.length, injections: pauseInjections.map((item) => ({ source: item.source, text: item.text })) })
+  add('下一轮对话开始：指挥官收到 1 条 [task-status] 人暂停同步', pauseInjections.length === 1, `count=${pauseInjections.length}`)
+  const pauseText = String(pauseInjections[0]?.text ?? '')
+  add('暂停同步标题=任务暂停 · 第 1 轮 · <任务标题>', pauseInjections[0]?.source?.['previewTitle'] === '任务暂停 · 第 1 轮 · M1 e2e 任务',
+    String(pauseInjections[0]?.source?.['previewTitle'] ?? ''))
+  add('暂停同步正文：背景同步不是新指令 + 人暂停 + 受阻 + 可恢复 + 第 N 轮',
+    pauseText.includes('背景同步，不是新指令') && pauseText.includes('用户从看板暂停') && pauseText.includes('当前状态=受阻，可恢复运行') && pauseText.includes('第 1 轮'),
+    pauseText.slice(0, 300))
+  add('暂停同步不是 task-session-stopped（两条路径不混）', !pauseText.includes('[task-session-stopped]'), 'body checked')
+  await host.post('/commander/message', { text: '再来一轮，确认不重复', requestId: reqId('req_ss_next_turn_2') })
+  await host.waitIdle(60000)
+  await sleep(3000)
+  const pauseAgain = (await durableInjections(host, commanderSid))
+    .filter((item) => item.source?.kind === 'commander-task-status' && String(item.source?.previewTitle ?? '').startsWith('任务暂停'))
+  add('同一暂停事件只投一次（下一轮不重复）', pauseAgain.length === 1, `count=${pauseAgain.length}`)
 } catch (error) {
   add('e2e 执行未抛出异常', false, String(error?.stack ?? error).slice(0, 1200), 'fatal')
 } finally {

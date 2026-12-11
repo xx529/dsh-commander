@@ -10,12 +10,12 @@
 
 | # | 主题 | 唯一口径 |
 |---|---|---|
-| 1 | 变更来源 | 人专用路由成功后**显式上报**：`accept`（review→done）、`archive`（review/done/cancelled→archived）、`cancel`（非终态→cancelled）。不按快照做差，避免把机器迁移（running→review、queued→running 等）误报成人操作。 |
+| 1 | 变更来源 | 人专用路由成功后**显式上报**：`accept`（review→done）、`archive`（review/done/cancelled→archived）、`cancel`（非终态→cancelled）、`pause`（running/queued→blocked manual，`cause='pause'`）。不按快照做差，避免把机器迁移（running→review、queued→running 等）误报成人操作。 |
 | 2 | 静默边界 | 非运行任务取消、验收、归档只进 Host 内存 pending，**不唤醒、不 followup**。在指挥官会话的下一个 `agent/pre-step`（下一轮首个模型请求之前）合并成**一条** `[task-status]` 上下文消息，随该 step 落 `user/message`（`source.kind='commander-task-status'`）。 |
 | 3 | 立即触发 | 取消 `running` 任务成功后，立即走既有 `deliverer.deliverContextMessage`（`agent.followup`）触发一轮；同一变更从 pending 中取出，下一轮不重复。 |
 | 4 | 合并 | 同一任务多条变更按 taskId 合并：保留最早 `from`、最终 `to`、最新 `at`；跨任务按 `at` 升序输出。 |
 | 5 | 去重 | 去重键 = `taskId + to + at`（用户口径 `taskId + 变更时间戳`；加 `to` 是为了同一毫秒内先 done 后 archived 时仍保留最终态）。pending 内相同键不再合并；已注入键进入有界 reported 集合，后续轮次不再出现。注入前用任务当前状态校正 pending：restore/pause/rework 等未跟踪迁移不会报出与现状不符的旧终态。 |
-| 6 | 注入格式 | 只带 `taskId: from → to`，不带 title/goal/acceptance/timeline；不要求模型立即行动。 |
+| 6 | 注入格式 | 一般变更只带 `taskId: from → to`；人暂停（`cause='pause'`）额外写清「标题 + 第 N 轮 + 用户从看板暂停 + 当前状态=受阻 + 可恢复运行」，单条暂停的预览标题为 `任务暂停 · 第 N 轮 · <标题>`。不要求模型立即行动。 |
 | 7 | 与既有注入 | `[board-edit]` 只同步 priority/title/requirement；`[task-continue]` 是人工继续派发指令；依赖通知是可行动提醒。三者与 `[task-status]` 互不替代、不重复。 |
 | 8 | 空闲堆积 | pending 无限期保留（进程内、有界 100 个任务），不设定时器、不投递、不唤醒；没人说话就一直堆着。插件重启会丢未注入 pending（已知限制，不落任务数据）。 |
 | 9 | 轮换/重绑 | `commanderSessionId()` 动态读取；pending 跟随当前任，在新会话下一次 `pre-step` 注入。 |
@@ -37,6 +37,7 @@
 - `src/host/tasks/actions.ts#performAccept`：`review → done`，成功且 `changed` 时上报。
 - `src/host/board/service.ts#archiveTask`：`source → archived`，成功且 `changed` 时上报。
 - `src/host/board/service.ts#cancelTask`：`task.status → cancelled`，成功且 `changed` 时上报。`from === 'running'` 走立即触发，其余走静默 pending。
+- `src/host/board/service.ts#pauseTask`：`running/queued → blocked` 成功后上报（`cause='pause'`, `round`），走静默 pending；已是 blocked 的「只补停会话」不上报。
 
 上报对象：
 
@@ -46,6 +47,9 @@ interface TaskStatusChange {
   from: TaskStatus
   to: TaskStatus
   at: number          // 取 transition 后的 task.updatedAt（与 timeline 同一次写入）
+  cause?: 'pause'     // 人暂停：差异化文案 + 单条时用「任务暂停」标题
+  round?: number      // 任务当前轮次（暂停文案用；缺省第 1 轮）
+  title?: string      // 暂停文案/标题用；投递时固化
 }
 ```
 
@@ -109,11 +113,18 @@ interface TaskStatusChange {
 静默（非运行取消 / 验收 / 归档）：
 
 ```text
-[task-status] 看板人工状态变更（背景同步；不要因此额外行动，按当前请求继续）
+[task-status] 看板人工状态变更（背景同步，不是新指令；不要因此额外行动，按当前请求继续）
 - task_mx...: review → done
 - task_my...: queued → cancelled
 ---
 count=2
+
+人暂停（单条时 source.previewTitle = `任务暂停 · 第 N 轮 · <任务标题>`）：
+
+[task-status] 看板人工状态变更（背景同步，不是新指令；不要因此额外行动，按当前请求继续）
+- 「导入修复」taskId=task_mx... 第 2 轮：用户从看板暂停（运行中→受阻）；当前状态=受阻，可恢复运行。Host 不会自动恢复或续派。
+---
+count=1
 ```
 
 立即（取消 running 任务）：
@@ -183,3 +194,24 @@ count=1
 4. 多条变更（含同任务多次）只报最终状态一次。
 5. `pnpm --filter dsh-commander typecheck`、`test`、`build` 全绿。
 6. 真实 Host e2e（`m23-e2e.mjs`）：取消非 running 任务后不立即开启回合；下一条面板消息的 turn 出现 `[task-status] ... review → cancelled`。
+
+## 8. 2026-12-11 第 2 轮修订：人暂停（pause）纳入静默同步
+
+用户口径更正：**人暂停任务也要同步给指挥官**，否则「我跟你」信息不对齐。原 v1.0 只覆盖
+accept/archive/cancel，看板「暂停会话」走 `board/service.ts#pauseTask → performBlock`，
+没有调用 `reportStatusChange`，因此 `[task-status]` pending 从未入队——这就是现场
+`task_mxj5qkfjc37903` 暂停后指挥官没有任何注入的根因。
+
+修订：
+
+- `pauseTask` 在 `performBlock` 成功后上报 `TaskStatusChange{from: 原状态, to:'blocked', cause:'pause', round, title}`；
+- 仍然**只进 pending、不立刻唤醒**：在指挥官下一个 turn 的第一个 `agent/pre-step` 注入，
+  与 accept/cancel/archive 完全同一机制；
+- 单条暂停的预览标题为 `任务暂停 · 第 N 轮 · <任务标题>`（`buildTaskPausedPreviewTitle`）；
+  与其它人工变更合并时保持 `看板状态` 标题，暂停条目仍按上文差异化描述；
+- 去重键不变（`taskId+to+at`），同一暂停事件只投一次；若暂停后任务被恢复，
+  `reconcileWithTasks` 会丢弃过期的「受阻」pending；
+- 与 `[task-session-stopped]` 区分：暂停是人主动停、状态=受阻、可恢复；停止是会话层消失/对账，
+  状态=待验收+待报。两条路径互不替代。
+
+验收：`docs/validation/task-pause-sync-2026-12-11/REPORT.md`。

@@ -22,6 +22,7 @@ export const INJECTION_PREVIEW_LABELS = {
   'dispatch-timeout': '确认超时',
   'session-reply': '任务回报',
   'task-session-stopped': '工作会话停止',
+  'task-paused': '任务暂停',
   'commander-handoff': '轮换简报',
   'board-edit': '看板改动',
   'steer': '补充指令',
@@ -113,6 +114,18 @@ export function buildTaskReplyPreviewTitle(subject?: PreviewSubject, round?: num
  */
 export function buildSessionStoppedPreviewTitle(subject?: PreviewSubject, round?: number): string {
   const label = INJECTION_PREVIEW_LABELS['task-session-stopped']
+  const roundText = previewRoundLabel(round)
+  const object = previewSubject(subject)
+  return object === '' ? `${label} · ${roundText}` : `${label} · ${roundText} · ${object}`
+}
+
+/**
+ * 人暂停（看板 pause → manual block）的预览标题：`任务暂停 · 第 N 轮 · <任务标题>`。
+ * 与 `任务回报`/`工作会话停止` 同一版式；只在 pause 单独一条待注入时使用，
+ * 与其它人工状态变更合并时仍用 `看板状态` 标题。
+ */
+export function buildTaskPausedPreviewTitle(subject?: PreviewSubject, round?: number): string {
+  const label = INJECTION_PREVIEW_LABELS['task-paused']
   const roundText = previewRoundLabel(round)
   const object = previewSubject(subject)
   return object === '' ? `${label} · ${roundText}` : `${label} · ${roundText} · ${object}`

@@ -278,3 +278,62 @@ test('attach 在 fake ctx 上注册 agent/pre-step 监听并可幂等 dispose', 
   assert.equal((ctx.listeners.get('agent/pre-step') ?? []).length, 0)
   notices.dispose()
 })
+
+test('人暂停（cause=pause）：下一轮静默注入，写清第N轮/人暂停/受阻/可恢复，单条用「任务暂停」标题', async () => {
+  const { notices, followups } = setup()
+  await notices.record({ taskId: 'task_p', title: '权限配置', from: 'running', to: 'blocked', at: 300, cause: 'pause', round: 2 })
+  assert.equal(followups.length, 0, '暂停不得立即 followup（不立刻触发指挥官对话）')
+  assert.equal(notices.pending(), 1)
+
+  const decision = await runStep(notices)
+  const text = textOfFirstNotice(decision)
+  assert.match(text, /\[task-status\]/u)
+  assert.match(text, /背景同步，不是新指令/u)
+  assert.match(text, /「权限配置」taskId=task_p 第 2 轮：用户从看板暂停（运行中→受阻）/u)
+  assert.match(text, /当前状态=受阻，可恢复运行/u)
+  assert.match(text, /Host 不会自动恢复或续派/u)
+  const notice = (decision.messages as Array<{ content?: Array<{ text?: string }>; source?: Record<string, unknown> }>)
+    .find((message) => String(message.content?.[0]?.text ?? '').includes('[task-status]'))
+  assert.equal(notice?.source?.['previewTitle'], '任务暂停 · 第 2 轮 · 权限配置')
+  assert.equal(notices.pending(), 0)
+
+  // 下一轮不重复：pending 已清空，再进入 pre-step 不会多出消息。
+  const nextTurn = await runStep(notices)
+  assert.equal((nextTurn.messages as unknown[]).length, 1)
+  assert.equal(followups.length, 0)
+})
+
+test('暂停与其它人工变更合并：保持看板状态标题，暂停语义不丢', async () => {
+  const { notices } = setup()
+  await notices.record({ taskId: 'task_p', title: '权限配置', from: 'queued', to: 'blocked', at: 100, cause: 'pause', round: 1 })
+  await notices.record({ taskId: 'task_a', title: '任务二', from: 'review', to: 'done', at: 200 })
+  assert.equal(notices.pending(), 2)
+  const decision = await runStep(notices)
+  const text = textOfFirstNotice(decision)
+  assert.match(text, /「权限配置」taskId=task_p 第 1 轮：用户从看板暂停（待运行→受阻）/u)
+  assert.match(text, /task_a: review → done/u)
+  assert.match(text, /count=2/u)
+  const notice = (decision.messages as Array<{ content?: Array<{ text?: string }>; source?: Record<string, unknown> }>)
+    .find((message) => String(message.content?.[0]?.text ?? '').includes('[task-status]'))
+  assert.match(String(notice?.source?.['previewTitle'] ?? ''), /^看板状态 · /u)
+})
+
+test('同一暂停事件只记一次（同 taskId+to+at 去重）', async () => {
+  const { notices, followups } = setup()
+  const pause = { taskId: 'task_p', title: '权限配置', from: 'running', to: 'blocked', at: 300, cause: 'pause', round: 1 } as const
+  await notices.record(pause)
+  await notices.record(pause)
+  assert.equal(notices.pending(), 1)
+  assert.equal(followups.length, 0)
+  await runStep(notices)
+  await notices.record(pause)
+  assert.equal(notices.pending(), 0, '注入后的同事件重放不得再次入队')
+})
+
+test('暂停后任务已被恢复：下一轮不报过期的「受阻」状态', async () => {
+  const { notices } = setup({ getTaskStatus: () => 'running' })
+  await notices.record({ taskId: 'task_p', title: '权限配置', from: 'running', to: 'blocked', at: 300, cause: 'pause', round: 1 })
+  const decision = await runStep(notices)
+  assert.equal((decision.messages as unknown[]).length, 1, 'pending 被校正丢弃，不应注入')
+  assert.equal(notices.pending(), 0)
+})

@@ -51,6 +51,7 @@ source: {
 | 确认超时 | `commander-dispatch-timeout` | `确认超时 · <任务标题> · 第N轮` |
 | 任务回报 | `commander-session-reply` | `任务回报 · 第 N 轮 · <任务标题>` |
 | 工作会话停止（对账补 review） | `commander-task-session-stopped` | `工作会话停止 · 第 N 轮 · <任务标题>` |
+| 人暂停（看板 pause） | `commander-task-status` | `任务暂停 · 第 N 轮 · <任务标题>`（单条暂停；与其它变更合并时仍用「看板状态」） |
 | 轮换简报 | `commander-handoff` | `轮换简报 · 第N任` |
 | 换任转投/提醒 | `commander-rotation-*` | `换任转投/提醒 · 第N任` |
 | 看板改动 | `commander-board-edit` | `看板改动 · <任务标题>` |
