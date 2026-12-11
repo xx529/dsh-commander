@@ -633,6 +633,12 @@ export interface BoardInjected {
   closeBoard: () => void
   /** Open a DSH session from a card/drawer; absent when the service is unavailable. */
   openSession?: (sessionId: string) => void
+  /**
+   * Open the read-only conversation preview for one session.
+   * @returns false when preview is unavailable and the caller should fall back
+   * to `openSession`; true when the dialog opened (including its error state).
+   */
+  previewSession?: (target: { sessionId: string; title?: string; subtitle?: string }) => boolean
 }
 
 /** Props received by the slot entry. */
@@ -642,7 +648,7 @@ export type BoardPageProps = BoardInjected
 type DrawerState = TaskDetailLoad
 
 /** Render the full board page. */
-export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode {
+export function BoardPage({ store, t, openSession, previewSession }: BoardPageProps): ReactNode {
   const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [tab, setTab] = React.useState<'board' | 'trash'>('board')
   const [drawer, setDrawer] = React.useState<DrawerState | null>(null)
@@ -1493,12 +1499,23 @@ export function BoardPage({ store, t, openSession }: BoardPageProps): ReactNode 
                         onClick={() => { toggleCardDensity(task.id) }}
                       />
                       <span className="dshc-board-card-action-sep" aria-hidden />
-                      {task.primarySessionId === undefined || openSession === undefined ? null : (
+                      {task.primarySessionId === undefined || (openSession === undefined && previewSession === undefined) ? null : (
                         <BoardCardAction
                           action="open-session"
                           icon="open"
-                          label={t('board.action.openSession')}
-                          onClick={() => { openSession(task.primarySessionId ?? '') }}
+                          label={t('board.action.previewSession')}
+                          onClick={() => {
+                            const sessionId = task.primarySessionId ?? ''
+                            if (sessionId === '') return
+                            // 当前轮主会话：任务卡只认 primarySessionId，绝不回退到
+                            // assignments 里的旧轮会话。预览不可用时保持原来的直接跳转。
+                            const opened = previewSession?.({
+                              sessionId,
+                              title: sessionName,
+                              ...(task.title === undefined ? {} : { subtitle: task.title }),
+                            }) ?? false
+                            if (!opened) openSession?.(sessionId)
+                          }}
                         />
                       )}
                       {canPauseTask(task) ? (

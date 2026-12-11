@@ -3154,4 +3154,32 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 .dshc-dm-dep-downstream-label { color: var(--dsw-alias-label-secondary); }
 .dshc-dm-dep-downstream-item { white-space: nowrap; }
 .dshc-dm-dep-downstream-item[data-mode='report'] { color: var(--dsw-alias-state-success-primary); }
+
+/* 会话预览弹层：外壳只负责尺寸/只读提示；消息、工具卡、折叠、图片/文件卡与
+   滚动全部来自官方 conversation.content Factory（与正常会话同一套组件）。 */
+.dshc-preview-dialog { width: min(960px, 92vw); max-width: min(960px, 92vw); }
+.dshc-preview-shell { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.dshc-preview-body {
+  display: flex; flex-direction: column; width: 100%; min-width: 0;
+  height: min(70vh, 720px); min-height: 320px; overflow: hidden;
+  border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px;
+  background: var(--dsw-alias-bg-base);
+}
+.dshc-preview-chat { display: flex; flex-direction: column; width: 100%; min-width: 0; height: 100%; min-height: 0; }
+.dshc-preview-chat > [data-conversation-content] { flex: 1; min-height: 0; }
+.dshc-preview-chat [data-conversation-scroll] { overscroll-behavior: contain; }
+.dshc-preview-loading,
+.dshc-preview-error {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 180px; padding: 18px; border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 1.6; text-align: center;
+}
+.dshc-preview-error { color: var(--dsw-alias-state-error-primary); }
+.dshc-preview-readonly {
+  flex: none; display: flex; align-items: center; justify-content: center;
+  padding: 8px 12px; border-top: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-quaternary);
+  font-size: 10px; line-height: 1.4;
+}
 `

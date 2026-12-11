@@ -141,16 +141,40 @@ try {
   strictError = error
 }
 check('apply survives a strict Cordis context', strictError === null, strictError?.message)
-check('strict apply registers all slots', strictRegistrations.length === 4, String(strictRegistrations.length))
+const strictNames = strictRegistrations.map(entry => entry.options.name)
+check(
+  'strict apply registers all slots',
+  ['shell.overlay', 'commander.preview.body', 'conversation.composer', 'settings.section', 'main', 'sidebar.panellist', 'conversation.session.header.utilities']
+    .every(name => strictNames.includes(name)),
+  strictNames.join(','),
+)
 for (const dispose of strictEffects) { try { if (typeof dispose === 'function') dispose() } catch { /* best effort */ } }
 
 const overlay = registrations.find(entry => entry.options.name === 'shell.overlay')
+const previewOverlay = registrations.find(entry => entry.options.name === 'shell.overlay' && entry.options.id === 'commander.session-preview')
+const previewBody = registrations.find(entry => entry.options.name === 'commander.preview.body')
+const previewComposer = registrations.find(entry => entry.options.name === 'conversation.composer')
 const settings = registrations.find(entry => entry.options.name === 'settings.section')
 const board = registrations.find(entry => entry.options.name === 'main')
 const nav = registrations.find(entry => entry.options.name === 'sidebar.panellist')
+const injectionTitle = registrations.find(entry => entry.options.name === 'conversation.session.header.utilities')
 check('registers shell.overlay', overlay !== undefined)
 check('overlay id', overlay?.options.id === 'commander.floating', String(overlay?.options.id))
 check('overlay order', overlay?.options.order === 100, String(overlay?.options.order))
+check('session preview overlay registered', previewOverlay !== undefined)
+check('session preview overlay is additive overlay entry', previewOverlay?.options.id === 'commander.session-preview')
+check(
+  'session preview declares its own session-scoped body',
+  previewOverlay?.options.children?.['commander.preview.body']?.kind === 'single'
+  && previewOverlay?.options.children?.['commander.preview.body']?.scope === 'session',
+  JSON.stringify(previewOverlay?.options.children),
+)
+check('session preview body entry registered', previewBody !== undefined)
+check(
+  'session preview composer chain elects before other composer owners',
+  typeof previewComposer?.options.select === 'function' && (previewComposer?.options.priority ?? 0) < 0,
+  JSON.stringify({ priority: previewComposer?.options.priority }),
+)
 check('registers settings.section', settings !== undefined)
 check('settings id', settings?.options.id === 'commander', String(settings?.options.id))
 check('settings nav label', settings?.options.label?.() === '指挥官', String(settings?.options.label?.()))
@@ -163,6 +187,8 @@ check('sidebar row id equals main board key', nav?.options.id === board?.options
 check('sidebar row order after shipped panels', nav?.options.order === 40, String(nav?.options.order))
 check('sidebar row label localized', nav?.options.label?.() === '任务看板', String(nav?.options.label?.()))
 check('sidebar row is icon-only component', typeof nav?.component === 'function')
+check('injection preview title seat registered', injectionTitle?.options.id === 'commander-injection-title', String(injectionTitle?.options.id))
+check('injection preview title seat is session-scoped entry', typeof injectionTitle?.component === 'function')
 check('overlay component', typeof overlay?.component === 'function')
 check('settings component', typeof settings?.component === 'function')
 

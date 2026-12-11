@@ -23,9 +23,11 @@ import { installBoardCard } from './board-card'
 import { BOARD_NAV_ORDER, BOARD_PANEL_ID as BOARD_KEY, registerBoardNav } from './board-nav'
 import { createCommanderStore } from './store'
 import { startBootTiming } from './boot-timing'
+import { SessionPreviewBody, SessionPreviewOverlay, SessionPreviewReadOnlyComposer } from './SessionPreview'
+import { createSessionPreview } from './session-preview'
 import { DICTIONARIES, NS, fallbackTranslate, wrapTranslate } from './locales'
 import type {
-  ClientContext, ClientLocaleService, LayoutService, SlotComponent,
+  ClientContext, ClientLocaleService, LayoutService, SessionsServiceLike, SlotComponent,
 } from './types'
 import { createLazySessionStatus, createOpenSession } from './lazy-services'
 import { installOpenSessionChannel } from './open-session-channel'
@@ -45,6 +47,8 @@ export const inject: string[] = ['slots', 'locale', 'layout']
 /** Slot ids this bundle owns; `shell.overlay` stays additive, never a replacement. */
 export const OVERLAY_ID = 'commander.floating'
 export const SETTINGS_ID = 'commander'
+/** 会话预览弹层（`shell.overlay` 上的独立入口）。 */
+export const SESSION_PREVIEW_ID = 'commander.session-preview'
 /**
  * `main` keyed page id (layout reserves `conversation` for the chat). The same
  * string is the `sidebar.panellist` entry id, so a click on the sidebar row
@@ -84,6 +88,24 @@ function applyClient(ctx: ClientContext): void {
   // 软依赖服务可能晚于本插件激活：入口在点击时解析，sessionStatus 在首次读取时解析。
   const openSession = createOpenSession(ctx)
   const sessionStatus = createLazySessionStatus(ctx)
+  // 会话预览：持有只读 SessionReference，弹层复用官方 conversation.content。
+  // sessions 同样是软依赖，点击「预览会话」时才解析；缺席时调用方退回直接跳转。
+  const preview = createSessionPreview(ctx, {
+    resolveSessions: (): SessionsServiceLike | undefined => {
+      try {
+        return ctx.get?.<SessionsServiceLike>('sessions', false)
+      } catch {
+        return undefined
+      }
+    },
+    openSession,
+    failureMessage: () => t('board.preview.failed'),
+  })
+  try {
+    ctx.effect(() => () => preview.dispose(), 'commander: session preview')
+  } catch (error) {
+    console.error('[dsh-commander] session preview effect failed', error)
+  }
   try {
     // uiSession 晚到时主动挂上观察源并唤醒已订阅的界面（审批悬浮卡）。
     ctx.inject?.(['uiSession'], () => { sessionStatus.refresh() })
@@ -137,6 +159,47 @@ function applyClient(ctx: ClientContext): void {
     console.error('[dsh-commander] shell.overlay registration failed', error)
   }
 
+  let previewRegistered = false
+  try {
+    // 预览弹层是独立 overlay 入口：卡片只切 controller 状态，弹层始终可挂载。
+    // 声明一个自有 session 子槽，才能从运行时拿到 `SessionProvider` 与
+    // `renderSlot`；正文由该子槽的组件调用官方 conversation.content Factory。
+    ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+      name: 'shell.overlay',
+      id: SESSION_PREVIEW_ID,
+      order: 95,
+      children: { 'commander.preview.body': { kind: 'single', scope: 'session' } },
+      inject: () => ({ preview, t }),
+    }, SessionPreviewOverlay as unknown as SlotComponent))
+    previewRegistered = true
+  } catch (error) {
+    console.error('[dsh-commander] session preview overlay registration failed', error)
+  }
+
+  try {
+    ctx.slots.inject('commander.preview.body', () => ctx.slots.register({
+      name: 'commander.preview.body',
+      locale: NS,
+    }, SessionPreviewBody as unknown as SlotComponent))
+  } catch (error) {
+    console.error('[dsh-commander] session preview body registration failed', error)
+  }
+
+  try {
+    // 只读预览：命中 controller 的当前目标时，用 overlay 链隐藏官方 composer。
+    // 普通会话 select 返回 null，完全不参与选举。
+    ctx.slots.inject('conversation.composer', () => ctx.slots.register({
+      name: 'conversation.composer',
+      priority: -100,
+      locale: NS,
+      select: (owner: Record<string, unknown>) => preview.selectComposer(
+        typeof owner.sessionId === 'string' ? owner.sessionId : undefined,
+      ),
+    }, SessionPreviewReadOnlyComposer as unknown as SlotComponent))
+  } catch (error) {
+    console.error('[dsh-commander] session preview composer registration failed', error)
+  }
+
   try {
     ctx.slots.inject('settings.section', () => ctx.slots.register({
       name: 'settings.section',
@@ -164,6 +227,7 @@ function applyClient(ctx: ClientContext): void {
         t,
         closeBoard,
         openSession,
+        previewSession: preview.open,
       }),
     }, BoardPage as unknown as SlotComponent))
     boardRegistered = true
@@ -214,7 +278,7 @@ function applyClient(ctx: ClientContext): void {
   let boardCardInstalled = false
   try {
     ctx.effect(
-      () => installBoardCard({ ctx, store, descriptor: createBoardCard({ store, t, openSession }) }),
+      () => installBoardCard({ ctx, store, descriptor: createBoardCard({ store, t, openSession, previewSession: preview.open }) }),
       'commander: better-sidebar board card',
     )
     boardCardInstalled = true
@@ -246,6 +310,7 @@ function applyClient(ctx: ClientContext): void {
     overlay: overlayRegistered ? OVERLAY_ID : null,
     settings: settingsRegistered ? SETTINGS_ID : null,
     board: boardRegistered ? BOARD_PANEL_ID : null,
+    sessionPreview: previewRegistered ? SESSION_PREVIEW_ID : null,
     nav: navRegistered ? BOARD_PANEL_ID : null,
     boardCard: boardCardInstalled,
     injectionTitles: injectionTitlesRegistered,

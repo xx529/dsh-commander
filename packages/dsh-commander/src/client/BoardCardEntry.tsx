@@ -24,6 +24,8 @@ export interface CreateBoardCardDeps {
   t: Translate
   /** 打开 DSH 会话（看板卡片/抽屉里的「打开会话」）。 */
   openSession?: ((sessionId: string) => void) | undefined
+  /** 卡片「预览会话」：先弹只读会话预览，弹层内再真正打开。 */
+  previewSession?: ((target: { sessionId: string; title?: string; subtitle?: string }) => boolean) | undefined
 }
 
 /**
@@ -35,7 +37,7 @@ export interface CreateBoardCardDeps {
  * @returns 可直接传给 `registerTab` 的描述符。
  */
 export function createBoardCard(deps: CreateBoardCardDeps): BoardCardDescriptor {
-  const { store, t, openSession } = deps
+  const { store, t, openSession, previewSession } = deps
   // BoardPage 的 main 面板版本用 closeBoard 回退主区；侧栏页签没有主区可回退，
   // 这里只提供类型所需的空实现（页签自身由 × 关闭）。
   const closeBoard = (): void => {}
@@ -56,6 +58,7 @@ export function createBoardCard(deps: CreateBoardCardDeps): BoardCardDescriptor 
           t={t}
           closeBoard={closeBoard}
           {...(openSession === undefined ? {} : { openSession })}
+          {...(previewSession === undefined ? {} : { previewSession })}
         />
       </div>
     ),

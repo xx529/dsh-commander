@@ -4,7 +4,7 @@
  * 消息共用（`MarkdownText`），所以样式/功能与聊天区一致。
  */
 declare module '@deepseek-ai/dsh-client-ui-primitives' {
-  import type { ComponentType } from 'react'
+  import type { ComponentType, MouseEvent, ReactNode } from 'react'
 
   export interface MarkdownLabels {
     code: {
@@ -26,4 +26,31 @@ declare module '@deepseek-ai/dsh-client-ui-primitives' {
 
   /** 普通会话 assistant 文本的 Markdown 渲染器。 */
   export const MarkdownText: ComponentType<MarkdownTextProps>
+
+  /** 官方按钮（预览弹层 footer）。 */
+  export interface ButtonProps {
+    variant?: 'primary' | 'outline' | 'ghost'
+    size?: 'sm' | 'md'
+    disabled?: boolean
+    autoFocus?: boolean
+    className?: string
+    'data-action'?: string
+    onClick?: (event: MouseEvent<HTMLButtonElement>) => void
+    children?: ReactNode
+  }
+  export const Button: ComponentType<ButtonProps>
+
+  /** 官方 Modal：负责遮罩、Esc、焦点与右上角关闭。 */
+  export interface ModalProps {
+    open: boolean
+    onClose?: () => void
+    title?: ReactNode
+    description?: ReactNode
+    closeLabel?: string
+    className?: string
+    headless?: boolean
+    footer?: ReactNode
+    children?: ReactNode
+  }
+  export const Modal: ComponentType<ModalProps>
 }

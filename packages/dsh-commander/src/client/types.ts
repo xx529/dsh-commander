@@ -82,6 +82,31 @@ export interface UiWorkspaceService {
 }
 
 /**
+ * Minimal owned Session reference used by the preview. The real object is
+ * `SessionReference` from `@deepseek-ai/dsh-api-session-controller/client`;
+ * only the members the preview and the slot `SessionProvider` need are declared
+ * here because the bundle cannot import that package as a value.
+ */
+export interface SessionReferenceLike {
+  readonly sessionId: string
+  readonly binding: unknown
+  release(): void
+}
+
+/** Session Controller retain face (soft dependency, resolved on first preview). */
+export interface SessionsServiceLike {
+  /**
+   * Own one exact Client generation for the preview and start its history open.
+   * `source` is a free-form consumer id in the installed Controller; the
+   * preview uses a dedicated id so it never counts as the main view.
+   */
+  retain(
+    target: string,
+    options: { source: string; signal?: AbortSignal },
+  ): SessionReferenceLike
+}
+
+/**
  * One session projection handed to an input-trigger source. The shell passes
  * stable identity only; sources must not retain the value across calls.
  */
@@ -156,6 +181,8 @@ export interface ClientContext {
   layout?: LayoutService
   /** Workspace navigation service (soft: only the board's "open session" uses it). */
   uiWorkspace?: UiWorkspaceService
+  /** Session Controller (soft: the preview retains one read-only reference). */
+  sessions?: SessionsServiceLike
   /** Session UI service (soft: the approval card reads its `sessionStatus`). */
   uiSession?: { sessionStatus?: unknown }
   /** Input-trigger service (soft: resolves late, only the commander `@` source uses it). */

@@ -1,0 +1,71 @@
+{
+  "results": [
+    {
+      "n": "board state recorded before preview",
+      "ok": true
+    },
+    {
+      "n": "preview opens",
+      "ok": true
+    },
+    {
+      "n": "Escape closes preview",
+      "ok": true
+    },
+    {
+      "n": "Escape leaves the board mounted and at the same scroll position",
+      "ok": true
+    },
+    {
+      "n": "preview reopens after Escape",
+      "ok": true
+    },
+    {
+      "n": "backdrop click closes preview",
+      "ok": true
+    },
+    {
+      "n": "backdrop close keeps board state/scroll",
+      "ok": true
+    },
+    {
+      "n": "preview reopens for top-right close",
+      "ok": true
+    },
+    {
+      "n": "top-right close closes preview",
+      "ok": true
+    },
+    {
+      "n": "top-right close keeps board state/scroll",
+      "ok": true
+    },
+    {
+      "n": "clicking the card body still opens the task detail, not the preview",
+      "ok": true
+    }
+  ],
+  "scroll": 0,
+  "afterEsc": {
+    "card": true,
+    "status": "running",
+    "scroll": 0,
+    "preview": false
+  },
+  "afterMask": {
+    "card": true,
+    "status": "running",
+    "scroll": 0,
+    "preview": false
+  },
+  "afterClose": {
+    "card": true,
+    "status": "running",
+    "scroll": 0,
+    "preview": false
+  },
+  "detail": {
+    "detail": true,
+    "preview": false
+  }
+}

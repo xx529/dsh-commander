@@ -83,6 +83,27 @@ check('bundle registers module', loaded?.id === 'dsh-commander')
 const jsxRuntime = load('react/jsx-runtime')
 const primitivesStub = {
   MarkdownText: ({ text }) => React.createElement('div', { className: 'markdown' }, text),
+  // 官方 Modal 的替身：保留 open/onClose/title/description/footer/children
+  // 与 Esc/遮罩两个关闭通路，供会话预览交互断言使用。
+  Modal: function ModalStub({ open, onClose, title, description, footer, children, closeLabel }) {
+    React.useEffect(() => {
+      if (!open) return undefined
+      const onKeyDown = (event) => { if (event.key === 'Escape') onClose?.() }
+      window.addEventListener('keydown', onKeyDown, true)
+      return () => { window.removeEventListener('keydown', onKeyDown, true) }
+    }, [open, onClose])
+    if (!open) return null
+    return React.createElement('div', { 'data-preview-dialog': '' },
+      React.createElement('div', { 'data-preview-backdrop': '', onClick: onClose }),
+      React.createElement('button', { type: 'button', 'data-preview-close': '', 'aria-label': closeLabel, onClick: onClose }),
+      title === undefined ? null : React.createElement('h2', null, title),
+      description === undefined ? null : React.createElement('p', null, description),
+      React.createElement('div', { 'data-preview-content': '' }, children),
+      footer === undefined ? null : React.createElement('div', { 'data-preview-footer': '' }, footer))
+  },
+  Button: function ButtonStub({ children, onClick, ...rest }) {
+    return React.createElement('button', { type: 'button', ...rest, onClick }, children)
+  },
 }
 const moduleExports = loaded.factory(id => {
   if (id === 'react') return React
@@ -96,10 +117,23 @@ const registrations = []
 const effectDisposers = []
 const selectedPanels = []
 const openedSessions = []
+/** 预览 retain/release 记录（source 必须是独立预览来源，不能是 mainView）。 */
+const retainedSessions = []
+const releasedSessions = []
 /** Entry positions persisted by the fake store (free-drag test). */
 const savedEntryPositions = []
 const layout = { selectPanel(panelId) { selectedPanels.push(panelId) } }
 const uiWorkspace = { openSession(sessionId) { openedSessions.push(sessionId) } }
+const sessions = {
+  retain(target, options) {
+    retainedSessions.push({ target, source: options.source })
+    return {
+      sessionId: target,
+      binding: {},
+      release() { releasedSessions.push(target) },
+    }
+  },
+}
 const approvalAnswers = []
 let sessionStatusMap = new Map()
 const sessionStatusListeners = new Set()
@@ -121,6 +155,7 @@ const ctx = {
   get(name) {
     if (name === 'layout') return layout
     if (name === 'uiWorkspace') return uiWorkspace
+    if (name === 'sessions') return sessions
     if (name === 'uiSession') return uiSession
     return undefined
   },
@@ -895,7 +930,7 @@ check('binding picker shows the limit-20 truncated hint',
 // ---- M2 board page -------------------------------------------------------
 const boardStore = makeStore()
 const boardTasks = [
-  { id: 'task_p', title: '待确认任务', status: 'proposed', workspaceId: 'ws_1', priority: 'high', updatedAt: 9, acceptanceCount: 0, primarySessionId: 'sess_1', primarySessionTitle: 'block 任务未停止会话复现与定位', requirement: '会话修复', dependsOn: ['task_q'], waitingFor: ['task_q'], ready: false },
+  { id: 'task_p', title: '待确认任务', status: 'proposed', workspaceId: 'ws_1', priority: 'high', updatedAt: 9, acceptanceCount: 0, primarySessionId: 'sess_1', primarySessionTitle: 'block 任务未停止会话复现与定位', assignments: ['sess_old_round'], requirement: '会话修复', dependsOn: ['task_q'], waitingFor: ['task_q'], ready: false },
   { id: 'task_q', title: '待运行任务', status: 'queued', workspaceId: 'ws_1', priority: 'normal', lastActivityAt: 1 },
   { id: 'task_a', title: '进行中任务', status: 'running', workspaceId: 'ws_1', requirement: '会话修复', priority: 'normal', lastActivityAt: 2, primarySessionId: 'sess_repair', capability: { status: 'inherited', enabledCount: 0, disabledCount: 0 }, runtime: { round: 1, startedAt: Date.now() - 65_000, elapsedMs: 65_000, steps: 7, sessionRunning: false, sessionLive: true, turnStateKnown: true } },
   { id: 'task_b', title: '受阻任务', status: 'blocked', workspaceId: 'ws_1', block: { code: 'delivery_failed', since: 4 } },
@@ -1091,13 +1126,85 @@ check('board shows high priority status',
   boardContainer.querySelector('.dshc-board-card-identity-status[data-kind="priority"][data-priority="high"]')?.textContent.includes('board.priority.high') === true)
 const sessionCard = boardContainer.querySelector('.dshc-board-card[data-status="proposed"]')
 const openSessionButton = sessionCard?.querySelector('.dshc-board-card-actions button[data-action="open-session"]')
-check('board card offers an icon open-session action with a Chinese label',
-  openSessionButton?.getAttribute('aria-label') === 'board.action.openSession'
-  && openSessionButton?.getAttribute('title') === 'board.action.openSession'
+check('board card offers a preview-session action with a matching Chinese tooltip/aria label',
+  openSessionButton?.getAttribute('aria-label') === 'board.action.previewSession'
+  && openSessionButton?.getAttribute('title') === 'board.action.previewSession'
   && openSessionButton?.textContent === '',
   JSON.stringify({ label: openSessionButton?.getAttribute('aria-label'), text: openSessionButton?.textContent }))
 await act(async () => { openSessionButton?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
-check('board card open-session opens the linked session', openedSessions.includes('sess_1'), JSON.stringify(openedSessions))
+check(
+  'board card preview retains the current-round primary session and does not jump yet',
+  retainedSessions.some(item => item.target === 'sess_1' && item.source === 'commanderPreview')
+  && !openedSessions.includes('sess_1'),
+  JSON.stringify({ retainedSessions, openedSessions }),
+)
+check(
+  'preview never falls back to an old-round assignment session',
+  retainedSessions.every(item => item.target !== 'sess_old_round'),
+  JSON.stringify(retainedSessions.map(item => item.target)),
+)
+
+// ---- session preview dialog: official Modal shell + factory host -----------
+const sessionPreviewEntry = registrations.find(entry =>
+  entry.options.name === 'shell.overlay' && entry.options.id === 'commander.session-preview')
+const previewFace = sessionPreviewEntry?.options.inject?.() ?? {}
+const previewHost = document.createElement('div')
+document.body.appendChild(previewHost)
+const previewRoot = createRoot(previewHost)
+await act(async () => {
+  previewRoot.render(sessionPreviewEntry === undefined ? null : React.createElement(sessionPreviewEntry.component, {
+    ...previewFace,
+    renderSlot: (name) => React.createElement('div', { 'data-preview-slot': name }),
+    SessionProvider: ({ children }) => React.createElement(React.Fragment, null, children),
+  }))
+})
+const previewDialog = () => previewHost.querySelector('[data-preview-dialog]')
+const previewBoardScroll = boardContainer.querySelector('.dshc-board-columns-wrap')
+if (previewBoardScroll !== null) previewBoardScroll.scrollTop = 42
+check('preview dialog opens from the card action', previewDialog() !== null)
+check(
+  'preview dialog shows title, task/session context and the second-click action',
+  previewHost.textContent?.includes('会话预览') === true
+  && previewHost.textContent?.includes('待确认任务') === true
+  && previewHost.querySelector('[data-action="preview-open"]') !== null,
+  (previewHost.textContent ?? '').slice(0, 160),
+)
+const previewOpenButton = previewHost.querySelector('[data-action="preview-open"]')
+await act(async () => { previewOpenButton?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+check(
+  '「打开会话」is the second click: it releases preview and jumps to the real session',
+  openedSessions.includes('sess_1') && releasedSessions.includes('sess_1') && previewDialog() === null,
+  JSON.stringify({ openedSessions, releasedSessions }),
+)
+check('closing the preview does not change board scroll position', previewBoardScroll?.scrollTop === 42, String(previewBoardScroll?.scrollTop))
+
+// Esc / backdrop / top-right close each release the reference without jumping.
+const reopenPreview = async () => {
+  await act(async () => { openSessionButton?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+}
+await reopenPreview()
+await act(async () => { window.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })) })
+check('Escape closes the preview without a second jump', previewDialog() === null && openedSessions.length === 1, JSON.stringify(openedSessions))
+await reopenPreview()
+const previewBackdrop = previewHost.querySelector('[data-preview-backdrop]')
+await act(async () => { previewBackdrop?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+check('backdrop click closes the preview', previewDialog() === null)
+await reopenPreview()
+const previewCloseButton = previewHost.querySelector('[data-preview-close]')
+await act(async () => { previewCloseButton?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+check('top-right close closes the preview', previewDialog() === null)
+check(
+  'every preview reference is released (no leaked retained session)',
+  retainedSessions.length > 0 && releasedSessions.length === retainedSessions.length,
+  JSON.stringify({ retained: retainedSessions.length, released: releasedSessions.length }),
+)
+check(
+  'preview never opens a historical session id',
+  retainedSessions.every(item => item.target === 'sess_1'),
+  JSON.stringify(retainedSessions.map(item => item.target)),
+)
+await act(async () => { previewRoot.unmount() })
+previewHost.remove()
 
 // Task modal: click a card, wait for GET /commander/tasks/:id.
 await act(async () => { boardContainer.querySelectorAll('.dshc-board-card')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
