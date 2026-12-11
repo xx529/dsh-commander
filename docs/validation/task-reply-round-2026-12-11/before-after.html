@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>任务回报标题 · 加轮次 / 精简 · 改前改后</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #1b1f27;
+    --card: #262b34;
+    --border: #3a404a;
+    --text: #c3c9d2;
+    --muted: #8f97a3;
+    --faint: #7d8592;
+    --accent: #6ea8ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 30px 30px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+  }
+  .page-title { margin: 0 0 4px; font-size: 18px; font-weight: 650; color: #eef1f5; letter-spacing: -.01em; }
+  .page-sub { margin: 0 0 22px; font-size: 12px; line-height: 1.6; color: var(--muted); }
+  .compare { display: flex; gap: 28px; align-items: flex-start; }
+  .col { width: 560px; }
+  .col-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; }
+  .col-head h2 { margin: 0; font-size: 13px; font-weight: 650; color: #eef1f5; }
+  .col-head p { margin: 0; font-size: 11.5px; color: var(--muted); }
+  .card {
+    border: .5px solid var(--border);
+    border-radius: 14px;
+    background: var(--card);
+    overflow: hidden;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px 16px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .icon { display: inline-flex; flex: none; color: inherit; }
+  .title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 20px; color: var(--text); }
+  .time { flex: none; margin-left: auto; color: var(--faint); font-size: 11px; }
+  .chevron, .process-chevron { flex: none; color: var(--faint); }
+  .process {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 2px 0 16px;
+    padding-left: 2px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .process-chevron { display: inline-flex; margin-left: 1px; }
+  .col.after .card { border-color: #4a5565; }
+  .col.after .title { color: #e2e7ee; }
+  .col.after .icon { color: var(--accent); }
+  .legend { margin-top: 8px; font-size: 11px; line-height: 1.6; color: var(--faint); }
+</style>
+</head>
+<body>
+  <h1 class="page-title">任务回报 · 标题加轮次 / 精简对照</h1>
+  <p class="page-sub">DSH turn-trigger 卡片的真实结构与样式；轮次固定在类型与任务标题之间，任务标题仍按 40 码点统一截断。</p>
+  <div class="compare">
+    <section class="col before">
+  <div class="col-head"><h2>改前</h2><p>工作会话回报 · 任务标题（无轮次）</p></div>
+  <div class="card">
+  <button class="header" type="button" aria-expanded="false">
+    <span class="icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+  <rect x="2.5" y="1.8" width="8.4" height="11.4" rx="1.6" stroke="currentColor" stroke-width="1.15"/>
+  <path d="M6.7 5.2h4.8M6.7 7.6h4.8M6.7 10h3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+  <path d="M11.2 10.2v3.1M9.9 12.1l1.3 1.3 1.3-1.3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></span>
+    <span class="title">工作会话回报 · 优化登录失败重试提示</span>
+    <time class="time">15:26</time>
+    <span class="chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </button>
+</div>
+<div class="process"><span>已完成，用时 18s</span><span class="process-chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+<div class="card">
+  <button class="header" type="button" aria-expanded="false">
+    <span class="icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+  <rect x="2.5" y="1.8" width="8.4" height="11.4" rx="1.6" stroke="currentColor" stroke-width="1.15"/>
+  <path d="M6.7 5.2h4.8M6.7 7.6h4.8M6.7 10h3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+  <path d="M11.2 10.2v3.1M9.9 12.1l1.3 1.3 1.3-1.3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></span>
+    <span class="title">工作会话回报 · 优化登录失败重试提示</span>
+    <time class="time">15:52</time>
+    <span class="chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </button>
+</div>
+<div class="process"><span>已完成，用时 24s</span><span class="process-chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+<div class="card">
+  <button class="header" type="button" aria-expanded="false">
+    <span class="icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+  <rect x="2.5" y="1.8" width="8.4" height="11.4" rx="1.6" stroke="currentColor" stroke-width="1.15"/>
+  <path d="M6.7 5.2h4.8M6.7 7.6h4.8M6.7 10h3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+  <path d="M11.2 10.2v3.1M9.9 12.1l1.3 1.3 1.3-1.3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></span>
+    <span class="title">工作会话回报 · 优化登录失败重试提示并补充网络异常与验证码过期时的兜底文案同时覆盖多语言环境和…</span>
+    <time class="time">16:18</time>
+    <span class="chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </button>
+</div>
+<div class="process"><span>已完成，用时 31s</span><span class="process-chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+<div class="card">
+  <button class="header" type="button" aria-expanded="false">
+    <span class="icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+  <rect x="2.5" y="1.8" width="8.4" height="11.4" rx="1.6" stroke="currentColor" stroke-width="1.15"/>
+  <path d="M6.7 5.2h4.8M6.7 7.6h4.8M6.7 10h3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+  <path d="M11.2 10.2v3.1M9.9 12.1l1.3 1.3 1.3-1.3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></span>
+    <span class="title">任务续派 · 数据导出接口联调</span>
+    <time class="time">16:21</time>
+    <span class="chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </button>
+</div>
+<div class="process"><span>已完成，用时 12s</span><span class="process-chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+</section>
+    <section class="col after">
+  <div class="col-head"><h2>改后</h2><p>任务回报 · 第 N 轮 · 任务标题</p></div>
+  <div class="card">
+  <button class="header" type="button" aria-expanded="false">
+    <span class="icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+  <rect x="2.5" y="1.8" width="8.4" height="11.4" rx="1.6" stroke="currentColor" stroke-width="1.15"/>
+  <path d="M6.7 5.2h4.8M6.7 7.6h4.8M6.7 10h3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+  <path d="M11.2 10.2v3.1M9.9 12.1l1.3 1.3 1.3-1.3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></span>
+    <span class="title">任务回报 · 第 1 轮 · 优化登录失败重试提示</span>
+    <time class="time">15:26</time>
+    <span class="chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </button>
+</div>
+<div class="process"><span>已完成，用时 18s</span><span class="process-chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+<div class="card">
+  <button class="header" type="button" aria-expanded="false">
+    <span class="icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+  <rect x="2.5" y="1.8" width="8.4" height="11.4" rx="1.6" stroke="currentColor" stroke-width="1.15"/>
+  <path d="M6.7 5.2h4.8M6.7 7.6h4.8M6.7 10h3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+  <path d="M11.2 10.2v3.1M9.9 12.1l1.3 1.3 1.3-1.3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></span>
+    <span class="title">任务回报 · 第 2 轮 · 优化登录失败重试提示</span>
+    <time class="time">15:52</time>
+    <span class="chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </button>
+</div>
+<div class="process"><span>已完成，用时 24s</span><span class="process-chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+<div class="card">
+  <button class="header" type="button" aria-expanded="false">
+    <span class="icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+  <rect x="2.5" y="1.8" width="8.4" height="11.4" rx="1.6" stroke="currentColor" stroke-width="1.15"/>
+  <path d="M6.7 5.2h4.8M6.7 7.6h4.8M6.7 10h3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+  <path d="M11.2 10.2v3.1M9.9 12.1l1.3 1.3 1.3-1.3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></span>
+    <span class="title">任务回报 · 第 3 轮 · 优化登录失败重试提示并补充网络异常与验证码过期时的兜底文案同时覆盖多语言环境和…</span>
+    <time class="time">16:18</time>
+    <span class="chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </button>
+</div>
+<div class="process"><span>已完成，用时 31s</span><span class="process-chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+<div class="card">
+  <button class="header" type="button" aria-expanded="false">
+    <span class="icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+  <rect x="2.5" y="1.8" width="8.4" height="11.4" rx="1.6" stroke="currentColor" stroke-width="1.15"/>
+  <path d="M6.7 5.2h4.8M6.7 7.6h4.8M6.7 10h3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+  <path d="M11.2 10.2v3.1M9.9 12.1l1.3 1.3 1.3-1.3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></span>
+    <span class="title">任务续派 · 数据导出接口联调</span>
+    <time class="time">16:21</time>
+    <span class="chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </button>
+</div>
+<div class="process"><span>已完成，用时 12s</span><span class="process-chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+</section>
+  </div>
+  <p class="legend">第 1/2/3 轮为同一类回报的多轮场景；第 3 条使用长任务标题，展示轮次前缀不参与截断、任务对象仍截到 40 码点；第 4 条为「任务续派」对照，改前改后保持不变。</p>
+</body>
+</html>
