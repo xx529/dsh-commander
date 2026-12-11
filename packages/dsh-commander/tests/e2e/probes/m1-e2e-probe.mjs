@@ -198,6 +198,62 @@ export async function apply(ctx, config = {}) {
           res.end(JSON.stringify({ ok: true, sessionId, events }, null, 2) + '\n')
         },
       })
+      // 会话停止/归档（真实用户动作）：archiveSession(stopActivity:true) 会写 durable 归档并请求停止会话工作。
+      // 仅 e2e 使用；用于验证「会话被停止/消失 + 无 turn/end」时对账补 review 并注入指挥官。
+      ws.register({
+        kind: 'exact',
+        path: '/m1r/archive',
+        handler: (req, res) => {
+          const url = new URL(req.url ?? '/', 'http://localhost')
+          const sessionId = url.searchParams.get('sessionId') ?? ''
+          const done = (status, body) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body) + '\n') }
+          void (async () => {
+            try {
+              const registry = scope.get('workspaceRegistry') ?? ctx.get('workspaceRegistry')
+              if (typeof registry?.archiveSession !== 'function') return done(501, { ok: false, message: 'workspaceRegistry.archiveSession is unavailable' })
+              await registry.archiveSession(sessionId, { stopActivity: true })
+              done(200, { ok: true, sessionId, archived: true })
+            } catch (error) { done(500, { ok: false, retryable: true, message: String(error?.message ?? error) }) }
+          })()
+        },
+      })
+      // 观察 Agent 状态（确认停止后 idle / 已释放）。
+      ws.register({
+        kind: 'exact',
+        path: '/m1r/agent',
+        handler: (req, res) => {
+          const url = new URL(req.url ?? '/', 'http://localhost')
+          const sessionId = url.searchParams.get('sessionId') ?? ''
+          let found = false
+          let status = null
+          try {
+            const agents = scope.get('agents') ?? ctx.get('agents')
+            const agent = agents?.get?.(sessionId)
+            found = agent !== undefined
+            status = agent?.status ?? null
+          } catch { /* ignore */ }
+          res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' })
+          res.end(JSON.stringify({ ok: true, sessionId, found, status }) + '\n')
+        },
+      })
+      // 持久化会话事件（sessionQuery.readSession）：重启后仍可读，用于验证 durable user/message.source。
+      ws.register({
+        kind: 'exact',
+        path: '/m1r/read',
+        handler: (req, res) => {
+          const url = new URL(req.url ?? '/', 'http://localhost')
+          const sessionId = url.searchParams.get('sessionId') ?? ''
+          const done = (status, body) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body) + '\n') }
+          void (async () => {
+            try {
+              const query = scope.get('sessionQuery') ?? ctx.get('sessionQuery')
+              if (typeof query?.readSession !== 'function') return done(501, { ok: false, message: 'sessionQuery.readSession is unavailable' })
+              const snapshot = await query.readSession(sessionId)
+              done(200, { ok: true, sessionId, events: Array.isArray(snapshot?.events) ? snapshot.events : [] })
+            } catch (error) { done(500, { ok: false, message: String(error?.message ?? error) }) }
+          })()
+        },
+      })
       ws.register({
         kind: 'exact',
         path: '/m1e2e/diag',

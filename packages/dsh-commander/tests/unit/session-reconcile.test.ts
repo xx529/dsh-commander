@@ -6,6 +6,7 @@ import { createStores } from '../../src/host/store/index.ts'
 import { commanderDomainSpec } from '../../src/host/domain.ts'
 import { createFakeCtx, createFakeStorageDomain } from '../fakes/fakes.ts'
 import type { SessionLinkRecord, TaskRecord } from '../../src/host/schema.ts'
+import type { SessionStoppedView } from '../../src/host/tasks/session-stopped-notice.ts'
 import {
   createSessionReconciler,
   reconcileRunningTask,
@@ -143,4 +144,52 @@ test('session/disposed 事件触发对账（延迟一拍）', async () => {
     dispose()
     reconciler.dispose()
   }
+})
+
+test('补 review 后恰好通知一次：带迁移后的 review 记录、reason 与本轮事件', async () => {
+  const { stores, deps } = await setup(taskOf())
+  const notices: SessionStoppedView[] = []
+  const result = await reconcileRunningTask(deps({
+    notifyStopped: (view) => { notices.push(view) },
+  }), 'task_a', 'disposed')
+  assert.equal(result.outcome, 'reviewed')
+  assert.equal(notices.length, 1)
+  const view = notices[0] as SessionStoppedView
+  assert.equal(view.task.status, 'review')
+  assert.equal(view.task.reportPending?.sessionId, SESSION)
+  assert.equal(view.sessionId, SESSION)
+  assert.equal(view.reason, 'disposed')
+  assert.equal(view.events.length, 2)
+  assert.equal(view.roundStartAt, 1)
+  assert.equal(stores.tasks.get('task_a')?.version, view.task.version)
+})
+
+test('重复对账不重复通知：第二次已不是 running，直接跳过', async () => {
+  const { deps } = await setup(taskOf())
+  const notices: SessionStoppedView[] = []
+  await reconcileRunningTask(deps({ notifyStopped: (view) => { notices.push(view) } }), 'task_a', 'disposed')
+  const again = await reconcileRunningTask(deps({ notifyStopped: (view) => { notices.push(view) } }), 'task_a', 'periodic')
+  assert.equal(again.outcome, 'skipped')
+  assert.equal(notices.length, 1)
+})
+
+test('看板暂停（blocked）不触发停止通知', async () => {
+  const { deps } = await setup(taskOf({ status: 'blocked' }))
+  const notices: SessionStoppedView[] = []
+  const result = await reconcileRunningTask(deps({ notifyStopped: (view) => { notices.push(view) } }), 'task_a', 'periodic')
+  assert.equal(result.outcome, 'skipped')
+  assert.equal(notices.length, 0)
+})
+
+test('通知抛错不回滚对账，只记 warn', async () => {
+  const { stores, deps } = await setup(taskOf())
+  const warnings: string[] = []
+  const result = await reconcileRunningTask(deps({
+    onWarn: (message) => warnings.push(message),
+    notifyStopped: () => { throw new Error('delivery exploded') },
+  }), 'task_a', 'disposed')
+  assert.equal(result.outcome, 'reviewed')
+  assert.equal(stores.tasks.get('task_a')?.status, 'review')
+  assert.equal(warnings.length, 1)
+  assert.match(warnings[0] ?? '', /session reconcile notice failed/u)
 })

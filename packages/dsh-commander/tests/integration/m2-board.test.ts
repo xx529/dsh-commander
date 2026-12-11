@@ -663,3 +663,29 @@ test('session/disposed: running task whose session stopped reconciles to review 
     host.restoreEnv()
   }
 })
+
+test('session/disposed: 对账补 review 时给指挥官投一条 [task-session-stopped]（带预览标题，且不重复）', async () => {
+  const host = await setup({ mergeMs: 20 })
+  try {
+    seedTask(host.stores, { status: 'running', primarySessionId: 's-work', assignments: ['s-work'], statusEnteredAt: 1 })
+    await host.stores.sessions.upsert({ v: 1, sessionId: 's-work', workspaceId: 'ws-a', taskId: 'task_m2_1', role: 'work', mode: 'new', createdAt: 1, status: 'running' })
+    const messages: Array<{ source?: Record<string, unknown>; content?: Array<{ text?: string }> }> = []
+    host.setLiveAgent({ followup: (message: unknown) => { messages.push(message as { source?: Record<string, unknown>; content?: Array<{ text?: string }> }) } })
+    host.ctx.emit('session/disposed', { id: 's-work' })
+    await sleep(80)
+    const injected = messages.filter((message) => message.source?.['kind'] === 'commander-task-session-stopped')
+    assert.equal(injected.length, 1)
+    assert.equal(injected[0]?.source?.['previewTitle'], '工作会话停止 · 第 1 轮 · M2 任务')
+    assert.equal(injected[0]?.source?.['summary'], '工作会话已停止（背景同步）')
+    const text = injected[0]?.content?.[0]?.text ?? ''
+    assert.match(text, /^<system-reminder>\n\[task-session-stopped\]/u)
+    assert.match(text, /背景同步/u)
+    assert.match(text, /不是新的用户指令/u)
+    // 同一会话再次 disposed：任务已是 review，对账跳过，不重复注入。
+    host.ctx.emit('session/disposed', { id: 's-work' })
+    await sleep(80)
+    assert.equal(messages.filter((message) => message.source?.['kind'] === 'commander-task-session-stopped').length, 1)
+  } finally {
+    host.restoreEnv()
+  }
+})

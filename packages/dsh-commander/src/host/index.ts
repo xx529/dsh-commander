@@ -40,6 +40,7 @@ import { createWorkStatusTracker } from './trigger/status.ts'
 import { createTaskRuntimeTracker, type TaskRuntimeTracker } from './query/task-runtime.ts'
 import { backfillStatusEnteredAt } from './tasks/status-entered.ts'
 import { createSessionReconciler } from './tasks/session-reconcile.ts'
+import { createSessionStoppedNotifier, type SessionStoppedNotifier } from './tasks/session-stopped-notice.ts'
 import { createRotationService } from './rotation/service.ts'
 import { createRotationRedirector } from './rotation/redirect.ts'
 import { setSessionToolAudit } from './rotation/tool-audit.ts'
@@ -252,6 +253,9 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   // 会话停止/消失兜底：running 任务的工作会话已不再执行回合（无 turn/end 送达）时补 review + reportPending。
   // 用户 2026-12-11 报告：手动停止会话后看板仍 running；根因之一是 recoverTo=running 只查会话 id 存在。
   // 测试进程关闭启动/周期定时器，避免长测试被后台写状态；disposed 事件仍生效（测试可直接调用 reconcileNow）。
+  // 晚绑定：reconciler 在 deliverer 之前创建，但 notifyStopped 只会在 attach 之后的事件/定时器里执行，
+  // 那时 deliverer 与 notifier 已就绪（apply 同步完成装配）。
+  let sessionStoppedNotice: SessionStoppedNotifier | undefined
   const backgroundReconcile = process.env.NODE_TEST_CONTEXT === undefined
   const sessionReconciler = createSessionReconciler({
     ctx,
@@ -259,6 +263,9 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     now: () => Date.now(),
     onTaskChanged: (task) => broadcastTaskRow(task.id),
     onWarn: (message) => logger.warn?.(message),
+    notifyStopped: async (view) => {
+      await sessionStoppedNotice?.notify(view)
+    },
     ...(backgroundReconcile ? {} : { startupDelayMs: -1, intervalMs: 0, eventDelayMs: 0 }),
   })
   ctx.effect(() => sessionReconciler.attach())
@@ -266,6 +273,10 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
 
   // 5) 投递器（懒 resume 由 sessionController.prompt 完成；失败 markBroken）
   const deliverer = createDeliverer({ ctx, binding, isBusy: () => status.busy, logger })
+  // 5a-1) 工作会话停止/消失（对账补 review）的指挥官专用注入：背景同步，不复用 [session-reply]。
+  sessionStoppedNotice = createSessionStoppedNotifier({ deliverer, logger })
+  const stoppedNotice = sessionStoppedNotice
+  ctx.effect(() => () => stoppedNotice.dispose())
   // 5a00) 人操作任务状态变更：非 running 取消/验收/归档静默攒到下一轮 pre-step；
   // running 取消立即走 deliverContextMessage 触发一轮（不新增投递通道）。
   const statusNotices = createTaskStatusNotices({

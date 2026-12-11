@@ -4,6 +4,7 @@ import {
   INJECTION_PREVIEW_LABELS,
   PREVIEW_TITLE_OBJECT_MAX,
   buildInjectionPreviewTitle,
+  buildSessionStoppedPreviewTitle,
   buildTaskReplyPreviewTitle,
   buildTaskStatusPreviewTitle,
   previewSubject,
@@ -104,6 +105,7 @@ test('context source persists previewTitle and keeps it out of metadata override
   const omitted = buildContextMessage('正文', { kind: 'commander-task-continue', previewTitle: '   ' })
   assert.equal('previewTitle' in omitted.source, false)
 })
+
 test('session-stopped titles reuse the same round/object layout as task replies', () => {
   assert.equal(INJECTION_PREVIEW_LABELS['task-session-stopped'], '工作会话停止')
   assert.equal(buildSessionStoppedPreviewTitle({ title: '导入修复' }, 1), '工作会话停止 · 第 1 轮 · 导入修复')

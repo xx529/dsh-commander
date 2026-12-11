@@ -9,11 +9,14 @@
 //   - 会话不 live；或
 //   - 会话 live 但 Agent 明确 idle，且当前轮没有未结束的 turn。
 // 目标固定为 review + reportPending（待验收 + 待报），与用户按停止/Esc 产生 turn/end 的现有语义一致。
-// 不做：自动取消（终态、通知下游依赖失效）、自动 blocked（blocked 当前无法直接续派）、
-// 自动注入指挥官消息。依赖等待/下游解锁保持 review 语义：等 report/accept/cancel。
+// 补成功后投一条**专用通知**给指挥官（`session-stopped-notice.ts`，kind=`commander-task-session-stopped`）：
+// 0.3.30 起对账刻意不发 `[session-reply]`（这一回合没有回复），但看板变「待报」而指挥官不知情是缺口。
+// 通知面与状态面解耦：注入失败只记 onWarn，不影响已经完成的对账。
+// 不做：自动取消（终态、通知下游依赖失效）、自动 blocked（blocked 当前无法直接续派）。
 import type { AgentsService, CordisContext, SessionEventLike } from '../dsh-types.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { TaskRecord } from '../schema.ts'
+import type { SessionStoppedView } from './session-stopped-notice.ts'
 import { isSessionLive, readSessionEvents } from '../session/session-records.ts'
 import { roundStartAtOf } from '../query/task-runtime.ts'
 import { transitionTask } from './state-machine.ts'
@@ -53,6 +56,11 @@ export interface SessionReconcileDeps {
   graceMs?: number
   onTaskChanged?: (task: TaskRecord) => void
   onWarn?: (message: string) => void
+  /**
+   * 对账成功（真发生 running→review + reportPending）后给指挥官投一条专用通知。
+   * 每张卡每次停止只调用一次；缺省不注入（纯状态对账）。抛错只记 onWarn，不回滚对账。
+   */
+  notifyStopped?: (view: SessionStoppedView) => Promise<void> | void
 }
 
 const eventTime = (event: SessionEventLike): number => (typeof event.time === 'number' && Number.isFinite(event.time) ? event.time : 0)
@@ -173,6 +181,28 @@ export async function reconcileRunningTask(
       await deps.stores.sessions.patch(link.workspaceId, link.sessionId, (current) => ({ ...current, status: 'idle' }))
     } catch (error) {
       deps.onWarn?.(`[commander] session link idle patch failed for ${sessionId}: ${String((error as Error)?.message ?? error)}`)
+    }
+  }
+  // 通知面：只在真正补成 review 之后投一次（状态迁移是唯一闸门；进程内 notifier 再做一层去重）。
+  if (deps.notifyStopped !== undefined) {
+    const latest = deps.stores.tasks.get(taskId) ?? task
+    let events: SessionEventLike[] = []
+    try {
+      events = await (deps.readEvents ?? readSessionEvents)(deps.ctx, sessionId)
+    } catch {
+      events = []
+    }
+    try {
+      await deps.notifyStopped({
+        task: latest,
+        sessionId,
+        reason,
+        at,
+        events,
+        roundStartAt: roundStartAtOf(deps.stores, latest),
+      })
+    } catch (error) {
+      deps.onWarn?.(`[commander] session reconcile notice failed for ${taskId}: ${String((error as Error)?.message ?? error)}`)
     }
   }
   return { outcome: 'reviewed' }

@@ -21,6 +21,7 @@ export const INJECTION_PREVIEW_LABELS = {
   'dispatch-confirm': '确认卡',
   'dispatch-timeout': '确认超时',
   'session-reply': '任务回报',
+  'task-session-stopped': '工作会话停止',
   'commander-handoff': '轮换简报',
   'board-edit': '看板改动',
   'steer': '补充指令',
@@ -101,6 +102,17 @@ export function previewRoundLabel(round: number | undefined): string {
  */
 export function buildTaskReplyPreviewTitle(subject?: PreviewSubject, round?: number): string {
   const label = INJECTION_PREVIEW_LABELS['session-reply']
+  const roundText = previewRoundLabel(round)
+  const object = previewSubject(subject)
+  return object === '' ? `${label} · ${roundText}` : `${label} · ${roundText} · ${object}`
+}
+
+/**
+ * 工作会话停止（对账补 review）的预览标题：`工作会话停止 · 第 N 轮 · <任务标题>`。
+ * 与 `任务回报` 同一版式：先看轮次，再看对象；避免又显示成「收到执行请求」。
+ */
+export function buildSessionStoppedPreviewTitle(subject?: PreviewSubject, round?: number): string {
+  const label = INJECTION_PREVIEW_LABELS['task-session-stopped']
   const roundText = previewRoundLabel(round)
   const object = previewSubject(subject)
   return object === '' ? `${label} · ${roundText}` : `${label} · ${roundText} · ${object}`
