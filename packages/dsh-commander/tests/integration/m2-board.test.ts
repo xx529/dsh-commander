@@ -641,3 +641,23 @@ test('session/title 事件推送带标题的整行 task.updated（新会话标�
     restoreEnv()
   }
 })
+
+test('session/disposed: running task whose session stopped reconciles to review + reportPending', async () => {
+  const host = await setup({ mergeMs: 20 })
+  try {
+    seedTask(host.stores, { status: 'running', primarySessionId: 's-work', assignments: ['s-work'], statusEnteredAt: 1 })
+    await host.stores.sessions.upsert({ v: 1, sessionId: 's-work', workspaceId: 'ws-a', taskId: 'task_m2_1', role: 'work', mode: 'new', createdAt: 1, status: 'running' })
+    host.ctx.emit('session/disposed', { id: 's-work' })
+    await sleep(50)
+    const task = host.stores.tasks.get('task_m2_1')
+    assert.equal(task?.status, 'review')
+    assert.equal(task?.reportPending?.sessionId, 's-work')
+    assert.match(task?.timeline.at(-1)?.text ?? '', /工作会话已停止（未收到回合结束事件）/u)
+    assert.equal(host.stores.sessions.list().find((item) => item.sessionId === 's-work')?.status, 'idle')
+    const snapshot = await host.webServer.invoke('GET', '/commander/state')
+    const body = snapshot.body as { tasks: Array<{ id: string; status: string }> }
+    assert.equal(body.tasks.find((item) => item.id === 'task_m2_1')?.status, 'review')
+  } finally {
+    host.restoreEnv()
+  }
+})

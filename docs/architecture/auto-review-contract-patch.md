@@ -60,7 +60,7 @@
 | report 延迟（指挥官稍后才整理） | 卡片停在待验收 + 「待报」；未读标记照常 | 下次成功 report 自动清 |
 | report 调用失败（seq 越界 / 验收项缺失 / 会话不匹配等） | 「待报」保留，任务状态不变 | 按错误修正参数后重试 report |
 | 会话异常结束但 `turn/end` 已发出 | 同正常结束：待验收 + 「待报」 | report(delivered/partial/blocked)；若 `[session-reply]` 注入失败，卡片「补投回报」可直接重发（`canRepairReply`/`repairTaskReply` 已把待报视为可补投） |
-| 会话异常结束且 `turn/end` 未发出（进程崩溃等） | 任务保持「运行中」，不会误标待验收 | 指挥官照旧 `commander_task_report`（从 running 接收） |
+| 会话异常结束且 `turn/end` 未发出（进程崩溃等） | 2026-12-11 起：Host 对账补 `review + reportPending`（原「保持运行中」结论被 `session-stop-reconcile-contract-patch.md` 取代） | 指挥官照旧 `commander_task_report`；对账只是把丢失的 turn/end 补成同一目标态 |
 | 回合结束后会话又起新回合 | 仍是待验收 + 「待报」（不来回翻状态） | 下一个成功 report 统一清 |
 | 指挥官明确报 blocked | 清除标记并进「受阻」，附原因 | — |
 | 人不想等报告、直接验收 | 允许 review→done（验收权限不变），时间线注明「报告未整理即验收」 | accept 时清标记 |

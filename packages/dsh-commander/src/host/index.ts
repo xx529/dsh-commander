@@ -39,6 +39,7 @@ import { agentSessionIdOf, createCommanderTools } from './tools/index.ts'
 import { createWorkStatusTracker } from './trigger/status.ts'
 import { createTaskRuntimeTracker, type TaskRuntimeTracker } from './query/task-runtime.ts'
 import { backfillStatusEnteredAt } from './tasks/status-entered.ts'
+import { createSessionReconciler } from './tasks/session-reconcile.ts'
 import { createRotationService } from './rotation/service.ts'
 import { createRotationRedirector } from './rotation/redirect.ts'
 import { setSessionToolAudit } from './rotation/tool-audit.ts'
@@ -247,6 +248,21 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   })
   ctx.effect(() => taskRuntime?.subscribe() ?? (() => {}))
   ctx.effect(() => () => taskRuntime?.dispose())
+
+  // 会话停止/消失兜底：running 任务的工作会话已不再执行回合（无 turn/end 送达）时补 review + reportPending。
+  // 用户 2026-12-11 报告：手动停止会话后看板仍 running；根因之一是 recoverTo=running 只查会话 id 存在。
+  // 测试进程关闭启动/周期定时器，避免长测试被后台写状态；disposed 事件仍生效（测试可直接调用 reconcileNow）。
+  const backgroundReconcile = process.env.NODE_TEST_CONTEXT === undefined
+  const sessionReconciler = createSessionReconciler({
+    ctx,
+    stores,
+    now: () => Date.now(),
+    onTaskChanged: (task) => broadcastTaskRow(task.id),
+    onWarn: (message) => logger.warn?.(message),
+    ...(backgroundReconcile ? {} : { startupDelayMs: -1, intervalMs: 0, eventDelayMs: 0 }),
+  })
+  ctx.effect(() => sessionReconciler.attach())
+  ctx.effect(() => () => sessionReconciler.dispose())
 
   // 5) 投递器（懒 resume 由 sessionController.prompt 完成；失败 markBroken）
   const deliverer = createDeliverer({ ctx, binding, isBusy: () => status.busy, logger })

@@ -3,6 +3,7 @@
 > 日期：2026-11-22
 > 状态：**定案（已实施，2026-11-22）**。本文取代 `task-state-machine-contract-patch.md` 中的讨论口径；两者冲突时以本文为准。
 > **2026-11-27 补丁**：`accept-handoff-contract.md` 扩展了 `review→done` 的 actor（新增 `commander_accept`，仅限有未终结后继的任务）、新增 `acceptNote/acceptedBy` 字段与 `commander_task_accept` 工具；与本文冲突处以补丁文档为准。
+> **2026-12-11 补丁**：`session-stop-reconcile-contract-patch.md` 增加「running 任务的工作会话已停止/消失、且未收到 `turn/end` 时补 `review + reportPending`」的 Host 对账兜底，并收紧人工受阻的 `commander_task_update(action=recover, recoverTo=running)`：必须有 Agent 正在跑的回合（机器 block 保留原「只改状态」语义）；与本文冲突处以该补丁为准。
 > **2026-12-09 补丁**：`auto-review-contract-patch.md` 新增「工作会话 `turn/end` 自动 `running→review` + `reportPending`（看板「待报」）」子态，扩展 `running→review` 的 `host_turn` actor 与「自动进 review 后 report 仍可接收」的规则；`accept-handoff-decoupling-contract-patch.md` 删除指挥官验收工具与设置项（`review→done` 只接受 `user_accept`），并把 `[task-unblocked]` 从「accept 后」解耦为未终结后继通用通知（交接说明汇总 `acceptNote`/`reportSummary`，已开工下游用 `[task-handoff]` 补投）；与本文冲突处以补丁文档为准。
 > 范围：**单任务状态机、工具语义、依赖编排、看板与验证**。
 > 不在范围：Task Group / 子任务 / 单任务并行多工作区（仅保留讨论稿，见旧文档 §13）；无人值守全自动；多确认卡。

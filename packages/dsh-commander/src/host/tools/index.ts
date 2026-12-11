@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import { dirname, join } from 'node:path'
 import { REPORT_SUMMARY_MAX, REWORK_COMMENT_MAX, WORKSPACE_SUMMARY_MAX, resolveDependencyDefaultMode } from '../config.ts'
-import type { CordisContext } from '../dsh-types.ts'
+import type { AgentsService, CordisContext } from '../dsh-types.ts'
 import type { StoreSet } from '../store/index.ts'
 import { appendTimeline, createId } from '../store/base.ts'
 import { defaultWorkspaceRecord, type AcceptanceItem, type CapabilityPlan, type Priority, type ReportSummary, type TaskRecord, type TaskStatus, type WorkspaceRecord } from '../schema.ts'
@@ -164,6 +164,21 @@ const executorSessionId = (exec: ToolExecLike): string | undefined =>
   agentSessionIdOf(exec.agent) ?? exec.session?.id ?? exec.sessionId
 
 const failure = (code: string, message: string) => ({ ok: false as const, code, message })
+
+/**
+ * 读工作会话 Agent 的实时状态（仅用于 running 语义守卫）。
+ * available=false 表示宿主没有暴露 agents 服务（旧宿主/测试夹具）：无法核对时放行，避免误伤。
+ */
+function liveAgentStatusOf(ctx: CordisContext, sessionId: string): { available: boolean; status?: 'idle' | 'running' } {
+  try {
+    const agents = ctx.get('agents') as AgentsService | undefined
+    if (agents?.get === undefined) return { available: false }
+    const agent = agents.get(sessionId)
+    return { available: true, ...(agent?.status !== undefined ? { status: agent.status } : {}) }
+  } catch {
+    return { available: false }
+  }
+}
 
 /** commander_task_get 的验收项投影：只保留指挥官写 prompt 需要的字段（schema 严格）。 */
 const acceptanceView = (items: readonly AcceptanceItem[]) => items.map((item) => ({
@@ -1026,6 +1041,22 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           return failure('invalid_request', 'recoverTo must be proposed|review|running')
         }
         if (task.status !== 'blocked') return failure('invalid_status', `recover is only allowed from blocked, current ${task.status}`)
+        // running 的语义是「工作会话已开始回合」。只查 primarySessionId 存在会把「会话已停止/空闲」的卡
+        // 恢复成 running，之后 dispatch 又因 running 拒绝（2026-12-11 task_mxhdt9lw76d530 事故）。
+        // 只守人工受阻（看板暂停 / commander block）：这类 block 默认已经停掉会话，recoverTo=running
+        // 会造出「卡 running 但会话没跑」的死角。机器 block（report_blocked 等）保留原「只改状态」语义，
+        // 供下游 already-started 场景恢复；两者都在 running 下不可 dispatch，由 session-reconcile 兜底。
+        const manualBlock = task.block?.code === undefined || task.block.code === 'manual'
+        if (recoverTo === 'running' && manualBlock) {
+          const sessionId = task.primarySessionId
+          if (sessionId === undefined || sessionId === '') {
+            return failure('precondition', '工作会话不存在，不能恢复到 running；请改用 recoverTo=proposed/review，或取消后重新派发')
+          }
+          const live = liveAgentStatusOf(deps.ctx, sessionId)
+          if (live.available && live.status !== 'running') {
+            return failure('precondition', `工作会话 '${sessionId}' 当前没有在跑的回合（Agent 状态 ${live.status ?? 'unknown'}）；running 只表示工作会话已开始回合。请改用 recoverTo=review（需要验收项）或 recoverTo=proposed（仅第 1 轮），或取消后重新派发`)
+          }
+        }
         const blockReason = task.block?.reason
         const transition = await transitionTask({ stores: deps.stores, now, ...(deps.onTaskChanged !== undefined ? { onTaskChanged: deps.onTaskChanged } : {}) }, {
           taskId,
