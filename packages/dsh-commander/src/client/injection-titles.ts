@@ -6,9 +6,10 @@
  * `source.previewTitle` 并固化；这里按 `data-chat-node-key` 把标题替换到已渲染的
  * 卡片上。只触碰带 `source.previewTitle` 的指挥官来源，其它插件的卡片保持原样。
  *
- * 与 dsh-diff-approval 的 comment-card 桥同一模式：session-scoped 隐形座位拿到
- * `useChat` 快照，MutationObserver 在聊天重渲染后补写标题。纯函数留在本模块，
- * 便于单测；DOM 副作用只在浏览器里安装。
+ * 与 dsh-diff-approval 的 comment-card 桥同一 join 模式（session-scoped 隐形座位拿
+ * `useChat` 快照 + 按 node key 改 DOM），但补写时机更早：座位用 layout effect 发布，
+ * MutationObserver/发布回调同步写标题，不排 rAF，避免默认文案先画一帧。纯函数留在
+ * 本模块，便于单测；DOM 副作用只在浏览器里安装。
  */
 
 /** Host 写进 durable `user/message.source` 的字段名。 */
@@ -159,26 +160,24 @@ export function subscribeInjectionTitles(listener: () => void): () => void {
  */
 export function attachInjectionTitleBridge(): () => void {
   if (typeof document === 'undefined' || document.body === null) return () => {}
-  let frame = 0
   let disposed = false
-  const ensure = (): void => {
-    frame = 0
+  /**
+   * 同步写标题，不排 rAF：
+   * - 座位在 useLayoutEffect 里发布 → 这个回调在 DOM 提交后、浏览器绘制前跑；
+   * - MutationObserver 回调本身也是绘制前的 microtask；
+   * 两条路径都在首帧前把默认文案换成最终标题，避免「先默认、再闪一下」。
+   */
+  const run = (): void => {
     if (disposed) return
     titleInjectionCards(document, published)
   }
-  const schedule = (): void => {
-    if (disposed || frame !== 0) return
-    frame = requestAnimationFrame(ensure)
-  }
-  const observer = new MutationObserver(schedule)
+  const observer = new MutationObserver(run)
   observer.observe(document.body, { childList: true, subtree: true, characterData: true })
-  const unsubscribe = subscribeInjectionTitles(schedule)
-  schedule()
+  const unsubscribe = subscribeInjectionTitles(run)
+  run()
   return () => {
     disposed = true
     unsubscribe()
     observer.disconnect()
-    if (frame !== 0) cancelAnimationFrame(frame)
-    frame = 0
   }
 }

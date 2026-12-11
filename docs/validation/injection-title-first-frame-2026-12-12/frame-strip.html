@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>注入标题首帧对照</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:26px 30px 30px; background:#1b1f27; color:#d7dce4; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Segoe UI",sans-serif; }
+  h1 { margin:0 0 4px; font-size:18px; font-weight:650; color:#eef1f5; letter-spacing:-.01em; }
+  .sub { margin:0 0 20px; font-size:12px; line-height:1.65; color:#8f97a3; }
+  .compare { display:flex; gap:28px; align-items:flex-start; }
+  .col { width:560px; }
+  .col-head { display:flex; align-items:baseline; gap:10px; margin:0 0 10px; }
+  .col-head h2 { margin:0; font-size:13px; font-weight:650; color:#eef1f5; }
+  .col-head p { margin:0; font-size:11.5px; color:#8f97a3; }
+  .frame { margin-bottom:14px; }
+  .frame-label { display:flex; align-items:center; gap:8px; margin:0 0 6px; font-size:11px; color:#8f97a3; font-variant-numeric:tabular-nums; }
+  .pill { display:inline-flex; align-items:center; border-radius:999px; padding:1px 7px; font-size:10px; font-weight:650; letter-spacing:.02em; }
+  .pill.bad { background:#49262b; color:#ff9daa; border:.5px solid #6d3038; }
+  .pill.good { background:#1e3a30; color:#8fe0b8; border:.5px solid #2f5e4a; }
+  .card { border:.5px solid #3a404a; border-radius:14px; background:#262b34; overflow:hidden; }
+  .card.bad { border-color:#6d3038; }
+  .card.good { border-color:#2f5e4a; }
+  .header { display:flex; align-items:center; gap:10px; width:100%; padding:12px 16px; border:0; background:none; color:#8f97a3; font:inherit; text-align:left; }
+  .icon { display:inline-flex; flex:none; color:inherit; }
+  .title { flex:1; min-width:0; overflow-wrap:anywhere; font-size:14px; line-height:20px; color:#c3c9d2; }
+  .time { flex:none; margin-left:auto; font-size:11px; color:#7d8592; }
+  .chevron { flex:none; color:#7d8592; }
+  .legend { margin-top:4px; font-size:11px; line-height:1.65; color:#7d8592; }
+</style></head><body>
+<h1>注入消息标题 · 首帧对照</h1>
+<p class="sub">真实 <code>lib/client.js</code> 在无头 Chrome 中跑逐帧探针：同一张 turn-trigger 卡片晚于标题映射出现。改前首帧仍是默认「收到执行请求」，下一帧才补成最终标题；改后首帧就是最终标题。</p>
+<div class="compare">
+  <section class="col">
+    <div class="col-head"><h2>改前</h2><p>被动 useEffect + rAF：defaultFrames = 1</p></div>
+    <div class="frame">
+      <div class="frame-label"><span class="pill bad">首帧 · 默认</span> rAF #N</div>
+      <div class="card bad"><button class="header" type="button" aria-expanded="false">
+        <span class="icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="2.5" y="1.8" width="8.4" height="11.4" rx="1.6" stroke="currentColor" stroke-width="1.15"/><path d="M6.7 5.2h4.8M6.7 7.6h4.8M6.7 10h3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/><path d="M11.2 10.2v3.1M9.9 12.1l1.3 1.3 1.3-1.3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="title">收到执行请求</span><time class="time">15:26</time>
+        <span class="chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button></div>
+    </div>
+    <div class="frame">
+      <div class="frame-label"><span class="pill good">下一帧 · 已补写</span> rAF #N+1</div>
+      <div class="card good"><button class="header" type="button" aria-expanded="false">
+        <span class="icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="2.5" y="1.8" width="8.4" height="11.4" rx="1.6" stroke="currentColor" stroke-width="1.15"/><path d="M6.7 5.2h4.8M6.7 7.6h4.8M6.7 10h3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/><path d="M11.2 10.2v3.1M9.9 12.1l1.3 1.3 1.3-1.3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="title">确认卡 · 补 会话停止后的指挥官注入 · 第 1 轮</span><time class="time">15:26</time>
+        <span class="chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button></div>
+    </div>
+  </section>
+  <section class="col">
+    <div class="col-head"><h2>改后</h2><p>useLayoutEffect + 同步 MutationObserver：defaultFrames = 0</p></div>
+    <div class="frame">
+      <div class="frame-label"><span class="pill good">首帧 · 即最终</span> rAF #N</div>
+      <div class="card good"><button class="header" type="button" aria-expanded="false">
+        <span class="icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="2.5" y="1.8" width="8.4" height="11.4" rx="1.6" stroke="currentColor" stroke-width="1.15"/><path d="M6.7 5.2h4.8M6.7 7.6h4.8M6.7 10h3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/><path d="M11.2 10.2v3.1M9.9 12.1l1.3 1.3 1.3-1.3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="title">确认卡 · 补 会话停止后的指挥官注入 · 第 1 轮</span><time class="time">15:26</time>
+        <span class="chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button></div>
+    </div>
+    <div class="frame">
+      <div class="frame-label"><span class="pill good">下一帧 · 保持</span> rAF #N+1</div>
+      <div class="card good"><button class="header" type="button" aria-expanded="false">
+        <span class="icon"><svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="2.5" y="1.8" width="8.4" height="11.4" rx="1.6" stroke="currentColor" stroke-width="1.15"/><path d="M6.7 5.2h4.8M6.7 7.6h4.8M6.7 10h3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/><path d="M11.2 10.2v3.1M9.9 12.1l1.3 1.3 1.3-1.3" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="title">确认卡 · 补 会话停止后的指挥官注入 · 第 1 轮</span><time class="time">15:26</time>
+        <span class="chevron"><svg viewBox="0 0 12 12" width="12" height="12" fill="none"><path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button></div>
+    </div>
+  </section>
+</div>
+<p class="legend">帧数据来自无头 Chrome 逐帧探针（真实 `lib/client.js` + React 19 + DSH turn-trigger 结构）。图为同一卡片结构的逐帧复现；旧实现的默认帧偶被同帧补写覆盖，因此合成器截图不一定能截到，以探针记录的 rAF 边界为准。</p>
+</body></html>

@@ -1,0 +1,35 @@
+{
+  "source": "一次性浏览器逐帧探针（真实 lib/client.js + React 19 + 无头 Chrome；方法见 REPORT §3）",
+  "method": "real lib/client.js + React 19 + DSH turn-trigger DOM + headless Chrome rAF probe",
+  "scenario": "title map published; card appears later (chat re-render/turn update)",
+  "variants": {
+    "before": {
+      "defaultFrames": 1,
+      "finalFrames": 48,
+      "firstCard": {
+        "t": 2439,
+        "hasCard": true,
+        "title": "收到执行请求"
+      },
+      "secondCardFrame": {
+        "t": 2489,
+        "hasCard": true,
+        "title": "确认卡 · 补 会话停止后的指挥官注入 · 第 1 轮"
+      }
+    },
+    "after": {
+      "defaultFrames": 0,
+      "finalFrames": 49,
+      "firstCard": {
+        "t": 2437,
+        "hasCard": true,
+        "title": "确认卡 · 补 会话停止后的指挥官注入 · 第 1 轮"
+      },
+      "secondCardFrame": {
+        "t": 2487,
+        "hasCard": true,
+        "title": "确认卡 · 补 会话停止后的指挥官注入 · 第 1 轮"
+      }
+    }
+  }
+}

@@ -71,12 +71,15 @@ DSH 没有“按 kind 注册标题”的扩展点，因此采用与 `dsh-diff-ap
 
 1. `dsh-commander` 在 session-scoped 的 `conversation.session.header.utilities` 注册一个隐形座位
    （`InjectionTitleSeat`）。shell 给它标准 `useChat` 选择器。
-2. 座位把 Chat 快照里 `source.kind` 以 `commander-` 开头、`source.previewTitle` 非空的节点
-   收成 `nodeKey → title` 映射并发布。
-3. `attachInjectionTitleBridge()` 监听 `document.body`（MutationObserver + rAF）。
-   对 `[data-chat-flow-kind="turn-trigger"]` 卡片，按 `data-chat-node-key` 找到映射，
-   把 header 里“无 svg 的 span”标题文本替换成固定标题；并打 `data-commander-injection-title`。
-4. 只触碰自己的映射；其它插件/DSH 内建来源保持原样。聊天重渲染会重置标题，桥会自动补写。
+2. 座位在 **`useLayoutEffect`**（浏览器）里把 Chat 快照中 `source.kind` 以 `commander-` 开头、
+   `source.previewTitle` 非空的节点收成 `nodeKey → title` 映射并发布；映射在 DOM 提交后、
+   浏览器绘制前就绪。
+3. `attachInjectionTitleBridge()` 监听 `document.body`。发布和 MutationObserver 回调都**同步**
+   执行标题替换（不再排 `requestAnimationFrame`）。对 `[data-chat-flow-kind="turn-trigger"]`
+   卡片，按 `data-chat-node-key` 找到映射，把 header 里“无 svg 的 span”标题文本替换成固定标题，
+   并打 `data-commander-injection-title`。
+4. 只触碰自己的映射；其它插件/DSH 内建来源保持原样。聊天重渲染会重置标题，桥会在同一个
+   microtask / layout 阶段补写，避免“默认文案先画一帧”。
 5. 无 `document` 的环境（SSR/headless/单测）安装为空操作。
 
 文件：
@@ -114,3 +117,45 @@ DSH 没有“按 kind 注册标题”的扩展点，因此采用与 `dsh-diff-ap
   - 历史消息不回填，仍保留旧标题。
 - 其它类型保持不变：`确认卡` / `确认超时` 已在尾部带轮次，`任务续派` / `依赖解锁` / `上游返工` / `看板状态` 不是“第几轮回报”，本轮不扩散改动。
 - 任务对象仍按 40 码点截断；轮次前缀不参与截断。
+
+
+## 8. 首帧补写（0.3.31 之后的闪烁修复）
+
+用户实测 0.3.31：卡片先显示「收到执行请求」，闪一下才变成完整标题。
+
+### 8.1 dsh-diff-approval 的真实做法
+
+源码：`/tmp/dsh-diff-approval`（v0.37.6，GitHub `9087/dsh-diff-approval`），
+对应已安装 bundle 的 `lib/client.js` 约 42417–42620 行。
+
+| 位置 | 事实 |
+|---|---|
+| `src/comment-ask.ts:398-409` | 评论以 `source.kind = 'diff-comment'` 投递。 |
+| `src/comment-ask.ts:443-456` | 走 `sessionController.resolveAgent()` + `agent.followup()`，和指挥官注入同一条 wake 通道。 |
+| `src/client/comment-card.ts:6-10` | 注释明确：DSH 的标题是封闭的 `source.kind` switch，未知 kind 回退「execution requested」，**没有正式标题字段**；所以它在 DOM 里修正标题。 |
+| `src/client/comment-card.ts:99-102` | `publishCommentCards(snapshot)` 发布 `nodeKey → comment` 映射。 |
+| `src/client/comment-card.ts:132-133` | 选择器 `[data-chat-flow-kind="turn-trigger"]`。 |
+| `src/client/comment-card.ts:164-175` | 按 `data-chat-node-key` 找卡片，替换标题 span。 |
+| `src/client/comment-card.ts:197-226` | `MutationObserver` + `requestAnimationFrame` 补写。 |
+| `src/client/comment-card-seat.tsx:42-45` | 座位用被动 `useEffect` 发布映射。 |
+
+结论：dsh-diff-approval **不是**把标题放进正式 source 字段，也没有走宿主标题入口；它和我们
+0.3.30 的实现是同一套 DOM 桥。它“看起来不闪”的主要原因是评论卡片通常在标题映射已经发布
+之后才挂载（历史回看/重新打开会话），而不是它有一条我们没接上的宿主扩展点。它同样存在
+“被动 effect + rAF”的理论窗口。
+
+### 8.2 本轮修复
+
+- 座位从被动 `useEffect` 改为浏览器 `useLayoutEffect`：DOM 提交后、绘制前发布标题映射。
+- 发布订阅和 MutationObserver 回调改为同步写 DOM，删除 `requestAnimationFrame` 等待。
+- 标题映射已发布、卡片晚出现（聊天重渲染/turn 更新）时，MutationObserver 的 microtask
+  在绘制前完成补写；逐帧探针从「旧实现 1 帧默认文案」变为「新实现 0 帧默认文案」。
+- 保留：只处理 `commander-*` 来源、40 码点截断、历史不回填、其它来源不动。
+
+### 8.3 剩余窗口（宿主限制）
+
+如果宿主把 `conversation.session.header.utilities` 座位的 `useChat` 快照更新排到卡片首次
+绘制之后的另一个 commit，那么发布映射时卡片已经画过一帧默认文案；插件侧无法完全消除这
+一帧。要彻底消除，只能让宿主在 turn-trigger 渲染时直接读取 `source` 上的标题，或允许替换
+`conversation.chat.node` 的 `turn-trigger` renderer；DSH 0.2.2-rc.3 没有这两个扩展点。
+dsh-diff-approval 也受同一限制。

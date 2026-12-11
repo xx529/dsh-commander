@@ -122,6 +122,8 @@ const snapshot = {
       { key: 'node-continue', data: { source: { kind: 'commander-task-continue', previewTitle: '任务续派 · 优化登录重试' } } },
       { key: 'node-reply', data: { source: { kind: 'commander-session-reply', previewTitle: '任务回报 · 第 1 轮 · 登录重试' } } },
       { key: 'node-other', data: { source: { kind: 'diff-comment' } } },
+      // 映射里已有、但卡片晚出现的节点：用来验证首帧补写不再依赖 rAF。
+      { key: 'node-late', data: { source: { kind: 'commander-task-continue', previewTitle: '任务续派 · 晚出现的卡片' } } },
     ],
   },
 }
@@ -147,6 +149,19 @@ ours.title.textContent = '收到执行请求'
 await act(async () => { await new Promise(resolve => window.requestAnimationFrame(() => resolve())) })
 await act(async () => { await new Promise(resolve => window.requestAnimationFrame(() => resolve())) })
 check('bridge restores title after a chat re-render', ours.title.textContent === '任务续派 · 优化登录重试', ours.title.textContent)
+
+// 首帧回归：标题映射已发布、卡片晚于座位出现时，补写必须在 MutationObserver 的
+// microtask 里同步完成，不能等 requestAnimationFrame（旧实现会等一帧，正是闪烁来源）。
+const late = makeCard('node-late')
+const realRaf = window.requestAnimationFrame
+let rafUsed = false
+window.requestAnimationFrame = () => { rafUsed = true; return 0 }
+globalThis.requestAnimationFrame = window.requestAnimationFrame
+await new Promise(resolve => setTimeout(resolve, 0))
+check('late card retitled without requestAnimationFrame', late.title.textContent === '任务续派 · 晚出现的卡片', late.title.textContent)
+check('late card bridge did not schedule a frame', rafUsed === false)
+window.requestAnimationFrame = realRaf
+globalThis.requestAnimationFrame = realRaf
 
 act(() => { root.unmount() })
 ours.title.textContent = '收到执行请求'
