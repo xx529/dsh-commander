@@ -10,8 +10,8 @@ import * as React from 'react'
 import type { ReactNode } from 'react'
 import {
   DEPENDENCY_LABEL_FULL_MIN_WIDTH, DEPENDENCY_LABEL_GLYPH_WIDTH, DEPENDENCY_LABEL_HEIGHT,
-  dependencyClosure, dependencyEdgeCurve, dependencyEdgeLabelWidth, dependencyEdgePath, dependencyEdgesOf,
-  dependenciesAllReleased, dependencyStateKey, edgeWaitsNextRound, placeDependencyLabel, sortDependencyEdges,
+  dependencyEdgeCurve, dependencyEdgeLabelWidth, dependencyEdgePath, dependencyEdgesOf,
+  dependenciesAllReleased, dependencyStateKey, edgeWaitsNextRound, placeDependencyLabel, sortDependencyEdges, visibleDependencyEdges,
 } from './board'
 import type { BoardCardBox, DependencyLabelBox } from './board'
 import type { TaskDependencyEdgeView, TaskView } from './types'
@@ -281,10 +281,11 @@ export function DependencyOverlay({
       setSize({ width, height })
       return
     }
-    const chain = dependencyClosure(tasks, activeTaskId)
     const base = wrap.getBoundingClientRect()
-    // 连线只量链上卡片；标签避让要量**全板**卡片内容，避免压到链外卡片。
+    // DOM 里实际渲染的卡片才是「当前可见卡片」：筛选/搜索/分页/隐藏列后的集合以它为准，
+    // 不能用快照全量 tasks 推边（否则被隐藏的一端仍可能留下悬空线）。
     const boxes = new Map<string, BoardCardBox>()
+    const visibleIds = new Set<string>()
     const contentBoxes: DependencyLabelBox[] = []
     wrap.querySelectorAll<HTMLElement>('[data-task-id]').forEach((element) => {
       const id = element.dataset.taskId
@@ -296,15 +297,21 @@ export function DependencyOverlay({
         top: rect.top - base.top,
         bottom: rect.bottom - base.top,
       }
+      visibleIds.add(id)
+      boxes.set(id, box)
       contentBoxes.push({
         left: box.left + CARD_CONTENT_INSET_X,
         right: box.right - CARD_CONTENT_INSET_X,
         top: box.top + CARD_CONTENT_INSET_Y,
         bottom: box.bottom - CARD_CONTENT_INSET_Y,
       })
-      if (chain.has(id)) boxes.set(id, box)
     })
-    const byId = new Map(tasks.map((task) => [task.id, task]))
+    if (!visibleIds.has(activeTaskId)) {
+      setEdges([])
+      setSize({ width, height })
+      return
+    }
+    const renderEdges = visibleDependencyEdges(tasks, activeTaskId, visibleIds)
     const labelTiers: readonly EdgeLabel['tier'][] = width >= DEPENDENCY_LABEL_FULL_MIN_WIDTH
       ? ['full', 'short', 'glyph']
       : ['glyph']
@@ -315,46 +322,35 @@ export function DependencyOverlay({
       const suffix = tier === 'full' ? '' : 'Short'
       return t(`board.card.depMode${mode === 'report' ? 'Report' : 'Done'}${suffix}`)
     }
-    for (const task of tasks) {
-      if (!chain.has(task.id)) continue
-      for (const depId of task.dependsOn ?? []) {
-        if (!chain.has(depId)) continue
-        const from = boxes.get(depId)
-        const to = boxes.get(task.id)
-        if (from === undefined || to === undefined) continue
-        // 新 Host 用 dependencyEdges 的档位状态；旧 Host/测试夹具缺该字段时按上游 status 判定。
-        const hasEdgeViews = Array.isArray(task.dependencyEdges) && task.dependencyEdges.length > 0
-        const edgeView = hasEdgeViews ? dependencyEdgesOf(task).find(edge => edge.taskId === depId) : undefined
-        const waiting = edgeView !== undefined
-          ? edgeView.state === 'waiting-accept' || edgeView.state === 'waiting-report'
-          : byId.get(depId)?.status !== 'done'
-        const mode: 'done' | 'report' = edgeView?.mode ?? 'done'
-        const curve = dependencyEdgeCurve(from, to)
-        let label: EdgeLabel | null = null
-        for (const tier of labelTiers) {
-          const text = labelText(mode, tier)
-          const labelWidth = tier === 'glyph' ? DEPENDENCY_LABEL_GLYPH_WIDTH : dependencyEdgeLabelWidth(text)
-          const spot = placeDependencyLabel(
-            curve, labelWidth, DEPENDENCY_LABEL_HEIGHT, { width, height }, contentBoxes, placed,
-          )
-          if (spot === null) continue
-          label = { text, tier, width: labelWidth, height: DEPENDENCY_LABEL_HEIGHT, x: spot.x, y: spot.y }
-          placed.push({
-            left: spot.x - labelWidth / 2,
-            right: spot.x + labelWidth / 2,
-            top: spot.y - DEPENDENCY_LABEL_HEIGHT / 2,
-            bottom: spot.y + DEPENDENCY_LABEL_HEIGHT / 2,
-          })
-          break
-        }
-        next.push({
-          key: `${depId}->${task.id}`,
-          d: dependencyEdgePath(from, to),
-          state: waiting ? 'waiting' : 'ready',
-          mode,
-          label,
+    for (const edge of renderEdges) {
+      const from = boxes.get(edge.dependencyId)
+      const to = boxes.get(edge.taskId)
+      if (from === undefined || to === undefined) continue
+      const curve = dependencyEdgeCurve(from, to)
+      let label: EdgeLabel | null = null
+      for (const tier of labelTiers) {
+        const text = labelText(edge.mode, tier)
+        const labelWidth = tier === 'glyph' ? DEPENDENCY_LABEL_GLYPH_WIDTH : dependencyEdgeLabelWidth(text)
+        const spot = placeDependencyLabel(
+          curve, labelWidth, DEPENDENCY_LABEL_HEIGHT, { width, height }, contentBoxes, placed,
+        )
+        if (spot === null) continue
+        label = { text, tier, width: labelWidth, height: DEPENDENCY_LABEL_HEIGHT, x: spot.x, y: spot.y }
+        placed.push({
+          left: spot.x - labelWidth / 2,
+          right: spot.x + labelWidth / 2,
+          top: spot.y - DEPENDENCY_LABEL_HEIGHT / 2,
+          bottom: spot.y + DEPENDENCY_LABEL_HEIGHT / 2,
         })
+        break
       }
+      next.push({
+        key: edge.key,
+        d: dependencyEdgePath(from, to),
+        state: edge.waiting ? 'waiting' : 'ready',
+        mode: edge.mode,
+        label,
+      })
     }
     setEdges(next)
     setSize({ width, height })
@@ -371,18 +367,58 @@ export function DependencyOverlay({
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(draw)
     }
-    const targets: Element[] = [wrap, ...Array.from(wrap.querySelectorAll('.dshc-board-columns, .dshc-board-column-body'))]
-    targets.forEach((element) => element.addEventListener('scroll', schedule, { passive: true }))
-    window.addEventListener('resize', schedule)
+    const isCardNode = (node: Node): boolean => {
+      if (!(node instanceof Element)) return false
+      return node.matches('[data-task-id]') || node.querySelector('[data-task-id]') !== null
+    }
+    const columns = wrap.querySelector('.dshc-board-columns')
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null
     observer?.observe(wrap)
+    const observedCards = new Set<Element>()
+    const observeCards = (): void => {
+      if (observer === null) return
+      wrap.querySelectorAll<HTMLElement>('.dshc-board-card[data-task-id]').forEach((element) => {
+        if (observedCards.has(element)) return
+        observedCards.add(element)
+        observer.observe(element)
+      })
+    }
+    observeCards()
+    // 卡片被筛选/搜索/分页/隐藏列移除或加回时，DOM 集合本身就是最准确的触发源；
+    // 列滚动容器（含隐藏列恢复后新建的 body）统一在 wrap 捕获阶段监听，避免漏绑。
+    const mutationObserver = typeof MutationObserver === 'function' && columns !== null
+      ? new MutationObserver((records) => {
+          let cardsChanged = false
+          for (const record of records) {
+            if (record.type !== 'childList') continue
+            if ([...record.addedNodes, ...record.removedNodes].some(isCardNode)) {
+              cardsChanged = true
+              break
+            }
+          }
+          if (!cardsChanged) return
+          observeCards()
+          schedule()
+        })
+      : null
+    mutationObserver?.observe(columns as Node, { childList: true, subtree: true })
+    // 直接绑定当前滚动容器（列隐藏恢复后 layoutKey 变化会重绑），同时保留 wrap 捕获兜底。
+    const scrollTargets: Element[] = [wrap, ...Array.from(wrap.querySelectorAll('.dshc-board-columns, .dshc-board-column-body'))]
+    scrollTargets.forEach((element) => element.addEventListener('scroll', schedule, { passive: true }))
+    wrap.addEventListener('scroll', schedule, { passive: true, capture: true })
+    wrap.addEventListener('animationend', schedule, true)
+    window.addEventListener('resize', schedule)
     return () => {
-      targets.forEach((element) => element.removeEventListener('scroll', schedule))
+      scrollTargets.forEach((element) => element.removeEventListener('scroll', schedule))
+      wrap.removeEventListener('scroll', schedule, { capture: true } as AddEventListenerOptions)
+      wrap.removeEventListener('animationend', schedule, true)
       window.removeEventListener('resize', schedule)
+      mutationObserver?.disconnect()
       observer?.disconnect()
+      observedCards.clear()
       if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame)
     }
-  }, [draw, wrapRef])
+  }, [draw, layoutKey, wrapRef])
 
   return (
     <svg

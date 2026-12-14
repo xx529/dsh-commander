@@ -12,6 +12,7 @@ import {
   reconcileReviewAnchors, sameLocalDay, shouldCollapseSummary,
   sortColumnTasks, sortProposedColumnTasks, boardStatusEnteredAt, statusLabelKey, storeBoardRead, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
+  visibleDependencyEdges,
   dependencyEdgeCurve, dependencyEdgePointAt, dependencyEdgeLabelWidth, placeDependencyLabel,
   DEPENDENCY_LABEL_GLYPH_WIDTH, DEPENDENCY_LABEL_HEIGHT, DEPENDENCY_LABEL_FULL_MIN_WIDTH,
   isStartedTaskStatus, edgeWaitsNextRound,
@@ -577,6 +578,46 @@ test('dependencyClosure walks both directions for hover highlighting', () => {
   assert.deepEqual([...dependencyClosure(rows, 'lonely')], ['lonely'])
   assert.deepEqual([...dependencyClosure(rows, 'missing')], ['missing'])
   assert.deepEqual([...downstreamCounts(rows).entries()].sort(), [['a', 1], ['b', 1]])
+})
+
+test('visibleDependencyEdges only draws edges whose both ends are currently rendered', () => {
+  const depA = task({ id: 'dep_a', status: 'running' })
+  const depB = task({ id: 'dep_b', status: 'running' })
+  const target = task({
+    id: 'target',
+    status: 'proposed',
+    dependsOn: ['dep_a', 'dep_b'],
+    dependencyEdges: [
+      { taskId: 'dep_a', title: 'A', status: 'running', mode: 'done', explicit: false, state: 'waiting-accept' },
+      { taskId: 'dep_b', title: 'B', status: 'running', mode: 'report', explicit: true, state: 'waiting-report' },
+    ],
+  })
+  const rows = [depA, depB, target]
+  assert.deepEqual(
+    visibleDependencyEdges(rows, 'target', new Set(['dep_a', 'dep_b', 'target'])).map((edge) => edge.key).sort(),
+    ['dep_a->target', 'dep_b->target'],
+  )
+  // 隐藏一个依赖：只剩一端 → 整条边隐藏，保留的边仍带正确档位/状态。
+  const partial = visibleDependencyEdges(rows, 'target', new Set(['dep_a', 'target']))
+  assert.deepEqual(partial.map((edge) => edge.key), ['dep_a->target'])
+  assert.equal(partial[0]?.waiting, true)
+  assert.equal(partial[0]?.mode, 'done')
+  // 锚点自身被隐藏/空结果：没有任何连线。
+  assert.deepEqual(visibleDependencyEdges(rows, 'target', new Set(['dep_a', 'dep_b'])), [])
+  assert.deepEqual(visibleDependencyEdges(rows, 'target', new Set()), [])
+  assert.deepEqual(visibleDependencyEdges(rows, null, new Set(['dep_a', 'dep_b', 'target'])), [])
+  // 没有入边的单卡片：0 条边。
+  assert.deepEqual(visibleDependencyEdges([task({ id: 'solo' })], 'solo', new Set(['solo'])), [])
+  // 隐藏节点不能把两个可见节点串成链。
+  const hiddenMiddle = [task({ id: 'left', status: 'running', dependsOn: ['mid'] }), task({ id: 'mid', status: 'running' }), task({ id: 'right', status: 'running', dependsOn: ['left'] })]
+  assert.deepEqual(visibleDependencyEdges(hiddenMiddle, 'right', new Set(['left', 'right'])).map((edge) => edge.key), ['left->right'])
+})
+
+test('dependencyClosure ignores dependency ids that are not in the visible task set', () => {
+  const visible = [task({ id: 'a' }), task({ id: 'b', dependsOn: ['a'] })]
+  assert.deepEqual([...dependencyClosure(visible, 'b')].sort(), ['a', 'b'])
+  const withMissing = [...visible, task({ id: 'c', dependsOn: ['gone'] })]
+  assert.deepEqual([...dependencyClosure(withMissing, 'c')], ['c'])
 })
 
 test('dependencyClosure returns the whole graph, including sibling prerequisites', () => {

@@ -15,7 +15,7 @@ import type { TaskRuntimeView, TaskView } from './types'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, boardCapabilityBadge, buildBoardPatch, canAcceptTask, canArchiveTask, canRepairReply,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText,
-  boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS,
+  boardColumnOf, boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS,
   createHoverHysteresis, boardVisibleTasks, boardWorkspaceFilterOptions, boardWorkspaceFilterSummary,
   filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
   formatBoardTime, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
@@ -938,6 +938,31 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
     return counts
   }, [visibleBoardTasks])
   const workspaceCounts = React.useMemo(() => boardWorkspaceCounts(visibleBoardTasks), [visibleBoardTasks])
+  // 卡片被筛选/搜索隐藏后不会触发 mouseleave：清掉指向已隐藏任务的悬停/行高亮，避免旧链残留。
+  React.useEffect(() => {
+    if (hoveredTaskId === null) return
+    if (visibleBoardTasks.some(task => task.id === hoveredTaskId)) return
+    hoverClearRef.current?.clearNow()
+    setHoveredTaskId(null)
+    setHoveredDependencyEdge(null)
+  }, [hoveredTaskId, visibleBoardTasks])
+  React.useEffect(() => {
+    if (hoveredDependencyEdge === null) return
+    const taskId = hoveredDependencyEdge.split('->')[1]
+    if (taskId === undefined || !visibleBoardTasks.some(task => task.id === taskId)) setHoveredDependencyEdge(null)
+  }, [hoveredDependencyEdge, visibleBoardTasks])
+  // 实际渲染的卡片集合（筛选/搜索/隐藏列/终态排除后）参与布局签名：任何可见集合变化都重算连线。
+  const renderedCardIds = React.useMemo(
+    () => filteredTasks
+      .filter(task => {
+        const column = boardColumnOf(task.status)
+        return column !== 'trash' && column !== 'unknown' && !hidden.includes(column)
+      })
+      .map(task => task.id)
+      .sort()
+      .join(','),
+    [filteredTasks, hidden],
+  )
   // 切到回收站时清掉悬停态与待清除计时器，避免回到看板时残留一条旧链。
   React.useEffect(() => {
     hoverClearRef.current?.dispose()
@@ -1580,12 +1605,12 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
           ))}
           </div>
           <DependencyOverlay
-            tasks={filteredTasks}
+            tasks={visibleBoardTasks}
             activeTaskId={activeTaskId}
             wrapRef={boardWrapRef}
             t={t}
             highlightEdgeKey={hoveredDependencyEdge}
-            layoutKey={`${columnFr.join(',')}:${hidden.join(',')}:${String(state.rev)}:${String(filteredTasks.length)}`}
+            layoutKey={`${columnFr.join(',')}:${hidden.join(',')}:${density}:${String(state.rev)}:${renderedCardIds}`}
           />
         </div>
       ) : (

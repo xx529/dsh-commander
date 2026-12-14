@@ -1279,6 +1279,7 @@ export function buildTaskRounds(task: TaskView, detail: TaskDetailView): TaskRou
  */
 export function dependencyClosure(tasks: readonly TaskView[], taskId: string): ReadonlySet<string> {
   const neighbors = new Map<string, string[]>()
+  const present = new Set(tasks.map((task) => task.id))
   const link = (id: string, other: string): void => {
     const list = neighbors.get(id) ?? []
     if (!list.includes(other)) list.push(other)
@@ -1286,6 +1287,8 @@ export function dependencyClosure(tasks: readonly TaskView[], taskId: string): R
   }
   for (const task of tasks) {
     for (const dep of task.dependsOn ?? []) {
+      // 只连当前集合内确实存在的卡片：被筛选/隐藏列/回收站移除的节点不能把两头串起来。
+      if (!present.has(dep)) continue
       link(task.id, dep)
       link(dep, task.id)
     }
@@ -1302,6 +1305,55 @@ export function dependencyClosure(tasks: readonly TaskView[], taskId: string): R
     }
   }
   return seen
+}
+
+export interface DependencyRenderEdge {
+  key: string
+  dependencyId: string
+  taskId: string
+  waiting: boolean
+  mode: 'done' | 'report'
+}
+
+/**
+ * 当前可见卡片集合上的依赖连线：只遍历 visibleTaskIds 里实际渲染的卡片，
+ * 两端都必须可见；锚点不可见、任一端被筛选/分页/隐藏列拿掉时整条边隐藏。
+ * 与 DependencyOverlay 的 DOM 测量同源，供渲染层与单测共用。
+ */
+export function visibleDependencyEdges(
+  tasks: readonly TaskView[],
+  activeTaskId: string | null,
+  visibleTaskIds?: ReadonlySet<string>,
+): DependencyRenderEdge[] {
+  if (activeTaskId === null || activeTaskId === '') return []
+  const visibleTasks = visibleTaskIds === undefined
+    ? tasks
+    : tasks.filter((task) => visibleTaskIds.has(task.id))
+  const visibleIds = new Set(visibleTasks.map((task) => task.id))
+  if (!visibleIds.has(activeTaskId)) return []
+  const chain = dependencyClosure(visibleTasks, activeTaskId)
+  const byId = new Map(tasks.map((task) => [task.id, task]))
+  const edges: DependencyRenderEdge[] = []
+  for (const task of visibleTasks) {
+    if (!chain.has(task.id)) continue
+    for (const depId of task.dependsOn ?? []) {
+      if (!chain.has(depId) || !visibleIds.has(depId)) continue
+      const hasEdgeViews = Array.isArray(task.dependencyEdges) && task.dependencyEdges.length > 0
+      const edgeView = hasEdgeViews ? dependencyEdgesOf(task).find((edge) => edge.taskId === depId) : undefined
+      const waiting = edgeView !== undefined
+        ? edgeView.state === 'waiting-accept' || edgeView.state === 'waiting-report'
+        : byId.get(depId)?.status !== 'done'
+      const mode: 'done' | 'report' = edgeView?.mode ?? 'done'
+      edges.push({
+        key: `${depId}->${task.id}`,
+        dependencyId: depId,
+        taskId: task.id,
+        waiting,
+        mode,
+      })
+    }
+  }
+  return edges
 }
 
 /** 每个任务被多少个任务依赖（卡片「下游 N」）。 */
