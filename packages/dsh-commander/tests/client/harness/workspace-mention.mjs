@@ -51,7 +51,12 @@ const snapshot = {
   panel: 'present',
   capabilityPanel: 'present',
   counts: {},
-  tasks: [],
+  tasks: [
+    { id: 'task_p0', title: '实现足球实验调优平台P0', status: 'running' },
+    { id: 'task_docs', title: '整理看板交互说明', status: 'review' },
+    { id: 'task_archived', title: '已归档任务', status: 'archived' },
+    { id: 'task_cancelled', title: '已取消任务', status: 'cancelled' },
+  ],
   workspaces: [
     { id: 'aaaaaaaa1111', name: 'Alpha', path: '/repos/alpha', allowed: true },
     { id: 'bbbbbbbb2222', name: 'Beta', path: '/repos/beta', allowed: true },
@@ -134,12 +139,14 @@ const applyError = (() => {
 check('apply() does not throw', applyError === null, applyError?.message)
 
 await new Promise(resolveWait => setTimeout(resolveWait, 100))
-check('one extra @ source registered', registered.length === 1, String(registered.length))
-const triggerSource = registered[0]
+check('two extra @ sources registered', registered.length === 2, registered.map(source => source.name).join(','))
+const triggerSource = registered.find(source => source.name === 'commander-workspace')
+const taskSource = registered.find(source => source.name === 'commander-tasks')
 check('source trigger is @', triggerSource?.trigger === '@', String(triggerSource?.trigger))
 check('source name is unique', triggerSource?.name === 'commander-workspace', String(triggerSource?.name))
 check('source order leads native groups', triggerSource?.order === -10, String(triggerSource?.order))
 check('source hides its raw group title', triggerSource?.showGroupTitle === false, String(triggerSource?.showGroupTitle))
+check('task source trigger/order are wired', taskSource?.trigger === '@' && taskSource?.order === -9, `${String(taskSource?.trigger)}/${String(taskSource?.order)}`)
 
 const worker = await triggerSource.candidates({ sessionId: 'session-worker' }, { query: '' })
 check('normal session contributes no workspace rows', worker.length === 0, String(worker.length))
@@ -158,6 +165,24 @@ const pick = commander.length === 0
   : triggerSource.onPick({ candidate: commander[0], session: { sessionId: 'session-commander' } })
 check('pick returns plain text with a trailing space', pick?.text === '@Alpha ', JSON.stringify(pick))
 check('picked text has no structured payload', pick !== undefined && Object.keys(pick).sort().join(',') === 'text', pick === undefined ? 'undefined' : Object.keys(pick).join(','))
+
+const workerTasks = await taskSource.candidates({ sessionId: 'session-worker' }, { query: '' })
+check('normal session contributes no task rows', workerTasks.length === 0, String(workerTasks.length))
+
+const boardTasks = await taskSource.candidates({ sessionId: 'session-commander' }, { query: '' })
+check('commander session lists active board tasks', boardTasks.length === 2, boardTasks.map(row => row.label).join(','))
+check('task rows show title + id + section', boardTasks[0]?.label === '实现足球实验调优平台P0' && boardTasks[0]?.description === 'task_p0' && boardTasks[0]?.section === '看板任务', JSON.stringify(boardTasks[0]))
+check('trash tasks are excluded', boardTasks.every(row => row.label !== '已归档任务' && row.label !== '已取消任务'))
+
+const filteredTasks = await taskSource.candidates({ sessionId: 'session-commander' }, { query: '看板' })
+check('query filters tasks by title', filteredTasks.length === 1 && filteredTasks[0]?.label === '整理看板交互说明', filteredTasks.map(row => row.label).join(','))
+const filteredById = await taskSource.candidates({ sessionId: 'session-commander' }, { query: 'TASK_P0' })
+check('query filters tasks by id case-insensitively', filteredById.length === 1 && filteredById[0]?.description === 'task_p0', filteredById.map(row => row.label).join(','))
+
+const taskPick = boardTasks.length === 0
+  ? undefined
+  : taskSource.onPick({ candidate: boardTasks[0], session: { sessionId: 'session-commander' } })
+check('task pick returns title + id + trailing space', taskPick?.text === '实现足球实验调优平台P0 task_p0 ', JSON.stringify(taskPick))
 
 for (const dispose of disposers.reverse()) {
   try { if (typeof dispose === 'function') dispose() } catch { /* best effort */ }

@@ -32,6 +32,7 @@ import type {
 import { createLazySessionStatus, createOpenSession } from './lazy-services'
 import { installOpenSessionChannel } from './open-session-channel'
 import { installWorkspaceMention } from './workspace-mention'
+import { installTaskMention } from './task-mention'
 
 // Harness 用：直接构造卡片描述符并渲染右侧栏内容（不经过宿主）。
 export { createBoardCard }
@@ -131,6 +132,18 @@ function applyClient(ctx: ClientContext): void {
     })
   } catch (error) {
     console.error('[dsh-commander] workspace @ shortcut installation failed', error)
+  }
+
+  // 看板任务的 `@` 引用：与工作区来源走同一 input-trigger 管线，仅指挥官
+  // 会话有候选；只读 store 快照中的活跃看板任务（不含回收站）。
+  let taskMentionInstalled = false
+  try {
+    taskMentionInstalled = installTaskMention(ctx, {
+      getView: () => store.getSnapshot(),
+      t,
+    })
+  } catch (error) {
+    console.error('[dsh-commander] task @ shortcut installation failed', error)
   }
 
   // Slots first: they are the product surface. Locale dictionaries and the
@@ -320,6 +333,7 @@ function applyClient(ctx: ClientContext): void {
     openSession: openSession !== undefined,
     approvalSource: sessionStatus !== undefined,
     workspaceMention: workspaceMentionInstalled,
+    taskMention: taskMentionInstalled,
   })
 }
 

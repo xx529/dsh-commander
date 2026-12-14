@@ -800,7 +800,10 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-card-title {
   flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; line-height: var(--dshc-board-title-line);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+  padding: 0; border: 0; background: none; color: inherit; font-family: inherit; text-align: left; cursor: pointer;
+  appearance: none;
 }
+.dshc-board-card-title:hover { color: var(--dsw-alias-brand-primary); }
 /* 关键词命中：只加底色，不换字体/内边距，避免影响标题两行截断与 chip 的 max-content 宽度。 */
 .dshc-board-keyword-hit {
   padding: 0; border-radius: 2px; color: inherit;

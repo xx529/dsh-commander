@@ -443,6 +443,7 @@ const zh: LocaleDict = {
   'board.card.actions': '卡片操作',
   'board.card.runStat': '已运行 {duration} · {steps} 步',
   'board.card.steps': '{steps} 步',
+  'board.card.titleCopyHint': '点击复制任务标题与 ID',
   'board.activity.running': '执行中',
   'board.activity.done': '完成',
   'board.activity.finished': '已完成',
@@ -1103,6 +1104,10 @@ const zh: LocaleDict = {
   'at.loading': '正在加载工作区…',
   'at.empty': '没有已启用的工作区',
   'at.emptyHint': '在「设置 → 指挥官 → 工作区」里启用后可用',
+  'at.tasksSection': '看板任务',
+  'at.tasksLoading': '正在加载任务…',
+  'at.tasksEmpty': '看板上没有任务',
+  'at.tasksEmptyHint': '先创建或派发任务后再引用',
 }
 
 const en: LocaleDict = {
@@ -1540,6 +1545,7 @@ const en: LocaleDict = {
   'board.card.actions': 'Card actions',
   'board.card.runStat': 'Running {duration} · {steps} steps',
   'board.card.steps': '{steps} steps',
+  'board.card.titleCopyHint': 'Click to copy task title and ID',
   'board.activity.running': 'Running',
   'board.activity.done': 'Done',
   'board.activity.finished': 'Finished',
@@ -2200,6 +2206,10 @@ const en: LocaleDict = {
   'at.loading': 'Loading workspaces…',
   'at.empty': 'No enabled workspaces',
   'at.emptyHint': 'Enable one in Settings → Commander → Workspaces',
+  'at.tasksSection': 'Board tasks',
+  'at.tasksLoading': 'Loading tasks…',
+  'at.tasksEmpty': 'No tasks on the board',
+  'at.tasksEmptyHint': 'Create or dispatch a task first',
 }
 
 /** Dictionaries handed to `ctx.locale.register`. */

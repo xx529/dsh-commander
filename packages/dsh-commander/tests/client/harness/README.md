@@ -12,6 +12,7 @@
 | `board-motion.mjs` | 看板卡片移动动效：jsdom + 固定布局/WAAPI stub，跨列 ghost/目标槽/落位清理、列内排序抬升、快速连点不堆叠、reduced-motion 即时路径；同时输出事务耗时 p50/p95 | 28 |
 | `board-hover.mjs` | 看板悬停迟滞：横穿 8px 卡片间隙 10 次锚点不掉空、快速扫过 5 张逐个响应、停在空隙超过 120ms 收起、离开看板根节点立即收起；输出事件日志 | 7 |
 | `board-drawer-input.mjs` | 任务明细「继续派发」输入稳定性：打开即聚焦、连续 `task.updated`（整行覆盖、对象引用变化）期间焦点与已输入文本保持、Shift+Enter 换行不提交、输入法 composing 时 Enter 不提交、Enter 提交完整文本并清空收起、提交后焦点回触发按钮、1000 字长文本完整保留 | 14 |
+| `board-task-reference.mjs` | 任务卡标题点击复制「标题 taskId」+「已复制」短反馈且不打开明细；卡片其他区域仍打开加载中明细；加载中按 Esc 关闭后请求完成不得重新弹出（关闭优先）；再次点击才重新打开并展示详情 | 11 |
 | `board-dependency-gate.mjs` | 依赖门禁行内切换（2026-12-11）：单条=锁链 icon+标题+两档开关（无彩色圆点、无浮层）、多条折叠「依赖 N · 阻塞 n · 等待 n」/展开逐条、无依赖不渲染、右上角阻塞胶囊移除而待报/未读保留、悬停依赖行只高亮对应入边、点开关直接写 `setDependencyUnlock`（无二次确认）、明细抽屉同一开关与默认/人设判定；**人用依赖编辑器**：开工提示/移除/添加/全量保存/5 秒撤销回归 | 43 |
 | `board-edge-label.mjs` | 连线档位标签：hover 显示验收后/报告后（与 chip/抽屉同文案）、标签盒不压卡片内容且不越出看板可视区、570 档退化为 ✓/◐、卡片位移/隐藏列后重算 | 18 |
 | `board-filter-edges.mjs` | 筛选/搜索后依赖连线同步：扇出 3 条、筛选隐藏依赖只保留两端可见的边且无悬空线、隐藏锚点/空结果/单卡片 0 边、清空筛选恢复完整且对齐、密度切换位移重算、隐藏列恢复后滚动仍对齐 | 15 |
@@ -24,7 +25,7 @@
 | `peek-actions.mjs` | 审批允许/提问选项+提交/派发采用都能在 336×124 peek 直接完成，全程不展开 card；多卡通过 set_bubble_stack 自适应高度 | 12 |
 | `expired-click.mjs` | staleAt 过期后按钮仍可点；Host 404 显示明确「请求已过期」且不静默收卡 | 4 |
 | `open-session-main.mjs` | 主窗口 bundle：SSE `?client=main`、`native.open-session` → `uiWorkspace.openSession` → ack switched；uiWorkspace 缺失 / 同步抛错 → ack failed；脏帧/重复 requestId 不重复执行 | 10 |
-| `workspace-mention.mjs` | 指挥官 `@` 工作区：bundle 经 `ctx.inject` 晚解析 `inputTriggers` 且不进入 boot inject、只注册一个 `@` 来源；普通会话零候选；指挥官会话只列 `allowed=true`、名称+路径、去重名 id8；选中返回 `@name ` 纯文本 | 18 |
+| `workspace-mention.mjs` | 指挥官 `@` 工作区与看板任务：bundle 经 `ctx.inject` 晚解析 `inputTriggers` 且不进入 boot inject、注册工作区与任务两个 `@` 来源；普通会话零候选；指挥官会话工作区只列 `allowed=true`、名称+路径、去重名 id8，任务只列活跃看板任务（不含回收站）、标题+id、按标题/id 过滤；选中分别返回 `@name ` 与「标题 taskId 」纯文本 | 26 |
 | `injection-titles.mjs` | 注入消息预览标题桥：真实 bundle 注册 session-scoped 隐形座位；`useChat` 快照只把 `source.previewTitle` 写到指挥官 turn-trigger 卡片；非指挥官来源不动；聊天重渲染后自动补写；卡片晚出现时首帧同步补写（不排 rAF）；**改标题保留 React 文本节点；标题映射不变的流式快照不重写属性、不重扫全页；无关聊天文本变化（60 批）不写标题属性**；座位卸载后停止 | 16 |
 | `window-ball.mjs` | 原生球窗口（role=ball）：running=3 时 F Canvas 存在、review 不显示球角标、`ui.orbActivity=off` 卸载 Canvas、`commander.config` 推送后设置即时生效 | 7 |
 | `run-harness.mjs` | 依次跑上面全部脚本并汇总退出码 | — |

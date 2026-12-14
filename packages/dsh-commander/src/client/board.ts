@@ -1486,6 +1486,15 @@ export function boardVisibleTasks(tasks: readonly TaskView[]): TaskView[] {
   })
 }
 
+/**
+ * 任务引用纯文本：`任务标题 + 空格 + 任务 id`。
+ * 卡片标题点击复制与 `@` 任务引用共用同一格式；无标题时退化为任务 id。
+ */
+export function taskReferenceText(task: Pick<TaskView, 'id' | 'title'>): string {
+  const title = typeof task.title === 'string' ? task.title.trim() : ''
+  return title === '' ? task.id : `${title} ${task.id}`
+}
+
 /** 快照 `workSessions` 里与看板提示相关的字段（Host 已带 title 时直接复用）。 */
 export interface BoardSessionLink {
   sessionId: string

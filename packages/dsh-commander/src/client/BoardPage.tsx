@@ -26,7 +26,7 @@ import {
   normalizeBoardKeyword, toggleBoardHidden, visibleBoardColumnFr,
   BOARD_DENSITY_STORAGE_KEY, BOARD_DENSITY_OVERRIDES_STORAGE_KEY, BOARD_DENSITY_EVENT,
   normalizeBoardDensity, normalizeBoardDensityOverrides, readStoredBoardDensity, readStoredBoardDensityOverrides, storeBoardDensityPref,
-  boardCardDensity, toggleBoardCardDensity,
+  boardCardDensity, toggleBoardCardDensity, taskReferenceText,
 } from './board'
 import type {
   BoardColumnId, BoardDensity, BoardDensityOverrides, BoardFilter, BoardFilterOption, BoardReadMap, BoardTimeRange,
@@ -41,6 +41,7 @@ import { BoardDependencyStrip, DependencyOverlay } from './BoardDependencies'
 import { useBoardMotion } from './useBoardMotion'
 import { TaskModal, type TaskDetailLoad } from './TaskModal'
 import { BoardActivity, BoardActivityCompact } from './BoardActivity'
+import { copyMaterialText } from './Materials'
 
 /** 标题 pending 兜底：首次看到未就绪标题后，隔多久补一次 board 快照（每会话只一次）。 */
 const TITLE_PENDING_RETRY_MS = 4_000
@@ -653,6 +654,9 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
   const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [tab, setTab] = React.useState<'board' | 'trash'>('board')
   const [drawer, setDrawer] = React.useState<DrawerState | null>(null)
+  // 明细加载请求序号：关闭/切换任务时递增；旧请求返回后不得再写回 drawer。
+  // 修复「加载中按 Esc 关闭，请求完成后弹框又出现」的竞态。
+  const drawerRequestRef = React.useRef(0)
   // 待验收未读：Host 单源（快照/SSE boardRead）与旧 Host 的 localStorage 降级。
   // 桌面壳（独立 WebView）与 DSH 主窗口读同一份 Host 状态，避免各写各的本地存储。
   const [legacyReadState, setLegacyReadState] = React.useState<BoardReadMap>(() => readStoredBoardRead())
@@ -762,10 +766,10 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
   const [gateToast, setGateToast] = React.useState<{ message: string; undo?: () => void } | null>(null)
   const gateToastTimer = React.useRef<number | undefined>(undefined)
   React.useEffect(() => () => { if (gateToastTimer.current !== undefined) window.clearTimeout(gateToastTimer.current) }, [])
-  const showGateToast = (message: string, undo?: () => void): void => {
+  const showGateToast = (message: string, undo?: () => void, durationMs = 5000): void => {
     setGateToast({ message, ...(undo !== undefined ? { undo } : {}) })
     if (gateToastTimer.current !== undefined) window.clearTimeout(gateToastTimer.current)
-    gateToastTimer.current = window.setTimeout(() => { setGateToast(null); gateToastTimer.current = undefined }, 5000)
+    gateToastTimer.current = window.setTimeout(() => { setGateToast(null); gateToastTimer.current = undefined }, durationMs)
   }
   /** 标题 pending 超过兜底窗口的会话：显示短 id，避免永远停在「标题加载中」。 */
   const [titleGraceOver, setTitleGraceOver] = React.useState<ReadonlySet<string>>(() => new Set())
@@ -1040,8 +1044,11 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
         setLegacyReadState(next)
       }
     }
+    const request = ++drawerRequestRef.current
     setDrawer({ phase: 'loading', taskId })
     void store.getTaskDetail(taskId).then(result => {
+      // 用户关闭或切换到别的任务后，旧请求的结果必须丢弃（关闭优先）。
+      if (drawerRequestRef.current !== request) return
       if (result.ok) {
         setDrawer({ phase: 'ready', taskId, detail: result.data })
         return
@@ -1056,13 +1063,16 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
    * 否则明细关了、浮层会留在看板上。
    */
   const closeDrawer = (): void => {
+    drawerRequestRef.current += 1
     setDrawer(null)
   }
 
   const refreshDrawer = (taskId: string): void => {
     // 卡片 hover 快捷验收不打开详情：没有对应抽屉时不要因为刷新把抽屉弹出来。
     if (drawer === null || drawer.taskId !== taskId) return
+    const request = ++drawerRequestRef.current
     void store.getTaskDetail(taskId).then(result => {
+      if (drawerRequestRef.current !== request) return
       if (result.ok) setDrawer({ phase: 'ready', taskId, detail: result.data })
     })
   }
@@ -1115,6 +1125,13 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
     if (value === '' || value === task.title) return
     void store.patchBoardTask(task.id, buildBoardPatch('title', value.slice(0, 200))).then(result => {
       if (result.ok) refreshDrawer(task.id)
+    })
+  }
+
+  /** 点击卡片标题：复制「标题 taskId」并给出短暂反馈，不打开详情。 */
+  const copyTaskReference = (task: TaskView): void => {
+    void copyMaterialText(taskReferenceText(task)).then(ok => {
+      showGateToast(ok ? t('board.modal.copied') : t('board.modal.copyFailed'), undefined, 1600)
     })
   }
 
@@ -1412,10 +1429,16 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                       />
                     ) : null}
                     <div className="dshc-board-card-head">
-                      <span
+                      <button
+                        type="button"
                         className="dshc-board-card-title"
-                        title={compact ? (task.title ?? task.id) : undefined}
-                      ><BoardKeywordText text={task.title ?? task.id} keyword={filter.keyword} /></span>
+                        title={compact ? (task.title ?? task.id) : t('board.card.titleCopyHint')}
+                        onClick={event => {
+                          // 标题点击只复制引用，绝不冒泡成「打开详情」。
+                          event.stopPropagation()
+                          copyTaskReference(task)
+                        }}
+                      ><BoardKeywordText text={task.title ?? task.id} keyword={filter.keyword} /></button>
                       {compact || cardBadges.length === 0 ? null : <span className="dshc-board-card-flags">{cardBadges}</span>}
                     </div>
                     {compact ? (
