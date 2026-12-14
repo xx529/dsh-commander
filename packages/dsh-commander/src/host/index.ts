@@ -23,6 +23,7 @@ import { createBoardService } from './board/service.ts'
 import { createTurnReplyInjector } from './trigger/injection.ts'
 import { createTaskActions } from './tasks/actions.ts'
 import { createTaskStatusNotices } from './tasks/status-notices.ts'
+import { createTaskDependencyNotices } from './tasks/dependency-notices.ts'
 import { createDependencyNotifier } from './tasks/notifications.ts'
 import { createMessageRing } from './session/messages.ts'
 import { backfillCommanderMessages, subscribeCommanderEvents, type CommanderStatusState } from './session/commander-events.ts'
@@ -367,6 +368,16 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   })
   ctx.effect(() => statusNotices.attach())
   ctx.effect(() => () => statusNotices.dispose())
+  // 5a01) 人操作依赖变更（新增/删除/替换）：与 [task-status] 同一静默通道，下一轮 pre-step 注入
+  // [task-dependencies-changed]；不替代 [task-unblocked]/[task-handoff]，不唤醒、不改任务数据。
+  const dependencyNotices = createTaskDependencyNotices({
+    ctx,
+    commanderSessionId: () => stores.config.get().commander.sessionId,
+    getTask: (taskId) => stores.tasks.get(taskId),
+    logger,
+  })
+  ctx.effect(() => dependencyNotices.attach())
+  ctx.effect(() => () => dependencyNotices.dispose())
   // 5a0) 派发确认超时提醒：只注入 commander 上下文，不自动派发/不改任务状态。
   dispatchTimeoutNotifier = createDispatchTimeoutNotifier({
     currentPending: () => dispatchService.currentPending(),
@@ -754,6 +765,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     sessionImages,
     onTaskSettled: invalidatePendingForTask,
     onTaskChanged: (task) => broadcastTaskChange(task),
+    onDependenciesChanged: (change) => dependencyNotices.record(change),
     dependencyNotifier,
     rotation,
     getRotation: () => rotation.view(),

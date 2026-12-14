@@ -6,6 +6,8 @@
 > 依据：`docs/architecture/dependency-backfill-entry-evaluation-2026-12-10.md` §5/§7/§8.4（方案 A：人专用依赖编辑器 + 补投 + 审计）
 > 状态：**已实现并验证**。不改状态机、不新增门控不变量、不发版。
 
+> **2026-12-14 补注**：人工改依赖的静默 context 注入 `[task-dependencies-changed]` 由 `docs/architecture/task-dependencies-changed-contract-patch.md` 定义；§5 的 `[task-unblocked]`/`[task-handoff]` 补投行为保持不变。
+
 ---
 
 ## 1. 范围与权限

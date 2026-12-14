@@ -943,6 +943,18 @@ export async function handleTaskDependenciesSet(deps: ApiDeps, taskId: string, b
     throw error
   }
   deps.onTaskChanged?.(updated)
+  // 先记静默依赖变更（下一轮 [task-dependencies-changed]）；再补投可行动提醒（followup），
+  // 保证即使 unblocked 触发的回合立刻进入 pre-step，也能看到本次依赖事实。
+  deps.onDependenciesChanged?.({
+    taskId,
+    title: updated.title,
+    status: updated.status,
+    at: updated.updatedAt,
+    before: [...before],
+    after: [...(updated.dependsOn ?? [])],
+    ...(reason !== undefined && reason !== '' ? { reason } : {}),
+    ...(updated.round !== undefined ? { round: updated.round } : {}),
+  })
   // 先写边、再补投：注入里的 dependsOn 与 commander_task_get 一致。
   await deps.dependencyNotifier?.afterDependenciesBackfilled?.(taskId)
   return { status: 200, body: { ok: true, task: taskSummary(deps, updated), duplicate: false, before, rev: deps.sse.rev } }

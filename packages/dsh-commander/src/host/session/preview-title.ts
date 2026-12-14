@@ -17,6 +17,7 @@ export const INJECTION_PREVIEW_LABELS = {
   'task-upstream-reopened': '上游返工',
   'task-dependency-blocked': '依赖取消',
   'task-upstream-blocked': '上游受阻',
+  'task-dependencies-changed': '依赖变更',
   'task-status': '看板状态',
   'dispatch-confirm': '确认卡',
   'dispatch-timeout': '确认超时',
@@ -158,5 +159,34 @@ export function buildTaskStatusPreviewTitle(entries: readonly StatusPreviewEntry
     'task-status',
     { title: first.title, id: first.taskId },
     ` ${statusTransitionLabel(first.from, first.to)}${more}`,
+  )
+}
+
+/** 一条依赖变更的标题输入（`taskId` 用于标题缺失时退回短 id）。 */
+export interface DependencyChangedPreviewEntry {
+  taskId: string
+  title?: string | undefined
+  at?: number | undefined
+  round?: number | undefined
+}
+
+/**
+ * 看板人工依赖变更通知标题：
+ * - 单条：`依赖变更 · <任务标题> · 第 N 轮`
+ * - 多条：`依赖变更 · <第一条任务标题> 等N项 · 第 N 轮`
+ *   （条目顺序由调用方按时间排好，与注入正文一致；轮次取第一条）。
+ */
+export function buildTaskDependenciesPreviewTitle(entries: readonly DependencyChangedPreviewEntry[]): string {
+  if (entries.length === 0) return INJECTION_PREVIEW_LABELS['task-dependencies-changed']
+  const ordered = entries.every((entry) => typeof entry.at === 'number')
+    ? [...entries].sort((left, right) => (left.at as number) - (right.at as number) || left.taskId.localeCompare(right.taskId))
+    : entries
+  const first = ordered[0] as DependencyChangedPreviewEntry
+  const more = entries.length > 1 ? ` 等${entries.length}项` : ''
+  return buildInjectionPreviewTitle(
+    'task-dependencies-changed',
+    { title: first.title, id: first.taskId },
+    more,
+    first.round ?? 1,
   )
 }

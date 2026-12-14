@@ -227,3 +227,15 @@ dsh-diff-approval 也受同一限制。
 末尾追加 ` · 第 N 轮`；`buildTaskReplyPreviewTitle` / `buildSessionStoppedPreviewTitle` /
 `buildTaskPausedPreviewTitle` 统一委托它。确认卡、确认超时的调用点改传 `round`，不再手拼轮次后缀。
 对象仍按 40 码点截断，轮次不参与截断；历史消息不回填。
+
+
+## 11. 2026-12-14 新增依赖变更注入：`依赖变更 · <任务标题> · 第 N 轮`
+
+任务 `task_mxn11d5v8325c3` 第 2 轮（契约见 `task-dependencies-changed-contract-patch.md`）：
+
+- 新增注入类型 `commander-task-dependencies-changed`，`INJECTION_PREVIEW_LABELS` 登记
+  `'task-dependencies-changed': '依赖变更'`；
+- 标题使用统一带轮次模板：单条 `依赖变更 · <任务标题> · 第 N 轮`（轮次取注入时任务
+  `round`，缺省按第 1 轮；对象仍按 40 码点截断），多条 `依赖变更 · <第一条任务标题> 等N项 · 第 N 轮`；
+- 只在 `[task-dependencies-changed]` 静默注入（`agent/pre-step`）时生成并固化进
+  `source.previewTitle`，不改其它注入标题。

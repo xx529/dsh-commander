@@ -83,6 +83,8 @@ export interface ApiDeps {
   onTaskSettled?: (taskId: string) => void
   /** 人改依赖档位后：广播任务行并让通知服务清 notifiedAt/重新入队。 */
   onTaskChanged?: (task: TaskRecord) => void
+  /** 人改依赖成功后：静默通知服务记录一条依赖变更（下一轮 context 注入）。 */
+  onDependenciesChanged?: (change: import('../tasks/dependency-notices.ts').TaskDependencyChange) => void
   dependencyNotifier?: Partial<Pick<DependencyNotifier, 'afterGateChanged' | 'afterDependenciesBackfilled'>>
   /** M3：注入 metrics（快照）。 */
   getMetrics?: () => { injections: number; deduped: number; pendingSkipped: number; injectFailures: number; projectionUnavailable: number; sessionCache?: Record<string, unknown> }

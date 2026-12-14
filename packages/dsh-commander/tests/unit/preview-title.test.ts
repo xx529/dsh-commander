@@ -5,6 +5,7 @@ import {
   PREVIEW_TITLE_OBJECT_MAX,
   buildInjectionPreviewTitle,
   buildSessionStoppedPreviewTitle,
+  buildTaskDependenciesPreviewTitle,
   buildTaskPausedPreviewTitle,
   buildTaskReplyPreviewTitle,
   buildTaskStatusPreviewTitle,
@@ -59,6 +60,7 @@ test('every injection kind follows the shared 类型 · 任务名 · 第 N 轮 t
     'task-upstream-reopened': '上游返工 · 任务名',
     'task-dependency-blocked': '依赖取消 · 任务名',
     'task-upstream-blocked': '上游受阻 · 任务名',
+    'task-dependencies-changed': '依赖变更 · 任务名',
     'task-status': '看板状态 · 任务名',
     'dispatch-confirm': '确认卡 · 任务名',
     'dispatch-timeout': '确认超时 · 任务名',
@@ -82,6 +84,7 @@ test('every injection kind follows the shared 类型 · 任务名 · 第 N 轮 t
     buildTaskReplyPreviewTitle(object, 7),
     buildSessionStoppedPreviewTitle(object, 3),
     buildTaskPausedPreviewTitle(object, 2),
+    buildTaskDependenciesPreviewTitle([{ taskId: 't1', title: '任务名', at: 1, round: 4 }]),
   ]
   assert.deepEqual(roundTitles, [
     '确认卡 · 任务名 · 第 6 轮',
@@ -89,6 +92,7 @@ test('every injection kind follows the shared 类型 · 任务名 · 第 N 轮 t
     '任务回报 · 任务名 · 第 7 轮',
     '工作会话停止 · 任务名 · 第 3 轮',
     '任务暂停 · 任务名 · 第 2 轮',
+    '依赖变更 · 任务名 · 第 4 轮',
   ])
 })
 
@@ -165,4 +169,24 @@ test('task-paused titles use the same round/object layout', () => {
   assert.equal(buildTaskPausedPreviewTitle({ title: '权限配置' }, 2), '任务暂停 · 权限配置 · 第 2 轮')
   assert.equal(buildTaskPausedPreviewTitle({ id: 'task_abcdef123456' }, undefined), '任务暂停 · #123456 · 第 1 轮')
   assert.equal(buildTaskPausedPreviewTitle(undefined, 3), '任务暂停 · 第 3 轮')
+})
+
+test('dependency-changed titles use 类型 · 任务名 · 第 N 轮, single and merged', () => {
+  assert.equal(INJECTION_PREVIEW_LABELS['task-dependencies-changed'], '依赖变更')
+  assert.equal(
+    buildTaskDependenciesPreviewTitle([{ taskId: 't1', title: '权限配置' }]),
+    '依赖变更 · 权限配置 · 第 1 轮',
+  )
+  assert.equal(
+    buildTaskDependenciesPreviewTitle([{ taskId: 'task_abcdef123456', round: 2, at: 100 }]),
+    '依赖变更 · #123456 · 第 2 轮',
+  )
+  assert.equal(
+    buildTaskDependenciesPreviewTitle([
+      { taskId: 't2', title: '后发生', at: 200, round: 5 },
+      { taskId: 't1', title: '先发生', at: 100, round: 1 },
+    ]),
+    '依赖变更 · 先发生 等2项 · 第 1 轮',
+  )
+  assert.equal(buildTaskDependenciesPreviewTitle([]), '依赖变更')
 })
