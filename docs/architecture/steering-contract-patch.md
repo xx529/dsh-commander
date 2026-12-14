@@ -15,7 +15,7 @@
 | 3 | 目标 | `task.primarySessionId` 对应的**工作会话**。任务状态必须是 `running`，工作会话 link 必须是 `work`，且 live Agent 的 `status === 'running'`；任一不满足返回 `not_running` 并说明原因。 |
 | 4 | 投递安全点 | `agent.steer(message)`：提交到 Agent 的 **next-step inbox**，由 DSH agent loop 在**当前工具调用完成、下一个 step 被接纳之前** claim；不调用 `cancel`、不替换 inbox、不打断当前工具。 |
 | 5 | 限长 | `instruction` 去首尾空白后 ≤ **4000 个字符（Unicode code point）**；`requestId` ≤ 64。 |
-| 6 | 审计 | durable 工作会话事件：`user/message`，`source.kind='commander-steer'`，带 `actor/taskId/targetSessionId/round/commanderSessionId/requestId/steerKey/at/chars`；工具返回同形 `audit`。不写 `TaskRecord`。 |
+| 6 | 审计 | durable 工作会话事件：`user/message`，正文只含 `instruction`，以普通用户消息气泡呈现；`source.kind='user'` + `commanderSteer:true` 审计标记，带 `actor/taskId/targetSessionId/round/commanderSessionId/requestId/steerKey/at/chars`；旧事件 `source.kind='commander-steer'` 兼容读取不回溯。工具返回同形 `audit`。不写 `TaskRecord`。 |
 | 7 | 幂等 | 去重键 `steerKey`：有 `requestId` 时按 `taskId+sessionId+round+requestId`，否则按 `taskId+sessionId+round+instruction` 的 SHA-256 前 32 位；内存 TTL 10 分钟 + 事件日志持久扫描。重复调用返回 `action:'duplicate'`，不重复 `steer`。 |
 | 8 | 不替代 | 不改变任务状态/验收/`pendingInstruction`/timeline；不是 report 入口，也不是续派入口；不能创建会话或派发。 |
 | 9 | 失败语义 | 目标非 running、会话不匹配、Agent 无 `steer()`、长度超限、投递异常都返回 `{ok:false, code, message}`；不静默成功。 |
@@ -126,18 +126,17 @@ commander_task_steer({
 
 这与 `followup()`（next-turn，回合结束后）和 `inject()`（不唤醒的上下文）不同。本补丁只用 `steer()`。
 
-消息体由 Host 构造（复用 `buildContextMessage` 的安全包装与 durable source）：
+消息体由 Host 构造为**普通用户消息**（2026-12-14 修订，见 §10）：
 
 ```text
-<system-reminder>
-[commander-steer] 指挥官补充指令（追加到当前任务，不替换原目标；当前步骤完成后生效）
 <instruction>
----
-taskId=... sessionId=... round=... requestId=... insertedAt=...
-</system-reminder>
 ```
 
-`source.kind='commander-steer'`（不是 `'user'`），因此不会被 `trigger/attribution` 当成 turn 的初始 prompt，也不会在会话里伪装成用户输入。
+- 消息 `role='user'`、`source.kind='user'`，DSH 会话里渲染为普通用户气泡；
+- 不再使用 `<system-reminder>` 包裹，正文不出现 `[commander-steer]` 前缀或任何 `taskId/sessionId/round/requestId` 元信息行；
+- 审计元信息只放进 durable `source`：`commanderSteer:true`、`actor:'commander'`、`taskId`、`targetSessionId`、`round`、`commanderSessionId`、`requestId`、`steerKey`、`at`、`chars`；
+- `trigger/attribution` 通过 `isSteerSource()` 排除带 steer 标记的用户消息，避免被当成 turn 的初始 prompt；
+- 旧会话里已有的 `source.kind='commander-steer'` 系统提醒形式事件不回溯改写，仍可被审计/幂等扫描读取。
 
 ---
 
@@ -190,7 +189,7 @@ requestId 缺省：
 ### 7.2 两层检查
 
 1. **内存**：`Map<steerKey,{at,taskId,sessionId,round}>`，TTL 10 分钟，最多 512 条；命中直接 `duplicate`。
-2. **durable**：`readSessionEvents(sessionId)` 扫描 `user/message` 事件，找 `source.kind='commander-steer' && source.steerKey===steerKey`；命中返回 `duplicate` + `eventSeq`。用于 Host 重启/内存淘汰后的重试。
+2. **durable**：`readSessionEvents(sessionId)` 扫描 `user/message` 事件，找 `isSteerSource(source) && source.steerKey===steerKey`（新事件 `source.kind='user'` + `commanderSteer:true`；旧事件 `source.kind='commander-steer'` 兼容）；命中返回 `duplicate` + `eventSeq`。用于 Host 重启/内存淘汰后的重试。
 3. 两层都未命中才调用 `agent.steer()`；成功后写内存。
 4. `agent.steer()` 抛错不写内存，允许调用方用同一 `requestId` 重试。
 
@@ -215,7 +214,7 @@ requestId 缺省：
 
 | 用例 | 断言 |
 |---|---|
-| 投递成功 | `agent.steer` 被调用一次；消息 `source.kind='commander-steer'`；任务状态/timeline/version 不变；未调用 cancel |
+| 投递成功 | `agent.steer` 被调用一次；消息 `role='user'`、`source.kind='user'`，正文只有 instruction（无 system-reminder/无元信息）；审计字段在 source；任务状态/timeline/version 不变；未调用 cancel |
 | 目标非 running | task=review / agent=idle / 无 live Agent → `not_running`，message 含状态，不投递 |
 | 超长 | 4001 字符 → `invalid_request`，不投递 |
 | 重复投递幂等 | 同 `requestId` 两次 → 第二次 `duplicate`，`steer` 只一次；无 `requestId` 同文本同样去重 |
@@ -224,3 +223,33 @@ requestId 缺省：
 | 会话不匹配 | 显式旧 sessionId → `session_mismatch` |
 
 自动化结果见 `docs/validation/steering-2026-12-11.md`。
+
+
+## 10. 2026-12-14 修订：steer 改为用户侧消息呈现
+
+任务 `task_mxn1catv75167d` 第 1 轮：steer 原先以 `<system-reminder>` 包裹的 commander-steer 上下文卡出现，用户要求改为「用户发起」的普通用户消息气泡。
+
+改动：
+
+- **消息构造**：`buildSteerUserMessage()` 生成 `{ role:'user', content:[{type:'text', text: instruction}], source:{ kind:'user', commanderSteer:true, actor:'commander', taskId, targetSessionId, round, commanderSessionId, steerKey, at, chars, requestId } }`。
+- **呈现**：气泡正文只呈现 `instruction`；不再有 `<system-reminder>` 包裹、`[commander-steer]` 前缀、`---` 分隔线和 `taskId/sessionId/round/requestId/insertedAt` 行。
+- **审计**：所有元信息仍留在 durable `user/message.source`（字段与原审计一致）；`listSteerAudits()` / `findSteerEvent()` 同时识别新 `source.kind='user'` + `commanderSteer:true` 与旧 `source.kind='commander-steer'`。
+- **语义不变**：仍调用 `agent.steer()` 追加到 next-step inbox，不打断当前工具、不取消回合、不覆盖原目标、不改任务状态；`requestId`/`steerKey` 幂等与两层去重不变。
+- **turn 归属**：`trigger/attribution.ts` 用 `isSteerSource()` 排除 steer 用户消息，避免它被当成 turn 初始 prompt（与旧 `source.kind` 非 user 时语义一致）。
+- **其它注入不动**：task-continue / task-status / dispatch-confirm / handoff 等保持原有上下文消息形式。
+- **旧会话不回溯**：已有系统提醒形式 steer 事件不改写；仍可审计与持久去重。
+
+改动前后气泡文本对照：
+
+```text
+改前（用户气泡位置显示上下文注入卡）：
+[commander-steer] 指挥官补充指令（追加到当前任务，不替换原目标；当前步骤完成后生效）
+把范围收窄到只修登录，其余不要动
+---
+taskId=task_steer sessionId=session-work round=1 requestId=steer-req-1 insertedAt=2026-12-14T12:00:00.000Z
+（外层 <system-reminder> 包裹，source.kind='commander-steer'）
+
+改后（普通用户消息气泡）：
+把范围收窄到只修登录，其余不要动
+（source.kind='user' + commanderSteer:true；元信息仅在事件 source 审计，不显示）
+```

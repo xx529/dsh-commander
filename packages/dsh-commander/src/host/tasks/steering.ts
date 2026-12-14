@@ -5,19 +5,21 @@
 //   安全点 claim；不 cancel、不替换 inbox、不打断当前工具。
 // - 只适用于 running 工作会话：任务 running + work link + live Agent.status==='running'。
 // - 不改任务数据模型：不写 TaskRecord/timeline/pendingInstruction；审计落在工作会话自己的
-//   durable user/message（source.kind='commander-steer'）。
+//   durable user/message（source.kind='user' + commanderSteer 审计标记；旧事件 source.kind='commander-steer' 兼容读取）。
 // - 幂等：内存 TTL + 会话事件日志按 steerKey 持久去重。
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { REQUEST_ID_MAX, STEER_TEXT_MAX } from '../config.ts'
 import type { AgentLike, AgentsService, CordisContext, SessionEventLike } from '../dsh-types.ts'
 import type { SessionLinkRecord } from '../schema.ts'
-import { buildContextMessage } from '../session/deliver.ts'
-import { buildInjectionPreviewTitle } from '../session/preview-title.ts'
 import { readSessionEvents } from '../session/session-records.ts'
 import type { StoreSet } from '../store/index.ts'
 
-/** 审计/事件 source 的 kind；不是 'user'，避免被 turn 归属误当成工作会话的初始 prompt。 */
-export const STEER_SOURCE_KIND = 'commander-steer'
+/** 新 steer 消息的 source.kind：DSH 按普通用户消息气泡渲染。 */
+export const STEER_SOURCE_KIND = 'user'
+/** 旧版系统提醒形式 steer 的 source.kind；只用于兼容读取旧事件，不回溯改写。 */
+export const LEGACY_STEER_SOURCE_KIND = 'commander-steer'
+/** 用户消息 source 上的审计标记，用于把 commander steer 与真实用户输入区分开。 */
+export const STEER_SOURCE_MARKER = 'commanderSteer'
 export const STEER_DEDUPE_TTL_MS = 10 * 60_000
 export const STEER_DEDUPE_MAX = 512
 
@@ -80,6 +82,14 @@ export interface SteerInput {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
+/** 判断一条 user/message source 是否来自 commander steering（兼容旧版系统提醒 kind）。 */
+export function isSteerSource(source: unknown): source is Record<string, unknown> {
+  if (!isRecord(source)) return false
+  if (source.kind === LEGACY_STEER_SOURCE_KIND) return true
+  if (source.kind !== STEER_SOURCE_KIND) return false
+  return source[STEER_SOURCE_MARKER] === true || (typeof source.steerKey === 'string' && source.steerKey !== '')
+}
+
 const trimToUndefined = (value: unknown): string | undefined => {
   if (typeof value !== 'string') return undefined
   const trimmed = value.trim()
@@ -116,8 +126,7 @@ export function findSteerEvent(events: readonly SessionEventLike[], steerKey: st
     const event = events[index]
     if (event?.type !== 'user/message') continue
     const source = isRecord(event.data) ? event.data.source : undefined
-    if (!isRecord(source)) continue
-    if (source.kind !== STEER_SOURCE_KIND || source.steerKey !== steerKey) continue
+    if (!isSteerSource(source) || source.steerKey !== steerKey) continue
     return {
       ...(typeof event.seq === 'number' ? { seq: event.seq } : {}),
       ...(typeof event.time === 'number' ? { at: event.time } : {}),
@@ -136,6 +145,49 @@ function liveAgentOf(ctx: CordisContext, sessionId: string): AgentLike | undefin
 }
 
 const notRunning = (message: string): SteerFailure => ({ ok: false, code: 'not_running', message })
+
+export interface SteerMessageInput {
+  instruction: string
+  taskId: string
+  targetSessionId: string
+  round: number
+  commanderSessionId: string
+  steerKey: string
+  at: number
+  chars: number
+  requestId: string
+}
+
+/**
+ * 构造 steer 的用户侧消息：role='user'、source.kind='user'，正文只含 instruction。
+ * 审计元信息（actor/taskId/targetSessionId/round/commanderSessionId/steerKey/at/chars/requestId）
+ * 只放在 durable source 里，不进气泡正文、不用 `<system-reminder>` 包裹。
+ */
+export function buildSteerUserMessage(input: SteerMessageInput): {
+  id: string
+  role: 'user'
+  content: Array<{ type: 'text'; text: string }>
+  source: Record<string, unknown>
+} {
+  return {
+    id: randomUUID(),
+    role: 'user',
+    content: [{ type: 'text', text: input.instruction }],
+    source: {
+      kind: STEER_SOURCE_KIND,
+      [STEER_SOURCE_MARKER]: true,
+      actor: 'commander',
+      taskId: input.taskId,
+      targetSessionId: input.targetSessionId,
+      round: input.round,
+      commanderSessionId: input.commanderSessionId,
+      steerKey: input.steerKey,
+      at: input.at,
+      chars: input.chars,
+      requestId: input.requestId,
+    },
+  }
+}
 
 export function createSteeringService(deps: SteerDeps) {
   const now = deps.now ?? (() => Date.now())
@@ -287,31 +339,17 @@ export function createSteeringService(deps: SteerDeps) {
       })
     }
 
-    const text = [
-      '[commander-steer] 指挥官补充指令（追加到当前任务，不替换原目标；当前步骤完成后生效）',
+    const message = buildSteerUserMessage({
       instruction,
-      '---',
-      `taskId=${taskId} sessionId=${targetSessionId} round=${round} requestId=${requestId} insertedAt=${new Date(at).toISOString()}`,
-    ].join('\n')
-    const message = buildContextMessage(
-      text,
-      {
-        kind: STEER_SOURCE_KIND,
-        summary: `指挥官补充指令 · ${task.title}`,
-        previewTitle: buildInjectionPreviewTitle('steer', { title: task.title, id: task.id }),
-        metadata: {
-          actor: 'commander',
-          taskId,
-          targetSessionId,
-          round,
-          commanderSessionId,
-          steerKey,
-          at,
-          chars,
-        },
-      },
+      taskId,
+      targetSessionId,
+      round,
+      commanderSessionId,
+      steerKey,
+      at,
+      chars,
       requestId,
-    )
+    })
     try {
       agent.steer(message)
     } catch (error) {
@@ -353,7 +391,7 @@ export function listSteerAudits(events: readonly SessionEventLike[]): Array<{ ta
   for (const event of events) {
     if (event?.type !== 'user/message') continue
     const source = isRecord(event.data) ? event.data.source : undefined
-    if (!isRecord(source) || source.kind !== STEER_SOURCE_KIND) continue
+    if (!isSteerSource(source)) continue
     rows.push({
       ...(typeof source.taskId === 'string' ? { taskId: source.taskId } : {}),
       ...(typeof source.targetSessionId === 'string' ? { sessionId: source.targetSessionId } : {}),

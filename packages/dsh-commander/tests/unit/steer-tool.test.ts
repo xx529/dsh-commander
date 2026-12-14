@@ -8,7 +8,7 @@ import { commanderDomainSpec } from '../../src/host/domain.ts'
 import { STEER_TEXT_MAX } from '../../src/host/config.ts'
 import type { SessionEventLike } from '../../src/host/dsh-types.ts'
 import type { TaskRecord, TaskStatus } from '../../src/host/schema.ts'
-import { listSteerAudits } from '../../src/host/tasks/steering.ts'
+import { computeSteerKey, listSteerAudits } from '../../src/host/tasks/steering.ts'
 import {
   createFakeAgent,
   createFakeAgents,
@@ -122,9 +122,10 @@ async function setup(options: SetupOptions = {}) {
   return { stores, agents, workAgent, events, tools, makeTools, call, exec }
 }
 
-test('steering appends one instruction to the running agent at next-step, without changing the task', async () => {
+test('steering appends one instruction as an ordinary user message at next-step, without changing the task', async () => {
   const { stores, workAgent, tools, call } = await setup()
-  const result = await call({ taskId: 'task_steer', instruction: '把范围收窄到只修登录，其余不要动', requestId: 'steer-req-1' })
+  const instruction = '把范围收窄到只修登录，其余不要动'
+  const result = await call({ taskId: 'task_steer', instruction, requestId: 'steer-req-1' })
   assert.equal(result.ok, undefined)
   assert.equal(result.action, 'appended')
   assert.equal(result.taskId, 'task_steer')
@@ -133,7 +134,7 @@ test('steering appends one instruction to the running agent at next-step, withou
   assert.equal(result.taskStatus, 'running')
   assert.equal(result.audit?.by, 'commander')
   assert.equal(result.audit?.commanderSessionId, 'session-commander')
-  assert.equal(result.audit?.chars, Array.from('把范围收窄到只修登录，其余不要动').length)
+  assert.equal(result.audit?.chars, Array.from(instruction).length)
   assert.equal(result.audit?.taskId, 'task_steer')
   assert.equal(result.audit?.sessionId, 'session-work')
 
@@ -141,19 +142,31 @@ test('steering appends one instruction to the running agent at next-step, withou
   assert.equal(workAgent?.followups.length, 0, 'steering must not use next-turn followup')
   assert.equal(workAgent?.injected.length, 0, 'steering must not use non-waking inject')
   assert.equal(workAgent?.cancels.length, 0, 'steering must not cancel/interrupt the turn')
-  const message = workAgent?.steered[0] as { content?: Array<{ type?: string; text?: string }>; source?: Record<string, unknown> }
+  const message = workAgent?.steered[0] as { id?: string; role?: string; content?: Array<{ type?: string; text?: string }>; source?: Record<string, unknown> }
+  assert.equal(typeof message.id, 'string')
+  assert.equal(message.role, 'user')
+  assert.equal(message.content?.length, 1)
   assert.equal(message.content?.[0]?.type, 'text')
-  assert.match(message.content?.[0]?.text ?? '', /\[commander-steer\]/)
-  assert.match(message.content?.[0]?.text ?? '', /把范围收窄到只修登录/)
-  assert.equal(message.source?.kind, 'commander-steer')
+  // 气泡正文只呈现 instruction：不包裹 system-reminder，也不带类型前缀/元信息。
+  assert.equal(message.content?.[0]?.text, instruction)
+  assert.equal(message.content?.[0]?.text?.includes('<system-reminder>'), false)
+  assert.equal(message.content?.[0]?.text?.includes('[commander-steer]'), false)
+  for (const meta of ['taskId=', 'sessionId=', 'round=', 'requestId=', 'insertedAt=']) {
+    assert.equal(message.content?.[0]?.text?.includes(meta), false, `bubble must not expose ${meta}`)
+  }
+  // 呈现为用户消息，但审计元信息保留在 durable source 里。
+  assert.equal(message.source?.kind, 'user')
+  assert.equal(message.source?.commanderSteer, true)
   assert.equal(message.source?.actor, 'commander')
   assert.equal(message.source?.taskId, 'task_steer')
   assert.equal(message.source?.targetSessionId, 'session-work')
+  assert.equal(message.source?.round, 1)
   assert.equal(message.source?.commanderSessionId, 'session-commander')
   assert.equal(message.source?.requestId, 'steer-req-1')
   assert.equal(message.source?.steerKey, result.steerKey)
 
-  // 不改任务数据模型：状态/version/timeline 都不动。
+  // 模型仍能读到 instruction（正文就是指令本身），且不改任务数据模型：状态/version/timeline 都不动。
+  assert.equal(message.content?.[0]?.text, instruction)
   const stored = stores.tasks.get('task_steer')
   assert.equal(stored?.status, 'running')
   assert.equal(stored?.version, 5)
@@ -251,25 +264,17 @@ test('steering audit is readable from the durable user/message source and dedupe
   const first = await call({ taskId: 'task_steer', instruction: '改用方案 B，保留原验收', requestId: 'audit-req' })
   assert.equal(first.action, 'appended')
 
-  // 模拟 DSH 把 steer 落成 durable user/message（source 带完整审计字段）。
+  // 模拟 DSH 把 steer 落成 durable user/message：正文是用户消息，source 保留完整审计字段。
+  const steered = workAgent?.steered[0] as { content?: unknown; source?: Record<string, unknown> } | undefined
+  assert.ok(steered)
+  assert.equal(steered.source?.kind, 'user')
   events.push({
     seq: 11,
     time: 1_234,
     type: 'user/message',
     data: {
-      message: { content: [{ type: 'text', text: '[commander-steer] 改用方案 B' }] },
-      source: {
-        kind: 'commander-steer',
-        actor: 'commander',
-        taskId: 'task_steer',
-        targetSessionId: 'session-work',
-        round: 1,
-        commanderSessionId: 'session-commander',
-        requestId: 'audit-req',
-        steerKey: first.steerKey,
-        at: 1_234,
-        chars: 11,
-      },
+      message: { content: steered.content },
+      source: steered.source,
     },
   })
   const audits = listSteerAudits(events)
@@ -316,5 +321,46 @@ test('steering rejects non-commander callers and a sessionId that is not the cur
   assert.equal(ok.action, 'appended')
   assert.equal(workAgent?.steered.length, 1)
   void exec
+  tools.dispose()
+})
+
+
+test('legacy system-reminder steer events stay readable and keep durable dedupe', async () => {
+  const { events, workAgent, tools, call } = await setup()
+  const instruction = '旧会话里的补充指令'
+  const requestId = 'legacy-req-1'
+  const steerKey = computeSteerKey({ taskId: 'task_steer', sessionId: 'session-work', round: 1, instruction, requestId })
+  events.push({
+    seq: 7,
+    time: 999,
+    type: 'user/message',
+    data: {
+      message: { content: [{ type: 'text', text: `<system-reminder>\n[commander-steer] 指挥官补充指令\n${instruction}\n</system-reminder>` }] },
+      source: {
+        kind: 'commander-steer',
+        actor: 'commander',
+        taskId: 'task_steer',
+        targetSessionId: 'session-work',
+        round: 1,
+        commanderSessionId: 'session-commander',
+        requestId,
+        steerKey,
+        at: 999,
+        chars: Array.from(instruction).length,
+      },
+    },
+  })
+  assert.deepEqual(listSteerAudits(events), [{
+    taskId: 'task_steer',
+    sessionId: 'session-work',
+    steerKey,
+    requestId,
+    at: 999,
+    seq: 7,
+  }])
+  const duplicate = await call({ taskId: 'task_steer', instruction, requestId })
+  assert.equal(duplicate.action, 'duplicate')
+  assert.equal(duplicate.audit?.eventSeq, 7)
+  assert.equal(workAgent?.steered.length, 0, 'legacy durable event must still dedupe without redelivery')
   tools.dispose()
 })

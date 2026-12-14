@@ -134,3 +134,25 @@ test('findTaskTurn 找回指定任务的最后一轮 prompt/回复/turn；未结
   const missing = findTaskTurn({ stores, taskId: 'task_missing', events })
   assert.equal(missing, undefined)
 })
+
+
+test('steer 用户消息不计入 turn prompt，不破坏同一会话多任务归属', async () => {
+  const stores = await setup()
+  const withSteer = [
+    ...events.slice(0, 3),
+    {
+      seq: 4,
+      type: 'user/message',
+      data: {
+        source: { kind: 'user', commanderSteer: true, actor: 'commander', steerKey: 'steer-key-1', requestId: 'steer-req-1' },
+        content: [{ type: 'text', text: '中途补充指令' }],
+      },
+    },
+    ...events.slice(3).map((event) => ({ ...event, seq: (event.seq ?? 0) + 1 })),
+  ]
+  assert.deepEqual(turnPromptOf(withSteer, '1'), { text: 'prompt A', rpcId: 'req-a', seq: 3, turnId: '1' })
+  const resolved = resolveTurnTask({ stores, sessionId: SESSION, events: withSteer, turnId: '1', linkTaskId: 'task_b' })
+  assert.equal(resolved?.task.id, 'task_a')
+  assert.equal(resolved?.via, 'rpcId')
+  assert.equal(findTaskTurn({ stores, taskId: 'task_a', events: withSteer })?.seq, 5)
+})

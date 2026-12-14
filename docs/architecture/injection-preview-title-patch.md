@@ -55,7 +55,7 @@ source: {
 | 轮换简报 | `commander-handoff` | `轮换简报 · 第N任` |
 | 换任转投/提醒 | `commander-rotation-*` | `换任转投/提醒 · 第N任` |
 | 看板改动 | `commander-board-edit` | `看板改动 · <任务标题>` |
-| 补充指令 | `commander-steer` | `补充指令 · <任务标题>` |
+| 补充指令 | `commander-steer`（旧事件） | `补充指令 · <任务标题>`（2026-12-14 起 steer 改为用户消息、不再生成上下文卡标题；旧事件标题保持固化） |
 
 对象规则：
 

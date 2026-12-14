@@ -10,6 +10,7 @@
 import type { SessionEventLike } from '../dsh-types.ts'
 import type { DispatchRecord, TaskRecord } from '../schema.ts'
 import type { StoreSet } from '../store/index.ts'
+import { isSteerSource } from '../tasks/steering.ts'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -55,6 +56,7 @@ const isInjectedUserText = (text: string): boolean =>
 /** 真正由人/派发 prompt 写入的用户消息；上下文注入（runtime-context/instructions 等）不算。 */
 function isUserPromptEvent(event: SessionEventLike): boolean {
   if (event.type !== 'user/message') return false
+  if (isSteerSource(isRecord(event.data) ? event.data.source : undefined)) return false
   const kind = sourceKindOf(event)
   if (kind !== '' && kind !== 'user') return false
   const text = eventTextOf(event)
