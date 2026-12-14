@@ -11,7 +11,8 @@ import type { ReactNode } from 'react'
 import {
   DEPENDENCY_LABEL_FULL_MIN_WIDTH, DEPENDENCY_LABEL_GLYPH_WIDTH, DEPENDENCY_LABEL_HEIGHT,
   dependencyEdgeCurve, dependencyEdgeLabelWidth, dependencyEdgePath, dependencyEdgesOf,
-  dependenciesAllReleased, dependencyStateKey, edgeWaitsNextRound, placeDependencyLabel, sortDependencyEdges, visibleDependencyEdges,
+  dependenciesAllReleased, dependencyStateKey, edgeWaitsNextRound, isBoardCardVisibleInClips, placeDependencyLabel,
+  sortDependencyEdges, visibleDependencyEdges,
 } from './board'
 import type { BoardCardBox, DependencyLabelBox } from './board'
 import type { TaskDependencyEdgeView, TaskView } from './types'
@@ -282,7 +283,31 @@ export function DependencyOverlay({
       return
     }
     const base = wrap.getBoundingClientRect()
-    // DOM 里实际渲染的卡片才是「当前可见卡片」：筛选/搜索/分页/隐藏列后的集合以它为准，
+    // 裁剪框：卡片可能仍在 DOM 但已滚出列内滚动区 / 被列横向滚动容器裁剪；
+    // 这类卡片的 getBoundingClientRect 仍有坐标，只看 [data-task-id] 会画出悬空线。
+    const clipBoxOf = (element: Element): BoardCardBox | null => {
+      const rect = element.getBoundingClientRect()
+      if (rect.left === 0 && rect.right === 0 && rect.top === 0 && rect.bottom === 0) return null
+      return {
+        left: rect.left - base.left,
+        right: rect.right - base.left,
+        top: rect.top - base.top,
+        bottom: rect.bottom - base.top,
+      }
+    }
+    const clipsOf = (element: Element): BoardCardBox[] => {
+      const clips: BoardCardBox[] = []
+      let ancestor = element.parentElement
+      while (ancestor !== null && ancestor !== wrap) {
+        if (ancestor.classList.contains('dshc-board-column-body') || ancestor.classList.contains('dshc-board-columns')) {
+          const clip = clipBoxOf(ancestor)
+          if (clip !== null) clips.push(clip)
+        }
+        ancestor = ancestor.parentElement
+      }
+      return clips
+    }
+    // DOM 里实际渲染且未被裁剪的卡片才是「当前可见卡片」：筛选/搜索/分页/隐藏列后的集合以它为准，
     // 不能用快照全量 tasks 推边（否则被隐藏的一端仍可能留下悬空线）。
     const boxes = new Map<string, BoardCardBox>()
     const visibleIds = new Set<string>()
@@ -297,14 +322,16 @@ export function DependencyOverlay({
         top: rect.top - base.top,
         bottom: rect.bottom - base.top,
       }
-      visibleIds.add(id)
-      boxes.set(id, box)
+      // 标签避让量全部已渲染卡片内容（含被部分裁剪的卡片），避免标签压到可见部分。
       contentBoxes.push({
         left: box.left + CARD_CONTENT_INSET_X,
         right: box.right - CARD_CONTENT_INSET_X,
         top: box.top + CARD_CONTENT_INSET_Y,
         bottom: box.bottom - CARD_CONTENT_INSET_Y,
       })
+      if (!isBoardCardVisibleInClips(box, clipsOf(element))) return
+      visibleIds.add(id)
+      boxes.set(id, box)
     })
     if (!visibleIds.has(activeTaskId)) {
       setEdges([])
@@ -372,8 +399,12 @@ export function DependencyOverlay({
       return node.matches('[data-task-id]') || node.querySelector('[data-task-id]') !== null
     }
     const columns = wrap.querySelector('.dshc-board-columns')
+    const boardRoot = wrap.closest('.dshc-board')
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null
     observer?.observe(wrap)
+    wrap.querySelectorAll('.dshc-board-columns, .dshc-board-column-body').forEach((element) => {
+      observer?.observe(element)
+    })
     const observedCards = new Set<Element>()
     const observeCards = (): void => {
       if (observer === null) return
@@ -402,18 +433,29 @@ export function DependencyOverlay({
         })
       : null
     mutationObserver?.observe(columns as Node, { childList: true, subtree: true })
+    // 卡片动效（WAAPI）期间覆盖层被 CSS 隐藏，动画结束不派发 animationend；
+    // 观察根节点 data-motion-active 变化，在落位后按最终矩形重算一次。
+    const motionObserver = typeof MutationObserver === 'function' && boardRoot !== null
+      ? new MutationObserver((records) => {
+          if (records.some(record => record.type === 'attributes' && record.attributeName === 'data-motion-active')) schedule()
+        })
+      : null
+    motionObserver?.observe(boardRoot as Node, { attributes: true, attributeFilter: ['data-motion-active'] })
     // 直接绑定当前滚动容器（列隐藏恢复后 layoutKey 变化会重绑），同时保留 wrap 捕获兜底。
     const scrollTargets: Element[] = [wrap, ...Array.from(wrap.querySelectorAll('.dshc-board-columns, .dshc-board-column-body'))]
     scrollTargets.forEach((element) => element.addEventListener('scroll', schedule, { passive: true }))
     wrap.addEventListener('scroll', schedule, { passive: true, capture: true })
     wrap.addEventListener('animationend', schedule, true)
+    wrap.addEventListener('transitionend', schedule, true)
     window.addEventListener('resize', schedule)
     return () => {
       scrollTargets.forEach((element) => element.removeEventListener('scroll', schedule))
       wrap.removeEventListener('scroll', schedule, { capture: true } as AddEventListenerOptions)
       wrap.removeEventListener('animationend', schedule, true)
+      wrap.removeEventListener('transitionend', schedule, true)
       window.removeEventListener('resize', schedule)
       mutationObserver?.disconnect()
+      motionObserver?.disconnect()
       observer?.disconnect()
       observedCards.clear()
       if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(frame)

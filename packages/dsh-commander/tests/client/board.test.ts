@@ -12,7 +12,7 @@ import {
   reconcileReviewAnchors, sameLocalDay, shouldCollapseSummary,
   sortColumnTasks, sortProposedColumnTasks, boardStatusEnteredAt, statusLabelKey, storeBoardRead, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
-  visibleDependencyEdges,
+  visibleDependencyEdges, isBoardCardVisibleInClips,
   dependencyEdgeCurve, dependencyEdgePointAt, dependencyEdgeLabelWidth, placeDependencyLabel,
   DEPENDENCY_LABEL_GLYPH_WIDTH, DEPENDENCY_LABEL_HEIGHT, DEPENDENCY_LABEL_FULL_MIN_WIDTH,
   isStartedTaskStatus, edgeWaitsNextRound,
@@ -637,6 +637,27 @@ test('visibleDependencyEdges only draws edges whose both ends are currently rend
   // 隐藏节点不能把两个可见节点串成链。
   const hiddenMiddle = [task({ id: 'left', status: 'running', dependsOn: ['mid'] }), task({ id: 'mid', status: 'running' }), task({ id: 'right', status: 'running', dependsOn: ['left'] })]
   assert.deepEqual(visibleDependencyEdges(hiddenMiddle, 'right', new Set(['left', 'right'])).map((edge) => edge.key), ['left->right'])
+})
+
+test('isBoardCardVisibleInClips hides cards clipped by column scroll/viewport even when still in DOM', () => {
+  const card = { left: 240, right: 420, top: 160, bottom: 280 }
+  const columnBody = { left: 220, right: 440, top: 140, bottom: 600 }
+  const columnsScroll = { left: 0, right: 900, top: 120, bottom: 620 }
+  assert.equal(isBoardCardVisibleInClips(card, [columnBody, columnsScroll]), true)
+  // 列内向下滚出可视区：矩形仍存在，但超出列 body 裁剪框 → 不可见。
+  assert.equal(isBoardCardVisibleInClips({ ...card, top: 540, bottom: 660 }, [columnBody, columnsScroll]), false)
+  assert.equal(isBoardCardVisibleInClips({ ...card, top: 520, bottom: 640 }, [columnBody, columnsScroll]), false)
+  // 向上滚出 / 部分被顶边裁掉。
+  assert.equal(isBoardCardVisibleInClips({ ...card, top: 20, bottom: 140 }, [columnBody, columnsScroll]), false)
+  assert.equal(isBoardCardVisibleInClips({ ...card, top: 100, bottom: 220 }, [columnBody, columnsScroll]), false)
+  // 列横向滚出右边界。
+  assert.equal(isBoardCardVisibleInClips({ left: 820, right: 1000, top: 160, bottom: 280 }, [columnsScroll]), false)
+  // 子像素误差在容差内仍算可见；未布局全 0 裁剪框不参与裁剪。
+  assert.equal(isBoardCardVisibleInClips({ ...card, top: 139.6 }, [columnBody, columnsScroll]), true)
+  assert.equal(isBoardCardVisibleInClips(card, [{ left: 0, right: 0, top: 0, bottom: 0 }, columnBody]), true)
+  // 零尺寸/非有限矩形不可见。
+  assert.equal(isBoardCardVisibleInClips({ left: 10, right: 10, top: 10, bottom: 20 }, []), false)
+  assert.equal(isBoardCardVisibleInClips({ left: Number.NaN, right: 10, top: 10, bottom: 20 }, []), false)
 })
 
 test('dependencyClosure ignores dependency ids that are not in the visible task set', () => {

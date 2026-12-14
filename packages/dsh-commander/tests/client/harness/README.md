@@ -15,6 +15,7 @@
 | `board-dependency-gate.mjs` | 依赖门禁行内切换（2026-12-11）：单条=锁链 icon+标题+两档开关（无彩色圆点、无浮层）、多条折叠「依赖 N · 阻塞 n · 等待 n」/展开逐条、无依赖不渲染、右上角阻塞胶囊移除而待报/未读保留、悬停依赖行只高亮对应入边、点开关直接写 `setDependencyUnlock`（无二次确认）、明细抽屉同一开关与默认/人设判定；**人用依赖编辑器**：开工提示/移除/添加/全量保存/5 秒撤销回归 | 43 |
 | `board-edge-label.mjs` | 连线档位标签：hover 显示验收后/报告后（与 chip/抽屉同文案）、标签盒不压卡片内容且不越出看板可视区、570 档退化为 ✓/◐、卡片位移/隐藏列后重算 | 18 |
 | `board-filter-edges.mjs` | 筛选/搜索后依赖连线同步：扇出 3 条、筛选隐藏依赖只保留两端可见的边且无悬空线、隐藏锚点/空结果/单卡片 0 边、清空筛选恢复完整且对齐、密度切换位移重算、隐藏列恢复后滚动仍对齐 | 15 |
+| `board-filter-scroll.mjs` | 用户截图场景（待派发 2 → 待验收 10/筛选后 6、已验收 15/筛选后 6）列内滚动 + 多维筛选：被列滚动区/横向容器裁剪但仍留在 DOM 的卡片不画线；滚动到底部/中间/恢复顶部、工作区/需求/优先级/时间筛选、隐藏列恢复、容器高度/列宽变化、动效结束后按实际可见卡片重算且坐标对齐（无悬空线） | 42 |
 | `board-keyword-hide.mjs` | 看板关键词模糊匹配 + 整列隐藏泳道：标题/需求/会话标题（含 `workSessions` 索引兜底）命中、大小写不敏感、中文子串、与工作区 AND、清空筛选、inline 高亮；隐藏按钮让整列（含列头）消失、grid 轨道减少、列计数/筛选语义不变、「已隐藏 N 列（列名）· 恢复」一键恢复、localStorage v2 持久化、重新挂载后保持 | 54 |
 | `board-density.mjs` | 全局 + 单卡密度：默认详细、单卡折叠/展开只改该卡、顶部按全局基准高亮（单卡覆盖不改顶部选中态、无 pill）、全局一键重置覆盖、覆盖表按 taskId 持久化、重挂载保留、主面板/侧栏同步、紧凑按钮键盘可达、点击不打开详情 | 42 |
 | `board-activity-shot.mjs` | 运行中卡片实时活动：默认一行折叠（icon + 工具名/摘要/耗时）、点击展开最近 5 条/再点/点外部/Esc 收起、已完成时间冻结而进行中每秒递增、缺 endTime 不显示时间、新 tool 入场 `data-fresh`、`prefers-reduced-motion` 直接跳变、紧凑卡单行脉冲点+工具名、queued 卡无活动块；**状态只由 icon 表达**（折叠/展开都不渲染「执行中/完成/失败」文字，icon 带 aria-label）；**展开列表已完成行必须是勾、不得是转圈**，running→done 的 `task.updated` 到达后 icon 立即切换且耗时冻结；**description 优先**与展开混排；icon→工具名间距 `getComputedStyle(...).columnGap === 6px`（复用身份行变量）；输出折叠/展开/过渡帧/前后对照 HTML | — |
@@ -129,3 +130,5 @@ PASS bubble page loads and shows snapshot activity — 查看当前目录
 - 假 store 只验证组件装配与交互，不验证 Host 语义；Host/SSE 契约由 backend 单测与 tester e2e 覆盖。
 
 实测（2026-12-14，筛选后依赖连线同步）：`board-filter-edges.mjs 15/15`；`board-edge-label 18/18`、`board-keyword-hide 58/58`、`board-dependency-gate 43/43` 回归通过。
+
+实测（2026-12-14，第 2 轮：列内滚动/多维筛选依赖连线）：`board-filter-scroll.mjs 42/42`；`board-filter-edges 15/15`、`board-edge-label 18/18`、`board-keyword-hide 58/58`、`board-dependency-gate 43/43` 回归通过；真实浏览器无头 Chrome 探针 `tools/dev/board-filter-scroll-probe.mjs` 15/15（列内真实滚动 + 筛选 6/6 + 截图）。

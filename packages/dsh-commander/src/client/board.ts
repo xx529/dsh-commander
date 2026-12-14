@@ -1741,6 +1741,35 @@ export interface BoardCardBox {
   bottom: number
 }
 
+/**
+ * 卡片是否完整落在所有裁剪祖先（列滚动区 / 列横向滚动容器）的可视矩形内。
+ *
+ * 被列滚动区滚出或被列容器裁剪的卡片仍然留在 DOM 里，`getBoundingClientRect()` 也仍有坐标；
+ * 只按 `[data-task-id]` 判断会把连线画到被裁剪卡片所在的空白/列底，所以连线两端必须
+ * 同时满足「已渲染 + 未被列裁剪」。部分被裁的卡片同样视为不可见（避免线端落在被裁边缘）；
+ * 四边全 0 的裁剪框是未布局占位（如无布局测试环境），不参与裁剪；容差 0.5px 吸收子像素误差。
+ */
+export function isBoardCardVisibleInClips(
+  box: BoardCardBox,
+  clips: readonly BoardCardBox[],
+  tolerance = 0.5,
+): boolean {
+  if (!(box.right > box.left && box.bottom > box.top)) return false
+  if (!Number.isFinite(box.left) || !Number.isFinite(box.right) || !Number.isFinite(box.top) || !Number.isFinite(box.bottom)) {
+    return false
+  }
+  for (const clip of clips) {
+    if (clip.left === 0 && clip.right === 0 && clip.top === 0 && clip.bottom === 0) continue
+    if (
+      box.left < clip.left - tolerance
+      || box.right > clip.right + tolerance
+      || box.top < clip.top - tolerance
+      || box.bottom > clip.bottom + tolerance
+    ) return false
+  }
+  return true
+}
+
 function formatPathPoint(value: number): string {
   return String(Math.round(value * 10) / 10)
 }
