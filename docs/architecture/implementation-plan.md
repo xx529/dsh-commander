@@ -692,7 +692,7 @@ commander_task_dispatch(args)
 - `→cancelled`：`commander_task_update(action=cancel)` 或 `POST /cancel`；先停 running/queued 会话，失败不落状态；成功后 link.status=idle。
 - `archived→archivedFrom`：仅 `POST /restore`（人）。
 - `commander_task_update` 必带 `expectedRevision`，不匹配 → `task_stale_revision` 且不落盘；不再接受裸 `status`。
-- 依赖：`dependsOn`（≤5、无环）由 create/set_dependencies 校验；dispatch 前置检查 `dependenciesMet`（非 ready）；accept 首次成功只提醒 commander（一次一条），cancel/review 来源 archive 提醒受阻后继；Host 不自动派发、不自动改后继状态。
+- 依赖：`dependsOn`（≤20、无环）由 create/set_dependencies 校验；dispatch 前置检查 `dependenciesMet`（非 ready）；accept 首次成功只提醒 commander（一次一条），cancel/review 来源 archive 提醒受阻后继；Host 不自动派发、不自动改后继状态。
 - 不变量：`review` 至少 1 条 acceptance；`queued` 有 primarySessionId；`blocked` 有 reason；审批/提问不写任务记录；工具改状态必须以用户可见回复结束（prompt 约束，Host 不强制）。
 
 ### 9.5 派发 brief 文本（写入工作会话的第一条 prompt）

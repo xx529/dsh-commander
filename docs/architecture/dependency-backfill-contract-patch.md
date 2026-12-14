@@ -75,7 +75,7 @@ body { dependsOn: string[], expectedRevision?: number, reason?: string }
 
 ## 7. 校验（复用 + 写事务内复检）
 
-- 复用 `validateDependsOn`：≤5、非空、无重复、无自环、目标存在、不得指向 `cancelled` 或「非 done 归档」、全图无环。
+- 复用 `validateDependsOn`：≤20、非空、无重复、无自环、目标存在、不得指向 `cancelled` 或「非 done 归档」、全图无环。
 - 预检后写入前在 `store.update` 的 mutate 内**再校验一次**（单进程同步执行），消除「预检通过、写时成环」窗口。
 - 归一化 `unlock`：只保留仍在 `dependsOn` 里的档位；删除的边档位丢弃。旧数据零迁移。
 

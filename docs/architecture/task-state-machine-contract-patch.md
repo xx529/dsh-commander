@@ -516,7 +516,7 @@ export const TASK_TRANSITIONS: Readonly<Record<TaskStatus, readonly TaskStatus[]
 `TaskRecord` 新增可选字段：
 
 ```ts
-/** 依赖的任务 id；全部 done（含 done→archived）后才允许派发。最多 5 个，禁止环。 */
+/** 依赖的任务 id；全部 done（含 done→archived）后才允许派发。最多 20 个，禁止环。 */
 dependsOn?: string[]
 ```
 
@@ -535,7 +535,7 @@ dependsOn?: string[]
 
 | 工具 | 改动 |
 |---|---|
-| `commander_task_create` | 新增 `dependsOn?: string[]`（≤5）+ 输出 `dependsOn`/`waitingFor`/`ready`；环/自依赖/不存在 → `invalid_request` |
+| `commander_task_create` | 新增 `dependsOn?: string[]`（≤20）+ 输出 `dependsOn`/`waitingFor`/`ready`；环/自依赖/不存在 → `invalid_request` |
 | `commander_task_update` | 可选新增 `dependsOn`（改依赖）；校验同 create |
 | `commander_task_dispatch` | 派发前检查：`dependsOn` 未全部满足 → `rejected(code='dependency_unmet', message=缺失 id 列表)`；**在创建 decision 之前拒绝**，不产生确认卡。另一个任务已有未决确认 → `pending_dispatch_exists`（不覆盖旧卡；同任务重试仍可覆盖） |
 | `commander_task_list` | 任务行增加 `dependsOn`/`waitingFor`/`ready`，让指挥官能判断先后 |

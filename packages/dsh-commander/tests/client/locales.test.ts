@@ -126,5 +126,7 @@ test('board/approval/system copy is actually localized (spot checks)', () => {
   assert.equal(DICTIONARIES.zh['board.drawer.title'], '任务详情')
   assert.equal(DICTIONARIES.zh['approval.title'], '工作会话审批')
   assert.equal(DICTIONARIES.zh['system.sessionReply'], '工作会话汇报')
+  assert.equal(DICTIONARIES.zh['board.modal.depsEditMax'], '最多 {max} 条依赖')
+  assert.equal(DICTIONARIES.en['board.modal.depsEditMax'], 'At most {max} dependencies')
   assert.equal(DICTIONARIES.zh['badge.approval'], '待审批')
 })

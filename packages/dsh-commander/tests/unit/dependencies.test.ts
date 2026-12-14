@@ -3,9 +3,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { TaskRecord } from '../../src/host/schema.ts'
 import {
-  dependenciesMet, dependencyMet, dependentsOf, hasPendingDependents, isReady, readyDependentsOf, unnotifiedReadyTasks, validateDependsOn, waitingFor,
+  DEPENDS_ON_MAX, dependenciesMet, dependencyMet, dependentsOf, hasPendingDependents, isReady, readyDependentsOf, unnotifiedReadyTasks, validateDependsOn, waitingFor,
   edgeSatisfied, edgeMode, edgeExplicit, edgeState, unlockableDownstreamCount, normalizeUnlock, gatingMet, gatingWaitingFor, blockingDownstreamCount,
 } from '../../src/host/tasks/dependencies.ts'
+import { DEPENDS_ON_MAX as CLIENT_DEPENDS_ON_MAX } from '../../src/client/board.ts'
 
 function task(id: string, overrides: Partial<TaskRecord> = {}): TaskRecord {
   return {
@@ -80,7 +81,6 @@ test('validateDependsOn enforces max/self/duplicate/missing/terminal/cycle', () 
   assert.deepEqual(validateDependsOn('x', ['a', 'b'], lookup, rows), { ok: true, dependsOn: ['a', 'b'] })
   assert.equal(validateDependsOn('x', ['x'], lookup, rows).ok, false)
   assert.equal(validateDependsOn('x', ['a', 'a'], lookup, rows).ok, false)
-  assert.equal(validateDependsOn('x', ['a', 'b', 'c', 'd', 'e', 'f'], lookup, rows).ok, false)
   assert.equal(validateDependsOn('x', ['missing'], lookup, rows).ok, false)
   assert.equal(validateDependsOn('x', ['c'], lookup, rows).ok, false)
   assert.equal(validateDependsOn('x', ['d'], lookup, rows).ok, false)
@@ -88,9 +88,23 @@ test('validateDependsOn enforces max/self/duplicate/missing/terminal/cycle', () 
   assert.equal(validateDependsOn('a', ['b'], lookup, rows).ok, false)
   // 允许依赖尚未 done 的任务（排期）
   assert.deepEqual(validateDependsOn('x', ['a'], lookup, rows), { ok: true, dependsOn: ['a'] })
-  // ≤5 合法
-  const many = ['a', 'b', 'c', 'd', 'e'].map((id) => task(id))
-  assert.equal(validateDependsOn('x', ['a', 'b', 'c', 'd', 'e'], byId(many), many).ok, true)
+
+  // 上限 20：20 条合法，第 21 条被拒且提示明确上限。
+  const many = Array.from({ length: DEPENDS_ON_MAX + 1 }, (_, index) => task(`dep_${index + 1}`))
+  const manyLookup = byId(many)
+  const twenty = many.slice(0, DEPENDS_ON_MAX).map((row) => row.id)
+  assert.deepEqual(validateDependsOn('x', twenty, manyLookup, many), { ok: true, dependsOn: twenty })
+  const over = validateDependsOn('x', [...twenty, many[DEPENDS_ON_MAX]?.id as string], manyLookup, many)
+  assert.equal(over.ok, false)
+  if (!over.ok) {
+    assert.equal(over.code, 'invalid_request')
+    assert.match(over.message, new RegExp(`at most ${DEPENDS_ON_MAX}`))
+  }
+})
+
+test('dependency limit is 20 and host/client constants stay in sync', () => {
+  assert.equal(DEPENDS_ON_MAX, 20)
+  assert.equal(CLIENT_DEPENDS_ON_MAX, DEPENDS_ON_MAX)
 })
 
 test('hasPendingDependents: any unfinished dependent counts; done/cancelled/archived do not', () => {

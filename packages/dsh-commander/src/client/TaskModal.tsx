@@ -14,7 +14,7 @@ import {
   acceptanceSummary, buildTaskRounds, canArchiveTask, canCancelTask, canPauseTask, formatClockTime,
   hasPendingDispatch, priorityLabelKey, statusLabelKey, waitingFor, dependencyEdgesOf, dependencyStateKey,
   edgeWaitsNextRound, isStartedTaskStatus,
-  boardRequirementKey, boardRequirementOptions, REQUIREMENT_MAX_CHARS,
+  boardRequirementKey, boardRequirementOptions, DEPENDS_ON_MAX, REQUIREMENT_MAX_CHARS,
 } from './board'
 import type { TaskRoundView } from './board'
 import { formatRound } from './locales'
@@ -387,7 +387,7 @@ function DependencyRows({ task, state, t, onDependencyMode }: { task: TaskView; 
   )
 }
 
-/** 人专用依赖编辑器：全量替换（≤5、防环由 Host 校验），开工后也可补/删；只影响下一次派发。 */
+/** 人专用依赖编辑器：全量替换（≤20、防环由 Host 校验），开工后也可补/删；只影响下一次派发。 */
 function DependencyEditor({
   task, state, t, onSave, onCancel,
 }: {
@@ -422,7 +422,7 @@ function DependencyEditor({
   const changed = draft.length !== original.length || draft.some((id, index) => id !== original[index])
   const add = (id: string): void => {
     if (draft.includes(id)) return
-    if (draft.length >= 5) { setError(t('board.modal.depsEditMax')); return }
+    if (draft.length >= DEPENDS_ON_MAX) { setError(t('board.modal.depsEditMax', { max: DEPENDS_ON_MAX })); return }
     setError(null)
     setDraft(current => [...current, id])
   }
@@ -447,7 +447,7 @@ function DependencyEditor({
     <div className="dshc-dm-dep-editor" data-started={started ? 'true' : 'false'}>
       <div className="dshc-dm-dep-editor-title">{t('board.modal.depsEditTitle')}</div>
       {started ? <p className="dshc-dm-dep-editor-hint" data-tone="warning">{t('board.modal.depsEditStartedHint')}</p> : null}
-      <p className="dshc-dm-dep-editor-hint">{t('board.modal.depsEditHint')}</p>
+      <p className="dshc-dm-dep-editor-hint">{t('board.modal.depsEditHint', { max: DEPENDS_ON_MAX })}</p>
       <ul className="dshc-dm-dep-editor-list">
         {draft.length === 0 ? <li className="dshc-dm-dep-editor-empty">{t('board.modal.depNone')}</li> : draft.map(id => (
           <li key={id} data-dep-id={id}>
@@ -466,11 +466,11 @@ function DependencyEditor({
           value={query}
           placeholder={t('board.modal.depsEditSearch')}
           onChange={event => { setQuery(event.target.value) }}
-          disabled={busy || draft.length >= 5}
+          disabled={busy || draft.length >= DEPENDS_ON_MAX}
         />
         <div className="dshc-dm-dep-editor-candidates" role="listbox" aria-label={t('board.modal.depsEditCandidates')}>
           {candidates.length === 0
-            ? <span className="dshc-dm-dep-editor-empty">{draft.length >= 5 ? t('board.modal.depsEditMax') : t('board.modal.depsEditNoCandidate')}</span>
+            ? <span className="dshc-dm-dep-editor-empty">{draft.length >= DEPENDS_ON_MAX ? t('board.modal.depsEditMax', { max: DEPENDS_ON_MAX }) : t('board.modal.depsEditNoCandidate')}</span>
             : candidates.map(row => (
               <button
                 key={row.id}
@@ -478,7 +478,7 @@ function DependencyEditor({
                 className="dshc-dm-dep-editor-candidate"
                 title={`${row.title ?? row.id} · ${t(statusLabelKey(row.status))}`}
                 onClick={() => { add(row.id) }}
-                disabled={busy || draft.length >= 5}
+                disabled={busy || draft.length >= DEPENDS_ON_MAX}
               >
                 <span>{row.title ?? row.id}</span>
                 <em>{t(statusLabelKey(row.status))}</em>
@@ -1321,7 +1321,7 @@ export function TaskModal({
                     <button
                       type="button"
                       className="dshc-dm-deps-edit"
-                      title={t('board.modal.depsEditHint')}
+                      title={t('board.modal.depsEditHint', { max: DEPENDS_ON_MAX })}
                       onClick={() => { setDepEditing(true) }}
                     >{t('board.modal.depsEdit')}</button>
                   )}

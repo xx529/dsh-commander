@@ -1623,6 +1623,9 @@ export function boardWorkspaceCounts(tasks: readonly TaskView[]): ReadonlyMap<st
 /** 与 Host `REQUIREMENT_MAX` 一致：输入框 maxLength 与本地截断用。 */
 export const REQUIREMENT_MAX_CHARS = 80
 
+/** 与 Host `DEPENDS_ON_MAX` 一致：依赖编辑器前端上限（Host 侧仍会校验）。 */
+export const DEPENDS_ON_MAX = 20
+
 /** 需求名比较键：与 Host 写入时同一归一化（trim + 连续空白压一），空串=未设置。 */
 export function boardRequirementKey(value: string | undefined | null): string | undefined {
   if (typeof value !== 'string') return undefined

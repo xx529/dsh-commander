@@ -315,7 +315,7 @@ interface TaskRecord {
   capabilities?: CapabilityPlan
   progress?: { label: string; pct?: number; at: number }
   block?: { reason: string; code?: string; since: number }
-  dependsOn?: string[]               // 依赖任务 id，≤5，无环；全部 done（或 done→archived）才可派发
+  dependsOn?: string[]               // 依赖任务 id，≤20，无环；全部 done（或 done→archived）才可派发
   dependencyNotifiedAt?: number      // 最近一次成功投递 [task-unblocked] 的时间（仅提醒去重）
   archivedFrom?: TaskStatus          // archive 时的原状态；restore 按它回退
   timeline: TaskTimelineItem[]       // 有界，≤100
@@ -462,7 +462,7 @@ interface BoardEditRecord {
 | `review/done/cancelled→archived` | `POST /archive`（人） | 写 `archivedFrom` |
 | `archived→archivedFrom` | `POST /restore`（人） | 清 archivedAt/pending/依赖提醒标记 |
 
-依赖：`commander_task_create`/`set_dependencies` 校验 `dependsOn`（≤5、无自依赖/重复/环、不得指向 cancelled 或非 done 归档）；`ready` 只对 `draft/proposed` 有意义；dispatch 用 `dependenciesMet`（不是 ready）做前置检查。accept 首次成功后只提醒 commander（`[task-unblocked]`，一次一条），cancel/review 来源 archive 后提醒 `[task-dependency-blocked]`；Host 不自动派发、不自动改后继状态。
+依赖：`commander_task_create`/`set_dependencies` 校验 `dependsOn`（≤20、无自依赖/重复/环、不得指向 cancelled 或非 done 归档）；`ready` 只对 `draft/proposed` 有意义；dispatch 用 `dependenciesMet`（不是 ready）做前置检查。accept 首次成功后只提醒 commander（`[task-unblocked]`，一次一条），cancel/review 来源 archive 后提醒 `[task-dependency-blocked]`；Host 不自动派发、不自动改后继状态。
 
 ### 4.1 `commander_task_dispatch`
 
@@ -819,7 +819,7 @@ stateDiagram-v2
 2. `review` 至少 1 条 acceptance；`queued` 必须有 primarySessionId；`blocked` 必须有 reason；`blocked→proposed` 仅 round 1 且无验收历史。
 3. 一个任务同一时刻一个当前轮主会话；改派新增 assignment；同一会话可被多个任务**顺序** attach（占用方已 review/空闲）；若已有其它 queued/running 任务则 dispatch 拒绝 attach（2026-12-03）。
 4. 所有状态写入经统一迁移入口；`commander_task_update` 只接受 action enum + `expectedRevision`，不接受裸 status。
-5. `dependsOn` ≤5、无环；dispatch 前置检查 `dependenciesMet`；accept/cancel/archive 只提醒 commander，Host 不自动派发、不自动改后继状态。
+5. `dependsOn` ≤20、无环；dispatch 前置检查 `dependenciesMet`；accept/cancel/archive 只提醒 commander，Host 不自动派发、不自动改后继状态。
 6. 审批/提问不写入任务记录。
 7. 状态迁移只更新任务记录一条；不写投影、不写事件表。
 8. **凡是通过工具改变了任务状态的指挥官回合，必须以一条用户可见的回复结束**（prompt 约束，不允许静默改板）。

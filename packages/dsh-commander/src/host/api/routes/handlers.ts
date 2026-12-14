@@ -816,7 +816,7 @@ class DependencyWriteError extends Error {
  * 全量替换 dependsOn，允许 draft/proposed/queued/running/review/blocked(任意 round)。
  * 只影响下一次派发（首派/续派/返工），不打断当前会话；终态与 pending dispatch 拒绝。
  * body {dependsOn: string[], expectedRevision?: number, reason?: string}。
- * 复用 validateDependsOn（≤5/无自环/无重复/无环/目标合法），写事务内再校验一次；CAS 冲突 409。
+ * 复用 validateDependsOn（≤20/无自环/无重复/无环/目标合法），写事务内再校验一次；CAS 冲突 409。
  */
 export async function handleTaskDependenciesSet(deps: ApiDeps, taskId: string, body?: unknown): Promise<JsonResult> {
   const input = typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : {}

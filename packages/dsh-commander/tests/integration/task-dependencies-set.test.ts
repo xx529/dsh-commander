@@ -188,13 +188,20 @@ test('有 pending dispatch 时 409，且不写依赖', async () => {
   assert.equal(host.stores.tasks.get('task_pending')?.dependsOn, undefined)
 })
 
-test('校验：≤5、无自环、无重复、目标合法、无环；CAS 冲突 409；未知任务 404', async () => {
+test('校验：上限 20（20 可保存、21 被拒且有明确提示）、无自环、无重复、目标合法、无环；CAS 冲突 409；未知任务 404', async () => {
   const host = await setup()
   for (const id of ['task_val_a', 'task_val_b', 'task_val_c', 'task_val_d', 'task_val_e', 'task_val_f']) seed(host.stores, { id })
   seed(host.stores, { id: 'task_val_cancelled', status: 'cancelled' })
   seed(host.stores, { id: 'task_val_target', status: 'running' })
-  const tooMany = await setDeps(host.webServer, 'task_val_target', ['task_val_a', 'task_val_b', 'task_val_c', 'task_val_d', 'task_val_e', 'task_val_f'])
+  const manyIds = Array.from({ length: 21 }, (_, index) => `task_val_many_${String(index + 1).padStart(2, '0')}`)
+  for (const id of manyIds) seed(host.stores, { id })
+  const tooMany = await setDeps(host.webServer, 'task_val_target', manyIds)
   assert.equal(tooMany.status, 400)
+  assert.match((tooMany.body as { message: string }).message, /at most 20/)
+  assert.equal(host.stores.tasks.get('task_val_target')?.dependsOn, undefined)
+  const twenty = await setDeps(host.webServer, 'task_val_target', manyIds.slice(0, 20))
+  assert.equal(twenty.status, 200, JSON.stringify(twenty.body))
+  assert.deepEqual(host.stores.tasks.get('task_val_target')?.dependsOn, manyIds.slice(0, 20))
   const self = await setDeps(host.webServer, 'task_val_target', ['task_val_target'])
   assert.equal(self.status, 400)
   const dup = await setDeps(host.webServer, 'task_val_target', ['task_val_a', 'task_val_a'])
@@ -212,7 +219,7 @@ test('校验：≤5、无自环、无重复、目标合法、无环；CAS 冲突
   assert.equal(missingTask.status, 404)
   const stale = await setDeps(host.webServer, 'task_val_target', ['task_val_b'], { expectedRevision: 999 })
   assert.equal(stale.status, 409)
-  assert.equal(host.stores.tasks.get('task_val_target')?.dependsOn, undefined)
+  assert.deepEqual(host.stores.tasks.get('task_val_target')?.dependsOn, manyIds.slice(0, 20), 'CAS 冲突不覆盖已保存的 20 条依赖')
 })
 
 test('删边（放宽门控）也可人做：draft 下游删边后清 notifiedAt，审计记移除', async () => {

@@ -73,6 +73,9 @@ test('task record validator checks status enum and timeline', () => {
   }
   assert.equal(isTaskRecord(task), true)
   assert.equal(isTaskRecord({ ...task, status: 'nope' }), false)
+  const deps20 = Array.from({ length: 20 }, (_, index) => `dep_${index + 1}`)
+  assert.equal(isTaskRecord({ ...task, dependsOn: deps20 }), true)
+  assert.equal(isTaskRecord({ ...task, dependsOn: [...deps20, 'dep_21'] }), false)
   assert.equal(isTaskRecord({ ...task, statusEnteredAt: 2 }), true)
   assert.equal(isTaskRecord({ ...task, statusEnteredAt: 'x' }), false)
   assert.equal(isTaskRecord({ ...task, timeline: [{ at: 1, type: 'bogus', text: 'x' }] }), false)

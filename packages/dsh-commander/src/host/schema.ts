@@ -3,6 +3,7 @@
 import {
   DEFAULT_JEV,
   DEFAULT_UI,
+  DEPENDS_ON_MAX,
   DISPATCH_CONFIRM_TIMEOUT_MINUTES_DEFAULT,
   DISPATCH_CONFIRM_TIMEOUT_MINUTES_MAX,
   DISPATCH_CONFIRM_TIMEOUT_MINUTES_MIN,
@@ -348,7 +349,7 @@ export interface TaskRecord {
   capabilities?: CapabilityPlan
   progress?: { label: string; pct?: number; at: number }
   block?: { reason: string; code?: string; since: number }
-  /** 依赖的任务 id；按 unlock 档位门控。≤5，禁止自依赖/重复/环。 */
+  /** 依赖的任务 id；按 unlock 档位门控。≤20，禁止自依赖/重复/环。 */
   dependsOn?: string[]
   /**
    * 逐边放行档位（键必须是 dependsOn 子集；缺省键 = 'done'）：
@@ -728,9 +729,9 @@ export const isAcceptNote: Validator<AcceptNote> = (value) =>
   isNumber(value.at) &&
   (value.round === undefined || (isInt(value.round) && value.round >= 1))
 
-/** dependsOn：≤5 个非空 id、无重复、无自依赖（环由 Host 的依赖校验器检测）。 */
+/** dependsOn：≤20 个非空 id、无重复、无自依赖（环由 Host 的依赖校验器检测）。 */
 export function isDependsOn(value: unknown, selfId?: string): value is string[] {
-  if (!Array.isArray(value) || value.length > 5) return false
+  if (!Array.isArray(value) || value.length > DEPENDS_ON_MAX) return false
   const seen = new Set<string>()
   for (const item of value) {
     if (typeof item !== 'string' || item.trim() === '') return false

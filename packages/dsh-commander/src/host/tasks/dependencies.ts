@@ -1,8 +1,9 @@
 // 任务依赖（`task-state-machine-final.md` §6）：纯函数 + DAG 校验，不做自动派发。
 // ready 只对 draft/proposed 有意义；done 或 done→archived 视为依赖已满足。
+import { DEPENDS_ON_MAX } from '../config.ts'
 import type { TaskRecord } from '../schema.ts'
 
-export const DEPENDS_ON_MAX = 5
+export { DEPENDS_ON_MAX }
 
 /**
  * 人用依赖编辑器允许的任务状态（2026-12-10 方案 A）：开工后也能补/删边。
@@ -198,7 +199,7 @@ function createsCycle(taskId: string, tasks: readonly TaskRecord[], override: re
 
 /**
  * 校验 dependsOn（`commander_task_create` / `commander_task_update(set_dependencies)` 共用）：
- * ≤5、非空、无重复、无自依赖、目标存在、无环；不得指向 cancelled 或「非 done 归档」。
+ * ≤20、非空、无重复、无自依赖、目标存在、无环；不得指向 cancelled 或「非 done 归档」。
  * 不要求依赖当前已完成（允许排期）。`tasks` 用于环检测（缺省只检查新依赖链）。
  */
 export function validateDependsOn(

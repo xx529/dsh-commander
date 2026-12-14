@@ -442,7 +442,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     }
     const commander_task_create = wrap({
       name: 'commander_task_create',
-      description: 'Create a task draft for the commander board. `title` and `requirement` answer different questions: title = the ACTION (verb-first, what this task does; e.g. "改：create_task 带需求字段"), requirement = the OWNERSHIP (a noun phrase naming the requirement/theme it belongs to; e.g. "任务板关联与需求层"). requirement must be stable, reusable, and must NOT contain an action verb or a version number; it is not a substitute for title (bad: requirement="改：create_task 带需求字段"; bad: title="任务板关联与需求层" alone). Optional; omit = no requirement. Optional dependsOn declares up to 5 prerequisite task ids; new edges use the dependency default gate configured in settings (done=after accept, report=after report). Returns {taskId, status:"draft", version, dependsOn, waitingFor, gatingWaitingFor, dependencyEdges, ready}.',
+      description: 'Create a task draft for the commander board. `title` and `requirement` answer different questions: title = the ACTION (verb-first, what this task does; e.g. "改：create_task 带需求字段"), requirement = the OWNERSHIP (a noun phrase naming the requirement/theme it belongs to; e.g. "任务板关联与需求层"). requirement must be stable, reusable, and must NOT contain an action verb or a version number; it is not a substitute for title (bad: requirement="改：create_task 带需求字段"; bad: title="任务板关联与需求层" alone). Optional; omit = no requirement. Optional dependsOn declares up to 20 prerequisite task ids; new edges use the dependency default gate configured in settings (done=after accept, report=after report). Returns {taskId, status:"draft", version, dependsOn, waitingFor, gatingWaitingFor, dependencyEdges, ready}.',
       parameters: {
         title: { type: 'string', required: true, description: 'The action this task performs: verb-first, e.g. "改：create_task 带需求字段" (NOT the requirement name).' },
         goal: { type: 'string', required: true, description: 'Task goal (what the user wants)' },
@@ -450,7 +450,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         workspaceId: { type: 'string', description: 'Suggested workspace (optional)' },
         priority: { type: 'string', enum: ['low', 'normal', 'high', 'urgent'], description: 'Priority (default normal)' },
         commandId: { type: 'string', description: 'Related command record id (optional)' },
-        dependsOn: { type: 'array', items: { type: 'string' }, description: 'Prerequisite task ids (≤5; no self/duplicates/cycles)' },
+        dependsOn: { type: 'array', items: { type: 'string' }, description: 'Prerequisite task ids (≤20; no self/duplicates/cycles)' },
         capabilityNeeds: { type: 'array', items: { type: 'string' }, description: 'Draft-stage capability hints (≤10 items/120 chars each); stored only, rank/apply runs at dispatch' },
       },
       output: {
@@ -802,7 +802,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         priority: { type: 'string', enum: ['low', 'normal', 'high', 'urgent'], description: 'edit only' },
         progress: { type: 'object', additionalProperties: true, description: 'edit only: {label, pct?}' },
         capabilityNeeds: { type: 'array', items: { type: 'string' }, description: 'edit only: replace draft capability hints (≤10/120 chars each); [] clears' },
-        dependsOn: { type: 'array', items: { type: 'string' }, description: 'set_dependencies only: ≤5 task ids, no cycles' },
+        dependsOn: { type: 'array', items: { type: 'string' }, description: 'set_dependencies only: ≤20 task ids, no cycles' },
         reason: { type: 'string', description: 'block only: non-empty reason' },
         keepSession: { type: 'boolean', description: 'block only: only mark blocked and leave the running/queued work session alive' },
         recoverTo: { type: 'string', enum: ['proposed', 'review', 'running'], description: 'recover only' },

@@ -194,7 +194,7 @@ flowchart LR
 
 ### 5.2 `commander_task_create`
 
-参数：`title`（必填，动作：动词开头）、`goal`（必填）、`requirement?`（归属：单值名词短语，≤80，见 `task-requirement-contract-patch.md`）、`workspaceId?`、`priority?`、`commandId?`、`dependsOn?: string[]`（≤5）。
+参数：`title`（必填，动作：动词开头）、`goal`（必填）、`requirement?`（归属：单值名词短语，≤80，见 `task-requirement-contract-patch.md`）、`workspaceId?`、`priority?`、`commandId?`、`dependsOn?: string[]`（≤20）。
 
 - 校验 `dependsOn`：任务存在、非自身、无重复、无环；不要求依赖已完成（允许排期），但**不得指向 `cancelled` 或非 done 的 `archived`**（永远无法满足）。`done` 或 `archivedFrom='done'` 视为已满足。
 - 输出：`{ taskId, status:'draft', version, dependsOn, waitingFor, gatingWaitingFor, dependencyEdges, ready }`。
@@ -324,7 +324,7 @@ flowchart LR
 `TaskRecord` 新增：
 
 ```ts
-/** 依赖的任务 id；全部 done（或 done→archived）才允许派发。≤5，禁止环。 */
+/** 依赖的任务 id；全部 done（或 done→archived）才允许派发。≤20，禁止环。 */
 dependsOn?: string[]
 /** 最近一次成功投递 [task-unblocked] 的时间；仅提醒去重，不是就绪真相。已开工下游的 [task-handoff] 不写此字段。 */
 dependencyNotifiedAt?: number
@@ -553,7 +553,7 @@ export function checkTransition(task: TaskRecord, to: TaskStatus, ctx: Transitio
 ### 10.1 `TaskRecord` 新增可选字段
 
 ```ts
-dependsOn?: string[]          // ≤5，无环
+dependsOn?: string[]          // ≤20，无环
 dependencyNotifiedAt?: number // 仅提醒去重
 archivedFrom?: TaskStatus     // archive 时记录，restore 用
 ```
@@ -630,7 +630,7 @@ archivedFrom?: TaskStatus     // archive 时记录，restore 用
 | 7 | 依赖用 `dependsOn`（等价 DSH `blockedBy`），派生 `ready`；不新增「等待依赖」状态 |
 | 8 | 依赖任务不自动派发；交接材料就绪后提醒 commander（可派发 → `[task-unblocked]`，已开工 → `[task-handoff]`）；就绪队列一次一条 |
 | 9 | 全局单 pending 确认卡；不同任务重复首派返回 `pending_dispatch_exists` |
-| 10 | `dependsOn` 最多 5 个；深度/环路校验；不做跨任务组 |
+| 10 | `dependsOn` 最多 20 个；深度/环路校验；不做跨任务组 |
 | 11 | `done` 仅人；`archived` 仅人；工具不可写 |
 | 12 | 不做无人值守全自动；保留 `readyTasks()` + `dispatchTask()` 扩展点 |
 | 13 | 任务查询工具查询化：筛选/分页/计数，明细留给 `commander_task_get`；时间用人类格式；固定 `createdAt` 倒序；默认隐藏回收站（`includeArchived` 放开） |
