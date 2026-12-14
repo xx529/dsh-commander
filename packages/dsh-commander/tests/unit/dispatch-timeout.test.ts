@@ -34,7 +34,7 @@ test('dispatch timeout text contains task, target, timeout and no-auto-dispatch 
 test('dispatch timeout injects once when pending times out, without dispatching', async () => {
   let now = 1_000
   const timers: Array<{ fn: () => void; at: number }> = []
-  const delivered: Array<{ text: string; requestId: string; kind: string }> = []
+  const delivered: Array<{ text: string; requestId: string; kind: string; previewTitle?: string }> = []
   let dispatched = 0
   const notifier = createDispatchTimeoutNotifier({
     currentPending: () => pending(),
@@ -43,7 +43,7 @@ test('dispatch timeout injects once when pending times out, without dispatching'
     clearTimeout: (value) => { const index = timers.indexOf(value as { fn: () => void; at: number }); if (index >= 0) timers.splice(index, 1) },
     deliverer: {
       deliverContextMessage: async (text, requestId, options) => {
-        delivered.push({ text, requestId, kind: String(options.kind) })
+        delivered.push({ text, requestId, kind: String(options.kind), ...(options.previewTitle !== undefined ? { previewTitle: options.previewTitle } : {}) })
         return { accepted: true, queued: false, busy: false, sessionId: 's' }
       },
     },
@@ -55,6 +55,7 @@ test('dispatch timeout injects once when pending times out, without dispatching'
   await new Promise(resolve => setTimeout(resolve, 0))
   assert.equal(delivered.length, 1)
   assert.equal(delivered[0]?.kind, 'commander-dispatch-timeout')
+  assert.equal(delivered[0]?.previewTitle, '确认超时 · 接入审批气泡 · 第 1 轮')
   assert.match(delivered[0]?.requestId ?? '', /dispatch-timeout-dec-1-/)
   assert.equal(dispatched, 0)
   notifier.onPending(pending())
@@ -83,5 +84,29 @@ test('superseded pending cancels the old reminder', async () => {
   await new Promise(resolve => setTimeout(resolve, 0))
   assert.equal(delivered.length, 1)
   assert.match(delivered[0] ?? '', /decisionId=dec-2/)
+  notifier.dispose()
+})
+
+test('dispatch timeout title puts the round at the end after the task title', async () => {
+  let now = 1_000
+  const timers: Array<() => void> = []
+  const delivered: Array<string | undefined> = []
+  const notifier = createDispatchTimeoutNotifier({
+    currentPending: () => pending({ round: 6 }),
+    now: () => now,
+    setTimeout: (fn) => { const timer = () => fn(); timers.push(timer); return timer },
+    clearTimeout: () => {},
+    deliverer: {
+      deliverContextMessage: async (_text, _requestId, options) => {
+        delivered.push(options.previewTitle as string | undefined)
+        return { accepted: true, queued: false, busy: false, sessionId: 's' }
+      },
+    },
+  })
+  notifier.onPending(pending({ round: 6 }))
+  now = 2_000
+  timers[0]?.()
+  await new Promise(resolve => setTimeout(resolve, 0))
+  assert.equal(delivered[0], '确认超时 · 接入审批气泡 · 第 6 轮')
   notifier.dispose()
 })

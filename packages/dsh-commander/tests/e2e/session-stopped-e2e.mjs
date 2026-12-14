@@ -384,7 +384,7 @@ try {
   const injectionJson = JSON.stringify(injection ?? {})
   writeJson('04-injection-event.json', injection ?? {})
   add('注入 source.kind=commander-task-session-stopped', injectionJson.includes('commander-task-session-stopped'), injectionJson.slice(0, 200))
-  add('注入含预览标题「工作会话停止 · 第 1 轮 · <任务标题>」', injectionJson.includes('工作会话停止 · 第 1 轮'), injectionJson.slice(0, 300))
+  add('注入含预览标题「工作会话停止 · <任务标题> · 第 1 轮」', injectionJson.includes('工作会话停止 · M1 e2e 任务 · 第 1 轮'), injectionJson.slice(0, 300))
   add('注入正文以 [task-session-stopped] 开头且标注背景同步 / 不是新指令',
     injectionJson.includes('[task-session-stopped]') && injectionJson.includes('背景同步') && injectionJson.includes('不是新的用户指令'),
     injectionJson.slice(0, 300))
@@ -439,7 +439,7 @@ try {
   writeJson('07-pause-next-turn.json', { count: pauseInjections.length, injections: pauseInjections.map((item) => ({ source: item.source, text: item.text })) })
   add('下一轮对话开始：指挥官收到 1 条 [task-status] 人暂停同步', pauseInjections.length === 1, `count=${pauseInjections.length}`)
   const pauseText = String(pauseInjections[0]?.text ?? '')
-  add('暂停同步标题=任务暂停 · 第 1 轮 · <任务标题>', pauseInjections[0]?.source?.['previewTitle'] === '任务暂停 · 第 1 轮 · M1 e2e 任务',
+  add('暂停同步标题=任务暂停 · <任务标题> · 第 1 轮', pauseInjections[0]?.source?.['previewTitle'] === '任务暂停 · M1 e2e 任务 · 第 1 轮',
     String(pauseInjections[0]?.source?.['previewTitle'] ?? ''))
   add('暂停同步正文：背景同步不是新指令 + 人暂停 + 受阻 + 可恢复 + 第 N 轮',
     pauseText.includes('背景同步，不是新指令') && pauseText.includes('用户从看板暂停') && pauseText.includes('当前状态=受阻，可恢复运行') && pauseText.includes('第 1 轮'),

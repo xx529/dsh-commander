@@ -27,7 +27,7 @@
 |---|---|
 | 正文 marker | `[task-session-stopped]` |
 | durable `source.kind` | `commander-task-session-stopped` |
-| 预览标题 | `工作会话停止 · 第 N 轮 · <任务标题>`（`preview-title.ts` 的 `buildSessionStoppedPreviewTitle`） |
+| 预览标题 | `工作会话停止 · <任务标题> · 第 N 轮`（`preview-title.ts` 的 `buildSessionStoppedPreviewTitle`；2026-12-14 轮次位置统一见 `injection-preview-title-patch.md` §10） |
 | 投递通道 | 既有 `deliverer.deliverContextMessage`（`agent.followup` + 自定义 source，不新增通道） |
 | 触发点 | `session-reconcile.ts#reconcileRunningTask` 在 running→review + reportPending **成功之后** |
 | 每条卡一次 | 状态迁移是唯一闸门；notifier 再按 `taskId+sessionId+round` 做进程内去重 |
@@ -76,7 +76,7 @@ taskId=<id> sessionId=<sessionId> round=<N> reason=<disposed|startup|periodic|ma
 ## 4. 预览标题
 
 `preview-title.ts` 新增：`'task-session-stopped': '工作会话停止'` 与
-`buildSessionStoppedPreviewTitle(subject, round)` → `工作会话停止 · 第 N 轮 · <任务标题>`。
+`buildSessionStoppedPreviewTitle(subject, round)` → `工作会话停止 · <任务标题> · 第 N 轮`。
 
 - 与 0.3.30 的标题固化口径一致：投递时写进 durable `user/message.source.previewTitle`，之后不改；
 - Client 只改写 `source.kind` 以 `commander-` 开头的卡片（`injection-titles.ts`），

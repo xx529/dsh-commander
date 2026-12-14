@@ -73,20 +73,24 @@ export function previewSubject(subject: PreviewSubject | undefined): string {
 }
 
 /**
- * 生成固定格式的预览标题：`<类型> · <对象><后缀>`。
+ * 生成固定格式的预览标题：`<类型> · <对象><后缀> · 第 N 轮`。
+ * 统一模板：类型在前、任务对象居中、轮次固定放末尾（`round` 有值时追加）。
  * @param kind - 注入类型（决定前缀）。
- * @param subject - 任务标题 / 短 id；省略时只渲染类型与后缀。
- * @param suffix - 状态迁移、轮次等后缀（自带分隔符，例如 ` · 第2轮`、` 待验收→已验收`）。
+ * @param subject - 任务标题 / 短 id；省略时只渲染类型、后缀与轮次。
+ * @param suffix - 紧贴对象的短后缀（自带分隔符，例如 ` 待验收→已验收`、` 等2条`）。
+ * @param round - 任务轮次；有值时在末尾追加 ` · 第 N 轮`，合法值缺省/非法按第 1 轮处理。
  */
 export function buildInjectionPreviewTitle(
   kind: InjectionPreviewKind,
   subject?: PreviewSubject,
   suffix = '',
+  round?: number,
 ): string {
   const label = INJECTION_PREVIEW_LABELS[kind]
   const object = previewSubject(subject)
   const tail = suffix.trim() === '' ? '' : suffix
-  return object === '' ? `${label}${tail}` : `${label} · ${object}${tail}`
+  const roundTail = round === undefined ? '' : ` · ${previewRoundLabel(round)}`
+  return object === '' ? `${label}${tail}${roundTail}` : `${label} · ${object}${tail}${roundTail}`
 }
 
 /** 轮次展示：`第 1 轮`；缺省/非法值按第 1 轮处理。 */
@@ -96,39 +100,30 @@ export function previewRoundLabel(round: number | undefined): string {
 }
 
 /**
- * 任务回报的预览标题：`任务回报 · 第 N 轮 · <任务标题>`。
- * 轮次固定放前缀（扫读时先看到哪一轮，再看到是哪条任务）；对象仍按 40 码点截断。
+ * 任务回报的预览标题：`任务回报 · <任务标题> · 第 N 轮`。
+ * 统一模板把轮次固定放末尾；对象仍按 40 码点截断，轮次不参与截断。
  * @param subject - 任务标题 / 短 id。
  * @param round - 任务当前轮次（`task.round`）。
  */
 export function buildTaskReplyPreviewTitle(subject?: PreviewSubject, round?: number): string {
-  const label = INJECTION_PREVIEW_LABELS['session-reply']
-  const roundText = previewRoundLabel(round)
-  const object = previewSubject(subject)
-  return object === '' ? `${label} · ${roundText}` : `${label} · ${roundText} · ${object}`
+  return buildInjectionPreviewTitle('session-reply', subject, '', round ?? 1)
 }
 
 /**
- * 工作会话停止（对账补 review）的预览标题：`工作会话停止 · 第 N 轮 · <任务标题>`。
- * 与 `任务回报` 同一版式：先看轮次，再看对象；避免又显示成「收到执行请求」。
+ * 工作会话停止（对账补 review）的预览标题：`工作会话停止 · <任务标题> · 第 N 轮`。
+ * 与 `任务回报` 同一版式（轮次在末尾）；避免又显示成「收到执行请求」。
  */
 export function buildSessionStoppedPreviewTitle(subject?: PreviewSubject, round?: number): string {
-  const label = INJECTION_PREVIEW_LABELS['task-session-stopped']
-  const roundText = previewRoundLabel(round)
-  const object = previewSubject(subject)
-  return object === '' ? `${label} · ${roundText}` : `${label} · ${roundText} · ${object}`
+  return buildInjectionPreviewTitle('task-session-stopped', subject, '', round ?? 1)
 }
 
 /**
- * 人暂停（看板 pause → manual block）的预览标题：`任务暂停 · 第 N 轮 · <任务标题>`。
+ * 人暂停（看板 pause → manual block）的预览标题：`任务暂停 · <任务标题> · 第 N 轮`。
  * 与 `任务回报`/`工作会话停止` 同一版式；只在 pause 单独一条待注入时使用，
  * 与其它人工状态变更合并时仍用 `看板状态` 标题。
  */
 export function buildTaskPausedPreviewTitle(subject?: PreviewSubject, round?: number): string {
-  const label = INJECTION_PREVIEW_LABELS['task-paused']
-  const roundText = previewRoundLabel(round)
-  const object = previewSubject(subject)
-  return object === '' ? `${label} · ${roundText}` : `${label} · ${roundText} · ${object}`
+  return buildInjectionPreviewTitle('task-paused', subject, '', round ?? 1)
 }
 
 /** 状态迁移的展示短名：`待验收→已验收`。 */

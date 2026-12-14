@@ -132,7 +132,7 @@ export function buildTaskStatusNoticeText(entries: readonly TaskStatusChange[], 
   return lines.join('\n')
 }
 
-/** 单条暂停用「任务暂停 · 第 N 轮 · 标题」；与其它变更合并时保持「看板状态」标题。 */
+/** 单条暂停用「任务暂停 · 标题 · 第 N 轮」；与其它变更合并时保持「看板状态」标题。 */
 function previewTitleOf(entries: readonly TaskStatusChange[]): string {
   const first = entries[0]
   if (entries.length === 1 && first !== undefined && first.cause === 'pause') {

@@ -86,7 +86,8 @@ export function createDispatchTimeoutNotifier(deps: DispatchTimeoutNotifierDeps)
             previewTitle: buildInjectionPreviewTitle(
               'dispatch-timeout',
               { title: current.taskTitle, id: current.taskId },
-              ` · 第${current.round}轮`,
+              '',
+              current.round ?? 1,
             ),
           },
         ).catch((error: unknown) => {

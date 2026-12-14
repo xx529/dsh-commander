@@ -351,7 +351,7 @@ test('注入以 DSH 上下文消息投递到 live 指挥官（system-reminder + 
   assert.equal(reply?.source.senderSessionId, 'session-ctx-work')
   assert.equal(reply?.source.form, 'relay')
   // 回报标题带当前轮次；标题在投递时固化，历史消息不会因任务改名/轮次变化被回溯。
-  assert.equal(reply?.source.previewTitle, '任务回报 · 第 1 轮 · ctx')
+  assert.equal(reply?.source.previewTitle, '任务回报 · ctx · 第 1 轮')
   assert.match(reply?.content[0]?.text ?? '', /^<system-reminder>[\s\S]*\[session-reply\][\s\S]*<\/system-reminder>$/)
   assert.equal(controller.prompts.length, 0)
 })
@@ -675,7 +675,7 @@ test('session/disposed: 对账补 review 时给指挥官投一条 [task-session-
     await sleep(80)
     const injected = messages.filter((message) => message.source?.['kind'] === 'commander-task-session-stopped')
     assert.equal(injected.length, 1)
-    assert.equal(injected[0]?.source?.['previewTitle'], '工作会话停止 · 第 1 轮 · M2 任务')
+    assert.equal(injected[0]?.source?.['previewTitle'], '工作会话停止 · M2 任务 · 第 1 轮')
     assert.equal(injected[0]?.source?.['summary'], '工作会话已停止（背景同步）')
     const text = injected[0]?.content?.[0]?.text ?? ''
     assert.match(text, /^<system-reminder>\n\[task-session-stopped\]/u)
@@ -728,7 +728,7 @@ test('POST pause: 人暂停在下一轮 [task-status] 同步给指挥官（不�
     assert.match(injectedText, /第 2 轮/u)
     assert.match(injectedText, /用户从看板暂停（运行中→受阻）/u)
     assert.match(injectedText, /当前状态=受阻，可恢复运行/u)
-    assert.equal(injectedSource?.['previewTitle'], '任务暂停 · 第 2 轮 · M2 任务')
+    assert.equal(injectedSource?.['previewTitle'], '任务暂停 · M2 任务 · 第 2 轮')
     assert.equal(injectedSource?.['kind'], 'commander-task-status')
 
     // 同一暂停事件只投一次：下一轮不再出现。

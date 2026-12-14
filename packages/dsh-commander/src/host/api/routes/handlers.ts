@@ -671,7 +671,8 @@ export async function handleMessagePost(deps: ApiDeps, body: unknown): Promise<J
         previewTitle: buildInjectionPreviewTitle(
           'dispatch-confirm',
           task === undefined ? { id: envelope.taskId } : { title: task.title, id: task.id },
-          task === undefined ? '' : ` · 第${round}轮`,
+          '',
+          task === undefined ? undefined : round,
         ),
         metadata: {
           protocol: 'dispatch-confirm',

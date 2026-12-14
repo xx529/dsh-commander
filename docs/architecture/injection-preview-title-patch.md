@@ -47,11 +47,11 @@ source: {
 | 依赖被取消 | `commander-task-dependency-blocked` | `依赖取消 · <下游任务标题>` |
 | 上游报告受阻 | `commander-task-dependency-blocked` | `上游受阻 · <下游任务标题>` |
 | 看板状态 | `commander-task-status` | `看板状态 · <任务标题> <from→to>`（多条追加 `等N项`） |
-| 确认卡 | `commander-dispatch-confirm` | `确认卡 · <任务标题> · 第N轮` |
-| 确认超时 | `commander-dispatch-timeout` | `确认超时 · <任务标题> · 第N轮` |
-| 任务回报 | `commander-session-reply` | `任务回报 · 第 N 轮 · <任务标题>` |
-| 工作会话停止（对账补 review） | `commander-task-session-stopped` | `工作会话停止 · 第 N 轮 · <任务标题>` |
-| 人暂停（看板 pause） | `commander-task-status` | `任务暂停 · 第 N 轮 · <任务标题>`（单条暂停；与其它变更合并时仍用「看板状态」） |
+| 确认卡 | `commander-dispatch-confirm` | `确认卡 · <任务标题> · 第 N 轮` |
+| 确认超时 | `commander-dispatch-timeout` | `确认超时 · <任务标题> · 第 N 轮` |
+| 任务回报 | `commander-session-reply` | `任务回报 · <任务标题> · 第 N 轮` |
+| 工作会话停止（对账补 review） | `commander-task-session-stopped` | `工作会话停止 · <任务标题> · 第 N 轮` |
+| 人暂停（看板 pause） | `commander-task-status` | `任务暂停 · <任务标题> · 第 N 轮`（单条暂停；与其它变更合并时仍用「看板状态」） |
 | 轮换简报 | `commander-handoff` | `轮换简报 · 第N任` |
 | 换任转投/提醒 | `commander-rotation-*` | `换任转投/提醒 · 第N任` |
 | 看板改动 | `commander-board-edit` | `看板改动 · <任务标题>` |
@@ -112,7 +112,7 @@ DSH 没有“按 kind 注册标题”的扩展点，因此采用与 `dsh-diff-ap
 任务 `task_mxj39ps67332e6` 第 1 轮（0.3.30 之后）：
 
 - `session-reply` 前缀从「工作会话回报」缩短为「任务回报」。
-- 轮次放在前缀之后、任务标题之前：`任务回报 · 第 N 轮 · <任务标题>`。
+- 轮次放在前缀之后、任务标题之前：`任务回报 · 第 N 轮 · <任务标题>`（2026-12-14 已由 §10 统一改为末尾）。
   - 轮次取投递时的 `task.round`（缺省/非法值按第 1 轮），与标题一起固化进 `source.previewTitle`；
   - 历史消息不回填，仍保留旧标题。
 - 其它类型保持不变：`确认卡` / `确认超时` 已在尾部带轮次，`任务续派` / `依赖解锁` / `上游返工` / `看板状态` 不是“第几轮回报”，本轮不扩散改动。
@@ -189,3 +189,41 @@ dsh-diff-approval 也受同一限制。
 过滤、40 码点截断、历史不回填、其它来源不动都保持。
 
 验证与逐项数字见 `docs/validation/injection-title-loop-2026-12-12/REPORT.md`。
+
+
+## 10. 2026-12-14 统一轮次位置：`类型 · 任务名 · 第 N 轮`
+
+任务 `task_mxmpskcf8e9e76` 第 1 轮：注入标题的轮次位置不统一（确认卡/确认超时在末尾，
+任务回报/工作会话停止/任务暂停在任务名前）。本轮只改标题拼装，不改注入正文、投递时机或其它字段。
+
+统一模板：
+
+- 带轮次的标题：`<类型> · <任务名> · 第 N 轮`，轮次固定放末尾；轮次统一用 `previewRoundLabel()`
+  （`第 N 轮`，含空格；缺省/非法按第 1 轮）。
+- 不带轮次的类型保持 `<类型> · <对象>[<后缀>]`，本轮不扩散新增轮次。
+
+全部注入类型盘点（改前 → 改后）：
+
+| 注入 | 改前标题 | 改后标题 |
+|---|---|---|
+| 任务续派 `task-continue` | `任务续派 · <任务标题>` | 不变 |
+| 依赖解锁 `task-unblocked` | `依赖解锁 · <上游任务标题>` | 不变 |
+| 上游交接 `task-handoff` | `上游交接 · <首个上游任务标题>[ 等N条]` | 不变 |
+| 上游返工 `task-upstream-reopened` | `上游返工 · <下游任务标题>` | 不变 |
+| 依赖取消 `task-dependency-blocked` | `依赖取消 · <下游任务标题>` | 不变 |
+| 上游受阻 `task-upstream-blocked` | `上游受阻 · <下游任务标题>` | 不变 |
+| 看板状态 `task-status` | `看板状态 · <任务标题> <from→to>[ 等N项]` | 不变 |
+| 确认卡 `dispatch-confirm` | `确认卡 · <任务标题> · 第N轮` | `确认卡 · <任务标题> · 第 N 轮` |
+| 确认超时 `dispatch-timeout` | `确认超时 · <任务标题> · 第N轮` | `确认超时 · <任务标题> · 第 N 轮` |
+| 任务回报 `session-reply` | `任务回报 · 第 N 轮 · <任务标题>` | `任务回报 · <任务标题> · 第 N 轮` |
+| 工作会话停止 `task-session-stopped` | `工作会话停止 · 第 N 轮 · <任务标题>` | `工作会话停止 · <任务标题> · 第 N 轮` |
+| 人暂停 `task-paused` | `任务暂停 · 第 N 轮 · <任务标题>` | `任务暂停 · <任务标题> · 第 N 轮` |
+| 轮换简报 `commander-handoff` | `轮换简报 · 第N任` | 不变（代际，不是任务轮次） |
+| 换任转投/提醒 `rotation-*` | `换任转投/提醒 · 第N任` | 不变（代际，不是任务轮次） |
+| 看板改动 `board-edit` | `看板改动 · <任务标题>` | 不变 |
+| 补充指令 `steer` | `补充指令 · <任务标题>` | 不变 |
+
+实现：`buildInjectionPreviewTitle(kind, subject, suffix?, round?)` 新增可选 `round`，有值时在标题
+末尾追加 ` · 第 N 轮`；`buildTaskReplyPreviewTitle` / `buildSessionStoppedPreviewTitle` /
+`buildTaskPausedPreviewTitle` 统一委托它。确认卡、确认超时的调用点改传 `round`，不再手拼轮次后缀。
+对象仍按 40 码点截断，轮次不参与截断；历史消息不回填。

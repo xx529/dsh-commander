@@ -91,9 +91,9 @@ test('最后回复/窗口只取本轮（roundStartAt 之后）的 assistant/mess
   assert.equal(roundSeqWindow([], 1_500), undefined)
 })
 
-test('预览标题：工作会话停止 · 第 N 轮 · <任务标题>，缺标题退回短 id', () => {
-  assert.equal(sessionStoppedPreviewTitle({ task: taskOf() }), '工作会话停止 · 第 2 轮 · 导入修复')
-  assert.equal(sessionStoppedPreviewTitle({ task: taskOf({ round: undefined, title: '' }) }), '工作会话停止 · 第 1 轮 · #task_a')
+test('预览标题：工作会话停止 · <任务标题> · 第 N 轮，缺标题退回短 id', () => {
+  assert.equal(sessionStoppedPreviewTitle({ task: taskOf() }), '工作会话停止 · 导入修复 · 第 2 轮')
+  assert.equal(sessionStoppedPreviewTitle({ task: taskOf({ round: undefined, title: '' }) }), '工作会话停止 · #task_a · 第 1 轮')
 })
 
 function fakeDeliverer() {
@@ -120,7 +120,7 @@ test('投递：source.kind / summary / previewTitle 固化，重复通知同一 
     assert.equal(sink.calls.length, 1)
     const call = sink.calls[0]
     assert.equal(call?.options['kind'], SESSION_STOPPED_SOURCE_KIND)
-    assert.equal(call?.options['previewTitle'], '工作会话停止 · 第 2 轮 · 导入修复')
+    assert.equal(call?.options['previewTitle'], '工作会话停止 · 导入修复 · 第 2 轮')
     assert.equal(call?.options['summary'], '工作会话已停止（背景同步）')
     assert.equal(call?.requestId, 'task-session-stopped-task_a-s-work-2')
     assert.match(call?.text ?? '', /^\[task-session-stopped\]/u)
@@ -136,7 +136,7 @@ test('不同轮次是不同的一条（多轮不会互相吞掉）', async () =>
     await notifier.notify(viewOf())
     await notifier.notify(viewOf({ task: taskOf({ round: 3 }) }))
     assert.equal(sink.calls.length, 2)
-    assert.equal(sink.calls[1]?.options['previewTitle'], '工作会话停止 · 第 3 轮 · 导入修复')
+    assert.equal(sink.calls[1]?.options['previewTitle'], '工作会话停止 · 导入修复 · 第 3 轮')
   } finally {
     notifier.dispose()
   }

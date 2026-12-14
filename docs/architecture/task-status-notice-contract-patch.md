@@ -15,7 +15,7 @@
 | 3 | 立即触发 | 取消 `running` 任务成功后，立即走既有 `deliverer.deliverContextMessage`（`agent.followup`）触发一轮；同一变更从 pending 中取出，下一轮不重复。 |
 | 4 | 合并 | 同一任务多条变更按 taskId 合并：保留最早 `from`、最终 `to`、最新 `at`；跨任务按 `at` 升序输出。 |
 | 5 | 去重 | 去重键 = `taskId + to + at`（用户口径 `taskId + 变更时间戳`；加 `to` 是为了同一毫秒内先 done 后 archived 时仍保留最终态）。pending 内相同键不再合并；已注入键进入有界 reported 集合，后续轮次不再出现。注入前用任务当前状态校正 pending：restore/pause/rework 等未跟踪迁移不会报出与现状不符的旧终态。 |
-| 6 | 注入格式 | 一般变更只带 `taskId: from → to`；人暂停（`cause='pause'`）额外写清「标题 + 第 N 轮 + 用户从看板暂停 + 当前状态=受阻 + 可恢复运行」，单条暂停的预览标题为 `任务暂停 · 第 N 轮 · <标题>`。不要求模型立即行动。 |
+| 6 | 注入格式 | 一般变更只带 `taskId: from → to`；人暂停（`cause='pause'`）额外写清「标题 + 第 N 轮 + 用户从看板暂停 + 当前状态=受阻 + 可恢复运行」，单条暂停的预览标题为 `任务暂停 · <标题> · 第 N 轮`。不要求模型立即行动。 |
 | 7 | 与既有注入 | `[board-edit]` 只同步 priority/title/requirement；`[task-continue]` 是人工继续派发指令；依赖通知是可行动提醒。三者与 `[task-status]` 互不替代、不重复。 |
 | 8 | 空闲堆积 | pending 无限期保留（进程内、有界 100 个任务），不设定时器、不投递、不唤醒；没人说话就一直堆着。插件重启会丢未注入 pending（已知限制，不落任务数据）。 |
 | 9 | 轮换/重绑 | `commanderSessionId()` 动态读取；pending 跟随当前任，在新会话下一次 `pre-step` 注入。 |
@@ -119,7 +119,7 @@ interface TaskStatusChange {
 ---
 count=2
 
-人暂停（单条时 source.previewTitle = `任务暂停 · 第 N 轮 · <任务标题>`）：
+人暂停（单条时 source.previewTitle = `任务暂停 · <任务标题> · 第 N 轮`）：
 
 [task-status] 看板人工状态变更（背景同步，不是新指令；不要因此额外行动，按当前请求继续）
 - 「导入修复」taskId=task_mx... 第 2 轮：用户从看板暂停（运行中→受阻）；当前状态=受阻，可恢复运行。Host 不会自动恢复或续派。
@@ -207,7 +207,7 @@ accept/archive/cancel，看板「暂停会话」走 `board/service.ts#pauseTask 
 - `pauseTask` 在 `performBlock` 成功后上报 `TaskStatusChange{from: 原状态, to:'blocked', cause:'pause', round, title}`；
 - 仍然**只进 pending、不立刻唤醒**：在指挥官下一个 turn 的第一个 `agent/pre-step` 注入，
   与 accept/cancel/archive 完全同一机制；
-- 单条暂停的预览标题为 `任务暂停 · 第 N 轮 · <任务标题>`（`buildTaskPausedPreviewTitle`）；
+- 单条暂停的预览标题为 `任务暂停 · <任务标题> · 第 N 轮`（`buildTaskPausedPreviewTitle`；2026-12-14 轮次位置统一见 `injection-preview-title-patch.md` §10）；
   与其它人工变更合并时保持 `看板状态` 标题，暂停条目仍按上文差异化描述；
 - 去重键不变（`taskId+to+at`），同一暂停事件只投一次；若暂停后任务被恢复，
   `reconcileWithTasks` 会丢弃过期的「受阻」pending；

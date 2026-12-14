@@ -294,7 +294,7 @@ test('人暂停（cause=pause）：下一轮静默注入，写清第N轮/人暂�
   assert.match(text, /Host 不会自动恢复或续派/u)
   const notice = (decision.messages as Array<{ content?: Array<{ text?: string }>; source?: Record<string, unknown> }>)
     .find((message) => String(message.content?.[0]?.text ?? '').includes('[task-status]'))
-  assert.equal(notice?.source?.['previewTitle'], '任务暂停 · 第 2 轮 · 权限配置')
+  assert.equal(notice?.source?.['previewTitle'], '任务暂停 · 权限配置 · 第 2 轮')
   assert.equal(notices.pending(), 0)
 
   // 下一轮不重复：pending 已清空，再进入 pre-step 不会多出消息。

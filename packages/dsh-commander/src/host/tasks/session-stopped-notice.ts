@@ -145,7 +145,7 @@ export interface SessionStoppedNotifier {
   dispose(): void
 }
 
-/** 预览标题：`工作会话停止 · 第 N 轮 · <任务标题>`（与 `任务回报` 同一版式）。 */
+/** 预览标题：`工作会话停止 · <任务标题> · 第 N 轮`（与 `任务回报` 同一版式）。 */
 export function sessionStoppedPreviewTitle(view: Pick<SessionStoppedView, 'task'>): string {
   const task = view.task
   return buildSessionStoppedPreviewTitle({ title: task.title, id: task.id }, task.round ?? 1)
