@@ -268,6 +268,8 @@ export const commanderDomain = defineDomain({
 
 ### 4.2 表与 key（不新增表、不改 key 语义）
 
+> **2026-12-12 v0.4 修订**：业务表已迁 SQLite，`config` 仍是 per-record JSON；`commands` 已删除。本节 7 表/key 语义只适用于 ≤ v0.3.33，新 schema 见 `docs/architecture/sqlite-storage.md`。
+
 | 表 | key | 内容 | 保留 |
 |---|---|---|---|
 | `config` | `singleton` | 指挥官绑定、Jev、board、ui、updatedAt | 永久 |

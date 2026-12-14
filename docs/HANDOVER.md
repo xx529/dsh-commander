@@ -181,7 +181,9 @@ DSH_WEB_URL=http://127.0.0.1:<PORT> DSH_WEB_TOKEN=… node tools/dev/verify-live
 - `package.json dsh.client`：`platform:"web"`、`immediately:true`、`inject:[ui-layout, ui-settings, dsh-client-locale]`（**改动 boot 期字段需重启 DSH**）。
 - 真实 Client apply 里**访问任何服务都必须在 `inject` 声明**（Cordis 严格代理：未注入直接 throw）；当前 `inject=['slots','locale']`，并先注册槽位、后启 transport/locale（详见 §5 坑 2）。
 
-### 4.2 commander 存储域（per-record，`layout:'per-record'`，version 1）
+### 4.2 commander 存储域（v0.4 起：config JSON + 业务表 SQLite）
+
+> **2026-12-12 v0.4 修订**：`tasks/dispatches/sessions/workspaces/board_edits` 已迁 SQLite（`<DSH_HOME>/storages/commander/commander.sqlite3`），`config` 仍为 per-record JSON；`commands` 死表已删除。本文下方 7 表表格只适用于 ≤ v0.3.33，新契约见 `docs/architecture/sqlite-storage.md`。
 
 | 表 | key | 内容 |
 |---|---|---|

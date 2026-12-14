@@ -19,8 +19,18 @@ import { normalizeCapabilityNeeds } from './capability.ts'
 import { attachSessionQuestions } from './session-questions.ts'
 import { deriveDecisionId } from '../store/base.ts'
 import { gatingMet, gatingWaitingFor, edgeMode } from '../tasks/dependencies.ts'
-import { transitionTask } from '../tasks/state-machine.ts'
+import { transitionTask, type TransitionTaskResult } from '../tasks/state-machine.ts'
 import { occupyingTask, sessionBusyMessage } from '../tasks/session-occupancy.ts'
+
+/** 派发事务内的状态机失败：抛出以触发 SQLite 回滚，外层再映射成 rejected。 */
+class DispatchTransitionFailure extends Error {
+  readonly result: Extract<TransitionTaskResult, { ok: false }>
+  constructor(result: Extract<TransitionTaskResult, { ok: false }>) {
+    super(result.message)
+    this.name = 'DispatchTransitionFailure'
+    this.result = result
+  }
+}
 
 export interface DispatchTarget {
   workspaceId: string
@@ -399,7 +409,6 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
       ...(sessionTitle !== undefined ? { sessionTitle } : {}),
       ...(userRequest !== undefined ? { userRequest } : {}),
     }
-    await deps.stores.dispatches.put(dispatchRecord)
     const applyDispatch = (current: TaskRecord, at: number): Partial<TaskRecord> => {
       const {
         block: _previousBlock,
@@ -462,46 +471,54 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
     // 这里按最新 version 重试应用同一次派发；轮次已被别的派发推进时才拒绝覆盖。
     let updated: TaskRecord | undefined
     try {
-      const transition = await transitionTask(
-        { stores: deps.stores, now, ...(deps.onTaskUpdated !== undefined ? { onTaskChanged: (task: TaskRecord) => deps.onTaskUpdated?.(task.id, task.status) } : {}) },
-        {
-          taskId: input.task.id,
-          to: 'queued',
-          actor: 'host_dispatch',
-          context: { hasPrimarySession: true },
-          round: nextRound,
-          mutate: (current, at) => {
-            if ((current.round ?? 1) !== previousRound) {
-              const error = new Error('task round changed during dispatch')
-              error.name = 'RoundChangedError'
-              throw error
-            }
-            return applyDispatch(current, at)
+      // dispatch 终态 + task 状态 + session link 必须同事务：任何一步失败都不能留下半套记录。
+      // 事务内不广播 onTaskChanged；提交成功后再统一通知，避免 SSE 看到未提交状态。
+      await deps.stores.transaction(async () => {
+        await deps.stores.dispatches.put(dispatchRecord)
+        const transition = await transitionTask(
+          { stores: deps.stores, now },
+          {
+            taskId: input.task.id,
+            to: 'queued',
+            actor: 'host_dispatch',
+            context: { hasPrimarySession: true },
+            round: nextRound,
+            mutate: (current, at) => {
+              if ((current.round ?? 1) !== previousRound) {
+                const error = new Error('task round changed during dispatch')
+                error.name = 'RoundChangedError'
+                throw error
+              }
+              return applyDispatch(current, at)
+            },
           },
-        },
-      )
-      if (!transition.ok) {
-        if (transition.code === 'version_conflict') throw new Error('task version changed during dispatch')
-        return rejected(transition.code === 'not_found' ? 'unknown_task' : 'task_state', transition.message)
-      }
-      updated = transition.task
+        )
+        if (!transition.ok) throw new DispatchTransitionFailure(transition)
+        updated = transition.task
+        await deps.stores.sessions.upsert({
+          v: 1,
+          sessionId: spawn.sessionId,
+          workspaceId: input.target.workspaceId,
+          taskId: input.task.id,
+          role: 'work',
+          mode: input.target.mode,
+          createdAt: timestamp,
+          status: 'queued',
+          round: nextRound,
+        })
+      })
     } catch (error) {
       if ((error as { name?: string }).name === 'RoundChangedError') {
         return rejected('decision_expired', 'task round changed during dispatch; call commander_task_dispatch again')
       }
+      if (error instanceof DispatchTransitionFailure) {
+        const result = error.result
+        return rejected(result.code === 'not_found' ? 'unknown_task' : 'task_state', result.message)
+      }
       throw error
     }
-    await deps.stores.sessions.upsert({
-      v: 1,
-      sessionId: spawn.sessionId,
-      workspaceId: input.target.workspaceId,
-      taskId: input.task.id,
-      role: 'work',
-      mode: input.target.mode,
-      createdAt: timestamp,
-      status: 'queued',
-      round: nextRound,
-    })
+    if (updated === undefined) throw new Error('dispatch transaction committed without a task record')
+    deps.onTaskUpdated?.(updated.id, updated.status)
     decisions.markUsed(input.decision.decisionId)
     notifyPending()
     try {

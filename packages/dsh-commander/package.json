@@ -19,7 +19,8 @@
     "locale/*.json",
     "docs",
     "icon.svg",
-    "native/dist"
+    "native/dist",
+    "scripts/migrate-json-to-sqlite.mjs"
   ],
   "dsh": {
     "bundle": {

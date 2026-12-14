@@ -193,17 +193,6 @@ export interface WorkspaceRecord {
   }
 }
 
-export interface CommandRecord {
-  v: 1
-  id: string
-  text: string
-  sessionId: string
-  seq: number
-  createdAt: number
-  taskIds: string[]
-  truncated?: boolean
-}
-
 export interface AcceptanceItem {
   id: string
   text: string
@@ -627,17 +616,6 @@ export const isWorkspaceRecord: Validator<WorkspaceRecord> = (value) =>
   isObject(value.capabilityPolicy) &&
   isEnum(['inherit', 'auto'] as const)(value.capabilityPolicy.mode) &&
   isOptional(isObject)(value.capabilityPolicy.lastSelection)
-
-export const isCommandRecord: Validator<CommandRecord> = (value) =>
-  isObject(value) &&
-  value.v === 1 &&
-  isString(value.id) &&
-  isString(value.text, 0, 8192) &&
-  isString(value.sessionId) &&
-  isInt(value.seq) &&
-  isNumber(value.createdAt) &&
-  isArrayOf(isString)(value.taskIds) &&
-  isOptional(isBool)(value.truncated)
 
 export const isAcceptanceItem: Validator<AcceptanceItem> = (value) =>
   isObject(value) &&

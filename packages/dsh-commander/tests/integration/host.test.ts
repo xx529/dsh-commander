@@ -16,7 +16,7 @@ import {
   type FakeCtx,
   type FakeWebServer,
 } from '../fakes/fakes.ts'
-import { commanderDomainSpec } from '../../src/host/domain.ts'
+import { commanderConfigSpec, commanderDomainSpec } from '../../src/host/domain.ts'
 
 const WORKSPACES = [
   { id: 'htdot-project', name: 'HtDot', path: '/tmp/htdot-project' },
@@ -281,7 +281,7 @@ test('POST /commander/message requires binding; binding=new persists after host 
   assert.equal(binding.binding.sessionId, first.sessionId)
   assert.equal(binding.binding.workspaceId, 'htdot-project')
   assert.equal(first.controller.created.length, 1)
-  assert.equal(tableOf(storage, 'sessions').size, 1)
+  // sessions link 已迁 SQLite；重启后仍 bound 即证明 link/config 持久化（下方断言）。
   disposeAll(first.ctx)
 
   // 模拟 Host 重启：同一“介质”重建 ctx（数据来自 domain 层）
@@ -606,10 +606,11 @@ test('unknown route → 404, unknown method → 405, invalid JSON → 400', asyn
   disposeAll(host.ctx)
 })
 
-test('domain spec declares 7 required tables incl board_edits', () => {
-  assert.deepEqual(Object.keys(commanderDomainSpec.tables).sort(), ['board_edits', 'commands', 'config', 'dispatches', 'sessions', 'tasks', 'workspaces'])
+test('legacy domain spec declares 6 JSON tables incl board_edits; runtime is config-only', () => {
+  assert.deepEqual(Object.keys(commanderDomainSpec.tables).sort(), ['board_edits', 'config', 'dispatches', 'sessions', 'tasks', 'workspaces'])
   assert.equal(commanderDomainSpec.name, 'commander')
   assert.equal(commanderDomainSpec.version, 1)
   assert.equal(commanderDomainSpec.layout, 'per-record') // ARCHITECTURE §3.1/plan §4.1：缺省会被按 single 打开
+  assert.deepEqual(Object.keys(commanderConfigSpec.tables), ['config'])
 })
 

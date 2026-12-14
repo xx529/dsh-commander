@@ -24,6 +24,14 @@ export type BoardField = 'priority' | 'title' | 'requirement'
 export const BOARD_PRIORITIES: Priority[] = ['low', 'normal', 'high', 'urgent']
 const ARCHIVE_SOURCES: TaskStatus[] = ['review', 'done', 'cancelled']
 
+/** 看板事务内的 version 冲突：抛出以回滚，外层映射成 409。 */
+class BoardTaskConflict extends Error {
+  constructor() {
+    super('task version conflict')
+    this.name = 'BoardTaskConflict'
+  }
+}
+
 export interface BoardServiceDeps {
   ctx: CordisContext
   stores: StoreSet
@@ -166,11 +174,13 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
 
   const markInjected = async (record: MergeRecord, injectedAt: number): Promise<void> => {
     const key = boardEditInjectionKey(record.taskId, record.editIds)
-    for (let index = 0; index < record.editIds.length; index += 1) {
-      const edit = deps.stores.boardEdits.get(record.editIds[index] as string)
-      if (edit === undefined) continue
-      await deps.stores.boardEdits.put({ ...edit, injectedAt, ...(index === 0 ? { injectionKey: key } : {}) })
-    }
+    await deps.stores.transaction(async () => {
+      for (let index = 0; index < record.editIds.length; index += 1) {
+        const edit = deps.stores.boardEdits.get(record.editIds[index] as string)
+        if (edit === undefined) continue
+        await deps.stores.boardEdits.put({ ...edit, injectedAt, ...(index === 0 ? { injectionKey: key } : {}) })
+      }
+    })
   }
 
   const flush = async (record: MergeRecord): Promise<void> => {
@@ -303,10 +313,20 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
           })),
         }
       }
-      const updated = await writeTask(taskId, () => next)
-      if (updated === null) return { ok: false, conflict: true, message: 'task version conflict' }
       const edit: BoardEditRecord = { v: 1, id: editId, taskId, field, before, after, actor: 'user', at }
-      await deps.stores.boardEdits.put(edit)
+      let updated: TaskRecord
+      try {
+        // task 字段 + 审计 edit 必须同事务；否则会出现“任务改了但审计/注入缺失”。
+        updated = await deps.stores.transaction(async () => {
+          const nextRecord = await writeTask(taskId, () => next)
+          if (nextRecord === null) throw new BoardTaskConflict()
+          await deps.stores.boardEdits.put(edit)
+          return nextRecord
+        })
+      } catch (error) {
+        if (error instanceof BoardTaskConflict) return { ok: false, conflict: true, message: 'task version conflict' }
+        throw error
+      }
       // 30s 合并：同任务多条 edit 合并为一条注入，只保留最终态。
       const merge = merges.get(taskId) ?? { taskId, editIds: [], before: {}, after: {}, timer: undefined }
       merge.editIds.push(editId)

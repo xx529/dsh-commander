@@ -2,11 +2,14 @@
 export const DOMAIN_NAME = 'commander'
 export const DOMAIN_VERSION = 1
 
-/** per-record 表名（表名必须匹配 /^[a-z][a-z0-9_]*$/；board_edits 为 Lead 裁定的平台适配名）。 */
+/**
+ * config 之外仍由 storageDomain 承载的表（v0.4 起业务数据已迁 SQLite）。
+ * 保留这张清单只给测试/迁移期的 legacy JSON 仓储使用；生产只 open `config`。
+ * `commands` 已于 v0.4 删除（死表；无任何写入方）。
+ */
 export const TABLE_NAMES = [
   'config',
   'workspaces',
-  'commands',
   'tasks',
   'dispatches',
   'board_edits',

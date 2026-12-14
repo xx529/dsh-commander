@@ -8,11 +8,14 @@
  * 装配顺序（implementation-plan §3.1 固定）：
  *   storageDomain.open → store → config 默认 → binding → api/SSE → session/event 订阅
  */
-import { resolveCommanderDomainSpec } from './domain.ts'
+import { resolveCommanderConfigSpec, resolveCommanderDomainSpec } from './domain.ts'
 import { fileURLToPath } from 'node:url'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
-import { createStores } from './store/index.ts'
+import { mkdtempSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { createSqliteStores, createStores } from './store/index.ts'
+import { CommanderDatabase } from './store/sqlite/db.ts'
+import { ensureJsonMigration } from './store/sqlite/migrate.ts'
 import { createBindingService } from './session/binding.ts'
 import { createDeliverer } from './session/deliver.ts'
 import { buildInjectionPreviewTitle, buildTaskReplyPreviewTitle } from './session/preview-title.ts'
@@ -53,7 +56,7 @@ import { resolveWorkspaceContext, type WorkspaceCandidate } from './native/sessi
 import { createQuestionBridge, type QuestionBridge } from './native/question-bridge.ts'
 import { createWindowPage } from './native/window-page.ts'
 import { createOpenSessionChannel, focusDshMainWindow } from './native/open-session-channel.ts'
-import type { AgentsService, CordisContext, StorageDomainService, WebServerService, WorkspaceRegistryService } from './dsh-types.ts'
+import type { AgentsService, CordisContext, DomainHandle, StorageDomainService, WebServerService, WorkspaceRegistryService } from './dsh-types.ts'
 import type { TaskRecord } from './schema.ts'
 
 export const name = 'commander'
@@ -67,6 +70,22 @@ export const VERSION = '0.1.0'
 export type CommanderPluginConfig = Record<string, never>
 
 const loggerOf = (ctx: CordisContext) => ctx.logger ?? {}
+
+/** Node test 进程按 storageDomain 实例隔离 SQLite；生产走 DSH_HOME。 */
+const testSqlitePaths = new WeakMap<object, string>()
+let testSqliteSeq = 0
+function resolveSqlitePath(storageDomain: StorageDomainService, dshHome: string): string {
+  const explicit = process.env.DSH_COMMANDER_SQLITE_PATH
+  if (explicit !== undefined && explicit !== '') return explicit
+  if (process.env.NODE_TEST_CONTEXT === undefined) return join(dshHome, 'storages', 'commander', 'commander.sqlite3')
+  const key = storageDomain as unknown as object
+  const existing = testSqlitePaths.get(key)
+  if (existing !== undefined) return existing
+  const dir = mkdtempSync(join(tmpdir(), `dsh-commander-sqlite-${process.pid}-${String(++testSqliteSeq)}-`))
+  const path = join(dir, 'commander.sqlite3')
+  testSqlitePaths.set(key, path)
+  return path
+}
 
 /**
  * 插件入口。失败即抛清晰错误（不静默降级到内存）：
@@ -91,15 +110,72 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   const webOrigin = (process.env.DSH_WEB_URL
     ?? (webServer.getOrigin?.() ?? `http://127.0.0.1:${String(webServer.port ?? 3080)}`)).replace(/\/+$/, '')
 
-  // 1) domain open（含声明层校验；本地/宿主 defineDomain 两种路径都不改变 spec 语义）
-  const { spec, via } = await resolveCommanderDomainSpec()
-  const domain = await storageDomain.open(spec)
-  ctx.effect(() => () => {
-    void domain.close()
-  })
+  const testMode = process.env.NODE_TEST_CONTEXT !== undefined
+  const dshHome = process.env.DSH_HOME ?? join(homedir(), '.dsh')
+  const storageRoot = join(dshHome, 'storages')
+  const sqlitePath = resolveSqlitePath(storageDomain, dshHome)
+  // 测试模式不读 live JSON；每个 storageDomain 实例用自己的空 JSON 目录。
+  const jsonDir = process.env.DSH_COMMANDER_JSON_DIR
+    ?? (testMode ? join(dirname(sqlitePath), 'json') : join(storageRoot, 'commander'))
+  const backupRoot = process.env.DSH_COMMANDER_BACKUP_ROOT
+    ?? (testMode ? join(dirname(sqlitePath), 'backups') : join(storageRoot, 'commander-backups'))
+  // 既有单测/集成用例仍用 fake storage 的 6 表 JSON 介质；只有显式 DSH_COMMANDER_STORE=sqlite
+  // 才在测试里走 SQLite。生产没有这个开关，始终 SQLite。
+  const useLegacyJson = testMode && process.env.DSH_COMMANDER_STORE !== 'sqlite'
+
+  let domain: DomainHandle
+  let stores: ReturnType<typeof createStores>
+  let via = 'local'
+  if (useLegacyJson) {
+    const resolved = await resolveCommanderDomainSpec()
+    const { spec } = resolved
+    via = resolved.via
+    domain = await storageDomain.open(spec)
+    stores = createStores(domain)
+    ctx.effect(() => () => {
+      void domain.close()
+    })
+  } else {
+    // 1) config 仍走 storageDomain 的 per-record JSON；业务表由 SQLite 承载。
+    const resolved = await resolveCommanderConfigSpec()
+    const { spec } = resolved
+    via = resolved.via
+    domain = await storageDomain.open(spec)
+    let database: CommanderDatabase
+    try {
+      database = CommanderDatabase.open({
+        path: sqlitePath,
+        lock: process.env.DSH_COMMANDER_SQLITE_LOCK !== '0',
+      })
+    } catch (error) {
+      void domain.close()
+      throw error
+    }
+    try {
+      // 1.1) 首次启动把旧 JSON 迁到 SQLite；pending 预迁移会在本次启动按最新 JSON 重跑并激活。
+      const migration = await ensureJsonMigration({ db: database, jsonDir, backupRoot, logger })
+      if (!migration.skipped) {
+        logger.info?.(`[commander] SQLite migration ${JSON.stringify({
+          counts: migration.counts,
+          state: migration.state,
+          backup: migration.backupDir ?? null,
+          dbBackup: migration.dbBackup ?? null,
+          durationMs: migration.durationMs,
+        })}`)
+      }
+    } catch (error) {
+      database.close()
+      void domain.close()
+      throw error
+    }
+    ctx.effect(() => () => {
+      database.close()
+      void domain.close()
+    })
+    stores = createSqliteStores(domain, database)
+  }
 
   // 2) store + config 默认（不建会话）
-  const stores = createStores(domain)
   const { initialized } = await stores.config.ensureInitialized()
   // 2.1) 存量任务回填列内排序键 statusEnteredAt（缺字段才写；不阻塞启动，投影侧另有近似兜底）。
   void backfillStatusEnteredAt(stores.tasks)
@@ -494,7 +570,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   const nativeLocale: 'zh' | 'en' = (process.env.DSH_LOCALE ?? '').toLowerCase().startsWith('en') ? 'en' : 'zh'
   const windowPage = createWindowPage({ locale: nativeLocale })
   const nativeConfig = stores.config.get()
-  const nativeStateDir = join(process.env.DSH_HOME ?? join(homedir(), '.dsh'), 'commander', 'native')
+  const nativeStateDir = join(dshHome, 'commander', 'native')
   // 测试进程（node --test）默认不起 GUI；隔离 e2e 用 DSH_COMMANDER_NATIVE_SHELL=1/0 显式控制。
   const nativeShellDisabled = process.env.DSH_COMMANDER_NATIVE_SHELL === '0'
     || nativeConfig.ui.nativeShell === false
