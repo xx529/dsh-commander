@@ -156,9 +156,10 @@ export function taskStatusLabelKey(status: string | undefined): string {
   }
 }
 
-/** Human workspace name for the card: `name`, then id. */
-export function workspaceLabel(row: WorkspaceView): string {
-  return row.name ?? row.id
+/** Human workspace name for the card: readable name, else localized unknown placeholder (never raw id). */
+export function workspaceLabel(row: WorkspaceView, unknownLabel = '未知工作区'): string {
+  const name = typeof row.name === 'string' ? row.name.trim() : ''
+  return name === '' || name === row.id ? unknownLabel : name
 }
 
 /** Workspaces offered by the custom picker: allowed first, then the rest. */

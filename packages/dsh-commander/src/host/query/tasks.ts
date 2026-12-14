@@ -3,6 +3,7 @@
 import { TASK_STATUSES, type Priority, type TaskRecord, type TaskStatus } from '../schema.ts'
 import type { TaskLookup } from '../tasks/dependencies.ts'
 import { gatingMet, gatingWaitingFor } from '../tasks/dependencies.ts'
+import { UNKNOWN_WORKSPACE_NAME, workspaceNameOfTask } from '../workspace-names.ts'
 import { clipLine } from '../rotation/brief.ts'
 import { HOST_BOARD_COLUMNS, HOST_COLUMN_IDS, HOST_TRASH_STATUSES, hostBoardColumnOf } from './board-columns.ts'
 import { parseTimeBound } from './time-input.ts'
@@ -264,7 +265,7 @@ export function buildTaskRow(input: {
     column: hostBoardColumnOf(task.status),
     priority: task.priority,
     workspaceId: task.workspaceId,
-    workspaceName: input.workspaceNameById.get(task.workspaceId) ?? task.workspaceId,
+    workspaceName: workspaceNameOfTask(task, input.workspaceNameById) ?? UNKNOWN_WORKSPACE_NAME,
     version: task.version,
     round: task.round ?? 1,
     dispatchable: dispatchableStatus && gatingMet(task, lookup),

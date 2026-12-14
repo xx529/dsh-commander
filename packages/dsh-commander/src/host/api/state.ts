@@ -14,6 +14,7 @@ import { isReady, waitingFor, hasPendingDependents, gatingWaitingFor, edgeMode, 
 import { readSessionTitlesCached } from '../session/session-content.ts'
 import type { TaskRoundRuntime } from '../query/task-runtime.ts'
 import { deriveStatusEnteredAt } from '../tasks/status-entered.ts'
+import { readableWorkspaceName, resolveWorkspaceNames, workspaceNameOfTask } from '../workspace-names.ts'
 
 export interface WorkspaceView {
   id: string
@@ -51,6 +52,8 @@ export interface TaskView {
   requirement?: string
   status: string
   workspaceId: string
+  /** 工作区可读展示名（Host 解析；无法解析时不带该字段，由 Client 兜底占位）。 */
+  workspaceName?: string
   workspaceIds: string[]
   priority: string
   round: number
@@ -160,7 +163,7 @@ async function registryWorkspaces(ctx: CordisContext): Promise<Array<{ id: strin
   if (registry?.list === undefined) return []
   try {
     const list = await registry.list()
-    return list.map((item) => ({ id: item.id, name: item.name ?? item.title ?? item.id, path: item.path }))
+    return list.map((item) => ({ id: item.id, name: (item.name ?? item.title ?? '').trim(), path: item.path }))
   } catch {
     return []
   }
@@ -190,7 +193,7 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
     if (seen.has(record.id)) continue
     rows.push({
       id: record.id,
-      name: record.name || record.id,
+      name: record.name.trim(),
       path: record.path,
       allowed: record.allowed,
       summary: record.summary,
@@ -199,12 +202,39 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
       lastSelection: null,
     })
   }
+  // 缓存里只有 id 没有可读名称（或缺失）时，按 workspaceId 回源查一次并写回。
+  const missingIds = rows.filter((row) => readableWorkspaceName(row.name, row.id) === undefined).map((row) => row.id)
+  if (missingIds.length > 0) {
+    const resolution = await resolveWorkspaceNames({ ctx, stores, ids: missingIds })
+    for (const row of rows) {
+      if (readableWorkspaceName(row.name, row.id) !== undefined) continue
+      const resolved = resolution.names.get(row.id)
+      if (resolved !== undefined) row.name = resolved
+    }
+    for (const info of resolution.discovered) {
+      if (rows.some((row) => row.id === info.id)) continue
+      const record = stored.get(info.id)
+      rows.push({
+        id: info.id,
+        name: info.name,
+        path: info.path,
+        allowed: record?.allowed ?? false,
+        summary: record?.summary ?? '',
+        policy: record?.capabilityPolicy.mode ?? 'inherit',
+        permissionPreset: record?.permissionPreset ?? '',
+        lastSelection: null,
+      })
+    }
+  }
+  for (const row of rows) {
+    if (readableWorkspaceName(row.name, row.id) === undefined) row.name = row.id
+  }
   rows.sort((a, b) => a.name.localeCompare(b.name))
   return rows
 }
 
 /** 任务记录 → 看板行（snapshot 与 SSE `task.updated` 共用，保证两端字段一致）。 */
-export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; runtime?: TaskRoundRuntime }): TaskView {
+export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime }): TaskView {
   const lookup = dependencies?.lookup ?? (() => undefined)
   const waiting = waitingFor(task, lookup)
   const gatedWaiting = gatingWaitingFor(task, lookup)
@@ -223,6 +253,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
     }
   })
   const blockingDownstream = blockingDownstreamCount(dependentsOf(dependencies?.tasks ?? [], task.id), task, lookup)
+  const workspaceName = workspaceNameOfTask(task, dependencies?.workspaceNames)
   const primarySessionTitle = task.primarySessionId === undefined
     ? undefined
     : dependencies?.sessionTitles?.get(task.primarySessionId)?.trim()
@@ -237,6 +268,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
     ...(task.requirement !== undefined ? { requirement: task.requirement } : {}),
     status: task.status,
     workspaceId: task.workspaceId,
+    ...(workspaceName !== undefined ? { workspaceName } : {}),
     workspaceIds: task.workspaceIds ?? (task.workspaceId !== '' ? [task.workspaceId] : []),
     priority: task.priority,
     round: task.round ?? 1,
@@ -443,6 +475,26 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
   // v4：一次解析同时服务旧 `panel` 字段与新 `capabilityPanel`，避免两次 ctx.get。
   const capabilityPanel = panelPresence(deps.ctx)
   const dependencyDefaultMode = resolveDependencyDefaultMode(deps.stores.config.get().board)
+  const workspaces = await buildWorkspaceViews(deps.ctx, deps.stores)
+  const taskWorkspaceIds = allTasks.flatMap((task) => [task.workspaceId, ...(task.workspaceIds ?? [])])
+  const workspaceResolution = await resolveWorkspaceNames({ ctx: deps.ctx, stores: deps.stores, ids: taskWorkspaceIds })
+  const workspaceViewIds = new Set(workspaces.map((workspace) => workspace.id))
+  for (const info of workspaceResolution.discovered) {
+    if (workspaceViewIds.has(info.id)) continue
+    workspaceViewIds.add(info.id)
+    const record = deps.stores.workspaces.get(info.id)
+    workspaces.push({
+      id: info.id,
+      name: info.name,
+      path: info.path,
+      allowed: record?.allowed ?? false,
+      summary: record?.summary ?? '',
+      policy: record?.capabilityPolicy.mode ?? 'inherit',
+      permissionPreset: record?.permissionPreset ?? '',
+      lastSelection: null,
+    })
+  }
+  workspaces.sort((a, b) => a.name.localeCompare(b.name))
   return {
     rev: deps.rev,
     serverTime: now(),
@@ -456,6 +508,7 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
       tasks: allTasks,
       sessionTitles,
       sessionTitleStates: resolvedTitles.states,
+      workspaceNames: workspaceResolution.names,
       ...(pendingTaskId !== undefined ? { pendingDispatchTaskId: pendingTaskId } : {}),
       ...(task.status === 'running' && deps.runtime?.get(task.id) !== undefined && deps.runtime.get(task.id)?.round === (task.round ?? 1) ? { runtime: deps.runtime.get(task.id) as TaskRoundRuntime } : {}),
     })),
@@ -464,7 +517,7 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
       const title = sessionTitles.get(link.sessionId)
       return { sessionId: link.sessionId, taskId: link.taskId, ...(title !== undefined ? { title } : {}) }
     }),
-    workspaces: await buildWorkspaceViews(deps.ctx, deps.stores),
+    workspaces,
     pendingDispatch: deps.pendingDispatch ?? null,
     metrics: deps.metrics ?? { injections: 0, deduped: 0, pendingSkipped: 0, injectFailures: 0, projectionUnavailable: 0 },
     commanderBusy: deps.commanderBusy,

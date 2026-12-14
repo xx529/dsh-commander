@@ -431,21 +431,56 @@ export interface BoardWorkspaceOption {
 }
 
 /** Workspaces that currently have a visible board card, sorted by display name. */
+/** 可读工作区名：空串或与 workspaceId 相同的占位都不算可读名称。 */
+export function readableWorkspaceName(value: unknown, workspaceId?: string): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const name = value.trim()
+  if (name === '') return undefined
+  const id = typeof workspaceId === 'string' ? workspaceId.trim() : ''
+  if (id !== '' && name === id) return undefined
+  return name
+}
+
+/**
+ * 工作区展示名（看板/抽屉/回收站共用）：
+ * 1) 快照 workspaces 里的可读 name；2) Host/历史下发到任务/会话上的 workspaceName；
+ * 3) 都取不到时用本地化的「未知工作区」占位，绝不把裸 workspaceId 直接显示出来。
+ */
+export function workspaceDisplayName(
+  workspaces: readonly { id: string; name?: string }[],
+  workspaceId: string | undefined,
+  options: { name?: string | undefined; unknown?: string; unset?: string } = {},
+): string {
+  const id = typeof workspaceId === 'string' ? workspaceId.trim() : ''
+  if (id === '') return options.unset ?? '—'
+  const row = workspaces.find((workspace) => workspace.id === id)
+  const readable = readableWorkspaceName(row?.name, id) ?? readableWorkspaceName(options.name, id)
+  return readable ?? options.unknown ?? '未知工作区'
+}
+
 export function boardWorkspaceOptions(
   tasks: readonly TaskView[],
   workspaces: readonly { id: string; name?: string }[],
+  unknownLabel = '未知工作区',
 ): BoardWorkspaceOption[] {
   const names = new Map(workspaces.map(workspace => [workspace.id, workspace.name?.trim() ?? '']))
+  const hints = new Map<string, string>()
+  for (const task of boardVisibleTasks(tasks)) {
+    const id = task.workspaceId ?? ''
+    if (id === '') continue
+    const hint = readableWorkspaceName(task.workspaceName, id)
+    if (hint !== undefined && !hints.has(id)) hints.set(id, hint)
+  }
   const ids: string[] = []
   for (const task of boardVisibleTasks(tasks)) {
     const id = task.workspaceId ?? ''
     if (id !== '' && !ids.includes(id)) ids.push(id)
   }
   return ids
-    .map((id) => {
-      const name = names.get(id)
-      return { id, name: name === undefined || name === '' ? id : name }
-    })
+    .map((id) => ({
+      id,
+      name: readableWorkspaceName(names.get(id), id) ?? hints.get(id) ?? unknownLabel,
+    }))
     .sort((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id))
 }
 
@@ -457,13 +492,15 @@ export function boardWorkspaceFilterOptions(
   tasks: readonly TaskView[],
   workspaces: readonly { id: string; name?: string }[],
   selectedIds: readonly string[] = [],
+  unknownLabel = '未知工作区',
 ): BoardWorkspaceOption[] {
-  const options = boardWorkspaceOptions(tasks, workspaces)
+  const options = boardWorkspaceOptions(tasks, workspaces, unknownLabel)
   const known = new Set(options.map(option => option.id))
   for (const id of selectedIds) {
     if (id === '' || known.has(id)) continue
     known.add(id)
-    options.push({ id, name: id })
+    const row = workspaces.find(workspace => workspace.id === id)
+    options.push({ id, name: readableWorkspaceName(row?.name, id) ?? unknownLabel })
   }
   return options
 }
@@ -472,6 +509,7 @@ export function boardWorkspaceFilterOptions(
 export interface BoardWorkspaceFilterTexts {
   all: string
   many: (count: number) => string
+  unknown?: string
 }
 
 /** 触发按钮摘要 + hover 名单（名单用于 title，不改可见文本）。 */
@@ -490,7 +528,7 @@ export function boardWorkspaceFilterSummary(
   const namesById = new Map(options.map(option => [option.id, option.name.trim()]))
   const names = workspaceIds.map(id => {
     const name = namesById.get(id) ?? ''
-    return name === '' ? id : name
+    return name === '' ? (texts.unknown ?? '未知工作区') : name
   })
   const only = names.length === 1 ? names[0] : undefined
   return {

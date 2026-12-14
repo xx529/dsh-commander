@@ -14,7 +14,7 @@ import {
   acceptanceSummary, buildTaskRounds, canArchiveTask, canCancelTask, canPauseTask, formatClockTime,
   hasPendingDispatch, priorityLabelKey, statusLabelKey, waitingFor, dependencyEdgesOf, dependencyStateKey,
   edgeWaitsNextRound, isStartedTaskStatus,
-  boardRequirementKey, boardRequirementOptions, DEPENDS_ON_MAX, REQUIREMENT_MAX_CHARS,
+  boardRequirementKey, boardRequirementOptions, DEPENDS_ON_MAX, REQUIREMENT_MAX_CHARS, workspaceDisplayName,
 } from './board'
 import type { TaskRoundView } from './board'
 import { formatRound } from './locales'
@@ -95,10 +95,8 @@ function relativeTime(at: number | undefined, t: Translate): string {
   return formatRelativeActivity(at, Date.now(), t)
 }
 
-function workspaceNameOf(state: CommanderView, workspaceId: string | undefined): string {
-  if (workspaceId === undefined || workspaceId === '') return '—'
-  const row = state.workspaces.find(workspace => workspace.id === workspaceId)
-  return row?.name ?? row?.id ?? workspaceId
+function workspaceNameOf(state: CommanderView, workspaceId: string | undefined, t: Translate, hint?: string): string {
+  return workspaceDisplayName(state.workspaces, workspaceId, { name: hint, unknown: t('board.card.unknownWorkspace') })
 }
 
 function workspacePathOf(state: CommanderView, workspaceId: string | undefined): string {
@@ -895,7 +893,7 @@ export function TaskModal({
     const targetId = roundView?.dispatch?.finalTarget?.workspaceId
       ?? roundView?.sessions[0]?.workspaceId
       ?? (round === currentRoundNumber ? workspace.workspaceId : undefined)
-    const target = targetId === undefined ? '' : workspaceNameOf(state, targetId)
+    const target = targetId === undefined ? '' : workspaceNameOf(state, targetId, t, targetId === task?.workspaceId ? task?.workspaceName : undefined)
     const isCurrent = round !== null && round === currentRoundNumber
     const timeRange = bounds.start === undefined || bounds.end === undefined
       ? ''
@@ -1233,7 +1231,7 @@ export function TaskModal({
               <span className="dshc-dm-dot" aria-hidden />
               <span>{`v${String(task.version ?? 0)}${readyDetail.rev === undefined ? '' : ` · rev ${String(readyDetail.rev)}`}`}</span>
               <span className="dshc-dm-dot" aria-hidden />
-              <span>{workspaceNameOf(state, task.workspaceId)}</span>
+              <span>{workspaceNameOf(state, task.workspaceId, t, task.workspaceName)}</span>
               <span className="dshc-dm-dot" aria-hidden />
               <span title={formatAbsTime(task.updatedAt)}>{`${t('board.drawer.updated')} ${formatClockTime(task.updatedAt)}${relativeTime(task.updatedAt, t) === '' ? '' : ` · ${relativeTime(task.updatedAt, t)}`}`}</span>
             </div>
@@ -1367,7 +1365,7 @@ export function TaskModal({
                     <span className="dshc-dm-entity-icon"><ModalIcon name="folder" size={13} /></span>
                     <span className="dshc-dm-entity-main">
                       <span className="dshc-dm-entity-title">
-                        <b>{workspaceNameOf(state, workspace.workspaceId)}</b>
+                        <b>{workspaceNameOf(state, workspace.workspaceId, t, workspace.workspaceId === task.workspaceId ? task.workspaceName : undefined)}</b>
                         {task.round === undefined ? <span className="dshc-dm-tag">{t('board.modal.workspaceSuggested')}</span> : <span className="dshc-dm-tag" data-tone="brand">{formatRound(t, task.round)}</span>}
                       </span>
                       <span className="dshc-dm-entity-sub" title={workspacePathOf(state, workspace.workspaceId)}>
@@ -1409,7 +1407,7 @@ export function TaskModal({
                           {row.status === undefined ? null : <span className="dshc-dm-tag">{t(`board.drawer.sessionStatus.${row.status}`)}</span>}
                         </span>
                         <span className="dshc-dm-entity-sub">
-                          {`${row.workspaceName ?? workspaceNameOf(state, row.workspaceId)} · ${row.sessionId ?? ''}`}
+                          {`${workspaceNameOf(state, row.workspaceId, t, row.workspaceName)} · ${row.sessionId ?? ''}`}
                         </span>
                       </span>
                       <span className="dshc-dm-entity-action"><ModalIcon name="external" size={12} /></span>
@@ -1744,7 +1742,7 @@ function eventSummary(item: TaskTimelineView, roundView: TaskRoundView | undefin
     case 'dispatch':
     case 'continue': {
       const target = roundView?.dispatch?.finalTarget
-      const workspace = target?.workspaceId === undefined ? '' : workspaceNameOf(state, target.workspaceId)
+      const workspace = target?.workspaceId === undefined ? '' : workspaceNameOf(state, target.workspaceId, t, target.workspaceId === task.workspaceId ? task.workspaceName : undefined)
       const mode = target?.mode === 'attach' ? t('board.timeline.summary.modeAttach') : target?.mode === 'new' ? t('board.timeline.summary.modeNew') : ''
       return t(item.type === 'continue' ? 'board.timeline.summary.continue' : 'board.timeline.summary.dispatch', {
         round: String(round ?? 1), workspace: workspace === '' ? '—' : workspace, mode,
@@ -1859,7 +1857,7 @@ function EventDetails({ item, task, state, t, roundView, openSession, acceptNote
           {head(t(item.type === 'continue' ? 'board.timeline.details.continueReceipt' : 'board.timeline.details.dispatchReceipt'))}
           {grid(
             <React.Fragment>
-              {cell(t('board.timeline.details.targetWorkspace'), target?.workspaceId === undefined ? '—' : workspaceNameOf(state, target.workspaceId))}
+              {cell(t('board.timeline.details.targetWorkspace'), target?.workspaceId === undefined ? '—' : workspaceNameOf(state, target.workspaceId, t, target.workspaceId === task.workspaceId ? task.workspaceName : undefined))}
               {cell(t('board.timeline.details.dispatchMode'), target?.mode === 'attach' ? t('board.timeline.details.modeAttach') : target?.mode === 'new' ? t('board.timeline.details.modeNew') : '—')}
               {cell(t('board.timeline.details.sessionId'), sessionId ?? '—', true)}
               {cell(t('board.timeline.details.result'), t(dispatch?.outcome === undefined ? 'board.drawer.outcome.confirmed' : `board.drawer.outcome.${dispatch.outcome}`))}

@@ -4,6 +4,7 @@ import type { ApiDeps } from '../server.ts'
 import { ApiError } from '../errors.ts'
 import { validateBindingBody, validateConfigPatch, validateMessageBody, validateRotationBody, validateWorkspacesBody } from '../validation.ts'
 import { buildSnapshot, buildWorkspaceViews, type CommanderSnapshot } from '../state.ts'
+import { historicalWorkspaceNameOf, readableWorkspaceName, resolveWorkspaceNames, workspaceNameOfTask, workspaceNameOfTaskSync } from '../../workspace-names.ts'
 import { readSessionEvents } from '../../session/session-records.ts'
 import type { SessionEventLike } from '../../dsh-types.ts'
 import { BindingError } from '../../session/binding.ts'
@@ -109,12 +110,20 @@ export async function handleTaskGet(deps: ApiDeps, taskId: string): Promise<Json
     .filter((record) => record.taskId === task.id)
     .sort((left, right) => (left.createdAt ?? 0) - (right.createdAt ?? 0))
   const links = deps.stores.sessions.list().filter((link) => link.taskId === task.id)
-  // 抽屉「关联会话」要显示 工作区 · 会话标题（只给 id 人读不出来）：批量读会话标题快照，工作区名取配置副本。
+  // 抽屉「关联会话」要显示 工作区 · 会话标题（只给 id 人读不出来）：批量读会话标题快照，工作区名取配置/注册表解析。
   const titles = await readSessionsByIds(deps.ctx, links.map((link) => link.sessionId))
+  const workspaceResolution = await resolveWorkspaceNames({
+    ctx: deps.ctx,
+    stores: deps.stores,
+    ids: [task.workspaceId, ...(task.workspaceIds ?? []), ...links.map((link) => link.workspaceId)],
+  })
+  const taskWorkspaceName = workspaceNameOfTask(task, workspaceResolution.names)
   const sessions = await Promise.all(links.map(async (link) => ({
     sessionId: link.sessionId,
     workspaceId: link.workspaceId,
-    workspaceName: deps.stores.workspaces.get(link.workspaceId)?.name ?? '',
+    workspaceName: readableWorkspaceName(workspaceResolution.names.get(link.workspaceId), link.workspaceId)
+      ?? (link.workspaceId === task.workspaceId ? historicalWorkspaceNameOf(task, link.workspaceId) : undefined)
+      ?? '',
     sessionTitle: titles.get(link.sessionId)?.title ?? '',
     role: link.role,
     mode: link.mode,
@@ -133,6 +142,7 @@ export async function handleTaskGet(deps: ApiDeps, taskId: string): Promise<Json
         ...(task.requirement !== undefined ? { requirement: task.requirement } : {}),
         status: task.status,
         workspaceId: task.workspaceId,
+        ...(taskWorkspaceName !== undefined ? { workspaceName: taskWorkspaceName } : {}),
         priority: task.priority,
         commandId: task.commandId,
         round: task.round ?? 1,
@@ -185,6 +195,7 @@ function boardServiceOf(deps: ApiDeps) {
 
 function taskSummary(deps: ApiDeps, task: import('../../schema.ts').TaskRecord) {
   const dependencyView = dependencyViewOf(deps, task)
+  const workspaceName = workspaceNameOfTaskSync(task, deps.stores)
   return {
     id: task.id,
     title: task.title,
@@ -192,6 +203,7 @@ function taskSummary(deps: ApiDeps, task: import('../../schema.ts').TaskRecord) 
     ...(task.requirement !== undefined ? { requirement: task.requirement } : {}),
     status: task.status,
     workspaceId: task.workspaceId,
+    ...(workspaceName !== undefined ? { workspaceName } : {}),
     priority: task.priority,
     commandId: task.commandId,
     round: task.round ?? 1,
@@ -294,23 +306,32 @@ export async function handleArchiveList(
     ...(from !== undefined ? { from } : {}),
     ...(to !== undefined ? { to } : {}),
   })
+  const archiveWorkspaceResolution = await resolveWorkspaceNames({
+    ctx: deps.ctx,
+    stores: deps.stores,
+    ids: result.tasks.map((task: import('../../schema.ts').TaskRecord) => task.workspaceId),
+  })
   return {
     status: 200,
     body: {
       ok: true,
-      tasks: result.tasks.map((task: import('../../schema.ts').TaskRecord) => ({
-        id: task.id,
-        title: task.title,
-        status: task.status,
-        workspaceId: task.workspaceId,
-        priority: task.priority,
-        round: task.round ?? 1,
-        sessionCount: task.assignments.length,
-        createdAt: task.createdAt,
-        updatedAt: task.updatedAt,
-        lastActivityAt: task.lastActivityAt,
-        ...(task.archivedAt !== undefined ? { archivedAt: task.archivedAt } : {}),
-      })),
+      tasks: result.tasks.map((task: import('../../schema.ts').TaskRecord) => {
+        const workspaceName = workspaceNameOfTask(task, archiveWorkspaceResolution.names)
+        return {
+          id: task.id,
+          title: task.title,
+          status: task.status,
+          workspaceId: task.workspaceId,
+          ...(workspaceName !== undefined ? { workspaceName } : {}),
+          priority: task.priority,
+          round: task.round ?? 1,
+          sessionCount: task.assignments.length,
+          createdAt: task.createdAt,
+          updatedAt: task.updatedAt,
+          lastActivityAt: task.lastActivityAt,
+          ...(task.archivedAt !== undefined ? { archivedAt: task.archivedAt } : {}),
+        }
+      }),
       nextCursor: result.nextCursor,
       total: result.total,
       summary: result.summary,

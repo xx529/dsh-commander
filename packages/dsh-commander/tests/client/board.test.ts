@@ -32,7 +32,7 @@ import {
   BOARD_DENSITY_STORAGE_KEY, normalizeBoardDensity, readStoredBoardDensity, storeBoardDensity,
   BOARD_DENSITY_OVERRIDES_STORAGE_KEY, normalizeBoardDensityOverrides, parseBoardDensityOverrides,
   readStoredBoardDensityOverrides, storeBoardDensityOverrides, boardCardDensity, toggleBoardCardDensity,
-  storeBoardDensityPref,
+  storeBoardDensityPref, workspaceDisplayName, readableWorkspaceName,
 } from '../../src/client/board.ts'
 import { WORKSPACE_TONE_COUNT, assignWorkspaceTones, workspacePreferredTone } from '../../src/client/board-colors.ts'
 import type { TaskDetailView, TaskSessionLinkView, TaskView } from '../../src/client/types.ts'
@@ -1258,10 +1258,33 @@ test('workspace filter options come from visible board cards, sorted by name', (
   ]
   const options = boardWorkspaceOptions(rows, [{ id: 'ws_1', name: 'Alpha' }, { id: 'ws_2', name: 'Beta' }])
   assert.deepEqual(options, [{ id: 'ws_1', name: 'Alpha' }, { id: 'ws_2', name: 'Beta' }])
-  // 只有 id 的工作区用 id 兜底展示。
-  assert.deepEqual(boardWorkspaceOptions([task({ id: 'x', status: 'running', workspaceId: 'ws_9' })], []), [
-    { id: 'ws_9', name: 'ws_9' },
+  // 缺失名称不再裸露 id：优先任务带回的可读名称，其次本地化占位。
+  assert.deepEqual(boardWorkspaceOptions([
+    task({ id: 'x', status: 'running', workspaceId: 'ws_9', workspaceName: '历史工作区' }),
+    task({ id: 'y', status: 'running', workspaceId: 'ws_10' }),
+  ], []), [
+    { id: 'ws_9', name: '历史工作区' },
+    { id: 'ws_10', name: '未知工作区' },
   ])
+  assert.deepEqual(boardWorkspaceOptions([task({ id: 'x', status: 'running', workspaceId: 'ws_9' })], [], 'Unknown workspace'), [
+    { id: 'ws_9', name: 'Unknown workspace' },
+  ])
+})
+
+test('workspaceDisplayName prefers readable names, then task hint, never raw id, else localized fallback', () => {
+  const workspaces = [{ id: 'ws_1', name: 'Alpha' }, { id: 'ws_empty', name: '' }, { id: 'ws_same', name: 'ws_same' }]
+  assert.equal(workspaceDisplayName(workspaces, 'ws_1', { unknown: '未知工作区' }), 'Alpha')
+  assert.equal(workspaceDisplayName(workspaces, 'ws_empty', { name: '创建时名称', unknown: '未知工作区' }), '创建时名称')
+  assert.equal(workspaceDisplayName(workspaces, 'ws_same', { name: '历史名称', unknown: '未知工作区' }), '历史名称')
+  assert.equal(workspaceDisplayName(workspaces, 'ws_missing', { name: '历史名称', unknown: '未知工作区' }), '历史名称')
+  assert.equal(workspaceDisplayName(workspaces, 'ws_missing', { unknown: '未知工作区' }), '未知工作区')
+  assert.equal(workspaceDisplayName(workspaces, 'ws_missing', { name: 'ws_missing', unknown: 'Unknown workspace' }), 'Unknown workspace')
+  assert.equal(workspaceDisplayName(workspaces, 'ws_missing', { unknown: 'Unknown workspace' }), 'Unknown workspace')
+  assert.equal(workspaceDisplayName(workspaces, undefined, { unknown: '未知工作区' }), '—')
+  assert.equal(workspaceDisplayName(workspaces, 'ws_missing', { unset: '未分配', unknown: '未知工作区' }), '未知工作区')
+  assert.equal(readableWorkspaceName('  Alpha  ', 'ws_1'), 'Alpha')
+  assert.equal(readableWorkspaceName('', 'ws_1'), undefined)
+  assert.equal(readableWorkspaceName('ws_1', 'ws_1'), undefined)
 })
 
 test('workspace multi-select filters on the union and stacks with other dimensions', () => {
@@ -1305,7 +1328,7 @@ test('workspace selection options keep selected ids that no longer have a card',
   ])
   // 已选中但当前没有可见卡的工作区追加在末尾，仍可在下拉里取消勾选。
   assert.deepEqual(boardWorkspaceFilterOptions(rows, workspaces, ['ws_gone']), [
-    { id: 'ws_1', name: 'Alpha' }, { id: 'ws_2', name: 'Beta' }, { id: 'ws_gone', name: 'ws_gone' },
+    { id: 'ws_1', name: 'Alpha' }, { id: 'ws_2', name: 'Beta' }, { id: 'ws_gone', name: '未知工作区' },
   ])
 })
 
@@ -1325,7 +1348,7 @@ test('workspace multi-select summary shows all / one name / N workspaces', () =>
   })
   // 缺失的工作区用 id 兜底，不丢选项。
   assert.deepEqual(boardWorkspaceFilterSummary(['ws_gone', 'ws_1'], options, texts), {
-    label: '2 个工作区', names: ['ws_gone', 'dsh-commander'],
+    label: '2 个工作区', names: ['未知工作区', 'dsh-commander'],
   })
 })
 

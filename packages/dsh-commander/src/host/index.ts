@@ -26,6 +26,7 @@ import { backfillCommanderMessages, subscribeCommanderEvents, type CommanderStat
 import { readSessionEvents, readSessionHeaders, readSessionTitles, readSessionsByIds } from './session/session-records.ts'
 import { createSseHub } from './api/sse.ts'
 import { buildTaskView, countTaskStatuses } from './api/state.ts'
+import { workspaceNameOfTaskSync } from './workspace-names.ts'
 import { resolvePanel } from './api/panel.ts'
 import { createCommanderApi, registerCommanderApi } from './api/server.ts'
 import { createMaterialAssets } from './api/material-assets.ts'
@@ -129,10 +130,12 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     const currentRuntime = runtime !== undefined && runtime.round === (task.round ?? 1) ? runtime : undefined
     const sessionId = task.primarySessionId
     const title = sessionId === undefined ? undefined : sessionTitleMemo.get(sessionId)
+    const workspaceName = workspaceNameOfTaskSync(task, stores)
     sse.broadcast('task.updated', {
       task: buildTaskView(task, {
         lookup: (id) => stores.tasks.get(id),
         tasks: stores.tasks.list(),
+        ...(workspaceName !== undefined ? { workspaceNames: new Map([[task.workspaceId, workspaceName]]) } : {}),
         ...(dispatchService.currentPending()?.taskId !== undefined ? { pendingDispatchTaskId: dispatchService.currentPending()?.taskId as string } : {}),
         ...(currentRuntime !== undefined ? { runtime: currentRuntime } : {}),
         ...(sessionId !== undefined && title !== undefined

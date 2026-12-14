@@ -19,6 +19,7 @@ import { MESSAGE_MAX_CHARS, POLL_INTERVAL_MS } from './state'
 import { STYLES } from './styles'
 import { DispatchConfirmCard } from './DispatchCard'
 import { buildDispatchActionMessage, decisionIdOf, taskIdOf, taskStatusLabelKey, workspaceLabel } from './dispatch'
+import { workspaceDisplayName } from './board'
 import type { DispatchActionKind, DispatchTarget } from './dispatch'
 import { ApprovalFloatCard } from './ApprovalFloat'
 import { answerPendingApproval, badgeLabelKey, deriveBallBadge, isAlreadySettled, selectPendingApprovals } from './approval'
@@ -363,9 +364,11 @@ export function CommanderOverlay({ store, t, openBoard, sessionStatus, openSessi
   const bindingWorkspace = binding?.workspaceId === undefined
     ? undefined
     : state.workspaces.find(workspace => workspace.id === binding.workspaceId)
-  const bindingWorkspaceLabel = bindingWorkspace === undefined
-    ? (binding?.workspaceId ?? '')
-    : workspaceLabel(bindingWorkspace)
+  const bindingWorkspaceLabel = binding?.workspaceId === undefined || binding.workspaceId === ''
+    ? ''
+    : bindingWorkspace === undefined
+      ? workspaceDisplayName(state.workspaces, binding.workspaceId, { unknown: t('board.card.unknownWorkspace') })
+      : workspaceLabel(bindingWorkspace, t('board.card.unknownWorkspace'))
   const bindingModel = binding?.model?.model ?? ''
   const statusLabel = t(`status.${status}`)
   const statusHeadline = bound && bindingSessionLabel !== '' ? `${statusLabel} · ${bindingSessionLabel}` : statusLabel

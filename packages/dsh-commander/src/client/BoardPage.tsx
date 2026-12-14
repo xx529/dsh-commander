@@ -15,7 +15,7 @@ import type { TaskRuntimeView, TaskView } from './types'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, boardCapabilityBadge, buildBoardPatch, canAcceptTask, canArchiveTask, canRepairReply,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText,
-  boardColumnOf, boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS,
+  boardColumnOf, boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS, workspaceDisplayName,
   createHoverHysteresis, boardVisibleTasks, boardWorkspaceFilterOptions, boardWorkspaceFilterSummary,
   filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
   formatBoardTime, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
@@ -273,6 +273,7 @@ function BoardWorkspaceMultiSelect({
   const summary = boardWorkspaceFilterSummary(selected, options, {
     all: t('board.filter.anyWorkspace'),
     many: count => t('board.filter.workspaceMany', { n: count }),
+    unknown: t('board.card.unknownWorkspace'),
   })
   const names = summary.names.join(t('board.filter.listSeparator'))
   const title = selected.length === 0
@@ -887,12 +888,14 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
     // 抽屉/回收站/列宽拖拽期间不做卡片飞行：避免 ghost 压住抽屉、和 resize 互相测量。
     enabled: tab === 'board' && drawer === null && !resizingColumns,
   })
-  const workspaceName = (workspaceId: string | undefined): string => workspaceNameOf(state, workspaceId)
+  const unknownWorkspace = t('board.card.unknownWorkspace')
+  const workspaceName = (workspaceId: string | undefined, hint?: string): string =>
+    workspaceDisplayName(state.workspaces, workspaceId, { name: hint, unknown: unknownWorkspace })
   // 选项从全集可见卡生成，不随筛选结果收缩；已选中但暂时没有卡的工作区追加在末尾，
   // 保证下拉里仍能看到并取消它（与旧单选保留「缺失工作区」选项的行为一致）。
   const workspaceOptions = React.useMemo(
-    () => boardWorkspaceFilterOptions(state.tasks, state.workspaces, filter.workspaceIds),
-    [state.tasks, state.workspaces, filter.workspaceIds],
+    () => boardWorkspaceFilterOptions(state.tasks, state.workspaces, filter.workspaceIds, unknownWorkspace),
+    [state.tasks, state.workspaces, filter.workspaceIds, unknownWorkspace],
   )
   const sessionFilterOptions = React.useMemo(
     () => boardSessionFilterOptions(allVisibleTasks, filterSessionIndex),
@@ -1264,7 +1267,7 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                 {grouped[column.id].map(task => {
                   const requirement = boardRequirementKey(task.requirement)
                   const requirementText = requirement ?? t('board.card.noRequirement')
-                  const workspace = workspaceName(task.workspaceId)
+                  const workspace = workspaceName(task.workspaceId, task.workspaceName)
                   const workspaceToneValue = workspaceTone(task.workspaceId)
                   const sessionId = task.primarySessionId
                   const sessionTitle = sessionId === undefined || sessionId === ''
@@ -1668,12 +1671,6 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
       <div className="dshc-board-flight-layer" ref={flightLayerRef} aria-hidden="true" />
     </div>
   )
-}
-
-function workspaceNameOf(state: CommanderView, workspaceId: string | undefined): string {
-  if (workspaceId === undefined || workspaceId === '') return '—'
-  const row = state.workspaces.find(workspace => workspace.id === workspaceId)
-  return row?.name ?? row?.id ?? workspaceId
 }
 
 function trashCount(state: CommanderView): number {

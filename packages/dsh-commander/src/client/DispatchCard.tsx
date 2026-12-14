@@ -21,6 +21,7 @@ import {
 import type { DispatchActionKind, DispatchTarget } from './dispatch'
 import { isUnnamedSession, sessionDisplayTitle, shortSessionId } from './session-display'
 import { roundNumber } from './locales'
+import { workspaceDisplayName } from './board'
 
 /** Locale translate function handed in through the slot inject face. */
 export type Translate = (key: string, vars?: Record<string, string | number>) => string
@@ -61,7 +62,7 @@ export function DispatchConfirmCard({
   const expired = isExpired(pending, now)
   const disabled = sending || actionSent || expired
   const recommendation = recommendationTarget(pending)
-  const recommendedWorkspace = workspaceName(state.workspaces, recommendation?.workspaceId)
+  const recommendedWorkspace = workspaceName(state.workspaces, recommendation?.workspaceId, t)
   const recommendedMode = targetModeLabel(recommendation, t)
   const pMax = pendingPMax(pending)
   const pWorkspace = pendingPWorkspace(pending)
@@ -268,7 +269,7 @@ export function DispatchConfirmCard({
                   disabled={disabled}
                   onChange={event => { setCustomWorkspace(event.target.value) }}
                 >
-                  {options.map(row => <option key={row.id} value={row.id}>{workspaceLabel(row)}</option>)}
+                  {options.map(row => <option key={row.id} value={row.id}>{workspaceLabel(row, t('board.card.unknownWorkspace'))}</option>)}
                 </select>
               </label>
               <label className="dshc-field">
@@ -371,7 +372,7 @@ function CandidateRow({
   state: CommanderState
   t: Translate
 }): ReactNode {
-  const workspace = candidate.workspaceName ?? workspaceName(state.workspaces, candidate.workspaceId)
+  const workspace = workspaceDisplayName(state.workspaces, candidate.workspaceId, { name: candidate.workspaceName, unknown: t('board.card.unknownWorkspace') })
   const mode = candidate.mode === 'attach'
     ? (candidate.sessionTitle ?? candidate.sessionId ?? t('dispatch.mode.attach'))
     : t('dispatch.mode.new')
@@ -427,7 +428,7 @@ export function TaskSummaryBar({
             return (
               <div className="dshc-task-row" key={task.id}>
                 <span className="dshc-task-name">{task.title ?? task.id}</span>
-                <span className="dshc-task-ws">{workspaceName(state.workspaces, task.workspaceId)}</span>
+                <span className="dshc-task-ws">{workspaceDisplayName(state.workspaces, task.workspaceId, { name: task.workspaceName, unknown: t('board.card.unknownWorkspace') })}</span>
                 {capability === undefined || capability.status === 'none' ? null : capability.degraded === true ? (
                   <span className="dshc-task-cap dshc-cap-degraded" title={t('task.capabilityDegradedHint')}>
                     {`${t('task.capabilityDegraded')}：${capability.reason ?? 'unknown'}`}
@@ -460,10 +461,13 @@ function statusChips(tasks: readonly TaskView[], counts: Record<string, number>)
   return chips
 }
 
-function workspaceName(workspaces: readonly WorkspaceView[], workspaceId: string | undefined): string {
-  if (workspaceId === undefined || workspaceId === '') return '未分配'
+function workspaceName(workspaces: readonly WorkspaceView[], workspaceId: string | undefined, t: Translate): string {
+  if (workspaceId === undefined || workspaceId === '') return t('task.otherWorkspace')
   const row = workspaces.find(workspace => workspace.id === workspaceId)
-  return row === undefined ? workspaceId : workspaceLabel(row)
+  return workspaceDisplayName(workspaces, workspaceId, {
+    name: row === undefined ? undefined : workspaceLabel(row),
+    unknown: t('board.card.unknownWorkspace'),
+  })
 }
 
 function targetModeLabel(target: { mode?: 'new' | 'attach'; sessionId?: string } | undefined, t: Translate): string {

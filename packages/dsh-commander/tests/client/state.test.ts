@@ -601,6 +601,26 @@ test('task.updated full row keeps the same-session title cache when Host omits i
   assert.equal(state.tasks[0]?.primarySessionTitle, undefined)
 })
 
+test('task.updated full row keeps the resolved workspaceName while the same workspace id stays', () => {
+  let state = applySnapshot(createInitialState(), snapshot({
+    rev: 1,
+    tasks: [{ id: 'task_1', status: 'draft', workspaceId: 'old-id', workspaceName: 'dsh-commander', updatedAt: 1 }],
+  }))
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ task: { id: 'task_1', status: 'draft', workspaceId: 'old-id', updatedAt: 2 }, rev: 2 }),
+    id: '2',
+  })
+  assert.equal(state.tasks[0]?.workspaceName, 'dsh-commander')
+  // 工作区真的变了就用新值（不把旧工作区名安到新 id 上）。
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ task: { id: 'task_1', status: 'draft', workspaceId: 'new-id', workspaceName: '新工作区', updatedAt: 3 }, rev: 3 }),
+    id: '3',
+  })
+  assert.equal(state.tasks[0]?.workspaceName, '新工作区')
+})
+
 test('light task.updated ({taskId,status}) still merges instead of replacing', () => {
   let state = applySnapshot(createInitialState(), snapshot({
     rev: 1,

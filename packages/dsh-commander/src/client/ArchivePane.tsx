@@ -19,7 +19,7 @@ export const ARCHIVE_PAGE_SIZE = 60
   store: CommanderStore
   t: Translate
   workspaces: ReadonlyArray<{ id: string }>
-  workspaceName: (workspaceId: string | undefined) => string
+  workspaceName: (workspaceId: string | undefined, hint?: string) => string
   /** Unfiltered trash count from the snapshot (tab badge), used for 「全量 N 条」. */
   allTotal: number
   onRestore: (task: TaskView) => Promise<boolean>
@@ -299,7 +299,7 @@ export function ArchivePane({ store, t, workspaces, workspaceName, allTotal, onR
                           </div>
                           <h4>{task.title ?? task.id}</h4>
                           <div className="dshc-archive-card-foot">
-                            <span>{workspaceName(task.workspaceId) || task.workspaceId}</span>
+                            <span>{workspaceName(task.workspaceId, task.workspaceName)}</span>
                             <span>{formatRound(t, task.round)}</span>
                             {restoreAllowed(task) ? (
                               <button

@@ -137,6 +137,14 @@ export function compareMessages(a: ChatMessage, b: ChatMessage): number {
 
 /** Apply a full snapshot; snapshots are authoritative for every field but `rev` never regresses. */
 /** 同一主会话的快照不应把已拿到的标题/状态回退成 pending/missing；换会话则丢弃旧标题。 */
+function carryForwardWorkspaceName(previous: TaskView | undefined, next: TaskView): TaskView {
+  if (previous === undefined) return next
+  if (previous.workspaceId === undefined || previous.workspaceId !== next.workspaceId) return next
+  if (next.workspaceName !== undefined) return next
+  if (previous.workspaceName === undefined) return next
+  return { ...next, workspaceName: previous.workspaceName }
+}
+
 function carryForwardSessionTitle(previous: TaskView | undefined, next: TaskView): TaskView {
   if (previous === undefined) return next
   if (previous.primarySessionId === undefined || previous.primarySessionId !== next.primarySessionId) return next
@@ -161,7 +169,7 @@ export function applySnapshot(state: CommanderState, snapshot: CommanderSnapshot
   const incoming = (snapshot.messages ?? []).map(toChatMessage)
   const binding = snapshot.binding ?? null
   const previousTasks = new Map(state.tasks.map(task => [task.id, task]))
-  const tasks = normalizeTasks(snapshot.tasks).map(task => carryForwardSessionTitle(previousTasks.get(task.id), task))
+  const tasks = normalizeTasks(snapshot.tasks).map(task => carryForwardWorkspaceName(previousTasks.get(task.id), carryForwardSessionTitle(previousTasks.get(task.id), task)))
   return {
     ...state,
     rev,
@@ -274,6 +282,9 @@ export function applyEvent(state: CommanderState, frame: SSEFrame): CommanderSta
         // 必须随快照消失；浅合并会让它们一直留在本地，直到刷新/重连。
         merged = { ...incoming }
         if (incoming.updatedAt === undefined) merged.updatedAt = Date.now()
+        if (existing !== undefined && incoming.workspaceName === undefined && existing.workspaceId === incoming.workspaceId && existing.workspaceName !== undefined) {
+          merged.workspaceName = existing.workspaceName
+        }
         // Host 可能因为标题缓存没加载而省略标题：同一主会话时保留已知标题，避免闪成「未命名」。
         if (existing !== undefined && incoming.primarySessionTitle === undefined
           && incoming.primarySessionId === existing.primarySessionId
@@ -1075,8 +1086,15 @@ function normalizeTasks(tasks: TaskView[] | undefined): TaskView[] {
 
 /** Upsert one task row and keep the snapshot's `updatedAt` descending order. */
 export function upsertTask(tasks: readonly TaskView[], task: TaskView): TaskView[] {
+  const previous = tasks.find(row => row.id === task.id)
+  const merged = previous !== undefined
+    && task.workspaceName === undefined
+    && previous.workspaceId === task.workspaceId
+    && previous.workspaceName !== undefined
+    ? { ...task, workspaceName: previous.workspaceName }
+    : task
   const next = tasks.filter(row => row.id !== task.id)
-  next.push(task)
+  next.push(merged)
   next.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
   return next
 }

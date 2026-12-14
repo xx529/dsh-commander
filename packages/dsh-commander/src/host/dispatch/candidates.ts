@@ -11,6 +11,7 @@ import { computeJevScores } from '../jev/parse.ts'
 import type { JevAnswers as AnswersType } from '../jev/parse.ts'
 import type { BuiltJevRequest, DispatchSessionInput, DispatchWorkspaceInput, MappedAnswers } from '../jev/request.ts'
 import { mapJevAnswers } from '../jev/request.ts'
+import { readableWorkspaceName, resolveWorkspaceNames } from '../workspace-names.ts'
 
 export interface DispatchContext {
   workspaces: DispatchWorkspaceInput[]
@@ -548,7 +549,31 @@ export async function collectWorkspaceDirectory(input: { ctx: CordisContext; sto
   }
   for (const record of stored.values()) {
     if (byId.has(record.id)) continue
-    byId.set(record.id, { id: record.id, name: record.name || record.id, path: record.path, allowed: record.allowed, summary: record.summary, policy: record.capabilityPolicy.mode })
+    byId.set(record.id, { id: record.id, name: record.name.trim(), path: record.path, allowed: record.allowed, summary: record.summary, policy: record.capabilityPolicy.mode })
+  }
+  const missingNames = [...byId.values()].filter((entry) => readableWorkspaceName(entry.name, entry.id) === undefined).map((entry) => entry.id)
+  if (missingNames.length > 0) {
+    const resolution = await resolveWorkspaceNames({ ctx: input.ctx, stores: input.stores, ids: missingNames })
+    for (const entry of byId.values()) {
+      if (readableWorkspaceName(entry.name, entry.id) !== undefined) continue
+      const resolved = resolution.names.get(entry.id)
+      if (resolved !== undefined) entry.name = resolved
+    }
+    for (const info of resolution.discovered) {
+      if (byId.has(info.id)) continue
+      const record = stored.get(info.id)
+      byId.set(info.id, {
+        id: info.id,
+        name: info.name,
+        path: info.path,
+        allowed: record?.allowed ?? false,
+        summary: record?.summary ?? '',
+        policy: record?.capabilityPolicy.mode ?? 'inherit',
+      })
+    }
+  }
+  for (const entry of byId.values()) {
+    if (readableWorkspaceName(entry.name, entry.id) === undefined) entry.name = entry.id
   }
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
 }

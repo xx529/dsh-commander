@@ -350,6 +350,8 @@ export interface TaskView {
   version?: number
   status?: string
   workspaceId?: string
+  /** Host 解析的工作区可读展示名（旧 Host/解析不到时缺省，由 Client 兜底占位）。 */
+  workspaceName?: string
   /** M5: workspaces this task has dispatched to (current workspace first / deduped). */
   workspaceIds?: string[]
   priority?: string
