@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, BOARD_READ_STORAGE_KEY, boardColumnCounts, TASK_STAGES, acceptanceSummary, boardColumnOf, buildBoardPatch, buildTaskFeed, buildTaskRounds,
   canAcceptTask, canArchiveTask, canCancelTask, canPauseTask, canRepairReply, blockDisplayText, canRestoreTask, formatBoardTime, formatClockTime, formatDayLabel, formatRunDurationCompact, groupBoardTasks,
-  hasPendingDispatch, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, newBoardRequestId, newEditId, parseBoardReadMap, priorityLabelKey, readStoredBoardRead,
+  hasPendingDispatch, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, newBoardRequestId, newEditId, normalizeBoardReadMap, parseBoardReadMap, priorityLabelKey, readStoredBoardRead,
   reconcileReviewAnchors, sameLocalDay, shouldCollapseSummary,
   sortColumnTasks, sortProposedColumnTasks, boardStatusEnteredAt, statusLabelKey, storeBoardRead, taskStage, taskStageBlocked, taskTerminal, trashTasks, waitingFor,
   DEFAULT_BOARD_COLUMN_FR, archiveCount, archiveMonthBounds, archiveMonthKey, dependencyClosure, dependencyEdgePath, dependencyHighlightChain,
@@ -249,6 +249,29 @@ test('re-dispatch (round +1) makes the review card unread again, then reading cl
   // 再续派一轮仍会重新未读。
   const round4 = task({ id: 'v', status: 'review', round: 4, createdAt: 5, updatedAt: 300 })
   assert.equal(isReviewTaskUnread(round4, seen.v), true)
+})
+
+test('Host boardRead record without reviewEnteredAt anchors on statusEnteredAt; same-round metadata edit keeps read', () => {
+  const review = task({ id: 'v', status: 'review', round: 2, createdAt: 5, statusEnteredAt: 100, updatedAt: 120 })
+  // Host 记录只带 lastSeenAt/reviewRound：锚点应由 statusEnteredAt 提供（而不是 updatedAt）。
+  assert.equal(isReviewTaskUnread(review, { lastSeenAt: 90, reviewRound: 2 }), true)
+  assert.equal(isReviewTaskUnread(review, { lastSeenAt: 110, reviewRound: 2 }), false)
+  const edited = { ...review, updatedAt: 999 }
+  assert.equal(isReviewTaskUnread(edited, { lastSeenAt: 110, reviewRound: 2 }), false)
+  // round 不同仍判未读；非 review 不判未读。
+  assert.equal(isReviewTaskUnread({ ...review, round: 3 }, { lastSeenAt: 110, reviewRound: 2 }), true)
+  assert.equal(isReviewTaskUnread({ ...review, status: 'running' }, { lastSeenAt: 110, reviewRound: 2 }), false)
+  // Host/SSE 已读表规范化：丢弃非对象/非法条目，保留合法字段。
+  assert.deepEqual(normalizeBoardReadMap({
+    bad: [],
+    salvage: { lastSeenAt: 'x', reviewRound: 2 },
+    keep: { lastSeenAt: 200, reviewRound: 3, reviewEnteredAt: 100 },
+  }), {
+    salvage: { reviewRound: 2 },
+    keep: { lastSeenAt: 200, reviewRound: 3, reviewEnteredAt: 100 },
+  })
+  assert.deepEqual(normalizeBoardReadMap(null), {})
+  assert.deepEqual(normalizeBoardReadMap([]), {})
 })
 
 test('reconcileReviewAnchors freezes one anchor per round and ignores non-review rows', () => {

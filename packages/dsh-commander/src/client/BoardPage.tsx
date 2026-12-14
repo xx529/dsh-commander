@@ -653,11 +653,12 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
   const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [tab, setTab] = React.useState<'board' | 'trash'>('board')
   const [drawer, setDrawer] = React.useState<DrawerState | null>(null)
-  // 待验收未读：本地已读表（lastSeenAt + 每次进入 review 的锚点）。只影响标识与列内排序。
-  const [readState, setReadState] = React.useState<BoardReadMap>(() => readStoredBoardRead())
-  // effect 与点击事件可能在同一帧交错；用 ref 保证两边都基于最新表写入，避免互相覆盖。
-  const readStateRef = React.useRef<BoardReadMap>(readState)
-  readStateRef.current = readState
+  // 待验收未读：Host 单源（快照/SSE boardRead）与旧 Host 的 localStorage 降级。
+  // 桌面壳（独立 WebView）与 DSH 主窗口读同一份 Host 状态，避免各写各的本地存储。
+  const [legacyReadState, setLegacyReadState] = React.useState<BoardReadMap>(() => readStoredBoardRead())
+  const legacyReadStateRef = React.useRef<BoardReadMap>(legacyReadState)
+  legacyReadStateRef.current = legacyReadState
+  const readState: BoardReadMap = state.boardRead ?? legacyReadState
   const [columnFr, setColumnFr] = React.useState<number[]>(() => readStoredColumnFr())
   const columnFrRef = React.useRef<number[]>(columnFr)
   columnFrRef.current = columnFr
@@ -818,15 +819,16 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
     if (titleRetryTimer.current !== undefined) window.clearTimeout(titleRetryTimer.current)
   }, [])
 
-  // 为「本轮首次以 review 出现」的任务冻结进入待验收的锚点并落 localStorage。
-  // 同一轮内 updatedAt 再变不会刷新锚点；续派 round+1 后首次回到 review 会得到新锚点。
+  // 旧 Host（snapshot/SSE 不带 boardRead）才在本地冻结待验收锚点并落 localStorage；
+  // 新 Host 以 statusEnteredAt / config.boardRead 为准，客户端不再写本地已读表。
   React.useEffect(() => {
-    const next = reconcileReviewAnchors(state.tasks, readStateRef.current)
-    if (next === readStateRef.current) return
-    readStateRef.current = next
+    if (state.boardRead !== undefined) return
+    const next = reconcileReviewAnchors(state.tasks, legacyReadStateRef.current)
+    if (next === legacyReadStateRef.current) return
+    legacyReadStateRef.current = next
     storeBoardRead(next)
-    setReadState(next)
-  }, [state.tasks, readState])
+    setLegacyReadState(next)
+  }, [state.tasks, state.boardRead, legacyReadState])
 
   // 浮球计数徽标 → 打开/定位列：滚动到该列并短暂高亮，不动任务数据。
   React.useEffect(() => {
@@ -1029,10 +1031,14 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
     // 打开详情即视为「查看」：记录 lastSeenAt，未读卡立即转为已读并回到已读分组。
     const row = state.tasks.find(item => item.id === taskId)
     if (row !== undefined) {
-      const next = markBoardTaskSeen(readStateRef.current, row, Date.now())
-      readStateRef.current = next
-      storeBoardRead(next)
-      setReadState(next)
+      if (state.boardRead !== undefined) {
+        void store.markBoardTaskRead(taskId)
+      } else {
+        const next = markBoardTaskSeen(legacyReadStateRef.current, row, Date.now())
+        legacyReadStateRef.current = next
+        storeBoardRead(next)
+        setLegacyReadState(next)
+      }
     }
     setDrawer({ phase: 'loading', taskId })
     void store.getTaskDetail(taskId).then(result => {

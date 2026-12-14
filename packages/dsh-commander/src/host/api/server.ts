@@ -26,6 +26,7 @@ import {
   handleJevTest,
   handleArchiveList,
   handleBoardPatch,
+  handleBoardTaskRead,
   handleTaskAccept,
   handleTaskDependencyUnlock,
   handleTaskDependenciesSet,
@@ -670,6 +671,31 @@ export function createCommanderApi(deps: ApiDeps) {
       } catch (error) {
         const apiError = toApiError(error)
         deps.logger?.warn?.(`[commander] board patch error ${apiError.code}: ${apiError.message}`)
+        sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
+      }
+      return
+    }
+    // 看板已读（人查看详情）：POST /commander/board/tasks/:id/read（Host 单源 + SSE 广播）
+    const boardReadMatch = method === 'POST' ? /^\/commander\/board\/tasks\/([^/]+)\/read$/.exec(path) : null
+    if (boardReadMatch !== null) {
+      try {
+        const body = await readOptionalJson(req)
+        const taskId = decodeURIComponent(boardReadMatch[1] as string)
+        const requestId = requestIdOf(body)
+        const cacheKey = `POST ${path}`
+        if (requestId !== null) {
+          const cached = idempotency.get(`${cacheKey} ${requestId}`)
+          if (cached !== undefined) {
+            sendJson(res, cached.status, cached.body)
+            return
+          }
+        }
+        const result = await handleBoardTaskRead(deps, taskId)
+        if (requestId !== null && result.status === 200) idempotency.set(`${cacheKey} ${requestId}`, result.status, result.body)
+        sendJson(res, result.status, result.body)
+      } catch (error) {
+        const apiError = toApiError(error)
+        deps.logger?.warn?.(`[commander] board read error ${apiError.code}: ${apiError.message}`)
         sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
       }
       return

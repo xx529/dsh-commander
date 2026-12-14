@@ -116,6 +116,22 @@ export interface JevConfig {
 /** 依赖边默认档位：done=验收后（保守，旧行为）；report=报告整理完即放行。 */
 export type DependencyDefaultMode = 'done' | 'report'
 
+/**
+ * 看板待验收已读状态（Host 唯一写者，存 config.boardRead；见
+ * docs/architecture/board-read-state-contract-patch.md）。桌面壳与 DSH 内看板读同一份。
+ */
+export interface BoardTaskReadRecord {
+  /** 最后一次打开详情的时间（Host 毫秒）；缺省 = 从未打开。 */
+  lastSeenAt?: number
+  /** 最近一次在 review 状态下锚定的轮次。 */
+  reviewRound?: number
+  /** 本轮进入待验收的锚点（= 进入 review 的 statusEnteredAt）。 */
+  reviewEnteredAt?: number
+}
+
+/** taskId → 已读记录。 */
+export type BoardReadMap = Readonly<Record<string, BoardTaskReadRecord>>
+
 export interface ConfigRecord {
   v: 1
   commander: CommanderConfig
@@ -128,6 +144,8 @@ export interface ConfigRecord {
   }
   /** v0.2.15：会话读取缓存/预热配置；缺省走 resolveSessionCacheConfig(undefined)。 */
   sessionCache?: SessionCacheConfig
+  /** 看板待验收已读表；缺省 = 空表（旧配置兼容）。 */
+  boardRead?: BoardReadMap
   ui: {
     theme: 'follow' | 'light' | 'dark'
     /** 旧版角落入口位置（自由拖动出现前）；无 entryPos 时作为默认角落。 */
@@ -559,12 +577,23 @@ export const isSessionCacheConfig: Validator<SessionCacheConfig> = (value) =>
   (value.prewarmConcurrency === undefined || isInt(value.prewarmConcurrency)) &&
   (value.prewarmBudgetMs === undefined || isInt(value.prewarmBudgetMs))
 
+export const isBoardTaskReadRecord: Validator<BoardTaskReadRecord> = (value) =>
+  isObject(value) &&
+  (value.lastSeenAt === undefined || isNumber(value.lastSeenAt)) &&
+  (value.reviewRound === undefined || isInt(value.reviewRound)) &&
+  (value.reviewEnteredAt === undefined || isNumber(value.reviewEnteredAt))
+
+export const isBoardReadMap: Validator<BoardReadMap> = (value) =>
+  isObject(value) &&
+  Object.entries(value).every(([taskId, row]) => taskId !== '' && isBoardTaskReadRecord(row))
+
 export const isConfigRecord: Validator<ConfigRecord> = (value) =>
   isObject(value) &&
   value.v === 1 &&
   isCommanderConfig(value.commander) &&
   isJevConfig(value.jev) &&
   (value.sessionCache === undefined || isSessionCacheConfig(value.sessionCache)) &&
+  (value.boardRead === undefined || isBoardReadMap(value.boardRead)) &&
   isObject(value.board) &&
   isInt(value.board.archiveAfterDays) &&
   isBool(value.board.syncUserEdits) &&

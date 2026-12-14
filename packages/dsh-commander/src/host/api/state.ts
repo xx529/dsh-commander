@@ -5,7 +5,7 @@ import type { CommanderActivity } from '../session/commander-events.ts'
 import type { BindingView, CommanderStatus } from '../session/binding.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { CordisContext, SessionsQueryService, WorkspaceRegistryService } from '../dsh-types.ts'
-import type { TaskRecord, WorkspacePermissionPreset, WorkspaceRecord } from '../schema.ts'
+import type { BoardReadMap, TaskRecord, WorkspacePermissionPreset, WorkspaceRecord } from '../schema.ts'
 import { WORK_SESSIONS_MAX } from '../config.ts'
 import { panelPresence } from './panel.ts'
 import { capabilitySummary } from '../dispatch/capability.ts'
@@ -127,6 +127,8 @@ export interface CommanderSnapshot {
   formerCommanders?: FormerCommander[]
   /** 新建依赖的默认放行档位（设置页配置；缺省 done）。 */
   dependencyDefaultMode?: 'done' | 'report'
+  /** 看板待验收已读表（Host 单源；桌面壳与 DSH 内看板共享）。 */
+  boardRead?: BoardReadMap
 }
 
 export interface SnapshotDeps {
@@ -478,6 +480,7 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
   // v4：一次解析同时服务旧 `panel` 字段与新 `capabilityPanel`，避免两次 ctx.get。
   const capabilityPanel = panelPresence(deps.ctx)
   const dependencyDefaultMode = resolveDependencyDefaultMode(deps.stores.config.get().board)
+  const boardRead = deps.stores.config.get().boardRead ?? {}
   const workspaces = await buildWorkspaceViews(deps.ctx, deps.stores)
   const taskWorkspaceIds = allTasks.flatMap((task) => [task.workspaceId, ...(task.workspaceIds ?? [])])
   const workspaceResolution = await resolveWorkspaceNames({ ctx: deps.ctx, stores: deps.stores, ids: taskWorkspaceIds })
@@ -529,5 +532,6 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
     ...(deps.rotation !== undefined ? { rotation: deps.rotation } : {}),
     ...(deps.formerCommanders !== undefined ? { formerCommanders: deps.formerCommanders } : {}),
     dependencyDefaultMode,
+    boardRead,
   }
 }

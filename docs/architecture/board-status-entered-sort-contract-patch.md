@@ -1,5 +1,7 @@
 # 看板列内排序：按「进入当前状态的时间」· 合同补丁 · 2026-12-10
 
+> 2026-12-14 修订：待验收「未读/已读」表已迁到 Host 单源 `config.boardRead`（见 `board-read-state-contract-patch.md`）；本文所述纯 Client `localStorage` 仅作旧 Host 降级保留。
+
 - 状态：已定稿（实现与测试依据）
 - 范围：`dsh-commander` Host 任务记录/状态机/API 投影 + Client 看板五列排序
 - 上游：`task-state-machine-final.md`（九状态与迁移图）、`auto-review-contract-patch.md`（待报子态）

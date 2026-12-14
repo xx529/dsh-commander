@@ -8,13 +8,14 @@
  * docs/architecture/implementation-plan.md §8.3/§8.4.
  */
 import type {
-  ApiFailure, ChatMessage, CommanderBinding, CommanderMessage, CommanderSnapshot, CommanderStatus,
+  ApiFailure, BoardReadMap, BoardTaskReadRecord, ChatMessage, CommanderBinding, CommanderMessage, CommanderSnapshot, CommanderStatus,
   CommanderActivity,
   ArchiveListResult, ArchiveQuery, BoardEditView, BoardPatchRequest, BoardPatchResult, ConfigPatch, ConfigView, ConnectionPhase,
   HttpResult, JevConfig, JevTestResult, PendingDispatchView, SessionListResult, SessionOptionView, TaskDetailView,
   TaskView, EntryPosition, UiConfig, WorkSessionView, WorkspacePatch, WorkspacePermissionPreset, WorkspaceView, WriteResult,
   RotationView, FormerCommander, RotationResult, ScheduleMigrationView, RepairReplyResult,
 } from './types'
+import { normalizeBoardReadMap } from './board.ts'
 
 /** Maximum number of Host messages the panel keeps in memory (snapshot cap). */
 export const MESSAGE_LIMIT = 200
@@ -60,6 +61,8 @@ export interface CommanderState {
   formerCommanders: FormerCommander[]
   /** New dependencies' default gate (`done` / `report`); old Host omits → done. */
   dependencyDefaultMode: 'done' | 'report'
+  /** Host 单源的看板已读表；旧 Host 省略时 undefined（Client 回退 localStorage）。 */
+  boardRead?: BoardReadMap
 }
 
 /** Create the empty state the store starts from. */
@@ -202,6 +205,7 @@ export function applySnapshot(state: CommanderState, snapshot: CommanderSnapshot
     rotation: normalizeRotation(snapshot.rotation),
     formerCommanders: normalizeFormerCommanders(snapshot.formerCommanders),
     dependencyDefaultMode: snapshot.dependencyDefaultMode === 'report' ? 'report' : 'done',
+    ...(snapshot.boardRead === undefined ? {} : { boardRead: normalizeBoardReadMap(snapshot.boardRead) }),
     ...(snapshot.nativeShell === undefined ? {} : { nativeShell: snapshot.nativeShell }),
   }
 }
@@ -331,6 +335,11 @@ export function applyEvent(state: CommanderState, frame: SSEFrame): CommanderSta
     case 'dispatch.updated': {
       const payload = data as { pendingDispatch?: PendingDispatchView | null }
       return { ...state, rev: nextRev, pendingDispatch: payload.pendingDispatch ?? null, lastEventAt: now }
+    }
+    case 'board.read.updated': {
+      const payload = data as { boardRead?: unknown }
+      if (payload.boardRead === undefined) return state
+      return { ...state, rev: nextRev, boardRead: normalizeBoardReadMap(payload.boardRead), lastEventAt: now }
     }
     case 'heartbeat': {
       return { ...state, rev: nextRev, lastEventAt: now }
@@ -756,6 +765,36 @@ export async function patchBoardTask(
       ...(record.boardEdit !== null && typeof record.boardEdit === 'object'
         ? { boardEdit: record.boardEdit as NonNullable<BoardPatchResult['boardEdit']> }
         : {}),
+      ...(typeof record.rev === 'number' ? { rev: record.rev } : {}),
+    },
+  }
+}
+
+/** `POST /commander/board/tasks/:id/read` — mark a task's review card seen on the Host. */
+export async function markBoardTaskRead(
+  baseUrl: string,
+  taskId: string,
+): Promise<HttpResult<{ taskId: string; boardRead: BoardReadMap; read?: BoardTaskReadRecord; rev?: number }>> {
+  const result = await requestJson<Record<string, unknown>>(
+    apiUrl(baseUrl, `/commander/board/tasks/${encodeURIComponent(taskId)}/read`),
+    { method: 'POST', body: { requestId: newRequestId('read') } },
+  )
+  if (!result.ok) return result
+  const record = result.data
+  if (typeof record.boardRead !== 'object' || record.boardRead === null || Array.isArray(record.boardRead)) {
+    return { ok: false, status: result.status, failure: { ok: false, code: 'internal', message: '已读响应缺少 boardRead 数据' } }
+  }
+  const rawRead = record.read
+  const read = rawRead !== null && typeof rawRead === 'object' && !Array.isArray(rawRead)
+    ? normalizeBoardReadMap({ [taskId]: rawRead })[taskId]
+    : undefined
+  return {
+    ok: true,
+    status: result.status,
+    data: {
+      taskId,
+      boardRead: normalizeBoardReadMap(record.boardRead),
+      ...(read === undefined ? {} : { read }),
       ...(typeof record.rev === 'number' ? { rev: record.rev } : {}),
     },
   }

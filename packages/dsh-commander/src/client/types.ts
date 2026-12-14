@@ -400,6 +400,16 @@ export interface TaskView {
   [key: string]: unknown
 }
 
+/** 单任务看板已读记录（Host config.boardRead；旧 Host 缺省时本地降级）。 */
+export interface BoardTaskReadRecord {
+  lastSeenAt?: number
+  reviewRound?: number
+  reviewEnteredAt?: number
+}
+
+/** taskId → 已读记录。 */
+export type BoardReadMap = Readonly<Record<string, BoardTaskReadRecord>>
+
 /** One human board edit row returned by `GET /commander/tasks/:id` (M2). */
 export interface BoardEditView {
   editId?: string
@@ -505,6 +515,8 @@ export interface CommanderSnapshot {
   formerCommanders?: FormerCommander[]
   /** New dependencies' default gate (`done` / `report`); old Host omits → done. */
   dependencyDefaultMode?: 'done' | 'report'
+  /** 看板待验收已读表（Host 单源；旧 Host 省略时 Client 回退 localStorage）。 */
+  boardRead?: BoardReadMap
 }
 
 /** R1: command-session rotation status (`state.rotation`). */

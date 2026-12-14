@@ -6,9 +6,10 @@
  * card formatting so they can be unit-tested without a DOM.
  */
 import type {
-  BoardEditView, BoardPatchRequest, ReportMaterialView, TaskAcceptanceRoundView, TaskAcceptanceView, TaskDetailView, TaskDispatchDetailView,
+  BoardEditView, BoardPatchRequest, BoardReadMap, BoardTaskReadRecord, ReportMaterialView, TaskAcceptanceRoundView, TaskAcceptanceView, TaskDetailView, TaskDispatchDetailView,
   TaskDependencyEdgeView, TaskSessionLinkView, TaskTimelineView, TaskView,
 } from './types'
+export type { BoardReadMap, BoardTaskReadRecord } from './types'
 
 /** Board column identifiers (five fixed columns + trash tab; task-state-machine-final §8.1). */
 export type BoardColumnId = 'proposed' | 'running' | 'blocked' | 'review' | 'done'
@@ -679,19 +680,6 @@ export function groupBoardTasks(tasks: readonly TaskView[]): Record<BoardColumnI
  * 打开详情时记录 lastSeenAt + 当时轮次；判断只看 lastSeenAt 是否早于锚点。
  * ------------------------------------------------------------------------- */
 
-/** 单任务本地已读记录。 */
-export interface BoardTaskReadRecord {
-  /** 最后一次打开详情的时间（客户端毫秒）；缺省 = 从未打开。 */
-  lastSeenAt?: number
-  /** 本次待验收锚点所属轮次。 */
-  reviewRound?: number
-  /** 本次进入待验收的锚点时间（首次观察到的 Host updatedAt）。 */
-  reviewEnteredAt?: number
-}
-
-/** taskId → 已读记录。 */
-export type BoardReadMap = Readonly<Record<string, BoardTaskReadRecord>>
-
 /** localStorage key（只存界面偏好，损坏时整表丢弃）。 */
 export const BOARD_READ_STORAGE_KEY = 'dshc:board-read:v1'
 
@@ -707,6 +695,23 @@ function defaultBoardReadStorage(): BoardReadStorage | undefined {
   return storage ?? undefined
 }
 
+/** 规范化 Host/SSE 下发的已读表；非对象/非法时间戳条目直接丢弃。 */
+export function normalizeBoardReadMap(value: unknown): BoardReadMap {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {}
+  const map: Record<string, BoardTaskReadRecord> = {}
+  for (const [taskId, item] of Object.entries(value as Record<string, unknown>)) {
+    if (taskId === '' || typeof item !== 'object' || item === null || Array.isArray(item)) continue
+    const row = item as Record<string, unknown>
+    const record: BoardTaskReadRecord = {}
+    for (const key of ['lastSeenAt', 'reviewRound', 'reviewEnteredAt'] as const) {
+      const field = row[key]
+      if (typeof field === 'number' && Number.isFinite(field)) record[key] = field
+    }
+    if (Object.keys(record).length > 0) map[taskId] = record
+  }
+  return map
+}
+
 /** 解析并校验本地已读表；非对象/非法时间戳条目直接丢弃。 */
 export function parseBoardReadMap(raw: string | null): BoardReadMap {
   if (raw === null || raw === '') return {}
@@ -716,19 +721,7 @@ export function parseBoardReadMap(raw: string | null): BoardReadMap {
   } catch {
     return {}
   }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {}
-  const map: Record<string, BoardTaskReadRecord> = {}
-  for (const [taskId, value] of Object.entries(parsed as Record<string, unknown>)) {
-    if (taskId === '' || typeof value !== 'object' || value === null || Array.isArray(value)) continue
-    const row = value as Record<string, unknown>
-    const record: BoardTaskReadRecord = {}
-    for (const key of ['lastSeenAt', 'reviewRound', 'reviewEnteredAt'] as const) {
-      const item = row[key]
-      if (typeof item === 'number' && Number.isFinite(item)) record[key] = item
-    }
-    if (Object.keys(record).length > 0) map[taskId] = record
-  }
-  return map
+  return normalizeBoardReadMap(parsed)
 }
 
 /** 读取本地已读表；localStorage 不可用/损坏时返回空表。 */
@@ -772,7 +765,11 @@ export function reconcileReviewAnchors(tasks: readonly TaskView[], read: BoardRe
 }
 
 /** 打开详情 = 查看：记录最后查看时间与轮次；review 卡片同时补齐本轮锚点。 */
-export function markBoardTaskSeen(read: BoardReadMap, task: Pick<TaskView, 'id' | 'status' | 'round' | 'createdAt' | 'updatedAt' | 'lastActivityAt'>, at: number): BoardReadMap {
+export function markBoardTaskSeen(
+  read: BoardReadMap,
+  task: Pick<TaskView, 'id' | 'status' | 'round' | 'createdAt' | 'updatedAt' | 'lastActivityAt' | 'statusEnteredAt'>,
+  at: number,
+): BoardReadMap {
   const round = taskRoundOf(task)
   const prior = read[task.id]
   const record: BoardTaskReadRecord = { ...prior, lastSeenAt: at }
@@ -780,23 +777,26 @@ export function markBoardTaskSeen(read: BoardReadMap, task: Pick<TaskView, 'id' 
     record.reviewRound = round
     record.reviewEnteredAt = prior?.reviewRound === round && prior.reviewEnteredAt !== undefined
       ? prior.reviewEnteredAt
-      : boardTaskTime(task)
+      : (typeof task.statusEnteredAt === 'number' && Number.isFinite(task.statusEnteredAt) ? task.statusEnteredAt : boardTaskTime(task))
   }
   return { ...read, [task.id]: record }
 }
 
 /**
  * 待验收卡是否未读：本次 review 锚点晚于最后一次打开详情。
- * 非 review 状态一律返回 false（标识只出现在待验收列）。
+ * 锚点优先用 Host 落库的 reviewEnteredAt，其次用 statusEnteredAt（同轮 updatedAt 变化不影响）；
+ * 旧 Host 缺 statusEnteredAt 时才回退 updatedAt。非 review 状态一律 false。
  */
 export function isReviewTaskUnread(
-  task: Pick<TaskView, 'status' | 'round' | 'createdAt' | 'updatedAt' | 'lastActivityAt'>,
+  task: Pick<TaskView, 'status' | 'round' | 'createdAt' | 'updatedAt' | 'lastActivityAt'> & Pick<Partial<TaskView>, 'statusEnteredAt'>,
   record: BoardTaskReadRecord | undefined,
 ): boolean {
   if (task.status !== 'review') return false
   if (record?.lastSeenAt === undefined) return true
   if (record.reviewRound !== taskRoundOf(task)) return true
-  return record.lastSeenAt < (record.reviewEnteredAt ?? boardTaskTime(task))
+  const anchor = record.reviewEnteredAt
+    ?? (typeof task.statusEnteredAt === 'number' && Number.isFinite(task.statusEnteredAt) ? task.statusEnteredAt : boardTaskTime(task))
+  return record.lastSeenAt < anchor
 }
 
 /**

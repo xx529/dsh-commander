@@ -24,7 +24,7 @@ import { dependenciesMet, hasPendingDependents, isReady, waitingFor, edgeMode, u
 import { buildDependencyTimeline } from '../../tasks/audit.ts'
 import { appendTimeline } from '../../store/base.ts'
 import { deriveStatusEnteredAt } from '../../tasks/status-entered.ts'
-import type { TaskRecord } from '../../schema.ts'
+import type { BoardReadMap, BoardTaskReadRecord, TaskRecord } from '../../schema.ts'
 
 export interface JsonResult { status: number; body: unknown }
 
@@ -244,6 +244,37 @@ export async function handleBoardPatch(deps: ApiDeps, taskId: string, body: unkn
       duplicate: result.duplicate,
       rev: deps.sse.rev,
     },
+  }
+}
+
+/**
+ * POST /commander/board/tasks/:id/read（人查看详情 → 已读；Host 唯一写者）。
+ * 写 config.boardRead 并广播 board.read.updated，桌面壳与 DSH 内看板共享同一份。
+ * 同一轮已有待验收锚点不覆盖；进入 review 时锚点取 Host 的 statusEnteredAt。
+ */
+export async function handleBoardTaskRead(deps: ApiDeps, taskId: string): Promise<JsonResult> {
+  const task = deps.stores.tasks.get(taskId)
+  if (task === undefined) throw new ApiError('not_found', `task '${taskId}' not found`)
+  const now = nowOf(deps)
+  const round = task.round ?? 1
+  let read: BoardTaskReadRecord = { lastSeenAt: now }
+  let boardRead: BoardReadMap = {}
+  await deps.stores.config.update((current) => {
+    const prior = current.boardRead?.[taskId]
+    read = { ...(prior ?? {}), lastSeenAt: now }
+    if (task.status === 'review') {
+      read.reviewRound = round
+      read.reviewEnteredAt = prior?.reviewRound === round && prior.reviewEnteredAt !== undefined
+        ? prior.reviewEnteredAt
+        : deriveStatusEnteredAt(task)
+    }
+    boardRead = { ...(current.boardRead ?? {}), [taskId]: read }
+    return { ...current, boardRead }
+  }, now)
+  deps.sse.broadcast('board.read.updated', { taskId, boardRead, rev: deps.sse.rev })
+  return {
+    status: 200,
+    body: { ok: true, taskId, read, boardRead, rev: deps.sse.rev },
   }
 }
 

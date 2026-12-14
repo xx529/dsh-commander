@@ -8,7 +8,7 @@
  */
 import type { HostObservable } from './types'
 import type {
-  ApiFailure, ArchiveListResult, ArchiveQuery, BindingRequest, BoardPatchRequest, BoardPatchResult, ChatMessage, ConfigPatch, ConfigView,
+  ApiFailure, ArchiveListResult, ArchiveQuery, BindingRequest, BoardPatchRequest, BoardPatchResult, BoardReadMap, ChatMessage, ConfigPatch, ConfigView,
   ConnectionPhase, EntryPosition, JevTestResult, RepairReplyResult, RotationResult, ScheduleMigrationView, SendResult, SessionListResult, TaskDetailView, TaskView, UiConfig, WorkspacePatch,
   WorkspaceView, WriteResult,
 } from './types'
@@ -18,9 +18,11 @@ import {
   repairTaskReply as requestRepairTaskReply,
   mergeMessages, mergeUiConfig,
   newRequestId, normalizeFailure, patchBoardTask as requestBoardPatch, postBinding, postJevTest, postMessage, postRotation, putConfig,
+  markBoardTaskRead as requestMarkBoardTaskRead,
   putWorkspaces, requestJson, restoreTask as requestRestoreTask, reworkTask as requestReworkTask, setDependencyUnlock as requestSetDependencyUnlock, setTaskDependencies as requestSetTaskDependencies, upsertTask,
 } from './state.ts'
 import type { CommanderState, JevTestOptions, MessageInjection, SSEFrame } from './state.ts'
+import { markBoardTaskSeen } from './board.ts'
 
 /** How long an EventSource may stay silent before we degrade to polling. */
 const SSE_OPEN_TIMEOUT_MS = 8_000
@@ -117,6 +119,8 @@ export interface CommanderStore extends HostObservable<CommanderView> {
   getTaskDetail(taskId: string): Promise<WriteResult<TaskDetailView>>
   /** `PATCH /commander/board/tasks/:id` — optimistic, rolls back on failure. */
   patchBoardTask(taskId: string, patch: BoardPatchRequest): Promise<WriteResult<BoardPatchResult>>
+  /** `POST /commander/board/tasks/:id/read` — Host 单源已读（桌面壳与 DSH 内看板同步）。 */
+  markBoardTaskRead(taskId: string): Promise<WriteResult<{ boardRead: BoardReadMap; rev?: number }>>
   /** `POST /commander/tasks/:id/archive`. */
   archiveTask(taskId: string): Promise<WriteResult<TaskView>>
   /** `POST /commander/tasks/:id/restore` (archived/cancelled → original active state; legacy cancelled → draft). */
@@ -246,7 +250,7 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     let sawFrame = false
     const names = [
       'snapshot', 'commander.message', 'commander.status', 'heartbeat', 'binding.updated',
-      'task.updated', 'tasks.changed', 'dispatch.updated', 'capability.applied', 'rotation.updated', 'commander.config', 'bye',
+      'task.updated', 'tasks.changed', 'dispatch.updated', 'capability.applied', 'rotation.updated', 'commander.config', 'board.read.updated', 'bye',
       // 窗口页专用：复用这一条 SSE，避免每个 bubble/ball/panel 再开一条。
       'native.approval', 'native.approval.resolved', 'native.question', 'native.question.resolved',
       // 跨窗口「打开会话」：主窗口 Client 收到后调用 uiWorkspace.openSession。
@@ -623,6 +627,25 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     return { ok: true, data: result.data }
   }
 
+  async function markBoardTaskRead(taskId: string): Promise<WriteResult<{ boardRead: BoardReadMap; rev?: number }>> {
+    const before = state.boardRead
+    if (before === undefined) return { ok: true, data: { boardRead: {} } }
+    const task = state.tasks.find(row => row.id === taskId)
+    const optimistic = task === undefined ? before : markBoardTaskSeen(before, task, Date.now())
+    if (optimistic !== before) publish({ ...state, boardRead: optimistic })
+    const result = await requestMarkBoardTaskRead(baseUrl, taskId)
+    if (result.ok === false) {
+      // 失败回滚：仅当期间没有收到更新的 Host 已读表（SSE）时才回滚。
+      if (optimistic !== before && state.boardRead === optimistic) publish({ ...state, boardRead: before })
+      return result
+    }
+    // 响应可能晚于同内容的 SSE 广播：用 rev 防止旧响应覆盖更新的状态。
+    if (result.data.rev === undefined || result.data.rev >= state.rev) {
+      publish({ ...state, boardRead: result.data.boardRead })
+    }
+    return { ok: true, data: result.data }
+  }
+
   async function archiveTask(taskId: string): Promise<WriteResult<TaskView>> {
     const result = await requestArchiveTask(baseUrl, taskId)
     if (result.ok === false) {
@@ -873,6 +896,7 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     listSessions,
     getTaskDetail,
     patchBoardTask,
+    markBoardTaskRead,
     archiveTask,
     restoreTask,
     loadArchive,

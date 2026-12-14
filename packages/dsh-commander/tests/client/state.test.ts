@@ -212,6 +212,34 @@ test('polling/refresh consistency: stale snapshot cannot resurrect a cancelled t
   assert.equal(state.counts.cancelled, 1)
 })
 
+test('boardRead: Host snapshot/SSE is the single source; old Host snapshot leaves it undefined for localStorage fallback', () => {
+  const legacy = applySnapshot(createInitialState(), snapshot({ rev: 2 }))
+  assert.equal(legacy.boardRead, undefined)
+  const fromHost = applySnapshot(createInitialState(), snapshot({
+    rev: 3,
+    boardRead: { task_v: { lastSeenAt: 120, reviewRound: 2, reviewEnteredAt: 100 } },
+  }))
+  assert.deepEqual(fromHost.boardRead, { task_v: { lastSeenAt: 120, reviewRound: 2, reviewEnteredAt: 100 } })
+
+  // SSE 广播 clears/updates both windows' boardRead.
+  const updated = applyEvent(fromHost, {
+    event: 'board.read.updated',
+    data: JSON.stringify({ taskId: 'task_v', boardRead: { task_v: { lastSeenAt: 200, reviewRound: 2, reviewEnteredAt: 100 } }, rev: 3 }),
+    id: '4',
+  })
+  assert.equal(updated.rev, 4)
+  assert.deepEqual(updated.boardRead, { task_v: { lastSeenAt: 200, reviewRound: 2, reviewEnteredAt: 100 } })
+  // Malformed/omitted payload is ignored (state identity preserved, rev not advanced).
+  const ignored = applyEvent(updated, { event: 'board.read.updated', data: JSON.stringify({ rev: 5 }), id: '5' })
+  assert.equal(ignored, updated)
+  // A later snapshot (polling/reconnect/restart) carries the same Host table.
+  const afterReconnect = applySnapshot(updated, snapshot({
+    rev: 6,
+    boardRead: { task_v: { lastSeenAt: 200, reviewRound: 2, reviewEnteredAt: 100 } },
+  }))
+  assert.deepEqual(afterReconnect.boardRead, updated.boardRead)
+})
+
 test('applyEvent drops frames older than the highest applied rev', () => {
   const state = applySnapshot(createInitialState(), snapshot({ rev: 10 }))
   const stale = applyEvent(state, {
