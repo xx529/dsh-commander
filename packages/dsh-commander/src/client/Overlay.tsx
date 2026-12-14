@@ -19,7 +19,7 @@ import { MESSAGE_MAX_CHARS, POLL_INTERVAL_MS } from './state'
 import { STYLES } from './styles'
 import { DispatchConfirmCard } from './DispatchCard'
 import { buildDispatchActionMessage, decisionIdOf, taskIdOf, taskStatusLabelKey, workspaceLabel } from './dispatch'
-import { workspaceDisplayName } from './board'
+import { boardVisibleTasks, workspaceDisplayName } from './board'
 import type { DispatchActionKind, DispatchTarget } from './dispatch'
 import { ApprovalFloatCard } from './ApprovalFloat'
 import { answerPendingApproval, badgeLabelKey, deriveBallBadge, isAlreadySettled, selectPendingApprovals } from './approval'
@@ -382,7 +382,8 @@ export function CommanderOverlay({ store, t, openBoard, sessionStatus, openSessi
         : state.connection === 'connecting' || state.connection === 'reconnecting'
           ? 'panel.conn.connecting'
           : 'panel.conn.idle'
-  const chips = taskChips(state.tasks, state.counts)
+  const activeTasks = boardVisibleTasks(state.tasks)
+  const chips = taskChips(activeTasks, state.counts)
   const ballSub = actionableCount > 0
     ? `${String(actionableCount)} ${t('panel.pendingSuffix')}`
     : !bound
@@ -925,9 +926,9 @@ export function CommanderOverlay({ store, t, openBoard, sessionStatus, openSessi
 
                 <div className="dshc-status-block">
                   <div className="dshc-status-label">{t('panel.status.tasks')}</div>
-                  {state.tasks.length === 0 ? <div className="dshc-status-hint">{t('panel.status.noTasks')}</div> : (
+                  {activeTasks.length === 0 ? <div className="dshc-status-hint">{t('panel.status.noTasks')}</div> : (
                     <div className="dshc-status-tasks">
-                      {state.tasks.slice(0, 6).map(task => (
+                      {activeTasks.slice(0, 6).map(task => (
                         <div className="dshc-status-task" key={task.id}>
                           <span className="dshc-status-task-name" title={task.title ?? task.id}>{task.title ?? task.id}</span>
                           <span className="dshc-chip" data-status={task.status ?? ''}>{t(taskStatusLabelKey(task.status))}</span>

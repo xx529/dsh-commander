@@ -264,7 +264,12 @@ export function createCommanderApi(deps: ApiDeps) {
   routes.set('POST /commander/cache/prewarm', async () => handlePrewarmTrigger(deps))
 
   const handleSse = async (req: HttpRequestLike, res: HttpResponseLike): Promise<void> => {
-    const snapshot = await snapshotOf(deps)
+    // 快照构建里有异步读（标题/工作区）；期间若广播了任务事件，连接尚未 attach 会漏掉它们。
+    // 循环到快照 rev 与 hub rev 一致后再 attach，保证新标签页/断线重连拿到的是完整最新状态。
+    let snapshot = await snapshotOf(deps)
+    for (let attempt = 0; attempt < 5 && snapshot.rev !== deps.sse.rev; attempt += 1) {
+      snapshot = await snapshotOf(deps)
+    }
     const raw = String(req.url ?? '')
     const index = raw.indexOf('?')
     const query = index >= 0 ? new URLSearchParams(raw.slice(index + 1)) : new URLSearchParams()

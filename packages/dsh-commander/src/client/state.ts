@@ -164,12 +164,22 @@ function carryForwardSessionTitle(previous: TaskView | undefined, next: TaskView
   return carried
 }
 
+/** 回收站终态：活跃任务列表（state.tasks）只保留 7 个活跃状态，两态只在回收站可见。 */
+export function isTrashTaskStatus(status: string | undefined): boolean {
+  return status === 'cancelled' || status === 'archived'
+}
+
 export function applySnapshot(state: CommanderState, snapshot: CommanderSnapshot): CommanderState {
+  // 旧快照（rev 落后于已应用事件，例如慢返回的轮询/刷新）不能覆盖更新的本地状态，
+  // 否则会把已取消/已移除的卡片重新刷回活跃列表。
+  if (typeof snapshot.rev === 'number' && Number.isFinite(snapshot.rev) && snapshot.rev < state.rev) return state
   const rev = Math.max(state.rev, numberOr(snapshot.rev, 0))
   const incoming = (snapshot.messages ?? []).map(toChatMessage)
   const binding = snapshot.binding ?? null
   const previousTasks = new Map(state.tasks.map(task => [task.id, task]))
-  const tasks = normalizeTasks(snapshot.tasks).map(task => carryForwardWorkspaceName(previousTasks.get(task.id), carryForwardSessionTitle(previousTasks.get(task.id), task)))
+  const tasks = normalizeTasks(snapshot.tasks)
+    .filter(task => !isTrashTaskStatus(task.status))
+    .map(task => carryForwardWorkspaceName(previousTasks.get(task.id), carryForwardSessionTitle(previousTasks.get(task.id), task)))
   return {
     ...state,
     rev,
@@ -269,7 +279,7 @@ export function applyEvent(state: CommanderState, frame: SSEFrame): CommanderSta
           ? { id: payload.taskId, ...(typeof payload.status === 'string' ? { status: payload.status } : {}) }
           : undefined
       if (incoming === undefined) return state
-      if (incoming.status === 'archived') {
+      if (isTrashTaskStatus(incoming.status)) {
         return { ...state, rev: nextRev, tasks: state.tasks.filter(task => task.id !== incoming.id), lastEventAt: now }
       }
       const existing = state.tasks.find(task => task.id === incoming.id)
@@ -339,15 +349,17 @@ export function applyEvent(state: CommanderState, frame: SSEFrame): CommanderSta
   }
 }
 
-/** Pull the revision out of a frame: explicit `rev` in data, else the `id:` field. */
+/** Pull the revision out of a frame: SSE `id:` first (hub's new rev), else explicit `rev` in data. */
 function frameRev(frame: SSEFrame): number | undefined {
+  if (frame.id !== undefined && frame.id !== '') {
+    const parsed = Number(frame.id)
+    if (Number.isFinite(parsed)) return parsed
+  }
   const data = parseFrameData(frame.data)
   if (data !== undefined && typeof (data as { rev?: unknown }).rev === 'number') {
     return (data as { rev: number }).rev
   }
-  if (frame.id === undefined || frame.id === '') return undefined
-  const parsed = Number(frame.id)
-  return Number.isFinite(parsed) ? parsed : undefined
+  return undefined
 }
 
 /** Parse a frame payload; malformed JSON is ignored rather than thrown. */

@@ -91,17 +91,125 @@ test('applySnapshot is authoritative and normalizes rows', () => {
   assert.equal(next.workspaces[0]?.policy, 'auto')
 })
 
-test('applySnapshot never regresses rev and replaces messages', () => {
+test('applySnapshot drops a stale snapshot (rev older than applied state)', () => {
   const first = applySnapshot(createInitialState(), snapshot({
     rev: 9,
     messages: [hostMessage({ messageId: 'old', order: 1 })],
   }))
-  const second = applySnapshot(first, snapshot({
+  const stale = applySnapshot(first, snapshot({
     rev: 4,
     messages: [hostMessage({ messageId: 'new', order: 5 })],
   }))
-  assert.equal(second.rev, 9)
-  assert.deepEqual(second.messages.map(message => message.id), ['new'])
+  // 旧快照不能覆盖更新的本地状态（否则慢返回的轮询会把刚取消的卡刷回来）。
+  assert.equal(stale, first)
+  assert.equal(stale.rev, 9)
+  assert.deepEqual(stale.messages.map(message => message.id), ['old'])
+  // 新快照（rev 前进）仍然整包替换 messages。
+  const newer = applySnapshot(first, snapshot({
+    rev: 12,
+    messages: [hostMessage({ messageId: 'new', order: 5 })],
+  }))
+  assert.equal(newer.rev, 12)
+  assert.deepEqual(newer.messages.map(message => message.id), ['new'])
+})
+
+test('applySnapshot keeps only the 7 active statuses in tasks; trash stays in counts/archiveSummary', () => {
+  const state = applySnapshot(createInitialState(), snapshot({
+    rev: 3,
+    counts: { draft: 1, proposed: 1, queued: 1, running: 1, blocked: 1, review: 1, done: 1, cancelled: 1, archived: 1 },
+    archiveSummary: { archivedCount: 1, cancelledCount: 1 },
+    tasks: [
+      { id: 't_draft', status: 'draft' },
+      { id: 't_prop', status: 'proposed' },
+      { id: 't_queued', status: 'queued' },
+      { id: 't_running', status: 'running' },
+      { id: 't_blocked', status: 'blocked' },
+      { id: 't_review', status: 'review' },
+      { id: 't_done', status: 'done' },
+      // 旧 Host 可能把回收站任务混进 tasks：客户端也不得把已取消/已归档卡放进活跃列表。
+      { id: 't_cancelled', status: 'cancelled' },
+      { id: 't_archived', status: 'archived' },
+    ],
+  }))
+  assert.deepEqual(state.tasks.map(task => task.id), ['t_draft', 't_prop', 't_queued', 't_running', 't_blocked', 't_review', 't_done'])
+  assert.equal(state.counts.cancelled, 1)
+  assert.equal(state.counts.archived, 1)
+  assert.deepEqual(state.archiveSummary, { archivedCount: 1, cancelledCount: 1 })
+})
+
+test('task.updated cancels/archives remove the row from active tasks; tasks.changed refreshes queue counts', () => {
+  let state = applySnapshot(createInitialState(), snapshot({
+    rev: 1,
+    counts: { queued: 1, running: 1, cancelled: 0 },
+    tasks: [
+      { id: 'task_q', title: '排队中任务', status: 'queued', updatedAt: 10 },
+      { id: 'task_r', title: '运行中任务', status: 'running', updatedAt: 20 },
+    ],
+  }))
+  state = applyEvent(state, {
+    event: 'task.updated',
+    // Host 广播的 data.rev 是广播前 rev，SSE id 才是推进后的 rev；两者同时存在时以 id 为准。
+    data: JSON.stringify({ task: { id: 'task_q', title: '排队中任务', status: 'cancelled', updatedAt: 30 }, rev: 1 }),
+    id: '2',
+  })
+  assert.equal(state.rev, 2)
+  assert.deepEqual(state.tasks.map(task => task.id), ['task_r'])
+  state = applyEvent(state, {
+    event: 'tasks.changed',
+    data: JSON.stringify({ counts: { queued: 0, running: 1, cancelled: 1 }, rev: 2 }),
+    id: '3',
+  })
+  assert.equal(state.counts.queued, 0)
+  assert.equal(state.counts.cancelled, 1)
+  // 轻量行（旧 Host / 局部事件）带 cancelled 同样必须移除；archived 也一样。
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ taskId: 'task_r', status: 'cancelled', rev: 3 }),
+    id: '4',
+  })
+  assert.deepEqual(state.tasks, [])
+  let withArchived = applySnapshot(createInitialState(), snapshot({
+    rev: 5,
+    tasks: [{ id: 'task_a', status: 'running' }],
+  }))
+  withArchived = applyEvent(withArchived, {
+    event: 'task.updated',
+    data: JSON.stringify({ task: { id: 'task_a', status: 'archived', updatedAt: 6 }, rev: 5 }),
+    id: '6',
+  })
+  assert.deepEqual(withArchived.tasks, [])
+})
+
+test('polling/refresh consistency: stale snapshot cannot resurrect a cancelled task', () => {
+  let state = applySnapshot(createInitialState(), snapshot({
+    rev: 5,
+    counts: { queued: 1, cancelled: 0 },
+    tasks: [{ id: 'task_q', status: 'queued', updatedAt: 10 }],
+  }))
+  // 取消事件到达（id 推进到 7，data.rev 仅为广播前 5）。
+  state = applyEvent(state, {
+    event: 'task.updated',
+    data: JSON.stringify({ task: { id: 'task_q', status: 'cancelled', updatedAt: 20 }, rev: 5 }),
+    id: '7',
+  })
+  assert.deepEqual(state.tasks, [])
+  // 一个在取消前开始构建的慢轮询/刷新响应随后返回：rev=5 < 7，整包丢弃。
+  state = applySnapshot(state, snapshot({
+    rev: 5,
+    counts: { queued: 1, cancelled: 0 },
+    tasks: [{ id: 'task_q', status: 'queued', updatedAt: 10 }],
+  }))
+  assert.deepEqual(state.tasks, [])
+  assert.equal(state.counts.queued, 1)
+  // 取消后的新快照（Host 只下发活跃 7 状态）保持一致。
+  state = applySnapshot(state, snapshot({
+    rev: 8,
+    counts: { queued: 0, cancelled: 1 },
+    tasks: [],
+  }))
+  assert.deepEqual(state.tasks, [])
+  assert.equal(state.counts.queued, 0)
+  assert.equal(state.counts.cancelled, 1)
 })
 
 test('applyEvent drops frames older than the highest applied rev', () => {

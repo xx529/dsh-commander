@@ -15,6 +15,7 @@ import { readSessionTitlesCached } from '../session/session-content.ts'
 import type { TaskRoundRuntime } from '../query/task-runtime.ts'
 import { deriveStatusEnteredAt } from '../tasks/status-entered.ts'
 import { readableWorkspaceName, resolveWorkspaceNames, workspaceNameOfTask } from '../workspace-names.ts'
+import { ACTIVE_TASK_STATUSES } from '../query/tasks.ts'
 
 export interface WorkspaceView {
   id: string
@@ -437,9 +438,11 @@ async function resolveSessionTitles(
 export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapshot> {
   const now = deps.now ?? (() => Date.now())
   const allTasks = deps.stores.tasks.list()
-  // 契约 §2.3：tasks 默认只含非 archived（≤200，updatedAt 倒序）；回收站走 GET /commander/archive。
+  // 契约 §2.3 / 看板口径：tasks 只下发活跃 7 状态（不含 cancelled/archived；≤200，updatedAt 倒序）。
+  // 回收站（cancelled/archived）走 GET /commander/archive；counts/archiveSummary 仍按全量统计。
+  const activeStatuses = new Set(ACTIVE_TASK_STATUSES)
   const tasks = allTasks
-    .filter((task) => task.status !== 'archived')
+    .filter((task) => activeStatuses.has(task.status))
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, SNAPSHOT_TASKS_MAX)
   // 当前轮运行统计：只对 running 任务读一次会话事件水合；失败不影响快照（runtime 缺省）。

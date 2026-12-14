@@ -675,7 +675,22 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
       notice('error', result.failure.message, result.failure)
       return result
     }
-    publish({ ...state, tasks: upsertTask(state.tasks, result.data) })
+    // 取消 = 进入回收站：立即从活跃任务列表移除（不依赖 SSE 回推）；队列/状态计数同步扣减，
+    // 随后 Host 的 tasks.changed 会用全域权威计数覆盖，避免等待轮询才消失。
+    const previous = state.tasks.find(task => task.id === taskId)
+    let counts = state.counts
+    const previousStatus = previous?.status
+    if (previousStatus !== undefined && previousStatus !== 'cancelled' && previousStatus !== 'archived') {
+      const listed = counts[previousStatus]
+      if (typeof listed === 'number') {
+        counts = {
+          ...counts,
+          [previousStatus]: Math.max(0, listed - 1),
+          cancelled: (counts.cancelled ?? 0) + 1,
+        }
+      }
+    }
+    publish({ ...state, counts, tasks: state.tasks.filter(task => task.id !== taskId) })
     notice('ok', '任务已取消')
     return { ok: true, data: result.data }
   }
