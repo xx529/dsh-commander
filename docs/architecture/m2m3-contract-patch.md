@@ -146,10 +146,10 @@ target=workspaceId:<ws>;mode:attach;sessionId:<sid>
 ### 2.5 归档 / 恢复
 
 - `POST /commander/tasks/:id/archive`：允许源状态 `review|done|cancelled`；写 `status='archived'`、`archivedFrom=<原状态>`、`archivedAt=now`、清 pending、追加归档摘要（**2026-12-03 修订**：不再压缩既有 timeline，审计历史保留，见 `task-audit-timeline-contract-patch.md`）；`review` 来源还要提醒依赖它的 draft/proposed 后继（`[task-dependency-blocked]`）；其他源状态 → `conflict`。
-- `POST /commander/tasks/:id/restore`：仅 archived；按 `archivedFrom` 回 `review/done`，缺省/cancelled 来源回 `draft`；清 `archivedAt/archivedFrom/pendingInstruction/dependencyNotifiedAt`。
+- `POST /commander/tasks/:id/restore`（2026-12-14 起）：支持 archived 与 cancelled；archived 按 `archivedFrom` 回 `review/done`（缺省/cancelled 来源回 `draft`）；cancelled 按 `cancelledFrom` 回 `draft/proposed/review`（`queued/running/blocked`/历史缺省回 `draft`）；清 `archivedAt/archivedFrom/cancelledFrom/pendingInstruction/dependencyNotifiedAt`；cancelled 恢复后重算下游依赖（详见 `cancelled-restore-contract-patch.md`）。
 - `POST /commander/tasks/:id/cancel`：非终态 → cancelled；先停 running/queued 工作会话，失败不落状态；清 pending/block 并提醒依赖它的后继。
 - `GET /commander/archive?limit=50&cursor=<updatedAt>`：回收站列表（`archived|cancelled`，按 `updatedAt` 倒序），返回 `{tasks:[摘要], nextCursor}`；只读。
-- `POST /commander/tasks/:id/restore`：仅 `archived` → **`draft`**（唯一口径；保留原 acceptance/timeline 摘要/assignments；`archivedAt` 保留历史不删，timeline 追加 `{type:'status', text:'从回收站恢复为 draft'}`）；返回摘要；`cancelled` 不可直接 restore（用户需先改为 draft 需显式 PATCH，`conflict`）。
+- `POST /commander/tasks/:id/restore`：仅 `archived`/`cancelled`（2026-12-14 扩展；其他状态 `conflict`）；保留原 acceptance/timeline/assignments 等字段；timeline 追加 `{type:'status', text:'从回收站恢复为 <目标状态>'}`；返回摘要。
 - 归档不进自动清理（不建 scheduler）；`archiveAfterDays` 配置 M3 之后再说（当前 board.archiveAfterDays=30 仅展示）。
 
 #### 2.5.1 回收站查询扩展（2026-11-24，加法改动）

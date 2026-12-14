@@ -119,8 +119,8 @@ export interface CommanderStore extends HostObservable<CommanderView> {
   patchBoardTask(taskId: string, patch: BoardPatchRequest): Promise<WriteResult<BoardPatchResult>>
   /** `POST /commander/tasks/:id/archive`. */
   archiveTask(taskId: string): Promise<WriteResult<TaskView>>
-  /** `POST /commander/tasks/:id/restore` (archived → draft). */
-  restoreTask(taskId: string): Promise<WriteResult<TaskView>>
+  /** `POST /commander/tasks/:id/restore` (archived/cancelled → original active state; legacy cancelled → draft). */
+  restoreTask(taskId: string, from?: 'archived' | 'cancelled'): Promise<WriteResult<TaskView>>
   /** `POST /commander/tasks/:id/accept` — human-only review→done; optional handoff note. */
   acceptTask(taskId: string, note?: string): Promise<WriteResult<TaskView>>
   /** `POST /commander/tasks/:id/cancel` — human-only non-terminal → cancelled. */
@@ -637,7 +637,7 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     return { ok: true, data: result.data }
   }
 
-  async function restoreTask(taskId: string): Promise<WriteResult<TaskView>> {
+  async function restoreTask(taskId: string, from?: 'archived' | 'cancelled'): Promise<WriteResult<TaskView>> {
     const result = await requestRestoreTask(baseUrl, taskId)
     if (result.ok === false) {
       const failure = result.status === 404 || result.status === 405
@@ -646,8 +646,21 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
       notice('error', failure.message, failure)
       return { ok: false, failure }
     }
-    publish({ ...state, tasks: upsertTask(state.tasks, result.data) })
-    notice('ok', '任务已从回收站恢复为 draft')
+    // 恢复 = 离开回收站回到活跃看板：本地立即同步计数与卡片，随后 Host 的 tasks.changed 用权威计数覆盖。
+    let counts = state.counts
+    const restoredStatus = result.data.status
+    if (from !== undefined && restoredStatus !== undefined) {
+      const listed = counts[from]
+      if (typeof listed === 'number') {
+        counts = {
+          ...counts,
+          [from]: Math.max(0, listed - 1),
+          [restoredStatus]: (counts[restoredStatus] ?? 0) + 1,
+        }
+      }
+    }
+    publish({ ...state, counts, tasks: upsertTask(state.tasks, result.data) })
+    notice('ok', `任务已从回收站恢复为 ${restoredStatus ?? 'draft'}`)
     return { ok: true, data: result.data }
   }
 

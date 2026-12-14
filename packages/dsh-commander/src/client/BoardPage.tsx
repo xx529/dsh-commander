@@ -1081,7 +1081,8 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
   }
 
   const restoreTask = async (task: TaskView): Promise<boolean> => {
-    const result = await store.restoreTask(task.id)
+    const from = task.status === 'archived' || task.status === 'cancelled' ? task.status : undefined
+    const result = await store.restoreTask(task.id, from)
     return result.ok
   }
 

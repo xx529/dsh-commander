@@ -34,11 +34,15 @@ export interface TransitionEffects {
   clearPendingInstruction: boolean
   /** 进入 archived：把原状态写进 archivedFrom。 */
   stampArchivedFrom: boolean
+  /** 进入 cancelled：把原状态写进 cancelledFrom。 */
+  stampCancelledFrom: boolean
   /** review→queued：上一轮验收进历史（dispatch 自定义 mutate 也会处理）。 */
   archiveAcceptanceHistory: boolean
   /** 离开 archived：清 archivedAt/archivedFrom。 */
   clearArchivedFields: boolean
-  /** 离开 archived：清依赖提醒去重标记。 */
+  /** 离开 cancelled：清 cancelledFrom。 */
+  clearCancelledFields: boolean
+  /** 离开 archived/cancelled 回到活跃态：清依赖提醒去重标记。 */
   clearDependencyNotifiedAt: boolean
   /** 离开 review：清「待报」标记（回合结束自动进 review 的子态）。 */
   clearReportPending: boolean
@@ -77,6 +81,9 @@ const EDGE_ACTORS: Readonly<Record<string, readonly TransitionActor[]>> = {
   'review>archived': ['user_archive'],
   'done>archived': ['user_archive'],
   'cancelled>archived': ['user_archive'],
+  'cancelled>draft': ['user_restore'],
+  'cancelled>proposed': ['user_restore'],
+  'cancelled>review': ['user_restore'],
   'archived>draft': ['user_restore'],
   'archived>review': ['user_restore'],
   'archived>done': ['user_restore'],
@@ -113,9 +120,11 @@ function effectsOf(from: TaskStatus, to: TaskStatus): TransitionEffects {
     clearBlock: from === 'blocked' && to !== 'blocked',
     clearPendingInstruction: to === 'queued' || to === 'blocked' || to === 'cancelled' || to === 'archived' || from === 'archived',
     stampArchivedFrom: to === 'archived',
+    stampCancelledFrom: to === 'cancelled' && from !== 'cancelled' && from !== 'archived',
     archiveAcceptanceHistory: from === 'review' && to === 'queued',
     clearArchivedFields: from === 'archived' && to !== 'archived',
-    clearDependencyNotifiedAt: from === 'archived' && to !== 'archived',
+    clearCancelledFields: from === 'cancelled' && to !== 'cancelled',
+    clearDependencyNotifiedAt: (from === 'archived' || from === 'cancelled') && to !== 'archived' && to !== 'cancelled',
     clearReportPending: from === 'review' && to !== 'review',
     timelineType: timelineTypeOf(to),
   }
@@ -159,6 +168,10 @@ export function checkTransition(task: TaskRecord, to: TaskStatus, ctx: Transitio
   if (task.status === 'blocked' && to === 'running' && !(ctx.hasPrimarySession ?? (task.primarySessionId !== undefined && task.primarySessionId !== ''))) {
     return { ok: false, code: 'precondition', message: 'blocked -> running requires task.primarySessionId' }
   }
+  // 取消恢复只允许回到 cancel 前状态映射出的目标（历史取消记录回 draft），避免手动跳到别的活跃态。
+  if (task.status === 'cancelled' && ctx.actor === 'user_restore' && to !== cancelledRestoreTargetOf(task)) {
+    return { ok: false, code: 'precondition', message: `cancelled task can only restore to ${cancelledRestoreTargetOf(task)}` }
+  }
   // 人工 block（code=manual）只能显式 recover；机器写入（report_blocked/spawn 失败）保留 turn/start 自动恢复。
   if (task.status === 'blocked' && to === 'running' && ctx.actor === 'host_turn' && !isMachineBlockCode(task.block?.code)) {
     return { ok: false, code: 'precondition', message: 'manual blocked task requires recover before running' }
@@ -170,6 +183,16 @@ export function checkTransition(task: TaskRecord, to: TaskStatus, ctx: Transitio
 export function restoreTargetOf(task: Pick<TaskRecord, 'archivedFrom'>): TaskStatus {
   if (task.archivedFrom === 'review') return 'review'
   if (task.archivedFrom === 'done') return 'done'
+  return 'draft'
+}
+
+/**
+ * 取消恢复的目标状态：优先回到取消前的可保留活跃态（draft/proposed/review）；
+ * queued/running/blocked 已停会话或已清 block，恢复为可重新派发的 draft；历史记录缺省同样回 draft。
+ */
+export function cancelledRestoreTargetOf(task: Pick<TaskRecord, 'cancelledFrom'>): TaskStatus {
+  const from = task.cancelledFrom
+  if (from === 'draft' || from === 'proposed' || from === 'review') return from
   return 'draft'
 }
 
@@ -249,9 +272,11 @@ export async function transitionTask(deps: TransitionTaskDeps, input: Transition
       delete next.archivedAt
       delete next.archivedFrom
     }
+    if (effects.clearCancelledFields) delete next.cancelledFrom
     if (effects.clearDependencyNotifiedAt) delete next.dependencyNotifiedAt
     if (effects.clearReportPending) delete next.reportPending
     if (effects.stampArchivedFrom) next.archivedFrom = current.status
+    if (effects.stampCancelledFrom) next.cancelledFrom = current.status
     const round = input.round ?? current.round ?? 1
     const text = typeof input.timelineText === 'function'
       ? input.timelineText(current)

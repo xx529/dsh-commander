@@ -194,6 +194,50 @@ test('archive from review 视为该边已满足；restore 回到 archivedFrom', 
   assert.equal((restored.body as { task: { status: string } }).task.status, 'review')
 })
 
+test('restore cancelled upstream: downstream goes back to waiting, stale notifiedAt cleared, dispatch rejected', async () => {
+  const host = await setup()
+  seed(host.stores, { id: 'task_cancel_up', status: 'proposed' })
+  seed(host.stores, { id: 'task_cancel_down', status: 'draft', dependsOn: ['task_cancel_up'], updatedAt: 2 })
+  const cancelled = await host.webServer.invoke('POST', '/commander/tasks/task_cancel_up/cancel', { requestId: 'req_cancel_up_1' })
+  assert.equal(cancelled.status, 200)
+  assert.equal(host.stores.tasks.get('task_cancel_up')?.status, 'cancelled')
+  assert.equal(host.stores.tasks.get('task_cancel_up')?.cancelledFrom, 'proposed')
+  // 取消时该边视为满足：下游 ready 并收到 [task-unblocked] + dependencyNotifiedAt。
+  assert.match(host.texts().join('\n'), /\[task-unblocked\] taskId=task_cancel_down/)
+  const notified = host.stores.tasks.get('task_cancel_down')?.dependencyNotifiedAt
+  assert.notEqual(notified, undefined)
+  const beforeGet = (await host.specOf('commander_task_get').execute({ taskId: 'task_cancel_down' }, host.exec)) as { ready: boolean; gatingWaitingFor: string[] }
+  assert.equal(beforeGet.ready, true)
+  assert.deepEqual(beforeGet.gatingWaitingFor, [])
+
+  const restored = await host.webServer.invoke('POST', '/commander/tasks/task_cancel_up/restore', { requestId: 'req_restore_up_1' })
+  assert.equal(restored.status, 200)
+  assert.equal((restored.body as { task: { status: string } }).task.status, 'proposed')
+  // 恢复后按现有依赖判定重新变为未满足：下游回等待、提醒去重清空、依赖数据不变。
+  const down = host.stores.tasks.get('task_cancel_down')
+  assert.equal(down?.status, 'draft')
+  assert.equal(down?.dependencyNotifiedAt, undefined)
+  assert.deepEqual(down?.dependsOn, ['task_cancel_up'])
+  const afterGet = (await host.specOf('commander_task_get').execute({ taskId: 'task_cancel_down' }, host.exec)) as {
+    ready: boolean
+    gatingWaitingFor: string[]
+    waitingFor: string[]
+    dependencyEdges: Array<{ state: string }>
+  }
+  assert.equal(afterGet.ready, false)
+  assert.deepEqual(afterGet.gatingWaitingFor, ['task_cancel_up'])
+  assert.deepEqual(afterGet.waitingFor, ['task_cancel_up'])
+  assert.equal(afterGet.dependencyEdges.some((edge) => edge.state === 'cancelled'), false)
+  assert.equal(afterGet.dependencyEdges.some((edge) => edge.state === 'waiting-accept'), true)
+
+  // 恢复后下游不能派发：守卫重算门控 → dependency_unmet，不生成确认卡。
+  const dispatch = (await host.specOf('commander_task_dispatch').execute({ taskId: 'task_cancel_down', requestId: 'req_cancel_down_dispatch', prompt: '不该派发' }, host.exec)) as { status: string; code: string }
+  assert.equal(dispatch.status, 'rejected')
+  assert.equal(dispatch.code, 'dependency_unmet')
+  const state = await host.webServer.invoke('GET', '/commander/state')
+  assert.equal((state.body as { pendingDispatch: unknown }).pendingDispatch, null)
+})
+
 // ── 两档门控（done/report）─────────────────────────────────────────────
 
 test('人改档位路由：放宽写 unlock + gate 审计并解锁下游；reset 恢复默认', async () => {

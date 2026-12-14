@@ -190,7 +190,7 @@ export function buildUpstreamBlockedText(task: TaskRecord, source: TaskRecord): 
 export function buildUpstreamReopenedText(task: TaskRecord, source: TaskRecord): string {
   return [
     `[task-upstream-reopened] taskId=${task.id}`,
-    `上游「${source.title}」（taskId=${source.id}）已回到 ${source.status}（返工/续派），此前的放行结论可能过期。`,
+    `上游「${source.title}」（taskId=${source.id}）已回到 ${source.status}（返工/续派或回收站恢复），此前的放行结论可能过期。`,
     'Host 不会自动停止下游；请在需要时复核下游结论，或暂停/取消它。',
     '---',
     `dependsOn=${(task.dependsOn ?? []).join(',')}`,

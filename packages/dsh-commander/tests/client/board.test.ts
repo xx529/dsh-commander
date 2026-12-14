@@ -108,7 +108,10 @@ test('trash listing keeps archived/cancelled sorted by createdAt ascending', () 
   assert.equal(canArchiveTask(task({ id: 't', status: 'done' })), true)
   assert.equal(canArchiveTask(task({ id: 't', status: 'running' })), false)
   assert.equal(canRestoreTask(task({ id: 't', status: 'archived' })), true)
-  assert.equal(canRestoreTask(task({ id: 't', status: 'cancelled' })), false)
+  assert.equal(canRestoreTask(task({ id: 't', status: 'cancelled' })), true)
+  for (const status of ['draft', 'proposed', 'queued', 'running', 'blocked', 'review', 'done']) {
+    assert.equal(canRestoreTask(task({ id: 't', status })), false, status)
+  }
 })
 
 test('quick accept is offered only for review cards (with or without dependents)', () => {

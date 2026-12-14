@@ -11,7 +11,7 @@ import type { Deliverer } from '../session/deliver.ts'
 import { DeliverError } from '../session/deliver.ts'
 import { buildInjectionPreviewTitle } from '../session/preview-title.ts'
 import { appendTimeline, VersionConflictError } from '../store/base.ts'
-import { transitionTask, restoreTargetOf } from '../tasks/state-machine.ts'
+import { transitionTask, restoreTargetOf, cancelledRestoreTargetOf } from '../tasks/state-machine.ts'
 import type { DependencyNotifier } from '../tasks/notifications.ts'
 import { stopTaskSessions } from '../tasks/stop-sessions.ts'
 import { performBlock } from '../tasks/actions.ts'
@@ -35,7 +35,7 @@ export interface BoardServiceDeps {
   notifyChanged?: (taskId: string, status: TaskStatus) => void
   logger?: { warn?: (message: string) => void }
   /** 依赖提醒：archive(review) 后通知后继；restore 后检查 ready。 */
-  dependencyNotifier?: Pick<DependencyNotifier, 'afterDependencyInvalidated' | 'afterTasksChanged'>
+  dependencyNotifier?: Pick<DependencyNotifier, 'afterDependencyInvalidated' | 'afterTasksChanged' | 'afterUpstreamReopened'>
   /**
    * 人专用状态变更成功后的上报（accept/archive/cancel 之外不调用）。
    * 由 Host 组合根接到 task-status 通知服务：非 running 取消/归档静默进下一轮，running 取消立即触发。
@@ -435,18 +435,29 @@ export function createBoardService(deps: BoardServiceDeps): BoardService {
     async restoreTask(taskId) {
       const task = deps.stores.tasks.get(taskId)
       if (task === undefined) return { ok: false, conflict: true, message: `task '${taskId}' not found` }
-      if (task.status !== 'archived') return { ok: false, conflict: true, message: `只有 archived 可恢复，当前 ${task.status}` }
-      const target = restoreTargetOf(task)
+      if (task.status !== 'archived' && task.status !== 'cancelled') {
+        return { ok: false, conflict: true, message: `只有 archived 或 cancelled 可恢复，当前 ${task.status}` }
+      }
+      const source = task.status
+      const cancelledFrom = task.cancelledFrom
+      const target = source === 'archived' ? restoreTargetOf(task) : cancelledRestoreTargetOf(task)
       const transition = await transitionTask({ stores: deps.stores, now, ...(deps.notifyChanged !== undefined ? { onTaskChanged: (row) => deps.notifyChanged?.(row.id, row.status) } : {}) }, {
         taskId,
         to: target,
         actor: 'user_restore',
         timelineType: 'status',
-        timelineText: `从回收站恢复为 ${target}`,
+        timelineText: source === 'cancelled'
+          ? `从回收站恢复为 ${target}${cancelledFrom !== undefined ? `（取消前状态：${cancelledFrom}）` : '（历史取消记录）'}`
+          : `从回收站恢复为 ${target}`,
         timelineExtra: { actor: 'user' },
       })
       if (!transition.ok) return { ok: false, conflict: true, message: transition.message }
-      // 恢复为 draft 可能让任务重新 ready（依赖已满足）。
+      if (source === 'cancelled') {
+        // 取消时该上游被视作「已满足/放行」；恢复为活跃态后按现有依赖判定重新变为未满足。
+        // 清下游提醒去重并提醒已开工下游复核（Host 不改下游状态，也不改依赖数据语义）。
+        await deps.dependencyNotifier?.afterUpstreamReopened?.(taskId)
+      }
+      // 恢复为 draft/proposed/review 可能让任务自己重新 ready（依赖已满足）。
       await deps.dependencyNotifier?.afterTasksChanged(taskId)
       return { ok: true, task: transition.task, duplicate: !transition.changed }
     },

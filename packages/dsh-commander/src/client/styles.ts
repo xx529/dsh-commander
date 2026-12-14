@@ -1332,6 +1332,13 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 }
 .dshc-archive-restore:hover:not(:disabled) { border-color: var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
 .dshc-archive-restore:disabled { opacity: .45; cursor: default; }
+.dshc-archive-confirm {
+  display: flex; flex-direction: column; gap: 5px; padding-top: 5px;
+  border-top: 1px dashed var(--dsw-alias-border-l1);
+}
+.dshc-archive-confirm > span { font-size: 9.5px; line-height: 1.45; color: var(--dsw-alias-label-tertiary); }
+.dshc-archive-confirm-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.dshc-archive-confirm .dshc-archive-restore { margin-left: 0; }
 .dshc-archive-load { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 0 20px; font-size: 10px; color: var(--dsw-alias-label-quaternary); }
 .dshc-archive-load-bar { width: 180px; height: 3px; border-radius: 99px; background: var(--dsw-alias-border-l2); overflow: hidden; }
 .dshc-archive-load-bar i { display: block; height: 100%; border-radius: 99px; background: var(--dshc-board-accent); }

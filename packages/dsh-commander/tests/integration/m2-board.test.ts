@@ -320,6 +320,122 @@ test('archive/restore: review→archived、回收站列表、restore→draft；�
 })
 
 
+test('restore cancelled: returns to pre-cancel active state with fields intact; active list/counts refresh; repeat is conflict', async () => {
+  const host = await setup({ mergeMs: 20 })
+  try {
+    const acceptanceItem = { id: 'acc_1', text: 'A', source: 'commander' as const, state: 'evidence_present' as const }
+    const acceptanceHistory = [{ round: 1, at: 1, items: [acceptanceItem] }]
+    seedTask(host.stores, { id: 'task_dep', status: 'review', acceptance: [acceptanceItem] })
+    seedTask(host.stores, {
+      id: 'task_cr', status: 'proposed', title: '误取消任务', goal: '保留原目标', requirement: '订单导出',
+      priority: 'high', dependsOn: ['task_dep'], unlock: { task_dep: 'report' }, round: 2,
+      acceptance: [acceptanceItem], acceptanceHistory, workspaceIds: ['ws-a'], dependencyNotifiedAt: 5,
+    })
+    const cancelled = await host.webServer.invoke('POST', '/commander/tasks/task_cr/cancel', { requestId: 'req_cr_cancel' })
+    assert.equal(cancelled.status, 200)
+    assert.equal(host.stores.tasks.get('task_cr')?.status, 'cancelled')
+    assert.equal(host.stores.tasks.get('task_cr')?.cancelledFrom, 'proposed')
+    const archivedList = await host.webServer.invoke('GET', '/commander/archive?status=cancelled&limit=10')
+    assert.deepEqual((archivedList.body as { tasks: Array<{ id: string; status: string }> }).tasks.map((task) => [task.id, task.status]), [['task_cr', 'cancelled']])
+    const before = host.webServer.invoke('GET', '/commander/state')
+    const beforeBody = (await before).body as { tasks: Array<{ id: string }>; counts: Record<string, number> }
+    assert.equal(beforeBody.tasks.some((task) => task.id === 'task_cr'), false)
+    assert.equal(beforeBody.counts.cancelled, 1)
+    assert.equal(beforeBody.counts.proposed, 0)
+
+    const restored = await host.webServer.invoke('POST', '/commander/tasks/task_cr/restore', { requestId: 'req_cr_restore' })
+    assert.equal(restored.status, 200)
+    const restoredBody = restored.body as { task: { id: string; status: string }; duplicate: boolean }
+    assert.equal(restoredBody.task.status, 'proposed')
+    assert.equal(restoredBody.duplicate, false)
+    const task = host.stores.tasks.get('task_cr')
+    assert.equal(task?.status, 'proposed')
+    assert.equal(task?.cancelledFrom, undefined)
+    assert.equal(task?.goal, '保留原目标')
+    assert.equal(task?.requirement, '订单导出')
+    assert.equal(task?.priority, 'high')
+    assert.deepEqual(task?.dependsOn, ['task_dep'])
+    assert.deepEqual(task?.unlock, { task_dep: 'report' })
+    assert.equal(task?.round, 2)
+    assert.deepEqual(task?.acceptance, [acceptanceItem])
+    assert.deepEqual(task?.acceptanceHistory, acceptanceHistory)
+    assert.deepEqual(task?.workspaceIds, ['ws-a'])
+    assert.equal(task?.dependencyNotifiedAt, undefined)
+    assert.match(task?.timeline.at(-1)?.text ?? '', /从回收站恢复为 proposed（取消前状态：proposed）/)
+    const afterBody = (await host.webServer.invoke('GET', '/commander/state')).body as {
+      tasks: Array<{ id: string; status: string; waitingFor: string[]; ready: boolean }>
+      counts: Record<string, number>
+      archiveSummary: { archivedCount: number; cancelledCount: number }
+    }
+    assert.equal(afterBody.tasks.find((row) => row.id === 'task_cr')?.status, 'proposed')
+    assert.equal(afterBody.counts.cancelled, 0)
+    assert.equal(afterBody.counts.proposed, 1)
+    assert.deepEqual(afterBody.archiveSummary, { archivedCount: 0, cancelledCount: 0 })
+    const archiveAfter = await host.webServer.invoke('GET', '/commander/archive?status=cancelled&limit=10')
+    assert.equal((archiveAfter.body as { total: number }).total, 0)
+
+    // 重复恢复：任务已不是 cancelled，409 conflict 且不落盘（版本与 timeline 不变）。
+    const versionAfterRestore = task?.version
+    const timelineLength = task?.timeline.length
+    const repeated = await host.webServer.invoke('POST', '/commander/tasks/task_cr/restore', {})
+    assert.equal(repeated.status, 409)
+    assert.equal(host.stores.tasks.get('task_cr')?.status, 'proposed')
+    assert.equal(host.stores.tasks.get('task_cr')?.version, versionAfterRestore)
+    assert.equal(host.stores.tasks.get('task_cr')?.timeline.length, timelineLength)
+
+    // 非 cancelled/archived 不可恢复。
+    seedTask(host.stores, { id: 'task_active', status: 'draft' })
+    const activeRestore = await host.webServer.invoke('POST', '/commander/tasks/task_active/restore', {})
+    assert.equal(activeRestore.status, 409)
+    assert.equal(host.stores.tasks.get('task_active')?.status, 'draft')
+  } finally {
+    host.restoreEnv()
+  }
+})
+
+test('restore cancelled: running/queued/blocked collapse to draft; legacy cancelled without cancelledFrom falls back to draft', async () => {
+  const host = await setup({ mergeMs: 20 })
+  try {
+    const acceptanceItem = { id: 'acc_1', text: 'A', source: 'commander' as const, state: 'evidence_present' as const }
+    seedTask(host.stores, { id: 'task_run', status: 'running', primarySessionId: 'sess_run', assignments: ['sess_run'] })
+    await host.webServer.invoke('POST', '/commander/tasks/task_run/cancel', { requestId: 'req_run_cancel' })
+    assert.equal(host.stores.tasks.get('task_run')?.cancelledFrom, 'running')
+    const restoredRun = await host.webServer.invoke('POST', '/commander/tasks/task_run/restore', {})
+    assert.equal(restoredRun.status, 200)
+    assert.equal((restoredRun.body as { task: { status: string } }).task.status, 'draft')
+    assert.equal(host.stores.tasks.get('task_run')?.cancelledFrom, undefined)
+    assert.equal(host.stores.tasks.get('task_run')?.primarySessionId, 'sess_run')
+    assert.deepEqual(host.stores.tasks.get('task_run')?.assignments, ['sess_run'])
+
+    seedTask(host.stores, {
+      id: 'task_blocked', status: 'blocked', block: { reason: '等审批', code: 'manual', since: 1 },
+    })
+    await host.webServer.invoke('POST', '/commander/tasks/task_blocked/cancel', { requestId: 'req_blocked_cancel' })
+    assert.equal(host.stores.tasks.get('task_blocked')?.block, undefined)
+    assert.equal(host.stores.tasks.get('task_blocked')?.cancelledFrom, 'blocked')
+    const restoredBlocked = await host.webServer.invoke('POST', '/commander/tasks/task_blocked/restore', {})
+    assert.equal(restoredBlocked.status, 200)
+    assert.equal((restoredBlocked.body as { task: { status: string } }).task.status, 'draft')
+
+    // 历史取消记录（无 cancelledFrom）：按既有契约回 draft，字段保留。
+    seedTask(host.stores, {
+      id: 'task_legacy_cancelled', status: 'cancelled', goal: '历史取消目标', dependsOn: ['task_legacy_cancelled_dep'],
+      round: 3, acceptanceHistory: [{ round: 2, at: 1, items: [acceptanceItem] }],
+    })
+    const restoredLegacy = await host.webServer.invoke('POST', '/commander/tasks/task_legacy_cancelled/restore', {})
+    assert.equal(restoredLegacy.status, 200)
+    assert.equal((restoredLegacy.body as { task: { status: string } }).task.status, 'draft')
+    const legacy = host.stores.tasks.get('task_legacy_cancelled')
+    assert.equal(legacy?.goal, '历史取消目标')
+    assert.deepEqual(legacy?.dependsOn, ['task_legacy_cancelled_dep'])
+    assert.equal(legacy?.round, 3)
+    assert.equal(legacy?.acceptanceHistory?.length, 1)
+    assert.match(legacy?.timeline.at(-1)?.text ?? '', /历史取消记录/)
+  } finally {
+    host.restoreEnv()
+  }
+})
+
 test('注入以 DSH 上下文消息投递到 live 指挥官（system-reminder + 非 user source，不再发用户消息）', async () => {
   const { webServer, stores, ctx, controller, setLiveAgent } = await setup({ mergeMs: 20 })
   const captured: Array<{ id: string; role: string; content: Array<{ type: string; text: string }>; source: Record<string, unknown> }> = []

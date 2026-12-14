@@ -869,9 +869,9 @@ export function formatRunDuration(ms: number, t: (key: string, vars?: Record<str
   return t('board.duration.s', { s: seconds })
 }
 
-/** Restore is allowed for archived tasks only. */
+/** Restore is allowed for trash tasks: archived or cancelled (cancelled restores to pre-cancel active state). */
 export function canRestoreTask(task: TaskView): boolean {
-  return task.status === 'archived'
+  return task.status === 'archived' || task.status === 'cancelled'
 }
 
 /** Format an absolute timestamp for a card (short, host-locale aware). */

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { TaskRecord } from '../../src/host/schema.ts'
-import { checkTransition, effectsSummary, restoreTargetOf, transitionTask } from '../../src/host/tasks/state-machine.ts'
+import { cancelledRestoreTargetOf, checkTransition, effectsSummary, restoreTargetOf, transitionTask } from '../../src/host/tasks/state-machine.ts'
 import { createStores } from '../../src/host/store/index.ts'
 import { commanderDomainSpec } from '../../src/host/domain.ts'
 import { createFakeStorageDomain } from '../fakes/fakes.ts'
@@ -138,4 +138,55 @@ test('离开 review 的迁移清 reportPending；accept 也清', async () => {
   const accepted = await transitionTask({ stores, now: () => 200 }, { taskId: 'task_sm', to: 'done', actor: 'user_accept' })
   assert.equal(accepted.ok, true)
   assert.equal(stores.tasks.get('task_sm')?.reportPending, undefined)
+})
+
+
+test('cancelled restore: only user_restore, target matches cancelledFrom mapping; cancel stamps and restore clears', async () => {
+  assert.equal(cancelledRestoreTargetOf({ cancelledFrom: 'draft' }), 'draft')
+  assert.equal(cancelledRestoreTargetOf({ cancelledFrom: 'proposed' }), 'proposed')
+  assert.equal(cancelledRestoreTargetOf({ cancelledFrom: 'review' }), 'review')
+  for (const from of ['queued', 'running', 'blocked'] as const) {
+    assert.equal(cancelledRestoreTargetOf({ cancelledFrom: from }), 'draft')
+  }
+  assert.equal(cancelledRestoreTargetOf({ cancelledFrom: 'archived' }), 'draft')
+  assert.equal(cancelledRestoreTargetOf({}), 'draft')
+
+  const proposed = task({ status: 'cancelled', cancelledFrom: 'proposed' })
+  assert.equal(checkTransition(proposed, 'proposed', { actor: 'user_restore' }).ok, true)
+  assert.equal(checkTransition(proposed, 'proposed', { actor: 'commander_tool' }).ok, false)
+  assert.equal(checkTransition(proposed, 'proposed', { actor: 'host_dispatch' }).ok, false)
+  // 只能回到 cancelledFrom 映射出的目标状态
+  assert.equal(checkTransition(proposed, 'draft', { actor: 'user_restore' }).ok, false)
+  assert.equal(checkTransition(task({ status: 'cancelled' }), 'proposed', { actor: 'user_restore' }).ok, false)
+  assert.equal(checkTransition(task({ status: 'cancelled', cancelledFrom: 'review' }), 'review', { actor: 'user_restore' }).ok, true)
+
+  const stores = createStores(await createFakeStorageDomain().open(commanderDomainSpec))
+  const history = [{ round: 1, at: 1, items: acceptance }]
+  await stores.tasks.put(task({
+    id: 'task_sm', status: 'proposed', goal: '保留 goal', dependsOn: ['dep_a'], unlock: { dep_a: 'report' },
+    round: 2, acceptanceHistory: history, acceptance, workspaceIds: ['ws', 'ws2'], requirement: '订单导出',
+  }))
+  const cancelled = await transitionTask({ stores, now: () => 50 }, { taskId: 'task_sm', to: 'cancelled', actor: 'user_cancel' })
+  assert.equal(cancelled.ok, true)
+  if (!cancelled.ok) return
+  assert.equal(cancelled.task.status, 'cancelled')
+  assert.equal(cancelled.task.cancelledFrom, 'proposed')
+  assert.equal(stores.tasks.get('task_sm')?.cancelledFrom, 'proposed')
+
+  const restored = await transitionTask({ stores, now: () => 60 }, {
+    taskId: 'task_sm', to: 'proposed', actor: 'user_restore', timelineText: '从回收站恢复为 proposed',
+  })
+  assert.equal(restored.ok, true)
+  if (!restored.ok) return
+  assert.equal(restored.task.status, 'proposed')
+  assert.equal(restored.task.cancelledFrom, undefined)
+  assert.equal(restored.task.goal, '保留 goal')
+  assert.deepEqual(restored.task.dependsOn, ['dep_a'])
+  assert.deepEqual(restored.task.unlock, { dep_a: 'report' })
+  assert.equal(restored.task.round, 2)
+  assert.deepEqual(restored.task.acceptanceHistory, history)
+  assert.deepEqual(restored.task.acceptance, acceptance)
+  assert.deepEqual(restored.task.workspaceIds, ['ws', 'ws2'])
+  assert.equal(restored.task.requirement, '订单导出')
+  assert.match(restored.task.timeline.at(-1)?.text ?? '', /恢复为 proposed/)
 })

@@ -3,6 +3,7 @@
 > 日期：2026-11-22
 > 状态：**定案（已实施，2026-11-22）**。本文取代 `task-state-machine-contract-patch.md` 中的讨论口径；两者冲突时以本文为准。
 > **2026-11-27 补丁**：`accept-handoff-contract.md` 扩展了 `review→done` 的 actor（新增 `commander_accept`，仅限有未终结后继的任务）、新增 `acceptNote/acceptedBy` 字段与 `commander_task_accept` 工具；与本文冲突处以补丁文档为准。
+> **2026-12-14 补丁**：`cancelled-restore-contract-patch.md` 扩展人专用 `POST /restore` 支持回收站里的 `cancelled` 任务（按 `cancelledFrom` 回到取消前活跃态；历史取消记录回 `draft`），并修复恢复后下游依赖重算/等待状态；`commander_task_update(action=recover)` 仍仅支持 `blocked`。与本文冲突处以该补丁为准。
 > **2026-12-11 补丁**：`session-stop-reconcile-contract-patch.md` 增加「running 任务的工作会话已停止/消失、且未收到 `turn/end` 时补 `review + reportPending`」的 Host 对账兜底，并收紧人工受阻的 `commander_task_update(action=recover, recoverTo=running)`：必须有 Agent 正在跑的回合（机器 block 保留原「只改状态」语义）；与本文冲突处以该补丁为准。
 > **2026-12-09 补丁**：`auto-review-contract-patch.md` 新增「工作会话 `turn/end` 自动 `running→review` + `reportPending`（看板「待报」）」子态，扩展 `running→review` 的 `host_turn` actor 与「自动进 review 后 report 仍可接收」的规则；`accept-handoff-decoupling-contract-patch.md` 删除指挥官验收工具与设置项（`review→done` 只接受 `user_accept`），并把 `[task-unblocked]` 从「accept 后」解耦为未终结后继通用通知（交接说明汇总 `acceptNote`/`reportSummary`，已开工下游用 `[task-handoff]` 补投）；与本文冲突处以补丁文档为准。
 > 范围：**单任务状态机、工具语义、依赖编排、看板与验证**。
@@ -100,6 +101,7 @@
 | `draft/proposed/queued/running/blocked/review → cancelled` | `commander_task_update(action=cancel)`；`POST /cancel`（人） | 先停 queued/running 会话；失败不落状态；清 pending/block；通知依赖它的任务 |
 | `review/done/cancelled → archived` | `POST /archive`（人） | 写 `archivedFrom`；清 pending；`review` 来源通知依赖它的任务（`cancelled` 来源已在取消时通知，不重复） |
 | `archived → draft/review/done` | `POST /restore`（人） | 按 `archivedFrom`；cancelled 来源回 draft；清 `archivedAt` |
+| `cancelled → draft/proposed/review` | `POST /restore`（人） | 按 `cancelledFrom` 回 `draft/proposed/review`；`queued/running/blocked` 与历史缺省回 `draft`；清 `cancelledFrom`/`pendingInstruction`/`dependencyNotifiedAt`；恢复后按现有依赖判定重算下游（取消时视为满足的边重新变为未满足/等待，Host 不改下游状态） |
 
 ### 3.1 `commander_task_update` 允许的 action（不直接写 status）
 
@@ -112,6 +114,8 @@
 | `recover` | 仅 `blocked` | `to: proposed/review/running` | 清 block；to=proposed 仅 round1；to=review 需验收≥1；to=running 只改状态，不唤醒/不投递会话 |
 
 **`commander_task_update` 不允许**：写 `draft/queued/done/archived`；从非 `blocked` 状态写 `proposed/review/running`；无 `expectedRevision` 的写入。
+
+> 2026-12-14：`recover` 仍仅支持 `blocked`；回收站 `cancelled` 的恢复走人专用 `POST /restore`，不扩展 `commander_task_update` action（恢复活跃态属于人操作，模型工具不写终态恢复）。
 
 ---
 
@@ -168,6 +172,10 @@ flowchart LR
   A -.->|restore 人<br/>legacy / cancelled 来源| D
   A -.->|restore 人<br/>原状态 review| V
   A -.->|restore 人<br/>原状态 done| DONE
+
+  C -.->|restore 人<br/>cancelledFrom=draft / queued·running·blocked / 历史缺省| D
+  C -.->|restore 人<br/>cancelledFrom=proposed| P[proposed]
+  C -.->|restore 人<br/>cancelledFrom=review| V
 ```
 
 ---
@@ -272,7 +280,7 @@ flowchart LR
 |---|---|---|
 | `POST /commander/tasks/:id/accept` | `review→done` | status=review；幂等；写 timeline；使该任务未决确认失效 |
 | `POST /commander/tasks/:id/archive` | `review/done/cancelled→archived` | 先停该任务 queued/running 会话；失败不归档 |
-| `POST /commander/tasks/:id/restore` | `archived→archivedFrom` | 无 archivedFrom 回 draft；清 archivedAt/pending/dependencyNotifiedAt |
+| `POST /commander/tasks/:id/restore` | `archived→archivedFrom`；`cancelled→cancelledFrom` 映射目标（draft/proposed/review；queued/running/blocked/历史缺省回 draft） | 仅 `archived`/`cancelled` 可恢复，其他状态 409；清 archivedAt/cancelledFrom/pending/dependencyNotifiedAt；保留 goal/dependsOn/round/acceptance/acceptanceHistory；`cancelled` 恢复后清下游 dependencyNotifiedAt 并提醒已开工下游（不改下游状态）；重复恢复/非回收站恢复 conflict |
 | `POST /commander/tasks/:id/cancel` | 非终态→cancelled | 先停会话；失败不取消；清 pending/block；成功后 link.status=idle |
 | `POST /commander/tasks/:id/pause` | `running/queued→blocked`；`blocked` 仅补停会话 | 先停会话；失败不落状态；写 `block.code='manual'`；timeline 记停止数 |
 
@@ -403,6 +411,12 @@ dependsOn=<A>
 
 **依赖被取消/归档（未验收）**：2026-12-09 决策 7 起，该边**视为已满足**：`cancel`/`archive` 后把因此
 ready 的后继入队，`[task-unblocked]` 文案注明「上游已取消或归档，该依赖边视为已满足」；Host 仍不改后继状态。
+
+**取消任务恢复（2026-12-14）**：`POST /restore` 把 `cancelled` 上游恢复为活跃态后，依赖判定仍按现有逻辑实时计算
+（只有当前状态为 `cancelled`/`archived` 才视为满足），因此该边重新变为未满足；Host 清下游 `dependencyNotifiedAt`
+（避免再次就绪后不再提醒），对已开工下游补投 `[task-upstream-reopened]`，并把恢复任务自身可能重新 ready 的情况
+交 `afterTasksChanged` 重算。依赖数据（`dependsOn`/`unlock`）语义不变；下游状态不改；派发确认路径仍重读门控并拒绝
+`dependency_unmet`。
 report(blocked) 的受阻通知改用 [task-dependency-blocked]（见 `dependency-gate-contract-patch.md`），
 上游返工时已开工下游收 `[task-upstream-reopened]`。
 
@@ -491,7 +505,7 @@ export function checkTransition(task: TaskRecord, to: TaskStatus, ctx: Transitio
 | 受阻 | `blocked` | `block.reason` | 取消；详情 |
 | 待验收 | `review` | 验收条数/证据不足；继续派发 badge | 验收通过/继续派发/归档/取消 |
 | 已验收 | `done` | 验收时间；只读 | 归档 |
-| 回收站 | `cancelled`、`archived` | 状态/归档时间 | archived 可恢复 |
+| 回收站 | `cancelled`、`archived` | 状态/归档时间 | archived/cancelled 可恢复（二次确认；cancelled 回取消前活跃态，历史回 draft） |
 
 - **不做状态拖拽**；状态推进通过 commander 工具或人专用按钮。
 - **列内排序（2026-12-10）**：待派发按 `createdAt` 降序；运行中/受阻/待验收/已验收按 `statusEnteredAt`（进入当前状态的时间）降序，
@@ -560,12 +574,14 @@ export function checkTransition(task: TaskRecord, to: TaskStatus, ctx: Transitio
 dependsOn?: string[]          // ≤20，无环
 dependencyNotifiedAt?: number // 仅提醒去重
 archivedFrom?: TaskStatus     // archive 时记录，restore 用
+cancelledFrom?: TaskStatus    // cancel 时记录，restore 用（2026-12-14）
 ```
 
 `TaskStatus` 不变；不新增表；`TaskView` 增加 `version/dependsOn/waitingFor/ready/pendingDispatch`。旧记录缺省：
 
 - `dependsOn = []` → `draft/proposed` 时 ready；
 - `archivedFrom` 缺省 → restore 回 `draft`；
+- `cancelledFrom` 缺省（历史取消记录）→ restore 回 `draft`；
 - `dependencyNotifiedAt` 缺省 → 启动时补提醒。
 
 ### 10.2 破坏性变更
@@ -606,7 +622,7 @@ archivedFrom?: TaskStatus     // archive 时记录，restore 用
 | integration | accept A → `[task-unblocked]` B；多依赖最后一个 accept 才提醒且汇总全部上游交接材料；就绪队列一次一条；重复 accept 不重复提醒；下游已 running → `[task-handoff]` 补投；A 取消/非 done 归档 → `[task-dependency-blocked]`；改依赖后 ready 补提醒 |
 | client | 五列分组/排序（queued 并入运行中）；无拖拽；依赖/待确认/排队中/继续派发 badge；取消按钮只对非终态；抽屉五段；locale 两份 |
 | e2e | A→B→C；A→(B∥C)→D；顺序跨工作区多轮；`proposed→queued→running→review→done` 全链路 |
-| 手动 | live：五列、依赖提醒、单确认卡、取消停会话、归档/恢复 |
+| 手动 | live：五列、依赖提醒、单确认卡、取消停会话、归档/恢复（含 cancelled 恢复二次确认） |
 
 验收标准：
 
@@ -642,6 +658,7 @@ archivedFrom?: TaskStatus     // archive 时记录，restore 用
 | 15 | `commander_session_list` 必须指定工作区（id/名称/路径/cwd），只出根会话（排除 subagent/teammate/指挥官） |
 | 16 | `commander_task_list` 不再返回工作区目录；`pendingContinue` 在工具行里改名为 `pendingInstruction`（API `TaskView` 字段名暂不动） |
 | 17 | 工作区摘要开放给指挥官写：与设置页同一字段，写 `summarySource='model'`；`allowed`/`policy` 仍人专用 |
+| 18 | 回收站 `cancelled` 恢复走人专用 `POST /restore`（与 archived 共用）；记录可选 `cancelledFrom`；`commander_task_update` 不新增恢复 action（`recover` 仍仅 blocked）；恢复后按现有依赖判定重算下游、清 stale 提醒并保留原字段 |
 
 ---
 

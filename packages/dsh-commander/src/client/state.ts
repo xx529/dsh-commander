@@ -775,7 +775,7 @@ export async function archiveTask(baseUrl: string, taskId: string): Promise<Http
   return { ok: true, status: result.status, data: task }
 }
 
-/** `POST /commander/tasks/:id/restore` — archived → draft only (m2m3 patch §2.5). */
+/** `POST /commander/tasks/:id/restore` — archived/cancelled → original active state (human route). */
 export async function restoreTask(baseUrl: string, taskId: string): Promise<HttpResult<TaskView>> {
   const result = await requestJson<Record<string, unknown>>(
     apiUrl(baseUrl, `/commander/tasks/${encodeURIComponent(taskId)}/restore`),

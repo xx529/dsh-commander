@@ -204,16 +204,22 @@ test('report 档：delivered 解锁下游；done 档不因 report 解锁', async
   notifier.dispose()
 })
 
-test('afterUpstreamReopened：已开工下游收 [task-upstream-reopened] 并清 notifiedAt', async () => {
+test('afterUpstreamReopened：已开工下游收 [task-upstream-reopened] 并清 notifiedAt；draft 下游清 notifiedAt 回到等待', async () => {
   const stores = createStores(await createFakeStorageDomain().open(commanderDomainSpec))
   await stores.tasks.put(task('up', { status: 'queued' }))
   await stores.tasks.put(task('down', { status: 'running', dependsOn: ['up'], dependencyNotifiedAt: 100 }))
+  await stores.tasks.put(task('waiting', { status: 'draft', dependsOn: ['up'], dependencyNotifiedAt: 90 }))
   const delivered: Array<{ text: string; requestId: string; kind: string; previewTitle?: string }> = []
   const notifier = await notifierFor(stores, delivered)
   await notifier.afterUpstreamReopened('up')
   assert.equal(delivered.filter((item) => item.text.includes('[task-upstream-reopened]')).length, 1)
   assert.match(delivered[0]?.text ?? '', /taskId=down/)
+  assert.match(delivered[0]?.text ?? '', /返工\/续派或回收站恢复/)
   assert.equal(stores.tasks.get('down')?.dependencyNotifiedAt, undefined)
+  // draft 下游未开工，不投 upstream-reopened；只清提醒去重并等待上游再次放行。
+  assert.equal(stores.tasks.get('waiting')?.dependencyNotifiedAt, undefined)
+  assert.equal(stores.tasks.get('waiting')?.status, 'draft')
+  assert.equal(delivered.some((item) => item.text.includes('taskId=waiting')), false)
   notifier.dispose()
 })
 

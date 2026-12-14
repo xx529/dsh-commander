@@ -183,3 +183,19 @@ test('gatingMet/gatingWaitingFor 与 blockingDownstreamCount', () => {
   const strictDown = task('down', { dependsOn: ['up'] })
   assert.equal(blockingDownstreamCount([strictDown], upReview, byId([upReview, strictDown])), 1)
 })
+
+
+test('restoring a cancelled upstream makes the edge unmet again by existing gating (no dependency data change)', () => {
+  const down = task('down', { status: 'draft', dependsOn: ['up'] })
+  const cancelledUp = task('up', { status: 'cancelled' })
+  const restoredUp = task('up', { status: 'proposed' })
+  const lookupOf = (up: ReturnType<typeof task>) => (id: string): ReturnType<typeof task> | undefined => (id === 'up' ? up : undefined)
+  assert.equal(edgeSatisfied(cancelledUp, 'done'), true)
+  assert.equal(isReady(down, lookupOf(cancelledUp)), true)
+  assert.equal(edgeSatisfied(restoredUp, 'done'), false)
+  assert.equal(edgeState(restoredUp, 'done'), 'waiting-accept')
+  assert.equal(isReady(down, lookupOf(restoredUp)), false)
+  assert.deepEqual(gatingWaitingFor(down, lookupOf(restoredUp)), ['up'])
+  // 依赖数据本身不变：dependsOn / unlock 保持原样
+  assert.deepEqual(down.dependsOn, ['up'])
+})

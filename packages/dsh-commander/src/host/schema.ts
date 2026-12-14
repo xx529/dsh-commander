@@ -51,7 +51,7 @@ export const TASK_TRANSITIONS: Readonly<Record<TaskStatus, readonly TaskStatus[]
   blocked: ['running', 'review', 'proposed', 'cancelled'],
   review: ['queued', 'blocked', 'done', 'cancelled', 'archived'],
   done: ['archived'],
-  cancelled: ['archived'],
+  cancelled: ['archived', 'draft', 'proposed', 'review'],
   archived: ['draft', 'review', 'done'],
 }
 export function canTransition(from: TaskStatus, to: TaskStatus): boolean {
@@ -369,6 +369,8 @@ export interface TaskRecord {
   statusEnteredAt?: number
   /** archive 时的原状态；restore 按它回退（缺省回 draft）。 */
   archivedFrom?: TaskStatus
+  /** cancel 时的原状态；restore 按它回退（queued/running/blocked 与历史缺省回 draft）。 */
+  cancelledFrom?: TaskStatus
   timeline: TaskTimelineItem[]
   version: number
   createdAt: number
@@ -777,6 +779,7 @@ export const isTaskRecord: Validator<TaskRecord> = (value) =>
   (value.dependencyNotifiedAt === undefined || isNumber(value.dependencyNotifiedAt)) &&
   (value.statusEnteredAt === undefined || isNumber(value.statusEnteredAt)) &&
   (value.archivedFrom === undefined || isEnum(TASK_STATUSES)(value.archivedFrom)) &&
+  (value.cancelledFrom === undefined || isEnum(TASK_STATUSES)(value.cancelledFrom)) &&
   isArrayOf(isTimelineItem)(value.timeline) &&
   isInt(value.version) &&
   isNumber(value.createdAt) &&

@@ -56,6 +56,7 @@ test('commander_task_update action=cancel：先取消 running 会话，再写 ca
   assert.equal(result.sessionsStopped, undefined)
   const task = stores.tasks.get('task_cancel')
   assert.equal(task?.status, 'cancelled')
+  assert.equal(task?.cancelledFrom, 'running')
   assert.match(task?.timeline.at(-1)?.text ?? '', /已停止 1 个关联会话/)
   assert.equal(stores.sessions.list().find((item) => item.sessionId === 's1')?.status, 'idle')
   tools.dispose()

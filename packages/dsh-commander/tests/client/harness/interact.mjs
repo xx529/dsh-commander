@@ -1558,11 +1558,24 @@ await act(async () => { archivedChip.dispatchEvent(new window.MouseEvent('click'
 await act(async () => {})
 check('trash status filter is sent to the Host', boardStore.archiveQueries.at(-1)?.status === 'archived',
   JSON.stringify(boardStore.archiveQueries.at(-1)))
-const restoreButton = boardContainer.querySelector('.dshc-archive-restore')
-check('trash offers restore for archived tasks', restoreButton !== null)
-await act(async () => { restoreButton.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+const archivedCard = boardContainer.querySelector('.dshc-archive-card[data-status="archived"]')
+const cancelledCard = boardContainer.querySelector('.dshc-archive-card[data-status="cancelled"]')
+check('trash offers restore for archived tasks', archivedCard?.querySelector('.dshc-archive-restore') != null)
+check('trash offers restore for cancelled tasks', cancelledCard?.querySelector('.dshc-archive-restore') != null)
+const restoreCalls = () => boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.restore !== undefined)
+const restoresBefore = restoreCalls().length
+await act(async () => { archivedCard.querySelector('.dshc-archive-restore').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
-check('restore calls the Host route', boardStore.sent.some(entry => entry !== null && typeof entry === 'object' && entry.restore === 'tr_1'))
+check('first restore click asks for confirmation instead of calling the Host',
+  restoreCalls().length === restoresBefore
+    && archivedCard.querySelector('.dshc-archive-confirm') !== null
+    && archivedCard.textContent.includes('board.trash.restoreConfirm'))
+const confirmRestore = archivedCard.querySelector('.dshc-archive-confirm [data-action="restore-confirm"]')
+check('restore confirmation exposes the confirm action', confirmRestore !== null)
+await act(async () => { confirmRestore.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
+await act(async () => {})
+check('second restore confirmation calls the Host route',
+  restoreCalls().length === restoresBefore + 1 && restoreCalls().at(-1)?.restore === 'tr_1')
 
 // Header no longer carries a back button (removed by design).
 check('board header has no back button', [...boardContainer.querySelectorAll('button')].every(button => button.textContent !== 'board.back'))

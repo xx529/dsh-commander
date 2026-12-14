@@ -59,6 +59,7 @@ export function ArchivePane({ store, t, workspaces, workspaceName, allTotal, onR
   const [loadingMore, setLoadingMore] = React.useState(false)
   const [moreError, setMoreError] = React.useState('')
   const [restoring, setRestoring] = React.useState<ReadonlySet<string>>(new Set())
+  const [confirmingId, setConfirmingId] = React.useState<string | null>(null)
   const sequence = React.useRef(0)
 
   React.useEffect(() => {
@@ -133,6 +134,7 @@ export function ArchivePane({ store, t, workspaces, workspaceName, allTotal, onR
 
   const restore = async (task: TaskView): Promise<void> => {
     if (restoring.has(task.id)) return
+    setConfirmingId(null)
     setRestoring((current) => new Set(current).add(task.id))
     const ok = await onRestore(task)
     setRestoring((current) => {
@@ -301,17 +303,41 @@ export function ArchivePane({ store, t, workspaces, workspaceName, allTotal, onR
                           <div className="dshc-archive-card-foot">
                             <span>{workspaceName(task.workspaceId, task.workspaceName)}</span>
                             <span>{formatRound(t, task.round)}</span>
-                            {restoreAllowed(task) ? (
+                            {restoreAllowed(task) && confirmingId !== task.id ? (
                               <button
                                 type="button"
                                 className="dshc-archive-restore"
                                 disabled={restoring.has(task.id)}
-                                onClick={() => { void restore(task) }}
+                                onClick={() => { setConfirmingId(task.id) }}
                               >
                                 {t('board.action.restore')}
                               </button>
                             ) : null}
                           </div>
+                          {restoreAllowed(task) && confirmingId === task.id ? (
+                            <div className="dshc-archive-confirm" role="group" aria-label={t('board.trash.restoreConfirm')}>
+                              <span>{t('board.trash.restoreConfirm')}</span>
+                              <div className="dshc-archive-confirm-actions">
+                                <button
+                                  type="button"
+                                  className="dshc-archive-restore dshc-archive-restore-confirm"
+                                  data-action="restore-confirm"
+                                  disabled={restoring.has(task.id)}
+                                  onClick={() => { void restore(task) }}
+                                >
+                                  {t('board.action.restoreConfirm')}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="dshc-archive-restore"
+                                  disabled={restoring.has(task.id)}
+                                  onClick={() => { setConfirmingId(null) }}
+                                >
+                                  {t('board.action.restoreCancel')}
+                                </button>
+                              </div>
+                            </div>
+                          ) : null}
                         </article>
                       ))}
                     </div>
