@@ -46,6 +46,29 @@ Client 只在以下全部成立时显示按钮（Host 仍会在 `POST /commander
 
 正常回合在跑（`sessionRunning=true`）不显示；旧 Host / 读不到事件（`turnStateKnown=false`）不显示。
 
+## 3.1 会话运行态与暂停按钮可见性（2026-12-17 修订）
+
+`GET /commander/state` 的 `tasks[]`、SSE `task.updated` 的 `task` 新增两个可选加法字段（`running` / `queued` / `blocked` 且有 `primarySessionId` 时下发）：
+
+```ts
+sessionLive?: boolean     // 主会话是否仍挂在宿主 sessions 服务
+sessionRunning?: boolean  // 主会话当前是否仍在执行回合（已停/回合结束/agent idle 为 false）
+```
+
+数据来源：
+
+- `running`：复用 `runtime.sessionLive` / `runtime.sessionRunning`（事件回合边界 + sessions live 交叉校验）。
+- `queued` / `blocked`：`sessions` live 状态；`running` 优先读 `agents.get(sessionId).status`，无法确认时回退当前轮 `turn/start|turn/end` 边界，最后回退 work link 状态。不写任务状态、不新增路由/存储字段。
+- 快照与 SSE `task.updated` 都携带这两个字段，Client 整行覆盖后不会丢失。
+
+Client 暂停按钮（`canPauseTask`，卡片与详情菜单共用）：
+
+1. 仅 `running` / `queued` / `blocked` 且有 `primarySessionId`；
+2. `running` 要求 `sessionLive !== false` 且 `sessionRunning === true`（回合已结束或会话已停不再显示暂停）；
+3. `queued` 只要求会话仍 live（`sessionLive !== false`），明确已停隐藏；
+4. `blocked` 仅在 `sessionRunning === true` 且 `sessionLive !== false` 时显示（`keepSession:true` 残留会话仍可补停）；默认 stop 后的 blocked 卡（session 已停）不显示；
+5. 旧 Host 缺字段时 `running` 保留旧行为，`blocked` 保守隐藏。
+
 ## 4. 步数与 trace「轮次 · 步」的差异
 
 - trace（dsh-trace-inspect）展示的是**当前 turn 内的 step 序号**（turn N / step M）；

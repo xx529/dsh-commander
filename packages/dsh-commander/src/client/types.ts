@@ -397,6 +397,10 @@ export interface TaskView {
   reportPending?: { since?: number; sessionId?: string }
   /** 当前轮运行统计（仅 running；Host 加法字段）。 */
   runtime?: TaskRuntimeView
+  /** 主会话是否仍挂在宿主 sessions 服务（running/queued/blocked；旧 Host 缺省）。 */
+  sessionLive?: boolean
+  /** 主会话当前是否仍在执行回合（running/queued/blocked；旧 Host 缺省）。 */
+  sessionRunning?: boolean
   [key: string]: unknown
 }
 

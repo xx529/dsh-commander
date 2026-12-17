@@ -43,6 +43,7 @@ import type { DependencyNotifier } from './tasks/notifications.ts'
 import { agentSessionIdOf, createCommanderTools } from './tools/index.ts'
 import { createWorkStatusTracker } from './trigger/status.ts'
 import { createTaskRuntimeTracker, type TaskRuntimeTracker } from './query/task-runtime.ts'
+import { resolveTaskSessionState, type TaskSessionState } from './query/session-state.ts'
 import { backfillStatusEnteredAt } from './tasks/status-entered.ts'
 import { createSessionReconciler } from './tasks/session-reconcile.ts'
 import { createSessionStoppedNotifier, type SessionStoppedNotifier } from './tasks/session-stopped-notice.ts'
@@ -201,8 +202,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   /** 只为未知会话尝试一次 cacheOnly 标题读取，避免每条 task.updated 都 stat 会话。 */
   const titleLookupAttempted = new Set<string>()
 
-  /** 任务变化统一推送：整行 `task.updated`（含当前标题）+ 当前 `tasks.changed` 计数。 */
-  const broadcastTaskChange = (task: TaskRecord): void => {
+  const emitTaskChange = (task: TaskRecord, sessionState?: TaskSessionState): void => {
     const runtime = task.status === 'running' ? taskRuntime?.get(task.id) : undefined
     const currentRuntime = runtime !== undefined && runtime.round === (task.round ?? 1) ? runtime : undefined
     const sessionId = task.primarySessionId
@@ -215,6 +215,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
         ...(workspaceName !== undefined ? { workspaceNames: new Map([[task.workspaceId, workspaceName]]) } : {}),
         ...(dispatchService.currentPending()?.taskId !== undefined ? { pendingDispatchTaskId: dispatchService.currentPending()?.taskId as string } : {}),
         ...(currentRuntime !== undefined ? { runtime: currentRuntime } : {}),
+        ...(sessionState !== undefined ? { sessionState } : {}),
         ...(sessionId !== undefined && title !== undefined
           ? { sessionTitles: new Map([[sessionId, title]]), sessionTitleStates: new Map([[sessionId, 'ready' as const]]) }
           : {}),
@@ -233,6 +234,39 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
         if (latest !== undefined) broadcastTaskChange(latest)
       }).catch(() => undefined)
     }
+  }
+
+  /** 任务变化统一推送：整行 `task.updated`（含当前标题、会话运行态）+ 当前 `tasks.changed` 计数。 */
+  const broadcastTaskChange = (task: TaskRecord): void => {
+    const relevant = task.status === 'running' || task.status === 'queued' || task.status === 'blocked'
+    const sessionId = task.primarySessionId ?? ''
+    if (!relevant || sessionId === '') {
+      emitTaskChange(task)
+      return
+    }
+    const runtime = task.status === 'running' ? taskRuntime?.get(task.id) : undefined
+    const currentRuntime = runtime !== undefined && runtime.round === (task.round ?? 1) ? runtime : undefined
+    if (task.status === 'running' && currentRuntime !== undefined) {
+      emitTaskChange(task, { live: currentRuntime.sessionLive, running: currentRuntime.sessionRunning })
+      return
+    }
+    // queued/blocked 没有 runtime（runtime 只属于 running）：异步查会话真实状态后再推整行。
+    void resolveTaskSessionState({
+      ctx,
+      stores,
+      task,
+      ...(currentRuntime !== undefined ? { runtime: currentRuntime } : {}),
+    }).then((state) => {
+      const latest = stores.tasks.get(task.id) ?? task
+      if (latest.status !== task.status || (latest.primarySessionId ?? '') !== sessionId || (latest.round ?? 1) !== (task.round ?? 1)) {
+        broadcastTaskChange(latest)
+        return
+      }
+      emitTaskChange(latest, state)
+    }).catch(() => {
+      const latest = stores.tasks.get(task.id) ?? task
+      emitTaskChange(latest)
+    })
   }
   const workStatusTracker = createWorkStatusTracker({
     ctx,

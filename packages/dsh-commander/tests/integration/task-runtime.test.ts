@@ -20,6 +20,8 @@ interface RuntimeTaskRow {
     sessionLive: boolean
     turnStateKnown: boolean
   }
+  sessionLive?: boolean
+  sessionRunning?: boolean
 }
 
 async function createRuntimeHost() {
@@ -108,6 +110,8 @@ test('snapshot exposes running runtime with current-round steps and turn state',
   assert.equal(row.runtime.turnStateKnown, true)
   assert.ok(row.runtime.startedAt >= host.events[0]!.time)
   assert.ok(row.runtime.elapsedMs >= 55_000)
+  assert.equal(row.sessionLive, true)
+  assert.equal(row.sessionRunning, true)
 })
 
 test('turn/end 让任务自动进待验收（待报），运行统计随之收起', async () => {
@@ -135,6 +139,8 @@ test('a running task whose session is gone is reported stopped even without turn
   const row = (state.body as { tasks: RuntimeTaskRow[] }).tasks.find(task => task.id === host.task.id)
   assert.equal(row?.runtime?.sessionLive, false)
   assert.equal(row?.runtime?.sessionRunning, false)
+  assert.equal(row?.sessionLive, false)
+  assert.equal(row?.sessionRunning, false)
   assert.equal(row?.status, 'running')
 })
 

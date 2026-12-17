@@ -13,6 +13,7 @@ import type { FormerCommander, RotationView } from '../rotation/service.ts'
 import { isReady, waitingFor, hasPendingDependents, gatingWaitingFor, edgeMode, edgeExplicit, edgeState, blockingDownstreamCount, dependentsOf, unlockableDownstreamCount } from '../tasks/dependencies.ts'
 import { readSessionTitlesCached } from '../session/session-content.ts'
 import type { TaskRoundRuntime } from '../query/task-runtime.ts'
+import { resolveTaskSessionState, type TaskSessionState } from '../query/session-state.ts'
 import { deriveStatusEnteredAt } from '../tasks/status-entered.ts'
 import { readableWorkspaceName, resolveWorkspaceNames, workspaceNameOfTask } from '../workspace-names.ts'
 import { ACTIVE_TASK_STATUSES } from '../query/tasks.ts'
@@ -98,6 +99,10 @@ export interface TaskView {
   reportPending?: { since: number; sessionId?: string }
   /** 当前轮运行统计（running 任务才有；加法字段）。 */
   runtime?: TaskRoundRuntime
+  /** 主会话是否仍挂在宿主 sessions 服务（running/queued/blocked；旧 Host 缺省）。 */
+  sessionLive?: boolean
+  /** 主会话当前是否仍在执行回合（running/queued/blocked；旧 Host 缺省）。 */
+  sessionRunning?: boolean
 }
 
 export interface CommanderSnapshot {
@@ -237,7 +242,7 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
 }
 
 /** 任务记录 → 看板行（snapshot 与 SSE `task.updated` 共用，保证两端字段一致）。 */
-export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime }): TaskView {
+export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime; sessionState?: TaskSessionState }): TaskView {
   const lookup = dependencies?.lookup ?? (() => undefined)
   const waiting = waitingFor(task, lookup)
   const gatedWaiting = gatingWaitingFor(task, lookup)
@@ -300,6 +305,9 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
     pendingDispatch: dependencies?.pendingDispatchTaskId === task.id,
     ...(task.reportPending !== undefined ? { reportPending: task.reportPending } : {}),
     ...(dependencies?.runtime !== undefined ? { runtime: dependencies.runtime } : {}),
+    ...(dependencies?.sessionState !== undefined
+      ? { sessionLive: dependencies.sessionState.live, sessionRunning: dependencies.sessionState.running }
+      : {}),
   }
 }
 
@@ -454,6 +462,20 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
         .map((task) => deps.runtime?.ensure(task)),
     )
   }
+  // 会话运行态：暂停按钮按 session 实际状态显示（blocked keepSession / 默认已停、queued 等）。
+  const sessionStates = new Map<string, TaskSessionState>()
+  await Promise.allSettled(tasks.map(async (task) => {
+    if (!(task.status === 'running' || task.status === 'queued' || task.status === 'blocked')) return
+    if ((task.primarySessionId ?? '') === '') return
+    const runtime = task.status === 'running' ? deps.runtime?.get(task.id) : undefined
+    const state = await resolveTaskSessionState({
+      ctx: deps.ctx,
+      stores: deps.stores,
+      task,
+      ...(runtime !== undefined ? { runtime } : {}),
+    })
+    if (state !== undefined) sessionStates.set(task.id, state)
+  }))
   const counts = countTaskStatuses(allTasks)
   const lookup = (id: string): TaskRecord | undefined => allTasks.find((task) => task.id === id)
   const pendingDispatchTaskId = (deps.pendingDispatch as { taskId?: unknown } | null | undefined)?.taskId
@@ -517,6 +539,7 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
       workspaceNames: workspaceResolution.names,
       ...(pendingTaskId !== undefined ? { pendingDispatchTaskId: pendingTaskId } : {}),
       ...(task.status === 'running' && deps.runtime?.get(task.id) !== undefined && deps.runtime.get(task.id)?.round === (task.round ?? 1) ? { runtime: deps.runtime.get(task.id) as TaskRoundRuntime } : {}),
+      ...(sessionStates.get(task.id) !== undefined ? { sessionState: sessionStates.get(task.id) as TaskSessionState } : {}),
     })),
     archiveSummary,
     workSessions: workLinks.map((link) => {

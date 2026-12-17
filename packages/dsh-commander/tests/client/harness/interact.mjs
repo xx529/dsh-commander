@@ -933,7 +933,7 @@ const boardTasks = [
   { id: 'task_p', title: '待确认任务', status: 'proposed', workspaceId: 'ws_1', priority: 'high', updatedAt: 9, acceptanceCount: 0, primarySessionId: 'sess_1', primarySessionTitle: 'block 任务未停止会话复现与定位', assignments: ['sess_old_round'], requirement: '会话修复', dependsOn: ['task_q'], waitingFor: ['task_q'], ready: false },
   { id: 'task_q', title: '待运行任务', status: 'queued', workspaceId: 'ws_1', priority: 'normal', lastActivityAt: 1 },
   { id: 'task_a', title: '进行中任务', status: 'running', workspaceId: 'ws_1', requirement: '会话修复', priority: 'normal', lastActivityAt: 2, primarySessionId: 'sess_repair', capability: { status: 'inherited', enabledCount: 0, disabledCount: 0 }, runtime: { round: 1, startedAt: Date.now() - 65_000, elapsedMs: 65_000, steps: 7, sessionRunning: false, sessionLive: true, turnStateKnown: true } },
-  { id: 'task_b', title: '受阻任务', status: 'blocked', workspaceId: 'ws_1', block: { code: 'delivery_failed', since: 4 } },
+  { id: 'task_b', title: '受阻任务', status: 'blocked', workspaceId: 'ws_1', block: { code: 'delivery_failed', since: 4 }, primarySessionId: 'sess_dead', primarySessionTitle: '已停止会话', sessionLive: false, sessionRunning: false },
   { id: 'task_r', title: '待验收任务', goal: '把订单导出开关做好，覆盖边界用例与回滚路径', status: 'review', workspaceId: 'ws_1', requirement: '会话修复', round: 1, acceptanceCount: 2, updatedAt: 5, primarySessionId: 'sess_1', primarySessionTitle: 'block 任务未停止会话复现与定位', capability: { status: 'applied', enabledCount: 3, disabledCount: 2 } },
   { id: 'task_d', title: '完成的任务', status: 'done', workspaceId: 'ws_1', updatedAt: 3 },
 ]
@@ -1385,10 +1385,29 @@ await act(async () => {
 })
 
 // 悬停操作顺序固定：密度视图动作 → 打开会话 → 暂停会话 → 补投回报 → 取消。
-check('card actions keep the fixed order density → open → pause → repair → cancel',
+// task_a 当前回合已结束（sessionRunning=false）→ 不显示暂停，只保留补投回报与取消。
+check('card actions keep the fixed order density → open → repair → cancel for stopped turn',
   JSON.stringify([...cardEl('task_a').querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action')))
-  === JSON.stringify(['toggle-density', 'open-session', 'pause', 'repair-reply', 'cancel']),
+  === JSON.stringify(['toggle-density', 'open-session', 'repair-reply', 'cancel']),
   JSON.stringify([...cardEl('task_a').querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action'))))
+// 受阻且 session 已停止：不显示暂停按钮（用户截图回归）。
+check('blocked card with a stopped session does not offer pause',
+  cardEl('task_b').querySelector('.dshc-board-card-actions button[data-action="pause"]') === null,
+  JSON.stringify([...cardEl('task_b').querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action'))))
+// 受阻但 keepSession 会话仍在跑：保留补停入口。
+await act(async () => {
+  boardStore.notify({
+    tasks: boardTasks.map(row => (row.id === 'task_b'
+      ? { ...row, sessionLive: true, sessionRunning: true }
+      : row)),
+    counts: { review: 1, done: 1 }, pendingDispatch: null,
+  })
+})
+check('blocked keepSession card with a running session still offers pause',
+  cardEl('task_b').querySelector('.dshc-board-card-actions button[data-action="pause"]') !== null)
+await act(async () => {
+  boardStore.notify({ tasks: boardTasks, counts: { review: 1, done: 1 }, pendingDispatch: null })
+})
 
 // Review 卡片 hover 快捷验收：一次点击直接 POST，不打开详情抽屉。
 const quickAcceptCard = cardEl('task_r')
@@ -1427,6 +1446,10 @@ await act(async () => {
 check('normal running card does not offer replay-report', cardEl('task_a').querySelector('.dshc-board-card-actions button[data-action="repair-reply"]') === null)
 check('normal running card keeps the timer live',
   cardEl('task_a').querySelector('.dshc-board-card-run')?.getAttribute('data-running') === 'true')
+check('normal running card keeps the pause action in fixed order',
+  JSON.stringify([...cardEl('task_a').querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action')))
+  === JSON.stringify(['toggle-density', 'open-session', 'pause', 'cancel']),
+  JSON.stringify([...cardEl('task_a').querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action'))))
 await act(async () => {
   boardStore.notify({
     tasks: boardTasks.map(row => (row.id === 'task_a'
@@ -1436,6 +1459,8 @@ await act(async () => {
   })
 })
 check('stopped-turn running card shows replay-report again', cardEl('task_a').querySelector('.dshc-board-card-actions button[data-action="repair-reply"]') !== null)
+check('stopped-turn running card hides pause again',
+  cardEl('task_a').querySelector('.dshc-board-card-actions button[data-action="pause"]') === null)
 const repairsBefore = boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.repairReply === 'task_a').length
 const repairButtonAgain = cardEl('task_a').querySelector('.dshc-board-card-actions button[data-action="repair-reply"]')
 await act(async () => { repairButtonAgain?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })

@@ -1197,12 +1197,29 @@ test('hover bubble counts merge draft+proposed, queued+running, and exclude tras
   assert.deepEqual(boardColumnCounts([]).map(item => item.count), [0, 0, 0, 0, 0])
 })
 
-test('pause 按钮只在 running/queued/blocked 且有 primary session 时出现；manual 受阻展示原因', () => {
+test('pause 按钮按 session 实际运行状态显示；受阻且会话已停不显示；manual 受阻展示原因', () => {
+  const runtime = (sessionRunning: boolean, sessionLive: boolean) => ({
+    round: 1, startedAt: 1, elapsedMs: 10, steps: 2, sessionRunning, sessionLive, turnStateKnown: true,
+  })
+  // running：会话仍在跑才显示；回合已结束 / 会话已停都不显示。
+  assert.equal(canPauseTask(task({ id: 'r', status: 'running', primarySessionId: 's', runtime: runtime(true, true) })), true)
+  assert.equal(canPauseTask(task({ id: 'r', status: 'running', primarySessionId: 's', runtime: runtime(false, true) })), false)
+  assert.equal(canPauseTask(task({ id: 'r', status: 'running', primarySessionId: 's', runtime: runtime(true, false) })), false)
+  // 旧 Host（无 runtime/session 字段）：running 保留旧行为。
   assert.equal(canPauseTask(task({ id: 'r', status: 'running', primarySessionId: 's' })), true)
+  // queued：会话还 live 就显示；明确已停隐藏；旧 Host 缺字段保留。
+  assert.equal(canPauseTask(task({ id: 'q', status: 'queued', primarySessionId: 's', sessionLive: true, sessionRunning: false })), true)
+  assert.equal(canPauseTask(task({ id: 'q', status: 'queued', primarySessionId: 's', sessionLive: false, sessionRunning: false })), false)
   assert.equal(canPauseTask(task({ id: 'q', status: 'queued', primarySessionId: 's' })), true)
-  assert.equal(canPauseTask(task({ id: 'b', status: 'blocked', primarySessionId: 's' })), true)
+  // blocked：默认 block 已停会话 → 不显示；keepSession 会话仍在跑才显示补停。
+  assert.equal(canPauseTask(task({ id: 'b', status: 'blocked', primarySessionId: 's', sessionLive: false, sessionRunning: false })), false)
+  assert.equal(canPauseTask(task({ id: 'b', status: 'blocked', primarySessionId: 's', sessionLive: true, sessionRunning: false })), false)
+  assert.equal(canPauseTask(task({ id: 'b', status: 'blocked', primarySessionId: 's', sessionLive: true, sessionRunning: true })), true)
+  assert.equal(canPauseTask(task({ id: 'b', status: 'blocked', primarySessionId: 's' })), false)
+  // 无主会话 / 其它状态不显示。
   assert.equal(canPauseTask(task({ id: 'n', status: 'running' })), false)
   assert.equal(canPauseTask(task({ id: 'd', status: 'done', primarySessionId: 's' })), false)
+  assert.equal(canPauseTask(task({ id: 'v', status: 'review', primarySessionId: 's', sessionLive: true, sessionRunning: true })), false)
   assert.equal(blockDisplayText(task({ id: 'm', block: { reason: '让路', code: 'manual' } })), '让路')
   assert.equal(blockDisplayText(task({ id: 'x', block: { reason: '等外部依赖' } })), '等外部依赖')
   assert.equal(blockDisplayText(task({ id: 'f', block: { reason: 'x', code: 'delivery_failed' } })), 'delivery_failed')

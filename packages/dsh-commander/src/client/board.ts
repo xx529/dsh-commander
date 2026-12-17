@@ -1113,9 +1113,27 @@ export function canCancelTask(task: TaskView): boolean {
   return !['done', 'cancelled', 'archived'].includes(task.status ?? '')
 }
 
-/** 看板「暂停会话」按钮：running/queued/blocked 且有 primary session（blocked 用于 keepSession 后补停）。 */
+/**
+ * 看板「暂停会话」按钮：按 session 实际运行状态显示，而不是只看任务状态。
+ *
+ * - running：会话仍在跑（live 且当前回合未结束）才显示；回合已结束/会话已停不再显示伪「暂停」。
+ * - queued：排队中只要有 live 会话（尚未运行/等待运行）就可以暂停；明确已停才隐藏。
+ * - blocked：默认 block 会先停会话，只有 keepSession 后会话仍在执行（running=true）才显示补停按钮；
+ *   已停止/不确定一律不显示。
+ * - 旧 Host 缺 sessionLive/sessionRunning 时：running 保留旧行为；blocked 保守按已停隐藏。
+ */
 export function canPauseTask(task: TaskView): boolean {
-  return ['running', 'queued', 'blocked'].includes(task.status ?? '') && (task.primarySessionId ?? '') !== ''
+  const status = task.status ?? ''
+  if (!(status === 'running' || status === 'queued' || status === 'blocked')) return false
+  if ((task.primarySessionId ?? '') === '') return false
+  const runtime = task.runtime !== undefined && task.runtime.round === taskRoundOf(task) ? task.runtime : undefined
+  const live = task.sessionLive ?? runtime?.sessionLive
+  const running = task.sessionRunning ?? runtime?.sessionRunning
+  if (status === 'queued') return live !== false
+  if (live === false) return false
+  if (running !== undefined) return running === true
+  if (live === true) return true
+  return status === 'running'
 }
 
 /** 受阻文案：manual code 不展示原始 code，优先展示原因；机器 code 保留 code。 */
