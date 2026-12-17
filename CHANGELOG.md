@@ -2,6 +2,13 @@
 
 本文件记录 dsh-commander 的版本变更摘要；各项改动的验证证据见 `docs/validation/` 下对应报告。
 
+## 0.4.3 — 2026-12-17
+
+### 修复
+
+- 受阻且会话已停止的任务卡不再显示「暂停会话」按钮：Host 快照与 SSE `task.updated` 补充 `sessionLive` / `sessionRunning`（按 sessions live、agents 状态、当前轮回合边界与 work link 派生），Client `canPauseTask` 按会话实际运行状态控制暂停按钮（`running` 需会话 live 且回合在跑、`queued` 需会话 live、`blocked` 仅 `keepSession` 残留会话仍在跑时显示）；卡片与详情菜单共用同一判定（`task_mxrkchp3874aa3`）。
+- 运行中卡片移除「较久无新事件」提示：删除 stall 判定/降级分支、停顿定时器、样式与中英文文案，活动块仅保留「会话已停止 / 事件流已断开」环境降级文字；Host `lastEventAt` 数据字段保留（`task_mxrkatvzcd7726`）。
+
 ## 0.4.2 — 2026-12-15
 
 ### 新增（仅 Client 半）
