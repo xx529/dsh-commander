@@ -114,7 +114,8 @@ interface TaskToolActivity {
 ```
 
 - 状态只由 icon 表达：进行中转圈、完成打勾、失败叉；折叠行与展开行都不渲染「执行中/完成/失败」文字。失败工具的原始错误名仍在行 `title` 与 icon `aria-label` 里。
-- 环境级降级（`会话已停止` / `事件流已断开` / `较久无新事件`）保留文字：这三种状态无法只靠一个图标区分，文字是必要的失败说明。
+- 环境级降级（`会话已停止` / `事件流已断开`）保留文字：这两种状态无法只靠一个图标区分，文字是必要的失败说明。
+- 2026-12-17 修订：运行中卡片移除「较久无新事件」提示及其判定/样式（用户反馈）；Host 仍保留 `lastEventAt` 数据字段，Client 不再据「长时间无事件」做降级显示。
 - icon → 工具名间距为 **6px**，直接复用 `.dshc-board-card-identity-row` 的 `--dshc-board-identity-x-gap`（卡片身份行：工作区/需求/轮次）；展开行 `column-gap` 同源。
 - 没有工具时仍显示脉冲点 +「思考中 / 等待回复 / 刚派发…」。
 - 点击折叠行展开最近 `ACTIVITY_EXPANDED_LIMIT = 5` 条；再次点击 / 点外部 / `Esc` 收起。hover 只提亮，不作为展开触发。时间仍按第 2 轮口径：进行中自增、完成固定、缺 endTime 不显示时间。
@@ -145,14 +146,13 @@ interface TaskToolActivity {
 | 空态（刚派发） | 灰点 +「刚派发，等待会话响应」，不显示假时间 |
 | 会话停止 | 红点 +「会话已停止」；running 工具显示失败（`session-stopped`） |
 | 事件断流 | SSE `connection !== 'live'` 且卡片仍在跑：琥珀色 +「事件流已断开」 |
-| 长时间无事件 | 回合在跑、无 running 工具、`>2min` 无事件：琥珀色 +「较久无新事件」 |
 | 回合结束 | 灰点 +「本轮已结束」，保留最近工具供展开回看 |
 
 ## 4. 刷新与性能
 
 - **只对 running 卡生效**：活动块只在 `task.status === 'running' && runtime.round === task.round` 时挂载；其它卡片零额外开销。
 - **Host 合并推送**：`turn/start`、`step/start`、`turn/end` 保持既有立即 `task.updated`；高频的 `tool/call` / `tool/result` 走 150ms 尾随合并（同一任务一个窗口最多推一次整行）。SSE 事件名与客户端合并逻辑不变。
-- **Client 时间刷新**：进行中工具由 `LiveTime` 小组件每秒 tick，只有这一行重渲染；已完成行 `React.memo` + 固定耗时，父级 stall tick 也不会重渲染它们。无 running 工具时才为「长时间无事件」起 1s tick。
+- **Client 时间刷新**：进行中工具由 `LiveTime` 小组件每秒 tick，只有这一行重渲染；已完成行 `React.memo` + 固定耗时；父级活动更新不会重渲染它们，无 running 工具时也不再有额外的 1s tick。
 - **不新增轮询**：冷启动/重连沿用快照水合；断流由 `connection` 状态和 `lastEventAt` 判定。
 - **展开不发请求**：列表数据全部来自已经下发的 `recent`。
 

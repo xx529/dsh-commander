@@ -3,7 +3,7 @@
  *
  * Host 已经把会话事件折成 `runtime.activity`：工具名、单行摘要、开始/结束时间与成败。
  * 这里只负责「现在该显示什么」：当前动作、状态文案、最近 5 条轨迹，以及空态/会话停止/
- * 事件断流/长时间无事件的降级。工具耗时由渲染层区分：
+ * 事件断流的降级。工具耗时由渲染层区分：
  *   - 进行中：每秒自增（只有这一行起 interval）；
  *   - 已结束：固定为 call/result 的差值（缺 endTime 时显示「已完成」、不显示递增时间）。
  * 不读 DOM、不发请求。
@@ -15,9 +15,6 @@ import type {
   TaskRuntimeView,
   TaskToolActivityView,
 } from './types'
-
-/** 回合在跑但超过该时长没有任何事件 → 标「可能无响应」（本回合不在工具执行中时）。 */
-export const ACTIVITY_STALL_MS = 120_000
 
 /** 点击展开时最多展示的最近工具数。 */
 export const ACTIVITY_EXPANDED_LIMIT = 5
@@ -52,7 +49,6 @@ export interface ActivityView {
   status: string
   stopped: boolean
   connectionLost: boolean
-  stalled: boolean
   running: boolean
   /** 最近工具（最新在前，≤5 条）；展开列表用。 */
   all: readonly TaskToolActivityView[]
@@ -155,19 +151,16 @@ function connectionLostOf(connection: ConnectionPhase): boolean {
 /**
  * 把 Host 的 activity + runtime 状态折成卡片可直接渲染的视图。
  *
- * 降级优先级：会话停止 > 事件断流 > 长时间无事件 > 工具自身状态 > phase。
+ * 降级优先级：会话停止 > 事件断流 > 工具自身状态 > phase。
  * 这样失败态永远比「还在思考」更显眼。
- *
- * @param now - 仅用于判断「长时间无事件」；工具时间的自增由渲染层的 LiveTime 负责。
  */
 export function deriveActivityView(input: {
   activity: TaskRoundActivityView | undefined
-  runtime: Pick<TaskRuntimeView, 'sessionRunning' | 'sessionLive' | 'startedAt'>
+  runtime: Pick<TaskRuntimeView, 'sessionRunning' | 'sessionLive'>
   connection: ConnectionPhase
-  now: number
   t: Translate
 }): ActivityView {
-  const { runtime, connection, now, t } = input
+  const { runtime, connection, t } = input
   const activity = input.activity ?? { phase: 'starting', recent: [], toolCalls: 0 }
   const current = activity.current
     ?? activity.recent.find((entry) => entry.status === 'running')
@@ -175,18 +168,12 @@ export function deriveActivityView(input: {
   const running = runtime.sessionRunning === true && runtime.sessionLive !== false
   const stopped = runtime.sessionLive === false
   const connectionLost = running && connectionLostOf(connection)
-  const lastAt = activity.lastEventAt ?? runtime.startedAt
-  const stalled = running
-    && current?.status !== 'running'
-    && now - lastAt > ACTIVITY_STALL_MS
 
   const degraded = stopped
     ? t('board.activity.stopped')
     : connectionLost
       ? t('board.activity.disconnected')
-      : stalled
-        ? t('board.activity.stalled')
-        : undefined
+      : undefined
   let status: string
   let tone: ActivityTone
   if (degraded !== undefined) {
@@ -222,7 +209,6 @@ export function deriveActivityView(input: {
     status,
     stopped,
     connectionLost,
-    stalled,
     running,
     all: activity.recent.slice(0, ACTIVITY_EXPANDED_LIMIT),
     toolCalls: activity.toolCalls,

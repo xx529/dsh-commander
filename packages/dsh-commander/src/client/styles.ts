@@ -1055,8 +1055,7 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 }
 .dshc-activity-compact-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .dshc-activity-compact[data-state='stopped'] .dshc-activity-compact-text { color: var(--dsw-alias-state-error-primary); }
-.dshc-activity-compact[data-state='disconnected'] .dshc-activity-compact-text,
-.dshc-activity-compact[data-state='stalled'] .dshc-activity-compact-text { color: var(--dsw-alias-state-warn-primary); }
+.dshc-activity-compact[data-state='disconnected'] .dshc-activity-compact-text { color: var(--dsw-alias-state-warn-primary); }
 /* reduced-motion：展开高度与行入场直接跳变。 */
 @media (prefers-reduced-motion: reduce) {
   .dshc-activity-expand { transition: none; }

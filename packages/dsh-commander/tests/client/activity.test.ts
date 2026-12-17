@@ -3,7 +3,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ACTIVITY_EXPANDED_LIMIT,
-  ACTIVITY_STALL_MS,
   activityMotionOf,
   deriveActivityView,
   finishedDurationOf,
@@ -13,7 +12,7 @@ import {
   toolStatusText,
   toolTimeOf,
 } from '../../src/client/activity.ts'
-import { fallbackTranslate } from '../../src/client/locales.ts'
+import { DICTIONARIES, fallbackTranslate } from '../../src/client/locales.ts'
 import { STYLES } from '../../src/client/styles.ts'
 import type { TaskRoundActivityView, TaskRuntimeView, TaskToolActivityView } from '../../src/client/types.ts'
 
@@ -94,7 +93,6 @@ test('deriveActivityView returns one headline summary with status and at most 5 
     activity: activity({ recent, toolCalls: 9 }),
     runtime: runtime(),
     connection: 'live',
-    now: 10_000,
     t,
   })
   assert.equal(view.headline, 'tool0')
@@ -105,12 +103,11 @@ test('deriveActivityView returns one headline summary with status and at most 5 
   assert.equal(view.tone, 'success')
 })
 
-test('running tool, stopped session, broken stream and stall keep the degraded status priority', () => {
+test('running tool, stopped session and broken stream keep the degraded status priority', () => {
   const running = deriveActivityView({
     activity: activity({ recent: [tool({ status: 'running', endedAt: undefined, durationMs: undefined })] }),
     runtime: runtime(),
     connection: 'live',
-    now: 5_000,
     t,
   })
   assert.equal(running.tone, 'live')
@@ -121,7 +118,6 @@ test('running tool, stopped session, broken stream and stall keep the degraded s
     activity: activity({ recent: [tool({ status: 'error', error: 'session-stopped' })] }),
     runtime: runtime({ sessionLive: false, sessionRunning: false }),
     connection: 'live',
-    now: 5_000,
     t,
   })
   assert.equal(stopped.tone, 'error')
@@ -131,21 +127,27 @@ test('running tool, stopped session, broken stream and stall keep the degraded s
     activity: activity({ recent: [tool({ status: 'running' })] }),
     runtime: runtime(),
     connection: 'reconnecting',
-    now: 5_000,
     t,
   })
   assert.equal(lost.tone, 'warn')
   assert.equal(lost.status, '事件流已断开')
+})
 
-  const stalled = deriveActivityView({
+test('long silence without new events no longer renders a stall warning', () => {
+  const idle = deriveActivityView({
     activity: activity({ phase: 'thinking', recent: [], toolCalls: 0, lastEventAt: 1_000 }),
     runtime: runtime(),
     connection: 'live',
-    now: 1_000 + ACTIVITY_STALL_MS + 1,
     t,
   })
-  assert.equal(stalled.tone, 'warn')
-  assert.equal(stalled.status, '较久无新事件')
+  assert.equal(idle.tone, 'live')
+  assert.equal(idle.status, '')
+  assert.equal(idle.headline, '思考中')
+  assert.equal(idle.title, '思考中')
+  assert.equal('stalled' in idle, false)
+  assert.equal(DICTIONARIES.zh['board.activity.stalled'], undefined)
+  assert.equal(DICTIONARIES.en['board.activity.stalled'], undefined)
+  assert.equal(STYLES.includes("data-state='stalled'"), false)
 })
 
 test('waiting phase has its own headline and no duplicate status line', () => {
@@ -153,7 +155,6 @@ test('waiting phase has its own headline and no duplicate status line', () => {
     activity: { phase: 'waiting', recent: [], toolCalls: 0, lastEventAt: 1_300, lastReplyAt: 1_300 },
     runtime: runtime(),
     connection: 'live',
-    now: 4_000,
     t,
   })
   assert.equal(waiting.headline, '等待回复')

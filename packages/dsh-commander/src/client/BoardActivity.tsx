@@ -46,18 +46,6 @@ function useReducedMotion(): boolean {
   return reduced
 }
 
-/** 只为「回合在跑且没有进行中工具」的情况起 stall 检测 interval（工具时间另有 LiveTime）。 */
-function useStallNow(active: boolean): number {
-  const [now, setNow] = React.useState(() => Date.now())
-  React.useEffect(() => {
-    if (!active) return undefined
-    setNow(Date.now())
-    const timer = window.setInterval(() => { setNow(Date.now()) }, 1_000)
-    return () => { window.clearInterval(timer) }
-  }, [active])
-  return now
-}
-
 /** 进行中工具的实时耗时：只有这个小组件每秒重渲染，已完成行不参与。 */
 function LiveTime({ startedAt, className }: { startedAt: number; className?: string | undefined }): ReactNode {
   const [now, setNow] = React.useState(() => Date.now())
@@ -119,7 +107,7 @@ interface RecentRowProps {
   register: (callId: string, element: HTMLLIElement | null) => void
 }
 
-/** 展开列表的一条：默认在同一条数据上不重渲染（父级 stall tick 不更新已完成行）。 */
+/** 展开列表的一条：默认在同一条数据上不重渲染（父级活动更新不重渲染已完成行）。 */
 const RecentRow = React.memo(function RecentRow({ entry, fresh, t, register }: RecentRowProps): ReactNode {
   const error = toolErrorDetail(entry)
   return (
@@ -150,9 +138,7 @@ const RecentRow = React.memo(function RecentRow({ entry, fresh, t, register }: R
 export function BoardActivity({ runtime, activity, connection, t }: BoardActivityProps): ReactNode {
   const reducedMotion = useReducedMotion()
   const motion = activityMotionOf(reducedMotion)
-  const hasRunningTool = activity.recent.some((entry) => entry.status === 'running')
-  const now = useStallNow(runtime.sessionRunning === true && runtime.sessionLive !== false && !hasRunningTool)
-  const view = deriveActivityView({ activity, runtime, connection, now, t })
+  const view = deriveActivityView({ activity, runtime, connection, t })
   const rows = view.all
   const expandable = rows.length > 1
   const [expanded, setExpanded] = React.useState(false)
@@ -249,7 +235,7 @@ export function BoardActivity({ runtime, activity, connection, t }: BoardActivit
       className="dshc-activity"
       data-tone={view.tone}
       data-phase={view.phase}
-      data-state={view.stopped ? 'stopped' : view.connectionLost ? 'disconnected' : view.stalled ? 'stalled' : 'live'}
+      data-state={view.stopped ? 'stopped' : view.connectionLost ? 'disconnected' : 'live'}
       data-expanded={expanded ? 'true' : 'false'}
       data-motion={motion}
       data-expandable={expandable ? 'true' : 'false'}
@@ -292,7 +278,7 @@ export function BoardActivity({ runtime, activity, connection, t }: BoardActivit
                 {view.detail}
               </span>
             )}
-            {(view.stopped || view.connectionLost || view.stalled) && view.status !== '' ? (
+            {(view.stopped || view.connectionLost) && view.status !== '' ? (
               <>
                 <span className="dshc-activity-sep" aria-hidden>·</span>
                 <span className="dshc-activity-status" data-tone={view.tone}>{view.status}</span>
@@ -332,12 +318,12 @@ export function BoardActivity({ runtime, activity, connection, t }: BoardActivit
 
 /** 紧凑卡活动指示：单行脉冲点 + 工具名，不新增行、不再起 interval。 */
 export function BoardActivityCompact({ runtime, activity, connection, t }: BoardActivityProps): ReactNode {
-  const view = deriveActivityView({ activity, runtime, connection, now: Date.now(), t })
+  const view = deriveActivityView({ activity, runtime, connection, t })
   return (
     <span
       className="dshc-activity-compact"
       data-tone={view.tone}
-      data-state={view.stopped ? 'stopped' : view.connectionLost ? 'disconnected' : view.stalled ? 'stalled' : 'live'}
+      data-state={view.stopped ? 'stopped' : view.connectionLost ? 'disconnected' : 'live'}
       title={view.title}
       aria-label={view.title}
     >
