@@ -59,13 +59,12 @@ function snapshot(counts) {
   }
 }
 
-async function mount(configPatch) {
+async function mount(configPatch, data = snapshot({ running: 3, queued: 2, review: 1 })) {
   const dom = new JSDOM('<!doctype html><html><head></head><body><div id="root"></div></body></html>', {
     runScripts: 'dangerously', url: 'http://127.0.0.1:55112/', pretendToBeVisual: true,
   })
   const { window } = dom
   window.__COMMANDER_SHELL__ = { token: 'harness', locale: 'zh', role: 'ball' }
-  const data = snapshot({ running: 3, queued: 2, review: 1 })
   let config = { ui: { theme: 'follow', entryPosition: 'br', entryEnabled: true, nativeShell: true, orbActivity: 'f', orbIncludeQueued: false, ...configPatch } }
   window.fetch = async url => (String(url).includes('/commander/config')
     ? { ok: true, status: 200, json: async () => ({ config }) }
@@ -96,6 +95,17 @@ check('review count no longer renders a ball badge', first.window.document.query
 first.setOrbActivity('off')
 check('settings switch applies live via commander.config', await waitFor(() => first.window.document.querySelector('.dshcn-activity-canvas') === null))
 first.dom.window.close()
+
+// 1b) 仅有受阻任务（2026-12-18）：球右上不再显示黄色角标。
+const blockedData = snapshot(
+  { blocked: 1 },
+  [{ id: 't_blocked', title: '受阻任务', status: 'blocked', workspaceId: 'ws_1', updatedAt: 1 }],
+)
+const blockedMount = await mount({}, blockedData)
+const blockedBound = await waitFor(() => blockedMount.window.document.querySelector('.dshcn-ball')?.getAttribute('data-bound') === 'true')
+check('ball binds the blocked-only snapshot', blockedBound)
+check('blocked count no longer renders a ball badge', blockedMount.window.document.querySelector('.dshcn-badge') === null)
+blockedMount.dom.window.close()
 
 // 2) off：Canvas 不渲染。
 const second = await mount({ orbActivity: 'off' })

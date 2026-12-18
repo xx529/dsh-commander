@@ -144,16 +144,16 @@ export interface BadgeInput {
 }
 
 /**
- * 浮球角标：去掉「待验收」数字（2026-12-03 用户决定）。
+ * 浮球角标：只展示可操作的待处理数（派发确认 / 审批）。
  *
- * 待验收状态与计数仍在 `counts.review` / 看板 / 悬停胶囊里，只是不再以数字出现在球上。
- * review 原本优先级高于 blocked：跳过 review 后要补算 blocked，避免角标被 review 吞掉。
+ * 「待验收」（2026-12-03）与「受阻」（2026-12-18）都仍保留状态、看板与悬停胶囊计数，
+ * 只是不再以数字出现在球上；否则仅有受阻任务时会一直挂一个误导性的黄色 1。
+ * `deriveCommanderBadge` / `deriveBadgeHints` 的冻结优先级与其余徽标计数不受影响。
  */
 export function deriveBallBadge(input: BadgeInput): CommanderBadge | null {
   const badge = deriveCommanderBadge(input)
-  if (badge?.kind !== 'review') return badge
-  const blocked = countOf(input.counts, 'blocked', input.tasks, 'blocked')
-  return blocked > 0 ? { kind: 'blocked', count: blocked } : null
+  if (badge === null || badge.kind === 'review' || badge.kind === 'blocked') return null
+  return badge
 }
 
 /** Derive the highest-priority badge: dispatch > approval > review > blocked. */

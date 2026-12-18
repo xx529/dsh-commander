@@ -104,33 +104,47 @@ test('deriveCommanderBadge follows the frozen priority order', () => {
   )
 })
 
-test('deriveBallBadge never shows the review count on the ball', () => {
+test('deriveBallBadge only shows actionable dispatch/approval counts, never review or blocked', () => {
   // 只有待验收：球上不出数字（状态仍在 counts 里）。
   assert.equal(
     deriveBallBadge({ hasPendingDispatch: false, approvalCount: 0, counts: { review: 3 } }),
     null,
   )
-  // 待验收 + 受阻：review 不再吞掉 blocked，角标退到 blocked。
-  assert.deepEqual(
-    deriveBallBadge({ hasPendingDispatch: false, approvalCount: 0, counts: { review: 3, blocked: 2 } }),
-    { kind: 'blocked', count: 2 },
+  // 只有受阻：球上同样不出数字（2026-12-18；看板/胶囊计数保留）。
+  assert.equal(
+    deriveBallBadge({ hasPendingDispatch: false, approvalCount: 0, counts: { blocked: 1 } }),
+    null,
   )
-  // 审批/派发优先级不受影响。
+  // 待验收 + 受阻也不在球上冒数字。
+  assert.equal(
+    deriveBallBadge({ hasPendingDispatch: false, approvalCount: 0, counts: { review: 3, blocked: 2 } }),
+    null,
+  )
+  // 审批/派发优先级与数字不受 review/blocked 影响。
   assert.deepEqual(
-    deriveBallBadge({ hasPendingDispatch: false, approvalCount: 2, counts: { review: 3 } }),
+    deriveBallBadge({ hasPendingDispatch: false, approvalCount: 2, counts: { review: 3, blocked: 1 } }),
     { kind: 'approval', count: 2 },
   )
   assert.deepEqual(
-    deriveBallBadge({ hasPendingDispatch: true, approvalCount: 2, counts: { review: 3 } }),
+    deriveBallBadge({ hasPendingDispatch: true, approvalCount: 2, counts: { review: 3, blocked: 1 } }),
     { kind: 'dispatch', count: 1 },
   )
-  // 快照缺 counts 时同样按 tasks 兜底。
+  // 快照缺 counts 时同样按 tasks 兜底：review/blocked 都不出角标。
   assert.equal(
     deriveBallBadge({
       hasPendingDispatch: false,
       approvalCount: 0,
       counts: {},
       tasks: [{ id: 't', status: 'review' }],
+    }),
+    null,
+  )
+  assert.equal(
+    deriveBallBadge({
+      hasPendingDispatch: false,
+      approvalCount: 0,
+      counts: {},
+      tasks: [{ id: 't', status: 'blocked' }],
     }),
     null,
   )
