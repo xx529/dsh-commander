@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.4 — 2026-12-18
+
+### 修复
+
+- 浮球黄色角标不再计入受阻/待验收任务：`deriveBallBadge()` 仅保留派发确认与审批两类可操作待处理数，仅存在受阻任务时浮球右上角不再显示黄色 1；受阻状态、看板列计数、悬停胶囊及 `deriveCommanderBadge()` / `deriveBadgeHints()` 规则保持不变（`task_mxsw4d0ib34ca6`）。
+
 本文件记录 dsh-commander 的版本变更摘要；各项改动的验证证据见 `docs/validation/` 下对应报告。
 
 ## 0.4.3 — 2026-12-17
