@@ -430,7 +430,7 @@ interface BoardEditRecord {
 
 ## 4. 指挥官工具
 
-工具由 `ctx.tools.register(defineTool({...}))` 注册；只在指挥官会话可见。Host 不规定调用顺序，prompt 描述何时用。
+工具由 `ctx.tools.register(defineTool({...}))`（DSH 0.3.x 走 `AgentToolRegistry` + `include`）注册；只在指挥官会话可见。Host 不规定调用顺序，prompt 描述何时用。
 
 | 工具 | 作用 | 写盘 |
 |---|---|---|

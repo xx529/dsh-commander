@@ -383,7 +383,13 @@ export function createBindingService(deps: BindingServiceDeps) {
         status: 'idle',
       })
       brokenReason = undefined
-      return bindingFromConfig(config)
+      const bound = bindingFromConfig(config)
+      try {
+        deps.onBound?.(bound, 'new')
+      } catch {
+        /* 绑定回调失败不影响换代提交 */
+      }
+      return bound
     },
     /** 懒 resume/投递失败：标 broken，不自动新建会话（避免静默丢记忆）。 */
     markBroken(reason: string): void {

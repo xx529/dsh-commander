@@ -48,6 +48,12 @@ export function createOpenSession(ctx: ClientContext): (sessionId: string) => vo
   }
 }
 
+const isSessionStatusSource = (source: unknown): source is SessionStatusSource => {
+  if (source === null || typeof source !== 'object') return false
+  const candidate = source as Partial<SessionStatusSource>
+  return typeof candidate.getSnapshot === 'function' && typeof candidate.subscribe === 'function'
+}
+
 /** 惰性 `uiSession.sessionStatus`：构造时允许服务缺失，首次读取/订阅时解析。 */
 export function createLazySessionStatus(ctx: ClientContext): LazySessionStatusSource {
   const EMPTY: SessionStatusMap = new Map()
@@ -57,22 +63,38 @@ export function createLazySessionStatus(ctx: ClientContext): LazySessionStatusSo
 
   const resolve = (): SessionStatusSource | undefined => {
     if (inner !== undefined) return inner
-    let session: { sessionStatus?: unknown } | undefined
+    let source: unknown
+    // DSH 0.3.x：`uiSession.sessionStatus` 是独立 Cordis 服务；用 ctx.get 读取服务存储
+    // （不经过属性访问的 strict inject 代理），服务晚到时由 index.tsx 的动态 inject 刷新。
     try {
-      session = ctx.get?.<{ sessionStatus?: unknown }>('uiSession', false)
+      source = ctx.get?.<unknown>('uiSession.sessionStatus', false)
     } catch {
-      session = undefined
+      source = undefined
     }
-    try {
-      session ??= ctx.uiSession as { sessionStatus?: unknown } | undefined
-    } catch {
-      session = undefined
+    if (!isSessionStatusSource(source)) {
+      // DSH 0.2.x：sessionStatus 是 uiSession 服务上的普通属性。
+      let session: { sessionStatus?: unknown } | undefined
+      try {
+        session = ctx.get?.<{ sessionStatus?: unknown }>('uiSession', false)
+      } catch {
+        session = undefined
+      }
+      if (session === undefined) {
+        try {
+          session = ctx.uiSession as { sessionStatus?: unknown } | undefined
+        } catch {
+          session = undefined
+        }
+      }
+      try {
+        source = session?.sessionStatus
+      } catch {
+        // 0.3.x 未注入时读取 `ctx.uiSession.sessionStatus` 属性会被 Cordis 拒绝，降级为空源。
+        source = undefined
+      }
     }
-    const source = session?.sessionStatus
-    if (source === null || typeof source !== 'object') return undefined
-    const candidate = source as Partial<SessionStatusSource>
-    if (typeof candidate.getSnapshot !== 'function' || typeof candidate.subscribe !== 'function') return undefined
-    inner = candidate as SessionStatusSource
+    if (!isSessionStatusSource(source)) return undefined
+    inner = source
     innerDispose = inner.subscribe(() => {
       for (const listener of [...listeners]) listener()
     })

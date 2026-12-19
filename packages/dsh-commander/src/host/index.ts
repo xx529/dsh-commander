@@ -330,12 +330,15 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   // 工具审计闭包由 binding（手动绑定到新会话）与 rotation（换代）共用，保证两条路径同一传输口径。
   const setToolAuditFor = (sessionId: string, enabled: boolean) =>
     setSessionToolAudit({ origin: webOrigin, sessionId, enabled })
+  // 绑定/换任写入完成后同步 DSH 0.3.x 的按 Agent 工具可见性（commanderTools 在下方创建，晚绑定位）。
+  let syncCommanderToolAccess: (() => void) | undefined
   const binding = createBindingService({
     ctx,
     config: stores.config,
     sessions: stores.sessions,
     workspaces: stores.workspaces,
     setToolAudit: setToolAuditFor,
+    onBound: () => { syncCommanderToolAccess?.() },
     logger,
   })
 
@@ -449,8 +452,9 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   })
   await commanderTools.prepare()
   ctx.effect(() => () => commanderTools.dispose())
-  // 全局注册 + when 限定指挥官会话：工具归属=本插件（插件面板可按包识别），
-  // 其它 agent 的 system prompt 看不到，也不再需要按 agent 安装/restrict 的重试时序。
+  syncCommanderToolAccess = () => { commanderTools.sync() }
+  // 全局注册 + 按指挥官会话放行（rc3: AgentToolRegistry + include；旧宿主: when）：
+  // 工具归属=本插件（插件面板可按包识别），其它 agent 的 system prompt 看不到。
   if (!commanderTools.install()) {
     logger.warn?.('[commander] commander tools were not registered (tools service unavailable?)')
   }

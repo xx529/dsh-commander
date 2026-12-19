@@ -8,7 +8,7 @@
  *
  * - 当前右侧栏会话（`betterSidebar` 快照的 `sessionId`，来自宿主
  *   `sidebarRight.mounted`）=== 指挥官绑定会话（`snapshot.binding.sessionId`，
- *   与 Host 工具 `when: commanderOnly` 同一权威来源）时注册描述符；
+ *   与 Host 工具的指挥官会话判定同一权威来源）时注册描述符；
  * - 不相等时注销，卡片随之从网格消失。
  *
  * 注册/注销都通过 better-sidebar 的公开服务（`ctx.betterSidebar.registerTab`

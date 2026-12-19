@@ -1,5 +1,9 @@
-// M1 模型工具定义与作用域安装：在插件 ctx 全局注册（经 inject 的 tools 属性访问器，保住插件归属），
-// 再用 `when` 限定指挥官会话可见；不再按 agent 安装/restrict。
+// M1 模型工具定义与作用域安装：在插件 ctx 注册（经 inject 的 tools 属性访问器，保住插件归属），
+// 并限定只在当前指挥官会话可见/可调用：
+// - DSH 0.3.x（ctx.tools.include + AgentToolRegistry）：工具注册进 AgentToolRegistry，include 进
+//   ctx.tools，再按 agent/created、加载时 agents.list()、绑定/换任变更调用 set(agent, names)；
+// - DSH 0.2.x（旧宿主）：退回 register(definition, { when: commanderOnly })。
+// 两条路径都在 execute 里做 ensureCommanderScope 二次校验。
 // 工具 schema 照 ARCHITECTURE §4.1/§4.4；execute 返回结构化对象，失败返回 {ok:false,code,message}。
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
@@ -89,11 +93,36 @@ export async function loadDefineTool(anchor?: string): Promise<(spec: unknown) =
   return (spec) => spec
 }
 
+/** 延迟解析宿主 `AgentToolRegistry`（DSH 0.3.x 的 @deepseek-ai/dsh-tools/pipeline）；旧宿主或无该导出返回 null。 */
+export async function loadAgentToolRegistry(anchor?: string): Promise<AgentToolRegistryCtor | null> {
+  const anchors = anchor !== undefined ? [anchor, ...hostModuleAnchors()] : hostModuleAnchors()
+  for (const candidate of anchors) {
+    try {
+      const requireFunction = createRequire(candidate)
+      const entry = requireFunction.resolve('@deepseek-ai/dsh-tools/pipeline')
+      const mod = (await import(pathToFileURL(entry).href)) as { AgentToolRegistry?: unknown }
+      if (typeof mod.AgentToolRegistry === 'function') return mod.AgentToolRegistry as AgentToolRegistryCtor
+    } catch {
+      continue
+    }
+  }
+  return null
+}
+
 export interface ToolAgentLike {
   id?: string
   session?: { id?: string; header?: { id?: string } }
   ctx?: { get?: (name: string) => unknown }
 }
+
+/** DSH 0.3.x `AgentToolRegistry` 的最小面（形状照 @deepseek-ai/dsh-tools/pipeline）。 */
+export interface AgentToolRegistryLike {
+  register(definition: unknown): (() => void) | undefined
+  set(agent: unknown, names: readonly string[]): void
+}
+
+/** DSH 0.3.x `AgentToolRegistry` 构造器（按需从宿主解析，不静态依赖 @deepseek-ai/*）。 */
+export type AgentToolRegistryCtor = new () => AgentToolRegistryLike
 
 export interface ToolExecLike {
   signal?: { throwIfAborted?: () => void }
@@ -102,9 +131,10 @@ export interface ToolExecLike {
   sessionId?: string
 }
 
-/** tools 服务最小面：只用到 register（形状照宿主 @deepseek-ai/dsh-tools 的 ToolsService）。 */
+/** tools 服务最小面：旧宿主用 register(tool,{when})；DSH 0.3.x 用 include(AgentToolRegistry)。 */
 export interface ToolServiceLike {
   register?: (definition: unknown, options?: { when?: (context: { agent?: ToolAgentLike }) => boolean }) => (() => void) | undefined
+  include?: (registry: AgentToolRegistryLike) => (() => void) | undefined
 }
 
 /** 经 `ctx.get('tools')` 探活：只证明服务存在，不产生 cordis 的注册方身份信号。 */
@@ -137,6 +167,8 @@ export interface CommanderToolsDeps {
   now?: () => number
   /** 测试注入：覆盖 defineTool 解析（默认运行时解析宿主 @deepseek-ai/dsh-tools）。 */
   defineToolLoader?: () => Promise<(spec: unknown) => unknown>
+  /** 测试注入：覆盖 AgentToolRegistry 解析（默认运行时解析宿主 @deepseek-ai/dsh-tools/pipeline）。 */
+  agentToolRegistryLoader?: () => Promise<AgentToolRegistryCtor | null>
   /** 诊断回调（不静默失败）。 */
   onDiagnostic?: (message: string) => void
   /** 任务写入后通知 UI（否则指挥官改完看板，看板要等重启/重新打开才更新）。 */
@@ -232,7 +264,12 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
   const now = deps.now ?? (() => Date.now())
   const disposers: Array<() => void> = []
   let defineTool: (spec: unknown) => unknown = (spec) => spec
+  let agentToolRegistryCtor: AgentToolRegistryCtor | null = null
   let toolsSpecs: Record<CommanderToolName, unknown> | null = null
+  /** DSH 0.3.x 路径：本次 install 持有的 AgentToolRegistry 与已注册工具名。 */
+  let agentToolRegistry: AgentToolRegistryLike | null = null
+  let agentToolNames: readonly CommanderToolName[] = []
+  let removeAgentCreatedListener: (() => void) | undefined
 
   /** defineTool 的 output.render 返回值：纯文本投影（参考 dsh-better-sidebar 的 textRender）。 */
   const textRender = (fn: (value: unknown) => string) => (_args: unknown, value: unknown) => [{ type: 'text', text: fn(value) }]
@@ -1846,16 +1883,54 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     return sessionId !== undefined && sessionId === deps.commanderSessionId()
   }
 
+  /** DSH 0.3.x：把当前所有 live Agent 的工具可见性同步到当前指挥官会话。 */
+  const syncAgentToolAccess = (): void => {
+    const registry = agentToolRegistry
+    if (registry === null) return
+    const agents = (() => {
+      try {
+        return deps.ctx.get('agents') as AgentsService | undefined
+      } catch {
+        return undefined
+      }
+    })()
+    let list: unknown[] = []
+    try {
+      list = typeof agents?.list === 'function' ? (agents.list() as unknown[]) : []
+    } catch (error) {
+      deps.onDiagnostic?.(`[commander] agents.list failed during tool sync: ${String((error as Error)?.message ?? error)}`)
+      return
+    }
+    for (const agent of list) syncAgentToolAccessOne(agent, registry)
+  }
+  const syncAgentToolAccessOne = (agent: unknown, registry: AgentToolRegistryLike = agentToolRegistry as AgentToolRegistryLike): void => {
+    if (registry === null) return
+    const sessionId = agentSessionIdOf(agent as ToolAgentLike)
+    const allowed = sessionId !== undefined && sessionId === deps.commanderSessionId()
+    try {
+      registry.set(agent, allowed ? [...agentToolNames] : [])
+    } catch (error) {
+      deps.onDiagnostic?.(`[commander] AgentToolRegistry.set failed${sessionId !== undefined ? ` for '${sessionId}'` : ''}: ${String((error as Error)?.message ?? error)}`)
+    }
+  }
+
   return {
-    /** 延迟加载 defineTool（install 之前调用）。 */
+    /** 延迟加载 defineTool 与 DSH 0.3.x 的 AgentToolRegistry（install 之前调用）。 */
     async prepare(anchor?: string): Promise<void> {
-      defineTool = await (deps.defineToolLoader ?? (() => loadDefineTool(anchor)))()
+      const [defineToolFn, registryCtor] = await Promise.all([
+        (deps.defineToolLoader ?? (() => loadDefineTool(anchor)))(),
+        (deps.agentToolRegistryLoader ?? (() => loadAgentToolRegistry(anchor)))(),
+      ])
+      defineTool = defineToolFn
+      agentToolRegistryCtor = registryCtor ?? null
     },
     /**
-     * 在插件 apply 里注册一次：10 个工具进**全局** tools 表（归属=本插件，插件面板才能正确识别来源），
-     * 再用 `when` 把可见性/可调用性限定到当前指挥官会话（其它 agent 的 system prompt 看不到）。
+     * 在插件 apply 里注册一次：10 个工具归属本插件（插件面板才能正确识别来源），并把可见性/可调用性
+     * 限定到当前指挥官会话（其它 agent 的 system prompt 看不到）。
      *
-     * 注册必须经 `ctx.inject(['tools'], scoped => scoped.tools)` 的属性访问器：cordis 只在
+     * DSH 0.3.x 使用 `ctx.tools.include(AgentToolRegistry)` 并对每个 Agent 调用
+     * `registry.set(agent, names)`；DSH 0.2.x 退回 `ctx.tools.register(definition, { when })`。
+     * 注册/引入必须经 `ctx.inject(['tools'], scoped => scoped.tools)` 的属性访问器：cordis 只在
      * **属性访问服务**时发 `internal/get`（reader=访问方），插件面板（dsh-context / capability-settings）
      * 靠这个信号认注册方；`ctx.get('tools')` 拿到的裸实例不发信号，归属就会回退到「最近一次读
      * tools 的 fiber」，而 agent 作用域 fiber 的名字是 `scope`（@deepseek-ai/dsh-scope 的
@@ -1864,13 +1939,13 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
      */
     install(): boolean {
       const service = probeToolsService(deps.ctx)
-      if (service?.register === undefined) {
+      if (service?.register === undefined && service?.include === undefined) {
         deps.onDiagnostic?.('[commander] tools service is unavailable; commander tools are not registered')
         return false
       }
       const specs = (toolsSpecs ??= safeBuildSpecs())
       if (specs === null) return false
-      const registerAll = (tools: ToolServiceLike): boolean => {
+      const registerLegacy = (tools: ToolServiceLike): boolean => {
         let registeredCount = 0
         for (const name of COMMANDER_TOOL_NAMES) {
           try {
@@ -1887,9 +1962,63 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         }
         return true
       }
+      const registerViaAgentRegistry = (tools: ToolServiceLike): boolean => {
+        const Ctor = agentToolRegistryCtor
+        if (Ctor === null || typeof tools.include !== 'function') return false
+        const registry = new Ctor()
+        const names: CommanderToolName[] = []
+        for (const name of COMMANDER_TOOL_NAMES) {
+          try {
+            const dispose = registry.register(specs[name])
+            if (typeof dispose === 'function') disposers.push(dispose)
+            names.push(name)
+          } catch (error) {
+            deps.onDiagnostic?.(`[commander] tool '${name}' registration failed: ${String((error as Error)?.message ?? error)}`)
+          }
+        }
+        if (names.length === 0) {
+          deps.onDiagnostic?.('[commander] no commander tool could be registered')
+          return false
+        }
+        try {
+          const disposeInclude = tools.include(registry)
+          if (typeof disposeInclude === 'function') disposers.push(disposeInclude)
+        } catch (error) {
+          deps.onDiagnostic?.(`[commander] AgentToolRegistry include failed: ${String((error as Error)?.message ?? error)}`)
+          for (const dispose of disposers.splice(0).reverse()) {
+            try { dispose() } catch { /* 幂等 */ }
+          }
+          return false
+        }
+        agentToolRegistry = registry
+        agentToolNames = names
+        syncAgentToolAccess()
+        // 晚创建的 Agent（新建/恢复）也要按当前绑定授予或收回工具；旧宿主走 when 不需要。
+        try {
+          const off = deps.ctx.on?.('agent/created', (...args: unknown[]) => {
+            const payload = args[0] as { agent?: unknown } | undefined
+            if (payload?.agent !== undefined) syncAgentToolAccessOne(payload.agent, registry)
+          })
+          if (typeof off === 'function') removeAgentCreatedListener = off
+        } catch (error) {
+          deps.onDiagnostic?.(`[commander] agent/created listener failed: ${String((error as Error)?.message ?? error)}`)
+        }
+        return true
+      }
+      const registerAll = (tools: ToolServiceLike): boolean => {
+        // DSH 0.3.x：ToolsService 有 include（旧 0.2.x 没有）。
+        if (typeof tools.include === 'function') {
+          if (agentToolRegistryCtor === null) {
+            deps.onDiagnostic?.('[commander] AgentToolRegistry is unavailable; commander tools are not registered')
+            return false
+          }
+          return registerViaAgentRegistry(tools)
+        }
+        return registerLegacy(tools)
+      }
       // 宿主已把 tools 注入本 ctx（插件声明过 inject）时，属性访问可用，直接走带身份的访问器。
       const accessed = readToolsAccessor(deps.ctx)
-      if (accessed?.register !== undefined) return registerAll(accessed)
+      if (accessed?.register !== undefined || accessed?.include !== undefined) return registerAll(accessed)
       const inject = deps.ctx.inject?.bind(deps.ctx)
       if (inject !== undefined) {
         // 等 tools 就绪；已就绪时 cordis 同步回调（宿主现状），注册语义与旧路径一致。
@@ -1902,11 +2031,18 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
       // 旧宿主没有 inject：退回裸实例注册（归属信号缺失，但工具仍可用）。
       return registerAll(service)
     },
+    /** 绑定/换任后同步 DSH 0.3.x 的按 Agent 工具可见性（旧宿主 no-op）。 */
+    sync(): void {
+      syncAgentToolAccess()
+    },
     specs(): Record<CommanderToolName, unknown> | null {
       toolsSpecs ??= safeBuildSpecs()
       return toolsSpecs
     },
     dispose(): void {
+      try { removeAgentCreatedListener?.() } catch { /* 幂等 */ }
+      removeAgentCreatedListener = undefined
+      // 先移除 include，再注销工具定义（disposers 逆序：先 include 后各工具）。
       for (const dispose of [...disposers].reverse()) {
         try {
           dispose()
@@ -1915,6 +2051,8 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         }
       }
       disposers.length = 0
+      agentToolRegistry = null
+      agentToolNames = []
     },
   }
 }

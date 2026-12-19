@@ -13,6 +13,8 @@
 - 测试：`pnpm --filter dsh-commander test` → **373/373 pass**；另有隔离真实 Host e2e（m1/m1r/m23）、client harness（smoke 51/51 + interact 182/182）。
 - **V5 自动派发门禁未通过（FAIL）**：用户决策为**忽略 V5 门禁、降级为「每次派发人工确认」**（`autoDispatch=false`，全确认模式）。**不得表述为 V5 PASS**；V5 报告与重开门条件见 `docs/validation/V0-GATE.md`。
 - **M4 P1 原生壳已实现**（macOS Tauri 2 壳：独立悬浮球 + 面板 + Option+Space + 位置持久化 + 看板/验收 + 条件审批 + 双球互斥，见 `docs/architecture/native-shell-contract.md`）；跨 Space/全屏、问答卡、Windows 与 V6–V8 尚未验证。
+
+- **DSH 0.3.0-rc3 兼容已适配并验证（2026-12-19）**：Host 工具改用 rc3 `AgentToolRegistry` + `include/set`（保留 0.2.x `when` 回退），Client 适配独立 `uiSession.sessionStatus` 服务，`engines.dsh` 放宽为 `>=0.2.0-rc.2 <0.4.0`。已在 `@deepseek-ai/dsh@0.3.0-rc3` 隔离 profile 实机验证通过（临时 Node v24.22.3、临时 DSH_HOME/profile、临时 HOME、无头 Chromium 1440×900、mock LLM；未触碰 desktop profile / 现有 DSH 安装 / `~/.dsh`）：看板 UI、`/commander/health|state` 鉴权、create→dispatch→confirm→report→accept 完整流程及 rc3 工具可见性/归属正确。证据见 [docs/validation/dsh-0.3.0-rc3-compat-2026-12-19/REPORT.md](docs/validation/dsh-0.3.0-rc3-compat-2026-12-19/REPORT.md) 与统一隔离验证报告。
 - 插件已可安装到 DSH profile，live 实机验证过球/面板/确认卡/绑定切换。
 
 ---

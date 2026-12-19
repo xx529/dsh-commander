@@ -204,12 +204,13 @@ export function apply(ctx, config) { … }
 - `SessionEvent`：`{ seq, type, data }`（联合类型按 §7 用到的分支窄化）。
 - `SessionProjections`：`snapshot(session)`（读 `userQuestions` 视图）。
 - `WebServer`：`register({ kind, path, handler })`。
-- `Tools`：`register(definition, { when })`（**全局**注册 + step 级 `when` 限定；注册到 agent 作用域会丢失插件归属）。
-  必须经 `ctx.inject(['tools'], scoped => scoped.tools.register(...))` 的**属性访问器**注册：cordis 只在属性
-  访问服务时发 `internal/get`（reader=访问方），插件面板（dsh-context / capability-settings）据此认注册方；
-  `ctx.get('tools')` 的裸实例不发信号，归属会回退到「最近一次读 tools 的 fiber」——agent 作用域 fiber 名是
-  `scope`（`@deepseek-ai/dsh-scope` 的 `createScope` 用名为 `scope` 的空插件挂 fiber），于是 commander 的
-  工具被标成 `scope`。
+- `Tools`：DSH 0.3.x 为 `include(AgentToolRegistry)` + 按 Agent 的 `set(agent, names)`；DSH 0.2.x 旧宿主回退
+  `register(definition, { when })`。两种方式都必须经 `ctx.inject(['tools'], scoped => scoped.tools)` 的**属性访问器**
+  注册/引入：cordis 只在属性访问服务时发 `internal/get`（reader=访问方），插件面板（dsh-context /
+  capability-settings）据此认注册方；`ctx.get('tools')` 的裸实例不发信号，归属会回退到「最近一次读 tools 的 fiber」——
+  agent 作用域 fiber 名是 `scope`（`@deepseek-ai/dsh-scope` 的 `createScope` 用名为 `scope` 的空插件挂 fiber），于是
+  commander 的工具被标成 `scope`。`AgentToolRegistry` 按需从宿主 `@deepseek-ai/dsh-tools/pipeline` 动态解析，
+  不引入静态 `@deepseek-ai/*` 依赖。
 - `CapabilityPanel`：thunk 或对象形态 + `jev.{getConfig,rank,apply}`。
 
 ### 3.3 模块依赖方向（禁止反向依赖）
@@ -727,8 +728,11 @@ commander_task_dispatch(args)
 
 ### 10.1 可见性与注册方式
 
-- 工具定义模块在插件 `apply` 内经 `ctx.tools.register(definition, { when })` **全局注册一次**（来源归属=本插件；注册到 agent 作用域会被工具面板判成「Agent 预设注入/来源未识别」）。
-- `when: ({agent}) => 该 agent 的会话 id === config.commander.sessionId`（每次 step 求值，绑定可后置）：其他会话的 system prompt 里看不到、也调用不了。
+- 工具定义模块在插件 `apply` 内注册一次（来源归属=本插件；注册到 agent 作用域会被工具面板判成「Agent 预设注入/来源未识别」）：
+  DSH 0.3.x 使用 `AgentToolRegistry` + `ctx.tools.include(registry)`，在加载（`agents.list()`）、`agent/created`、
+  绑定/换任（`onBound` → `tools.sync()`）时对每个 Agent 调用 `set(agent, names)`，只给当前指挥官会话全部 10 个工具；
+  DSH 0.2.x 旧宿主保留 `ctx.tools.register(definition, { when: commanderOnly })`，`when` 每次 step 读取当前绑定。
+  其他会话的 system prompt 里看不到、也调用不了。
 - 工具内再校验"调用方会话 = 指挥官会话"并取 `taskId` 归属（防御）。
 
 ### 10.2 M0

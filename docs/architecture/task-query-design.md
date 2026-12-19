@@ -306,7 +306,7 @@ sessions: [{"sessionId":"s-1","title":"…","age":"42m","archived":false}]
 - 行投影复用：`dependenciesMet`/`waitingFor`（`tasks/dependencies.ts`）、`clipLine`/`formatRelativeTime`（`rotation/brief.ts`）、`collectWorkspaceDirectory`（`dispatch/candidates.ts:395`）、`collectWorkspaceSessions`（`:198`）、`resolveWorkspaceReference`（`:444`）。（`stale` 派生随看板停滞徽标于 2026-11-24 移除。）
 - **根会话判据（D9）**：在 `session-records.ts` 新增单一谓词 `isRootSession(session)` = `!isChild && parentSessionId === undefined && id !== 指挥官会话`；`NormalizedSession` 增加 `parentSessionId?: string`（真实 header 的 `parentSession` 目前只被读取未使用，见 `.../session/session-records.ts:59-80`；flat 兼容形状已有 `parentSessionId`）。该谓词同时用于工具与 HTTP `GET /commander/sessions`，保证「确认卡候选」与「工具结果」一致——口径只此一处，核实后要收窄也只改一处。现有 fake/归一测试需补 `parentSession` 形状。
 - 五列映射：`tsconfig.host.json` 的 `rootDir` 限定 `src/host`，**不能 import client**。按 i18n 双字典的做法：Host 写一份 + drift 测试 `tests/unit/board-columns-drift.test.ts` 同时 import `src/client/board.ts` 与 Host 版，断言 `statuses`/`trash` 一致。2026-12-03 起 queued 并入 running 列（状态计数 `counts.queued` 仍保留）。
-- 工具注册一次、`when: commanderOnly` 放行；每个 `execute` 仍做 `ensureCommanderScope` 二次校验。
+- 工具注册一次、按当前指挥官会话放行（DSH 0.3.x：`AgentToolRegistry` + `include` + `set(agent, names)`；旧宿主：`when: commanderOnly`）；每个 `execute` 仍做 `ensureCommanderScope` 二次校验。
 - schema：`additionalProperties: false` 到底；`oneOf` 覆盖错误 variant；渲染函数按 §6/§9/§10。
 - 性能：任务单次 `list()` 一次遍历；会话按工作区批量读（`readSessionsByIds`，单次上限沿用 800/1000），不读正文。
 

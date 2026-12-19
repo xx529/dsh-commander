@@ -228,7 +228,7 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 ### 4.5 指挥官工具（M1，仅指挥官会话作用域）
 
 `commander_task_create` / `commander_task_get` / `commander_task_update` / `commander_task_dispatch` / `commander_task_list` / `commander_task_report` / `commander_workspace_list` / `commander_workspace_update` / `commander_session_list`；`accept`/`archive`/`restore`/`cancel`/`pause` 是**人专用 HTTP 路由**，不是模型工具。`commander_task_update` 只接受 action enum（edit/set_dependencies/block/cancel/recover）且必带 `expectedRevision`，不再接受裸 `status`；`commander_workspace_update` 只写工作区摘要（与设置页同一字段，`summarySource='model'`），不动白名单/策略。工具：
-- 插件 `apply` 里 `ctx.tools.register(definition, { when })` **全局注册一次**（归属=插件，工具面板才认；**不要**注册到 agent 作用域，见坑 18）；`when` 按 step 的 agent 会话 id 放行，只对当前指挥官可见/可调用（身份判定回退 `agent.id`/`session.id`，见坑 4）；
+- 插件 `apply` 里注册一次（归属=插件，工具面板才认；**不要**注册到 agent 作用域，见坑 18）：DSH 0.3.x 使用 `AgentToolRegistry` + `ctx.tools.include(registry)`，在加载、`agent/created`、绑定/换任时 `set(agent, names)` 只放行当前指挥官会话；DSH 0.2.x 旧宿主回退 `ctx.tools.register(definition, { when: commanderOnly })`（`when` 每次 step 读当前绑定，身份判定回退 `agent.id`/`session.id`，见坑 4）；每个 `execute` 仍做 `ensureCommanderScope` 二次校验；
 - `commander_task_dispatch` 的 `output.schema` 必须用 `oneOf` 完整覆盖 `rejected/needs_confirmation/dispatched` 三 variant（DSH 运行时严格校验，见坑 3）；`output.render` 决定模型可见内容；
 - 模型可见性判据用「真实模型调用 + state.tasks」验证，**不要用 `tools.schemas()`**（不反映动态注册）。
 - M3 `commander_task_report` 的 seq 区间/derivedFromSeq 越界必须拒绝；`delivered/partial` 需 ≥1 条 acceptance（**HIGH-1 已修复**：`tools/index.ts` review 空 acceptance → invalid_request 且不写 task；单测 201/201 通过）。

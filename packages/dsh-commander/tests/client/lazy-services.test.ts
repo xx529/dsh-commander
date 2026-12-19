@@ -48,3 +48,56 @@ test('lazy sessionStatus：uiSession 晚到时挂上观察源并唤醒订阅者'
   unsubscribe()
   assert.equal(innerListeners.length, 0, '最后一个订阅者退订时释放内层订阅')
 })
+
+test('lazy sessionStatus：优先解析 DSH 0.3.x 独立服务 uiSession.sessionStatus', () => {
+  const status: SessionStatusMap = new Map([['s1', { running: true }]])
+  let innerListeners: Array<() => void> = []
+  const direct = {
+    getSnapshot: () => status,
+    subscribe: (listener: () => void) => {
+      innerListeners.push(listener)
+      return () => { innerListeners = innerListeners.filter(item => item !== listener) }
+    },
+  }
+  const ctx = {
+    get(name: string) {
+      if (name === 'uiSession.sessionStatus') return direct
+      if (name === 'uiSession') {
+        return {
+          get sessionStatus(): never {
+            throw new Error('cannot get property "uiSession.sessionStatus" without inject')
+          },
+        }
+      }
+      return undefined
+    },
+  } as never
+  const source = createLazySessionStatus(ctx)
+  let notified = 0
+  const unsubscribe = source.subscribe(() => { notified += 1 })
+  assert.equal(source.getSnapshot().get('s1')?.running, true)
+  for (const listener of [...innerListeners]) listener()
+  assert.equal(notified, 1, '独立服务的状态变化应转发给订阅者')
+  unsubscribe()
+  assert.equal(innerListeners.length, 0, '最后一个订阅者退订时释放内层订阅')
+})
+
+test('lazy sessionStatus：0.3.x 未注入时读取旧属性抛错也不影响空源降级', () => {
+  const ctx = {
+    get(name: string) {
+      if (name === 'uiSession') {
+        return {
+          get sessionStatus(): never {
+            throw new Error('cannot get property "uiSession.sessionStatus" without inject')
+          },
+        }
+      }
+      return undefined
+    },
+  } as never
+  const source = createLazySessionStatus(ctx)
+  assert.doesNotThrow(() => {
+    assert.equal(source.getSnapshot().size, 0)
+    source.refresh()
+  })
+})

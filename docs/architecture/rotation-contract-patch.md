@@ -387,7 +387,7 @@ formerCommanders: Array<{ sessionId: string; generation: number; startedAt: numb
 
 | 机制 | 现状 | 结论 |
 |---|---|---|
-| 工具放行 | `when` 每次 step 读 `config.commander.sessionId`（`src/host/tools/index.ts:639`） | 换任后自动跟随 |
+| 工具放行 | DSH 0.3.x 由 `binding.commitRotation` 触发 `onBound` → `commanderTools.sync()` 对 AgentToolRegistry 重新 `set(agent, names)`；旧宿主 `when` 每次 step 读 `config.commander.sessionId` | 换任后自动跟随 |
 | system prompt | 渲染时比对当前 commander id（`src/host/session/prompt.ts:44`） | 自动跟随 |
 | `turn/end` 注入 | 目标取 `commanderSessionId()`（`src/host/index.ts:179`） | 自动跟随 |
 | 消息环 | 重启回填只读当前绑定会话（`src/host/index.ts:132`） | 换任后不自动回填旧消息；面板保留内存中的旧消息 + 客户端插一条分隔提示 |

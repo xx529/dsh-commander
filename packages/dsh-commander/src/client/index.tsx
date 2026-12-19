@@ -110,6 +110,9 @@ function applyClient(ctx: ClientContext): void {
   try {
     // uiSession 晚到时主动挂上观察源并唤醒已订阅的界面（审批悬浮卡）。
     ctx.inject?.(['uiSession'], () => { sessionStatus.refresh() })
+    // DSH 0.3.x：uiSession.sessionStatus 拆成独立服务（0.2.x 无此服务名，动态 inject 不会触发）。
+    // 声明依赖仅为服务就绪时机；实际读取走 lazy-services 的 ctx.get，避免 strict 注入代理报错。
+    ctx.inject?.(['uiSession', 'uiSession.sessionStatus'], () => { sessionStatus.refresh() })
   } catch {
     // 宿主/测试 fake 没有动态 inject：首次渲染时仍会惰性解析。
   }

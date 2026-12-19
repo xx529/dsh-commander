@@ -445,3 +445,178 @@ test('requirement rejects non-strings and over-limit values, and is not accepted
   assert.match(wrongAction.message, /not allowed for action/)
   tools.dispose()
 })
+
+interface FakeAgentToolRegistryInstance {
+  registered: Array<{ name?: string }>
+  sets: Array<{ agent: unknown; names: string[] }>
+}
+type FakeAgentAgent = { id: string; session: { id: string; header: { id: string } } }
+
+function createFakeAgentToolRegistryCtor() {
+  const instances: FakeAgentToolRegistryInstance[] = []
+  class FakeAgentToolRegistry {
+    readonly registered: Array<{ name?: string }> = []
+    readonly sets: Array<{ agent: unknown; names: string[] }> = []
+    constructor() { instances.push(this) }
+    register(definition: unknown) {
+      const entry = definition as { name?: string }
+      this.registered.push(entry)
+      return () => {
+        const index = this.registered.indexOf(entry)
+        if (index >= 0) this.registered.splice(index, 1)
+      }
+    }
+    set(agent: unknown, names: readonly string[]) {
+      this.sets.push({ agent, names: [...names] })
+    }
+  }
+  return { Ctor: FakeAgentToolRegistry as never, instances }
+}
+
+function createFakeAgentRegistryTools() {
+  const included: unknown[] = []
+  const legacyRegistered: unknown[] = []
+  const service = {
+    include(registry: unknown) {
+      included.push(registry)
+      return () => {
+        const index = included.indexOf(registry)
+        if (index >= 0) included.splice(index, 1)
+      }
+    },
+    register(definition: unknown, options?: unknown) {
+      legacyRegistered.push({ definition, options })
+      return () => undefined
+    },
+  }
+  return { service, included, legacyRegistered }
+}
+
+test('DSH 0.3.x install：注册到 AgentToolRegistry、include 进 tools，并按 Agent 精确放行', async () => {
+  const domain = await createFakeStorageDomain().open(commanderDomainSpec)
+  const stores = createStores(domain)
+  await stores.config.update((current) => ({ ...current, commander: { ...current.commander, sessionId: 'session-commander', workspaceId: 'ws' } }), 1)
+  const { Ctor, instances } = createFakeAgentToolRegistryCtor()
+  const { service, included, legacyRegistered } = createFakeAgentRegistryTools()
+  let currentCommander = 'session-commander'
+  const commanderAgent: FakeAgentAgent = { id: 'session-commander', session: { id: 'session-commander', header: { id: 'session-commander' } } }
+  const workerAgent: FakeAgentAgent = { id: 'session-worker', session: { id: 'session-worker', header: { id: 'session-worker' } } }
+  const listeners = new Map<string, Array<(...args: unknown[]) => void>>()
+  const lostListeners = new Set<(...args: unknown[]) => void>()
+  const ctx = {
+    get(name: string) {
+      if (name === 'tools') return service
+      if (name === 'agents') return { list: () => [commanderAgent, workerAgent] }
+      return undefined
+    },
+    tools: service,
+    on(event: string, listener: (...args: unknown[]) => void) {
+      const list = listeners.get(event) ?? []
+      list.push(listener)
+      listeners.set(event, list)
+      return () => {
+        lostListeners.add(listener)
+        listeners.set(event, (listeners.get(event) ?? []).filter((item) => item !== listener))
+      }
+    },
+  }
+  const dispatchService = { dispatchTask: async () => ({ status: 'needs_confirmation' as const, taskId: 't', decisionId: 'd', candidates: [], recommendation: { workspaceId: 'ws', mode: 'new' as const }, scores: { pWorkspace: 0, pSession: 0, pMax: 0, concentration: 0 }, reason: 'user_confirm_required' as const, expiresAt: 1 }), currentPending: () => null, prune: () => 0, decisions: {} as never }
+  const tools = createCommanderTools({
+    ctx: ctx as never,
+    stores,
+    dispatchService,
+    commanderSessionId: () => currentCommander,
+    now: () => 1000,
+    agentToolRegistryLoader: async () => Ctor,
+  })
+  await tools.prepare()
+  assert.equal(tools.install(), true)
+  assert.equal(legacyRegistered.length, 0, 'rc3 使用 include(AgentToolRegistry)，不再调用 register(tool,{when})')
+  assert.equal(instances.length, 1)
+  const registry = instances[0] as FakeAgentToolRegistryInstance
+  assert.deepEqual(registry.registered.map((item) => item.name).sort(), ['commander_session_list', 'commander_task_create', 'commander_task_dispatch', 'commander_task_get', 'commander_task_list', 'commander_task_report', 'commander_task_steer', 'commander_task_update', 'commander_workspace_list', 'commander_workspace_update'])
+  assert.deepEqual(included, [registry])
+  const lastSet = (agent: unknown): string[] | undefined => [...registry.sets].reverse().find((item) => item.agent === agent)?.names
+  assert.equal(lastSet(commanderAgent)?.length, 10)
+  assert.deepEqual(lastSet(workerAgent), [])
+
+  // 绑定/换任：sync() 收回旧指挥官、授予新指挥官
+  currentCommander = 'session-worker'
+  tools.sync()
+  assert.deepEqual(lastSet(commanderAgent), [])
+  assert.equal(lastSet(workerAgent)?.length, 10)
+
+  // 晚创建的 agent/created：直接按当前绑定授予
+  const lateCommander: FakeAgentAgent = { id: 'session-new', session: { id: 'session-new', header: { id: 'session-new' } } }
+  currentCommander = 'session-new'
+  for (const listener of [...(listeners.get('agent/created') ?? [])]) listener({ agent: lateCommander })
+  assert.equal(lastSet(lateCommander)?.length, 10)
+
+  tools.dispose()
+  assert.equal(included.length, 0, 'dispose 应移除 include')
+  assert.equal(registry.registered.length, 0, 'dispose 应注销 AgentToolRegistry 里的工具')
+  assert.equal(lostListeners.size, 1, 'dispose 应移除 agent/created 监听')
+})
+
+test('DSH 0.3.x include 经 inject 的 scoped tools 访问器（保住插件归属）', async () => {
+  const domain = await createFakeStorageDomain().open(commanderDomainSpec)
+  const stores = createStores(domain)
+  const { Ctor } = createFakeAgentToolRegistryCtor()
+  const raw = createFakeAgentRegistryTools()
+  const traced = createFakeAgentRegistryTools()
+  const injectCalls: string[][] = []
+  const ctx = {
+    get(name: string) { return name === 'tools' ? raw.service : undefined },
+    inject(names: string[], callback: (scoped: unknown) => void) {
+      injectCalls.push([...names])
+      if (names.includes('tools')) {
+        const scoped = {
+          get(name: string) { return name === 'tools' ? traced.service : undefined },
+          tools: traced.service,
+        }
+        callback(scoped)
+      }
+      return () => undefined
+    },
+  }
+  const dispatchService = { dispatchTask: async () => ({ status: 'rejected' as const, code: 'x', message: 'x' }), currentPending: () => null, prune: () => 0, decisions: {} as never }
+  const tools = createCommanderTools({
+    ctx: ctx as never,
+    stores,
+    dispatchService,
+    commanderSessionId: () => 'session-commander',
+    now: () => 1000,
+    agentToolRegistryLoader: async () => Ctor,
+  })
+  await tools.prepare()
+  assert.equal(tools.install(), true)
+  assert.ok(injectCalls.some((names) => names.includes('tools')))
+  assert.deepEqual(traced.legacyRegistered, [])
+  assert.equal(traced.included.length, 1, '必须通过带身份的 scoped tools 访问器 include')
+  assert.equal(raw.included.length, 0, '不得在 ctx.get 裸实例上 include')
+  tools.dispose()
+})
+
+test('DSH 0.3.x 找不到 AgentToolRegistry 时降级不注册（不静默放开全局可见）', async () => {
+  const domain = await createFakeStorageDomain().open(commanderDomainSpec)
+  const stores = createStores(domain)
+  const { service, included, legacyRegistered } = createFakeAgentRegistryTools()
+  const diagnostics: string[] = []
+  const ctx = { get: (name: string) => (name === 'tools' ? service : undefined), tools: service }
+  const dispatchService = { dispatchTask: async () => ({ status: 'rejected' as const, code: 'x', message: 'x' }), currentPending: () => null, prune: () => 0, decisions: {} as never }
+  const tools = createCommanderTools({
+    ctx: ctx as never,
+    stores,
+    dispatchService,
+    commanderSessionId: () => 'session-commander',
+    now: () => 1000,
+    agentToolRegistryLoader: async () => null,
+    onDiagnostic: (message) => diagnostics.push(message),
+  })
+  await tools.prepare()
+  assert.equal(tools.install(), false)
+  assert.equal(included.length, 0)
+  assert.equal(legacyRegistered.length, 0)
+  assert.ok(diagnostics.some((message) => message.includes('AgentToolRegistry is unavailable')))
+  tools.dispose()
+})

@@ -183,7 +183,7 @@ export interface ClientContext {
   uiWorkspace?: UiWorkspaceService
   /** Session Controller (soft: the preview retains one read-only reference). */
   sessions?: SessionsServiceLike
-  /** Session UI service (soft: the approval card reads its `sessionStatus`). */
+  /** Session UI service (soft: old hosts expose `sessionStatus` here; DSH 0.3.x has it as `uiSession.sessionStatus` service). */
   uiSession?: { sessionStatus?: unknown }
   /** Input-trigger service (soft: resolves late, only the commander `@` source uses it). */
   inputTriggers?: InputTriggerService
