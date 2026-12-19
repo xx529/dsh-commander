@@ -15,6 +15,7 @@
 - **M4 P1 原生壳已实现**（macOS Tauri 2 壳：独立悬浮球 + 面板 + Option+Space + 位置持久化 + 看板/验收 + 条件审批 + 双球互斥，见 `docs/architecture/native-shell-contract.md`）；跨 Space/全屏、问答卡、Windows 与 V6–V8 尚未验证。
 
 - **DSH 0.3.0-rc3 兼容已适配并验证（2026-12-19）**：Host 工具改用 rc3 `AgentToolRegistry` + `include/set`（保留 0.2.x `when` 回退），Client 适配独立 `uiSession.sessionStatus` 服务，`engines.dsh` 放宽为 `>=0.2.0-rc.2 <0.4.0`。已在 `@deepseek-ai/dsh@0.3.0-rc3` 隔离 profile 实机验证通过（临时 Node v24.22.3、临时 DSH_HOME/profile、临时 HOME、无头 Chromium 1440×900、mock LLM；未触碰 desktop profile / 现有 DSH 安装 / `~/.dsh`）：看板 UI、`/commander/health|state` 鉴权、create→dispatch→confirm→report→accept 完整流程及 rc3 工具可见性/归属正确。证据见 [docs/validation/dsh-0.3.0-rc3-compat-2026-12-19/REPORT.md](docs/validation/dsh-0.3.0-rc3-compat-2026-12-19/REPORT.md) 与统一隔离验证报告。
+- **已删除工作区残留修复（v0.4.6，2026-12-20）**：指挥官配置列表/目录/派发候选统一以 DSH 工作区注册表为权威，已删除工作区不再显示；含已删除工作区的旧草案保存不再报 `unknown_workspace`（残留配置随整体替换清理），正常注册工作区的开关/摘要/策略/权限照常保存。单测/集成 1189/1189、typecheck/build/verify-bundle 通过；已在 `@deepseek-ai/dsh@0.3.0-rc3` 隔离 profile 用 `workspace/delete` RPC 实机回归通过（未触碰 desktop profile / DSH 安装 / `~/.dsh`）。证据见 [docs/validation/deleted-workspace-config-2026-12-20/REPORT.md](docs/validation/deleted-workspace-config-2026-12-20/REPORT.md)。
 - 插件已可安装到 DSH profile，live 实机验证过球/面板/确认卡/绑定切换。
 
 ---

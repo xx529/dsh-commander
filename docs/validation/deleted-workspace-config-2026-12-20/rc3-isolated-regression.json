@@ -1,0 +1,83 @@
+{
+  "ok": true,
+  "steps": {
+    "ids": {
+      "ws-a": "564b2f93-42fe-4662-8433-cc634afd78d2",
+      "ws-b": "1799e151-5c0d-49bc-83a4-d92ddb9180a8",
+      "ws-old": "2188d495-a9e7-45d4-b58c-75398149d6dd"
+    },
+    "initialSave": {
+      "status": 200,
+      "ok": true
+    },
+    "deleteRpc": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "value": {
+          "deleted": true
+        }
+      }
+    },
+    "afterDeleteList": [
+      {
+        "id": "564b2f93-42fe-4662-8433-cc634afd78d2",
+        "name": "ws-a",
+        "allowed": true,
+        "summary": "A 初始摘要"
+      },
+      {
+        "id": "1799e151-5c0d-49bc-83a4-d92ddb9180a8",
+        "name": "ws-b",
+        "allowed": false,
+        "summary": "B 初始摘要"
+      }
+    ],
+    "staleSave": {
+      "status": 200,
+      "ok": true,
+      "returned": [
+        "564b2f93-42fe-4662-8433-cc634afd78d2",
+        "1799e151-5c0d-49bc-83a4-d92ddb9180a8"
+      ]
+    },
+    "afterStaleSaveList": [
+      {
+        "id": "564b2f93-42fe-4662-8433-cc634afd78d2",
+        "name": "ws-a",
+        "allowed": true,
+        "summary": "A 更新摘要",
+        "policy": "auto",
+        "permissionPreset": "read-only"
+      },
+      {
+        "id": "1799e151-5c0d-49bc-83a4-d92ddb9180a8",
+        "name": "ws-b",
+        "allowed": true,
+        "summary": "B 更新摘要",
+        "policy": "auto",
+        "permissionPreset": ""
+      }
+    ],
+    "normalSave": {
+      "status": 200,
+      "ok": true
+    },
+    "finalList": [
+      {
+        "id": "564b2f93-42fe-4662-8433-cc634afd78d2",
+        "allowed": false,
+        "summary": "A 关闭",
+        "policy": "inherit",
+        "permissionPreset": ""
+      },
+      {
+        "id": "1799e151-5c0d-49bc-83a4-d92ddb9180a8",
+        "allowed": true,
+        "summary": "B 最终",
+        "policy": "auto",
+        "permissionPreset": "danger-full-access"
+      }
+    ]
+  }
+}

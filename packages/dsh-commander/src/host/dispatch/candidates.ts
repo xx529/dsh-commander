@@ -12,6 +12,7 @@ import type { JevAnswers as AnswersType } from '../jev/parse.ts'
 import type { BuiltJevRequest, DispatchSessionInput, DispatchWorkspaceInput, MappedAnswers } from '../jev/request.ts'
 import { mapJevAnswers } from '../jev/request.ts'
 import { readableWorkspaceName, resolveWorkspaceNames } from '../workspace-names.ts'
+import { listRegisteredWorkspaces } from '../workspace-registry.ts'
 
 export interface DispatchContext {
   workspaces: DispatchWorkspaceInput[]
@@ -34,17 +35,14 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 
 /** 工作区视角：registry.list()（同步/异步）∩ 已配置白名单（未配置 → allowed=false 不进入候选）。 */
 async function collectWorkspaces(ctx: CordisContext, stores: StoreSet): Promise<{ workspaces: DispatchWorkspaceInput[]; policyById: Map<string, 'inherit' | 'auto'> }> {
-  const registry = ctx.get('workspaceRegistry') as WorkspaceRegistryService | undefined
-  const registered = await asArray(registry?.list?.())
+  const registered = await listRegisteredWorkspaces(ctx)
   const stored = new Map(stores.workspaces.list().map((record) => [record.id, record]))
   const raw: Array<{ id: string; name: string; path: string }> = []
-  for (const item of registered) {
-    const record = item as { id?: unknown; name?: unknown; title?: unknown; path?: unknown }
-    const id = asString(record.id)
-    if (id === undefined) continue
-    raw.push({ id, name: asString(record.name) ?? asString(record.title) ?? id, path: asString(record.path) ?? '' })
+  for (const item of registered ?? []) {
+    raw.push({ id: item.id, name: item.name !== '' ? item.name : item.title !== '' ? item.title : item.id, path: item.path })
   }
-  if (raw.length === 0) {
+  // 注册表不可用（旧宿主/瞬时故障）才回退存储；注册表可用但为空 = 没有有效工作区。
+  if (registered === undefined) {
     for (const record of stored.values()) raw.push({ id: record.id, name: record.name || record.id, path: record.path })
   }
   const workspaces: DispatchWorkspaceInput[] = []
@@ -525,31 +523,31 @@ export interface WorkspaceDirectoryEntry {
   sessionIds?: string[]
 }
 
-/** 全部工作区目录（registry ∪ stores；含未 allowed）：commander_task_list 与 candidate 名称/路径解析共用。 */
+/**
+ * 全部工作区目录（注册表中仍存在的工作区；含未 allowed）：commander_task_list 与 candidate 名称/路径解析共用。
+ * 注册表可用时，已删除工作区的存储记录不再进入目录；仅 registry 不可用/list() 失败时回退存储。
+ */
 export async function collectWorkspaceDirectory(input: { ctx: CordisContext; stores: StoreSet }): Promise<WorkspaceDirectoryEntry[]> {
-  const registry = input.ctx.get('workspaceRegistry') as WorkspaceRegistryService | undefined
-  const registered = await asArray(registry?.list?.())
+  const registered = await listRegisteredWorkspaces(input.ctx)
   const stored = new Map(input.stores.workspaces.list().map((record) => [record.id, record]))
   const byId = new Map<string, WorkspaceDirectoryEntry>()
-  for (const item of registered) {
-    const record = item as { id?: unknown; name?: unknown; title?: unknown; path?: unknown }
-    const id = asString(record.id)
-    if (id === undefined) continue
-    const storedRecord = stored.get(id)
-    const rawSessionIds = (record as { sessionIds?: unknown }).sessionIds
-    byId.set(id, {
-      id,
-      name: asString(record.name) ?? asString(record.title) ?? storedRecord?.name ?? id,
-      path: asString(record.path) ?? storedRecord?.path ?? '',
+  for (const item of registered ?? []) {
+    const storedRecord = stored.get(item.id)
+    byId.set(item.id, {
+      id: item.id,
+      name: item.name !== '' ? item.name : item.title !== '' ? item.title : storedRecord?.name ?? item.id,
+      path: item.path !== '' ? item.path : storedRecord?.path ?? '',
       allowed: storedRecord?.allowed ?? false,
       summary: storedRecord?.summary ?? '',
       policy: storedRecord?.capabilityPolicy.mode ?? 'inherit',
-      ...(Array.isArray(rawSessionIds) ? { sessionIds: rawSessionIds.filter((value): value is string => typeof value === 'string') } : {}),
+      ...(item.sessionIds.length > 0 ? { sessionIds: item.sessionIds } : {}),
     })
   }
-  for (const record of stored.values()) {
-    if (byId.has(record.id)) continue
-    byId.set(record.id, { id: record.id, name: record.name.trim(), path: record.path, allowed: record.allowed, summary: record.summary, policy: record.capabilityPolicy.mode })
+  if (registered === undefined) {
+    for (const record of stored.values()) {
+      if (byId.has(record.id)) continue
+      byId.set(record.id, { id: record.id, name: record.name.trim(), path: record.path, allowed: record.allowed, summary: record.summary, policy: record.capabilityPolicy.mode })
+    }
   }
   const missingNames = [...byId.values()].filter((entry) => readableWorkspaceName(entry.name, entry.id) === undefined).map((entry) => entry.id)
   if (missingNames.length > 0) {

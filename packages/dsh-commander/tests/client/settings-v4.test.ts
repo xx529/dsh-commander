@@ -109,3 +109,11 @@ test('历任列表包含当前任与退役行、打开与绑回动作', () => {
   assert.match(SOURCE, /settings\.rotation\.retiredRow/u)
   assert.match(SOURCE, /settings\.rotation\.runningRow/u)
 })
+
+test('已删除工作区草稿会被剔除且保存只提交当前列表中的工作区', () => {
+  // 未保存草稿也按最新 state.workspaces 剔除已删除行；保存前再过滤一次。
+  assert.match(SOURCE, /const liveIds = new Set\(state\.workspaces\.map\(row => row\.id\)\)/gu)
+  assert.match(SOURCE, /return current\.filter\(row => liveIds\.has\(row\.id\)\)/u)
+  assert.match(SOURCE, /const rows = workspaces\.filter\(row => liveIds\.has\(row\.id\)\)/u)
+  assert.match(SOURCE, /store\.saveWorkspaces\(rows\.map\(row => \(/u)
+})

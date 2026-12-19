@@ -4,7 +4,7 @@ import type { CommanderMessage } from '../session/messages.ts'
 import type { CommanderActivity } from '../session/commander-events.ts'
 import type { BindingView, CommanderStatus } from '../session/binding.ts'
 import type { StoreSet } from '../store/index.ts'
-import type { CordisContext, SessionsQueryService, WorkspaceRegistryService } from '../dsh-types.ts'
+import type { CordisContext, SessionsQueryService } from '../dsh-types.ts'
 import type { BoardReadMap, TaskRecord, WorkspacePermissionPreset, WorkspaceRecord } from '../schema.ts'
 import { WORK_SESSIONS_MAX } from '../config.ts'
 import { panelPresence } from './panel.ts'
@@ -16,6 +16,7 @@ import type { TaskRoundRuntime } from '../query/task-runtime.ts'
 import { resolveTaskSessionState, type TaskSessionState } from '../query/session-state.ts'
 import { deriveStatusEnteredAt } from '../tasks/status-entered.ts'
 import { readableWorkspaceName, resolveWorkspaceNames, workspaceNameOfTask } from '../workspace-names.ts'
+import { listRegisteredWorkspaces } from '../workspace-registry.ts'
 import { ACTIVE_TASK_STATUSES } from '../query/tasks.ts'
 
 export interface WorkspaceView {
@@ -166,29 +167,22 @@ export interface SnapshotDeps {
 
 const STATUS_KEYS = ['draft', 'proposed', 'queued', 'running', 'blocked', 'review', 'done', 'cancelled', 'archived'] as const
 
-async function registryWorkspaces(ctx: CordisContext): Promise<Array<{ id: string; name: string; path: string }>> {
-  const registry = ctx.get('workspaceRegistry') as WorkspaceRegistryService | undefined
-  if (registry?.list === undefined) return []
-  try {
-    const list = await registry.list()
-    return list.map((item) => ({ id: item.id, name: (item.name ?? item.title ?? '').trim(), path: item.path }))
-  } catch {
-    return []
-  }
-}
-
-/** 快照 workspaces = 注册表全部工作区 × 已存配置（未存 → 默认：allowed=false/summary=''/policy=inherit），按 name 升序。 */
+/**
+ * 快照 workspaces = 注册表全部工作区 × 已存配置（未存 → 默认：allowed=false/summary=''/policy=inherit），按 name 升序。
+ * 注册表可用时以注册表为准：已删除工作区即使 commander 存储里还有旧配置记录也不再展示；
+ * 仅当注册表服务不可用/list() 失败时才回退到存储记录（兼容旧宿主）。
+ */
 export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet): Promise<WorkspaceView[]> {
   const stored = new Map(stores.workspaces.list().map((record: WorkspaceRecord) => [record.id, record]))
-  const registered = await registryWorkspaces(ctx)
+  const registered = await listRegisteredWorkspaces(ctx)
   const rows: WorkspaceView[] = []
   const seen = new Set<string>()
-  for (const item of registered) {
+  for (const item of registered ?? []) {
     seen.add(item.id)
     const record = stored.get(item.id)
     rows.push({
       id: item.id,
-      name: item.name,
+      name: item.name !== '' ? item.name : item.title,
       path: item.path,
       allowed: record?.allowed ?? false,
       summary: record?.summary ?? '',
@@ -197,18 +191,20 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
       lastSelection: null,
     })
   }
-  for (const record of stored.values()) {
-    if (seen.has(record.id)) continue
-    rows.push({
-      id: record.id,
-      name: record.name.trim(),
-      path: record.path,
-      allowed: record.allowed,
-      summary: record.summary,
-      policy: record.capabilityPolicy.mode,
-      permissionPreset: record.permissionPreset ?? '',
-      lastSelection: null,
-    })
+  if (registered === undefined) {
+    for (const record of stored.values()) {
+      if (seen.has(record.id)) continue
+      rows.push({
+        id: record.id,
+        name: record.name.trim(),
+        path: record.path,
+        allowed: record.allowed,
+        summary: record.summary,
+        policy: record.capabilityPolicy.mode,
+        permissionPreset: record.permissionPreset ?? '',
+        lastSelection: null,
+      })
+    }
   }
   // 缓存里只有 id 没有可读名称（或缺失）时，按 workspaceId 回源查一次并写回。
   const missingIds = rows.filter((row) => readableWorkspaceName(row.name, row.id) === undefined).map((row) => row.id)

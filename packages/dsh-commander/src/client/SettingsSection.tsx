@@ -234,7 +234,15 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
   }, [bindingSessionId, bindingWorkspaceId])
 
   React.useEffect(() => {
-    if (workspacesDirty.current) return
+    if (workspacesDirty.current) {
+      // 工作区被删除/新增时，即使本地有未保存改动也移除已不在列表里的行，避免保存已删除工作区。
+      const liveIds = new Set(state.workspaces.map(row => row.id))
+      setWorkspaces(current => {
+        if (current.every(row => liveIds.has(row.id))) return current
+        return current.filter(row => liveIds.has(row.id))
+      })
+      return
+    }
     const rows = state.workspaces.map(toDraft)
     setWorkspaces(rows)
     setBaselines(current => ({ ...current, workspaces: rows }))
@@ -333,9 +341,11 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
   }
 
   const saveWorkspaces = (): void => {
+    const liveIds = new Set(state.workspaces.map(row => row.id))
+    const rows = workspaces.filter(row => liveIds.has(row.id))
     void runSave(
       'workspace',
-      () => store.saveWorkspaces(workspaces.map(row => ({
+      () => store.saveWorkspaces(rows.map(row => ({
         id: row.id,
         allowed: row.allowed,
         summary: row.summary,
@@ -344,7 +354,8 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
       }))),
       () => {
         workspacesDirty.current = false
-        markSaved({ workspaces: workspaces.map(row => ({ ...row })) })
+        setWorkspaces(rows.map(row => ({ ...row })))
+        markSaved({ workspaces: rows.map(row => ({ ...row })) })
       },
     )
   }

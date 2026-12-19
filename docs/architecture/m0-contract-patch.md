@@ -249,7 +249,8 @@ Client 心跳看门狗：Host 每 15s 发 heartbeat；连续 45s 收不到任何
 ```
 
 - 语义：**整体替换**白名单/摘要/能力策略/权限模式；未出现的已存工作区记录被删除（回到"未配置"默认：allowed=false、summary=""、policy=inherit、permissionPreset 缺省）。前端保存前应提交完整列表。
-- `GET /commander/state` 的 `workspaces` = 注册表全部工作区 × 已存配置（未存 → 默认值），按 `name` 升序；`lastSelection` 只读（M1 写入）。
+- `GET /commander/state` 的 `workspaces` = 注册表全部工作区 × 已存配置（未存 → 默认值），按 `name` 升序；`lastSelection` 只读（M1 写入）。**注册表可用时以注册表为准，已删除工作区即使仍有 commander 存储旧记录也不再展示；仅 registry 服务缺失/list() 失败时回退存储记录。**
+- **已删除工作区兼容（2026-12-20）**：注册表可用时，提交项 id 不在注册表但 commander 存储仍有旧记录（工作区已被删除）→ 忽略该项并随整体替换清掉残留配置，不返回 `unknown_workspace`；从未注册也从未存储的 id 仍返回 `unknown_workspace`。
 - M0 不校验"至少 1 个 allowed"（M1 派发前才提示"无可用工作区"）。
 
 ### 2.4 `POST /commander/binding`

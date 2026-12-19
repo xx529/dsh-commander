@@ -119,6 +119,13 @@ shasum -a 256 /tmp/dsh-commander-0.2.7-release.tgz
 - **i18n 两份字典同改**：`src/client/locales.ts` 的 zh/en。新增 key 漏一份 `packages/dsh-commander/tests/client/locales.test.ts` 会挂，live 会直接显示 key。
 - **live 属用户**：不重启 DSH、不写 `~/.dsh`、不在 live 上跑脚本；验证用一次性 `DSH_HOME`。改完先 `build`；只动已有 client 文件 → 用户硬刷新即可，Host 改动或新增 `lib/` 文件 → 必须重装 + 重启（安装是快照式的，只重启不生效）。
 
+## 验证记录（近期）
+
+| 项 | 结论 | 证据 |
+|---|---|---|
+| DSH 0.3.0-rc3 适配（v0.4.5，2026-12-19） | 隔离 profile 实机验证通过（工具可见性/看板/主流程） | `docs/validation/dsh-0.3.0-rc3-compat-2026-12-19/REPORT.md` |
+| 已删除工作区残留与 `unknown_workspace` 修复（v0.4.6，2026-12-20，task_mxumas9y293a3c） | 单元/集成 1189/1189、typecheck/build/verify-bundle 通过；DSH 0.3.0-rc3 隔离 profile 用 `workspace/delete` RPC 实机回归通过（未触碰 desktop profile / DSH 安装 / `~/.dsh`） | `docs/validation/deleted-workspace-config-2026-12-20/REPORT.md` |
+
 ## 约定
 
 - 提交信息与文档用中文（与现有提交一致）。

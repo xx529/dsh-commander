@@ -5,6 +5,7 @@ import { ApiError } from '../errors.ts'
 import { validateBindingBody, validateConfigPatch, validateMessageBody, validateRotationBody, validateWorkspacesBody } from '../validation.ts'
 import { buildSnapshot, buildWorkspaceViews, type CommanderSnapshot } from '../state.ts'
 import { historicalWorkspaceNameOf, readableWorkspaceName, resolveWorkspaceNames, workspaceNameOfTask, workspaceNameOfTaskSync } from '../../workspace-names.ts'
+import { listRegisteredWorkspaces } from '../../workspace-registry.ts'
 import { readSessionEvents } from '../../session/session-records.ts'
 import type { SessionEventLike } from '../../dsh-types.ts'
 import { BindingError } from '../../session/binding.ts'
@@ -582,15 +583,23 @@ export async function handlePrewarmTrigger(deps: ApiDeps): Promise<JsonResult> {
 
 export async function handleWorkspacesPut(deps: ApiDeps, body: unknown): Promise<JsonResult> {
   const parsed = validateWorkspacesBody(body)
-  const registry = deps.ctx.get('workspaceRegistry') as { list?: () => Promise<Array<{ id: string; name?: string; title?: string; path: string }>> } | undefined
-  let registered: Array<{ id: string; name?: string; title?: string; path: string }> = []
-  if (registry?.list !== undefined) registered = await registry.list()
-  const byId = new Map(registered.map((item) => [item.id, item]))
-  const records: WorkspaceRecord[] = parsed.workspaces.map((item) => {
+  const registered = await listRegisteredWorkspaces(deps.ctx)
+  const byId = new Map((registered ?? []).map((item) => [item.id, item]))
+  const storedIds = new Set(deps.stores.workspaces.list().map((record) => record.id))
+  const records: WorkspaceRecord[] = []
+  for (const item of parsed.workspaces) {
     const found = byId.get(item.id)
-    if (found === undefined && registry !== undefined) throw new ApiError('unknown_workspace', `workspace '${item.id}' not found`, { field: 'workspaces' })
-    const record = defaultWorkspaceRecord({ id: item.id, name: found?.name ?? found?.title ?? item.id, path: found?.path ?? '' })
-    return {
+    if (found === undefined && registered !== undefined) {
+      // 设置页已打开的旧草案可能仍带着已删除工作区：忽略并随整体替换清掉残留配置，不报 unknown_workspace。
+      if (storedIds.has(item.id)) continue
+      throw new ApiError('unknown_workspace', `workspace '${item.id}' not found`, { field: 'workspaces' })
+    }
+    const record = defaultWorkspaceRecord({
+      id: item.id,
+      name: found === undefined ? item.id : found.name !== '' ? found.name : found.title !== '' ? found.title : item.id,
+      path: found?.path ?? '',
+    })
+    records.push({
       ...record,
       allowed: item.allowed,
       summary: item.summary,
@@ -598,8 +607,8 @@ export async function handleWorkspacesPut(deps: ApiDeps, body: unknown): Promise
       ...(item.summary !== '' ? { summaryUpdatedAt: nowOf(deps) } : {}),
       ...(item.permissionPreset !== '' ? { permissionPreset: item.permissionPreset } : {}),
       capabilityPolicy: { ...record.capabilityPolicy, mode: item.policy },
-    }
-  })
+    })
+  }
   await deps.stores.workspaces.replaceAll(records)
   deps.sse.broadcast('snapshot', await snapshotOf(deps))
   return { status: 200, body: { ok: true, workspaces: await buildWorkspaceViews(deps.ctx, deps.stores), rev: deps.sse.rev } }
