@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.6 — 2026-12-20
+
+### 修复
+
+- 删除工作区后指挥官配置页不再残留已删除工作区，保存不再报 `unknown_workspace`：`GET /commander/state`、`commander_workspace_list`、派发候选/会话目录统一以 DSH `workspaceRegistry` 为权威，只展示仍注册的工作区（仅 registry 不可用时回退 commander 存储）；`PUT /commander/workspaces` 忽略旧草案里已删除但存储有残留记录的工作区并随整体替换清掉残留，正常注册工作区的开关/摘要/策略/权限照常保存，从未注册的 id 仍按契约拒绝；Client 设置页草稿与保存前同步剔除非当前列表的工作区行（task_mxumas9y293a3c）。
+- 已删除工作区相关根因、测试与 DSH 0.3.0-rc3 隔离 profile 回归证据见 `docs/validation/deleted-workspace-config-2026-12-20/REPORT.md`。
+
 ## 0.4.5 — 2026-12-19
 
 ### 兼容 DSH 0.3.0-rc3
