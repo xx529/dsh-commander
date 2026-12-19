@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.5 — 2026-12-19
+
+### 兼容 DSH 0.3.0-rc3
+
+- Host 工具可见性适配：DSH 0.3.x 改用 `ctx.tools.include(AgentToolRegistry)` + 按 Agent 的 `set(agent, names)`；在插件加载、`agent/created`、绑定与换任（`onBound` → `tools.sync()`）时同步当前指挥官会话。DSH 0.2.x 旧宿主保留 `register(definition, { when })` 回退；`execute` 内的 `ensureCommanderScope` 二次校验不变。
+- Client `uiSession.sessionStatus` 适配：0.3.x 已拆为独立 Cordis 服务，改为经 `ctx.get('uiSession.sessionStatus')` 解析并加动态 inject 刷新；旧版 `uiSession.sessionStatus` 普通属性路径保留，缺失/未注入时仍降级为空源。
+- `engines.dsh` 放宽为 `>=0.2.0-rc.2 <0.4.0`（覆盖 0.3.0-rc3；`includePrerelease` 兼容检查通过）。
+
+### 测试
+
+- 新增 Host AgentToolRegistry/listener/绑定同步与真实 rc3 装配/客户端独立状态服务回归测试。
+
 ## 0.4.4 — 2026-12-18
 
 ### 修复
