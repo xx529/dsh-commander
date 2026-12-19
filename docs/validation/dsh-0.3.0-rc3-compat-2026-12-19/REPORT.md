@@ -87,3 +87,13 @@
   - 明确不提交：未跟踪的 `prototype/project-dimension/`（保持原样）；`packages/dsh-commander/lib/**` 为构建产物（按仓库约定不入库）。
 - 既有惯例的发布步骤：功能提交（代码+测试+文档）→ `chore: release v0.4.5`（`packages/dsh-commander/package.json` version 与 `CHANGELOG.md`；当前工作树已将这两处改好待拆分提交）→ 全量 `typecheck`/`test`/`build`/`build:native` 通过 → 构建 GitHub Release 预构建 tarball（解包删除 `scripts.prepare` 后重打包）→ 上传 shell 二进制/sha256/release tarball → `git push origin master`、`git tag -a v0.4.5 -m ...`、`git push origin v0.4.5`、创建 GitHub Release。
 - 第 2 轮统一隔离验证已通过（2026-12-19，见 3.1），按上述计划执行功能提交 → `chore: release v0.4.5` → 全量验证 → Release tarball/资产 → push master 与 tag → GitHub Release；实际 hash/tag/资产结果见 `docs/validation/release-v0.4.5-2026-12-19/REPORT.md`。
+
+### 5.1 第 2 轮发布执行结果（2026-12-19）
+
+- 功能提交：`be6ced0` `fix: 适配 DSH 0.3.0-rc3（AgentToolRegistry / uiSession.sessionStatus / engines）`
+- 发版提交：`154a381c8f65edf184d279397b3c437a4c8a5818` `chore: release v0.4.5`
+- tag：`v0.4.5`（annotated，对象 `74cf72d8c905506276a366b3b08ead1c25ac0768`）
+- 推送：`master` `42b5ee5..154a381` 已推送；tag `v0.4.5` 已推送
+- GitHub Release：https://github.com/xx529/dsh-commander/releases/tag/v0.4.5 （`dsh-commander-0.4.5-release.tgz`、`dsh-commander-shell-darwin-arm64`、`.sha256` 三项资产，非 draft/非 prerelease）
+- 全量验证（发版提交上）：`typecheck` PASS、`test` 1183/1183 PASS、`build` PASS、`build:native` PASS、`verify-bundle` ok；详见 `docs/validation/release-v0.4.5-2026-12-19/REPORT.md`
+- 未安装到当前 desktop profile；未修改当前 DSH 安装与 `~/.dsh`。
