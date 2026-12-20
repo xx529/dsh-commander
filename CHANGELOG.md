@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.7 — 2026-12-21
+
+### 修复
+
+- 修复 DSH 0.3.0-rc3 下指挥官外壳浮窗显示 `unauthorized`：`/commander` 前缀路由注册补充 WebServer `auth` 选择器，仅对有效 commander 壳窗 token（`/commander/window?token=`、`commander_window` cookie 或 `X-Commander-Window-Token` 头）按 `anonymous` 放行，其余请求继续走 DSH 自身 `required` 鉴权；壳窗页面、API 与 SSE 恢复，无效或缺失 token 仍被拒绝（task_mxw2r3wfe7da42）。
+- 回归测试与隔离 rc3 实机证据见 `docs/validation/commander-window-unauthorized-2026-12-21/REPORT.md`。
+
 ## 0.4.6 — 2026-12-20
 
 ### 修复
