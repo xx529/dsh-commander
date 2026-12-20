@@ -18,6 +18,7 @@ import { ApiError, API_ERROR_HTTP, errorBody, toApiError } from './errors.ts'
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { safeTokenEqual } from '../native/open-session-channel.ts'
 import {
   handleBindingPost,
   handleConfigGet,
@@ -54,6 +55,7 @@ import type { TaskRecord } from '../schema.ts'
 import type { DependencyNotifier } from '../tasks/notifications.ts'
 import type { FormerCommander, RotationService, RotationView } from '../rotation/service.ts'
 import type { ScheduleMigrationInput, ScheduleMigrationResult } from '../schedule/migration.ts'
+import type { WebAuthPolicy, WebAuthRequest } from '../dsh-types.ts'
 
 export interface ApiDeps {
   ctx: CordisContext
@@ -862,11 +864,60 @@ export interface CommanderApi {
   idempotency: ReturnType<typeof createIdempotencyCache>
 }
 
+function webAuthHeader(headers: WebAuthRequest['headers'], name: string): string | undefined {
+  if (typeof (headers as { get?: unknown }).get === 'function') {
+    const value = (headers as { get(header: string): string | null }).get(name)
+    return typeof value === 'string' ? value : undefined
+  }
+  const record = headers as Readonly<Record<string, string | readonly string[] | undefined>>
+  const raw = record[name] ?? record[name.toLowerCase()]
+  return typeof raw === 'string' ? raw : undefined
+}
+
+function commanderWindowCookieToken(headers: WebAuthRequest['headers']): string | undefined {
+  const cookie = webAuthHeader(headers, 'cookie')
+  if (cookie === undefined) return undefined
+  let token: string | undefined
+  for (const part of cookie.split(';')) {
+    const equals = part.indexOf('=')
+    if (equals < 0 || part.slice(0, equals).trim() !== 'commander_window') continue
+    // 重复同名 cookie 视为歧义，不放行。
+    if (token !== undefined) return undefined
+    token = part.slice(equals + 1).trim()
+  }
+  return token
+}
+
+/**
+ * DSH 0.3.x WebServer 路由鉴权选择器：只让持有 commander 壳窗 token 的请求按
+ * anonymous 通过路由层；其余请求继续走 DSH 自己的 required 鉴权（主界面/Web UI）。
+ * 窗口页 query 仅在 /commander/window 上有效；cookie 与请求头可覆盖壳窗后续 API/SSE。
+ */
+export function commanderWindowRouteAuth(windowToken: string): (request: WebAuthRequest) => WebAuthPolicy {
+  return (request) => {
+    const headerToken = webAuthHeader(request.headers, 'x-commander-window-token')
+    if (headerToken !== undefined && safeTokenEqual(headerToken, windowToken)) return 'anonymous'
+    const cookieToken = commanderWindowCookieToken(request.headers)
+    if (cookieToken !== undefined && safeTokenEqual(cookieToken, windowToken)) return 'anonymous'
+    if (request.url.pathname === `${API_PREFIX}/window`) {
+      const queryToken = request.url.searchParams.get('token') ?? ''
+      if (safeTokenEqual(queryToken, windowToken)) return 'anonymous'
+    }
+    return 'required'
+  }
+}
+
+export interface RegisterCommanderApiOptions {
+  /** /commander/window 页面与壳窗 cookie/header 使用的同一个 token。 */
+  windowToken: string
+}
+
 /** 注册前缀路由（调用方负责 ctx.effect 收尾）。 */
-export function registerCommanderApi(webServer: WebServerService, api: CommanderApi): () => void {
+export function registerCommanderApi(webServer: WebServerService, api: CommanderApi, options: RegisterCommanderApiOptions): () => void {
   const disposeRegistration = webServer.register({
     kind: 'prefix',
     path: API_PREFIX,
+    auth: commanderWindowRouteAuth(options.windowToken),
     handler: (req, res) => api.handler(req, res),
   })
   return () => {

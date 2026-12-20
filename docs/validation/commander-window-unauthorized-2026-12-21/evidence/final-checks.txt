@@ -1,0 +1,57 @@
+capturedAt=2026-12-20T16:57:17Z
+packageVersion=0.4.7
+
+## typecheck
+command: pnpm --filter dsh-commander typecheck
+exit=0
+
+## test
+command: pnpm --filter dsh-commander test
+exit=0
+# tests 1191
+# suites 0
+# pass 1191
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11931.749916
+
+## build
+command: pnpm --filter dsh-commander build
+exit=0
+✔ Build complete in 74ms
+[wrap-client] wrote lib/client.js (1060261 bytes)
+$ tsdown --config tsdown.window.config.ts && mv lib/window.iife.js lib/window.js
+ℹ lib/window.iife.js  1.03 MB
+✔ Build complete in 110ms
+
+## build:native
+command: pnpm --filter dsh-commander build:native
+exit=0
+    Finished `release` profile [optimized] target(s) in 0.75s
+[build:native] wrote /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+
+## verify-bundle
+command: node tools/dev/verify-bundle.mjs packages/dsh-commander/lib/client.js dsh-commander
+exit=0
+(node:78518) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  "packageName": "dsh-commander",
+  "file": "packages/dsh-commander/lib/client.js",
+  "ok": true,
+  "failed": [],
+  "checks": {
+    "startsWithLoader": true,
+    "hasModuleInit": true,
+    "hasToStringTag": true,
+    "endsWithReturn": true,
+    "requiresReact": true,
+    "requiresJsxRuntime": true,
+    "noBundledReact": true,
+    "exportsApply": true,
+    "exportsInject": true,
+    "sizeBytes": 1060261
+  }
+}

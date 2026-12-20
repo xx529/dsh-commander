@@ -1,0 +1,61 @@
+{
+  "at": "2026-12-20T16:56:51.519Z",
+  "base": "http://127.0.0.1:58163",
+  "dshVersion": "0.3.0-rc.3",
+  "pluginVersion": "0.4.7",
+  "shellPid": 78924,
+  "results": [
+    {
+      "name": "window page valid shell token -> 200 HTML",
+      "pass": true,
+      "detail": "status=200 content-type=text/html; charset=utf-8 set-cookie=commander_window=…; HttpOnly; SameSite=Strict html-bytes=1003385"
+    },
+    {
+      "name": "window page invalid token -> 401",
+      "pass": true,
+      "detail": "status=401 body=\"unauthorized\""
+    },
+    {
+      "name": "health no credentials -> 401",
+      "pass": true,
+      "detail": "status=401 body=\"unauthorized\""
+    },
+    {
+      "name": "health wrong commander cookie -> 401",
+      "pass": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "health with commander_window cookie only -> 200",
+      "pass": true,
+      "detail": "status=200 ok=true nativeShell=running pid=78924"
+    },
+    {
+      "name": "state with commander_window cookie only -> 200",
+      "pass": true,
+      "detail": "status=200 ok=true rev=4"
+    },
+    {
+      "name": "health with X-Commander-Window-Token -> 200",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "valid shell cookie + cross-site Origin -> 403",
+      "pass": true,
+      "detail": "status=403 body=\"forbidden\""
+    },
+    {
+      "name": "SSE with commander_window cookie only -> 200 snapshot",
+      "pass": true,
+      "detail": "status=200 first-event=event: snapshot snapshot-rev=4 tasks-array=true"
+    },
+    {
+      "name": "DSH owner cookie only -> health/state 200",
+      "pass": true,
+      "detail": "login-status=303 cookie-count=1 health=200 state=200"
+    }
+  ],
+  "failed": 0,
+  "ok": true
+}

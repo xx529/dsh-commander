@@ -473,12 +473,18 @@ taskId=<id> sessionId=<id> turnId=<n> seq=<n> truncated=<bool>
 ### 8.1 注册方式
 
 ```ts
-ctx.webServer.register({ kind: 'prefix', path: '/commander', handler: dispatch })   // 一条前缀路由
+ctx.webServer.register({
+  kind: 'prefix',
+  path: '/commander',
+  auth: request => commanderWindowAuth(request) ? 'anonymous' : 'required',
+  handler: dispatch,
+})   // 一条前缀路由
 ```
 
 - 前缀路由内按 method+path 分发；handler 拥有完整响应生命周期（SSE 直接持有 `res`）。
 - Desktop 下页面同源 `dsh-app://app/commander/...` 经壳反代可达（`docs/research/dsh-capabilities.md` §2.7 已核）；M0 验收含一次真实可达性检查。
 - 不新增第二个端口、不复用 `/api` RPC 信封。
+- **DSH 0.3.0-rc3 路由鉴权**：WebServer 对未声明 `auth` 的命名路由默认按 `required` 处理，会在进入 `/commander` handler 前返回 401 `unauthorized`（DSH 0.2.x 无路由级鉴权层，会忽略该字段）。`/commander` 前缀的 `auth` 选择器只对 commander 自有壳窗凭据返回 `anonymous`：`GET /commander/window?token=<windowPage.token>` 的 query、`Cookie: commander_window=<token>` 或 `X-Commander-Window-Token: <token>`；其余请求返回 `required`，继续由 DSH 的 ConnectionAuthentication 校验主界面/Web UI 自己的 cookie 或 peer。`anonymous` 放行仍先经过 DSH Connection 的 Host/Origin 信任检查，无效或缺失 token 不会因此获得访问权限。
 
 ### 8.2 路由表（按里程碑）
 
@@ -922,7 +928,7 @@ dsh --profile desktop --dump-config | grep -A3 'dsh-commander'   # 确认 layer 
 | `FakeCapabilityPanel` | 两种形态（thunk/对象）；`jev.getConfig/rank/apply` 可按场景返回成功/`pending`/`code` 失败；`items` 字段与现场一致 | §6 全分支 |
 | `FakeStorageDomain` | `open` → `Domain`；表实现 `get/entries/keys/put/update/delete/deleteMany/size`；`update` 原子、key 校验、可选"重启后仍存在"（跨实例内存） | store/trigger/幂等/重启 |
 | `FakeSessionProjections` | `snapshot(session)` 返回 `userQuestions:{active,settled}` | pending 判定 |
-| `FakeWebServer` | `register({kind,path,handler})` 记录并暴露 `invoke(method,path,body)` | API 契约测试 |
+| `FakeWebServer` | `register({kind,path,handler,auth?})` 记录并暴露 `invoke(method,path,body)` | API 契约测试 |
 | `FakeTools` | `register(def)` 记录，`execute(name,args)` 手动调用 | 工具单测 |
 
 - fake 必须与真实现形状一致；每引入一个 fake 事实字段，测试注释里标来源（V 证据/现场源码路径）。**不得用 fake 绕过 domain 直写内存**。

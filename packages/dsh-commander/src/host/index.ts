@@ -831,7 +831,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     }
   }
   ctx.effect(() => {
-    const disposeRegistration = registerCommanderApi(webServer, api)
+    const disposeRegistration = registerCommanderApi(webServer, api, { windowToken: windowPage.token })
     // 路由先就位再拉起壳，避免首个 /commander/window 请求 404。
     shellSupervisor.start()
     return () => {

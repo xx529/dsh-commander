@@ -12,6 +12,7 @@ import type {
   ScheduleEntryLike,
   ScheduleServiceLike,
   SessionControllerService,
+  WebAuthenticationRule,
   WebServerService,
   WorkspaceRegistryService,
 } from '../../src/host/dsh-types.ts'
@@ -223,7 +224,7 @@ export function createFakeSessionController(): FakeSessionController {
 
 // ---------------------------------------------------------------- FakeWebServer
 export interface FakeWebServer extends WebServerService {
-  registrations: Array<{ kind: 'prefix'; path: string; handler: (req: HttpRequestLike, res: HttpResponseLike) => void | Promise<void> }>
+  registrations: Array<{ kind: 'prefix'; path: string; auth?: WebAuthenticationRule; handler: (req: HttpRequestLike, res: HttpResponseLike) => void | Promise<void> }>
   invoke(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<{ status: number; body: unknown; text: string; events: string[] }>
 }
 

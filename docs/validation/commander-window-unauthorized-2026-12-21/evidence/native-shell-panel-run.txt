@@ -1,0 +1,11 @@
+[proxy-shell] upstream=http://127.0.0.1:58163 proxyPort=58199
+[proxy-shell] pid=79104
+[proxy-shell] stderr: [commander-shell] starting
+[proxy-shell] stderr: [commander-shell] panel page loaded
+[proxy-shell] stderr: [commander-shell] bubble page loaded
+[proxy-shell] windows:
+12927 1820 932 76 76 5 1.0
+12928 518 76 884 929 0 1.0
+[proxy-shell] panel window id=12928 screenshot=/tmp/dshc-unauth-verify-v047/shots/proxy-shell-panel.png bytes=37765
+[proxy-shell] startup={"stage":"fallback-3","visible":true,"pos":[1820,932],"size":[76,76],"scale":1}
+[proxy-shell] PASS: native shell panel rendered via real rc3 Host auth path

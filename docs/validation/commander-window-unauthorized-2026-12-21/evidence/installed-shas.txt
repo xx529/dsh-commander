@@ -1,0 +1,10 @@
+38a76efc0b431790aba9b4474fcf8618be0a483fe6433516d0351fafc7fb6f5e  packages/dsh-commander/lib/host/index.js
+d3802ec51d9a293da3dd26c765176ebe07639bd3007a7e92e799515cec0d133e  packages/dsh-commander/lib/host/api/server.js
+9cf931e2379aff06fde9d3e50bdee4acc3ad2b96762dbcb157e3e338d2b4c22d  packages/dsh-commander/lib/window.js
+a947d4b62704e10b5c637506e0fe18cec0ec39d20d3af30ead362d07b139a0d5  packages/dsh-commander/lib/client.js
+07ac6104de6ca8a05ca9925329189126f856c86b08f08f8f0a6bcb6d5370aed0  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+38a76efc0b431790aba9b4474fcf8618be0a483fe6433516d0351fafc7fb6f5e  /tmp/dshc-unauth-verify-v047/dsh-home/profiles/web/node_modules/dsh-commander/lib/host/index.js
+d3802ec51d9a293da3dd26c765176ebe07639bd3007a7e92e799515cec0d133e  /tmp/dshc-unauth-verify-v047/dsh-home/profiles/web/node_modules/dsh-commander/lib/host/api/server.js
+9cf931e2379aff06fde9d3e50bdee4acc3ad2b96762dbcb157e3e338d2b4c22d  /tmp/dshc-unauth-verify-v047/dsh-home/profiles/web/node_modules/dsh-commander/lib/window.js
+a947d4b62704e10b5c637506e0fe18cec0ec39d20d3af30ead362d07b139a0d5  /tmp/dshc-unauth-verify-v047/dsh-home/profiles/web/node_modules/dsh-commander/lib/client.js
+07ac6104de6ca8a05ca9925329189126f856c86b08f08f8f0a6bcb6d5370aed0  /tmp/dshc-unauth-verify-v047/dsh-home/profiles/web/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell

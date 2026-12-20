@@ -1,0 +1,8 @@
+capturedAt=2026-12-20T16:54:34Z
+runningDshVersion=0.3.0-rc.3 (cordis_inspect Runtime.getVersion)
+installedCommander=0.4.6
+liveShellPid=70368
+liveShellTokenLength=32 (redacted)
+GET /commander/window -> HTTP 401 body=unauthorized
+GET /commander/health -> HTTP 401 body=unauthorized
+GET /commander/state -> HTTP 401 body=unauthorized

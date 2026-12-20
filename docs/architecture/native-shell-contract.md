@@ -139,7 +139,7 @@ Host → 壳：
 - token 校验通过后返回 HTML（内联窗口 bundle），并 `Set-Cookie: commander_window=<token>; Path=/commander; HttpOnly; SameSite=Strict`。
 - 窗口页内同源访问 `/commander/state`、`POST /commander/message`、SSE，与 DSH 页内 client 完全同源同语义。
 - 静态资源（`lib/window.js`）由 Host 在 HTML 中内联返回；不额外暴露静态目录。
-- **已知限制（P1）**：`/commander/*` 写接口仍与现状一致，未对窗口页单独鉴权（loopback 信任）；token 只防止任意网页打开窗口页。P2 再评估全局 token。
+- **路由鉴权（DSH 0.3.0-rc3 适配）**：`/commander` 前缀注册时提供 `auth` 选择器——只有携带有效窗口 token 的请求（窗口页 `?token=`、上条 `commander_window` cookie，或 `X-Commander-Window-Token` 头）按 `anonymous` 放行；其余请求返回 `required`，继续由 DSH 自己的鉴权校验。`anonymous` 仍受 DSH Connection 的 Host/Origin 信任检查约束；无效/缺失 token 不会被放行。DSH 0.2.x 无路由级 auth 层，会忽略该字段。
 - 气泡窗与球窗共用同一套 store / SSE；working 活动来自 `commander.status.activity`，快照 `commanderActivity` 用于重连/首次打开恢复。
 - **v0.5 气泡活动（加法字段，不改既有事件语义）**：Host 在 `tool/call` 时解析 `data.arguments`（JSON 字符串）的顶层 `description`，非空则更新 `activity={text,at}`；为空/缺失/解析失败则跳过。工具调用之间的 `assistant/message` 文本也更新 activity。`turn/start`、`turn/end` 清空。Host 折叠空白并截到 200 字符（补 `...`）；Client 展示前再截到 120 字符（约 5 行），超出由 `line-clamp: 5` 兜住。`commander.message` 通道仍只发 assistant 文本，不新增消息类型、不落库。
 

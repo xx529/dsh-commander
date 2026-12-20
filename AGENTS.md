@@ -125,6 +125,7 @@ shasum -a 256 /tmp/dsh-commander-0.2.7-release.tgz
 |---|---|---|
 | DSH 0.3.0-rc3 适配（v0.4.5，2026-12-19） | 隔离 profile 实机验证通过（工具可见性/看板/主流程） | `docs/validation/dsh-0.3.0-rc3-compat-2026-12-19/REPORT.md` |
 | 已删除工作区残留与 `unknown_workspace` 修复（v0.4.6，2026-12-20，task_mxumas9y293a3c） | 单元/集成 1189/1189、typecheck/build/verify-bundle 通过；DSH 0.3.0-rc3 隔离 profile 用 `workspace/delete` RPC 实机回归通过（未触碰 desktop profile / DSH 安装 / `~/.dsh`） | `docs/validation/deleted-workspace-config-2026-12-20/REPORT.md` |
+| 外壳浮窗 `unauthorized` 修复（v0.4.7，2026-12-21，task_mxw2r3wfe7da42） | typecheck/build/build:native/verify-bundle 通过，全量 1191/1191；DSH 0.3.0-rc3 隔离 profile 10/10 鉴权与 SSE 用例通过，真实原生壳球窗/面板截图正常（未触碰 desktop profile / DSH 安装 / `~/.dsh`） | `docs/validation/commander-window-unauthorized-2026-12-21/REPORT.md` |
 
 ## 约定
 

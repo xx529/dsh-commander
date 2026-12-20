@@ -219,6 +219,8 @@ DSH_WEB_URL=http://127.0.0.1:<PORT> DSH_WEB_TOKEN=… node tools/dev/verify-live
 SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.status`、`dispatch.updated`、`task.updated`、`tasks.changed`、`binding.updated`、`capability.applied`、`native.approval`、`native.question`、`native-shell.status`、`bye`（插件卸载）。快照：`binding/commanderStatus/commanderBusy/panel/counts/tasks/messages(≤200)/workspaces/pendingDispatch/metrics/rev`；M2 增 `tasks[].sessionCount/acceptanceCount/evidenceInsufficientCount` + 顶层 `archiveSummary`（`tasks[].stale` 已于 2026-11-24 移除，见 §12）；M3 增 `workSessions`（≤200，审批卡用）。
 错误码：`invalid_request/not_found/conflict/panel_unavailable/storage_error/internal/binding_required/binding_broken/prompt_failed/workspace_conflict/preset_unknown/create_failed/decision_expired/decision_required`。
 
+> **DSH 0.3.x 路由鉴权（v0.4.7 起）**：`/commander` 前缀注册带 `auth` 选择器；仅持有有效 commander 壳窗 token（窗口页 query、`commander_window` cookie 或 `X-Commander-Window-Token` 头）的请求按 `anonymous` 放行，其余仍走 DSH `required` 鉴权。未声明 `auth` 会被 rc3 WebServer 默认 `required` 在 handler 前返回 401 `unauthorized`；详见 `docs/validation/commander-window-unauthorized-2026-12-21/REPORT.md`。
+
 ### 4.4 面板消息唯一通道（禁止改回 client 直连）
 
 - 发送只能 `POST /commander/message`；回复/状态由 Host 订阅指挥官会话 `session/event` 后经 SSE 推回（`commander.message`：user echo `messageId=requestId`、assistant `asst_<turn>_<seq>`；`commander.status` busy/lastTurnId）。

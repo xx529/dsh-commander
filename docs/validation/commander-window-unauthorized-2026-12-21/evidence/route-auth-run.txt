@@ -1,0 +1,11 @@
+PASS window page valid shell token -> 200 HTML: status=200 content-type=text/html; charset=utf-8 set-cookie=commander_window=…; HttpOnly; SameSite=Strict html-bytes=1003385
+PASS window page invalid token -> 401: status=401 body="unauthorized"
+PASS health no credentials -> 401: status=401 body="unauthorized"
+PASS health wrong commander cookie -> 401: status=401
+PASS health with commander_window cookie only -> 200: status=200 ok=true nativeShell=running pid=78924
+PASS state with commander_window cookie only -> 200: status=200 ok=true rev=4
+PASS health with X-Commander-Window-Token -> 200: status=200
+PASS valid shell cookie + cross-site Origin -> 403: status=403 body="forbidden"
+PASS SSE with commander_window cookie only -> 200 snapshot: status=200 first-event=event: snapshot snapshot-rev=4 tasks-array=true
+PASS DSH owner cookie only -> health/state 200: login-status=303 cookie-count=1 health=200 state=200
+SUMMARY ok=true passed=10/10

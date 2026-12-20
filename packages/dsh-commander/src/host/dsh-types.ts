@@ -62,12 +62,34 @@ export interface HttpResponseLike {
   flushHeaders?(): void
 }
 
+/** DSH 0.3.x WebServer 路由鉴权策略（0.2.x 无此字段，会忽略）。 */
+export type WebAuthPolicy = 'anonymous' | 'required' | 'deny'
+
+export type WebAuthHeaders =
+  | { get(name: string): string | null }
+  | Readonly<Record<string, string | readonly string[] | undefined>>
+
+export interface WebAuthRequest {
+  headers: WebAuthHeaders
+  method?: string
+  url: URL
+  transport: 'http' | 'upgrade'
+}
+
+export type WebAuthenticationRule = WebAuthPolicy | ((request: WebAuthRequest) => WebAuthPolicy)
+
 export interface WebServerService {
   /** 监听端口（port=0 时由 OS 分配；dsh-host-webserver 在监听后提供）。 */
   port?: number
   /** 本机客户端访问的根 URL（dsh-host-webserver 提供）。 */
   getOrigin?(): string
-  register(registration: { kind: 'prefix'; path: string; handler: (req: HttpRequestLike, res: HttpResponseLike) => void | Promise<void> }): Disposer
+  register(registration: {
+    kind: 'prefix'
+    path: string
+    /** 省略时 DSH 0.3.x 默认 required；壳窗凭据由选择器放行。 */
+    auth?: WebAuthenticationRule
+    handler: (req: HttpRequestLike, res: HttpResponseLike) => void | Promise<void>
+  }): Disposer
 }
 
 /** sessionController 最小面（形状照 V3 证据：create/selectModel/prompt/cancel）。 */
