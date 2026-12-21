@@ -1,0 +1,2739 @@
+{
+  "checks": [
+    {
+      "id": "min180-dark 渲染 5 张徽章（0/20/75/100 running + blocked 20）",
+      "ok": true,
+      "detail": "count=5"
+    },
+    {
+      "id": "min180-dark 卡片外宽=162",
+      "ok": true,
+      "detail": "actual=162.00"
+    },
+    {
+      "id": "min180-dark 徽章占满卡片内容宽",
+      "ok": true,
+      "detail": "136.0/136.0 136.0/136.0 136.0/136.0 136.0/136.0 136.0/136.0"
+    },
+    {
+      "id": "min180-dark 每张卡进度条可见且高度=3 / width>=24",
+      "ok": true,
+      "detail": "layout-0:flex/51.7 layout-100:flex/51.7 layout-20:flex/51.7 layout-75:flex/51.7 layout-blocked-20:flex/51.7"
+    },
+    {
+      "id": "min180-dark 最窄卡进度条仍有可辨识弹性宽度（>=40px）",
+      "ok": true,
+      "detail": "min=51.7"
+    },
+    {
+      "id": "min180-dark top 行最后一项贴右（无右侧空白）",
+      "ok": true,
+      "detail": "0.00,0.00,0.00,0.00,0.00"
+    },
+    {
+      "id": "min180-dark 品牌/进度条/百分比/箭头间距统一",
+      "ok": true,
+      "detail": "{\"g1\":4,\"g2\":4,\"g3\":4,\"expected\":4}"
+    },
+    {
+      "id": "min180-dark 0/20/75/100% 百分比右缘位置一致",
+      "ok": true,
+      "detail": "pct spread=0.000 strong spread=0.000"
+    },
+    {
+      "id": "min180-dark 百分比数值固定 3ch 右对齐且不折行",
+      "ok": true,
+      "detail": "0%:24.3 100%:24.3 20%:24.3 75%:24.3"
+    },
+    {
+      "id": "min180-dark 最窄时 Timeline 品牌字隐藏但图标仍在",
+      "ok": true,
+      "detail": "brand=12"
+    },
+    {
+      "id": "w164-dark 渲染 5 张徽章（0/20/75/100 running + blocked 20）",
+      "ok": true,
+      "detail": "count=5"
+    },
+    {
+      "id": "w164-dark 卡片外宽=164",
+      "ok": true,
+      "detail": "actual=164.00"
+    },
+    {
+      "id": "w164-dark 徽章占满卡片内容宽",
+      "ok": true,
+      "detail": "138.0/138.0 138.0/138.0 138.0/138.0 138.0/138.0 138.0/138.0"
+    },
+    {
+      "id": "w164-dark 每张卡进度条可见且高度=3 / width>=24",
+      "ok": true,
+      "detail": "layout-0:flex/53.7 layout-100:flex/53.7 layout-20:flex/53.7 layout-75:flex/53.7 layout-blocked-20:flex/53.7"
+    },
+    {
+      "id": "w164-dark 最窄卡进度条仍有可辨识弹性宽度（>=40px）",
+      "ok": true,
+      "detail": "min=53.7"
+    },
+    {
+      "id": "w164-dark top 行最后一项贴右（无右侧空白）",
+      "ok": true,
+      "detail": "0.00,0.00,0.00,0.00,0.00"
+    },
+    {
+      "id": "w164-dark 品牌/进度条/百分比/箭头间距统一",
+      "ok": true,
+      "detail": "{\"g1\":4,\"g2\":4,\"g3\":4,\"expected\":4}"
+    },
+    {
+      "id": "w164-dark 0/20/75/100% 百分比右缘位置一致",
+      "ok": true,
+      "detail": "pct spread=0.000 strong spread=0.000"
+    },
+    {
+      "id": "w164-dark 百分比数值固定 3ch 右对齐且不折行",
+      "ok": true,
+      "detail": "0%:24.3 100%:24.3 20%:24.3 75%:24.3"
+    },
+    {
+      "id": "w164-dark 最窄时 Timeline 品牌字隐藏但图标仍在",
+      "ok": true,
+      "detail": "brand=12"
+    },
+    {
+      "id": "w196-dark 渲染 5 张徽章（0/20/75/100 running + blocked 20）",
+      "ok": true,
+      "detail": "count=5"
+    },
+    {
+      "id": "w196-dark 卡片外宽=196",
+      "ok": true,
+      "detail": "actual=196.00"
+    },
+    {
+      "id": "w196-dark 徽章占满卡片内容宽",
+      "ok": true,
+      "detail": "170.0/170.0 170.0/170.0 170.0/170.0 170.0/170.0 170.0/170.0"
+    },
+    {
+      "id": "w196-dark 每张卡进度条可见且高度=3 / width>=24",
+      "ok": true,
+      "detail": "layout-0:flex/79.3 layout-100:flex/79.3 layout-20:flex/79.3 layout-75:flex/79.3 layout-blocked-20:flex/79.3"
+    },
+    {
+      "id": "w196-dark top 行最后一项贴右（无右侧空白）",
+      "ok": true,
+      "detail": "0.00,0.00,0.00,0.00,0.00"
+    },
+    {
+      "id": "w196-dark 品牌/进度条/百分比/箭头间距统一",
+      "ok": true,
+      "detail": "{\"g1\":5,\"g2\":5,\"g3\":5,\"expected\":5}"
+    },
+    {
+      "id": "w196-dark 0/20/75/100% 百分比右缘位置一致",
+      "ok": true,
+      "detail": "pct spread=0.000 strong spread=0.000"
+    },
+    {
+      "id": "w196-dark 百分比数值固定 3ch 右对齐且不折行",
+      "ok": true,
+      "detail": "0%:25.3 100%:25.3 20%:25.3 75%:25.3"
+    },
+    {
+      "id": "w252-dark 渲染 5 张徽章（0/20/75/100 running + blocked 20）",
+      "ok": true,
+      "detail": "count=5"
+    },
+    {
+      "id": "w252-dark 卡片外宽=252",
+      "ok": true,
+      "detail": "actual=252.00"
+    },
+    {
+      "id": "w252-dark 徽章占满卡片内容宽",
+      "ok": true,
+      "detail": "226.0/226.0 226.0/226.0 226.0/226.0 226.0/226.0 226.0/226.0"
+    },
+    {
+      "id": "w252-dark 每张卡进度条可见且高度=3 / width>=24",
+      "ok": true,
+      "detail": "layout-0:flex/80.9 layout-100:flex/80.9 layout-20:flex/80.9 layout-75:flex/80.9 layout-blocked-20:flex/80.9"
+    },
+    {
+      "id": "w252-dark top 行最后一项贴右（无右侧空白）",
+      "ok": true,
+      "detail": "0.00,0.00,0.00,0.00,0.00"
+    },
+    {
+      "id": "w252-dark 品牌/进度条/百分比/箭头间距统一",
+      "ok": true,
+      "detail": "{\"g1\":6,\"g2\":6,\"g3\":6,\"expected\":6}"
+    },
+    {
+      "id": "w252-dark 0/20/75/100% 百分比右缘位置一致",
+      "ok": true,
+      "detail": "pct spread=0.000 strong spread=0.000"
+    },
+    {
+      "id": "w252-dark 百分比数值固定 3ch 右对齐且不折行",
+      "ok": true,
+      "detail": "0%:25.3 100%:25.3 20%:25.3 75%:25.3"
+    },
+    {
+      "id": "w252-dark Timeline 品牌字在宽于阈值时可见",
+      "ok": true,
+      "detail": "brandWordDisplay=block"
+    },
+    {
+      "id": "wide-dark 渲染 5 张徽章（0/20/75/100 running + blocked 20）",
+      "ok": true,
+      "detail": "count=5"
+    },
+    {
+      "id": "wide-dark 徽章占满卡片内容宽",
+      "ok": true,
+      "detail": "338.4/338.0 338.4/338.0 338.4/338.0 338.4/338.0 338.4/338.0"
+    },
+    {
+      "id": "wide-dark 每张卡进度条可见且高度=3 / width>=24",
+      "ok": true,
+      "detail": "layout-0:flex/193.3 layout-100:flex/193.3 layout-20:flex/193.3 layout-75:flex/193.3 layout-blocked-20:flex/193.3"
+    },
+    {
+      "id": "wide-dark top 行最后一项贴右（无右侧空白）",
+      "ok": true,
+      "detail": "0.00,0.00,0.00,0.00,0.00"
+    },
+    {
+      "id": "wide-dark 品牌/进度条/百分比/箭头间距统一",
+      "ok": true,
+      "detail": "{\"g1\":6,\"g2\":6,\"g3\":6,\"expected\":6}"
+    },
+    {
+      "id": "wide-dark 0/20/75/100% 百分比右缘位置一致",
+      "ok": true,
+      "detail": "pct spread=0.000 strong spread=0.000"
+    },
+    {
+      "id": "wide-dark 百分比数值固定 3ch 右对齐且不折行",
+      "ok": true,
+      "detail": "0%:25.3 100%:25.3 20%:25.3 75%:25.3"
+    },
+    {
+      "id": "wide-dark 宽卡进度条弹性铺满（bar>=180 且大于 100px 旧上限）",
+      "ok": true,
+      "detail": "bar=193.3 top=320.4"
+    },
+    {
+      "id": "wide-dark Timeline 品牌字在宽于阈值时可见",
+      "ok": true,
+      "detail": "brandWordDisplay=block"
+    },
+    {
+      "id": "min180-light 渲染 5 张徽章（0/20/75/100 running + blocked 20）",
+      "ok": true,
+      "detail": "count=5"
+    },
+    {
+      "id": "min180-light 卡片外宽=162",
+      "ok": true,
+      "detail": "actual=162.00"
+    },
+    {
+      "id": "min180-light 徽章占满卡片内容宽",
+      "ok": true,
+      "detail": "136.0/136.0 136.0/136.0 136.0/136.0 136.0/136.0 136.0/136.0"
+    },
+    {
+      "id": "min180-light 每张卡进度条可见且高度=3 / width>=24",
+      "ok": true,
+      "detail": "layout-0:flex/51.7 layout-100:flex/51.7 layout-20:flex/51.7 layout-75:flex/51.7 layout-blocked-20:flex/51.7"
+    },
+    {
+      "id": "min180-light 最窄卡进度条仍有可辨识弹性宽度（>=40px）",
+      "ok": true,
+      "detail": "min=51.7"
+    },
+    {
+      "id": "min180-light top 行最后一项贴右（无右侧空白）",
+      "ok": true,
+      "detail": "0.00,0.00,0.00,0.00,0.00"
+    },
+    {
+      "id": "min180-light 品牌/进度条/百分比/箭头间距统一",
+      "ok": true,
+      "detail": "{\"g1\":4,\"g2\":4,\"g3\":4,\"expected\":4}"
+    },
+    {
+      "id": "min180-light 0/20/75/100% 百分比右缘位置一致",
+      "ok": true,
+      "detail": "pct spread=0.000 strong spread=0.000"
+    },
+    {
+      "id": "min180-light 百分比数值固定 3ch 右对齐且不折行",
+      "ok": true,
+      "detail": "0%:24.3 100%:24.3 20%:24.3 75%:24.3"
+    },
+    {
+      "id": "w196-light 渲染 5 张徽章（0/20/75/100 running + blocked 20）",
+      "ok": true,
+      "detail": "count=5"
+    },
+    {
+      "id": "w196-light 卡片外宽=196",
+      "ok": true,
+      "detail": "actual=196.00"
+    },
+    {
+      "id": "w196-light 徽章占满卡片内容宽",
+      "ok": true,
+      "detail": "170.0/170.0 170.0/170.0 170.0/170.0 170.0/170.0 170.0/170.0"
+    },
+    {
+      "id": "w196-light 每张卡进度条可见且高度=3 / width>=24",
+      "ok": true,
+      "detail": "layout-0:flex/79.3 layout-100:flex/79.3 layout-20:flex/79.3 layout-75:flex/79.3 layout-blocked-20:flex/79.3"
+    },
+    {
+      "id": "w196-light top 行最后一项贴右（无右侧空白）",
+      "ok": true,
+      "detail": "0.00,0.00,0.00,0.00,0.00"
+    },
+    {
+      "id": "w196-light 品牌/进度条/百分比/箭头间距统一",
+      "ok": true,
+      "detail": "{\"g1\":5,\"g2\":5,\"g3\":5,\"expected\":5}"
+    },
+    {
+      "id": "w196-light 0/20/75/100% 百分比右缘位置一致",
+      "ok": true,
+      "detail": "pct spread=0.000 strong spread=0.000"
+    },
+    {
+      "id": "w196-light 百分比数值固定 3ch 右对齐且不折行",
+      "ok": true,
+      "detail": "0%:25.3 100%:25.3 20%:25.3 75%:25.3"
+    },
+    {
+      "id": "w252-light 渲染 5 张徽章（0/20/75/100 running + blocked 20）",
+      "ok": true,
+      "detail": "count=5"
+    },
+    {
+      "id": "w252-light 卡片外宽=252",
+      "ok": true,
+      "detail": "actual=252.00"
+    },
+    {
+      "id": "w252-light 徽章占满卡片内容宽",
+      "ok": true,
+      "detail": "226.0/226.0 226.0/226.0 226.0/226.0 226.0/226.0 226.0/226.0"
+    },
+    {
+      "id": "w252-light 每张卡进度条可见且高度=3 / width>=24",
+      "ok": true,
+      "detail": "layout-0:flex/80.9 layout-100:flex/80.9 layout-20:flex/80.9 layout-75:flex/80.9 layout-blocked-20:flex/80.9"
+    },
+    {
+      "id": "w252-light top 行最后一项贴右（无右侧空白）",
+      "ok": true,
+      "detail": "0.00,0.00,0.00,0.00,0.00"
+    },
+    {
+      "id": "w252-light 品牌/进度条/百分比/箭头间距统一",
+      "ok": true,
+      "detail": "{\"g1\":6,\"g2\":6,\"g3\":6,\"expected\":6}"
+    },
+    {
+      "id": "w252-light 0/20/75/100% 百分比右缘位置一致",
+      "ok": true,
+      "detail": "pct spread=0.000 strong spread=0.000"
+    },
+    {
+      "id": "w252-light 百分比数值固定 3ch 右对齐且不折行",
+      "ok": true,
+      "detail": "0%:25.3 100%:25.3 20%:25.3 75%:25.3"
+    },
+    {
+      "id": "wide-light 渲染 5 张徽章（0/20/75/100 running + blocked 20）",
+      "ok": true,
+      "detail": "count=5"
+    },
+    {
+      "id": "wide-light 徽章占满卡片内容宽",
+      "ok": true,
+      "detail": "338.4/338.0 338.4/338.0 338.4/338.0 338.4/338.0 338.4/338.0"
+    },
+    {
+      "id": "wide-light 每张卡进度条可见且高度=3 / width>=24",
+      "ok": true,
+      "detail": "layout-0:flex/193.3 layout-100:flex/193.3 layout-20:flex/193.3 layout-75:flex/193.3 layout-blocked-20:flex/193.3"
+    },
+    {
+      "id": "wide-light top 行最后一项贴右（无右侧空白）",
+      "ok": true,
+      "detail": "0.00,0.00,0.00,0.00,0.00"
+    },
+    {
+      "id": "wide-light 品牌/进度条/百分比/箭头间距统一",
+      "ok": true,
+      "detail": "{\"g1\":6,\"g2\":6,\"g3\":6,\"expected\":6}"
+    },
+    {
+      "id": "wide-light 0/20/75/100% 百分比右缘位置一致",
+      "ok": true,
+      "detail": "pct spread=0.000 strong spread=0.000"
+    },
+    {
+      "id": "wide-light 百分比数值固定 3ch 右对齐且不折行",
+      "ok": true,
+      "detail": "0%:25.3 100%:25.3 20%:25.3 75%:25.3"
+    },
+    {
+      "id": "wide-light 宽卡进度条弹性铺满（bar>=180 且大于 100px 旧上限）",
+      "ok": true,
+      "detail": "bar=193.3 top=320.4"
+    },
+    {
+      "id": "宽卡进度条随卡片增宽（wide bar > 252 bar + 50px）",
+      "ok": true,
+      "detail": "252=80.9 wide=193.3"
+    },
+    {
+      "id": "所有截图暗亮主题成对生成",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "浮层大进度条仍铺满浮层内容宽（width:auto 回归）",
+      "ok": true,
+      "detail": "{\"content\":334,\"bar\":334,\"popover\":364,\"text\":\"Timeline\\n当前计划\\nDSH 官方 IM 入站通道复核\"}"
+    }
+  ],
+  "failed": 0,
+  "measurements": [
+    {
+      "scenario": {
+        "name": "min180-dark",
+        "width": 1000,
+        "height": 1000,
+        "scheme": "dark",
+        "columns": 180,
+        "expectCard": 162,
+        "expectGap": 4
+      },
+      "rows": [
+        {
+          "id": "layout-0",
+          "cardWidth": 162,
+          "contentWidth": 136,
+          "badgeWidth": 136,
+          "top": {
+            "x": 241,
+            "right": 363,
+            "width": 122,
+            "height": 16
+          },
+          "brand": {
+            "x": 241,
+            "right": 253,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 257,
+            "right": 308.71875,
+            "width": 51.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 312.71875,
+            "right": 348,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 312.71875,
+            "right": 337.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 352,
+            "right": 363,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "0%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-100",
+          "cardWidth": 162,
+          "contentWidth": 136,
+          "badgeWidth": 136,
+          "top": {
+            "x": 241,
+            "right": 363,
+            "width": 122,
+            "height": 16
+          },
+          "brand": {
+            "x": 241,
+            "right": 253,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 257,
+            "right": 308.71875,
+            "width": 51.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 312.71875,
+            "right": 348,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 312.71875,
+            "right": 337.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 352,
+            "right": 363,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "100%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-20",
+          "cardWidth": 162,
+          "contentWidth": 136,
+          "badgeWidth": 136,
+          "top": {
+            "x": 241,
+            "right": 363,
+            "width": 122,
+            "height": 16
+          },
+          "brand": {
+            "x": 241,
+            "right": 253,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 257,
+            "right": 308.71875,
+            "width": 51.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 312.71875,
+            "right": 348,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 312.71875,
+            "right": 337.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 352,
+            "right": 363,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-75",
+          "cardWidth": 162,
+          "contentWidth": 136,
+          "badgeWidth": 136,
+          "top": {
+            "x": 241,
+            "right": 363,
+            "width": 122,
+            "height": 16
+          },
+          "brand": {
+            "x": 241,
+            "right": 253,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 257,
+            "right": 308.71875,
+            "width": 51.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 312.71875,
+            "right": 348,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 312.71875,
+            "right": 337.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 352,
+            "right": 363,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "75%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-blocked-20",
+          "cardWidth": 162,
+          "contentWidth": 136,
+          "badgeWidth": 136,
+          "top": {
+            "x": 433,
+            "right": 555,
+            "width": 122,
+            "height": 16
+          },
+          "brand": {
+            "x": 433,
+            "right": 445,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 449,
+            "right": 500.71875,
+            "width": 51.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 504.71875,
+            "right": 540,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 504.71875,
+            "right": 529.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 544,
+            "right": 555,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "name": "w164-dark",
+        "width": 1000,
+        "height": 1000,
+        "scheme": "dark",
+        "columns": 182,
+        "expectCard": 164,
+        "expectGap": 4
+      },
+      "rows": [
+        {
+          "id": "layout-0",
+          "cardWidth": 164,
+          "contentWidth": 138,
+          "badgeWidth": 138,
+          "top": {
+            "x": 243,
+            "right": 367,
+            "width": 124,
+            "height": 16
+          },
+          "brand": {
+            "x": 243,
+            "right": 255,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 259,
+            "right": 312.71875,
+            "width": 53.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 316.71875,
+            "right": 352,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 316.71875,
+            "right": 341.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 356,
+            "right": 367,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "0%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-100",
+          "cardWidth": 164,
+          "contentWidth": 138,
+          "badgeWidth": 138,
+          "top": {
+            "x": 243,
+            "right": 367,
+            "width": 124,
+            "height": 16
+          },
+          "brand": {
+            "x": 243,
+            "right": 255,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 259,
+            "right": 312.71875,
+            "width": 53.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 316.71875,
+            "right": 352,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 316.71875,
+            "right": 341.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 356,
+            "right": 367,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "100%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-20",
+          "cardWidth": 164,
+          "contentWidth": 138,
+          "badgeWidth": 138,
+          "top": {
+            "x": 243,
+            "right": 367,
+            "width": 124,
+            "height": 16
+          },
+          "brand": {
+            "x": 243,
+            "right": 255,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 259,
+            "right": 312.71875,
+            "width": 53.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 316.71875,
+            "right": 352,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 316.71875,
+            "right": 341.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 356,
+            "right": 367,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-75",
+          "cardWidth": 164,
+          "contentWidth": 138,
+          "badgeWidth": 138,
+          "top": {
+            "x": 243,
+            "right": 367,
+            "width": 124,
+            "height": 16
+          },
+          "brand": {
+            "x": 243,
+            "right": 255,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 259,
+            "right": 312.71875,
+            "width": 53.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 316.71875,
+            "right": 352,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 316.71875,
+            "right": 341.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 356,
+            "right": 367,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "75%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-blocked-20",
+          "cardWidth": 164,
+          "contentWidth": 138,
+          "badgeWidth": 138,
+          "top": {
+            "x": 437,
+            "right": 561,
+            "width": 124,
+            "height": 16
+          },
+          "brand": {
+            "x": 437,
+            "right": 449,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 453,
+            "right": 506.71875,
+            "width": 53.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 510.71875,
+            "right": 546,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 510.71875,
+            "right": 535.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 550,
+            "right": 561,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "name": "w196-dark",
+        "width": 1160,
+        "height": 1000,
+        "scheme": "dark",
+        "columns": 214,
+        "expectCard": 196,
+        "expectGap": 5
+      },
+      "rows": [
+        {
+          "id": "layout-0",
+          "cardWidth": 196,
+          "contentWidth": 170,
+          "badgeWidth": 170,
+          "top": {
+            "x": 276,
+            "right": 430,
+            "width": 154,
+            "height": 16
+          },
+          "brand": {
+            "x": 276,
+            "right": 288,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 293,
+            "right": 372.3125,
+            "width": 79.3125,
+            "height": 3
+          },
+          "pct": {
+            "x": 377.3125,
+            "right": 414,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 377.3125,
+            "right": 402.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 419,
+            "right": 430,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "0%",
+          "gap": 5,
+          "brandWordDisplay": "none",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-100",
+          "cardWidth": 196,
+          "contentWidth": 170,
+          "badgeWidth": 170,
+          "top": {
+            "x": 276,
+            "right": 430,
+            "width": 154,
+            "height": 16
+          },
+          "brand": {
+            "x": 276,
+            "right": 288,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 293,
+            "right": 372.3125,
+            "width": 79.3125,
+            "height": 3
+          },
+          "pct": {
+            "x": 377.3125,
+            "right": 414,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 377.3125,
+            "right": 402.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 419,
+            "right": 430,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "100%",
+          "gap": 5,
+          "brandWordDisplay": "none",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-20",
+          "cardWidth": 196,
+          "contentWidth": 170,
+          "badgeWidth": 170,
+          "top": {
+            "x": 276,
+            "right": 430,
+            "width": 154,
+            "height": 16
+          },
+          "brand": {
+            "x": 276,
+            "right": 288,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 293,
+            "right": 372.3125,
+            "width": 79.3125,
+            "height": 3
+          },
+          "pct": {
+            "x": 377.3125,
+            "right": 414,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 377.3125,
+            "right": 402.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 419,
+            "right": 430,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 5,
+          "brandWordDisplay": "none",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-75",
+          "cardWidth": 196,
+          "contentWidth": 170,
+          "badgeWidth": 170,
+          "top": {
+            "x": 276,
+            "right": 430,
+            "width": 154,
+            "height": 16
+          },
+          "brand": {
+            "x": 276,
+            "right": 288,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 293,
+            "right": 372.3125,
+            "width": 79.3125,
+            "height": 3
+          },
+          "pct": {
+            "x": 377.3125,
+            "right": 414,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 377.3125,
+            "right": 402.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 419,
+            "right": 430,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "75%",
+          "gap": 5,
+          "brandWordDisplay": "none",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-blocked-20",
+          "cardWidth": 196,
+          "contentWidth": 170,
+          "badgeWidth": 170,
+          "top": {
+            "x": 502,
+            "right": 656,
+            "width": 154,
+            "height": 16
+          },
+          "brand": {
+            "x": 502,
+            "right": 514,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 519,
+            "right": 598.3125,
+            "width": 79.3125,
+            "height": 3
+          },
+          "pct": {
+            "x": 603.3125,
+            "right": 640,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 603.3125,
+            "right": 628.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 645,
+            "right": 656,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 5,
+          "brandWordDisplay": "none",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "name": "w252-dark",
+        "width": 1440,
+        "height": 1000,
+        "scheme": "dark",
+        "columns": 270,
+        "expectCard": 252,
+        "expectGap": 6
+      },
+      "rows": [
+        {
+          "id": "layout-0",
+          "cardWidth": 252,
+          "contentWidth": 226,
+          "badgeWidth": 226,
+          "top": {
+            "x": 333,
+            "right": 541,
+            "width": 208,
+            "height": 16
+          },
+          "brand": {
+            "x": 333,
+            "right": 394.4375,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 400.4375,
+            "right": 481.3125,
+            "width": 80.875,
+            "height": 3
+          },
+          "pct": {
+            "x": 487.3125,
+            "right": 524,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 487.3125,
+            "right": 512.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 530,
+            "right": 541,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "0%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-100",
+          "cardWidth": 252,
+          "contentWidth": 226,
+          "badgeWidth": 226,
+          "top": {
+            "x": 333,
+            "right": 541,
+            "width": 208,
+            "height": 16
+          },
+          "brand": {
+            "x": 333,
+            "right": 394.4375,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 400.4375,
+            "right": 481.3125,
+            "width": 80.875,
+            "height": 3
+          },
+          "pct": {
+            "x": 487.3125,
+            "right": 524,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 487.3125,
+            "right": 512.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 530,
+            "right": 541,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "100%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-20",
+          "cardWidth": 252,
+          "contentWidth": 226,
+          "badgeWidth": 226,
+          "top": {
+            "x": 333,
+            "right": 541,
+            "width": 208,
+            "height": 16
+          },
+          "brand": {
+            "x": 333,
+            "right": 394.4375,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 400.4375,
+            "right": 481.3125,
+            "width": 80.875,
+            "height": 3
+          },
+          "pct": {
+            "x": 487.3125,
+            "right": 524,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 487.3125,
+            "right": 512.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 530,
+            "right": 541,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-75",
+          "cardWidth": 252,
+          "contentWidth": 226,
+          "badgeWidth": 226,
+          "top": {
+            "x": 333,
+            "right": 541,
+            "width": 208,
+            "height": 16
+          },
+          "brand": {
+            "x": 333,
+            "right": 394.4375,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 400.4375,
+            "right": 481.3125,
+            "width": 80.875,
+            "height": 3
+          },
+          "pct": {
+            "x": 487.3125,
+            "right": 524,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 487.3125,
+            "right": 512.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 530,
+            "right": 541,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "75%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-blocked-20",
+          "cardWidth": 252,
+          "contentWidth": 226,
+          "badgeWidth": 226,
+          "top": {
+            "x": 615,
+            "right": 823,
+            "width": 208,
+            "height": 16
+          },
+          "brand": {
+            "x": 615,
+            "right": 676.4375,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 682.4375,
+            "right": 763.3125,
+            "width": 80.875,
+            "height": 3
+          },
+          "pct": {
+            "x": 769.3125,
+            "right": 806,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 769.3125,
+            "right": 794.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 812,
+            "right": 823,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "name": "wide-dark",
+        "width": 2000,
+        "height": 1000,
+        "scheme": "dark",
+        "columns": null,
+        "expectCard": null,
+        "expectGap": 6
+      },
+      "rows": [
+        {
+          "id": "layout-0",
+          "cardWidth": 364.40625,
+          "contentWidth": 338,
+          "badgeWidth": 338.40625,
+          "top": {
+            "x": 445.390625,
+            "right": 765.796875,
+            "width": 320.40625,
+            "height": 16
+          },
+          "brand": {
+            "x": 445.390625,
+            "right": 506.828125,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 512.828125,
+            "right": 706.109375,
+            "width": 193.28125,
+            "height": 3
+          },
+          "pct": {
+            "x": 712.109375,
+            "right": 748.796875,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 712.109375,
+            "right": 737.4375,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 754.796875,
+            "right": 765.796875,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "0%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-100",
+          "cardWidth": 364.40625,
+          "contentWidth": 338,
+          "badgeWidth": 338.40625,
+          "top": {
+            "x": 445.390625,
+            "right": 765.796875,
+            "width": 320.40625,
+            "height": 16
+          },
+          "brand": {
+            "x": 445.390625,
+            "right": 506.828125,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 512.828125,
+            "right": 706.109375,
+            "width": 193.28125,
+            "height": 3
+          },
+          "pct": {
+            "x": 712.109375,
+            "right": 748.796875,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 712.109375,
+            "right": 737.4375,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 754.796875,
+            "right": 765.796875,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "100%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-20",
+          "cardWidth": 364.40625,
+          "contentWidth": 338,
+          "badgeWidth": 338.40625,
+          "top": {
+            "x": 445.390625,
+            "right": 765.796875,
+            "width": 320.40625,
+            "height": 16
+          },
+          "brand": {
+            "x": 445.390625,
+            "right": 506.828125,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 512.828125,
+            "right": 706.109375,
+            "width": 193.28125,
+            "height": 3
+          },
+          "pct": {
+            "x": 712.109375,
+            "right": 748.796875,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 712.109375,
+            "right": 737.4375,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 754.796875,
+            "right": 765.796875,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-75",
+          "cardWidth": 364.40625,
+          "contentWidth": 338,
+          "badgeWidth": 338.40625,
+          "top": {
+            "x": 445.390625,
+            "right": 765.796875,
+            "width": 320.40625,
+            "height": 16
+          },
+          "brand": {
+            "x": 445.390625,
+            "right": 506.828125,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 512.828125,
+            "right": 706.109375,
+            "width": 193.28125,
+            "height": 3
+          },
+          "pct": {
+            "x": 712.109375,
+            "right": 748.796875,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 712.109375,
+            "right": 737.4375,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 754.796875,
+            "right": 765.796875,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "75%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-blocked-20",
+          "cardWidth": 364.390625,
+          "contentWidth": 338,
+          "badgeWidth": 338.390625,
+          "top": {
+            "x": 839.796875,
+            "right": 1160.1875,
+            "width": 320.390625,
+            "height": 16
+          },
+          "brand": {
+            "x": 839.796875,
+            "right": 901.234375,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 907.234375,
+            "right": 1100.5,
+            "width": 193.265625,
+            "height": 3
+          },
+          "pct": {
+            "x": 1106.5,
+            "right": 1143.1875,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 1106.5,
+            "right": 1131.828125,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 1149.1875,
+            "right": 1160.1875,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "name": "min180-light",
+        "width": 1000,
+        "height": 1000,
+        "scheme": "light",
+        "columns": 180,
+        "expectCard": 162,
+        "expectGap": 4
+      },
+      "rows": [
+        {
+          "id": "layout-0",
+          "cardWidth": 162,
+          "contentWidth": 136,
+          "badgeWidth": 136,
+          "top": {
+            "x": 241,
+            "right": 363,
+            "width": 122,
+            "height": 16
+          },
+          "brand": {
+            "x": 241,
+            "right": 253,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 257,
+            "right": 308.71875,
+            "width": 51.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 312.71875,
+            "right": 348,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 312.71875,
+            "right": 337.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 352,
+            "right": 363,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "0%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-100",
+          "cardWidth": 162,
+          "contentWidth": 136,
+          "badgeWidth": 136,
+          "top": {
+            "x": 241,
+            "right": 363,
+            "width": 122,
+            "height": 16
+          },
+          "brand": {
+            "x": 241,
+            "right": 253,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 257,
+            "right": 308.71875,
+            "width": 51.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 312.71875,
+            "right": 348,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 312.71875,
+            "right": 337.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 352,
+            "right": 363,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "100%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-20",
+          "cardWidth": 162,
+          "contentWidth": 136,
+          "badgeWidth": 136,
+          "top": {
+            "x": 241,
+            "right": 363,
+            "width": 122,
+            "height": 16
+          },
+          "brand": {
+            "x": 241,
+            "right": 253,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 257,
+            "right": 308.71875,
+            "width": 51.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 312.71875,
+            "right": 348,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 312.71875,
+            "right": 337.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 352,
+            "right": 363,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-75",
+          "cardWidth": 162,
+          "contentWidth": 136,
+          "badgeWidth": 136,
+          "top": {
+            "x": 241,
+            "right": 363,
+            "width": 122,
+            "height": 16
+          },
+          "brand": {
+            "x": 241,
+            "right": 253,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 257,
+            "right": 308.71875,
+            "width": 51.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 312.71875,
+            "right": 348,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 312.71875,
+            "right": 337.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 352,
+            "right": 363,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "75%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-blocked-20",
+          "cardWidth": 162,
+          "contentWidth": 136,
+          "badgeWidth": 136,
+          "top": {
+            "x": 433,
+            "right": 555,
+            "width": 122,
+            "height": 16
+          },
+          "brand": {
+            "x": 433,
+            "right": 445,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 449,
+            "right": 500.71875,
+            "width": 51.71875,
+            "height": 3
+          },
+          "pct": {
+            "x": 504.71875,
+            "right": 540,
+            "width": 35.28125,
+            "height": 16
+          },
+          "strong": {
+            "x": 504.71875,
+            "right": 529.03125,
+            "width": 24.3125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 544,
+            "right": 555,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 4,
+          "brandWordDisplay": "none",
+          "strongWidth": "24.3125px",
+          "strongTextAlign": "right"
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "name": "w196-light",
+        "width": 1160,
+        "height": 1000,
+        "scheme": "light",
+        "columns": 214,
+        "expectCard": 196,
+        "expectGap": 5
+      },
+      "rows": [
+        {
+          "id": "layout-0",
+          "cardWidth": 196,
+          "contentWidth": 170,
+          "badgeWidth": 170,
+          "top": {
+            "x": 276,
+            "right": 430,
+            "width": 154,
+            "height": 16
+          },
+          "brand": {
+            "x": 276,
+            "right": 288,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 293,
+            "right": 372.3125,
+            "width": 79.3125,
+            "height": 3
+          },
+          "pct": {
+            "x": 377.3125,
+            "right": 414,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 377.3125,
+            "right": 402.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 419,
+            "right": 430,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "0%",
+          "gap": 5,
+          "brandWordDisplay": "none",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-100",
+          "cardWidth": 196,
+          "contentWidth": 170,
+          "badgeWidth": 170,
+          "top": {
+            "x": 276,
+            "right": 430,
+            "width": 154,
+            "height": 16
+          },
+          "brand": {
+            "x": 276,
+            "right": 288,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 293,
+            "right": 372.3125,
+            "width": 79.3125,
+            "height": 3
+          },
+          "pct": {
+            "x": 377.3125,
+            "right": 414,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 377.3125,
+            "right": 402.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 419,
+            "right": 430,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "100%",
+          "gap": 5,
+          "brandWordDisplay": "none",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-20",
+          "cardWidth": 196,
+          "contentWidth": 170,
+          "badgeWidth": 170,
+          "top": {
+            "x": 276,
+            "right": 430,
+            "width": 154,
+            "height": 16
+          },
+          "brand": {
+            "x": 276,
+            "right": 288,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 293,
+            "right": 372.3125,
+            "width": 79.3125,
+            "height": 3
+          },
+          "pct": {
+            "x": 377.3125,
+            "right": 414,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 377.3125,
+            "right": 402.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 419,
+            "right": 430,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 5,
+          "brandWordDisplay": "none",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-75",
+          "cardWidth": 196,
+          "contentWidth": 170,
+          "badgeWidth": 170,
+          "top": {
+            "x": 276,
+            "right": 430,
+            "width": 154,
+            "height": 16
+          },
+          "brand": {
+            "x": 276,
+            "right": 288,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 293,
+            "right": 372.3125,
+            "width": 79.3125,
+            "height": 3
+          },
+          "pct": {
+            "x": 377.3125,
+            "right": 414,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 377.3125,
+            "right": 402.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 419,
+            "right": 430,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "75%",
+          "gap": 5,
+          "brandWordDisplay": "none",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-blocked-20",
+          "cardWidth": 196,
+          "contentWidth": 170,
+          "badgeWidth": 170,
+          "top": {
+            "x": 502,
+            "right": 656,
+            "width": 154,
+            "height": 16
+          },
+          "brand": {
+            "x": 502,
+            "right": 514,
+            "width": 12,
+            "height": 12
+          },
+          "bar": {
+            "x": 519,
+            "right": 598.3125,
+            "width": 79.3125,
+            "height": 3
+          },
+          "pct": {
+            "x": 603.3125,
+            "right": 640,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 603.3125,
+            "right": 628.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 645,
+            "right": 656,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 5,
+          "brandWordDisplay": "none",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "name": "w252-light",
+        "width": 1440,
+        "height": 1000,
+        "scheme": "light",
+        "columns": 270,
+        "expectCard": 252,
+        "expectGap": 6
+      },
+      "rows": [
+        {
+          "id": "layout-0",
+          "cardWidth": 252,
+          "contentWidth": 226,
+          "badgeWidth": 226,
+          "top": {
+            "x": 333,
+            "right": 541,
+            "width": 208,
+            "height": 16
+          },
+          "brand": {
+            "x": 333,
+            "right": 394.4375,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 400.4375,
+            "right": 481.3125,
+            "width": 80.875,
+            "height": 3
+          },
+          "pct": {
+            "x": 487.3125,
+            "right": 524,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 487.3125,
+            "right": 512.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 530,
+            "right": 541,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "0%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-100",
+          "cardWidth": 252,
+          "contentWidth": 226,
+          "badgeWidth": 226,
+          "top": {
+            "x": 333,
+            "right": 541,
+            "width": 208,
+            "height": 16
+          },
+          "brand": {
+            "x": 333,
+            "right": 394.4375,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 400.4375,
+            "right": 481.3125,
+            "width": 80.875,
+            "height": 3
+          },
+          "pct": {
+            "x": 487.3125,
+            "right": 524,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 487.3125,
+            "right": 512.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 530,
+            "right": 541,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "100%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-20",
+          "cardWidth": 252,
+          "contentWidth": 226,
+          "badgeWidth": 226,
+          "top": {
+            "x": 333,
+            "right": 541,
+            "width": 208,
+            "height": 16
+          },
+          "brand": {
+            "x": 333,
+            "right": 394.4375,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 400.4375,
+            "right": 481.3125,
+            "width": 80.875,
+            "height": 3
+          },
+          "pct": {
+            "x": 487.3125,
+            "right": 524,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 487.3125,
+            "right": 512.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 530,
+            "right": 541,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-75",
+          "cardWidth": 252,
+          "contentWidth": 226,
+          "badgeWidth": 226,
+          "top": {
+            "x": 333,
+            "right": 541,
+            "width": 208,
+            "height": 16
+          },
+          "brand": {
+            "x": 333,
+            "right": 394.4375,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 400.4375,
+            "right": 481.3125,
+            "width": 80.875,
+            "height": 3
+          },
+          "pct": {
+            "x": 487.3125,
+            "right": 524,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 487.3125,
+            "right": 512.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 530,
+            "right": 541,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "75%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-blocked-20",
+          "cardWidth": 252,
+          "contentWidth": 226,
+          "badgeWidth": 226,
+          "top": {
+            "x": 615,
+            "right": 823,
+            "width": 208,
+            "height": 16
+          },
+          "brand": {
+            "x": 615,
+            "right": 676.4375,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 682.4375,
+            "right": 763.3125,
+            "width": 80.875,
+            "height": 3
+          },
+          "pct": {
+            "x": 769.3125,
+            "right": 806,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 769.3125,
+            "right": 794.640625,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 812,
+            "right": 823,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        }
+      ]
+    },
+    {
+      "scenario": {
+        "name": "wide-light",
+        "width": 2000,
+        "height": 1000,
+        "scheme": "light",
+        "columns": null,
+        "expectCard": null,
+        "expectGap": 6
+      },
+      "rows": [
+        {
+          "id": "layout-0",
+          "cardWidth": 364.40625,
+          "contentWidth": 338,
+          "badgeWidth": 338.40625,
+          "top": {
+            "x": 445.390625,
+            "right": 765.796875,
+            "width": 320.40625,
+            "height": 16
+          },
+          "brand": {
+            "x": 445.390625,
+            "right": 506.828125,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 512.828125,
+            "right": 706.109375,
+            "width": 193.28125,
+            "height": 3
+          },
+          "pct": {
+            "x": 712.109375,
+            "right": 748.796875,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 712.109375,
+            "right": 737.4375,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 754.796875,
+            "right": 765.796875,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "0%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-100",
+          "cardWidth": 364.40625,
+          "contentWidth": 338,
+          "badgeWidth": 338.40625,
+          "top": {
+            "x": 445.390625,
+            "right": 765.796875,
+            "width": 320.40625,
+            "height": 16
+          },
+          "brand": {
+            "x": 445.390625,
+            "right": 506.828125,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 512.828125,
+            "right": 706.109375,
+            "width": 193.28125,
+            "height": 3
+          },
+          "pct": {
+            "x": 712.109375,
+            "right": 748.796875,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 712.109375,
+            "right": 737.4375,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 754.796875,
+            "right": 765.796875,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "100%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-20",
+          "cardWidth": 364.40625,
+          "contentWidth": 338,
+          "badgeWidth": 338.40625,
+          "top": {
+            "x": 445.390625,
+            "right": 765.796875,
+            "width": 320.40625,
+            "height": 16
+          },
+          "brand": {
+            "x": 445.390625,
+            "right": 506.828125,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 512.828125,
+            "right": 706.109375,
+            "width": 193.28125,
+            "height": 3
+          },
+          "pct": {
+            "x": 712.109375,
+            "right": 748.796875,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 712.109375,
+            "right": 737.4375,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 754.796875,
+            "right": 765.796875,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-75",
+          "cardWidth": 364.40625,
+          "contentWidth": 338,
+          "badgeWidth": 338.40625,
+          "top": {
+            "x": 445.390625,
+            "right": 765.796875,
+            "width": 320.40625,
+            "height": 16
+          },
+          "brand": {
+            "x": 445.390625,
+            "right": 506.828125,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 512.828125,
+            "right": 706.109375,
+            "width": 193.28125,
+            "height": 3
+          },
+          "pct": {
+            "x": 712.109375,
+            "right": 748.796875,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 712.109375,
+            "right": 737.4375,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 754.796875,
+            "right": 765.796875,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "75%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        },
+        {
+          "id": "layout-blocked-20",
+          "cardWidth": 364.390625,
+          "contentWidth": 338,
+          "badgeWidth": 338.390625,
+          "top": {
+            "x": 839.796875,
+            "right": 1160.1875,
+            "width": 320.390625,
+            "height": 16
+          },
+          "brand": {
+            "x": 839.796875,
+            "right": 901.234375,
+            "width": 61.4375,
+            "height": 16
+          },
+          "bar": {
+            "x": 907.234375,
+            "right": 1100.5,
+            "width": 193.265625,
+            "height": 3
+          },
+          "pct": {
+            "x": 1106.5,
+            "right": 1143.1875,
+            "width": 36.6875,
+            "height": 16
+          },
+          "strong": {
+            "x": 1106.5,
+            "right": 1131.828125,
+            "width": 25.328125,
+            "height": 16
+          },
+          "chevron": {
+            "x": 1149.1875,
+            "right": 1160.1875,
+            "width": 11,
+            "height": 11
+          },
+          "barDisplay": "flex",
+          "barMinWidth": "24px",
+          "pctText": "20%",
+          "gap": 6,
+          "brandWordDisplay": "block",
+          "strongWidth": "25.3281px",
+          "strongTextAlign": "right"
+        }
+      ]
+    }
+  ]
+}

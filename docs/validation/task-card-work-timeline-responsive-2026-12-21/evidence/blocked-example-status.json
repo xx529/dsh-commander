@@ -1,0 +1,53 @@
+{
+  "checkedAt": "2026-12-21T17:47:25.202483+08:00",
+  "task": {
+    "id": "task_mxx2gquk6a3149",
+    "title": "复核Timeline进度徽章实现并输出验收清单",
+    "status": "cancelled",
+    "version": 6,
+    "updated_at": 1797845197568
+  },
+  "history": [
+    {
+      "ordinal": 0,
+      "at": 1797844951532,
+      "type": "created",
+      "text": "任务已创建（draft）",
+      "actor": "commander",
+      "changes_json": null
+    },
+    {
+      "ordinal": 1,
+      "at": 1797844970493,
+      "type": "dispatch",
+      "text": "第 1 轮派发到「dsh-commander」（new）· auto",
+      "actor": "host",
+      "changes_json": null
+    },
+    {
+      "ordinal": 2,
+      "at": 1797844970495,
+      "type": "status",
+      "text": "工作会话回合开始",
+      "actor": "host",
+      "changes_json": "[{\"field\":\"status\",\"before\":\"queued\",\"after\":\"running\"}]"
+    },
+    {
+      "ordinal": 3,
+      "at": 1797845157167,
+      "type": "block",
+      "text": "用户暂停任务：用户暂停（看板）；已停止 1 个关联会话",
+      "actor": "user",
+      "changes_json": "[{\"field\":\"status\",\"before\":\"running\",\"after\":\"blocked\"}]"
+    },
+    {
+      "ordinal": 4,
+      "at": 1797845197568,
+      "type": "cancel",
+      "text": "用户取消任务",
+      "actor": "user",
+      "changes_json": "[{\"field\":\"status\",\"before\":\"blocked\",\"after\":\"cancelled\"}]"
+    }
+  ],
+  "note": "read-only audit; task was already cancelled at 17:26:37 by actor=user before this round; no status change by this round"
+}

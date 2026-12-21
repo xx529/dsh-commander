@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "nativeShell": "running",
+  "nativeShellPid": 86741,
+  "timeline": {
+    "applyStartedAt": 1797846204249,
+    "readyAt": 1797846204688,
+    "firstRequestAt": 1797846205832,
+    "firstSseAt": 1797846206235,
+    "processStartedAt": 1797844776215
+  },
+  "version": "0.1.0"
+}

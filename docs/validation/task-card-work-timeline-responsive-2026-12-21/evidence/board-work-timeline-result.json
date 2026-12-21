@@ -1,0 +1,173 @@
+{
+  "checks": [
+    {
+      "id": "只有 running / blocked 卡渲染 Timeline 徽章",
+      "ok": true,
+      "detail": "count=2"
+    },
+    {
+      "id": "queued 卡不渲染 Timeline 徽章（即使带了旧 workTimeline）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "review 卡不渲染 Timeline 徽章（即使带了旧 workTimeline）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "done 卡不渲染 Timeline 徽章（即使带了旧 workTimeline）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "draft 卡不渲染 Timeline 徽章（即使带了旧 workTimeline）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "proposed 卡不渲染 Timeline 徽章（即使带了旧 workTimeline）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "闭合徽章含 75% / 已完成 3/4 与当前阶段",
+      "ok": true,
+      "detail": "Timeline75%当前撰写更新版报告与来源清单"
+    },
+    {
+      "id": "徽章初始 aria-expanded=false",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "点击徽章打开 Timeline 浮层",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "点徽章不打开任务详情",
+      "ok": true,
+      "detail": "detailRequests=0"
+    },
+    {
+      "id": "浮层挂载在列滚动容器之外（BoardPage 根层）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "浮层含计划标题 / 大号 75% / 3/4 概览",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "浮层含 4 个阶段、当前状态与当前 note",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "浮层含四色图例（已完成 75% / 进行中 25% / 待处理 0% / 阻塞 0%）",
+      "ok": true,
+      "detail": "已完成75%|进行中25%|待处理0%|阻塞0%"
+    },
+    {
+      "id": "打开后焦点落在关闭按钮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "浮层有 role=dialog 与可访问名称",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "Esc 关闭浮层",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "Esc 后焦点归还到触发器",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "再次打开浮层",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "点浮层外关闭",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "点外关闭不强制把焦点抢回触发器",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "关闭按钮关闭浮层并把焦点还给触发器",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "状态变化前浮层已打开",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "running → review 后徽章立刻消失（即使旧 workTimeline 仍在）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "状态变化后已打开的浮层立即卸载",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "review 卡存在且没有任何 Timeline 徽章",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "全 pending 且 0%：整块省略，不占位",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "active 但 0%：仍显示 0% + 当前阶段",
+      "ok": true,
+      "detail": "Timeline0%当前刚开始的第一步"
+    },
+    {
+      "id": "恢复详细卡后徽章数回到 2",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "紧凑密度不显示 Timeline 徽章",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "切回详细密度后徽章恢复",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "CSS 进度条 flex 弹性 + 百分比固定右对齐，窄卡不再隐藏进度条",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "CSS 全部走 DSH 语义令牌（无硬编码主题 hex）",
+      "ok": true,
+      "detail": "has hex"
+    }
+  ],
+  "failed": 0,
+  "rendered": {
+    "badges": 2
+  }
+}

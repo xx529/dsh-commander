@@ -1,0 +1,54 @@
+{
+  "at": "2026-12-21T09:47:34.780Z",
+  "base": "http://127.0.0.1:51528",
+  "shellPid": 86741,
+  "results": [
+    {
+      "name": "window page valid live shell token -> 200 HTML",
+      "pass": true,
+      "detail": "status=200 content-type=text/html; charset=utf-8 cookie=set html-bytes=1033066"
+    },
+    {
+      "name": "window page invalid token -> 401",
+      "pass": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "health no creds -> 401",
+      "pass": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "health wrong cookie -> 401",
+      "pass": true,
+      "detail": "status=401"
+    },
+    {
+      "name": "health with live shell cookie -> 200",
+      "pass": true,
+      "detail": "status=200 nativeShell=running pid=86741 timeline={\"applyStartedAt\":1797846204249,\"readyAt\":1797846204688,\"firstRequestAt\":1797846205832,\"firstSseAt\":1797846206235,\"processStartedAt\":1797844776215}"
+    },
+    {
+      "name": "state with live shell cookie -> 200",
+      "pass": true,
+      "detail": "status=200 rev=221 binding=bound"
+    },
+    {
+      "name": "health with X-Commander-Window-Token -> 200",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "valid live cookie + cross-site Origin -> 403",
+      "pass": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "SSE with live shell cookie -> 200 snapshot",
+      "pass": true,
+      "detail": "status=200 first-event=event: snapshot rev=223"
+    }
+  ],
+  "failed": 0,
+  "ok": true
+}

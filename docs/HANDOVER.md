@@ -688,3 +688,15 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **live 验证**：17:08 快照（脱敏）中 `task_mxwzgi3h64d889` running 86%（7 stages）、`task_mxwrbd8s364535` running 77%（4 stages）带 workTimeline；review `task_mxx0l4kubd388e`、draft `task_mxwr49a975de9e` 不带。17:12 SSE 收到 Timeline 更新后的 `task.updated`（新 `updatedAt` 生效）；17:13 用 live 壳 token 打开 `?panel=1&role=panel` 的看板，真实 running 卡显示 77% 徽章，点开浮层显示计划标题/3-4 阶段/图例/当前备注。证据 `docs/validation/task-card-work-timeline-2026-12-21/REPORT.md` 与 `evidence/`。
 - **测试**：typecheck、全量 1213/1213、build、build:native、verify-bundle 通过；新 harness 33/33。全量 client harness 32 脚本 31 过；唯一 `interact.mjs` 的 `current-round session row shows workspace and session title` 失败（273/274）在 v0.4.7 旧 client 上同样复现，为既有失败。
 - **验收/限制**：live 当前无 blocked 任务，blocked 由集成测试与 harness 合成覆盖；仅活动树，不读日志、不回退旧轮；`updatedAt` 为树内最大更新时间；嵌套父子树由 `children` 递归 + 缩进列表支持。详细验收清单见验证报告 §7。
+
+---
+
+## 27. 0.4.9 发布与安装：Timeline 进度徽章响应式布局（2026-12-21，task_mxwrbd8s364535）
+
+- **问题/根因**：v0.4.8 窄卡在内容宽 ≤166px 时 `display:none` 隐藏 `.dshc-wtl-bar`，且百分比 `margin-left:auto`；宽卡 `.dshc-wtl-bar` 有 `max-width:100px`，导致短条 + 右侧空白（live 1100 卡 188 时 bar 不可见；live 2000 卡 368 时 bar 100px、右侧 109px）。
+- **修复**：`styles.ts` 中 bar `flex:1 1 0; min-width:24px;`、移除 100px 上限；top 行 `width:100%` 统一 gap；pct `justify-content:flex-end; min-width:32px`，strong `width:3ch; text-align:right`；≤200 隐藏「当前」前缀 + Timeline 品牌字，≤166 只收紧 gap/字号/内边距；**任何宽度都不隐藏进度条**。浮层大 bar 仍 334px 满宽，白名单/浮层逻辑不变。
+- **验证**：typecheck、1213/1213 测试、build、build:native、verify-bundle 通过；主 harness 33/33；新增 Chrome CDP 响应式 harness **82/82**（卡 162/164/196/252/368，暗亮，0/20/75/100%，最窄 bar 51.7px，宽卡 193.3px，百分比右缘 spread 0）；全量 33 harness 脚本 32 过，`interact` 既有失败 273/274。报告 `docs/validation/task-card-work-timeline-responsive-2026-12-21/REPORT.md`。
+- **发布**：feature `0e4b5bf`、release `982a04a`、tag `v0.4.9`（tag object `b6394b93…`）；tarball SHA256 `d25f17576399016188a3c6c7f2a499204281e0bedb7613f4fade342295dc2867`（110 files，`prepare` 已移除）；三产物 client `07501854…` / window `8f48cec0…` / native `07ac6104…`。
+- **安装/live**：desktop profile 0.4.9；备份 `/tmp/dsh-commander-before-0.4.9-20261221-1743/dsh-commander`；安装返回 `restart-required` 但同一 Host 进程 17:43:24 已热重载（processStartedAt 17:19:36）；live 实测窄 1100 卡 188 bar 77.7px、中 1440 卡 256 bar 84.9px、宽 2000 卡 368 bar 196.9px，71% 本任务卡和浮层正常。未自动重启、未排定时、未杀进程。
+- **HMR 提醒**：v0.4.8 安装曾导致当前会话工具域暂时关闭、用户重启恢复；本轮仍触发同一 Host 热重载。若桌面会话工具域暂时关闭，手动重启 DSH 一次；若窗口仍旧样式，硬刷新一次。
+- **用户 blocked 示例卡**：`task_mxx2gquk6a3149` 在用户消息到达前（17:26:37，`actor=user`）已被取消；本轮只读审计、未改状态/未恢复。live 当前无 blocked 卡；blocked 20% 由生产 fixture（`layout-blocked-20`）与集成测试覆盖。

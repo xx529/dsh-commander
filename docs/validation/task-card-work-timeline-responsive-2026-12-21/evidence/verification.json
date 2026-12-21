@@ -1,0 +1,61 @@
+{
+  "taskId": "task_mxwrbd8s364535",
+  "version": "0.4.9",
+  "date": "2026-12-21",
+  "commits": {
+    "feature": "0e4b5bf",
+    "release": "982a04a",
+    "tag": "v0.4.9",
+    "tagObject": "b6394b938156b87be9198455f1cd01e5380cd1c5"
+  },
+  "releaseUrl": "https://github.com/xx529/dsh-commander/releases/tag/v0.4.9",
+  "tarball": {
+    "name": "dsh-commander-0.4.9-release.tgz",
+    "sha256": "d25f17576399016188a3c6c7f2a499204281e0bedb7613f4fade342295dc2867",
+    "bytes": 3114682,
+    "files": 110,
+    "prepareRemoved": true
+  },
+  "shas": {
+    "client": "0750185401039b6345548d273571f6efa1af00dadc10f18c8c8dcb960b881c5c",
+    "window": "8f48cec0e4435b6db43de3773ff28972802ca80b53a622080c24cf5176b74811",
+    "native": "07ac6104de6ca8a05ca9925329189126f856c86b08f08f8f0a6bcb6d5370aed0"
+  },
+  "checks": {
+    "typecheck": "pass",
+    "tests": {
+      "pass": 1213,
+      "fail": 0
+    },
+    "build": "pass",
+    "buildNative": "pass",
+    "verifyBundle": "ok",
+    "timelineHarness": "33/33",
+    "responsiveHarness": "82/82",
+    "fullHarness": "33 scripts; 32 pass; interact 273/274 existing failure"
+  },
+  "install": {
+    "profile": "desktop",
+    "version": "0.4.9",
+    "backup": "/tmp/dsh-commander-before-0.4.9-20261221-1743/dsh-commander",
+    "pluginManagerApplication": "restart-required",
+    "liveHotApplied": true,
+    "healthApplyStartedAt": 1797846204249,
+    "healthProcessStartedAt": 1797844776213
+  },
+  "live": {
+    "afterInstallStateRev": 213,
+    "task_mxwrbd8s364535": {
+      "status": "running",
+      "workTimelineProgress": 0.7142857142857143,
+      "workTimelineStatus": "active",
+      "stages": "3 done + 1 active"
+    },
+    "task_mxx36rqj90969e": {
+      "status": "running",
+      "workTimelineProgress": 0,
+      "stages": 5
+    },
+    "blockedExample": "task_mxx2gquk6a3149 cancelled by user at 17:26:37; not modified by this round"
+  }
+}

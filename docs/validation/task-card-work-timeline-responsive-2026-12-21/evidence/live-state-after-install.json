@@ -1,0 +1,119 @@
+{
+  "rev": 213,
+  "tasks": [
+    {
+      "id": "task_mxx36rqj90969e",
+      "title": "调研Google提出的Open Knowledge Format标准",
+      "status": "running",
+      "primarySessionId": "session-4df0c9e9-04ba-4372-9f11-dbe9b24fa735",
+      "workTimeline": {
+        "progress": 0,
+        "status": "active",
+        "parts": {
+          "done": 0,
+          "active": 0.16666666666666666,
+          "pending": 0.8333333333333333,
+          "blocked": 0
+        },
+        "stages": [
+          {
+            "id": "scope",
+            "title": "核准对象、发布方与当前状态",
+            "status": "active",
+            "progress": 0,
+            "weight": 2
+          },
+          {
+            "id": "spec",
+            "title": "拆解一手规范与参考实现",
+            "status": "pending",
+            "progress": 0,
+            "weight": 3
+          },
+          {
+            "id": "compare",
+            "title": "对比既有知识管理与 AI 可读规范",
+            "status": "pending",
+            "progress": 0,
+            "weight": 2
+          },
+          {
+            "id": "ecosystem",
+            "title": "核查生态、采用与社区反馈",
+            "status": "pending",
+            "progress": 0,
+            "weight": 3
+          },
+          {
+            "id": "report",
+            "title": "撰写并校验报告与来源清单",
+            "status": "pending",
+            "progress": 0,
+            "weight": 2
+          }
+        ],
+        "planTitle": "OKF 知识格式调研",
+        "updatedAt": 1797846273551
+      }
+    },
+    {
+      "id": "task_mxwrbd8s364535",
+      "title": "设计任务卡整合Timeline进度与阶段的原型方案",
+      "status": "running",
+      "primarySessionId": "session-bc4f0c2e-ae30-4bd0-b009-e10bf5b24668",
+      "workTimeline": {
+        "progress": 0.7142857142857143,
+        "status": "active",
+        "parts": {
+          "done": 0.7142857142857143,
+          "active": 0.2857142857142857,
+          "pending": 0,
+          "blocked": 0
+        },
+        "stages": [
+          {
+            "id": "inspect-layout",
+            "title": "复现窄/宽泳道布局并确定响应式方案",
+            "status": "done",
+            "progress": 1,
+            "weight": 2,
+            "note": "已复现 v0.4.8 live 窄卡 188px（bar display:none）与宽卡 368px（bar 100px 上限、右侧空白 109px）；确定 flex 铺满 + 3ch 右对齐 + 200/166 阈值收品牌字/前缀方案。"
+          },
+          {
+            "id": "implement-responsive",
+            "title": "实现 Timeline 徽章响应式布局修复",
+            "status": "done",
+            "progress": 1,
+            "weight": 4,
+            "note": "styles.ts 已实现：bar flex:1 1 0/min-width24、无 max-width；pct 固定 3ch 右对齐+min-width；窄卡只隐藏前缀/品牌字，不再隐藏 bar；浮层大 bar 仍 334px 满宽。"
+          },
+          {
+            "id": "tests-screenshots",
+            "title": "补 harness/样式测试与暗亮宽窄截图证据",
+            "status": "done",
+            "progress": 1,
+            "weight": 4,
+            "note": "typecheck/全量1213/build/native/verify-bundle通过；主harness 33/33；Chrome响应式 82/82（162/164/196/252/368px、暗亮、0/20/75/100%、间距/右缘/铺满）；暗亮截图已留存。"
+          },
+          {
+            "id": "release-live",
+            "title": "发布 v0.4.9 并安装验证 live blocked 卡",
+            "status": "active",
+            "progress": 0,
+            "weight": 4,
+            "note": "v0.4.9 已发版并安装 desktop profile（版本/SHA 一致）；Host 已于 17:43:24 热重载，正在完成 live 截图与验证报告。"
+          }
+        ],
+        "planTitle": "Timeline 徽章响应式布局修复与 v0.4.9 发布",
+        "updatedAt": 1797846369166
+      }
+    },
+    {
+      "id": "task_mxwr49a975de9e",
+      "title": "升级桌面端DSH到0.3.0-rc4并更新插件",
+      "status": "draft",
+      "primarySessionId": null,
+      "workTimeline": null
+    }
+  ]
+}
