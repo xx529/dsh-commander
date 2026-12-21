@@ -674,3 +674,17 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **安装**：0.2.25，路径 `~/.dsh/profiles/desktop/node_modules/dsh-commander`；旧包备份 `/tmp/dsh-commander-before-0.2.25-20261203-115042/dsh-commander`；返回 `restart-required`（`unmanaged-plugin`）。
 - **未重启**：未自动重启、未排定时任务、未杀 DSH 进程。生效需**重装 + 手动重启**；Client 按钮需硬刷新。
 - **复测**：见 `docs/validation/release-v0.2.25-2026-12-03/REPORT.md`（attach 拒绝带占用 id/状态、两卡分别进 review、补投回报可用）。
+
+---
+
+## 26. 0.4.8 发布与安装：任务卡 Timeline C 进度徽章（2026-12-21，task_mxwrbd8s364535）
+
+**本轮目标**：按用户拍板的 C「进度徽章」把 DSH Timeline 接入任务卡；仅 `running` / `blocked` 的 detailed 卡显示，其他状态/紧凑密度不渲染不占位；发布并安装到 desktop live。
+
+- **代码**：Host `src/host/work-timeline.ts` 从 `task.primarySessionId` 的 live Session 调 `sessionProjections.getProjections(session, ['timeline'])` 取 `activeTreeId` 的树，按 dsh-timeline `measureAll` 同口径派生 `progress/status/parts/stages`（`planTitle/updatedAt` 同带）；非 live blocked 用 `getProjectionsFromCache(header, ['timeline'])` 零 I/O 兜底。`buildTaskView` + Client 双 gate；`plugin:timeline/*` 后重推 running/blocked 行。Client `TaskWorkTimeline.tsx` 浮层渲染在 BoardPage 根层（列滚动容器外）。
+- **默认取舍**：整数百分比（四舍五入，未完成封顶 99，整树 done 才 100）；插件未启用/无投影/空树/全 retired/全 pending 0% 省略；active 0% 保留；不回退旧轮 assignments；51px 紧凑密度隐藏。
+- **发布**：feature `481a1dd`；release `b3395fc`；tag `v0.4.8`（tag object `5dea8a8f…`）；Release 三资产。tarball SHA256 `51116d1e52f891cbaac6a87a41605d0d184e3cc63ad8f4e40fee78e4949b2aab`（110 files，`scripts.prepare` 已移除）。三产物 SHA：client `775ff6af…`、window `8afe38b1…`、native `07ac6104…`（与 v0.4.7 native 相同）。
+- **安装**：desktop profile `~/.dsh/profiles/desktop/node_modules/dsh-commander`，版本 0.4.8；旧包备份 `/tmp/dsh-commander-before-0.4.8-20261221-1705/dsh-commander`；安装返回 `restart-required`（`unmanaged-plugin`）。实际同一 Host 进程已热重载：health `timeline.applyStartedAt=17:07:24`、`processStartedAt=10:30:00`，未自动重启、未排定时任务、未杀 DSH。
+- **live 验证**：17:08 快照（脱敏）中 `task_mxwzgi3h64d889` running 86%（7 stages）、`task_mxwrbd8s364535` running 77%（4 stages）带 workTimeline；review `task_mxx0l4kubd388e`、draft `task_mxwr49a975de9e` 不带。17:12 SSE 收到 Timeline 更新后的 `task.updated`（新 `updatedAt` 生效）；17:13 用 live 壳 token 打开 `?panel=1&role=panel` 的看板，真实 running 卡显示 77% 徽章，点开浮层显示计划标题/3-4 阶段/图例/当前备注。证据 `docs/validation/task-card-work-timeline-2026-12-21/REPORT.md` 与 `evidence/`。
+- **测试**：typecheck、全量 1213/1213、build、build:native、verify-bundle 通过；新 harness 33/33。全量 client harness 32 脚本 31 过；唯一 `interact.mjs` 的 `current-round session row shows workspace and session title` 失败（273/274）在 v0.4.7 旧 client 上同样复现，为既有失败。
+- **验收/限制**：live 当前无 blocked 任务，blocked 由集成测试与 harness 合成覆盖；仅活动树，不读日志、不回退旧轮；`updatedAt` 为树内最大更新时间；嵌套父子树由 `children` 递归 + 缩进列表支持。详细验收清单见验证报告 §7。

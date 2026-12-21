@@ -1,0 +1,61 @@
+{
+  "ok": true,
+  "taskId": "task_mxwrbd8s364535",
+  "initial": {
+    "rev": 172,
+    "status": "running",
+    "timelineStatus": "active",
+    "progress": 0.7692307692307693,
+    "updatedAt": 1797844298125
+  },
+  "events": [
+    {
+      "rev": 172,
+      "status": "running",
+      "timelineStatus": "active",
+      "progress": 0.7692307692307693,
+      "updatedAt": 1797844298125,
+      "planTitle": "任务卡 Timeline 进度徽章实现与发布"
+    },
+    {
+      "rev": 175,
+      "status": "running",
+      "timelineStatus": "active",
+      "progress": 0.7692307692307693,
+      "updatedAt": 1797844298125,
+      "planTitle": "任务卡 Timeline 进度徽章实现与发布"
+    },
+    {
+      "rev": 177,
+      "status": "running",
+      "timelineStatus": "active",
+      "progress": 0.7692307692307693,
+      "updatedAt": 1797844342787,
+      "planTitle": "任务卡 Timeline 进度徽章实现与发布"
+    },
+    {
+      "rev": 179,
+      "status": "running",
+      "timelineStatus": "active",
+      "progress": 0.7692307692307693,
+      "updatedAt": 1797844342787,
+      "planTitle": "任务卡 Timeline 进度徽章实现与发布"
+    },
+    {
+      "rev": 181,
+      "status": "running",
+      "timelineStatus": "active",
+      "progress": 0.7692307692307693,
+      "updatedAt": 1797844342787,
+      "planTitle": "任务卡 Timeline 进度徽章实现与发布"
+    }
+  ],
+  "matched": {
+    "rev": 172,
+    "status": "running",
+    "timelineStatus": "active",
+    "progress": 0.7692307692307693,
+    "updatedAt": 1797844298125,
+    "planTitle": "任务卡 Timeline 进度徽章实现与发布"
+  }
+}

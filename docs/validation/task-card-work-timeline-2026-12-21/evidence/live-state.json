@@ -1,0 +1,148 @@
+{
+  "savedAt": "2026-12-21T17:08:13+08:00",
+  "ok": true,
+  "rev": 40,
+  "tasks": [
+    {
+      "id": "task_mxx0l4kubd388e",
+      "title": "调研用dsh-commander对话承接机器人IM消息的可行性",
+      "status": "review",
+      "primarySessionId": "session-ff05d1c7-8c24-42f4-9433-556d64f08a8d",
+      "workTimeline": null
+    },
+    {
+      "id": "task_mxwzgi3h64d889",
+      "title": "调研是否有开源的DSH IM钉钉渠道适配器",
+      "status": "running",
+      "primarySessionId": "session-e5a9970a-3471-4353-86c8-39cf686d6755",
+      "workTimeline": {
+        "progress": 0.8571428571428571,
+        "status": "active",
+        "parts": {
+          "done": 0.8571428571428571,
+          "active": 0.1428571428571429,
+          "pending": 0,
+          "blocked": 0
+        },
+        "stages": [
+          {
+            "id": "scope",
+            "title": "确定问题范围与检索计划闸门",
+            "status": "done",
+            "progress": 1,
+            "weight": 1,
+            "note": "已完成。"
+          },
+          {
+            "id": "npm",
+            "title": "枚举 npm/GitHub/社区目录的钉钉 DSH 候选",
+            "status": "done",
+            "progress": 1,
+            "weight": 1,
+            "note": "候选枚举完成；目录里没有收录 @im-more。"
+          },
+          {
+            "id": "verify",
+            "title": "逐个核验候选是否真接 dsh-im connector 接口",
+            "status": "done",
+            "progress": 1,
+            "weight": 1,
+            "note": "唯一确认对接 imConnector 的钉钉实现 = @im-more/dsh-dingtalk。"
+          },
+          {
+            "id": "official",
+            "title": "梳理官方 dsh-im 扩展点、文档/示例与许可",
+            "status": "done",
+            "progress": 1,
+            "weight": 1,
+            "note": "官方扩展点文档/许可已确认。"
+          },
+          {
+            "id": "xmanrui",
+            "title": "核查 @xmanrui/dsh-im 及类似第三方插件的钉钉支持与开源情况",
+            "status": "done",
+            "progress": 1,
+            "weight": 1,
+            "note": "已核 @xmanrui 渠道与许可，非 imConnector。"
+          },
+          {
+            "id": "sdk",
+            "title": "收集通用开源钉钉机器人 SDK／框架",
+            "status": "done",
+            "progress": 1,
+            "weight": 1,
+            "note": "通用 SDK 已收集。"
+          },
+          {
+            "id": "report",
+            "title": "撰写报告并写入 Research 工作区",
+            "status": "active",
+            "progress": 0,
+            "weight": 1,
+            "note": "开始撰写报告与 sources。"
+          }
+        ],
+        "planTitle": "DSH 钉钉 IM connector 开源实现调研",
+        "updatedAt": 1797841785319
+      }
+    },
+    {
+      "id": "task_mxwrbd8s364535",
+      "title": "设计任务卡整合Timeline进度与阶段的原型方案",
+      "status": "running",
+      "primarySessionId": "session-bc4f0c2e-ae30-4bd0-b009-e10bf5b24668",
+      "workTimeline": {
+        "progress": 0.7692307692307693,
+        "status": "pending",
+        "parts": {
+          "done": 0.7692307692307693,
+          "active": 0,
+          "pending": 0.23076923076923073,
+          "blocked": 0
+        },
+        "stages": [
+          {
+            "id": "host-timeline",
+            "title": "Host 读取 sessionProjections timeline 并派生摘要",
+            "status": "done",
+            "progress": 1,
+            "weight": 3,
+            "note": "Host 派生与投影读取已实现：running/blocked 白名单、measureAll 同口径、嵌套 children、plugin:timeline/* 重推、非 live blocked 缓存兜底；typecheck/单测/集成通过。"
+          },
+          {
+            "id": "client-badge",
+            "title": "Client 实现 C 进度徽章与悬浮详情",
+            "status": "done",
+            "progress": 1,
+            "weight": 4,
+            "note": "Client C 徽章/浮层已接入 BoardPage 根层；状态白名单/紧凑省略/整数百分比/焦点与 Esc、点外、关闭按钮均完成，harness 33/33。"
+          },
+          {
+            "id": "tests",
+            "title": "补齐单测、组件/harness 与构建验证",
+            "status": "done",
+            "progress": 1,
+            "weight": 3,
+            "note": "typecheck、全量 1213 测试、build、verify-bundle 通过；新增 harness 33/33；生产 CSS 明暗/252/196/164 截图已留档（interact 273/274 为 v0.4.7 同样复现的既有失败）。"
+          },
+          {
+            "id": "release",
+            "title": "发版并安装 desktop live",
+            "status": "pending",
+            "progress": 0,
+            "weight": 3
+          }
+        ],
+        "planTitle": "任务卡 Timeline 进度徽章实现与发布",
+        "updatedAt": 1797843614711
+      }
+    },
+    {
+      "id": "task_mxwr49a975de9e",
+      "title": "升级桌面端DSH到0.3.0-rc4并更新插件",
+      "status": "draft",
+      "primarySessionId": null,
+      "workTimeline": null
+    }
+  ]
+}

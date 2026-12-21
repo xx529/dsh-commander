@@ -1,0 +1,46 @@
+{
+  "taskId": "task_mxwrbd8s364535",
+  "version": "0.4.8",
+  "date": "2026-12-21",
+  "commits": {
+    "feature": "481a1dd",
+    "release": "b3395fc",
+    "tag": "v0.4.8",
+    "tagObject": "5dea8a8f20fbbd5cbeceb8640e95a4dec6428640"
+  },
+  "releaseUrl": "https://github.com/xx529/dsh-commander/releases/tag/v0.4.8",
+  "tarball": {
+    "name": "dsh-commander-0.4.8-release.tgz",
+    "sha256": "51116d1e52f891cbaac6a87a41605d0d184e3cc63ad8f4e40fee78e4949b2aab",
+    "bytes": 3114481,
+    "files": 110,
+    "prepareRemoved": true
+  },
+  "shas": {
+    "client": "775ff6af4f754e90965fe2590da4809f700c29f57f223c7e151cc05f59721d43",
+    "window": "8afe38b1a8c5e4df4a4eba8d93396a98e632f2dbb598d4996c40a57e4e53983b",
+    "native": "07ac6104de6ca8a05ca9925329189126f856c86b08f08f8f0a6bcb6d5370aed0"
+  },
+  "checks": {
+    "typecheck": "pass",
+    "tests": {
+      "pass": 1213,
+      "fail": 0
+    },
+    "build": "pass",
+    "buildNative": "pass",
+    "verifyBundle": "ok",
+    "newHarness": "33/33",
+    "fullHarness": "31/32 scripts; interact 273/274 existing failure reproduced on v0.4.7"
+  },
+  "install": {
+    "profile": "desktop",
+    "version": "0.4.8",
+    "backup": "/tmp/dsh-commander-before-0.4.8-20261221-1705/dsh-commander",
+    "pluginManagerApplication": "restart-required",
+    "liveHotApplied": true,
+    "healthApplyStartedAt": 1797844044033,
+    "healthProcessStartedAt": 1797820200466,
+    "liveStateRevAtSample": 40
+  }
+}

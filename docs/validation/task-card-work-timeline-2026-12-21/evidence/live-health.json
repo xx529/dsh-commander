@@ -1,0 +1,242 @@
+{
+  "ok": true,
+  "version": "0.1.0",
+  "panel": "present",
+  "binding": "bound",
+  "nativeShell": "running",
+  "nativeShellPid": 72783,
+  "timeline": {
+    "applyStartedAt": 1797844044033,
+    "readyAt": 1797844045055,
+    "firstRequestAt": 1797844046634,
+    "firstSseAt": 1797844046919,
+    "processStartedAt": 1797820200466
+  },
+  "clientTiming": {
+    "receivedAt": 1797844106485,
+    "payload": {
+      "phase": "60s",
+      "at": 23906238,
+      "timeOrigin": 1797820200306,
+      "applyStart": 23846236,
+      "applyEnd": 23846599,
+      "navigation": {
+        "responseEnd": 42,
+        "domContentLoaded": 62,
+        "load": 63,
+        "duration": 63
+      },
+      "connectionAtApply": "connected",
+      "connectionTransitions": [
+        {
+          "at": 23846236,
+          "state": "connected"
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 23852324,
+          "duration": 558
+        },
+        {
+          "start": 23899289,
+          "duration": 286
+        },
+        {
+          "start": 23846221,
+          "duration": 235
+        },
+        {
+          "start": 253973,
+          "duration": 160
+        },
+        {
+          "start": 257230,
+          "duration": 156
+        },
+        {
+          "start": 23899576,
+          "duration": 151
+        },
+        {
+          "start": 253272,
+          "duration": 147
+        },
+        {
+          "start": 254576,
+          "duration": 146
+        },
+        {
+          "start": 255209,
+          "duration": 144
+        },
+        {
+          "start": 258330,
+          "duration": 143
+        },
+        {
+          "start": 23846457,
+          "duration": 124
+        },
+        {
+          "start": 23901527,
+          "duration": 123
+        },
+        {
+          "start": 23852883,
+          "duration": 121
+        },
+        {
+          "start": 23851750,
+          "duration": 120
+        },
+        {
+          "start": 23850871,
+          "duration": 112
+        },
+        {
+          "start": 23869755,
+          "duration": 108
+        },
+        {
+          "start": 23879459,
+          "duration": 105
+        },
+        {
+          "start": 23882538,
+          "duration": 98
+        },
+        {
+          "start": 23846730,
+          "duration": 97
+        },
+        {
+          "start": 260579,
+          "duration": 96
+        }
+      ],
+      "slowResources": [
+        {
+          "name": "https://dsh-context.dev/r/modelgo",
+          "start": 23024798,
+          "duration": 4398,
+          "type": "img"
+        },
+        {
+          "name": "https://dsh-context.dev/r/fastai",
+          "start": 20815904,
+          "duration": 2712,
+          "type": "img"
+        },
+        {
+          "name": "https://dsh-context.dev/r/powercontext",
+          "start": 189467,
+          "duration": 2231,
+          "type": "img"
+        },
+        {
+          "name": "https://dsh-context.dev/r/fastai",
+          "start": 5360376,
+          "duration": 2070,
+          "type": "img"
+        },
+        {
+          "name": "https://gh-proxy.com/https://raw.githubusercontent.com/LinXueyuanStdio/dsh-invest/main/assets/brand/icon-180.png",
+          "start": 993342,
+          "duration": 1758,
+          "type": "img"
+        },
+        {
+          "name": "https://dsh-context.dev/r/zilliz-cloud",
+          "start": 15631573,
+          "duration": 1736,
+          "type": "img"
+        },
+        {
+          "name": "https://dsh-context.dev/r/modelgo",
+          "start": 14064895,
+          "duration": 1692,
+          "type": "img"
+        },
+        {
+          "name": "https://dsh-context.dev/r/88api",
+          "start": 15631697,
+          "duration": 1614,
+          "type": "img"
+        },
+        {
+          "name": "https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/social-preview.png",
+          "start": 2866082,
+          "duration": 1524,
+          "type": "img"
+        },
+        {
+          "name": "https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/add-plugin-wizard.png",
+          "start": 2866082,
+          "duration": 1512,
+          "type": "img"
+        },
+        {
+          "name": "https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/video-cover.jpg",
+          "start": 2866082,
+          "duration": 1510,
+          "type": "img"
+        },
+        {
+          "name": "https://avatars.githubusercontent.com/PC2005-cloud?size=96",
+          "start": 993342,
+          "duration": 1119,
+          "type": "img"
+        },
+        {
+          "name": "https://avatars.githubusercontent.com/helloHub1212?size=96",
+          "start": 993343,
+          "duration": 1119,
+          "type": "img"
+        },
+        {
+          "name": "https://avatars.githubusercontent.com/ranxianglei?size=96",
+          "start": 993342,
+          "duration": 1118,
+          "type": "img"
+        },
+        {
+          "name": "https://avatars.githubusercontent.com/omdsh-dev?size=96",
+          "start": 993342,
+          "duration": 1118,
+          "type": "img"
+        },
+        {
+          "name": "https://avatars.githubusercontent.com/drscrewdriver?size=96",
+          "start": 993342,
+          "duration": 1118,
+          "type": "img"
+        },
+        {
+          "name": "https://avatars.githubusercontent.com/skillpie?size=96",
+          "start": 993342,
+          "duration": 1117,
+          "type": "img"
+        },
+        {
+          "name": "https://avatars.githubusercontent.com/flymysql?size=96",
+          "start": 993343,
+          "duration": 1117,
+          "type": "img"
+        },
+        {
+          "name": "https://avatars.githubusercontent.com/HuanLinOTO?size=96",
+          "start": 993342,
+          "duration": 1117,
+          "type": "img"
+        },
+        {
+          "name": "https://gh-proxy.com/https://raw.githubusercontent.com/WNLUO/dsh-mobile-plugin/main/icon.png",
+          "start": 993342,
+          "duration": 1066,
+          "type": "img"
+        }
+      ]
+    }
+  }
+}
