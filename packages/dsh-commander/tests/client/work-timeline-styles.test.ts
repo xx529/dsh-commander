@@ -26,13 +26,24 @@ test('浮层是 fixed 364px，且窄视口有 max-width 夹取', () => {
   assert.match(CSS, /\.dshc-wtl-pop\[data-placement='top'\]::before/u)
 })
 
-test('窄卡（200px / 166px 内容宽容器）依次收起前缀、品牌字与微进度条，保留百分比和当前阶段', () => {
+test('进度条弹性铺满、百分比固定右对齐；窄卡只收起前缀/品牌字，绝不隐藏进度条', () => {
+  const top = /\.dshc-wtl-top\s*\{([^}]*)\}/u.exec(CSS)?.[1] ?? ''
+  const bar = /\.dshc-wtl-bar\s*\{([^}]*)\}/u.exec(CSS)?.[1] ?? ''
+  assert.match(top, /width:\s*100%;/u)
+  assert.match(top, /gap:\s*6px;/u)
+  assert.match(bar, /flex:\s*1 1 0;/u)
+  assert.match(bar, /min-width:\s*24px;/u)
+  assert.doesNotMatch(CSS, /\.dshc-wtl-top \.dshc-wtl-bar\s*\{[^}]*max-width:/su)
+  assert.match(CSS, /\.dshc-wtl-pct\s*\{[^}]*justify-content:\s*flex-end;[^}]*min-width:\s*32px;/su)
+  assert.match(CSS, /\.dshc-wtl-pct strong\s*\{[^}]*width:\s*3ch;[^}]*text-align:\s*right;/su)
   const narrow200 = /@container card \(max-width: 200px\) \{([\s\S]*?)\n\}/u.exec(CSS)?.[1] ?? ''
   const narrow166 = /@container card \(max-width: 166px\) \{([\s\S]*?)\n\}/u.exec(CSS)?.[1] ?? ''
   assert.match(narrow200, /\.dshc-wtl-focus-prefix\s*\{\s*display:\s*none;/u)
-  assert.match(narrow200, /\.dshc-wtl-top \.dshc-wtl-bar\s*\{\s*max-width:\s*64px;/u)
-  assert.match(narrow166, /\.dshc-wtl-brand-word\s*\{\s*display:\s*none;/u)
-  assert.match(narrow166, /\.dshc-wtl-top \.dshc-wtl-bar\s*\{\s*display:\s*none;/u)
+  assert.match(narrow200, /\.dshc-wtl-brand-word\s*\{\s*display:\s*none;/u)
+  assert.match(narrow200, /\.dshc-wtl-top\s*\{\s*gap:\s*5px;/u)
+  assert.match(narrow166, /\.dshc-wtl-top\s*\{\s*gap:\s*4px;/u)
+  assert.match(narrow166, /\.dshc-wtl-pct\s*\{[^}]*min-width:\s*30px;[^}]*font-size:\s*12px;/su)
+  assert.doesNotMatch(narrow166, /\.dshc-wtl-bar[^}]*display:\s*none;/su)
   assert.match(CSS, /\.dshc-wtl-stage\s*\{[^}]*padding:\s*3px 0 3px calc\(var\(--dshc-wtl-depth\) \* 12px\);/su)
 })
 

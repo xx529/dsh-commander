@@ -1163,24 +1163,24 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 .dshc-wtl-badge:hover { background: color-mix(in srgb, var(--dshc-board-accent) 9%, var(--dsw-alias-bg-layer-1)); border-color: color-mix(in srgb, var(--dshc-board-accent) 38%, var(--dsw-alias-border-l1)); }
 .dshc-wtl-badge:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 2px; }
 .dshc-wtl-badge[aria-expanded='true'] { border-color: var(--dshc-wtl-active); background: color-mix(in srgb, var(--dshc-wtl-active) 10%, var(--dsw-alias-bg-layer-1)); }
-.dshc-wtl-top { display: flex; align-items: center; gap: 6px; min-width: 0; height: 16px; }
+.dshc-wtl-top { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; height: 16px; }
 .dshc-wtl-brand { display: inline-flex; align-items: center; gap: 4px; flex: none; min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 10.5px; line-height: 16px; font-weight: 600; letter-spacing: .01em; white-space: nowrap; }
 .dshc-wtl-brand-word { overflow: hidden; text-overflow: ellipsis; }
 .dshc-wtl-icon { flex: none; color: var(--dshc-wtl-active); }
 .dshc-wtl-bar {
-  display: flex; position: relative; flex: 1 1 auto; width: 100%; min-width: 24px; height: 4px;
+  display: flex; position: relative; flex: 1 1 0; width: auto; min-width: 24px; height: 4px;
   overflow: hidden; border-radius: 99px; background: var(--dshc-wtl-track);
   box-shadow: inset 0 0 0 1px var(--dsw-alias-border-l1);
 }
-.dshc-wtl-top .dshc-wtl-bar { max-width: 100px; margin-left: 4px; margin-right: 1px; height: 3px; box-shadow: none; }
+.dshc-wtl-top .dshc-wtl-bar { height: 3px; box-shadow: none; }
 .dshc-wtl-bar[data-size='lg'] { flex: none; height: 7px; margin-top: 8px; }
 .dshc-wtl-seg { display: block; flex: none; height: 100%; min-width: 0; }
 .dshc-wtl-seg[data-part='done'] { background: var(--dshc-wtl-done); }
 .dshc-wtl-seg[data-part='active'] { background: var(--dshc-wtl-active); }
 .dshc-wtl-seg[data-part='pending'] { background: transparent; }
 .dshc-wtl-seg[data-part='blocked'] { background: repeating-linear-gradient(135deg, var(--dshc-wtl-blocked) 0 3px, color-mix(in srgb, var(--dshc-wtl-blocked) 30%, var(--dshc-wtl-track)) 3px 6px); }
-.dshc-wtl-pct { display: inline-flex; align-items: baseline; flex: none; color: var(--dsw-alias-label-primary); font-size: 12.5px; line-height: 16px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; }
-.dshc-wtl-pct strong { font-weight: 650; }
+.dshc-wtl-pct { display: inline-flex; align-items: baseline; justify-content: flex-end; flex: none; min-width: 32px; color: var(--dsw-alias-label-primary); font-size: 12.5px; line-height: 16px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; }
+.dshc-wtl-pct strong { display: inline-block; flex: none; width: 3ch; text-align: right; font-weight: 650; }
 .dshc-wtl-pct span { margin-left: 1px; font-size: .82em; font-weight: 600; color: var(--dsw-alias-label-tertiary); letter-spacing: 0; }
 .dshc-wtl-chevron { flex: none; color: var(--dsw-alias-label-tertiary); transition: transform .16s ease; }
 .dshc-wtl-badge[aria-expanded='true'] .dshc-wtl-chevron { transform: rotate(180deg); }
@@ -1293,19 +1293,19 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 }
 .dshc-wtl-pop-foot span:last-child { font-variant-numeric: tabular-nums; }
 
-/* 卡宽变窄（容器查询）：优先保留整数百分比与当前阶段。 */
+/* 卡宽变窄（容器查询）：进度条永远保留；先让「当前」前缀与 Timeline 品牌字退场，
+   再收间距/字号，把可用宽度留给进度条与右侧固定列百分比。 */
 @container card (max-width: 200px) {
   .dshc-wtl-badge { padding: 6px 7px; }
+  .dshc-wtl-top { gap: 5px; }
+  .dshc-wtl-brand-word { display: none; }
   .dshc-wtl-focus-prefix { display: none; }
-  .dshc-wtl-top .dshc-wtl-bar { max-width: 64px; }
   .dshc-wtl-focus-title { font-size: 10.5px; }
 }
 @container card (max-width: 166px) {
   .dshc-wtl-badge { padding: 5px 6px; }
-  .dshc-wtl-brand-word { display: none; }
-  .dshc-wtl-top { gap: 5px; }
-  .dshc-wtl-top .dshc-wtl-bar { display: none; }
-  .dshc-wtl-pct { margin-left: auto; font-size: 12px; }
+  .dshc-wtl-top { gap: 4px; }
+  .dshc-wtl-pct { min-width: 30px; font-size: 12px; }
   .dshc-wtl-focus-title { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {

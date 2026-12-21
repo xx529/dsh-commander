@@ -61,7 +61,9 @@
 
 ### 任务卡 C「进度徽章」（2026-12-21）
 
-`board-work-timeline.mjs`：真实 `lib/client.js` + jsdom，33 checks。验证状态白名单（仅 running / blocked；queued / review / done / draft / proposed 即使带旧 `workTimeline` 也不渲染）、闭合徽章 75% / 3/4 / 当前阶段、点击浮层（计划标题、四色图例、4 阶段、当前 note、列容器之外）、Esc / 点外 / 关闭按钮与焦点归还、`task.updated` 下 running→review 立刻移除徽章与浮层、全 pending 0% 省略 / active 0% 显示、紧凑密度省略、CSS 容器查询（200px / 166px 内容宽）与语义令牌。输出到 `tests/artifacts/board-work-timeline/`（`result.json`、`board.html`、`open.html`）。
+`board-work-timeline.mjs`：真实 `lib/client.js` + jsdom，33 checks。验证状态白名单（仅 running / blocked；queued / review / done / draft / proposed 即使带旧 `workTimeline` 也不渲染）、闭合徽章 75% / 3/4 / 当前阶段、点击浮层（计划标题、四色图例、4 阶段、当前 note、列容器之外）、Esc / 点外 / 关闭按钮与焦点归还、`task.updated` 下 running→review 立刻移除徽章与浮层、全 pending 0% 省略 / active 0% 显示、紧凑密度省略、CSS 容器查询（200px / 166px 内容宽）与语义令牌。输出到 `tests/artifacts/board-work-timeline/`（`result.json`、`board.html`、`open.html`、`responsive.html`）。
+
+`board-work-timeline-responsive.mjs`：接续上面的 `responsive.html`，用无头 Chrome CDP 做真实布局测量，82 checks。场景含列宽 180（卡片 162，实际最窄）、182（164）、214（196）、270（252）与 2000 宽视口（卡 368），暗/亮各一套；断言徽章占满卡片内容宽、进度条永不 `display:none`、最窄 162 卡仍 >=40px（实测 51.7）、top 行贴右无空白、间距统一、0/20/75/100% 四档百分比右缘 spread=0、宽卡 bar 193.3px 且随卡片增宽、品牌字在窄卡隐藏但图标保留、浮层大进度条仍铺满 334px 内容宽。输出 `responsive-result.json`、9 张 `responsive-*.png` 与 `responsive-open-dark.png`。需要本机 Chrome；无 Chrome 时脚本明确 SKIP。
 
 ## 前置
 

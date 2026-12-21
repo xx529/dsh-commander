@@ -93,6 +93,30 @@ const TIMELINE = {
     STAGE('s4', '撰写更新版报告与来源清单', 'active', '开始撰写原主题目录更新版：覆盖本轮结论、版本/dist-tags 变化、webhook seam。'),
   ],
 }
+// 布局回归用：0 / 20 / 75 / 100% 四档（百分比宽度 1/2/2/3 位）都渲染同一套徽章 DOM。
+function layoutTimeline(percent) {
+  const progress = percent / 100
+  const done = percent === 100
+  const zero = percent === 0
+  const statuses = done
+    ? ['done', 'done', 'done', 'done']
+    : zero
+      ? ['active', 'pending', 'pending', 'pending']
+      : ['done', 'active', 'pending', 'pending']
+  const titles = ['确认窄/宽泳道问题', '修复徽章响应式布局', '补齐 harness 与截图验证', '发布 v0.4.9 并检查 live']
+  return {
+    planTitle: `响应式布局验证 · ${percent}%`,
+    updatedAt: now,
+    progress,
+    status: done ? 'done' : 'active',
+    parts: done
+      ? { done: 1, active: 0, pending: 0, blocked: 0 }
+      : zero
+        ? { done: 0, active: 0.25, pending: 0.75, blocked: 0 }
+        : { done: progress, active: 0.25, pending: Math.max(0, 0.75 - progress), blocked: 0 },
+    stages: titles.map((title, index) => STAGE(`layout-${percent}-${String(index)}`, title, statuses[index], index === 1 && !done && !zero ? '调整进度条与百分比右对齐' : undefined)),
+  }
+}
 const now = Date.now()
 function task(id, status, extra = {}) {
   return {
@@ -241,7 +265,11 @@ check('切回详细密度后徽章恢复', qa('.dshc-wtl-badge').length === 2)
 
 // 9) 宽窄样式（jsdom 不跑容器查询，检查真实 CSS 规则存在）
 const wtlCss = STYLES.slice(STYLES.indexOf('/* ------------------------------------------------- C 进度徽章'), STYLES.indexOf('.dshc-board-card-run', STYLES.indexOf('/* ------------------------------------------------- C 进度徽章')))
-check('CSS 有 200px / 166px 内容宽容器查询适配', wtlCss.includes('@container card (max-width: 200px)') && wtlCss.includes('@container card (max-width: 166px)') && wtlCss.includes('.dshc-wtl-brand-word { display: none; }'))
+check('CSS 进度条 flex 弹性 + 百分比固定右对齐，窄卡不再隐藏进度条',
+  wtlCss.includes('flex: 1 1 0;') && wtlCss.includes('width: 3ch;') && wtlCss.includes('text-align: right;')
+    && wtlCss.includes('@container card (max-width: 200px)') && wtlCss.includes('@container card (max-width: 166px)')
+    && !/\.dshc-wtl-top \.dshc-wtl-bar\s*\{[^}]*display:\s*none;/su.test(wtlCss)
+    && !/\.dshc-wtl-top \.dshc-wtl-bar\s*\{[^}]*max-width:/su.test(wtlCss))
 check('CSS 全部走 DSH 语义令牌（无硬编码主题 hex）', !/#[0-9a-fA-F]{3,8}/u.test(wtlCss.replace(/rgba\([^)]*\)/gu, '')), 'has hex')
 
 const failed = checks.filter(item => !item.ok)
@@ -249,6 +277,15 @@ writeFileSync(resolve(outDir, 'result.json'), JSON.stringify({ checks, failed: f
 // DOM 快照（闭合态；仅供审计）
 await setTasks(baseTasks())
 writeFileSync(resolve(outDir, 'board.html'), `<!doctype html><meta charset="utf-8"><style>${WINDOW_STYLES}\n${STYLES}</style>${container.innerHTML}`)
+// 响应式布局测量页：同一列四张不同百分比 + 一张 blocked 20%，供 Chrome CDP 实际量 rect。
+await setTasks([
+  task('layout-0', 'running', { title: '布局 0% · 刚开始', workTimeline: layoutTimeline(0) }),
+  task('layout-20', 'running', { title: '布局 20% · 窄/宽对照', workTimeline: layoutTimeline(20) }),
+  task('layout-75', 'running', { title: '布局 75% · 三阶段完成', workTimeline: layoutTimeline(75) }),
+  task('layout-100', 'running', { title: '布局 100% · 全部阶段完成', workTimeline: layoutTimeline(100) }),
+  task('layout-blocked-20', 'blocked', { title: '布局 blocked 20%', workTimeline: layoutTimeline(20), block: { reason: '等待确认', code: 'manual', since: now - 60_000 } }),
+])
+writeFileSync(resolve(outDir, 'responsive.html'), `<!doctype html><meta charset="utf-8"><style>${WINDOW_STYLES}\n${STYLES}</style>${container.innerHTML}`)
 console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`)
 await act(async () => { root.unmount() })
 dom.window.close()
