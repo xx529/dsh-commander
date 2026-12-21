@@ -75,7 +75,7 @@
   - 截图 `evidence/live-board-running-77.png`：`task_mxwrbd8s364535` 卡显示 **77%** 徽章（当前阶段「发版并安装 desktop live」）；其他 review/draft 卡无 Timeline 徽章；
   - 点击真实徽章截图 `evidence/live-board-popover-77.png`：浮层显示计划标题、77%、`3 / 4 阶段已完成`、四段图例（已完成 77% / 进行中 23%）、4 个阶段与当前备注「v0.4.8 已发版并安装 desktop；live 验证进行中。」、`来自工作会话 Timeline`、更新时间 12-21 17:12；`data-ready=true`、`data-placement=bottom`、焦点在关闭按钮、`inColumn=false`。
 - live 鉴权回归：上一轮 `/tmp/dshc-r2-live-check.mjs` 9/9 PASS（`evidence/live-auth-regression.json`）。
-- 17:17 将本任务 Timeline 4 个阶段全部置 done 后，live `/commander/state` rev 315 的 `task_mxwrbd8s364535.workTimeline` 变为 `progress=1, status=done`、4 个 stage 全 done（`evidence/live-state-complete.json`）；随后该任务进入 review 时字段会被 Host 丢弃。
+- 17:17 将本任务 Timeline 4 个阶段全部置 done 后，live `/commander/state` rev 315 的 `task_mxwrbd8s364535.workTimeline` 变为 `progress=1, status=done`、4 个 stage 全 done（`evidence/live-state-complete.json`）。此前 `task_mxwzgi3h64d889` 从 running（17:08 带 86% workTimeline）进入 review 后，17:13 live 看板截图中已不再显示 Timeline 徽章。
 
 - 当前 live 没有 blocked 任务，未人为改用户任务状态；blocked 分支由 Host 集成测试（blocked 任务带 workTimeline、review/queued/done/draft/proposed 不带）与 Client harness 的合成 blocked 卡覆盖。嵌套父子树由 Host 派生单测与 Client 纯逻辑测试覆盖（浮层缩进列表）。
 - `task_mxwpeduhfc56c6` 未作为当前运行卡使用。
