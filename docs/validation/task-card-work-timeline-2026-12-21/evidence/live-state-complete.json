@@ -1,0 +1,60 @@
+{
+  "rev": 315,
+  "tasks": [
+    {
+      "id": "task_mxwrbd8s364535",
+      "status": "running",
+      "workTimeline": {
+        "progress": 1,
+        "status": "done",
+        "parts": {
+          "done": 1,
+          "active": 0,
+          "pending": 0,
+          "blocked": 0
+        },
+        "stages": [
+          {
+            "id": "host-timeline",
+            "title": "Host 读取 sessionProjections timeline 并派生摘要",
+            "status": "done",
+            "progress": 1,
+            "weight": 3,
+            "note": "Host 派生与投影读取已实现：running/blocked 白名单、measureAll 同口径、嵌套 children、plugin:timeline/* 重推、非 live blocked 缓存兜底；typecheck/单测/集成通过。"
+          },
+          {
+            "id": "client-badge",
+            "title": "Client 实现 C 进度徽章与悬浮详情",
+            "status": "done",
+            "progress": 1,
+            "weight": 4,
+            "note": "Client C 徽章/浮层已接入 BoardPage 根层；状态白名单/紧凑省略/整数百分比/焦点与 Esc、点外、关闭按钮均完成，harness 33/33。"
+          },
+          {
+            "id": "tests",
+            "title": "补齐单测、组件/harness 与构建验证",
+            "status": "done",
+            "progress": 1,
+            "weight": 3,
+            "note": "typecheck、全量 1213 测试、build、verify-bundle 通过；新增 harness 33/33；生产 CSS 明暗/252/196/164 截图已留档（interact 273/274 为 v0.4.7 同样复现的既有失败）。"
+          },
+          {
+            "id": "release",
+            "title": "发版并安装 desktop live",
+            "status": "done",
+            "progress": 1,
+            "weight": 3,
+            "note": "v0.4.8 已发版（Release 三资产/回下载 SHA 一致）并安装 desktop profile；live state/SSE/截图验证通过，Host 同一进程热重载，未自动重启 DSH；验证报告与证据已提交并推送。"
+          }
+        ],
+        "planTitle": "任务卡 Timeline 进度徽章实现与发布",
+        "updatedAt": 1797844632904
+      }
+    },
+    {
+      "id": "task_mxwr49a975de9e",
+      "status": "draft",
+      "workTimeline": null
+    }
+  ]
+}
