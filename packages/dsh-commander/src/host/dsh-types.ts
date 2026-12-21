@@ -199,7 +199,12 @@ export interface CapabilityPanelService {
 }
 
 export interface SessionProjectionsService {
-  snapshot?: (session: unknown) => unknown
+  /** @deprecated 旧别名；等价 getProjections(session, keys)。 */
+  snapshot?: (session: unknown, keys?: readonly string[]) => unknown
+  /** @deepseek-ai/dsh-session-projection：同步读取一个会话已注册的 projection 视图。 */
+  getProjections?: (subject: unknown, keys?: readonly string[]) => unknown
+  /** @deepseek-ai/dsh-session-projection：零 I/O 读持久化投影缓存（非 live 的 blocked 任务兜底）。 */
+  getProjectionsFromCache?: (header: unknown, keys?: readonly string[], options?: unknown) => unknown
 }
 
 // ---------------------------------------------------------------- schedule（软依赖）

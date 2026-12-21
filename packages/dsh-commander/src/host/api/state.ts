@@ -18,6 +18,8 @@ import { deriveStatusEnteredAt } from '../tasks/status-entered.ts'
 import { readableWorkspaceName, resolveWorkspaceNames, workspaceNameOfTask } from '../workspace-names.ts'
 import { listRegisteredWorkspaces } from '../workspace-registry.ts'
 import { ACTIVE_TASK_STATUSES } from '../query/tasks.ts'
+import type { WorkTimelineView } from '../work-timeline.ts'
+import { showsWorkTimeline, workTimelineShouldRender } from '../work-timeline.ts'
 
 export interface WorkspaceView {
   id: string
@@ -104,6 +106,8 @@ export interface TaskView {
   sessionLive?: boolean
   /** 主会话当前是否仍在执行回合（running/queued/blocked；旧 Host 缺省）。 */
   sessionRunning?: boolean
+  /** 工作会话 Timeline 的只读摘要（仅 running/blocked 且 DSH timeline 插件启用且有树时才有）。 */
+  workTimeline?: WorkTimelineView
 }
 
 export interface CommanderSnapshot {
@@ -163,6 +167,8 @@ export interface SnapshotDeps {
     ensure(task: TaskRecord): Promise<TaskRoundRuntime | undefined>
     get(taskId: string): TaskRoundRuntime | undefined
   }
+  /** 可选：读工作会话 timeline 投影给 running/blocked 卡（缺省不输出该字段）。 */
+  workTimeline?: (task: TaskRecord) => Promise<WorkTimelineView | undefined>
 }
 
 const STATUS_KEYS = ['draft', 'proposed', 'queued', 'running', 'blocked', 'review', 'done', 'cancelled', 'archived'] as const
@@ -238,7 +244,7 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
 }
 
 /** 任务记录 → 看板行（snapshot 与 SSE `task.updated` 共用，保证两端字段一致）。 */
-export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime; sessionState?: TaskSessionState }): TaskView {
+export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime; sessionState?: TaskSessionState; workTimeline?: WorkTimelineView }): TaskView {
   const lookup = dependencies?.lookup ?? (() => undefined)
   const waiting = waitingFor(task, lookup)
   const gatedWaiting = gatingWaitingFor(task, lookup)
@@ -303,6 +309,11 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
     ...(dependencies?.runtime !== undefined ? { runtime: dependencies.runtime } : {}),
     ...(dependencies?.sessionState !== undefined
       ? { sessionLive: dependencies.sessionState.live, sessionRunning: dependencies.sessionState.running }
+      : {}),
+    ...(dependencies?.workTimeline !== undefined
+      && showsWorkTimeline(task.status)
+      && workTimelineShouldRender(dependencies.workTimeline)
+      ? { workTimeline: dependencies.workTimeline }
       : {}),
   }
 }
@@ -472,6 +483,16 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
     })
     if (state !== undefined) sessionStates.set(task.id, state)
   }))
+  // 工作会话 Timeline：只在 running/blocked 且绑定了当前轮主会话的任务上读，不修改任务记录。
+  const workTimelines = new Map<string, WorkTimelineView>()
+  if (deps.workTimeline !== undefined) {
+    await Promise.allSettled(tasks.map(async (task) => {
+      if (!(task.status === 'running' || task.status === 'blocked')) return
+      if ((task.primarySessionId ?? '') === '') return
+      const view = await deps.workTimeline?.(task)
+      if (view !== undefined) workTimelines.set(task.id, view)
+    }))
+  }
   const counts = countTaskStatuses(allTasks)
   const lookup = (id: string): TaskRecord | undefined => allTasks.find((task) => task.id === id)
   const pendingDispatchTaskId = (deps.pendingDispatch as { taskId?: unknown } | null | undefined)?.taskId
@@ -536,6 +557,7 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
       ...(pendingTaskId !== undefined ? { pendingDispatchTaskId: pendingTaskId } : {}),
       ...(task.status === 'running' && deps.runtime?.get(task.id) !== undefined && deps.runtime.get(task.id)?.round === (task.round ?? 1) ? { runtime: deps.runtime.get(task.id) as TaskRoundRuntime } : {}),
       ...(sessionStates.get(task.id) !== undefined ? { sessionState: sessionStates.get(task.id) as TaskSessionState } : {}),
+      ...(workTimelines.get(task.id) !== undefined ? { workTimeline: workTimelines.get(task.id) as WorkTimelineView } : {}),
     })),
     archiveSummary,
     workSessions: workLinks.map((link) => {

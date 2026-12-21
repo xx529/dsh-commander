@@ -46,6 +46,7 @@ export async function snapshotOf(deps: ApiDeps, options: { allowTitleColdRead?: 
     ...(deps.getFormerCommanders !== undefined ? { formerCommanders: deps.getFormerCommanders() } : {}),
     ...(deps.now !== undefined ? { now: deps.now } : {}),
     ...(deps.taskRuntime !== undefined ? { runtime: deps.taskRuntime } : {}),
+    ...(deps.workTimeline !== undefined ? { workTimeline: deps.workTimeline } : {}),
     ...(options.allowTitleColdRead === true ? { allowTitleColdRead: true } : {}),
     ...(options.suppressTitleWarm === true ? { suppressTitleWarm: true } : {}),
     ...(options.allowTitleColdRead === true && options.suppressTitleWarm !== true

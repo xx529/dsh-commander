@@ -134,6 +134,8 @@ export interface ApiDeps {
     ensure(task: import('../schema.ts').TaskRecord): Promise<import('../query/task-runtime.ts').TaskRoundRuntime | undefined>
     get(taskId: string): import('../query/task-runtime.ts').TaskRoundRuntime | undefined
   }
+  /** 工作会话 Timeline 摘要读取器（可选；软依赖，缺省不输出字段）。 */
+  workTimeline?: (task: import('../schema.ts').TaskRecord) => Promise<import('../work-timeline.ts').WorkTimelineView | undefined>
 }
 
 export interface IdempotencyEntry {

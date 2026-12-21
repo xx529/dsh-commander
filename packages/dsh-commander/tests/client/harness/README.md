@@ -59,6 +59,10 @@
 
 实测（2026-12-11，工作区筛选多选）：`board-panel.mjs 110/110`、`board-keyword-hide.mjs 58/58`、`board-density.mjs 43/43`，全量 harness 27 脚本 PASS。覆盖 checkbox 多选 / 并集摘要与 hover 名单 / 与优先级和关键词 AND / ↑↓+空格+Esc / 卡片工作区「替换为单个」/ 清空筛选 / 已隐藏列旁路状态；主面板（client bundle）与 panel（window bundle）分别验证。
 
+### 任务卡 C「进度徽章」（2026-12-21）
+
+`board-work-timeline.mjs`：真实 `lib/client.js` + jsdom，33 checks。验证状态白名单（仅 running / blocked；queued / review / done / draft / proposed 即使带旧 `workTimeline` 也不渲染）、闭合徽章 75% / 3/4 / 当前阶段、点击浮层（计划标题、四色图例、4 阶段、当前 note、列容器之外）、Esc / 点外 / 关闭按钮与焦点归还、`task.updated` 下 running→review 立刻移除徽章与浮层、全 pending 0% 省略 / active 0% 显示、紧凑密度省略、CSS 容器查询（200px / 166px 内容宽）与语义令牌。输出到 `tests/artifacts/board-work-timeline/`（`result.json`、`board.html`、`open.html`）。
+
 ## 前置
 
 1. 先构建产物（`lib/client.js` + `lib/window.js`，gitignored，由 build 流程维护）：

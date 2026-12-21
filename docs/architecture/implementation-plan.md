@@ -551,6 +551,7 @@ ctx.webServer.register({
 - `messages`：最近 ≤200 条（Host 进程内环 ≤500），按 `order` 升序；`user` 消息 `messageId=requestId`、`assistant` 为 `asst_<turn>_<seq>`；`text` >8192 字符按头 6144 + 尾 2048 截断并标 `truncated:true`/`fullChars`（规则见补丁 §1.6）。消息不落 domain、不打日志；Host 重启后 best-effort 从 live 会话回填 ≤200。
 - `commanderBusy`：指挥官会话是否有进行中的 turn（`turn/start`→true、`turn/end`→false；无法判定时默认 false，见补丁 §1.5）。
 - **R1 加法字段**（`rotation.enabled=false` 时仍返回，均为只读）：`rotation: {enabled, periodDays, includeUserTail, generation, startedAt, dueAt, due, rotating, lastError?}`；`formerCommanders: [{sessionId, generation, startedAt, retiredAt}]`（≤10，`retiredAt` 倒序，来自 `sessions` 表 `role='commander' && status='retired'`）。详见 `rotation-contract-patch.md` §7.2。
+- **工作会话 Timeline 加法字段（v0.4.8，2026-12-21）**：`tasks[]` 的 `workTimeline` 可选；只有任务 `status` 为 **`running` 或 `blocked`** 才可能出现（`queued` 不在白名单）。Host 由 `task.primarySessionId` 取 live Session，读 `ctx.sessionProjections.getProjections(session, ['timeline'])` 的 `values.timeline`，选 `activeTreeId` 指向的树，按 dsh-timeline `measureAll` 同口径派生；不回退旧轮 `assignments`，不读 task 审计 `task_timeline` 表。非 live（重启后的 blocked）仅零 I/O 读 `getProjectionsFromCache(header, ['timeline'])` 兜底，无缓存即省略。字段形状：`{ planTitle, updatedAt, progress: 0..1, status, parts: {done,active,pending,blocked}, stages: [{id,title,status,progress,weight,note?,children?}] }`；`stages` 顶层为阶段，父子树时 `children` 递归。Client 只用整数百分比（未完成封顶 99、整树 done 才 100）与叶阶段计数。插件未启用 / key 未注册 / `values.timeline` 缺失 / `error` / 空树 / 全 retired / 全 pending 且 progress=0 → **不输出字段、不渲染占位**；active 但 0% 保留。`task.updated` 的整行与快照同源；`plugin:timeline/*` 事件后重推受影响主会话的 running/blocked 行。Client 状态离开白名单时整行覆盖丢弃字段且渲染前再次校验，徽章/浮层不残留。51px 紧凑密度不渲染。详见 `docs/validation/task-card-work-timeline-2026-12-21/REPORT.md`。
 - 快照只含展示所需字段，不含 Jev Key、不含会话正文、不含审批内容。
 
 ### 8.4 SSE（`GET /commander/state`，`Accept: text/event-stream`）
@@ -562,7 +563,7 @@ ctx.webServer.register({
 | event | data | 触发 |
 |---|---|---|
 | `snapshot` | 完整快照 | 连接/重连 |
-| `task.updated` | `{task, rev}` | 任务记录任何写 |
+| `task.updated` | `{task, rev}` | 任务记录任何写；或主工作会话的 `timeline` 投影变化（仅重推 running/blocked 任务） |
 | `tasks.changed` | `{counts, rev}` | 计数变化（可与 task.updated 合并发送） |
 | `dispatch.updated` | `{pendingDispatch\|null, rev}` | needs_confirmation/确认/取消 |
 | `commander.message` | `{messageId, role:'user'|'assistant', text, at, order, turnId?, seq?, truncated?, fullChars?}` | 用户 echo（prompt 接受）/ 助手文本到达（补丁 §1.4/§1.7） |

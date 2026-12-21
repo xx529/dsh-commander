@@ -44,6 +44,8 @@ import { agentSessionIdOf, createCommanderTools } from './tools/index.ts'
 import { createWorkStatusTracker } from './trigger/status.ts'
 import { createTaskRuntimeTracker, type TaskRuntimeTracker } from './query/task-runtime.ts'
 import { resolveTaskSessionState, type TaskSessionState } from './query/session-state.ts'
+import { createWorkTimelineReader, showsWorkTimeline } from './work-timeline.ts'
+import type { WorkTimelineView } from './work-timeline.ts'
 import { backfillStatusEnteredAt } from './tasks/status-entered.ts'
 import { createSessionReconciler } from './tasks/session-reconcile.ts'
 import { createSessionStoppedNotifier, type SessionStoppedNotifier } from './tasks/session-stopped-notice.ts'
@@ -202,12 +204,15 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   /** 只为未知会话尝试一次 cacheOnly 标题读取，避免每条 task.updated 都 stat 会话。 */
   const titleLookupAttempted = new Set<string>()
 
-  const emitTaskChange = (task: TaskRecord, sessionState?: TaskSessionState): void => {
+  const emitTaskChange = (task: TaskRecord, sessionState?: TaskSessionState, workTimelineOverride?: WorkTimelineView | null): void => {
     const runtime = task.status === 'running' ? taskRuntime?.get(task.id) : undefined
     const currentRuntime = runtime !== undefined && runtime.round === (task.round ?? 1) ? runtime : undefined
     const sessionId = task.primarySessionId
     const title = sessionId === undefined ? undefined : sessionTitleMemo.get(sessionId)
     const workspaceName = workspaceNameOfTaskSync(task, stores)
+    const workTimeline = workTimelineOverride === undefined
+      ? workTimelineReader.readSync(task)
+      : (workTimelineOverride ?? undefined)
     sse.broadcast('task.updated', {
       task: buildTaskView(task, {
         lookup: (id) => stores.tasks.get(id),
@@ -216,6 +221,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
         ...(dispatchService.currentPending()?.taskId !== undefined ? { pendingDispatchTaskId: dispatchService.currentPending()?.taskId as string } : {}),
         ...(currentRuntime !== undefined ? { runtime: currentRuntime } : {}),
         ...(sessionState !== undefined ? { sessionState } : {}),
+        ...(workTimeline !== undefined ? { workTimeline } : {}),
         ...(sessionId !== undefined && title !== undefined
           ? { sessionTitles: new Map([[sessionId, title]]), sessionTitleStates: new Map([[sessionId, 'ready' as const]]) }
           : {}),
@@ -256,16 +262,18 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       stores,
       task,
       ...(currentRuntime !== undefined ? { runtime: currentRuntime } : {}),
-    }).then((state) => {
+    }).then(async (state) => {
       const latest = stores.tasks.get(task.id) ?? task
       if (latest.status !== task.status || (latest.primarySessionId ?? '') !== sessionId || (latest.round ?? 1) !== (task.round ?? 1)) {
         broadcastTaskChange(latest)
         return
       }
-      emitTaskChange(latest, state)
-    }).catch(() => {
+      const workTimeline = await workTimelineReader.read(latest)
+      emitTaskChange(latest, state, workTimeline ?? null)
+    }).catch(async () => {
       const latest = stores.tasks.get(task.id) ?? task
-      emitTaskChange(latest)
+      const workTimeline = await workTimelineReader.read(latest)
+      emitTaskChange(latest, undefined, workTimeline ?? null)
     })
   }
   const workStatusTracker = createWorkStatusTracker({
@@ -302,6 +310,46 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
         if (task.primarySessionId !== sessionId) continue
         broadcastTaskChange(task)
       }
+    }
+    const disposable = ctx.on('session/event', handler)
+    return () => {
+      try { disposable?.() } catch { /* disposer 幂等 */ }
+    }
+  })
+  /**
+   * 工作会话 Timeline 变更（plugin:timeline/tree|select|remove|…）→ 重推该主会话的
+   * running/blocked 任务行，卡片 C 徽章随之刷新。等当前事件派发结束（微任务）再读投影，
+   * 避免在 projection 的 session/event listener 尚未 fold 时读到上一帧。
+   */
+  ctx.effect(() => {
+    let scheduled = false
+    let pendingSessions: Set<string> | undefined
+    const flush = (): void => {
+      scheduled = false
+      const ids = pendingSessions
+      pendingSessions = undefined
+      if (ids === undefined || ids.size === 0) return
+      for (const task of stores.tasks.list()) {
+        const sessionId = task.primarySessionId
+        if (sessionId !== undefined && ids.has(sessionId) && showsWorkTimeline(task.status)) {
+          broadcastTaskChange(task)
+        }
+      }
+    }
+    const handler = (...args: unknown[]): void => {
+      const [sessionArg, eventArg] = args as [
+        { id?: unknown } | undefined,
+        { type?: unknown } | undefined,
+      ]
+      const type = eventArg?.type
+      if (typeof type !== 'string' || !type.startsWith('plugin:timeline/')) return
+      const sessionId = typeof sessionArg?.id === 'string' ? sessionArg.id : undefined
+      if (sessionId === undefined || sessionId === '') return
+      if (pendingSessions === undefined) pendingSessions = new Set<string>()
+      pendingSessions.add(sessionId)
+      if (scheduled) return
+      scheduled = true
+      queueMicrotask(flush)
     }
     const disposable = ctx.on('session/event', handler)
     return () => {
@@ -354,6 +402,9 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   }
   const status: CommanderStatusState = { busy: false, lastTurnId: null, activity: null }
   const sse = createSseHub()
+  // 工作会话 Timeline 摘要（C 进度徽章）：只有 running/blocked 才读取，读的是 live Session 的
+  // sessionProjections `timeline` 视图；插件未开启/无树 → undefined，看板卡整块省略。
+  const workTimelineReader = createWorkTimelineReader({ ctx })
   // 当前轮运行统计：turn/start|step/start|turn/end 增量更新，变化后推轻量 task.updated。
   taskRuntime = createTaskRuntimeTracker({
     ctx,
@@ -798,6 +849,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     boardService,
     taskActions,
     ...(taskRuntime !== undefined ? { taskRuntime } : {}),
+    workTimeline: (task) => workTimelineReader.read(task),
     repairTaskReply: (taskId) => injector.repair(taskId),
     materialAssets,
     sessionImages,

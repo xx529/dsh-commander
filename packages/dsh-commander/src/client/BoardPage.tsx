@@ -42,6 +42,8 @@ import { useBoardMotion } from './useBoardMotion'
 import { TaskModal, type TaskDetailLoad } from './TaskModal'
 import { BoardActivity, BoardActivityCompact } from './BoardActivity'
 import { copyMaterialText } from './Materials'
+import { WorkTimelineBadge, WorkTimelinePopover } from './TaskWorkTimeline'
+import { workTimelineForCard } from './work-timeline'
 
 /** 标题 pending 兜底：首次看到未就绪标题后，隔多久补一次 board 快照（每会话只一次）。 */
 const TITLE_PENDING_RETRY_MS = 4_000
@@ -654,6 +656,12 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
   const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [tab, setTab] = React.useState<'board' | 'trash'>('board')
   const [drawer, setDrawer] = React.useState<DrawerState | null>(null)
+  // 工作会话 Timeline 详情（C 进度徽章）：锚点 + taskId；只允许一张卡浮层，渲染在列滚动容器外。
+  const [workTimelineOpen, setWorkTimelineOpen] = React.useState<{ taskId: string; anchor: HTMLButtonElement } | null>(null)
+  const closeWorkTimeline = React.useCallback((): void => { setWorkTimelineOpen(null) }, [])
+  const toggleWorkTimeline = React.useCallback((taskId: string, anchor: HTMLButtonElement): void => {
+    setWorkTimelineOpen(current => (current?.taskId === taskId ? null : { taskId, anchor }))
+  }, [])
   // 明细加载请求序号：关闭/切换任务时递增；旧请求返回后不得再写回 drawer。
   // 修复「加载中按 Esc 关闭，请求完成后弹框又出现」的竞态。
   const drawerRequestRef = React.useRef(0)
@@ -923,6 +931,21 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
   // 筛选后只索引仍然可见的卡，避免整板被不可见节点淡出。
   const activeTaskId = hoveredTaskId ?? drawer?.taskId ?? null
   const visibleBoardTasks = React.useMemo(() => boardVisibleTasks(filteredTasks), [filteredTasks])
+  // 当前打开的 Timeline 详情（C 进度徽章）。状态离开 running/blocked、被筛选掉、切紧凑或开抽屉
+  // 时立刻失效：浮层绝不残留，徽章本体也由每张卡的 workTimelineForCard 重新判定。
+  const openWorkTimeline = (() => {
+    if (workTimelineOpen === null || drawer !== null || tab !== 'board') return undefined
+    const task = visibleBoardTasks.find(item => item.id === workTimelineOpen.taskId)
+    if (task === undefined) return undefined
+    const compact = boardCardDensity(density, overrides, task.id) === 'compact'
+    const view = workTimelineForCard(task, { compact })
+    if (view === undefined) return undefined
+    return { task, view, anchor: workTimelineOpen.anchor }
+  })()
+  React.useEffect(() => {
+    if (workTimelineOpen === null) return
+    if (openWorkTimeline === undefined || !workTimelineOpen.anchor.isConnected) setWorkTimelineOpen(null)
+  }, [workTimelineOpen, openWorkTimeline])
   // 会话索引只在任务/会话快照变化时重建；悬停只查直接组，不按 hover 重扫全板。
   const sessionIndex = React.useMemo(
     () => buildBoardSessionIndex(visibleBoardTasks, state.workSessions),
@@ -1032,6 +1055,7 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
   }
 
   const openDrawer = (taskId: string): void => {
+    setWorkTimelineOpen(null)
     // 打开详情即视为「查看」：记录 lastSeenAt，未读卡立即转为已读并回到已读分组。
     const row = state.tasks.find(item => item.id === taskId)
     if (row !== undefined) {
@@ -1341,6 +1365,8 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                   // 有效密度：单卡覆盖优先；顶部全局切换会把覆盖清空，所以这里始终是最终形态。
                   const cardDensity = boardCardDensity(density, overrides, task.id)
                   const compact = cardDensity === 'compact'
+                  // C 进度徽章：只有详细卡 + running/blocked + 有效 Timeline 摘要才出现；其余状态完全不渲染。
+                  const workTimeline = workTimelineForCard(task, { compact })
                   const densityTarget: BoardDensity = compact ? 'detailed' : 'compact'
                   const densityToggleLabel = compact ? t('board.density.cardToDetailed') : t('board.density.cardToCompact')
                   // 工作区 chip 两种密度共用：详细卡里是身份行第一行，紧凑卡里是第二行。
@@ -1514,6 +1540,15 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                       onChange={changeDependencyMode}
                       onHoverEdge={setHoveredDependencyEdge}
                     />
+                    {workTimeline === undefined ? null : (
+                      <WorkTimelineBadge
+                        taskId={task.id}
+                        timeline={workTimeline}
+                        t={t}
+                        open={workTimelineOpen?.taskId === task.id}
+                        onToggle={(anchor) => { toggleWorkTimeline(task.id, anchor) }}
+                      />
+                    )}
                     {task.block?.reason === undefined && task.block?.code === undefined ? null : (
                       <div className="dshc-board-card-block">
                         {`${t('board.card.blocked')}：${blockDisplayText(task) ?? ''}`}
@@ -1676,6 +1711,16 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
         </div>
       )}
 
+      {openWorkTimeline === undefined ? null : (
+        <WorkTimelinePopover
+          timeline={openWorkTimeline.view}
+          taskTitle={openWorkTimeline.task.title ?? openWorkTimeline.task.id}
+          anchor={openWorkTimeline.anchor}
+          t={t}
+          onClose={closeWorkTimeline}
+        />
+      )}
+
       {drawer === null ? null : (
         <TaskModal
           t={t}
@@ -1721,4 +1766,3 @@ function findDrawerTask(state: CommanderView, drawer: DrawerState): TaskView | u
   }
   return direct ?? detailTask
 }
-

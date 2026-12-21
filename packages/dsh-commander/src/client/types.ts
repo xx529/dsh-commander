@@ -336,6 +336,30 @@ export interface TaskDependencyEdgeView {
   unlockableDownstream?: number
 }
 
+/** 工作会话 Timeline 的一个阶段（父子树时 `children` 递归）。 */
+export interface WorkTimelineStage {
+  id: string
+  title: string
+  status: 'pending' | 'active' | 'paused' | 'blocked' | 'done'
+  progress: number
+  weight: number
+  note?: string
+  children?: WorkTimelineStage[]
+}
+
+/** DSH Timeline 投影的只读卡片摘要（Host 从 primarySessionId 的工作会话派生）。 */
+export interface WorkTimelineView {
+  /** 活动计划树的标题（tree.title）。 */
+  planTitle: string
+  /** 树内最新任务 updatedAt / lastTaskUpdate / createdAt 的最大值。 */
+  updatedAt: number
+  /** 整树完成度 0..1；未完成封顶 0.9999，整树 done 才为 1。 */
+  progress: number
+  status: 'pending' | 'active' | 'paused' | 'blocked' | 'done'
+  parts: { done: number; active: number; pending: number; blocked: number }
+  stages: WorkTimelineStage[]
+}
+
 export interface TaskView {
   id: string
   title?: string
@@ -401,6 +425,8 @@ export interface TaskView {
   sessionLive?: boolean
   /** 主会话当前是否仍在执行回合（running/queued/blocked；旧 Host 缺省）。 */
   sessionRunning?: boolean
+  /** 工作会话 Timeline 摘要（仅 running/blocked 且 DSH timeline 插件启用且有树时才有）。 */
+  workTimeline?: WorkTimelineView
   [key: string]: unknown
 }
 
