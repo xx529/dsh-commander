@@ -1,0 +1,25 @@
+capturedAt=2026-12-21T01:26:16Z
+DSH runtime version (cordis_inspect Runtime.getVersion)=0.3.0-rc.3
+DSH_WEB_URL=http://127.0.0.1:50933
+shellPid=1864 tokenLength=32 (redacted)
+DSH_COMMANDER_WINDOW_URL=http://127.0.0.1:50933/commander/window?token=<redacted>
+--- installed dsh-commander ---
+version= 0.4.6 engines= {'dsh': '>=0.2.0-rc.2 <0.4.0'} prepare= None
+profile specifier= https://github.com/xx529/dsh-commander/releases/download/v0.4.6/dsh-commander-0.4.6.tgz
+--- installed file SHA-256 ---
+01158c65f5256e29e0b03f19b41ddd7bfb49c16ee6e683d742521d267e994871  lib/host/index.js
+d039471d9c5a5833ed745350f9025c4496c980d293d4dc17358873b80eec00b2  lib/host/api/server.js
+9cf931e2379aff06fde9d3e50bdee4acc3ad2b96762dbcb157e3e338d2b4c22d  lib/window.js
+a947d4b62704e10b5c637506e0fe18cec0ec39d20d3af30ead362d07b139a0d5  lib/client.js
+07ac6104de6ca8a05ca9925329189126f856c86b08f08f8f0a6bcb6d5370aed0  native/dist/darwin-arm64/dsh-commander-shell
+e82a360cec5d8cbf1c8dd02b8fee1388362ba122054b02b1ac9e3209765fc192  package.json
+--- auth symbols in installed server.js ---
+commanderWindowRouteAuth hits: 0
+733:export function registerCommanderApi(webServer, api) {
+--- HTTP probes with live shell token ---
+GET /commander/window -> HTTP 401 body=unauthorized
+GET /commander/health -> HTTP 401 body=unauthorized
+GET /commander/state -> HTTP 401 body=unauthorized
+--- plugin-manager recent logs ---
+logs newer than 2026-12-21 00:30 mentioning dsh-commander/0.4.7:
+(empty above = no matching install log)

@@ -1,0 +1,21 @@
+installedAt=2026-12-21T01:34:14Z
+operator=agent (user authorized: 你帮我安装，我自己启动)
+plugin_manager actions: remove_bundle dsh-commander -> applied; install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.4.7/dsh-commander-0.4.7-release.tgz -> application=restart-required
+installedVersion= 0.4.7 engines= {'dsh': '>=0.2.0-rc.2 <0.4.0'} scripts.prepare= None
+profileSpecifier= https://github.com/xx529/dsh-commander/releases/download/v0.4.7/dsh-commander-0.4.7-release.tgz
+--- installed file SHA-256 ---
+38a76efc0b431790aba9b4474fcf8618be0a483fe6433516d0351fafc7fb6f5e  lib/host/index.js
+d3802ec51d9a293da3dd26c765176ebe07639bd3007a7e92e799515cec0d133e  lib/host/api/server.js
+9cf931e2379aff06fde9d3e50bdee4acc3ad2b96762dbcb157e3e338d2b4c22d  lib/window.js
+a947d4b62704e10b5c637506e0fe18cec0ec39d20d3af30ead362d07b139a0d5  lib/client.js
+07ac6104de6ca8a05ca9925329189126f856c86b08f08f8f0a6bcb6d5370aed0  native/dist/darwin-arm64/dsh-commander-shell
+31f82170e54985140e75a65c85e27b78d31fcae8cb789469a798852794cb6d3f  package.json
+--- auth symbols ---
+763:export function commanderWindowRouteAuth(windowToken) {
+780:export function registerCommanderApi(webServer, api, options) {
+784:        auth: commanderWindowRouteAuth(options.windowToken),
+--- process state immediately after install (before user restart) ---
+ 1713     1 Mon Dec 21 09:21:40 2026     /Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness
+ 1745  1713 Mon Dec 21 09:21:42 2026     /Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness --expose-internals /Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-desktop-host/lib
+11627  1745 Mon Dec 21 09:33:36 2026     /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+old running host GET /commander/health -> HTTP 401 body=unauthorized

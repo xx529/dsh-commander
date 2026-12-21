@@ -1,0 +1,10 @@
+PASS window page valid live shell token -> 200 HTML: status=200 content-type=text/html; charset=utf-8 cookie=set html-bytes=1003385
+PASS window page invalid token -> 401: status=401
+PASS health no creds -> 401: status=401
+PASS health wrong cookie -> 401: status=401
+PASS health with live shell cookie -> 200: status=200 nativeShell=running pid=11627 timeline={"applyStartedAt":1797816815700,"readyAt":1797816816487,"firstRequestAt":1797816817898,"firstSseAt":1797816818077,"processStartedAt":1797816102770}
+PASS state with live shell cookie -> 200: status=200 rev=215 binding=bound
+PASS health with X-Commander-Window-Token -> 200: status=200
+PASS valid live cookie + cross-site Origin -> 403: status=403
+PASS SSE with live shell cookie -> 200 snapshot: status=200 first-event=event: snapshot rev=215
+SUMMARY ok=true passed=9/9
