@@ -72,6 +72,7 @@
 ### 5.3 live 窗口/界面证据
 
 - live 原生壳球窗（新壳 pid 11627，窗口 id 817，76×76）截图：`evidence/live-shell-ball-after.png`，显示正常银蓝球体，不再是透明或 `unauthorized`。
+- live 原生壳气泡窗（新壳 pid 11627，窗口 id 819，336×124）在 09:39 左右正常显示深色气泡文案「查看外壳浮窗任务第 2 轮最新状态」：`evidence/live-shell-bubble-after.png`；原生气泡窗已能渲染正常内容，不再是 `unauthorized`。
 - live Host 提供的新壳 token 面板 URL 在独立 Chrome context 中加载（`?panel=1&role=panel`，884×929，dark）：标题/绑定状态/设置/看板/输入框/实时同步均正常，无 `unauthorized`。该截图在证据副本中对会话正文做了打码，仅保留界面框架与状态：`evidence/live-panel-host-page-redacted.png`。`IPC off` 是浏览器 context 没有 Tauri bridge 的预期状态，不是错误。
 - 此时新壳进程已创建隐藏的原生面板窗口（CGWindowList 显示 pid 11627 的 `Commander` 884×929 窗口、隐藏状态），但用户尚未手动重启/点击展开；**原生“展开面板”窗口截图仍待用户点击浮球或重启后点开确认**。
 
