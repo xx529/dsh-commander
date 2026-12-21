@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.8 — 2026-12-21
+
+### 新增
+
+- 看板任务卡「工作会话 Timeline」C 进度徽章（task_mxwrbd8s364535，用户拍板）：仅任务状态 `running` / `blocked` 的详细密度卡显示；闭合态为一条可点徽章（Timeline 图标 / 微进度条 / 整数百分比 / 已完成阶段数 / 当前阶段），点击在 BoardPage 根层打开 364px 悬浮详情（计划标题、大号百分比、四段图例、完整阶段列表与当前备注），支持 Esc、点外关闭、关闭按钮与焦点归还；`queued` / `review` / `done` / `draft` / `proposed` / `cancelled` / `archived` 与 51px 紧凑密度不渲染。
+- Host 由 `task.primarySessionId` 读工作会话的 `sessionProjections` `timeline` 投影，按 `activeTreeId` 选树并按 dsh-timeline `measureAll` 同口径派生加权进度、分段与顶层阶段（父子树 `children` 递归；只算叶阶段完成数）。快照与 SSE `task.updated` 同源；`plugin:timeline/*` 后重推受影响主会话的 running/blocked 行；非 live 的 blocked 任务用 `getProjectionsFromCache` 零 I/O 兜底。
+- 默认取舍：整数百分比（四舍五入，未完成封顶 99，整树 done 才 100）；未开启插件 / 无数据 / 空树 / 全 retired / 全 pending 且 0% 整块省略且不占位；active 但 0% 仍显示 0% + 当前阶段；不回退旧轮 assignments；共用主会话的多个任务显示同一棵工作会话 Timeline。
+- 验证：新增 Host 派生/投影单测、Host 快照+SSE 集成测试、Client 纯逻辑与样式测试、真实 client bundle + jsdom 的 `board-work-timeline.mjs` 33 项交互 harness；typecheck / 全量 1213 测试 / build / verify-bundle 通过。
+
 ## 0.4.7 — 2026-12-21
 
 ### 修复
