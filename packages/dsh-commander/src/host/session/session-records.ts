@@ -1,7 +1,8 @@
 // 真实 @deepseek-ai/dsh-session-query 记录归一（M1R/live 绑定修复）：
 // listSessions() → SessionRecord[] = { header: SessionHeader, live, persisted, formatStatus? }，
-// id/cwd/createdAt/parent 都在 header；title 必须用 readTitleSnapshots(ids)（对冷会话有效）。
-import type { CordisContext, SessionEventLike, SessionLike, SessionsQueryService } from '../dsh-types.ts'
+// id/cwd/createdAt/parent 都在 header；P0-1 起 title/lastPromptAt 优先对 header 读
+// sessionProjections.getProjectionsFromCache，缓存缺失/旧格式/空标题才回退 readTitleSnapshots(ids)。
+import type { CordisContext, SessionEventLike, SessionLike, SessionProjectionsService, SessionsQueryService } from '../dsh-types.ts'
 
 export interface NormalizedSession {
   id: string
@@ -18,6 +19,10 @@ export interface NormalizedSession {
   title: string
   /** 标题快照 updatedAt（无则 0）。 */
   titleUpdatedAt: number
+  /** projection cache 的 sessionListMetadata.lastPromptAt（最近一条人类用户提问；未命中缓存时缺省）。 */
+  lastPromptAt?: number
+  /** title 是否来自 projection cache 的非空值；true 时无需再用 readTitleSnapshots 冷读日志。 */
+  titleCached?: boolean
   model?: string
   contextUsage?: number
 }
@@ -170,6 +175,85 @@ async function readTitleSnapshotResults(ctx: CordisContext, ids: readonly string
   return anyFulfilled ? merged : []
 }
 
+function projectionServiceOf(ctx: CordisContext): SessionProjectionsService | undefined {
+  try {
+    return ctx.get('sessionProjections') as SessionProjectionsService | undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** 是否有零 I/O projection cache 读取面（DSH 0.3.0-rc.4+）；旧宿主/测试 fake 缺失时走原路径。 */
+function hasProjectionCache(ctx: CordisContext): boolean {
+  return typeof projectionServiceOf(ctx)?.getProjectionsFromCache === 'function'
+}
+
+/**
+ * 直接对 listSessions() 的 SessionHeader 调 getProjectionsFromCache（同步、零日志 I/O）：
+ * 只取 title 与 sessionListMetadata.lastPromptAt；缓存缺失/旧格式/异常返回 undefined，
+ * 调用方继续用 readTitleSnapshots 冷读回退（不传 acceptLowerFormatVersion，旧格式交给回退）。
+ */
+function readCachedSessionProjection(
+  ctx: CordisContext,
+  header: unknown,
+): { title?: string; lastPromptAt?: number } | undefined {
+  if (!isRecord(header)) return undefined
+  const service = projectionServiceOf(ctx)
+  const read = service?.getProjectionsFromCache
+  if (typeof read !== 'function') return undefined
+  let block: unknown
+  try {
+    block = read.call(service, header, ['title', 'sessionListMetadata'])
+  } catch {
+    return undefined
+  }
+  if (!isRecord(block)) return undefined
+  const values = isRecord(block.values) ? block.values : undefined
+  if (values === undefined) return undefined
+  const title = asString(values.title)
+  const metadata = isRecord(values.sessionListMetadata) ? values.sessionListMetadata : undefined
+  const lastPromptAt = metadata !== undefined ? asNumber(metadata.lastPromptAt) : undefined
+  if (title === undefined && lastPromptAt === undefined) return undefined
+  return {
+    ...(title !== undefined ? { title } : {}),
+    ...(lastPromptAt !== undefined ? { lastPromptAt } : {}),
+  }
+}
+
+/** 把 projection cache 的 title / lastPromptAt 写入归一化会话；缓存未命中时不改动。 */
+function applyCachedProjection(ctx: CordisContext, session: NormalizedSession, header: unknown): void {
+  const cached = readCachedSessionProjection(ctx, header)
+  if (cached === undefined) return
+  if (cached.title !== undefined) {
+    session.title = cached.title
+    session.titleCached = true
+  }
+  if (cached.lastPromptAt !== undefined) session.lastPromptAt = cached.lastPromptAt
+}
+
+/** 冷读回退结果合并到已有 map：已有会话只补 title/titleUpdatedAt，缺失的会话用快照 header 新建。 */
+function mergeTitleSnapshots(ctx: CordisContext, snapshots: unknown[], target: Map<string, NormalizedSession>): void {
+  for (const item of Array.isArray(snapshots) ? snapshots : []) {
+    if (!isRecord(item) || item.status !== 'fulfilled') continue
+    const sessionId = asString(item.sessionId)
+    if (sessionId === undefined) continue
+    const value = item.value as { session?: unknown; title?: unknown } | undefined
+    const title = isRecord(value?.title) ? asString(value.title.title) : undefined
+    const updatedAt = isRecord(value?.title) ? asNumber(value.title.updatedAt) ?? 0 : 0
+    const existing = target.get(sessionId)
+    if (existing !== undefined) {
+      if (title !== undefined) existing.title = title
+      existing.titleUpdatedAt = updatedAt
+      continue
+    }
+    const session = normalizeSessionHeader(value?.session)
+    if (session === undefined) continue
+    if (title !== undefined) session.title = title
+    session.titleUpdatedAt = updatedAt
+    target.set(sessionId, session)
+  }
+}
+
 /**
  * 批量读标题快照（真实 readTitleSnapshots；冷会话有效；大列表分块并行）：
  * - 单条 rejected 隔离；整批抛错/服务缺失 → 返回空 map（不整批失败，调用方降级 title=''）。
@@ -211,7 +295,29 @@ export async function readSessionHeaders(ctx: CordisContext, ids: readonly strin
   const listed = await listNormalizedSessions(ctx)
   for (const session of listed.sessions) {
     if (!wanted.has(session.id)) continue
-    result.set(session.id, { ...session, title: '', titleUpdatedAt: 0 })
+    // headersOnly 契约：不携带标题/最近提问时间（调用方按 createdAt 排序）。
+    const { lastPromptAt: _lastPromptAt, titleCached: _titleCached, ...headerOnly } = session
+    result.set(session.id, { ...headerOnly, title: '', titleUpdatedAt: 0 })
+  }
+  return result
+}
+
+/**
+ * P0-1 attach 专用：listSessions header + projection cache 的 title/lastPromptAt。
+ * 命中缓存的会话 titleCached=true（空标题/旧格式/缺失则 false，调用方可只对这些 id 冷读回退）。
+ */
+export async function readSessionHeadersWithCachedTitles(
+  ctx: CordisContext,
+  ids: readonly string[],
+): Promise<Map<string, NormalizedSession>> {
+  const result = new Map<string, NormalizedSession>()
+  const unique = [...new Set(ids.filter((id) => typeof id === 'string' && id !== ''))].slice(0, 1_000)
+  if (unique.length === 0) return result
+  const wanted = new Set(unique)
+  const listed = await listNormalizedSessions(ctx)
+  for (const session of listed.sessions) {
+    if (!wanted.has(session.id)) continue
+    result.set(session.id, { ...session })
   }
   return result
 }
@@ -226,21 +332,34 @@ export async function readSessionsByIds(ctx: CordisContext, ids: readonly string
   if (unique.length === 0) return result
   const query = ctx.get('sessionQuery') as SessionsQueryService | undefined
   if (query?.readTitleSnapshots === undefined) return result
+  if (hasProjectionCache(ctx) && query.listSessions !== undefined) {
+    // P0-1：先用 metadata listSessions 的 header 查 projection cache（零日志 I/O）；
+    // 只对缓存缺失/旧格式/空标题的 id 回退 readTitleSnapshots。
+    let listed: ListedSessions | undefined
+    try {
+      listed = await listNormalizedSessions(ctx)
+    } catch {
+      listed = undefined
+    }
+    if (listed?.fromQuery === true) {
+      const wanted = new Set(unique)
+      for (const session of listed.sessions) {
+        if (wanted.has(session.id)) result.set(session.id, { ...session })
+      }
+      const fallback = unique.filter((id) => result.get(id)?.titleCached !== true)
+      if (fallback.length > 0) {
+        try {
+          mergeTitleSnapshots(ctx, await readTitleSnapshotResults(ctx, fallback), result)
+        } catch {
+          // 冷读回退失败：保留已从 header/cache 得到的部分结果。
+        }
+      }
+      return result
+    }
+  }
   try {
     const snapshots = await readTitleSnapshotResults(ctx, unique)
-    for (const item of Array.isArray(snapshots) ? snapshots : []) {
-      if (!isRecord(item) || item.status !== 'fulfilled') continue
-      const sessionId = asString(item.sessionId)
-      if (sessionId === undefined) continue
-      const value = item.value as { session?: unknown; title?: unknown } | undefined
-      const session = normalizeSessionHeader(value?.session)
-      if (session === undefined) continue
-      const title = isRecord(value?.title) ? asString(value.title.title) : undefined
-      const updatedAt = isRecord(value?.title) ? asNumber(value.title.updatedAt) ?? 0 : 0
-      if (title !== undefined) session.title = title
-      session.titleUpdatedAt = updatedAt
-      result.set(sessionId, session)
-    }
+    mergeTitleSnapshots(ctx, snapshots, result)
   } catch {
     return new Map()
   }
@@ -265,17 +384,27 @@ export async function listNormalizedSessions(ctx: CordisContext, options: { titl
   }
   const sessions: NormalizedSession[] = []
   const seen = new Set<string>()
+  const headerById = new Map<string, unknown>()
   for (const item of Array.isArray(listed) ? listed : []) {
     const normalized = normalizeSessionRecord(item)
     if (normalized === undefined || seen.has(normalized.id)) continue
     seen.add(normalized.id)
+    if (isRecord(item) && isRecord(item.header)) headerById.set(normalized.id, item.header)
     sessions.push(normalized)
   }
   if (sessions.length === 0) return { sessions, fromQuery: false }
+  // P0-1：listSessions 已带 header，直接对 header 读 projection cache（title / lastPromptAt）。
+  for (const session of sessions) {
+    const header = headerById.get(session.id)
+    if (header !== undefined) applyCachedProjection(ctx, session, header)
+  }
   // 性能护栏：默认不读标题；调用方只对“目标工作区匹配 ids”传 titleIds（避免全量 O(N) 日志读取）。
   const titleIds = options.titleIds !== undefined ? [...options.titleIds] : []
   if (titleIds.length > 0) {
-    const titles = await readSessionTitles(ctx, titleIds)
+    // 缓存已给非空标题的 id 不再冷读；只有缺失/旧格式/空标题才回退 readTitleSnapshots。
+    const byId = new Map(sessions.map((session) => [session.id, session]))
+    const fallbackIds = titleIds.filter((id) => byId.get(id)?.titleCached !== true)
+    const titles = await readSessionTitles(ctx, fallbackIds)
     for (const session of sessions) {
       const found = titles.get(session.id)
       if (found !== undefined) {

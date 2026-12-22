@@ -3,7 +3,7 @@
 import { DISPATCH_CANDIDATES_MAX, SESSION_CONTENT_TOP_N, SESSION_CONTENT_TOP_N_MAX } from '../config.ts'
 import { panelPresence } from '../api/panel.ts'
 import type { CordisContext, SessionsQueryService, WorkspaceRegistryService } from '../dsh-types.ts'
-import { cwdBelongsToWorkspace, isRootSession, listNormalizedSessions, matchSessionWorkspaces, readSessionHeaders, readSessionTitles, readSessionsByIds, type NormalizedSession } from '../session/session-records.ts'
+import { cwdBelongsToWorkspace, isRootSession, listNormalizedSessions, matchSessionWorkspaces, readSessionHeaders, readSessionHeadersWithCachedTitles, readSessionTitles, readSessionsByIds, type NormalizedSession } from '../session/session-records.ts'
 import { beginForegroundRead, configureSessionContent, readSessionContents, readSessionTitlesCached, sessionContentMetrics } from '../session/session-content.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { JevAnswers, JevScores } from '../jev/parse.ts'
@@ -114,8 +114,10 @@ function workspaceIdOfSession(session: NormalizedSession, workspaces: RegistryWo
 
 /**
  * 会话视角（两档）：
- * - 默认（headersOnly=false）：registry.sessionIds → readTitleSnapshots(ids)，保留 title/lastActiveAt，
- *   供 attach/未定模式、确认卡和 Jev 会话段使用；行为与旧实现一致。
+ * - 默认（headersOnly=false）：registry.sessionIds → listSessions header + projection cache 的
+ *   title/lastPromptAt（零日志 I/O）；缓存缺失/旧格式/空标题才回退 readTitleSnapshots(ids)。
+ *   lastActiveAt 在有 lastPromptAt 时用它（官方 session list 的 updatedAt 语义），否则保持
+ *   max(createdAt, titleUpdatedAt)。
  * - I2 快速路径（headersOnly=true）：只读 listSessions() 的 header，不读任何会话日志；
  *   title 恒为 ''、lastActiveAt 退化为 createdAt。只允许在「显式 mode=new、且已跳过 Jev 会话段」
  *   的调用里使用，因为该路径的最终 target/卡片不依赖会话标题。真实 SessionHeader 不含 title，
@@ -159,8 +161,9 @@ async function collectSessions(
       }
     } else if (options.content !== undefined) {
       // v0.2.14 显式 attach 快速路径：headers 一次拿齐；目标工作区 top-N 合并读 title+questions；
-      // 其余会话只读标题，且把 top-N 从标题批量读取中排除，避免同一日志被读两遍。
-      const headers = await readSessionHeaders(ctx, allIds.slice(0, 800))
+      // P0-1：其余标题优先来自 projection cache（listSessions header 零 I/O），只有缓存
+      // 缺失/旧格式/空标题的 id 才走 readSessionTitlesCached 冷读回退。
+      const headers = await readSessionHeadersWithCachedTitles(ctx, allIds.slice(0, 800))
       const headerById = new Map(headers)
       const targetIds = idsByWorkspace.get(options.content.workspaceId) ?? []
       const topN = Math.min(Math.max(0, Math.trunc(options.content.topN ?? SESSION_CONTENT_TOP_N)), SESSION_CONTENT_TOP_N_MAX)
@@ -173,12 +176,13 @@ async function collectSessions(
       const beforeRead = sessionContentMetrics()
       const contents = await readSessionContents(ctx, contentIds, { ...(options.content.budgetMs !== undefined ? { budgetMs: options.content.budgetMs } : {}) })
       const titleIds = allIds.filter((id) => headerById.has(id) && !archivedIds.has(id) && !contents.has(id))
-      const titles = await readSessionTitlesCached(ctx, titleIds)
+      const fallbackTitleIds = titleIds.filter((id) => headerById.get(id)?.titleCached !== true)
+      const titles = await readSessionTitlesCached(ctx, fallbackTitleIds)
       const afterRead = sessionContentMetrics()
       try {
         ctx.logger?.info?.(
           `[commander] session-read scoped workspace=${options.content.workspaceId} merged=${contents.size}/${contentIds.length} `
-          + `titleMissing=${titleIds.length} contentReads=${afterRead.contentReads - beforeRead.contentReads} `
+          + `titleMissing=${fallbackTitleIds.length} titleCached=${titleIds.length - fallbackTitleIds.length} contentReads=${afterRead.contentReads - beforeRead.contentReads} `
           + `titleReads=${afterRead.titleReads - beforeRead.titleReads} contentHits=${afterRead.contentHits - beforeRead.contentHits} `
           + `titleHits=${afterRead.titleHits - beforeRead.titleHits} unstable=${afterRead.unstableReads - beforeRead.unstableReads} `
           + `cacheEntries=${afterRead.cacheEntries} cacheBytes=${afterRead.cacheBytes}`,
@@ -196,7 +200,9 @@ async function collectSessions(
           titleUpdatedAt: 0,
         }
         const content = contents.get(id)
-        const title = content?.title ?? titles.get(id)?.title ?? ''
+        const title = content?.title
+          ?? (base.titleCached === true ? base.title : titles.get(id)?.title)
+          ?? ''
         const titleUpdatedAt = content?.titleUpdatedAt ?? titles.get(id)?.updatedAt ?? 0
         sessions.set(id, { ...base, title, titleUpdatedAt })
       }
@@ -247,7 +253,8 @@ async function collectSessions(
         session.titleUpdatedAt = 0
       }
     } else {
-      const titles = await readSessionTitles(ctx, matched.slice(0, 800).map((session) => session.id))
+      const fallbackIds = matched.slice(0, 800).filter((session) => session.titleCached !== true).map((session) => session.id)
+      const titles = await readSessionTitles(ctx, fallbackIds)
       for (const session of matched) {
         const found = titles.get(session.id)
         if (found !== undefined) {
@@ -268,7 +275,9 @@ async function collectSessions(
       id,
       workspaceId,
       title: session.title,
-      lastActiveAt: headersOnly ? session.createdAt : Math.max(session.createdAt, session.titleUpdatedAt),
+      lastActiveAt: headersOnly
+        ? session.createdAt
+        : Math.max(session.createdAt, session.lastPromptAt ?? session.titleUpdatedAt),
       ...(session.contextUsage !== undefined ? { contextUsage: session.contextUsage } : {}),
       ...(session.model !== undefined ? { model: session.model } : {}),
       ...(session.agentPreset !== undefined ? { agentPreset: session.agentPreset } : {}),
@@ -311,7 +320,9 @@ export async function collectWorkspaceSessions(input: { ctx: CordisContext; stor
     id: session.id,
     title: session.title,
     createdAt: session.createdAt,
-    lastActiveAt: input.headersOnly === true ? session.createdAt : Math.max(session.createdAt, session.titleUpdatedAt),
+    lastActiveAt: input.headersOnly === true
+      ? session.createdAt
+      : Math.max(session.createdAt, session.lastPromptAt ?? session.titleUpdatedAt),
     ...(session.contextUsage !== undefined ? { contextUsage: session.contextUsage } : {}),
     ...(session.model !== undefined ? { model: session.model } : {}),
     ...(session.agentPreset !== undefined ? { agentPreset: session.agentPreset } : {}),
@@ -350,9 +361,12 @@ export async function collectWorkspaceSessions(input: { ctx: CordisContext; stor
       if (workspaceIdOfSession(session, registry) !== input.workspaceId) continue
       matched.push(session)
     }
+    const fallbackIds = matched.slice(0, maxSessions)
+      .filter((session) => session.titleCached !== true)
+      .map((session) => session.id)
     const titles = input.headersOnly === true
       ? new Map<string, { title: string; updatedAt: number }>()
-      : await readSessionTitles(input.ctx, matched.slice(0, maxSessions).map((session) => session.id))
+      : await readSessionTitles(input.ctx, fallbackIds)
     for (const session of matched) {
       const found = titles.get(session.id)
       if (found !== undefined) {

@@ -269,3 +269,88 @@ test('live 会话不直读持久化，仍走 readSession 的内存快照', async
   assert.equal(content?.title, 'live 标题')
   assert.deepEqual(counts, { readSession: 1, open: 0 })
 })
+
+test('P0-2 普通内容读取默认走持久化直读句柄，不再逐会话 list 全库（不传 preferPersistenceHandle）', async () => {
+  resetSessionContentMetrics()
+  const counts = { readSession: [] as string[], open: [] as string[], read: 0, close: 0 }
+  const persistence = {
+    async stat(id: string) { return { revision: `rev:${id}`, sizeBytes: 10 } },
+    async open(id: string) {
+      counts.open.push(id)
+      return {
+        header: { createdAt: 5 },
+        async read() {
+          counts.read += 1
+          return { events: [titleEvent(`直读标题-${id}`, 9), userEvent(`直读提问-${id}`)] }
+        },
+        async close() { counts.close += 1 },
+      }
+    },
+  }
+  const query = {
+    async readSession(sessionId: string) {
+      counts.readSession.push(sessionId)
+      return { session: { createdAt: 1 }, events: [] }
+    },
+  }
+  const ctx = createFakeCtx({ services: { sessionQuery: query, sessionPersistence: persistence } })
+  const result = await readSessionContentsDetailed(ctx, ['s1', 's2'])
+  assert.equal(result.loaded, 2)
+  assert.deepEqual(counts.readSession, [], '默认不得调用会先 list() 全库的 readSession')
+  assert.deepEqual(counts.open.sort(), ['s1', 's2'])
+  assert.equal(counts.read, 2)
+  assert.equal(counts.close, 2)
+  assert.equal(result.contents.get('s1')?.title, '直读标题-s1')
+  assert.deepEqual(result.contents.get('s1')?.questions, ['直读提问-s1'])
+})
+
+test('P0-2 默认句柄打开失败时回退 readSession（语义不变）', async () => {
+  resetSessionContentMetrics()
+  const counts = { readSession: 0, open: 0 }
+  const persistence = {
+    async stat() { return { revision: 'r-fallback-default' } },
+    async open() {
+      counts.open += 1
+      throw new Error('persistence unavailable')
+    },
+  }
+  const query = {
+    async readSession() {
+      counts.readSession += 1
+      return { session: { createdAt: 1 }, events: [titleEvent('回退标题', 1)] }
+    },
+  }
+  const ctx = createFakeCtx({ services: { sessionQuery: query, sessionPersistence: persistence } })
+  const content = await readSessionContent(ctx, 's1')
+  assert.equal(content?.title, '回退标题')
+  assert.deepEqual(counts, { readSession: 1, open: 1 })
+  assert.match(sessionContentMetrics().lastHandleError ?? '', /open failed/)
+})
+
+test('P0-2 默认路径对 live 会话仍不直读持久化', async () => {
+  resetSessionContentMetrics()
+  const counts = { readSession: 0, open: 0 }
+  const persistence = {
+    async stat() { return { revision: 'r-live-default' } },
+    async open() {
+      counts.open += 1
+      return { header: { createdAt: 1 }, async read() { return { events: [] } }, async close() {} }
+    },
+  }
+  const query = {
+    async readSession() {
+      counts.readSession += 1
+      return { session: { createdAt: 1 }, events: [titleEvent('live 默认标题', 1)] }
+    },
+  }
+  const ctx = createFakeCtx({
+    services: {
+      sessionQuery: query,
+      sessionPersistence: persistence,
+      sessions: { get: () => ({ id: 's1' }) },
+    },
+  })
+  const content = await readSessionContent(ctx, 's1')
+  assert.equal(content?.title, 'live 默认标题')
+  assert.deepEqual(counts, { readSession: 1, open: 0 })
+})

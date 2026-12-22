@@ -319,10 +319,11 @@ interface ContentFetch {
 /** 内容读取选项；预热只读 title/questions，不需要 sessionQuery 的整库 listing。 */
 export interface SessionContentReadOptions {
   /**
-   * 预热专用：优先用 sessionPersistence.open 直读单个日志。
+   * 默认（未显式传 false）优先用 sessionPersistence.open 直读单个日志。
    * sessionQuery.readSession 每次都会先 list() 全语料库（当前 ~1248 个会话的目录/stat/首帧读取），
-   * 预热逐会话调用会放大成 O(会话数 × 全库) 的启动 IO；直读只定位目标会话。
+   * 普通 attach 的 topN 与预热逐会话调用都会放大成 O(会话数 × 全库) 的 IO；直读只定位目标会话。
    * 服务不可用/失败时回退到 sessionQuery.readSession，语义不变。
+   * 显式传 false 可强制走 readSession（测试/诊断用）。
    */
   preferPersistenceHandle?: boolean
 }
@@ -407,7 +408,8 @@ async function fetchSessionContent(
   } | undefined
   const info = await revisionInfoOf(ctx, sessionId)
   let snapshot: { session?: { createdAt?: number }; events?: SessionEventLike[] } | undefined
-  if (options.preferPersistenceHandle === true) {
+  // P0-2：默认直读单会话句柄（不 list() 全库）；live/句柄不可用/读取失败时回退 readSession。
+  if (options.preferPersistenceHandle !== false) {
     snapshot = await readSnapshotViaPersistence(ctx, sessionId)
   }
   if (snapshot === undefined) {
@@ -710,7 +712,7 @@ export async function readSessionContentsDetailed(
       }
       result.attempted += 1
       const snapshot = await readSessionContent(ctx, id, {
-        preferPersistenceHandle: options.preferPersistenceHandle === true,
+        ...(options.preferPersistenceHandle !== undefined ? { preferPersistenceHandle: options.preferPersistenceHandle } : {}),
       })
       if (snapshot !== undefined) {
         contents.set(id, snapshot)
