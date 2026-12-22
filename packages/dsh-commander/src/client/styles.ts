@@ -1145,10 +1145,12 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
  * 方案 C（2026-12-21 用户拍板）：闭合态一条可点徽章（Timeline / 微进度条 / 整数 % / 当前阶段）；
  * 浮层在 BoardPage 根层（列滚动容器之外）fixed 定位，364px；Esc/关闭按钮归还焦点。
  * 颜色全部走 DSH 语义令牌，明暗主题自动适配。状态白名单在 Host+Client 双重把关。
+ * 进度条：已完成绿色；进行中改用主题品牌蓝（与绿色明显区分）并叠加流光，表达仍在推进；
+ * 减动效时只保留静态蓝色。
  */
 .dshc-wtl-badge, .dshc-wtl-pop {
   --dshc-wtl-done: var(--dsw-alias-state-success-primary);
-  --dshc-wtl-active: var(--dsw-alias-state-business-primary, var(--dshc-board-accent));
+  --dshc-wtl-active: var(--dsw-alias-brand-primary);
   --dshc-wtl-blocked: var(--dsw-alias-state-warn-primary);
   --dshc-wtl-paused: var(--dsw-alias-label-secondary);
   --dshc-wtl-track: var(--dsw-alias-bg-layer-2);
@@ -1176,7 +1178,21 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 .dshc-wtl-bar[data-size='lg'] { flex: none; height: 7px; margin-top: 8px; }
 .dshc-wtl-seg { display: block; flex: none; height: 100%; min-width: 0; }
 .dshc-wtl-seg[data-part='done'] { background: var(--dshc-wtl-done); }
-.dshc-wtl-seg[data-part='active'] { background: var(--dshc-wtl-active); }
+.dshc-wtl-seg[data-part='active'] {
+  position: relative; overflow: hidden; background: var(--dshc-wtl-active);
+  /* 1px 轨道色分隔线，让已完成 / 进行中交界更清晰（不占布局宽度）。 */
+  box-shadow: inset 1px 0 0 var(--dshc-wtl-track);
+}
+.dshc-wtl-seg[data-part='active']::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 15%, color-mix(in srgb, var(--dsw-alias-label-on-color) 62%, transparent) 50%, transparent 85%);
+  transform: translateX(-100%);
+  animation: dshc-wtl-active-flow 1.6s ease-in-out infinite;
+}
+@keyframes dshc-wtl-active-flow {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
 .dshc-wtl-seg[data-part='pending'] { background: transparent; }
 .dshc-wtl-seg[data-part='blocked'] { background: repeating-linear-gradient(135deg, var(--dshc-wtl-blocked) 0 3px, color-mix(in srgb, var(--dshc-wtl-blocked) 30%, var(--dshc-wtl-track)) 3px 6px); }
 .dshc-wtl-pct { display: inline-flex; align-items: baseline; justify-content: flex-end; flex: none; min-width: 32px; color: var(--dsw-alias-label-primary); font-size: 12.5px; line-height: 16px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; }
@@ -1311,6 +1327,7 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 @media (prefers-reduced-motion: reduce) {
   .dshc-wtl-badge, .dshc-wtl-chevron { transition: none; }
   .dshc-wtl-pop[data-ready='true'] { animation: none; }
+  .dshc-wtl-seg[data-part='active']::after { animation: none; opacity: 0; }
 }
 
 .dshc-board-card-run {

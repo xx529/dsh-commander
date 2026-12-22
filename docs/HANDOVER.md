@@ -700,3 +700,12 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **安装/live**：desktop profile 0.4.9；备份 `/tmp/dsh-commander-before-0.4.9-20261221-1743/dsh-commander`；安装返回 `restart-required` 但同一 Host 进程 17:43:24 已热重载（processStartedAt 17:19:36）；live 实测窄 1100 卡 188 bar 77.7px、中 1440 卡 256 bar 84.9px、宽 2000 卡 368 bar 196.9px，71% 本任务卡和浮层正常。未自动重启、未排定时、未杀进程。
 - **HMR 提醒**：v0.4.8 安装曾导致当前会话工具域暂时关闭、用户重启恢复；本轮仍触发同一 Host 热重载。若桌面会话工具域暂时关闭，手动重启 DSH 一次；若窗口仍旧样式，硬刷新一次。
 - **用户 blocked 示例卡**：`task_mxx2gquk6a3149` 在用户消息到达前（17:26:37，`actor=user`）已被取消；本轮只读审计、未改状态/未恢复。live 当前无 blocked 卡；blocked 20% 由生产 fixture（`layout-blocked-20`）与集成测试覆盖。
+
+---
+
+## 28. Timeline 进度条进行中配色与动效（2026-12-22，task_mxyvc8gpd5f129）
+
+- **问题**：已完成段（success 绿）与进行中段（business 青）色相接近，且静态无法表达「正在进行」。
+- **修复**：仅改 `packages/dsh-commander/src/client/styles.ts`（及样式测试）。`--dshc-wtl-active` 改为 `--dsw-alias-brand-primary`（主题品牌蓝），已完成仍用 `--dsw-alias-state-success-primary`；进行中段加 1px 轨道色分隔线与 `::after` 流光（`dshc-wtl-active-flow`，1.6s ease-in-out infinite）；`prefers-reduced-motion: reduce` 关闭动画并隐藏高光，保留静态蓝色。DOM 结构、Host、契约均未改。
+- **验证**：typecheck、1214/1214 测试、build:client 通过；主 harness 33/33、响应式 Chrome harness 82/82；Chrome CDP 实测 `done=rgb(34,197,94)`、`active=rgb(79,139,255)`，流光 transform 随时间变化，减动效下 `animation-name: none`、`opacity: 0`。报告 `docs/validation/timeline-active-motion-2026-12-22/REPORT.md`。
+- **生效**：仓库已构建 `lib/client.js`（SHA256 `892efbd5…`）；live 是安装快照，需重新安装含本 commit 的构建包后硬刷新页面。无需为纯 Client 样式改动单独重启 DSH；若安装提示 `restart-required`，由用户决定重启时机。本轮未安装、未重启。

@@ -50,3 +50,17 @@ test('进度条弹性铺满、百分比固定右对齐；窄卡只收起前缀/�
 test('reduced-motion 关闭浮层入场动画与徽章过渡', () => {
   assert.match(CSS, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.dshc-wtl-pop\[data-ready='true'\]\s*\{\s*animation:\s*none;/u)
 })
+
+test('进行中段改用与绿色区分的品牌蓝，并带流光动效；已完成仍是绿色', () => {
+  const tokens = /\.dshc-wtl-badge, \.dshc-wtl-pop\s*\{([^}]*)\}/u.exec(CSS)?.[1] ?? ''
+  assert.match(tokens, /--dshc-wtl-done:\s*var\(--dsw-alias-state-success-primary\);/u)
+  assert.match(tokens, /--dshc-wtl-active:\s*var\(--dsw-alias-brand-primary\);/u)
+  assert.doesNotMatch(tokens, /--dshc-wtl-active:[^;]*state-business-primary/u)
+  assert.match(CSS, /\.dshc-wtl-seg\[data-part='done'\]\s*\{\s*background:\s*var\(--dshc-wtl-done\);/u)
+  const active = /\.dshc-wtl-seg\[data-part='active'\]\s*\{([^}]*)\}/u.exec(CSS)?.[1] ?? ''
+  assert.match(active, /background:\s*var\(--dshc-wtl-active\);/u)
+  assert.match(active, /box-shadow:\s*inset 1px 0 0 var\(--dshc-wtl-track\);/u)
+  assert.match(CSS, /\.dshc-wtl-seg\[data-part='active'\]::after\s*\{[^}]*animation:\s*dshc-wtl-active-flow\s+1\.6s\s+ease-in-out\s+infinite;/su)
+  assert.match(CSS, /@keyframes dshc-wtl-active-flow\s*\{\s*from\s*\{\s*transform:\s*translateX\(-100%\);\s*\}\s*to\s*\{\s*transform:\s*translateX\(100%\);\s*\}\s*\}/u)
+  assert.match(CSS, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.dshc-wtl-seg\[data-part='active'\]::after\s*\{\s*animation:\s*none;/u)
+})
