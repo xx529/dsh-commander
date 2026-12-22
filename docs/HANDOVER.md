@@ -718,3 +718,12 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **校验**：typecheck、1214/1214 测试、build、build:native、verify-bundle 全过；三产物 SHA：client `892efbd5…`、window `523a1288…`、native `07ac6104…`。
 - **安装**：桌面 profile 0.4.9 → **0.4.10**。旧包备份 `/tmp/dsh-commander-before-0.4.10-20261222-235847/dsh-commander`；`remove_bundle dsh-commander` → `install_bundle .../v0.4.10/dsh-commander-0.4.10-release.tgz`。profile `package.json` 与 `pnpm-lock.yaml` 的 specifier/version/resolution 均改指 v0.4.10；安装包 `package.json` 0.4.10、无 prepare，三产物 SHA 与仓库一致，`lib/client.js` 含新配色与流光。
 - **生效**：安装返回 `restart-required`（`unmanaged-plugin`）；未自动重启、未排定时、未杀进程。由用户决定重启时机，重启后硬刷新页面；纯既有 Client 文件改动，若窗口仍旧样式可先硬刷新。报告 `docs/validation/release-v0.4.10-2026-12-22/REPORT.md`。
+
+---
+
+## 30. 0.4.11 发版与安装：P0-1/P0-2 attach 读取优化（2026-12-23，task_mxyvzodk4b1a34）
+
+- **发布**：版本 `0.4.11`；release commit `a294095`（仅 package.json + CHANGELOG）；annotated tag `v0.4.11`（tag object `f00620b6…`）→ `a294095`；已 push master 与 tag。GitHub Release v0.4.11 三资产：tarball 3,013,244B / 110 files / `scripts.prepare` 已移除、SHA256 `c20185c7…`；shell `07ac6104…`；sha256 文件。回下载 SHA 一致。
+- **校验**：typecheck、1221/1221 测试、build、build:native、verify-bundle 全过；三产物 SHA：client `892efbd5…`、window `523a1288…`、native `07ac6104…`（与 v0.4.10 相同，仅 Host 代码变化）。
+- **安装**：桌面 profile 0.4.10 → **0.4.11**。旧包备份 `/tmp/dsh-commander-before-0.4.11-20261223-001206/dsh-commander`；`remove_bundle dsh-commander` → `install_bundle .../v0.4.11/dsh-commander-0.4.11-release.tgz`。profile `package.json` 与 `pnpm-lock.yaml` 指向 v0.4.11；安装包 0.4.11、无 prepare，三产物 SHA 与仓库一致，Host 含 `getProjectionsFromCache`/`preferPersistenceHandle`。
+- **生效**：安装返回 `restart-required`（`unmanaged-plugin`）；未自动重启、未排定时、未杀进程。需要用户手动重启 DSH 后生效；完整记录 `docs/validation/release-v0.4.11-2026-12-23/REPORT.md`。
