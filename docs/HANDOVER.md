@@ -709,3 +709,12 @@ SSE 事件：`snapshot`、`heartbeat`(15s)、`commander.message`、`commander.st
 - **修复**：仅改 `packages/dsh-commander/src/client/styles.ts`（及样式测试）。`--dshc-wtl-active` 改为 `--dsw-alias-brand-primary`（主题品牌蓝），已完成仍用 `--dsw-alias-state-success-primary`；进行中段加 1px 轨道色分隔线与 `::after` 流光（`dshc-wtl-active-flow`，1.6s ease-in-out infinite）；`prefers-reduced-motion: reduce` 关闭动画并隐藏高光，保留静态蓝色。DOM 结构、Host、契约均未改。
 - **验证**：typecheck、1214/1214 测试、build:client 通过；主 harness 33/33、响应式 Chrome harness 82/82；Chrome CDP 实测 `done=rgb(34,197,94)`、`active=rgb(79,139,255)`，流光 transform 随时间变化，减动效下 `animation-name: none`、`opacity: 0`。报告 `docs/validation/timeline-active-motion-2026-12-22/REPORT.md`。
 - **生效**：仓库已构建 `lib/client.js`（SHA256 `892efbd5…`）；live 是安装快照，需重新安装含本 commit 的构建包后硬刷新页面。无需为纯 Client 样式改动单独重启 DSH；若安装提示 `restart-required`，由用户决定重启时机。本轮未安装、未重启。
+
+---
+
+## 29. 0.4.10 发版与安装：Timeline 进行中配色/流光（2026-12-22，task_mxyvc8gpd5f129）
+
+- **发布**：版本 `0.4.10`；release commit `3346e45`（仅 package.json + CHANGELOG）；annotated tag `v0.4.10`（tag object `d4483f8d…`）→ `3346e45`；已 push master 与 tag。`e944f99` 是 tag 祖先，tag 树含 `--dshc-wtl-active: var(--dsw-alias-brand-primary)` 与 `dshc-wtl-active-flow`。GitHub Release v0.4.10 三资产：tarball 3,012,069B / 110 files / `scripts.prepare` 已移除、SHA256 `8b42ef1a…`；shell `07ac6104…`；sha256 文件。回下载 SHA 一致。
+- **校验**：typecheck、1214/1214 测试、build、build:native、verify-bundle 全过；三产物 SHA：client `892efbd5…`、window `523a1288…`、native `07ac6104…`。
+- **安装**：桌面 profile 0.4.9 → **0.4.10**。旧包备份 `/tmp/dsh-commander-before-0.4.10-20261222-235847/dsh-commander`；`remove_bundle dsh-commander` → `install_bundle .../v0.4.10/dsh-commander-0.4.10-release.tgz`。profile `package.json` 与 `pnpm-lock.yaml` 的 specifier/version/resolution 均改指 v0.4.10；安装包 `package.json` 0.4.10、无 prepare，三产物 SHA 与仓库一致，`lib/client.js` 含新配色与流光。
+- **生效**：安装返回 `restart-required`（`unmanaged-plugin`）；未自动重启、未排定时、未杀进程。由用户决定重启时机，重启后硬刷新页面；纯既有 Client 文件改动，若窗口仍旧样式可先硬刷新。报告 `docs/validation/release-v0.4.10-2026-12-22/REPORT.md`。
