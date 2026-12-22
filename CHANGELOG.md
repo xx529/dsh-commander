@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.10 — 2026-12-22
+
+### 优化
+
+- 任务卡 Timeline 进度条：进行中段由青色改为主题品牌蓝（`--dsw-alias-brand-primary`），与已完成段的绿色明显区分；进行中段新增 1px 轨道色分隔线与 1.6s 循环流光（`dshc-wtl-active-flow`），`prefers-reduced-motion: reduce` 下自动降级为静态蓝色。已完成段含义不变，DOM 结构、Host 与契约未改（task_mxyvc8gpd5f129）。
+- 验证：typecheck / 全量 1214 测试 / build:client 通过；Timeline harness 33/33、响应式 Chrome harness 82/82；Chrome CDP 实测暗色下 done `rgb(34,197,94)`、active `rgb(79,139,255)`，流光 transform 随时间变化，减动效下动画关闭；证据见 `docs/validation/timeline-active-motion-2026-12-22/REPORT.md`。
+
 ## 0.4.9 — 2026-12-21
 
 ### 修复
