@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.11 — 2026-12-23
+
+### 优化
+
+- 派发 attach / 候选上下文读取改用 DSH projection cache：对 `listSessions()` 的 header 调 `getProjectionsFromCache` 取 `title` 与 `sessionListMetadata.lastPromptAt`，零日志 I/O；仅缓存缺失、旧格式或空标题时回退 `readTitleSnapshots`。候选 `lastActiveAt` 在 `lastPromptAt` 可用时取 `max(createdAt, lastPromptAt)`，否则保持旧公式（task_mxyvzodk4b1a34）。
+- attach 内容读取默认走 `readSnapshotViaPersistence` 直读单会话持久化句柄，不再每个会话都经 `sessionQuery.readSession()` 触发的全库 `list()`；live、句柄不可用或读取失败时回退 `readSession`。
+- 验证：typecheck / 全量 1221 测试 / build / build:native 通过；隔离基准（603 会话 / 20 工作区 / topN=40，IO 为模拟延迟）中位 480.2ms → 38.9ms，冷标题读取 id 563 → 9、`readSession` 40 → 0、直读句柄 0 → 40；详见 `docs/validation/dispatch-projection-cache-2026-12-22/REPORT.md`。
+
 ## 0.4.10 — 2026-12-22
 
 ### 优化
