@@ -1,0 +1,57 @@
+warning: unused imports: `PhysicalPosition` and `PhysicalSize`
+  --> src/main.rs:25:72
+   |
+25 | use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, We...
+   |                                                                        ^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `locale` is never read
+  --> src/main.rs:70:5
+   |
+64 | struct Config {
+   |        ------ field in this struct
+...
+70 |     locale: String,
+   |     ^^^^^^
+   |
+   = note: `Config` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: field `origin` is never read
+   --> src/main.rs:181:9
+    |
+179 |     Ready {
+    |     ----- field in this variant
+180 |         #[serde(default)]
+181 |         origin: Option<String>,
+    |         ^^^^^^
+
+warning: field `at` is never read
+   --> src/main.rs:192:30
+    |
+192 |     Ping { #[serde(default)] at: u64 },
+    |     ----                     ^^
+    |     |
+    |     field in this variant
+
+warning: function `load_window` is never used
+    --> src/main.rs:1157:4
+     |
+1157 | fn load_window(config: &Config) -> Option<SavedWindow> {
+     |    ^^^^^^^^^^^
+
+warning: `dsh-commander-shell` (bin "dsh-commander-shell" test) generated 5 warnings (run `cargo fix --bin "dsh-commander-shell" -p dsh-commander-shell --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.61s
+     Running unittests src/main.rs (packages/dsh-commander/native/tauri/target/debug/deps/dsh_commander_shell-c18eeed2e3c23403)
+
+running 6 tests
+test tests::quick_hover_delay_is_short_enough_to_feel_immediate ... ok
+test tests::point_in_ball_uses_negative_multi_monitor_coordinates ... ok
+test tests::board_columns_are_five_and_queued_is_not_locatable ... ok
+test tests::point_in_ball_hits_center_and_rejects_window_corners ... ok
+test tests::floating_overlay_stays_above_fullscreen_spaces ... ok
+test tests::keyboard_panel_restores_can_become_key_window ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

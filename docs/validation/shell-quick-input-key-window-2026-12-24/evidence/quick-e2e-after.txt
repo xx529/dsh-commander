@@ -1,0 +1,8 @@
+(node:37750) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[quick-e2e] [commander-shell] starting
+[quick-e2e] [commander-shell] host hotkey hint: Ctrl+Alt+F12
+[quick-e2e] [commander-shell] panel page loaded
+[quick-e2e] [commander-shell] bubble page loaded
+[quick-e2e] focus state: {"doc":true,"active":"dshcn-quick-input","value":"","hasInput":true,"quick":true,"tag":"tick","t":1007}
+[quick-e2e] PASS: focus + typing + backspace + paste(中文) + Enter sent "hell中文粘贴" and closed; keys=8

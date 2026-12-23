@@ -1,0 +1,8 @@
+(node:37943) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[quick-key] shell stderr: [commander-shell]
+[quick-key] shell stderr: starting
+[quick-key] shell stderr: [commander-shell] panel page loaded
+[quick-key] shell stderr: [commander-shell] bubble page loaded
+[quick-key] focus samples: [{"role":"bubble","tag":"focus-try","t":1312,"doc":false,"active":"quick","value":"","focus":false}]
+[quick-key] FAIL: quick input window never became key (document.hasFocus()/input :focus stayed false)

@@ -1,0 +1,11 @@
+(node:38069) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[quick-key] shell stderr: [commander-shell]
+[quick-key] shell stderr: starting
+[quick-key] shell stderr: [commander-shell] panel page loaded
+[quick-key] shell stderr: [commander-shell] bubble page loaded
+[quick-key] focus samples: [{"role":"bubble","tag":"focus-try","t":1289,"doc":true,"active":"quick","value":"","focus":true}]
+[quick-key] input source: com.baidu.inputmethod.BaiduIM.pinyin helper: true
+[quick-key] shell stderr: 2026-12-24 00:42:38.572 dsh-commander-shell-darwin-arm64[38071:2436039] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+[quick-key] IME composition events: before=0 after=1 value="ni"
+[quick-key] PASS: focus + typing + delete + select-all + paste(中文) + Enter OK; inputSource=com.baidu.inputmethod.BaiduIM.pinyin

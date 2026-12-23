@@ -814,6 +814,50 @@ fn enable_all_spaces(window: &WebviewWindow) {
     }
 }
 
+/// 可成为 key 的无边框 NSPanel（只用于快捷输入所在的气泡窗）。
+///
+/// 无边框 NSPanel 默认 `canBecomeKeyWindow == false`；而 `keep_above_fullscreen`
+/// 用 `object_setClass` 把窗口从 tao 的 NSWindow 子类（自己覆写了
+/// `canBecomeKeyWindow -> focusable`）换成 NSPanel 后，这个覆写也就丢了，
+/// 于是 quick 输入框即使 focus() 了也进不了键盘输入。这里显式恢复为 true。
+/// 球窗继续用原始 NSPanel（cannot become key），不会抢键盘焦点。
+#[cfg(target_os = "macos")]
+mod commander_panel {
+    use objc2::runtime::NSObject;
+    use objc2::{define_class, MainThreadOnly};
+    use objc2_app_kit::{NSPanel, NSResponder, NSWindow};
+
+    define_class!(
+        #[unsafe(super(NSPanel, NSWindow, NSResponder, NSObject))]
+        #[thread_kind = MainThreadOnly]
+        #[name = "DSHCommanderKeyPanel"]
+        pub(super) struct CommanderKeyPanel;
+
+        impl CommanderKeyPanel {
+            #[unsafe(method(canBecomeKeyWindow))]
+            fn can_become_key_window(&self) -> bool {
+                true
+            }
+
+            #[unsafe(method(canBecomeMainWindow))]
+            fn can_become_main_window(&self) -> bool {
+                false
+            }
+        }
+    );
+}
+
+/// 给 `keep_above_fullscreen` 选目标类：需要键盘的窗用可成为 key 的 NSPanel 子类。
+#[cfg(target_os = "macos")]
+fn overlay_panel_class(key_focus: bool) -> &'static objc2::runtime::AnyClass {
+    use objc2::ClassType;
+    if key_focus {
+        commander_panel::CommanderKeyPanel::class()
+    } else {
+        objc2_app_kit::NSPanel::class()
+    }
+}
+
 /// 悬浮球/气泡需要真正高于全屏应用所在的 Space。
 /// Tauri 的 `always_on_top(true)` 在 macOS 只设置 NSFloatingWindowLevel(3)；
 /// 全屏应用的 Space 层级更高，浮窗会在切到该 Space 时不可见。这里提高到
@@ -821,7 +865,6 @@ fn enable_all_spaces(window: &WebviewWindow) {
 #[cfg(target_os = "macos")]
 fn keep_above_fullscreen(window: &WebviewWindow, key_focus: bool) {
     use objc2::runtime::AnyObject;
-    use objc2::ClassType;
     use objc2_app_kit::{NSPanel, NSWindowStyleMask};
     let Ok(pointer) = window.ns_window() else {
         return;
@@ -833,7 +876,7 @@ fn keep_above_fullscreen(window: &WebviewWindow, key_focus: bool) {
         // delegate still owns it) and re-apply the floating configuration on
         // every show, because tao's set_always_on_top resets the level.
         let ns_window = pointer as *mut AnyObject;
-        objc2::ffi::object_setClass(ns_window, NSPanel::class());
+        objc2::ffi::object_setClass(ns_window, overlay_panel_class(key_focus));
         let panel: &NSPanel = &*(ns_window as *const NSPanel);
         let style = panel.styleMask() | NSWindowStyleMask::NonactivatingPanel;
         panel.setStyleMask(style);
@@ -1441,6 +1484,24 @@ fn quit(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn keyboard_panel_restores_can_become_key_window() {
+        use objc2::ClassType;
+        assert_eq!(overlay_panel_class(false), objc2_app_kit::NSPanel::class());
+        let key = overlay_panel_class(true);
+        assert_eq!(key.name(), c"DSHCommanderKeyPanel");
+        assert_eq!(key.superclass().map(|parent| parent.name()), Some(c"NSPanel"));
+        let selector = objc2::sel!(canBecomeKeyWindow);
+        // instance_methods() 只列本类自己定义的方法：必须有自己的覆写，
+        // 否则会继承 NSPanel 对无边框面板的 canBecomeKeyWindow == false。
+        assert!(
+            key.instance_methods().iter().any(|method| method.name() == selector),
+            "keyboard panel must override canBecomeKeyWindow",
+        );
+        assert!(key.instance_method(selector).is_some());
+    }
 
     #[cfg(target_os = "macos")]
     #[test]

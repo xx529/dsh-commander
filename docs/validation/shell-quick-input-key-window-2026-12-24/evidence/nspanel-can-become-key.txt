@@ -1,0 +1,5 @@
+NSWindow borderless: class=NSWindow canBecomeKey=false canBecomeMain=false
+NSPanel borderless: class=NSPanel canBecomeKey=false canBecomeMain=false
+NSPanel borderless+nonactivating: class=NSPanel canBecomeKey=false canBecomeMain=false
+NSPanel titled+nonactivating: class=NSPanel canBecomeKey=true canBecomeMain=false
+NSWindow borderless nonactivating? (invalid): class=NSWindow canBecomeKey=false canBecomeMain=false
