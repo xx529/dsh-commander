@@ -17,7 +17,7 @@ import {
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText,
   boardColumnOf, boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS, workspaceDisplayName,
   createHoverHysteresis, boardVisibleTasks, boardWorkspaceFilterOptions, boardWorkspaceFilterSummary,
-  filterBoardTasks, hasBoardFilter, EMPTY_BOARD_FILTER,
+  filterBoardTasks, hasBoardFilter, boardFilterActiveCount, EMPTY_BOARD_FILTER,
   formatBoardTime, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   archiveCount, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
@@ -399,10 +399,12 @@ function BoardWorkspaceMultiSelect({
 
 /** Top filter bar: priority × workspace × session × requirement × keyword × time, AND-combined. */
 function BoardFilterBar({
-  filter, onChange, onClear, workspaces, sessionOptions, requirementOptions, shown, total,
+  filter, open, onToggle, onChange, onClear, workspaces, sessionOptions, requirementOptions, shown, total,
   hiddenLabels, onRestoreHidden, density, onDensityChange, t,
 }: {
   filter: BoardFilter
+  open: boolean
+  onToggle: () => void
   onChange: (patch: Partial<BoardFilter>) => void
   onClear: () => void
   workspaces: readonly { id: string; name: string }[]
@@ -418,7 +420,9 @@ function BoardFilterBar({
   onDensityChange: (density: BoardDensity) => void
   t: Translate
 }): ReactNode {
+  const panelId = React.useId()
   const active = hasBoardFilter(filter)
+  const activeCount = boardFilterActiveCount(filter)
   const selectedSessionMissing = filter.sessionId !== '' && !sessionOptions.some(option => option.value === filter.sessionId)
   const selectedRequirementMissing = filter.requirement !== ''
     && !requirementOptions.some(option => option.value === filter.requirement)
@@ -426,16 +430,31 @@ function BoardFilterBar({
   const optionLabel = (option: BoardFilterOption, noneKey: string): string => (option.none === true ? t(noneKey) : option.name)
   const hiddenNames = hiddenLabels.join(t('board.filter.listSeparator'))
   return (
-    <div className="dshc-board-filters" role="group" aria-label={t('board.filter.label')}>
+    <div className="dshc-board-filters" data-open={open ? 'true' : 'false'} role="group" aria-label={t('board.filter.label')}>
       <div className="dshc-board-filter-head">
-        <span className="dshc-board-filter-title" aria-hidden>
-          <svg viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+        <button
+          type="button"
+          className="dshc-board-filter-toggle"
+          aria-expanded={open}
+          aria-controls={panelId}
+          title={open ? t('board.filter.collapse') : t('board.filter.expand')}
+          onClick={onToggle}
+        >
+          <svg viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
             <path d="M4 5h16l-6.2 7.3v5.2L10 19v-6.7z" />
           </svg>
-          {t('board.filter.label')}
-        </span>
+          <span>{t('board.filter.label')}</span>
+          {activeCount > 0 ? (
+            <span className="dshc-board-filter-active" data-active-count={activeCount}>
+              {t('board.filter.activeCount', { n: activeCount })}
+            </span>
+          ) : null}
+          <svg className="dshc-board-filter-chevron" viewBox="0 0 12 12" width={9} height={9} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+            <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
+          </svg>
+        </button>
 
-        <label className="dshc-board-filter-item dshc-board-filter-keyword">
+        <label className="dshc-board-filter-item dshc-board-filter-keyword" hidden={!open}>
           <span>{t('board.filter.keyword')}</span>
           <input
             type="search"
@@ -450,6 +469,7 @@ function BoardFilterBar({
           <button
             type="button"
             className="dshc-board-filter-clear"
+            hidden={!open && !active}
             disabled={!active}
             onClick={onClear}
           >
@@ -507,7 +527,7 @@ function BoardFilterBar({
         </div>
       </div>
 
-      <div className="dshc-board-filter-grid">
+      <div id={panelId} className="dshc-board-filter-grid" hidden={!open}>
         <label className="dshc-board-filter-item">
           <span>{t('board.filter.priority')}</span>
           <select
@@ -773,6 +793,8 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
   React.useEffect(() => () => { hoverClearRef.current?.dispose() }, [])
   const [focusedColumn, setFocusedColumn] = React.useState<BoardColumnId | null>(null)
   const [filter, setFilter] = React.useState<BoardFilter>(() => ({ ...EMPTY_BOARD_FILTER }))
+  // 筛选区默认折叠；展开态只存在本次页面生命周期，不持久化。
+  const [filterOpen, setFilterOpen] = React.useState(false)
   /** 悬停某条入边（`depId->taskId`）：覆盖层只高亮这一条。 */
   const [hoveredDependencyEdge, setHoveredDependencyEdge] = React.useState<string | null>(null)
   /** 依赖动作 toast（行内改档位 / 依赖编辑撤销）。 */
@@ -1010,6 +1032,9 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
   }, [])
   const clearFilter = React.useCallback((): void => {
     setFilter({ ...EMPTY_BOARD_FILTER })
+  }, [])
+  const toggleFilterOpen = React.useCallback((): void => {
+    setFilterOpen(current => !current)
   }, [])
   // 卡片字段点击：与筛选器写同一份状态；同值再点即取消。
   const toggleCardFilter = React.useCallback((
@@ -1266,6 +1291,8 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
       {tab === 'board' ? (
         <BoardFilterBar
           filter={filter}
+          open={filterOpen}
+          onToggle={toggleFilterOpen}
           onChange={changeFilter}
           onClear={clearFilter}
           workspaces={workspaceOptions}

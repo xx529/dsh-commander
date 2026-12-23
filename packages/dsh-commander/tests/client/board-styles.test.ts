@@ -432,13 +432,29 @@ test('board filter bar is a responsive head + equal-width field grid, with actio
 })
 
 test('board filter bar container queries collapse fields to 2 columns then 1 column', () => {
-  assert.match(STYLES, /@container board-filters \(max-width: 600px\) \{[\s\S]*?\.dshc-board-filter-actions \{ width: 100%; margin-left: 0; \}/u)
+  assert.match(STYLES, /@container board-filters \(max-width: 600px\) \{[\s\S]*?\.dshc-board-filters\[data-open='true'\] \.dshc-board-filter-actions \{ width: 100%; margin-left: 0; \}/u)
   const narrow = STYLES.slice(STYLES.indexOf('@container board-filters (max-width: 420px)'))
-  assert.match(narrow, /\.dshc-board-filter-title \{ display: none; \}/u)
-  assert.match(narrow, /\.dshc-board-filter-keyword \{ flex-basis: 100%; \}/u)
   assert.match(narrow, /\.dshc-board-filter-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/u)
+  // 折叠入口不能被任何容器查询隐藏。
+  assert.equal(narrow.includes('.dshc-board-filter-toggle { display: none'), false)
   const tiny = STYLES.slice(STYLES.indexOf('@container board-filters (max-width: 240px)'))
   assert.match(tiny, /\.dshc-board-filter-grid \{ grid-template-columns: minmax\(0, 1fr\); \}/u)
+})
+
+test('board filter section has a compact collapsed toggle and hidden full panel', () => {
+  const toggle = block(STYLES, '.dshc-board-filter-toggle')
+  assert.match(toggle, /height:\s*24px;/u)
+  assert.match(toggle, /cursor:\s*pointer;/u)
+  assert.match(STYLES, /\.dshc-board-filter-toggle\[aria-expanded='true'\] \{/u)
+  assert.match(STYLES, /\.dshc-board-filter-toggle\[aria-expanded='true'\] \.dshc-board-filter-chevron \{ transform: rotate\(180deg\); \}/u)
+  const active = block(STYLES, '.dshc-board-filter-active')
+  assert.match(active, /white-space:\s*nowrap;/u)
+  assert.match(active, /border-radius:\s*999px;/u)
+  const hidden = STYLES.slice(STYLES.indexOf('.dshc-board-filter-keyword[hidden],'))
+  assert.match(hidden, /^[^{]*\{\s*display:\s*none;\s*\}/u)
+  assert.match(hidden, /\.dshc-board-filter-keyword\[hidden\]/u)
+  assert.match(hidden, /\.dshc-board-filter-grid\[hidden\]/u)
+  assert.match(hidden, /\.dshc-board-filter-clear\[hidden\]/u)
 })
 
 test('keyword input and lane hide/restore controls keep the column geometry', () => {

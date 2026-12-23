@@ -493,16 +493,37 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-filter-head {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0;
 }
-.dshc-board-filter-title {
+.dshc-board-filter-toggle {
   display: inline-flex; align-items: center; gap: 5px; flex: none;
-  font-weight: 600; color: var(--dsw-alias-label-secondary);
+  height: 24px; padding: 0 8px; border-radius: 6px; font-family: inherit; font-size: 11px;
+  font-weight: 600; color: var(--dsw-alias-label-secondary); cursor: pointer;
+  background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1);
 }
+.dshc-board-filter-toggle:hover {
+  color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover);
+}
+.dshc-board-filter-toggle:focus-visible {
+  outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px;
+}
+.dshc-board-filter-toggle[aria-expanded='true'] { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-selected); }
+.dshc-board-filter-toggle > svg { flex: none; }
+.dshc-board-filter-chevron { opacity: .7; transition: transform .14s ease; }
+.dshc-board-filter-toggle[aria-expanded='true'] .dshc-board-filter-chevron { transform: rotate(180deg); }
+.dshc-board-filter-active {
+  display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: 999px;
+  white-space: nowrap; font-size: 9.5px; font-weight: 600;
+  color: var(--dshc-board-accent);
+  background: color-mix(in srgb, var(--dshc-board-accent) 13%, transparent);
+}
+.dshc-board-filter-keyword[hidden],
+.dshc-board-filter-grid[hidden],
+.dshc-board-filter-clear[hidden] { display: none; }
 /* 每个筛选项都是「标签在上、控件占满列宽」，保证同一行控件同高、左右边对齐。 */
 .dshc-board-filter-item {
   display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0;
 }
 .dshc-board-filter-item > span { color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
-.dshc-board-filter-keyword { flex: 1 1 220px; min-width: 0; }
+.dshc-board-filter-keyword { flex: 1 1 180px; min-width: 0; }
 .dshc-board-filter-select,
 .dshc-board-filter-date,
 .dshc-board-filter-input {
@@ -599,12 +620,10 @@ ${BOARD_COLOR_CSS_DARK}
   gap: 6px 10px; align-items: end; min-width: 0;
 }
 @container board-filters (max-width: 600px) {
-  .dshc-board-filter-actions { width: 100%; margin-left: 0; }
+  .dshc-board-filters[data-open='true'] .dshc-board-filter-actions { width: 100%; margin-left: 0; }
   .dshc-board-filter-count { margin-left: auto; }
 }
 @container board-filters (max-width: 420px) {
-  .dshc-board-filter-title { display: none; }
-  .dshc-board-filter-keyword { flex-basis: 100%; }
   .dshc-board-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container board-filters (max-width: 240px) {

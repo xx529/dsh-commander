@@ -253,6 +253,16 @@ export function hasBoardFilter(filter: BoardFilter): boolean {
     || filter.timeRange !== 'all'
 }
 
+/** 当前生效的筛选维度数（工作区多选算一项；时间字段单独变化不算筛选）。 */
+export function boardFilterActiveCount(filter: BoardFilter): number {
+  return (filter.priority !== '' ? 1 : 0)
+    + (filter.workspaceIds.length > 0 ? 1 : 0)
+    + (filter.sessionId !== '' ? 1 : 0)
+    + (filter.requirement !== '' ? 1 : 0)
+    + (normalizeBoardKeyword(filter.keyword) !== '' ? 1 : 0)
+    + (filter.timeRange !== 'all' ? 1 : 0)
+}
+
 /** Parse a local `YYYY-MM-DD` date into the start of that day; undefined when invalid. */
 export function parseBoardFilterDate(value: string): number | undefined {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(value)

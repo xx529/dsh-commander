@@ -24,7 +24,7 @@ import {
   downstreamCounts, groupArchiveByMonthDay, normalizeBoardColumnFr, resizeBoardColumnFr,
   EMPTY_BOARD_FILTER, boardCapabilityBadge, boardFilterTaskTime, boardFilterTimeBounds,
   boardWorkspaceOptions, boardWorkspaceFilterOptions, boardWorkspaceFilterSummary,
-  toggleBoardWorkspaceSelection, filterBoardTasks, hasBoardFilter, matchesBoardFilter, parseBoardFilterDate,
+  toggleBoardWorkspaceSelection, boardFilterActiveCount, filterBoardTasks, hasBoardFilter, matchesBoardFilter, parseBoardFilterDate,
   BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
   boardKeywordFields, boardKeywordMatch, boardKeywordSegments, normalizeBoardKeyword,
   BOARD_HIDDEN_STORAGE_KEY, normalizeBoardHidden, toggleBoardHidden, boardVisibleColumns,
@@ -1709,4 +1709,18 @@ test('已开工任务的未放行依赖属于「下一轮等待」：卡片 chip
   assert.equal(edgeWaitsNextRound({ status: 'review' }, reportEdge), true)
   assert.equal(edgeWaitsNextRound({ status: 'draft' }, waitingEdge), false, '未开工仍是本轮准备等待')
   assert.equal(edgeWaitsNextRound({ status: 'running' }, doneEdge), false, '已放行不叫等待')
+})
+
+
+test('boardFilterActiveCount counts active dimensions without counting time field alone', () => {
+  assert.equal(boardFilterActiveCount(EMPTY_BOARD_FILTER), 0)
+  assert.equal(boardFilterActiveCount(filter({ priority: 'high' })), 1)
+  assert.equal(boardFilterActiveCount(filter({ keyword: '  ' })), 0)
+  assert.equal(boardFilterActiveCount(filter({ keyword: ' api ' })), 1)
+  assert.equal(boardFilterActiveCount(filter({ workspaceIds: ['ws_1', 'ws_2'] })), 1)
+  assert.equal(boardFilterActiveCount(filter({
+    priority: 'high', workspaceIds: ['ws_1'], sessionId: 'sess_1', requirement: '登录改造', keyword: 'api', timeRange: 'custom',
+  })), 6)
+  assert.equal(boardFilterActiveCount(filter({ timeField: 'updated' })), 0)
+  assert.equal(boardFilterActiveCount(filter({ timeRange: 'all', from: '2026-12-01' })), 0)
 })

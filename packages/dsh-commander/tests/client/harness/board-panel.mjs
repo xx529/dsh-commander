@@ -319,6 +319,26 @@ async function setWorkspaceSelection(ids) {
   }
   if (workspacePopover() !== null) fire(workspaceTrigger())
 }
+const filterBar = () => doc.querySelector('.dshc-board-filters')
+const filterToggle = () => doc.querySelector('.dshc-board-filter-toggle')
+const filterGrid = () => doc.querySelector('.dshc-board-filter-grid')
+const filterKeywordLabel = () => doc.querySelector('.dshc-board-filter-keyword')
+const activeFilterBadge = () => doc.querySelector('.dshc-board-filter-active')
+check('筛选区默认折叠，只保留紧凑入口', filterToggle()?.getAttribute('aria-expanded') === 'false'
+  && filterBar()?.getAttribute('data-open') === 'false'
+  && filterGrid()?.hidden === true
+  && filterKeywordLabel()?.hidden === true)
+check('折叠入口连到筛选面板，密度与计数仍常驻', (() => {
+  const controls = filterToggle()?.getAttribute('aria-controls')
+  return controls !== null && controls !== undefined && controls === filterGrid()?.id
+    && doc.querySelectorAll('.dshc-board-density-option').length === 2
+    && doc.querySelector('.dshc-board-filter-count')?.textContent === '显示 6/6'
+})())
+filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('点击筛选按钮展开完整筛选区', await waitFor(() => filterToggle()?.getAttribute('aria-expanded') === 'true'
+  && filterBar()?.getAttribute('data-open') === 'true'
+  && filterGrid()?.hidden === false
+  && filterKeywordLabel()?.hidden === false))
 check('筛选前看板显示全部 6 张卡', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
 setFilterSelect(0, 'high')
 check('按优先级筛选后只剩 high 卡', await waitFor(() => boardCardCount() === 1), String(boardCardCount()))
@@ -491,6 +511,39 @@ check('未绑定会话的卡可筛到「未绑定会话」', await waitFor(() =>
   `${String(boardCardCount())} / ${filterSelectOf(1)?.selectedOptions?.[0]?.textContent ?? 'missing'}`)
 clickField(fieldOf('t_q', 'session'))
 check('再点未绑定会话 = 取消筛选', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
+
+// ── 折叠/展开不丢筛选与密度状态 ───────────────────────────────────────────
+setFilterSelect(0, 'high')
+check('折叠前：优先级 high 生效', await waitFor(() => boardCardCount() === 1), String(boardCardCount()))
+const compactDensityButton = () => doc.querySelector('.dshc-board-density-option[data-density="compact"]')
+const detailedDensityButton = () => doc.querySelector('.dshc-board-density-option[data-density="detailed"]')
+compactDensityButton()?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('折叠前：切到紧凑密度', await waitFor(() => compactDensityButton()?.getAttribute('aria-pressed') === 'true'))
+filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('收起后仍是已筛选结果，并显示生效数量', await waitFor(() => filterToggle()?.getAttribute('aria-expanded') === 'false'
+  && filterGrid()?.hidden === true
+  && boardCardCount() === 1
+  && activeFilterBadge()?.textContent === '已启用 1 项'), activeFilterBadge()?.textContent ?? 'missing')
+check('收起态密度选择与计数保留', compactDensityButton()?.getAttribute('aria-pressed') === 'true'
+  && doc.querySelector('.dshc-board-filter-count')?.textContent === '显示 1/6')
+filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('再次展开：优先级条件与密度选择仍在', await waitFor(() => filterGrid()?.hidden === false
+  && filterSelectOf(0)?.value === 'high'
+  && boardCardCount() === 1
+  && compactDensityButton()?.getAttribute('aria-pressed') === 'true'))
+// 收起态也能一键清空；清空后恢复全部结果并隐藏激活徽标。
+filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('再次收起仍保留激活徽标', await waitFor(() => filterGrid()?.hidden === true && activeFilterBadge() !== null))
+doc.querySelector('.dshc-board-filter-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('收起态清空筛选恢复 6 张卡', await waitFor(() => boardCardCount() === 6
+  && activeFilterBadge() === null
+  && filterGrid()?.hidden === true), String(boardCardCount()))
+filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('清空后再展开：优先级回到全部、密度回到详细', await waitFor(() => filterGrid()?.hidden === false
+  && filterSelectOf(0)?.value === ''
+  && boardCardCount() === 6))
+detailedDensityButton()?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('恢复详细密度', await waitFor(() => detailedDensityButton()?.getAttribute('aria-pressed') === 'true'))
 
 if (outHtml !== undefined) {
   // 导出全量看板（6 张卡，含 t_q 的降级 0 数量与 t_b 的降级 2/3），供截图验收。
