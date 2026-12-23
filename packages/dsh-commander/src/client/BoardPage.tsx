@@ -399,7 +399,7 @@ function BoardWorkspaceMultiSelect({
 
 /** Top filter bar: priority × workspace × session × requirement × keyword × time, AND-combined. */
 function BoardFilterBar({
-  filter, open, onToggle, onChange, onClear, workspaces, sessionOptions, requirementOptions, shown, total,
+  filter, open, onToggle, onChange, onClear, workspaces, sessionOptions, requirementOptions,
   hiddenLabels, onRestoreHidden, density, onDensityChange, t,
 }: {
   filter: BoardFilter
@@ -410,8 +410,6 @@ function BoardFilterBar({
   workspaces: readonly { id: string; name: string }[]
   sessionOptions: readonly BoardFilterOption[]
   requirementOptions: readonly BoardFilterOption[]
-  shown: number
-  total: number
   /** 已隐藏泳道的列名（决定「已隐藏 N 列 · 恢复」是否出现与文案）。 */
   hiddenLabels: readonly string[]
   onRestoreHidden: () => void
@@ -454,7 +452,7 @@ function BoardFilterBar({
           </svg>
         </button>
 
-        <label className="dshc-board-filter-item dshc-board-filter-keyword" hidden={!open}>
+        <label className="dshc-board-filter-item dshc-board-filter-keyword">
           <span>{t('board.filter.keyword')}</span>
           <input
             type="search"
@@ -521,9 +519,6 @@ function BoardFilterBar({
               <span>{t('board.density.compact')}</span>
             </button>
           </div>
-          <span className="dshc-board-filter-count" aria-live="polite">
-            {t('board.filter.summary', { shown, total })}
-          </span>
         </div>
       </div>
 
@@ -1298,8 +1293,6 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
           workspaces={workspaceOptions}
           sessionOptions={sessionFilterOptions}
           requirementOptions={requirementFilterOptions}
-          shown={visibleBoardTasks.length}
-          total={allVisibleTasks.length}
           hiddenLabels={hiddenLabels}
           onRestoreHidden={restoreHidden}
           density={density}

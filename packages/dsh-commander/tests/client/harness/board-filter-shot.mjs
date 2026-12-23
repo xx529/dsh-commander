@@ -136,7 +136,6 @@ function write(name, title) {
     activeWorkspace: rootContainer.querySelectorAll('[data-filter-field="workspace"][data-filter-active="true"]').length,
     activeRequirement: rootContainer.querySelectorAll('[data-filter-field="requirement"][data-filter-active="true"]').length,
     activeSession: rootContainer.querySelectorAll('[data-filter-field="session"][data-filter-active="true"]').length,
-    summary: rootContainer.querySelector('.dshc-board-filter-count')?.textContent ?? '',
   })
 }
 

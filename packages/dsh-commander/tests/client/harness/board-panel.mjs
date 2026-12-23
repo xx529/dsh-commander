@@ -324,15 +324,23 @@ const filterToggle = () => doc.querySelector('.dshc-board-filter-toggle')
 const filterGrid = () => doc.querySelector('.dshc-board-filter-grid')
 const filterKeywordLabel = () => doc.querySelector('.dshc-board-filter-keyword')
 const activeFilterBadge = () => doc.querySelector('.dshc-board-filter-active')
-check('筛选区默认折叠，只保留紧凑入口', filterToggle()?.getAttribute('aria-expanded') === 'false'
+const keywordInput = () => doc.querySelector('.dshc-board-filter-input')
+const setKeyword = value => {
+  const input = keywordInput()
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+  setter.call(input, value)
+  input.dispatchEvent(new window.Event('input', { bubbles: true }))
+}
+check('筛选区默认折叠：面板隐藏，关键词输入仍常驻', filterToggle()?.getAttribute('aria-expanded') === 'false'
   && filterBar()?.getAttribute('data-open') === 'false'
   && filterGrid()?.hidden === true
-  && filterKeywordLabel()?.hidden === true)
-check('折叠入口连到筛选面板，密度与计数仍常驻', (() => {
+  && filterKeywordLabel()?.hidden === false
+  && doc.querySelectorAll('.dshc-board-filter-input').length === 1)
+check('折叠入口连到筛选面板，密度仍常驻且计数已移除', (() => {
   const controls = filterToggle()?.getAttribute('aria-controls')
   return controls !== null && controls !== undefined && controls === filterGrid()?.id
     && doc.querySelectorAll('.dshc-board-density-option').length === 2
-    && doc.querySelector('.dshc-board-filter-count')?.textContent === '显示 6/6'
+    && doc.querySelector('.dshc-board-filter-count') === null
 })())
 filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('点击筛选按钮展开完整筛选区', await waitFor(() => filterToggle()?.getAttribute('aria-expanded') === 'true'
@@ -346,8 +354,7 @@ check('筛选后列计数同步为 1', await waitFor(() =>
   doc.querySelector('.dshc-board-column[data-column="running"] .dshc-board-count')?.textContent === '1'))
 check('筛选后待验收列计数同步为 0', await waitFor(() =>
   doc.querySelector('.dshc-board-column[data-column="review"] .dshc-board-count')?.textContent === '0'))
-check('筛选结果计数显示 1/6', await waitFor(() =>
-  doc.querySelector('.dshc-board-filter-count')?.textContent === '显示 1/6'))
+check('筛选后筛选栏不显示 1/6 计数', doc.querySelector('.dshc-board-filter-count') === null)
 
 // ── 工作区多选：checkbox 列表、摘要、并集与 AND 叠加 ───────────────────────
 check('工作区筛选是自定义多选下拉（不再占用原生 select）',
@@ -367,8 +374,7 @@ fire(workspaceOption('ws_2'))
 check('再勾 ws_2 仍是并集 ∩ high → 1 张卡', await waitFor(() => boardCardCount() === 1), String(boardCardCount()))
 check('选多个时摘要显示「2 个工作区」', workspaceText() === '2 个工作区', workspaceText())
 check('选多个时 hover 名单包含两个工作区', workspaceTitle() === 'HtDot、Research', workspaceTitle())
-check('AND 叠加时汇总仍为 1/6', await waitFor(() =>
-  doc.querySelector('.dshc-board-filter-count')?.textContent === '显示 1/6'))
+check('AND 叠加时筛选栏仍不显示计数', doc.querySelector('.dshc-board-filter-count') === null)
 fire(workspaceAll())
 check('点「全部工作区」= 清空工作区勾选，优先级筛选保留', await waitFor(() =>
   boardCardCount() === 1 && workspaceAll()?.checked === true && workspaceText() === '全部工作区'),
@@ -461,8 +467,7 @@ check('用筛选器选需求后卡片需求字段显示激活态', await waitFor
   `${String(boardCardCount())} / ${fieldOf('t_p', 'requirement')?.getAttribute('data-filter-active') ?? 'missing'}`)
 setFilterSelect(2, '导出接口')
 check('会话与需求筛选 AND 叠加后无匹配', await waitFor(() => boardCardCount() === 0), String(boardCardCount()))
-check('会话+需求叠加后汇总 0/6', await waitFor(() =>
-  doc.querySelector('.dshc-board-filter-count')?.textContent === '显示 0/6'))
+check('会话+需求叠加后筛选栏仍不显示计数', doc.querySelector('.dshc-board-filter-count') === null)
 doc.querySelector('.dshc-board-filter-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('清空会话/需求筛选后恢复 6 张卡', await waitFor(() => boardCardCount() === 6), String(boardCardCount()))
 check('清空后会话/需求下拉归零', filterSelectOf(1)?.value === '' && filterSelectOf(2)?.value === '')
@@ -524,8 +529,7 @@ check('收起后仍是已筛选结果，并显示生效数量', await waitFor(()
   && filterGrid()?.hidden === true
   && boardCardCount() === 1
   && activeFilterBadge()?.textContent === '已启用 1 项'), activeFilterBadge()?.textContent ?? 'missing')
-check('收起态密度选择与计数保留', compactDensityButton()?.getAttribute('aria-pressed') === 'true'
-  && doc.querySelector('.dshc-board-filter-count')?.textContent === '显示 1/6')
+check('收起态密度选择保留', compactDensityButton()?.getAttribute('aria-pressed') === 'true')
 filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('再次展开：优先级条件与密度选择仍在', await waitFor(() => filterGrid()?.hidden === false
   && filterSelectOf(0)?.value === 'high'
@@ -544,6 +548,33 @@ check('清空后再展开：优先级回到全部、密度回到详细', await w
   && boardCardCount() === 6))
 detailedDensityButton()?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('恢复详细密度', await waitFor(() => detailedDensityButton()?.getAttribute('aria-pressed') === 'true'))
+
+// ── 折叠态常驻关键词：可直接输入、不重复渲染、展开/收起保留值 ─────────────
+filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('关键词在折叠态可见可输入', await waitFor(() => filterGrid()?.hidden === true
+  && filterKeywordLabel()?.hidden === false
+  && keywordInput() !== null
+  && doc.querySelectorAll('.dshc-board-filter-input').length === 1))
+setKeyword('待验收')
+check('折叠态输入关键词即时筛选', await waitFor(() => boardCardCount() === 1
+  && keywordInput()?.value === '待验收'
+  && activeFilterBadge()?.textContent === '已启用 1 项'), `${String(boardCardCount())} / ${activeFilterBadge()?.textContent ?? 'missing'}`)
+filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('展开后关键词值与筛选结果保留，且仍只有一个输入框', await waitFor(() => filterGrid()?.hidden === false
+  && keywordInput()?.value === '待验收'
+  && boardCardCount() === 1
+  && doc.querySelectorAll('.dshc-board-filter-input').length === 1))
+filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('再次收起关键词值仍保留', await waitFor(() => filterGrid()?.hidden === true
+  && keywordInput()?.value === '待验收'
+  && boardCardCount() === 1))
+doc.querySelector('.dshc-board-filter-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('折叠态清空关键词筛选恢复 6 张卡', await waitFor(() => boardCardCount() === 6
+  && keywordInput()?.value === ''
+  && activeFilterBadge() === null))
+filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+check('空值后展开邻居字段仍可用', await waitFor(() => filterGrid()?.hidden === false
+  && filterSelectOf(0)?.value === ''))
 
 if (outHtml !== undefined) {
   // 导出全量看板（6 张卡，含 t_q 的降级 0 数量与 t_b 的降级 2/3），供截图验收。
@@ -591,11 +622,11 @@ check('筛选区拆为 head + grid + actions 三段', (() => {
     && head.contains(actions)
     && actions.contains(bar.querySelector('.dshc-board-filter-clear'))
     && actions.contains(bar.querySelector('.dshc-board-density'))
-    && actions.contains(bar.querySelector('.dshc-board-filter-count'))
+    && bar.querySelector('.dshc-board-filter-count') === null
     && [...bar.querySelectorAll('.dshc-board-filter-grid select')].length === 5
     && grid.contains(bar.querySelector('.dshc-board-filter-ws-trigger'))
 })())
-check('筛选区所有控件仍可访问（关键词/优先级/工作区/会话/需求/时间场/范围/清空/密度/计数）', (() => {
+check('筛选区所有控件仍可访问（关键词/优先级/工作区/会话/需求/时间场/范围/清空/密度）', (() => {
   const bar = doc.querySelector('.dshc-board-filters')
   if (bar === null) return false
   return bar.querySelector('.dshc-board-filter-input') !== null
@@ -603,7 +634,7 @@ check('筛选区所有控件仍可访问（关键词/优先级/工作区/会话/
     && bar.querySelector('.dshc-board-filter-ws-trigger') !== null
     && bar.querySelector('.dshc-board-filter-clear') !== null
     && bar.querySelectorAll('.dshc-board-density-option').length === 2
-    && bar.querySelector('.dshc-board-filter-count') !== null
+    && bar.querySelector('.dshc-board-filter-count') === null
 })())
 
 window.close()

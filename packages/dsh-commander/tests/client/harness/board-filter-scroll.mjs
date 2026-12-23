@@ -172,7 +172,6 @@ const q = selector => container.querySelector(selector)
 const qa = selector => [...container.querySelectorAll(selector)]
 const cardEl = id => q(`.dshc-board-card[data-task-id="${id}"]`)
 const cardIds = () => qa('.dshc-board-card[data-task-id]').map(el => el.dataset.taskId).sort()
-const summary = () => q('.dshc-board-filter-count')?.textContent ?? ''
 const boardWrap = q('.dshc-board-columns-wrap')
 const columnsEl = q('.dshc-board-columns')
 
@@ -352,7 +351,7 @@ check('工作区筛选后：待派发 2 / 待验收 6 / 已验收 6（r_7+、d_7
   && cardIds().filter(id => id.startsWith('d_')).length === 6
   && cardEl('r_7') === null && cardEl('d_7') === null,
   `${cardIds().filter(id => id.startsWith('p_')).length}/${cardIds().filter(id => id.startsWith('r_')).length}/${cardIds().filter(id => id.startsWith('d_')).length}`)
-check('工作区筛选摘要显示 14/27（待派发 2 + 待验收 6 + 已验收 6）', summary() === t('board.filter.summary', { shown: 14, total: 27 }), summary())
+check('筛选栏不再渲染显示 14/27 的计数', q('.dshc-board-filter-count') === null)
 check('工作区筛选后：r_6 仍因列底裁剪不画线',
   edgeKeys().join(',') === edgeKeysExpected(initialExpected).join(','), edgeKeys().join(','))
 assertEdgesMatchVisible('工作区筛选')

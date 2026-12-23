@@ -208,7 +208,6 @@ function write(name, title) {
     keyword: q('.dshc-board-filter-input')?.value ?? '',
     workspace: q('.dshc-board-filter-ws-trigger')?.textContent ?? '',
     workspaceTitle: q('.dshc-board-filter-ws-trigger')?.getAttribute('title') ?? '',
-    summary: q('.dshc-board-filter-count')?.textContent ?? '',
     restore: q('.dshc-board-filter-restore')?.textContent ?? '',
     hits: [...rootContainer.querySelectorAll('.dshc-board-keyword-hit')].map(mark => mark.textContent),
   })

@@ -515,7 +515,6 @@ ${BOARD_COLOR_CSS_DARK}
   color: var(--dshc-board-accent);
   background: color-mix(in srgb, var(--dshc-board-accent) 13%, transparent);
 }
-.dshc-board-filter-keyword[hidden],
 .dshc-board-filter-grid[hidden],
 .dshc-board-filter-clear[hidden] { display: none; }
 /* 每个筛选项都是「标签在上、控件占满列宽」，保证同一行控件同高、左右边对齐。 */
@@ -523,7 +522,9 @@ ${BOARD_COLOR_CSS_DARK}
   display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0;
 }
 .dshc-board-filter-item > span { color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
-.dshc-board-filter-keyword { flex: 1 1 180px; min-width: 0; }
+.dshc-board-filter-keyword { flex: 1 1 100px; min-width: 90px; }
+/* 折叠态关键词与筛选按钮同一行：隐藏标题文字，输入框仍可通过 placeholder/aria-label 识别。 */
+.dshc-board-filters[data-open='false'] .dshc-board-filter-keyword > span { display: none; }
 .dshc-board-filter-select,
 .dshc-board-filter-date,
 .dshc-board-filter-input {
@@ -621,7 +622,6 @@ ${BOARD_COLOR_CSS_DARK}
 }
 @container board-filters (max-width: 600px) {
   .dshc-board-filters[data-open='true'] .dshc-board-filter-actions { width: 100%; margin-left: 0; }
-  .dshc-board-filter-count { margin-left: auto; }
 }
 @container board-filters (max-width: 420px) {
   .dshc-board-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -652,10 +652,6 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-density-option:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
 .dshc-board-density-option svg { display: block; flex: none; opacity: .82; }
 .dshc-board-density-option[data-active='true'] svg { opacity: 1; }
-.dshc-board-filter-count {
-  margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums;
-  color: var(--dsw-alias-label-quaternary);
-}
 .dshc-board-tabs {
   display: flex; gap: 2px; padding: 3px; margin-right: auto; border-radius: 10px;
   background: var(--dsw-alias-bg-base); border: 1px solid var(--dsw-alias-border-l1);

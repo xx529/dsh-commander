@@ -197,7 +197,6 @@ const q = selector => container.querySelector(selector)
 const qa = selector => [...container.querySelectorAll(selector)]
 const column = id => q(`.dshc-board-column[data-column="${id}"]`)
 const cardIds = () => qa('.dshc-board-card').map(card => card.dataset.taskId).sort()
-const summary = () => q('.dshc-board-filter-count')?.textContent ?? ''
 const keywordInput = () => q('.dshc-board-filter-input')
 const columnIds = () => qa('.dshc-board-column').map(node => node.dataset.column)
 const gridTracks = () => (q('.dshc-board-columns')?.style.gridTemplateColumns.match(/minmax\(/gu) ?? []).length
@@ -245,14 +244,14 @@ await mount()
 check('initial: five columns', columnIds().join(',') === 'proposed,running,blocked,review,done', columnIds().join(','))
 check('initial: all six cards render', cardIds().length === 6, cardIds().join(','))
 check('initial: five grid tracks', gridTracks() === 5, String(gridTracks()))
-check('initial: summary shows 6/6', summary() === t('board.filter.summary', { shown: 6, total: 6 }), summary())
+check('initial: filter bar no longer renders shown/total count', q('.dshc-board-filter-count') === null)
 check('initial: no restore button', restoreButton() === null)
 check('initial: hide button offers the lane name', (hideButton('proposed')?.getAttribute('title') ?? '').includes('待派发'), hideButton('proposed')?.getAttribute('title') ?? '')
 
 // ---- 关键词：标题（大小写不敏感） ------------------------------------------
 await setKeyword('api')
 check('keyword title (lowercase vs API): only t_title', cardIds().join(',') === 't_title', cardIds().join(','))
-check('keyword title: summary 1/6', summary() === t('board.filter.summary', { shown: 1, total: 6 }), summary())
+check('keyword title: filter bar count stays removed', q('.dshc-board-filter-count') === null)
 check('keyword title: clear enabled', clearButton()?.disabled === false)
 check('keyword title: inline highlight preserved case', hitTexts().includes('API'), JSON.stringify(hitTexts()))
 check('keyword title: input keeps raw value', keywordInput()?.value === 'api')
@@ -300,7 +299,7 @@ check('hide: only three columns remain', columnIds().join(',') === 'running,bloc
 check('hide: grid drops to three tracks', gridTracks() === 3, String(gridTracks()))
 check('hide: remaining column counts unchanged', columnCount('running') === countsBefore[1] && columnCount('blocked') === countsBefore[2] && columnCount('review') === countsBefore[3], `${columnCount('running')}/${columnCount('blocked')}/${columnCount('review')}`)
 check('hide: hidden cards leave the DOM', cardIds().length === 4, String(cardIds().length))
-check('hide: summary still 6/6 (filters unchanged)', summary() === t('board.filter.summary', { shown: 6, total: 6 }), summary())
+check('hide: filter bar count stays removed', q('.dshc-board-filter-count') === null)
 check(
   'hide: restore entry shows count + names + restore',
   restoreButton()?.textContent === t('board.filter.hidden', { n: 2, names: `待派发${t('board.filter.listSeparator')}已验收` }),
@@ -317,7 +316,7 @@ check('hide: old v1 key untouched / unused', window.localStorage.getItem('dshc:b
 
 // ---- 隐藏 + 关键词叠加 ----------------------------------------------------
 await setKeyword('登录')
-check('hidden + keyword: summary 2/6 includes the hidden lane hit', summary() === t('board.filter.summary', { shown: 2, total: 6 }), summary())
+check('hidden + keyword: filter bar count stays removed', q('.dshc-board-filter-count') === null)
 check('hidden + keyword: DOM only shows the running hit', cardIds().join(',') === 't_title', cardIds().join(','))
 check('hidden + keyword: restore entry still visible', restoreButton() !== null)
 await setKeyword('')
@@ -353,7 +352,7 @@ check('refresh: review column stays hidden', column('review') === null)
 check('refresh: three columns after reload', columnIds().join(',') === 'proposed,blocked,done', columnIds().join(','))
 check('refresh: three grid tracks', gridTracks() === 3, String(gridTracks()))
 check('refresh: counts still correct (proposed 1 / blocked 1 / done 1)', columnCount('proposed') === '1' && columnCount('blocked') === '1' && columnCount('done') === '1')
-check('refresh: summary 6/6', summary() === t('board.filter.summary', { shown: 6, total: 6 }), summary())
+check('refresh: filter bar count stays removed', q('.dshc-board-filter-count') === null)
 check('refresh: restore entry restored from storage', restoreButton()?.textContent === t('board.filter.hidden', { n: 2, names: `运行中${t('board.filter.listSeparator')}待验收` }), restoreButton()?.textContent ?? '')
 
 await unmount()

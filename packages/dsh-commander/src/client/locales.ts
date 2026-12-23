@@ -680,7 +680,6 @@ const zh: LocaleDict = {
   'board.filter.activeCount': '已启用 {n} 项',
   'board.filter.expand': '展开筛选',
   'board.filter.collapse': '收起筛选',
-  'board.filter.summary': '显示 {shown}/{total}',
   'board.filter.empty': '无匹配任务',
   // 卡片密度切换（详细大卡 / 只含标题+工作区的小卡）。
   'board.density.label': '卡片视图',
@@ -1809,7 +1808,6 @@ const en: LocaleDict = {
   'board.filter.activeCount': '{n} active',
   'board.filter.expand': 'Show filters',
   'board.filter.collapse': 'Hide filters',
-  'board.filter.summary': 'Showing {shown}/{total}',
   'board.filter.empty': 'No matching tasks',
   // Card density (detailed cards vs. title + workspace compact cards).
   'board.density.label': 'Card view',
