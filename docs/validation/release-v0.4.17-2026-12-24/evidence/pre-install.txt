@@ -1,0 +1,10 @@
+== pre-install package (backup) ==
+dsh-commander 0.4.16
+== pre-install backup shell/window/client hashes ==
+3d1a4aecdb088cc55b4cd67b1d4be9c8170946dfdfbf03b18f9b3047445105d5  /tmp/dsh-commander-before-0.4.17-20261224-011856/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+386fb2b6f84782cf51f626b87e38795abeedd05bcdce196fa9e1659c4e90e97b  /tmp/dsh-commander-before-0.4.17-20261224-011856/dsh-commander/lib/window.js
+daf77c3ebad460b2374a37de7c7453954ac4885f78b46c220201b927e8d2d485  /tmp/dsh-commander-before-0.4.17-20261224-011856/dsh-commander/lib/client.js
+== pre-install profile specifier ==
+https://github.com/xx529/dsh-commander/releases/download/v0.4.16/dsh-commander-0.4.16-release.tgz
+== pre-install running shell/DHS pids ==
+shell 86281 start Wed Dec 23 22:23:01 2026; DSH main 86168 start Wed Dec 23 22:22:51 2026

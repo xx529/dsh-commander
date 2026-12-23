@@ -1,0 +1,7 @@
+typecheck exit 0
+test: 1229/1229 pass, 0 fail
+build exit 0
+build:native exit 0
+shell SHA ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05
+  "ok": true,
+    "sizeBytes": 1126046

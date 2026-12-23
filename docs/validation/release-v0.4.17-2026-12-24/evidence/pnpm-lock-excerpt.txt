@@ -1,0 +1,6 @@
+53:      dsh-commander:
+54:        specifier: https://github.com/xx529/dsh-commander/releases/download/v0.4.17/dsh-commander-0.4.17-release.tgz
+55:        version: https://github.com/xx529/dsh-commander/releases/download/v0.4.17/dsh-commander-0.4.17-release.tgz
+1040:  dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.4.17/dsh-commander-0.4.17-release.tgz:
+1041:    resolution: {integrity: sha512-TLgZAywLkBAFY+nOarYnDGLTnc50VsXO0yRzCDM64ACwBrRJymVv/XihTVcSCsimi1cTdNyaxkCUzAFZu6JZ1Q==, tarball: https://github.com/xx529/dsh-commander/releases/download/v0.4.17/dsh-commander-0.4.17-release.tgz}
+2921:  dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.4.17/dsh-commander-0.4.17-release.tgz: {}

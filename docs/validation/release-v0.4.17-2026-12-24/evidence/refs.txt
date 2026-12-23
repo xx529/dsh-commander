@@ -1,0 +1,20 @@
+== refs ==
+3224ae9f71c0225ca359bf28643ee265bcc0251a	refs/heads/master
+6cb1ba4d5c350c679c9dde663e15fd2a532729fe	refs/tags/v0.4.17
+3224ae9f71c0225ca359bf28643ee265bcc0251a	refs/tags/v0.4.17^{}
+== tag ==
+object 3224ae9f71c0225ca359bf28643ee265bcc0251a
+type commit
+tag v0.4.17
+tagger Hang <64747715+xx529@users.noreply.github.com> 1798046183 +0800
+
+dsh-commander v0.4.17: 修复外壳快捷输入框无法输入（NSPanel key 资格）
+== release commit ==
+3224ae9 chore: release v0.4.17
+ packages/dsh-commander/package.json | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+== log ==
+3224ae9 chore: release v0.4.17
+9f865a4 fix(shell): 恢复外壳快捷输入框的键盘焦点（task_my0c3ty4c28e5c）
+7b3e079 docs(validation): 记录 v0.4.16 发布、安装 SHA 与会话预览慢加载验收
+ea83740 chore: release v0.4.16

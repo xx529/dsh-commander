@@ -1,0 +1,13 @@
+== installed package ==
+dsh-commander 0.4.17 False
+specifier https://github.com/xx529/dsh-commander/releases/download/v0.4.17/dsh-commander-0.4.17-release.tgz
+== installed hashes ==
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+386fb2b6f84782cf51f626b87e38795abeedd05bcdce196fa9e1659c4e90e97b  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+daf77c3ebad460b2374a37de7c7453954ac4885f78b46c220201b927e8d2d485  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+5827e93ad70345b39ef57f1fd5b1784d8207fd06b7bfeeb7470310981f01050f  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/index.js
+d3802ec51d9a293da3dd26c765176ebe07639bd3007a7e92e799515cec0d133e  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/api/server.js
+== shell process ==
+49940 Thu Dec 24 01:19:24 2026     /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+== DSH main process (unchanged, not restarted) ==
+86168 Wed Dec 23 22:22:51 2026     /Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness --expose-internals /Applications/DeepSeek Harness.app/Contents/Resources/app.asar/dsh/node_modules

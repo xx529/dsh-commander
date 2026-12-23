@@ -1,0 +1,17 @@
+== downloaded assets ==
+710cdd000fdbb6172a7864db561a105c7e51b91885669a321d4ddd9366aa3655  dsh-commander-0.4.17-release.tgz
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  dsh-commander-shell-darwin-arm64
+4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe  dsh-commander-shell-darwin-arm64.sha256
+== tarball content hashes ==
+native/dist/darwin-arm64/dsh-commander-shell  ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05
+lib/window.js  386fb2b6f84782cf51f626b87e38795abeedd05bcdce196fa9e1659c4e90e97b
+lib/client.js  daf77c3ebad460b2374a37de7c7453954ac4885f78b46c220201b927e8d2d485
+lib/host/index.js  5827e93ad70345b39ef57f1fd5b1784d8207fd06b7bfeeb7470310981f01050f
+lib/host/api/server.js  d3802ec51d9a293da3dd26c765176ebe07639bd3007a7e92e799515cec0d133e
+== tarball meta ==
+total 18648
+-rw-r--r--@ 1 lzx  wheel  3123936 Dec 24 01:18 dsh-commander-0.4.17-release.tgz
+-rw-r--r--@ 1 lzx  wheel  5799808 Dec 24 01:18 dsh-commander-shell-darwin-arm64
+-rw-r--r--@ 1 lzx  wheel       99 Dec 24 01:18 dsh-commander-shell-darwin-arm64.sha256
+     110
+dsh-commander 0.4.17 False
