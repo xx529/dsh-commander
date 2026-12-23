@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.12 — 2026-12-23
+
+### 修复
+
+- 修复 DSH 全屏前台时审批/提问/派发待处理的外壳提示不显示（task_mxzkcw952d19d5）：macOS 球窗/气泡窗由普通 NSWindow 原地重分类为 NSPanel，启用 NonactivatingPanel + Transient/CanJoinAllSpaces/FullScreenAuxiliary/IgnoresCycle + NSStatusWindowLevel(25)，每次显示及面板模式重置置顶后重应用；球窗保持不抢键盘焦点，气泡窗保持快捷输入可聚焦。
+- 验证：typecheck / 全量 1221 测试 / build / Rust 5 测试 / build:native 通过；新壳球窗与气泡窗 layer=25、on-screen，真实 window bundle 审批气泡探针与焦点探针 PASS。证据见 `docs/validation/shell-attention-above-fullscreen-2026-12-23/REPORT.md`。
+
 ## 0.4.11 — 2026-12-23
 
 ### 优化
