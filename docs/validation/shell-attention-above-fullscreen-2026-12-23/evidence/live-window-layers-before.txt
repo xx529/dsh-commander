@@ -1,0 +1,22 @@
+capturedAt=2026-12-23T03:44:00Z
+macOS=26.7.1
+frontmostApp=DeepSeek Harness
+note=Baseline on a normal Space. The user-reported hidden case is when DSH's Space is foreground; the installed shell below still uses Tauri's always_on_top level 5 (NSFloatingWindowLevel) and plain NSWindow.
+pid=23816 owner=DeepSeek Harness id=8748 layer=0 on=0 pos=0,580 size=500x500 title=
+pid=23816 owner=DeepSeek Harness id=8699 layer=0 on=1 pos=0,-32 size=1920x32 title=
+pid=24020 owner=dsh-commander-shell id=8697 layer=0 on=0 pos=0,580 size=64x64 title=
+pid=24020 owner=dsh-commander-shell id=8696 layer=1000 on=0 pos=0,0 size=828x30 title=
+pid=24020 owner=dsh-commander-shell id=8694 layer=5 on=0 pos=1484,695 size=336x309 title=Commander
+pid=24020 owner=dsh-commander-shell id=8693 layer=0 on=0 pos=518,76 size=884x929 title=Commander
+pid=24020 owner=dsh-commander-shell id=8692 layer=5 on=1 pos=1820,932 size=76x76 title=Commander
+pid=23816 owner=DeepSeek Harness id=8691 layer=0 on=1 pos=0,0 size=1920x1080 title=DeepSeek_Harness
+pid=23816 owner=DeepSeek Harness id=8690 layer=1000 on=0 pos=0,0 size=828x30 title=
+pid=23816 owner=DeepSeek Harness id=8689 layer=0 on=0 pos=1920,0 size=1680x30 title=
+pid=23816 owner=DeepSeek Harness id=8688 layer=0 on=0 pos=1920,0 size=1680x30 title=
+pid=23816 owner=DeepSeek Harness id=8687 layer=0 on=0 pos=1920,0 size=1680x30 title=
+pid=23816 owner=DeepSeek Harness id=8686 layer=0 on=0 pos=1920,0 size=1680x30 title=
+pid=23816 owner=DeepSeek Harness id=8685 layer=0 on=0 pos=0,0 size=1920x30 title=
+pid=23816 owner=DeepSeek Harness id=8684 layer=0 on=0 pos=0,0 size=1920x30 title=
+pid=23816 owner=DeepSeek Harness id=8683 layer=0 on=0 pos=0,0 size=1920x30 title=
+pid=23816 owner=DeepSeek Harness id=8682 layer=0 on=0 pos=0,0 size=1920x30 title=
+pid=23816 owner=DeepSeek Harness id=9220 layer=103 on=0 pos=1413,994 size=50x19 title=

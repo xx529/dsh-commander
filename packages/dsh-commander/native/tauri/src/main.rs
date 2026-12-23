@@ -380,9 +380,9 @@ fn create_window(app: &tauri::App, config: &Config) -> tauri::Result<()> {
         .build()?;
     // 无边框透明窗口不要系统阴影（阴影会在桌面留下半透明色块）。
     let _ = window.set_shadow(false);
-    // 跨所有 Space + 全屏应用之上（macOS collectionBehavior）；失败不影响置顶。
+    // 跨所有 Space + 全屏应用之上（macOS collectionBehavior + status level）；失败不影响置顶。
     #[cfg(target_os = "macos")]
-    enable_all_spaces(&window);
+    keep_above_fullscreen(&window, false);
     write_window_debug(app.handle(), "created");
     if let Ok(mut slot) = app.state::<AppState>().ball_pos.lock() {
         *slot = Some((x, y));
@@ -525,7 +525,7 @@ fn create_bubble_window(app: &tauri::App, config: &Config) -> tauri::Result<()> 
     let _ = window.set_shadow(false);
     let _ = window.set_ignore_cursor_events(true);
     #[cfg(target_os = "macos")]
-    enable_all_spaces(&window);
+    keep_above_fullscreen(&window, true);
     let handle = app.handle().clone();
     window.on_window_event(move |event| match event {
         WindowEvent::CloseRequested { api, .. } => {
@@ -780,6 +780,10 @@ fn show_bubble(app: &AppHandle) -> Result<(), String> {
         return Ok(());
     }
     let Some(window) = app.get_webview_window(BUBBLE_LABEL) else { return Ok(()) };
+    // Tauri 的 always_on_top 只有 NSFloatingWindowLevel(3)；每次 show 前重新钉住
+    // 高于全屏 Space 的 status level，避免切到全屏 DSH 后浮窗被 Space 遮掉。
+    #[cfg(target_os = "macos")]
+    keep_above_fullscreen(&window, true);
     position_bubble(app)?;
     window.show().map_err(|error| error.to_string())?;
     let mode = if state.quick_open.load(Ordering::SeqCst) {
@@ -808,6 +812,60 @@ fn enable_all_spaces(window: &WebviewWindow) {
                 | NSWindowCollectionBehavior::FullScreenAuxiliary,
         );
     }
+}
+
+/// 悬浮球/气泡需要真正高于全屏应用所在的 Space。
+/// Tauri 的 `always_on_top(true)` 在 macOS 只设置 NSFloatingWindowLevel(3)；
+/// 全屏应用的 Space 层级更高，浮窗会在切到该 Space 时不可见。这里提高到
+/// NSStatusWindowLevel(25)，并强制保留跨 Space / 全屏辅助窗口行为。
+#[cfg(target_os = "macos")]
+fn keep_above_fullscreen(window: &WebviewWindow, key_focus: bool) {
+    use objc2::runtime::AnyObject;
+    use objc2::ClassType;
+    use objc2_app_kit::{NSPanel, NSWindowStyleMask};
+    let Ok(pointer) = window.ns_window() else {
+        return;
+    };
+    unsafe {
+        // Tauri/tao creates a plain NSWindow. On macOS full-screen apps live in
+        // their own Space, where a plain NSWindow cannot reliably stay visible.
+        // Reclass the existing window in place to a non-activating NSPanel (the
+        // delegate still owns it) and re-apply the floating configuration on
+        // every show, because tao's set_always_on_top resets the level.
+        let ns_window = pointer as *mut AnyObject;
+        objc2::ffi::object_setClass(ns_window, NSPanel::class());
+        let panel: &NSPanel = &*(ns_window as *const NSPanel);
+        let style = panel.styleMask() | NSWindowStyleMask::NonactivatingPanel;
+        panel.setStyleMask(style);
+        panel.setCollectionBehavior(floating_collection_behavior(panel.collectionBehavior()));
+        panel.setFloatingPanel(true);
+        panel.setHidesOnDeactivate(false);
+        panel.setBecomesKeyOnlyIfNeeded(!key_focus);
+        panel.setWorksWhenModal(true);
+        panel.setLevel(floating_overlay_level());
+        panel.orderFrontRegardless();
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn floating_overlay_level() -> objc2_app_kit::NSWindowLevel {
+    objc2_app_kit::NSStatusWindowLevel
+}
+
+#[cfg(target_os = "macos")]
+fn floating_collection_behavior(
+    current: objc2_app_kit::NSWindowCollectionBehavior,
+) -> objc2_app_kit::NSWindowCollectionBehavior {
+    use objc2_app_kit::NSWindowCollectionBehavior;
+    (current
+        | NSWindowCollectionBehavior::CanJoinAllSpaces
+        | NSWindowCollectionBehavior::Transient
+        | NSWindowCollectionBehavior::FullScreenAuxiliary
+        | NSWindowCollectionBehavior::IgnoresCycle)
+        & !NSWindowCollectionBehavior::FullScreenPrimary
+        & !NSWindowCollectionBehavior::FullScreenNone
+        & !NSWindowCollectionBehavior::MoveToActiveSpace
+        & !NSWindowCollectionBehavior::Stationary
 }
 
 fn write_window_debug(app: &AppHandle, stage: &str) {
@@ -955,6 +1013,8 @@ fn set_window_mode(app: &AppHandle, mode: &str) -> Result<(), String> {
         // 球窗口永远置顶常驻：面板打开不隐藏、不移动球（用户反馈：点开后球不能消失）。
         if let Ok(ball) = ball_window(app) {
             let _ = ball.set_always_on_top(true);
+            #[cfg(target_os = "macos")]
+            keep_above_fullscreen(&ball, false);
         }
         // 页面未就绪时不 show（避免空白窗），由 on_page_load 看到 panel_open=true 后补显示。
         if state.panel_ready.load(Ordering::SeqCst) {
@@ -1381,6 +1441,27 @@ fn quit(app: AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn floating_overlay_stays_above_fullscreen_spaces() {
+        use objc2_app_kit::{NSFloatingWindowLevel, NSWindowCollectionBehavior};
+        assert!(
+            floating_overlay_level() > NSFloatingWindowLevel,
+            "always_on_top's floating level is not enough above a fullscreen Space",
+        );
+        let current = NSWindowCollectionBehavior::FullScreenPrimary
+            | NSWindowCollectionBehavior::MoveToActiveSpace
+            | NSWindowCollectionBehavior::ParticipatesInCycle;
+        let behavior = floating_collection_behavior(current);
+        assert!(behavior.contains(NSWindowCollectionBehavior::CanJoinAllSpaces));
+        assert!(behavior.contains(NSWindowCollectionBehavior::Transient));
+        assert!(behavior.contains(NSWindowCollectionBehavior::FullScreenAuxiliary));
+        assert!(behavior.contains(NSWindowCollectionBehavior::IgnoresCycle));
+        assert!(!behavior.contains(NSWindowCollectionBehavior::FullScreenPrimary));
+        assert!(!behavior.contains(NSWindowCollectionBehavior::MoveToActiveSpace));
+        assert!(!behavior.contains(NSWindowCollectionBehavior::Stationary));
+    }
 
     #[test]
     fn point_in_ball_hits_center_and_rejects_window_corners() {

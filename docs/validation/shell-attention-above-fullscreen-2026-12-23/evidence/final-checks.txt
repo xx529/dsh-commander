@@ -1,0 +1,19 @@
+capturedAt=2026-12-23T03:44:15Z
+command=pnpm --filter dsh-commander typecheck; test; build
+=== pnpm --filter dsh-commander typecheck ===
+exit=0
+=== pnpm --filter dsh-commander test ===
+# tests 1221
+# pass 1221
+# fail 0
+# duration_ms 8797.424208
+exit=0
+=== pnpm --filter dsh-commander build ===
+✔ Build complete in 68ms
+[wrap-client] wrote lib/client.js (1102559 bytes)
+✔ Build complete in 75ms
+exit=0
+
+command=cargo test --manifest-path packages/dsh-commander/native/tauri/Cargo.toml
+result=ok. 5 passed; 0 failed
+evidence_tests=floating_overlay_stays_above_fullscreen_spaces (plus existing 4 Rust tests)

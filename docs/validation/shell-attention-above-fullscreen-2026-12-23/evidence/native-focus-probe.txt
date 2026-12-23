@@ -1,0 +1,9 @@
+(node:90900) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[focus] shell stderr: [commander-shell] starting
+[focus] shell stderr: [commander-shell] host hotkey hint: Ctrl+Alt+F12
+[focus] shell stderr: [commander-shell] panel page loaded
+[focus] shell stderr: [commander-shell] bubble page loaded
+[focus] ball samples: t200(doc=false,fv=false) mode-panel-ok(doc=false,fv=false) t700(doc=false,fv=false) t1200(doc=false,fv=false) t2000(doc=false,fv=false) t2600(doc=false,fv=false)
+[focus] panel samples: t200(doc=false) win-focus(doc=true) win-focus(doc=true) t700(doc=true) t1200(doc=true) t2000(doc=true) win-blur(doc=false) t2600(doc=false)
+[focus] PASS: ball never focused; panel focus OK; click=no-click
