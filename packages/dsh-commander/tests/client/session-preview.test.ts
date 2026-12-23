@@ -12,7 +12,7 @@ interface RetainCall {
   released: boolean
 }
 
-function fakeSessions(options: { fail?: boolean } = {}): {
+function fakeSessions(options: { fail?: boolean; ready?: () => Promise<unknown> } = {}): {
   service: SessionsServiceLike
   calls: RetainCall[]
 } {
@@ -25,6 +25,7 @@ function fakeSessions(options: { fail?: boolean } = {}): {
       return {
         sessionId: target,
         binding: {},
+        ...(options.ready === undefined ? {} : { ready: options.ready() }),
         release() { call.released = true },
       }
     },
@@ -134,4 +135,70 @@ test('空 sessionId 不 retain；sessions 通过 ctx.get 惰性解析', () => {
   assert.equal(calls.length, 0)
   assert.equal(preview.open({ sessionId: 'sess_new' }), true)
   assert.equal(calls.length, 1)
+})
+
+
+test('ready 被拒绝时进入 failed（保留引用供 fallback），关闭后清理', async () => {
+  const { service, calls } = fakeSessions({ ready: () => Promise.reject(new Error('boom')) })
+  const preview = createSessionPreview({} as never, {
+    resolveSessions: () => service,
+    failureMessage: () => 'retain failed',
+    loadFailureMessage: () => '加载失败',
+  })
+  preview.open({ sessionId: 'sess_new' })
+  await new Promise(resolve => setTimeout(resolve, 0))
+  const state = preview.getSnapshot()
+  assert.equal(state.open, true)
+  assert.equal(state.open && state.phase, 'failed')
+  assert.equal(state.open && state.failure, '加载失败')
+  assert.equal(state.open && state.reference !== undefined, true)
+  preview.close()
+  assert.equal(calls[0]?.released, true)
+})
+
+test('首屏历史打开超过阈值会标记 slow / timedOut，close 会清掉定时器', async () => {
+  const never = new Promise<never>(() => {})
+  const { service, calls } = fakeSessions({ ready: () => never })
+  const preview = createSessionPreview({} as never, {
+    resolveSessions: () => service,
+    failureMessage: () => 'failed',
+    slowAfterMs: 5,
+    timeoutAfterMs: 20,
+  })
+  preview.open({ sessionId: 'sess_new' })
+  await new Promise(resolve => setTimeout(resolve, 12))
+  assert.equal(preview.getSnapshot().open && preview.getSnapshot().slow, true)
+  await new Promise(resolve => setTimeout(resolve, 20))
+  const state = preview.getSnapshot()
+  assert.equal(state.open && state.timedOut, true)
+  assert.equal(state.open && state.phase, 'loading')
+  preview.close()
+  assert.equal(calls[0]?.released, true)
+  await new Promise(resolve => setTimeout(resolve, 15))
+  assert.equal(preview.getSnapshot().open, false)
+})
+
+test('reload 释放旧引用并重新 retain，attempt 递增；reload 可独立调用', async () => {
+  const ready: Array<Promise<void>> = []
+  const { service, calls } = fakeSessions({ ready: () => new Promise<void>(resolve => { ready.push(resolve) }) })
+  const preview = createSessionPreview({} as never, {
+    resolveSessions: () => service,
+    failureMessage: () => 'failed',
+  })
+  preview.open({ sessionId: 'sess_new', title: 'T' })
+  const first = preview.getSnapshot()
+  assert.equal(first.open && first.attempt, 1)
+  const reloaded = preview.reload()
+  assert.equal(reloaded, true)
+  assert.equal(calls[0]?.released, true)
+  assert.equal(calls.length, 2)
+  const second = preview.getSnapshot()
+  assert.equal(second.open && second.attempt, 2)
+  ready[0]?.()
+  await Promise.resolve()
+  assert.equal(preview.getSnapshot().open && preview.getSnapshot().phase, 'loading')
+  ready[1]?.()
+  await new Promise(resolve => setTimeout(resolve, 0))
+  assert.equal(preview.getSnapshot().open && preview.getSnapshot().phase, 'ready')
+  preview.close()
 })

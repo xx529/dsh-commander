@@ -63,6 +63,23 @@ async function* textStream(text, index = 0) {
   yield { type: 'usage', usage: { inputTokens: 12, outputTokens: text.length, totalTokens: 12 + text.length } }
   yield { type: 'finish', reason: { kind: 'stop' } }
 }
+
+const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Stream a worker reply in chunks over `totalMs` so e2e can observe an actively running turn. */
+async function* slowTextStream(text, totalMs, chunks = 30, index = 0) {
+  const count = Math.max(1, Math.min(chunks, Math.max(1, text.length)))
+  const step = Math.max(1, Math.ceil(text.length / count))
+  const pause = Math.max(1, Math.floor(totalMs / Math.max(1, Math.ceil(text.length / step))))
+  yield { type: 'block-start', index, blockType: 'text' }
+  for (let offset = 0; offset < text.length; offset += step) {
+    yield { type: 'text-delta', index, text: text.slice(offset, offset + step) }
+    await sleepMs(pause)
+  }
+  yield { type: 'block-end', index, block: { type: 'text', text } }
+  yield { type: 'usage', usage: { inputTokens: 12, outputTokens: text.length, totalTokens: 12 + text.length } }
+  yield { type: 'finish', reason: { kind: 'stop' } }
+}
 async function* toolCallStream(call) {
   const id = toolCallId('call')
   const args = JSON.stringify(call.args)
@@ -254,6 +271,53 @@ export async function apply(ctx, config = {}) {
           })()
         },
       })
+      // 预览复现：向一个已存在的会话队列一条 prompt，让它在隔离 Host 里保持运行。
+      ws.register({
+        kind: 'exact',
+        path: '/preview/prompt',
+        handler: (req, res) => {
+          const url = new URL(req.url ?? '/', 'http://localhost')
+          const sessionId = url.searchParams.get('sessionId') ?? ''
+          const text = url.searchParams.get('text') ?? 'M1E2E_WORKER preview slow prompt'
+          const done = (status, body) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body) + '\n') }
+          void (async () => {
+            try {
+              const controller = scope.get('sessionController') ?? ctx.get('sessionController')
+              if (typeof controller?.prompt !== 'function') return done(501, { ok: false, message: 'sessionController.prompt unavailable' })
+              const result = await controller.prompt({ sessionId, mode: 'queue', requestId: `req_preview_${Date.now()}`, content: [{ type: 'text', text }] }, new AbortController().signal)
+              done(200, { ok: true, result })
+            } catch (error) { done(500, { ok: false, message: String(error?.message ?? error) }) }
+          })()
+        },
+      })
+      // 预览性能诊断：测量 observeSession（follow 首页所用路径）与完整事件快照成本。
+      ws.register({
+        kind: 'exact',
+        path: '/preview/perf',
+        handler: (req, res) => {
+          const url = new URL(req.url ?? '/', 'http://localhost')
+          const sessionId = url.searchParams.get('sessionId') ?? ''
+          const projectionMode = url.searchParams.get('projections') === 'none' ? 'none' : 'all'
+          const done = (status, body) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(body) + '\n') }
+          void (async () => {
+            const query = ctx.get('sessionQuery')
+            if (typeof query?.observeSession !== 'function') return done(501, { ok: false, message: 'sessionQuery unavailable' })
+            const t0 = Date.now()
+            try {
+              const observation = await query.observeSession(sessionId, { projectionMode })
+              const t1 = Date.now()
+              const events = observation.events
+              const t2 = Date.now()
+              const count = events.length
+              const projections = observation.projections
+              observation[Symbol.dispose]()
+              done(200, { ok: true, sessionId, projectionMode, observeMs: t1 - t0, eventsMs: t2 - t1, eventCount: count, hasProjections: projections !== undefined, asOfSeq: projections?.asOfSeq })
+            } catch (error) {
+              done(500, { ok: false, sessionId, projectionMode, ms: Date.now() - t0, message: String(error?.message ?? error) })
+            }
+          })()
+        },
+      })
       ws.register({
         kind: 'exact',
         path: '/m1e2e/diag',
@@ -357,6 +421,18 @@ export async function apply(ctx, config = {}) {
     })()
   }, 900)
 
+  // 可选的 follow 首页延迟：验证预览 fallback 在官方快照未到时先显示最近消息。
+  const delayObserveMs = Number(config.delayObserveMs ?? 0)
+  if (delayObserveMs > 0) {
+    try {
+      const query = ctx.get('sessionQuery')
+      if (query !== undefined && typeof query.observeSession === 'function') {
+        const original = query.observeSession.bind(query)
+        query.observeSession = async (...args) => { await sleepMs(delayObserveMs); return original(...args) }
+        process.stdout.write(`[m1-e2e-probe] delayObserveMs=${String(delayObserveMs)}\n`)
+      }
+    } catch (error) { process.stderr.write(`[m1-e2e-probe] delayObserve failed ${String(error?.message ?? error)}\n`) }
+  }
   // 2) stub LLM provider（真实工具调用）
   const require_ = createRequire(process.argv[1] ?? import.meta.url)
   const llmEntry = require_.resolve('@deepseek-ai/dsh-llm')
@@ -364,7 +440,7 @@ export async function apply(ctx, config = {}) {
   const logged = []
   class StubAdapter extends LlmAdapter {
     providerInfo(provider) { return { id: provider, name: 'M1 E2E Stub（验证用，非真实模型）' } }
-    async listModels(provider) { return [{ provider, id: MODEL, name: 'M1 E2E Stub', description: 'tester e2e stub' }] }
+    async listModels(provider) { return [MODEL, 'deepseek-flash', 'deepseek-chat', 'deepseek-reasoner'].map((id) => ({ provider, id, name: id === MODEL ? 'M1 E2E Stub' : `M1 E2E Stub (${id})`, description: 'tester e2e stub' })) }
     async resolveModel(provider, model) { return { provider, id: model, name: 'M1 E2E Stub', context: { contextWindow: 128000 } } }
     async *stream(options) {
       const messages = options?.messages ?? []
@@ -374,11 +450,18 @@ export async function apply(ctx, config = {}) {
       const lastTool = [...messages].reverse().find((message) => message?.role === 'tool')
       process.stdout.write(`[m1-e2e-probe] stream action=${action.kind}${action.name ? `:${action.name}` : ''} tools=[${toolNames.join(',')}] toolResult=${JSON.stringify(blockText(lastTool).slice(0, 300))}\n`)
       if (action.kind === 'tool-call') { yield* toolCallStream(action); return }
+      const allUserText = (messages ?? []).filter((message) => message?.role === 'user').map((message) => blockText(message)).join('\n')
+      const slowMs = Number(config.slowWorkerMs ?? 0)
+      if (slowMs > 0 && allUserText.includes(WORKER_MARKER) && action.kind === 'text') {
+        yield* slowTextStream(action.text, slowMs, Number(config.slowWorkerChunks ?? 30))
+        return
+      }
       yield* textStream(action.text)
     }
   }
-  ctx.llm.registerAdapter([PROVIDER], new StubAdapter())
-  process.stdout.write(`[m1-e2e-probe] stub provider registered: ${PROVIDER}/${MODEL}\n`)
+  const extraProviders = Array.isArray(config.stubProviders) ? config.stubProviders.map(String).filter((id) => id !== '' && id !== PROVIDER) : []
+  ctx.llm.registerAdapter([PROVIDER, ...extraProviders], new StubAdapter())
+  process.stdout.write(`[m1-e2e-probe] stub provider registered: ${[PROVIDER, ...extraProviders].join(',')}/${MODEL}\n`)
 
   // 3) fake capabilityPanel（thunk 形态；panelMode=none 时不提供 → 验证 fallback）
   if (config.panelMode !== 'none' && typeof ctx.provide === 'function') {

@@ -90,6 +90,8 @@ export interface UiWorkspaceService {
 export interface SessionReferenceLike {
   readonly sessionId: string
   readonly binding: unknown
+  /** 首次历史打开完成（含首个快照）后 resolve；失败时 reject。DSH 实际对象必有。 */
+  readonly ready?: Promise<unknown>
   release(): void
 }
 

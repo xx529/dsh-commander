@@ -321,7 +321,7 @@ function makeStore() {
         { at: 11, type: 'status', round: 1, text: '运行中' },
         { at: 12, type: 'report', actor: 'commander', round: 1, text: '整理报告：outcome=delivered，验收 1 条（证据不足 0），材料 7 项' },
       ],
-      sessions: [{ sessionId: 'sess_1', workspaceName: 'HtDot', sessionTitle: '订单导出改造', status: 'running', role: 'work', round: 1 }],
+      sessions: [{ sessionId: 'sess_1', workspaceId: 'ws_1', workspaceName: 'HtDot', sessionTitle: '订单导出改造', status: 'running', role: 'work', round: 1 }],
       boardEdits: [{ editId: 'edit_1', field: 'status', before: 'review', after: 'blocked', at: 5 }],
     } }),
     bind: async (request) => { sent.push({ bind: request }); return bindResult },
@@ -1205,6 +1205,71 @@ check(
 )
 await act(async () => { previewRoot.unmount() })
 previewHost.remove()
+
+// ---- preview slow-path fallback: recent transcript shows while official loading ----
+const previewBodyEntry = registrations.find(entry => entry.options.name === 'commander.preview.body')
+const fallbackHost = document.createElement('div')
+document.body.appendChild(fallbackHost)
+const fallbackRoot = createRoot(fallbackHost)
+const originalFetch = globalThis.fetch
+let transcriptFetches = 0
+globalThis.fetch = async (input, init) => {
+  const url = String(input)
+  if (url.includes('/commander/session-transcript')) {
+    transcriptFetches += 1
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ messages: [
+        { role: 'user', text: '最近一次用户问题' },
+        { role: 'assistant', text: '最近一次助手回答' },
+      ] }),
+    }
+  }
+  if (originalFetch !== undefined) return originalFetch(input, init)
+  throw new Error('fetch unavailable')
+}
+const renderPreviewBody = async (openState) => {
+  const useSession = (selector) => selector({ openState, running: openState === 'loading' })
+  await act(async () => {
+    fallbackRoot.render(React.createElement(previewBodyEntry.component, {
+      sessionId: 'sess_1',
+      t: key => DICTIONARIES.zh[key] ?? key,
+      useSession,
+      renderFactorySlot: () => React.createElement('div', { 'data-fake-official-view': '' }, '官方视图'),
+      onRetry: () => {},
+      onOpen: () => {},
+      attempt: 1,
+    }))
+  })
+}
+await renderPreviewBody('loading')
+await act(async () => { await new Promise(resolve => setTimeout(resolve, 800)) })
+const fallbackEl = fallbackHost.querySelector('[data-session-preview-fallback]')
+check(
+  'official history still loading: recent transcript fallback shows instead of a blank dialog',
+  fallbackEl !== null
+  && fallbackEl.textContent.includes('最近一次用户问题')
+  && fallbackEl.textContent.includes('最近一次助手回答')
+  && transcriptFetches >= 1
+  && fallbackHost.querySelector('[data-fake-official-view]') !== null,
+  JSON.stringify({ transcriptFetches, text: fallbackEl?.textContent?.slice(0, 120) }),
+)
+check(
+  'fallback labels itself as recent messages and offers retry/open actions',
+  fallbackEl?.textContent.includes(DICTIONARIES.zh['board.preview.fallbackTitle']) === true
+  && fallbackEl?.textContent.includes(DICTIONARIES.zh['board.preview.retry']) === true
+  && fallbackEl?.textContent.includes(DICTIONARIES.zh['board.preview.open']) === true,
+)
+await renderPreviewBody('open')
+check(
+  'when official history opens, the fallback unmounts and the official view takes over',
+  fallbackHost.querySelector('[data-session-preview-fallback]') === null
+  && fallbackHost.querySelector('[data-fake-official-view]') !== null,
+)
+globalThis.fetch = originalFetch
+await act(async () => { fallbackRoot.unmount() })
+fallbackHost.remove()
 
 // Task modal: click a card, wait for GET /commander/tasks/:id.
 await act(async () => { boardContainer.querySelectorAll('.dshc-board-card')[0].dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })

@@ -101,6 +101,7 @@ function applyClient(ctx: ClientContext): void {
     },
     openSession,
     failureMessage: () => t('board.preview.failed'),
+    loadFailureMessage: () => t('board.preview.loadFailed'),
   })
   try {
     ctx.effect(() => () => preview.dispose(), 'commander: session preview')
