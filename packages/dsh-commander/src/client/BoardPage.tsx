@@ -427,204 +427,209 @@ function BoardFilterBar({
   const hiddenNames = hiddenLabels.join(t('board.filter.listSeparator'))
   return (
     <div className="dshc-board-filters" role="group" aria-label={t('board.filter.label')}>
-      <span className="dshc-board-filter-title" aria-hidden>
-        <svg viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 5h16l-6.2 7.3v5.2L10 19v-6.7z" />
-        </svg>
-        {t('board.filter.label')}
-      </span>
+      <div className="dshc-board-filter-head">
+        <span className="dshc-board-filter-title" aria-hidden>
+          <svg viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 5h16l-6.2 7.3v5.2L10 19v-6.7z" />
+          </svg>
+          {t('board.filter.label')}
+        </span>
 
-      <label className="dshc-board-filter-item">
-        <span>{t('board.filter.keyword')}</span>
-        <input
-          type="search"
-          className="dshc-board-filter-input"
-          value={filter.keyword}
-          placeholder={t('board.filter.keywordPlaceholder')}
-          aria-label={t('board.filter.keyword')}
-          onChange={event => { onChange({ keyword: event.target.value }) }}
-        />
-      </label>
-
-      <label className="dshc-board-filter-item">
-        <span>{t('board.filter.priority')}</span>
-        <select
-          className="dshc-board-filter-select"
-          value={filter.priority}
-          aria-label={t('board.filter.priority')}
-          onChange={event => { onChange({ priority: event.target.value }) }}
-        >
-          <option value="">{t('board.filter.anyPriority')}</option>
-          {BOARD_PRIORITIES.map(priority => (
-            <option key={priority} value={priority}>{t(priorityLabelKey(priority))}</option>
-          ))}
-        </select>
-      </label>
-
-      <div className="dshc-board-filter-item">
-        <span>{t('board.filter.workspace')}</span>
-        <BoardWorkspaceMultiSelect
-          options={workspaces}
-          selected={filter.workspaceIds}
-          onChange={workspaceIds => { onChange({ workspaceIds }) }}
-          t={t}
-        />
+        <label className="dshc-board-filter-item dshc-board-filter-keyword">
+          <span>{t('board.filter.keyword')}</span>
+          <input
+            type="search"
+            className="dshc-board-filter-input"
+            value={filter.keyword}
+            placeholder={t('board.filter.keywordPlaceholder')}
+            aria-label={t('board.filter.keyword')}
+            onChange={event => { onChange({ keyword: event.target.value }) }}
+          />
+        </label>
+        <div className="dshc-board-filter-actions">
+          <button
+            type="button"
+            className="dshc-board-filter-clear"
+            disabled={!active}
+            onClick={onClear}
+          >
+            {t('board.filter.clear')}
+          </button>
+          {hiddenLabels.length === 0 ? null : (
+            <button
+              type="button"
+              className="dshc-board-filter-restore"
+              data-hidden-count={hiddenLabels.length}
+              title={t('board.filter.restoreHint', { names: hiddenNames })}
+              aria-label={t('board.filter.restoreHint', { names: hiddenNames })}
+              onClick={onRestoreHidden}
+            >
+              {t('board.filter.hidden', { n: hiddenLabels.length, names: hiddenNames })}
+            </button>
+          )}
+          {/* 密度切换：贴右、位于「显示 N/N」左侧；只改卡片渲染，不碰筛选/排序。
+              顶部始终按全局基准高亮；单卡覆盖不改变这里的选中态。 */}
+          <div className="dshc-board-density" role="group" aria-label={t('board.density.label')}>
+            <button
+              type="button"
+              className="dshc-board-density-option"
+              data-density="detailed"
+              data-active={density === 'detailed' ? 'true' : 'false'}
+              aria-pressed={density === 'detailed'}
+              title={t('board.density.detailedHint')}
+              onClick={() => { onDensityChange('detailed') }}
+            >
+              <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+                <rect x="2" y="1.7" width="10" height="10.6" rx="1.5" />
+                <path d="M4.2 4.4h5.6M4.2 6.7h5.6M4.2 9h3.4" />
+              </svg>
+              <span>{t('board.density.detailed')}</span>
+            </button>
+            <button
+              type="button"
+              className="dshc-board-density-option"
+              data-density="compact"
+              data-active={density === 'compact' ? 'true' : 'false'}
+              aria-pressed={density === 'compact'}
+              title={t('board.density.compactHint')}
+              onClick={() => { onDensityChange('compact') }}
+            >
+              <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+                <rect x="1.7" y="2.2" width="10.6" height="4" rx="1.1" />
+                <rect x="1.7" y="7.8" width="10.6" height="4" rx="1.1" />
+              </svg>
+              <span>{t('board.density.compact')}</span>
+            </button>
+          </div>
+          <span className="dshc-board-filter-count" aria-live="polite">
+            {t('board.filter.summary', { shown, total })}
+          </span>
+        </div>
       </div>
 
-      <label className="dshc-board-filter-item">
-        <span>{t('board.filter.session')}</span>
-        <select
-          className="dshc-board-filter-select"
-          value={filter.sessionId}
-          aria-label={t('board.filter.session')}
-          onChange={event => { onChange({ sessionId: event.target.value }) }}
-        >
-          <option value="">{t('board.filter.anySession')}</option>
-          {selectedSessionMissing ? (
-            <option value={filter.sessionId}>
-              {filter.sessionId === BOARD_FILTER_UNSET ? t('board.card.noSession') : filter.sessionId}
-            </option>
-          ) : null}
-          {sessionOptions.map(option => (
-            <option key={option.value} value={option.value}>
-              {optionLabel(option, 'board.card.noSession')}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="dshc-board-filter-grid">
+        <label className="dshc-board-filter-item">
+          <span>{t('board.filter.priority')}</span>
+          <select
+            className="dshc-board-filter-select"
+            value={filter.priority}
+            aria-label={t('board.filter.priority')}
+            onChange={event => { onChange({ priority: event.target.value }) }}
+          >
+            <option value="">{t('board.filter.anyPriority')}</option>
+            {BOARD_PRIORITIES.map(priority => (
+              <option key={priority} value={priority}>{t(priorityLabelKey(priority))}</option>
+            ))}
+          </select>
+        </label>
 
-      <label className="dshc-board-filter-item">
-        <span>{t('board.filter.requirement')}</span>
-        <select
-          className="dshc-board-filter-select"
-          value={filter.requirement}
-          aria-label={t('board.filter.requirement')}
-          onChange={event => { onChange({ requirement: event.target.value }) }}
-        >
-          <option value="">{t('board.filter.anyRequirement')}</option>
-          {selectedRequirementMissing ? (
-            <option value={filter.requirement}>
-              {filter.requirement === BOARD_FILTER_UNSET ? t('board.card.noRequirement') : filter.requirement}
-            </option>
-          ) : null}
-          {requirementOptions.map(option => (
-            <option key={option.value} value={option.value}>
-              {optionLabel(option, 'board.card.noRequirement')}
-            </option>
-          ))}
-        </select>
-      </label>
+        <div className="dshc-board-filter-item">
+          <span>{t('board.filter.workspace')}</span>
+          <BoardWorkspaceMultiSelect
+            options={workspaces}
+            selected={filter.workspaceIds}
+            onChange={workspaceIds => { onChange({ workspaceIds }) }}
+            t={t}
+          />
+        </div>
 
-      <label className="dshc-board-filter-item">
-        <span>{t('board.filter.time')}</span>
-        <select
-          className="dshc-board-filter-select"
-          value={filter.timeField}
-          aria-label={t('board.filter.timeField')}
-          onChange={event => { onChange({ timeField: event.target.value === 'updated' ? 'updated' : 'created' }) }}
-        >
-          <option value="created">{t('board.filter.field.created')}</option>
-          <option value="updated">{t('board.filter.field.updated')}</option>
-        </select>
-      </label>
+        <label className="dshc-board-filter-item">
+          <span>{t('board.filter.session')}</span>
+          <select
+            className="dshc-board-filter-select"
+            value={filter.sessionId}
+            aria-label={t('board.filter.session')}
+            onChange={event => { onChange({ sessionId: event.target.value }) }}
+          >
+            <option value="">{t('board.filter.anySession')}</option>
+            {selectedSessionMissing ? (
+              <option value={filter.sessionId}>
+                {filter.sessionId === BOARD_FILTER_UNSET ? t('board.card.noSession') : filter.sessionId}
+              </option>
+            ) : null}
+            {sessionOptions.map(option => (
+              <option key={option.value} value={option.value}>
+                {optionLabel(option, 'board.card.noSession')}
+              </option>
+            ))}
+          </select>
+        </label>
 
-      <label className="dshc-board-filter-item">
-        <select
-          className="dshc-board-filter-select"
-          value={filter.timeRange}
-          aria-label={t('board.filter.range')}
-          onChange={event => { onChange({ timeRange: (event.target.value as BoardTimeRange) }) }}
-        >
-          {BOARD_TIME_RANGES.map(range => (
-            <option key={range.id} value={range.id}>{t(range.labelKey)}</option>
-          ))}
-        </select>
-      </label>
+        <label className="dshc-board-filter-item">
+          <span>{t('board.filter.requirement')}</span>
+          <select
+            className="dshc-board-filter-select"
+            value={filter.requirement}
+            aria-label={t('board.filter.requirement')}
+            onChange={event => { onChange({ requirement: event.target.value }) }}
+          >
+            <option value="">{t('board.filter.anyRequirement')}</option>
+            {selectedRequirementMissing ? (
+              <option value={filter.requirement}>
+                {filter.requirement === BOARD_FILTER_UNSET ? t('board.card.noRequirement') : filter.requirement}
+              </option>
+            ) : null}
+            {requirementOptions.map(option => (
+              <option key={option.value} value={option.value}>
+                {optionLabel(option, 'board.card.noRequirement')}
+              </option>
+            ))}
+          </select>
+        </label>
 
-      {filter.timeRange === 'custom' ? (
-        <React.Fragment>
-          <label className="dshc-board-filter-item">
-            <span>{t('board.filter.from')}</span>
-            <input
-              type="date"
-              className="dshc-board-filter-date"
-              value={filter.from}
-              max={filter.to === '' ? undefined : filter.to}
-              aria-label={t('board.filter.from')}
-              onChange={event => { onChange({ from: event.target.value }) }}
-            />
-          </label>
-          <label className="dshc-board-filter-item">
-            <span>{t('board.filter.to')}</span>
-            <input
-              type="date"
-              className="dshc-board-filter-date"
-              value={filter.to}
-              min={filter.from === '' ? undefined : filter.from}
-              aria-label={t('board.filter.to')}
-              onChange={event => { onChange({ to: event.target.value }) }}
-            />
-          </label>
-        </React.Fragment>
-      ) : null}
+        <label className="dshc-board-filter-item">
+          <span>{t('board.filter.time')}</span>
+          <select
+            className="dshc-board-filter-select"
+            value={filter.timeField}
+            aria-label={t('board.filter.timeField')}
+            onChange={event => { onChange({ timeField: event.target.value === 'updated' ? 'updated' : 'created' }) }}
+          >
+            <option value="created">{t('board.filter.field.created')}</option>
+            <option value="updated">{t('board.filter.field.updated')}</option>
+          </select>
+        </label>
 
-      <button
-        type="button"
-        className="dshc-board-filter-clear"
-        disabled={!active}
-        onClick={onClear}
-      >
-        {t('board.filter.clear')}
-      </button>
-      {hiddenLabels.length === 0 ? null : (
-        <button
-          type="button"
-          className="dshc-board-filter-restore"
-          data-hidden-count={hiddenLabels.length}
-          title={t('board.filter.restoreHint', { names: hiddenNames })}
-          aria-label={t('board.filter.restoreHint', { names: hiddenNames })}
-          onClick={onRestoreHidden}
-        >
-          {t('board.filter.hidden', { n: hiddenLabels.length, names: hiddenNames })}
-        </button>
-      )}
-      {/* 密度切换：贴右、位于「显示 N/N」左侧；只改卡片渲染，不碰筛选/排序。
-          顶部始终按全局基准高亮；单卡覆盖不改变这里的选中态。 */}
-      <div className="dshc-board-density" role="group" aria-label={t('board.density.label')}>
-        <button
-          type="button"
-          className="dshc-board-density-option"
-          data-density="detailed"
-          data-active={density === 'detailed' ? 'true' : 'false'}
-          aria-pressed={density === 'detailed'}
-          title={t('board.density.detailedHint')}
-          onClick={() => { onDensityChange('detailed') }}
-        >
-          <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-            <rect x="2" y="1.7" width="10" height="10.6" rx="1.5" />
-            <path d="M4.2 4.4h5.6M4.2 6.7h5.6M4.2 9h3.4" />
-          </svg>
-          <span>{t('board.density.detailed')}</span>
-        </button>
-        <button
-          type="button"
-          className="dshc-board-density-option"
-          data-density="compact"
-          data-active={density === 'compact' ? 'true' : 'false'}
-          aria-pressed={density === 'compact'}
-          title={t('board.density.compactHint')}
-          onClick={() => { onDensityChange('compact') }}
-        >
-          <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-            <rect x="1.7" y="2.2" width="10.6" height="4" rx="1.1" />
-            <rect x="1.7" y="7.8" width="10.6" height="4" rx="1.1" />
-          </svg>
-          <span>{t('board.density.compact')}</span>
-        </button>
+        <label className="dshc-board-filter-item">
+          <select
+            className="dshc-board-filter-select"
+            value={filter.timeRange}
+            aria-label={t('board.filter.range')}
+            onChange={event => { onChange({ timeRange: (event.target.value as BoardTimeRange) }) }}
+          >
+            {BOARD_TIME_RANGES.map(range => (
+              <option key={range.id} value={range.id}>{t(range.labelKey)}</option>
+            ))}
+          </select>
+        </label>
+
+        {filter.timeRange === 'custom' ? (
+          <React.Fragment>
+            <label className="dshc-board-filter-item">
+              <span>{t('board.filter.from')}</span>
+              <input
+                type="date"
+                className="dshc-board-filter-date"
+                value={filter.from}
+                max={filter.to === '' ? undefined : filter.to}
+                aria-label={t('board.filter.from')}
+                onChange={event => { onChange({ from: event.target.value }) }}
+              />
+            </label>
+            <label className="dshc-board-filter-item">
+              <span>{t('board.filter.to')}</span>
+              <input
+                type="date"
+                className="dshc-board-filter-date"
+                value={filter.to}
+                min={filter.from === '' ? undefined : filter.from}
+                aria-label={t('board.filter.to')}
+                onChange={event => { onChange({ to: event.target.value }) }}
+              />
+            </label>
+          </React.Fragment>
+        ) : null}
       </div>
-      <span className="dshc-board-filter-count" aria-live="polite">
-        {t('board.filter.summary', { shown, total })}
-      </span>
     </div>
   )
 }

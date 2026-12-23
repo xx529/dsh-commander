@@ -480,37 +480,46 @@ ${BOARD_COLOR_CSS_DARK}
   padding: 8px 20px; border-bottom: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-layer-1);
 }
-/* 顶部筛选条：优先级 × 工作区 × 时间，多条件 AND；窄屏自动换行，不挤压列。 */
+/* 顶部筛选区：头部行（筛选标题 + 关键词 + 清空/密度/计数）+ 自适应筛选字段网格。
+ * 容器查询按看板自身宽度生效（主面板/右侧栏同一套规则），窄屏网格自动 3→2→1 列，
+ * 不再靠零散 flex-wrap 产生不等宽控件与错位。 */
 .dshc-board-filters {
-  flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
-  padding: 7px 20px; border-bottom: 1px solid var(--dsw-alias-border-l1);
+  flex: none; display: flex; flex-direction: column; gap: 8px;
+  padding: 8px 20px; border-bottom: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-base);
+  container-type: inline-size; container-name: board-filters;
   font-size: 11px; color: var(--dsw-alias-label-tertiary);
+}
+.dshc-board-filter-head {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0;
 }
 .dshc-board-filter-title {
   display: inline-flex; align-items: center; gap: 5px; flex: none;
   font-weight: 600; color: var(--dsw-alias-label-secondary);
 }
-.dshc-board-filter-item { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+/* 每个筛选项都是「标签在上、控件占满列宽」，保证同一行控件同高、左右边对齐。 */
+.dshc-board-filter-item {
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0;
+}
 .dshc-board-filter-item > span { color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+.dshc-board-filter-keyword { flex: 1 1 220px; min-width: 0; }
 .dshc-board-filter-select,
 .dshc-board-filter-date,
 .dshc-board-filter-input {
-  height: 24px; min-width: 0; max-width: 190px; padding: 0 6px; border-radius: 6px;
+  width: 100%; height: 24px; min-width: 0; max-width: none; padding: 0 6px; border-radius: 6px;
   font-family: inherit; font-size: 11px; color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1);
   outline: none;
 }
-.dshc-board-filter-date { max-width: 140px; }
-/* 关键词输入：与下拉同高，宽度放得下常见短词；窄屏随筛选条一起换行，不挤压列。 */
-.dshc-board-filter-input { width: 168px; }
+.dshc-board-filter-date { max-width: none; }
+.dshc-board-filter-input { width: 100%; }
 .dshc-board-filter-input::placeholder { color: var(--dsw-alias-label-quaternary); }
 .dshc-board-filter-input[type='search']::-webkit-search-cancel-button { cursor: pointer; }
 /* 工作区多选：触发按钮与下拉同高；浮层绝对定位，不挤压列。 */
-.dshc-board-filter-ws { position: relative; display: inline-flex; min-width: 0; }
+.dshc-board-filter-ws { position: relative; display: inline-flex; width: 100%; min-width: 0; }
 .dshc-board-filter-ws-trigger {
   display: inline-flex; align-items: center; justify-content: space-between; gap: 5px;
-  height: 24px; min-width: 96px; max-width: 190px; padding: 0 6px; border-radius: 6px;
+  height: 24px; width: 100%; min-width: 0; max-width: none; padding: 0 6px; border-radius: 6px;
   font-family: inherit; font-size: 11px; color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1);
   cursor: pointer; outline: none;
@@ -579,10 +588,32 @@ ${BOARD_COLOR_CSS_DARK}
   border-color: var(--dshc-board-accent);
 }
 .dshc-board-filter-restore:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
+/* 头部右侧操作组（清空/恢复隐藏列/密度/计数）：宽屏贴右，窄屏整组换行并保持计数右对齐。 */
+.dshc-board-filter-actions {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0;
+  margin-left: auto;
+}
+/* 筛选字段等宽网格：宽屏 6 列附近，慢慢收窄时由 auto-fit 自动减列；再窄由容器查询切 2 列/1 列。 */
+.dshc-board-filter-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 6px 10px; align-items: end; min-width: 0;
+}
+@container board-filters (max-width: 600px) {
+  .dshc-board-filter-actions { width: 100%; margin-left: 0; }
+  .dshc-board-filter-count { margin-left: auto; }
+}
+@container board-filters (max-width: 420px) {
+  .dshc-board-filter-title { display: none; }
+  .dshc-board-filter-keyword { flex-basis: 100%; }
+  .dshc-board-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container board-filters (max-width: 240px) {
+  .dshc-board-filter-grid { grid-template-columns: minmax(0, 1fr); }
+}
 /* 卡片密度切换：贴右的分段控件；顶部始终按全局基准高亮。 */
 .dshc-board-density {
   display: inline-flex; align-items: center; gap: 2px; flex: none;
-  height: 24px; padding: 2px; margin-left: auto; border-radius: 7px;
+  height: 24px; padding: 2px; margin-left: 0; border-radius: 7px;
   background: var(--dsw-alias-bg-layer-2);
   border: 1px solid var(--dsw-alias-border-l1);
 }
@@ -603,7 +634,7 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-density-option svg { display: block; flex: none; opacity: .82; }
 .dshc-board-density-option[data-active='true'] svg { opacity: 1; }
 .dshc-board-filter-count {
-  margin-left: 8px; white-space: nowrap; font-variant-numeric: tabular-nums;
+  margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-quaternary);
 }
 .dshc-board-tabs {

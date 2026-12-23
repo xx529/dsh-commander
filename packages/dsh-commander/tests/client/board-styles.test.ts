@@ -387,26 +387,65 @@ test('workspace chip restores tone colors and same-color icon/text', () => {
   assert.match(name, /white-space:\s*nowrap;/u)
 })
 
-test('board filter bar right-aligns the density control and count, with no mixed pill', () => {
+test('board filter bar is a responsive head + equal-width field grid, with actions right-aligned', () => {
   const bar = block(STYLES, '.dshc-board-filters')
   assert.match(bar, /display:\s*flex;/u)
-  assert.match(bar, /flex-wrap:\s*wrap;/u)
+  assert.match(bar, /flex-direction:\s*column;/u)
+  assert.match(bar, /container-type:\s*inline-size;/u)
+  assert.match(bar, /container-name:\s*board-filters;/u)
+
+  const head = block(STYLES, '.dshc-board-filter-head')
+  assert.match(head, /display:\s*flex;/u)
+  assert.match(head, /flex-wrap:\s*wrap;/u)
+
+  const grid = block(STYLES, '.dshc-board-filter-grid')
+  assert.match(grid, /display:\s*grid;/u)
+  assert.match(grid, /grid-template-columns:\s*repeat\(auto-fit, minmax\(140px, 1fr\)\);/u)
+  assert.match(grid, /gap:\s*6px 10px;/u)
+
+  // 统一「标签在上、控件占满列宽」的表单网格，各项同高。
+  const item = block(STYLES, '.dshc-board-filter-item')
+  assert.match(item, /flex-direction:\s*column;/u)
+  assert.match(item, /align-items:\s*stretch;/u)
+  const controls = STYLES.slice(
+    STYLES.indexOf('.dshc-board-filter-select,\n.dshc-board-filter-date,\n.dshc-board-filter-input {'),
+  )
+  const controlBlock = controls.slice(0, controls.indexOf('}'))
+  assert.match(controlBlock, /width:\s*100%;/u)
+  assert.match(controlBlock, /height:\s*24px;/u)
+  assert.match(controlBlock, /max-width:\s*none;/u)
+  assert.match(block(STYLES, '.dshc-board-filter-input'), /width:\s*100%;/u)
+  assert.match(block(STYLES, '.dshc-board-filter-ws-trigger'), /width:\s*100%;/u)
+
+  const actions = block(STYLES, '.dshc-board-filter-actions')
+  assert.match(actions, /display:\s*flex;/u)
+  assert.match(actions, /flex-wrap:\s*wrap;/u)
+  assert.match(actions, /margin-left:\s*auto;/u)
+
   const density = block(STYLES, '.dshc-board-density')
   assert.match(density, /height:\s*24px;/u)
   // 顶部按全局基准高亮；没有混合态包装层或 pill 预留。
-  assert.match(density, /margin-left:\s*auto;/u)
+  assert.match(density, /margin-left:\s*0;/u)
   assert.equal(STYLES.includes('.dshc-board-density-wrap'), false)
   assert.equal(STYLES.includes('.dshc-board-density-mixed'), false)
-  const count = block(STYLES, '.dshc-board-filter-count')
-  assert.match(count, /margin-left:\s*8px;/u)
-  assert.match(count, /font-variant-numeric:\s*tabular-nums;/u)
+  assert.match(STYLES, /\.dshc-board-filter-count \{[^}]*margin-left:\s*auto;[^}]*font-variant-numeric:\s*tabular-nums;/u)
+})
+
+test('board filter bar container queries collapse fields to 2 columns then 1 column', () => {
+  assert.match(STYLES, /@container board-filters \(max-width: 600px\) \{[\s\S]*?\.dshc-board-filter-actions \{ width: 100%; margin-left: 0; \}/u)
+  const narrow = STYLES.slice(STYLES.indexOf('@container board-filters (max-width: 420px)'))
+  assert.match(narrow, /\.dshc-board-filter-title \{ display: none; \}/u)
+  assert.match(narrow, /\.dshc-board-filter-keyword \{ flex-basis: 100%; \}/u)
+  assert.match(narrow, /\.dshc-board-filter-grid \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/u)
+  const tiny = STYLES.slice(STYLES.indexOf('@container board-filters (max-width: 240px)'))
+  assert.match(tiny, /\.dshc-board-filter-grid \{ grid-template-columns: minmax\(0, 1fr\); \}/u)
 })
 
 test('keyword input and lane hide/restore controls keep the column geometry', () => {
-  // 关键词输入与下拉同高，固定 168px；筛选条本身已 flex-wrap，窄屏不会挤压列。
+  // 关键词输入与下拉同高，占满自身网格列；窄屏由网格/容器查询统一收列，不挤压列。
   const input = block(STYLES, '.dshc-board-filter-input')
   assert.match(input, /height:\s*24px;/u)
-  assert.match(STYLES, /\n\.dshc-board-filter-input \{ width: 168px; \}/u)
+  assert.match(input, /width:\s*100%;/u)
   assert.match(STYLES, /\.dshc-board-filter-input:focus-visible/u)
 
   // 列头右侧：计数 + 20px 隐藏按钮同一组；整列隐藏由 JS 换 grid 轨道，CSS 不占列宽。

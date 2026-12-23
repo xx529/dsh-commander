@@ -527,6 +527,32 @@ const roundChips = [...doc.querySelectorAll('.dshc-dm-filter')].map(chip => chip
 check('轮次筛选只渲染有事件的轮次且是真实数字', roundChips.length === 2 && roundChips.some(text => text.includes('第 3 轮')), roundChips.join(' | '))
 check('轮次时间线不出现在任何 {round} 字面量', !doc.body.textContent.includes('{round}'))
 
+// ── 响应式筛选区结构：头部（关键词/清空/密度/计数）+ 等宽字段网格 ──────────
+check('筛选区拆为 head + grid + actions 三段', (() => {
+  const bar = doc.querySelector('.dshc-board-filters')
+  const head = bar?.querySelector('.dshc-board-filter-head')
+  const grid = bar?.querySelector('.dshc-board-filter-grid')
+  const actions = bar?.querySelector('.dshc-board-filter-actions')
+  if (bar === null || head === null || grid === null || actions === null) return false
+  return head.contains(bar.querySelector('.dshc-board-filter-input'))
+    && head.contains(actions)
+    && actions.contains(bar.querySelector('.dshc-board-filter-clear'))
+    && actions.contains(bar.querySelector('.dshc-board-density'))
+    && actions.contains(bar.querySelector('.dshc-board-filter-count'))
+    && [...bar.querySelectorAll('.dshc-board-filter-grid select')].length === 5
+    && grid.contains(bar.querySelector('.dshc-board-filter-ws-trigger'))
+})())
+check('筛选区所有控件仍可访问（关键词/优先级/工作区/会话/需求/时间场/范围/清空/密度/计数）', (() => {
+  const bar = doc.querySelector('.dshc-board-filters')
+  if (bar === null) return false
+  return bar.querySelector('.dshc-board-filter-input') !== null
+    && bar.querySelectorAll('.dshc-board-filter-select').length === 5
+    && bar.querySelector('.dshc-board-filter-ws-trigger') !== null
+    && bar.querySelector('.dshc-board-filter-clear') !== null
+    && bar.querySelectorAll('.dshc-board-density-option').length === 2
+    && bar.querySelector('.dshc-board-filter-count') !== null
+})())
+
 window.close()
 const failed = results.filter(result => !result.ok)
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`)
