@@ -447,15 +447,30 @@ test('board filter section has a compact collapsed toggle and hidden full panel'
   assert.match(toggle, /cursor:\s*pointer;/u)
   assert.match(STYLES, /\.dshc-board-filter-toggle\[aria-expanded='true'\] \{/u)
   assert.match(STYLES, /\.dshc-board-filter-toggle\[aria-expanded='true'\] \.dshc-board-filter-chevron \{ transform: rotate\(180deg\); \}/u)
-  assert.match(STYLES, /\.dshc-board-filters\[data-open='false'\] \.dshc-board-filter-keyword > span \{ display: none; \}/u)
   const active = block(STYLES, '.dshc-board-filter-active')
   assert.match(active, /white-space:\s*nowrap;/u)
   assert.match(active, /border-radius:\s*999px;/u)
-  const hidden = STYLES.slice(STYLES.indexOf('.dshc-board-filter-grid[hidden],'))
-  assert.match(hidden, /^[^{]*\{\s*display:\s*none;\s*\}/u)
+  // 布局稳定：徽标固定最小宽度、空态保留槽位；清空按钮常驻（不再 [hidden]）。
+  assert.match(active, /width:\s*60px;/u)
+  assert.match(active, /flex:\s*none;/u)
+  assert.match(STYLES, /\.dshc-board-filter-active\[data-empty='true'\] \{ visibility: hidden; \}/u)
+  assert.match(STYLES, /\.dshc-board-filter-active-count \{ display: none; \}/u)
+  assert.equal(STYLES.includes('.dshc-board-filter-clear[hidden]'), false)
+  const clear = block(STYLES, '.dshc-board-filter-clear')
+  assert.match(clear, /display:\s*inline-flex;/u)
+  assert.match(clear, /min-width:\s*64px;/u)
+  assert.match(STYLES, /\.dshc-board-filter-clear-icon \{ display: none;/u)
+  assert.match(STYLES, /\.dshc-board-filter-clear > span \{ display: none; \}/u)
+  const compact = STYLES.slice(STYLES.indexOf('@container board-filters (max-width: 700px)'))
+  assert.match(compact, /\.dshc-board-filter-active \{ width: 18px; padding: 0 3px; \}/u)
+  assert.match(compact, /\.dshc-board-filter-active-count \{ display: inline; \}/u)
+  assert.match(compact, /\.dshc-board-filter-clear \{ min-width: 24px; width: 24px; padding: 0; gap: 0; \}/u)
+  assert.match(compact, /\.dshc-board-filter-clear-icon \{ display: block; \}/u)
+  const hidden = STYLES.slice(STYLES.indexOf('.dshc-board-filter-grid[hidden] {'))
+  assert.match(hidden, /^\.dshc-board-filter-grid\[hidden\] \{ display: none; \}/u)
+  // 关键词常驻：不能有 [hidden] 隐藏规则。
   assert.equal(STYLES.includes('.dshc-board-filter-keyword[hidden]'), false)
-  assert.match(hidden, /\.dshc-board-filter-grid\[hidden\]/u)
-  assert.match(hidden, /\.dshc-board-filter-clear\[hidden\]/u)
+  assert.match(block(STYLES, '.dshc-board-filter-keyword'), /min-width:\s*70px;/u)
 })
 
 test('keyword input and lane hide/restore controls keep the column geometry', () => {
@@ -478,7 +493,7 @@ test('keyword input and lane hide/restore controls keep the column geometry', ()
   assert.equal(STYLES.includes(".dshc-board-column[data-collapsed"), false)
   assert.equal(STYLES.includes('.dshc-board-column-collapse'), false)
 
-  // 恢复入口常驻筛选条（只在有隐藏列时渲染）：单行、强调色、可聚焦。
+  // 恢复入口改到展开面板的「显示列」条件里（只在有隐藏列时渲染）：单行、强调色、可聚焦。
   const restore = block(STYLES, '.dshc-board-filter-restore')
   assert.match(restore, /white-space:\s*nowrap;/u)
   assert.match(restore, /color:\s*var\(--dshc-board-accent\);/u)
@@ -713,4 +728,42 @@ test('acceptance gap note explains verify is not evidence', () => {
   assert.match(source, /acceptance\.insufficient > 0[\s\S]{0,120}board\.modal\.evidenceGapNote/u)
   assert.match(readFileSync(join(CLIENT_DIR, 'locales.ts'), 'utf8'), /'board\.modal\.evidenceGapNote':\s*'[^']*acceptance\[\]\.evidence/u)
   assert.match(block(STYLES, '.dshc-dm-acc-note'), /color:\s*var\(--dsw-alias-label-quaternary\);/u)
+})
+
+
+test('top filter controls share one compact box size spec', () => {
+  const toggle = block(STYLES, '.dshc-board-filter-toggle')
+  const clear = block(STYLES, '.dshc-board-filter-clear')
+  const density = block(STYLES, '.dshc-board-density')
+  for (const [name, text] of [['toggle', toggle], ['clear', clear], ['density', density]]) {
+    assert.match(text, /height:\s*24px;/u, `${name} height`)
+    assert.match(text, /border-radius:\s*6px;/u, `${name} radius`)
+    assert.match(text, /box-sizing:\s*border-box;/u, `${name} box-sizing`)
+  }
+  const option = block(STYLES, '.dshc-board-density-option')
+  assert.match(option, /font-size:\s*11px;/u)
+  assert.match(option, /height:\s*20px;/u)
+  const controls = STYLES.slice(
+    STYLES.indexOf('.dshc-board-filter-select,\n.dshc-board-filter-date,\n.dshc-board-filter-input {'),
+  )
+  const controlBlock = controls.slice(0, controls.indexOf('}'))
+  assert.match(controlBlock, /height:\s*24px;/u)
+  assert.match(controlBlock, /border-radius:\s*6px;/u)
+  assert.match(controlBlock, /font-size:\s*11px;/u)
+  // 展开态不再为关键词增加独立标签行。
+  assert.equal(STYLES.includes(".dshc-board-filters[data-open='false'] .dshc-board-filter-keyword > span"), false)
+})
+
+test('hidden columns become a full-width condition inside the expanded filter panel', () => {
+  const columns = block(STYLES, '.dshc-board-filter-columns')
+  assert.match(columns, /grid-column:\s*1 \/ -1;/u)
+  const head = block(STYLES, '.dshc-board-filter-columns-head')
+  assert.match(head, /display:\s*flex;/u)
+  const list = block(STYLES, '.dshc-board-filter-columns-list')
+  assert.match(list, /flex-wrap:\s*wrap;/u)
+  const toggle = block(STYLES, '.dshc-board-filter-column-toggle')
+  assert.match(toggle, /min-height:\s*24px;/u)
+  assert.match(toggle, /border-radius:\s*6px;/u)
+  const hidden = block(STYLES, ".dshc-board-filter-column-toggle[data-visible='false']")
+  assert.match(hidden, /color:\s*var\(--dsw-alias-label-quaternary\);/u)
 })

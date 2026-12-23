@@ -494,7 +494,7 @@ ${BOARD_COLOR_CSS_DARK}
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0;
 }
 .dshc-board-filter-toggle {
-  display: inline-flex; align-items: center; gap: 5px; flex: none;
+  display: inline-flex; align-items: center; gap: 5px; flex: none; box-sizing: border-box;
   height: 24px; padding: 0 8px; border-radius: 6px; font-family: inherit; font-size: 11px;
   font-weight: 600; color: var(--dsw-alias-label-secondary); cursor: pointer;
   background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1);
@@ -510,21 +510,22 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-filter-chevron { opacity: .7; transition: transform .14s ease; }
 .dshc-board-filter-toggle[aria-expanded='true'] .dshc-board-filter-chevron { transform: rotate(180deg); }
 .dshc-board-filter-active {
-  display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; flex: none;
+  width: 60px; height: 16px; padding: 0 5px; border-radius: 999px;
   white-space: nowrap; font-size: 9.5px; font-weight: 600;
   color: var(--dshc-board-accent);
   background: color-mix(in srgb, var(--dshc-board-accent) 13%, transparent);
 }
-.dshc-board-filter-grid[hidden],
-.dshc-board-filter-clear[hidden] { display: none; }
+/* 无筛选时徽标不可见但占位：输入关键词后按钮/输入框宽度不跳变。 */
+.dshc-board-filter-active[data-empty='true'] { visibility: hidden; }
+.dshc-board-filter-active-count { display: none; }
+.dshc-board-filter-grid[hidden] { display: none; }
 /* 每个筛选项都是「标签在上、控件占满列宽」，保证同一行控件同高、左右边对齐。 */
 .dshc-board-filter-item {
   display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0;
 }
 .dshc-board-filter-item > span { color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
-.dshc-board-filter-keyword { flex: 1 1 100px; min-width: 90px; }
-/* 折叠态关键词与筛选按钮同一行：隐藏标题文字，输入框仍可通过 placeholder/aria-label 识别。 */
-.dshc-board-filters[data-open='false'] .dshc-board-filter-keyword > span { display: none; }
+.dshc-board-filter-keyword { flex: 1 1 100px; min-width: 70px; }
 .dshc-board-filter-select,
 .dshc-board-filter-date,
 .dshc-board-filter-input {
@@ -591,15 +592,17 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-filter-input:focus-visible,
 .dshc-board-filter-clear:focus-visible { border-color: var(--dsw-alias-border-selected); }
 .dshc-board-filter-clear {
-  height: 24px; padding: 0 9px; border-radius: 6px; font-family: inherit; font-size: 11px;
-  color: var(--dsw-alias-label-secondary); background: transparent; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box;
+  height: 24px; min-width: 64px; padding: 0 9px; border-radius: 6px; font-family: inherit; font-size: 11px;
+  white-space: nowrap; color: var(--dsw-alias-label-secondary); background: transparent; cursor: pointer;
   border: 1px solid var(--dsw-alias-border-l1);
 }
+.dshc-board-filter-clear-icon { display: none; flex: none; }
 .dshc-board-filter-clear:hover:not(:disabled) { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
 .dshc-board-filter-clear:disabled { opacity: .45; cursor: default; }
-/* 已隐藏泳道的唯一恢复入口：常驻筛选条右侧，显示列数 + 列名，点击恢复全部。 */
+/* 展开面板的列可见性条件：已隐藏列时出现的「全部显示」恢复入口。 */
 .dshc-board-filter-restore {
-  height: 24px; padding: 0 9px; border-radius: 6px; font-family: inherit; font-size: 11px;
+  height: 20px; padding: 0 7px; border-radius: 4px; font-family: inherit; font-size: 10.5px;
   cursor: pointer; white-space: nowrap;
   color: var(--dshc-board-accent);
   background: color-mix(in srgb, var(--dshc-board-accent) 10%, transparent);
@@ -610,15 +613,43 @@ ${BOARD_COLOR_CSS_DARK}
   border-color: var(--dshc-board-accent);
 }
 .dshc-board-filter-restore:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
-/* 头部右侧操作组（清空/恢复隐藏列/密度/计数）：宽屏贴右，窄屏整组换行并保持计数右对齐。 */
+/* 头部右侧操作组（清空/密度）：宽屏贴右，窄屏整组换行。 */
 .dshc-board-filter-actions {
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0;
   margin-left: auto;
 }
+/* 列可见性条件：展开面板内整行显示，勾选=显示该列；隐藏列计入「已启用 N 项」。 */
+.dshc-board-filter-columns { grid-column: 1 / -1; }
+.dshc-board-filter-columns-head { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+.dshc-board-filter-columns-head > span { color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+.dshc-board-filter-columns-list { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.dshc-board-filter-column-toggle {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 0 7px;
+  border-radius: 6px; border: 1px solid var(--dsw-alias-border-l1);
+  background: var(--dsw-alias-bg-layer-2); font-size: 11px; line-height: 16px;
+  color: var(--dsw-alias-label-primary); cursor: pointer; white-space: nowrap;
+}
+.dshc-board-filter-column-toggle:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.dshc-board-filter-column-toggle input {
+  flex: none; width: 12px; height: 12px; margin: 0; accent-color: var(--dsw-alias-border-selected); cursor: pointer;
+}
+.dshc-board-filter-column-toggle[data-visible='false'] { color: var(--dsw-alias-label-quaternary); }
 /* 筛选字段等宽网格：宽屏 6 列附近，慢慢收窄时由 auto-fit 自动减列；再窄由容器查询切 2 列/1 列。 */
 .dshc-board-filter-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 6px 10px; align-items: end; min-width: 0;
+}
+@container board-filters (max-width: 700px) {
+  /* 窄屏：徽标收为数字胶囊、清空收为图标，仍为常驻占位，避免输入后宽度变化。 */
+  .dshc-board-filter-active { width: 18px; padding: 0 3px; }
+  .dshc-board-filter-active-count { display: inline; }
+  .dshc-board-filter-active-label {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .dshc-board-filter-clear { min-width: 24px; width: 24px; padding: 0; gap: 0; }
+  .dshc-board-filter-clear > span { display: none; }
+  .dshc-board-filter-clear-icon { display: block; }
 }
 @container board-filters (max-width: 600px) {
   .dshc-board-filters[data-open='true'] .dshc-board-filter-actions { width: 100%; margin-left: 0; }
@@ -631,15 +662,15 @@ ${BOARD_COLOR_CSS_DARK}
 }
 /* 卡片密度切换：贴右的分段控件；顶部始终按全局基准高亮。 */
 .dshc-board-density {
-  display: inline-flex; align-items: center; gap: 2px; flex: none;
-  height: 24px; padding: 2px; margin-left: 0; border-radius: 7px;
+  display: inline-flex; align-items: center; gap: 2px; flex: none; box-sizing: border-box;
+  height: 24px; padding: 1px; margin-left: 0; border-radius: 6px;
   background: var(--dsw-alias-bg-layer-2);
   border: 1px solid var(--dsw-alias-border-l1);
 }
 .dshc-board-density-option {
   display: inline-flex; align-items: center; gap: 4px; flex: none;
   height: 20px; padding: 0 7px; border: 0; border-radius: 5px; font-family: inherit;
-  font-size: 10.5px; line-height: 20px; color: var(--dsw-alias-label-tertiary);
+  font-size: 11px; line-height: 20px; color: var(--dsw-alias-label-tertiary);
   background: transparent; cursor: pointer;
   transition: background-color .12s ease, color .12s ease, box-shadow .12s ease;
 }

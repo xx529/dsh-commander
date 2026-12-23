@@ -400,7 +400,7 @@ function BoardWorkspaceMultiSelect({
 /** Top filter bar: priority × workspace × session × requirement × keyword × time, AND-combined. */
 function BoardFilterBar({
   filter, open, onToggle, onChange, onClear, workspaces, sessionOptions, requirementOptions,
-  hiddenLabels, onRestoreHidden, density, onDensityChange, t,
+  hiddenColumns, onToggleHidden, onRestoreHidden, density, onDensityChange, t,
 }: {
   filter: BoardFilter
   open: boolean
@@ -410,8 +410,9 @@ function BoardFilterBar({
   workspaces: readonly { id: string; name: string }[]
   sessionOptions: readonly BoardFilterOption[]
   requirementOptions: readonly BoardFilterOption[]
-  /** 已隐藏泳道的列名（决定「已隐藏 N 列 · 恢复」是否出现与文案）。 */
-  hiddenLabels: readonly string[]
+  /** 已隐藏的泳道：作为筛选条件之一展示在展开面板中。 */
+  hiddenColumns: readonly BoardColumnId[]
+  onToggleHidden: (column: BoardColumnId) => void
   onRestoreHidden: () => void
   /** 当前全局卡片密度；单卡覆盖不改变这里的选中态。 */
   density: BoardDensity
@@ -420,13 +421,16 @@ function BoardFilterBar({
 }): ReactNode {
   const panelId = React.useId()
   const active = hasBoardFilter(filter)
-  const activeCount = boardFilterActiveCount(filter)
+  const activeCount = boardFilterActiveCount(filter, hiddenColumns.length)
   const selectedSessionMissing = filter.sessionId !== '' && !sessionOptions.some(option => option.value === filter.sessionId)
   const selectedRequirementMissing = filter.requirement !== ''
     && !requirementOptions.some(option => option.value === filter.requirement)
   // 「未设置」分组用卡片同一套文案；其余选项直接用快照里的名字。
   const optionLabel = (option: BoardFilterOption, noneKey: string): string => (option.none === true ? t(noneKey) : option.name)
-  const hiddenNames = hiddenLabels.join(t('board.filter.listSeparator'))
+  const hiddenNames = BOARD_COLUMNS
+    .filter(column => hiddenColumns.includes(column.id))
+    .map(column => t(column.labelKey))
+    .join(t('board.filter.listSeparator'))
   return (
     <div className="dshc-board-filters" data-open={open ? 'true' : 'false'} role="group" aria-label={t('board.filter.label')}>
       <div className="dshc-board-filter-head">
@@ -442,18 +446,24 @@ function BoardFilterBar({
             <path d="M4 5h16l-6.2 7.3v5.2L10 19v-6.7z" />
           </svg>
           <span>{t('board.filter.label')}</span>
-          {activeCount > 0 ? (
-            <span className="dshc-board-filter-active" data-active-count={activeCount}>
-              {t('board.filter.activeCount', { n: activeCount })}
+          {/* 徽标槽位常驻：无筛选时也占位（visibility:hidden），输入关键词后按钮宽度不变。 */}
+          <span
+            className="dshc-board-filter-active"
+            data-active-count={activeCount}
+            data-empty={activeCount === 0 ? 'true' : 'false'}
+            aria-hidden={activeCount === 0 ? true : undefined}
+          >
+            <span className="dshc-board-filter-active-count" aria-hidden="true">{activeCount > 0 ? String(activeCount) : ''}</span>
+            <span className="dshc-board-filter-active-label">
+              {activeCount > 0 ? t('board.filter.activeCount', { n: activeCount }) : ''}
             </span>
-          ) : null}
+          </span>
           <svg className="dshc-board-filter-chevron" viewBox="0 0 12 12" width={9} height={9} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
             <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
           </svg>
         </button>
 
         <label className="dshc-board-filter-item dshc-board-filter-keyword">
-          <span>{t('board.filter.keyword')}</span>
           <input
             type="search"
             className="dshc-board-filter-input"
@@ -467,24 +477,16 @@ function BoardFilterBar({
           <button
             type="button"
             className="dshc-board-filter-clear"
-            hidden={!open && !active}
             disabled={!active}
+            title={t('board.filter.clear')}
+            aria-label={t('board.filter.clear')}
             onClick={onClear}
           >
-            {t('board.filter.clear')}
+            <svg className="dshc-board-filter-clear-icon" viewBox="0 0 12 12" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden focusable="false">
+              <path d="m3 3 6 6M9 3 3 9" />
+            </svg>
+            <span>{t('board.filter.clear')}</span>
           </button>
-          {hiddenLabels.length === 0 ? null : (
-            <button
-              type="button"
-              className="dshc-board-filter-restore"
-              data-hidden-count={hiddenLabels.length}
-              title={t('board.filter.restoreHint', { names: hiddenNames })}
-              aria-label={t('board.filter.restoreHint', { names: hiddenNames })}
-              onClick={onRestoreHidden}
-            >
-              {t('board.filter.hidden', { n: hiddenLabels.length, names: hiddenNames })}
-            </button>
-          )}
           {/* 密度切换：贴右、位于「显示 N/N」左侧；只改卡片渲染，不碰筛选/排序。
               顶部始终按全局基准高亮；单卡覆盖不改变这里的选中态。 */}
           <div className="dshc-board-density" role="group" aria-label={t('board.density.label')}>
@@ -644,6 +646,45 @@ function BoardFilterBar({
             </label>
           </React.Fragment>
         ) : null}
+
+        <div className="dshc-board-filter-item dshc-board-filter-columns">
+          <div className="dshc-board-filter-columns-head">
+            <span>{t('board.filter.columns')}</span>
+            {hiddenColumns.length === 0 ? null : (
+              <button
+                type="button"
+                className="dshc-board-filter-restore"
+                data-hidden-count={hiddenColumns.length}
+                title={t('board.filter.hiddenHint', { n: hiddenColumns.length, names: hiddenNames })}
+                aria-label={t('board.filter.hiddenHint', { n: hiddenColumns.length, names: hiddenNames })}
+                onClick={onRestoreHidden}
+              >
+                {t('board.filter.hidden')}
+              </button>
+            )}
+          </div>
+          <div className="dshc-board-filter-columns-list" role="group" aria-label={t('board.filter.columns')}>
+            {BOARD_COLUMNS.map(column => {
+              const visible = !hiddenColumns.includes(column.id)
+              return (
+                <label
+                  key={column.id}
+                  className="dshc-board-filter-column-toggle"
+                  data-column={column.id}
+                  data-visible={visible ? 'true' : 'false'}
+                >
+                  <input
+                    type="checkbox"
+                    checked={visible}
+                    aria-label={t(column.labelKey)}
+                    onChange={() => { onToggleHidden(column.id) }}
+                  />
+                  <span>{t(column.labelKey)}</span>
+                </label>
+              )
+            })}
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -700,10 +741,6 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
   hiddenRef.current = hidden
   const visibleColumns = React.useMemo(() => boardVisibleColumns(hidden), [hidden])
   const visibleFr = React.useMemo(() => visibleBoardColumnFr(columnFr, hidden), [columnFr, hidden])
-  const hiddenLabels = React.useMemo(
-    () => BOARD_COLUMNS.filter(column => hidden.includes(column.id)).map(column => t(column.labelKey)),
-    [hidden, t],
-  )
   const toggleHidden = React.useCallback((id: BoardColumnId): void => {
     // 卡片会被移出 DOM，不会触发 mouseleave：先收掉悬停高亮，避免残留整板暗淡。
     hoverClearRef.current?.clearNow()
@@ -1293,7 +1330,8 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
           workspaces={workspaceOptions}
           sessionOptions={sessionFilterOptions}
           requirementOptions={requirementFilterOptions}
-          hiddenLabels={hiddenLabels}
+          hiddenColumns={hidden}
+          onToggleHidden={toggleHidden}
           onRestoreHidden={restoreHidden}
           density={density}
           onDensityChange={changeDensity}

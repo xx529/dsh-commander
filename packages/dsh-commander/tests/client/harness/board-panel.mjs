@@ -324,6 +324,8 @@ const filterToggle = () => doc.querySelector('.dshc-board-filter-toggle')
 const filterGrid = () => doc.querySelector('.dshc-board-filter-grid')
 const filterKeywordLabel = () => doc.querySelector('.dshc-board-filter-keyword')
 const activeFilterBadge = () => doc.querySelector('.dshc-board-filter-active')
+const activeFilterLabel = () => activeFilterBadge()?.querySelector('.dshc-board-filter-active-label')?.textContent ?? ''
+const activeFilterCount = () => activeFilterBadge()?.querySelector('.dshc-board-filter-active-count')?.textContent ?? ''
 const keywordInput = () => doc.querySelector('.dshc-board-filter-input')
 const setKeyword = value => {
   const input = keywordInput()
@@ -336,6 +338,12 @@ check('筛选区默认折叠：面板隐藏，关键词输入仍常驻', filterT
   && filterGrid()?.hidden === true
   && filterKeywordLabel()?.hidden === false
   && doc.querySelectorAll('.dshc-board-filter-input').length === 1)
+check('布局稳定占位：空徽标槽位与清空按钮常驻（不因输入出现而改变结构）', activeFilterBadge()?.getAttribute('data-empty') === 'true'
+  && activeFilterLabel() === ''
+  && activeFilterCount() === ''
+  && doc.querySelector('.dshc-board-filter-clear') !== null
+  && doc.querySelector('.dshc-board-filter-clear')?.hidden === false
+  && doc.querySelector('.dshc-board-filter-clear')?.disabled === true)
 check('折叠入口连到筛选面板，密度仍常驻且计数已移除', (() => {
   const controls = filterToggle()?.getAttribute('aria-controls')
   return controls !== null && controls !== undefined && controls === filterGrid()?.id
@@ -429,15 +437,44 @@ check('清空后按钮回到 disabled', await waitFor(() => doc.querySelector('.
 fire(doc.querySelector('.dshc-board-column[data-column="done"] .dshc-board-column-hide'))
 check('隐藏「已验收」列后列头消失', await waitFor(() =>
   doc.querySelector('.dshc-board-column[data-column="done"]') === null))
+check('隐藏列同步为展开面板的列可见性条件（done 未勾选）', (() => {
+  const toggles = [...doc.querySelectorAll('.dshc-board-filter-column-toggle')]
+  return toggles.length === 5
+    && toggles.find(row => row.dataset.column === 'done')?.getAttribute('data-visible') === 'false'
+    && toggles.find(row => row.dataset.column === 'done')?.querySelector('input')?.checked === false
+    && toggles.filter(row => row.getAttribute('data-visible') === 'true').length === 4
+})())
+check('隐藏列计入已启用筛选数', activeFilterLabel() === '已启用 1 项', activeFilterLabel())
+check('旧工具栏恢复提示不再出现', doc.querySelector('.dshc-board-filter-actions .dshc-board-filter-restore') === null
+  && doc.querySelector('.dshc-board-filter-actions')?.textContent?.includes('已隐藏') === false)
+setKeyword('待验收')
+check('隐藏列 + 关键词同时生效时筛选数为 2 项', await waitFor(() => boardCardCount() === 1
+  && activeFilterLabel() === '已启用 2 项'), `${String(boardCardCount())} / ${activeFilterLabel()}`)
+setKeyword('')
+check('清掉关键词后仅剩隐藏列条件（1 项）', await waitFor(() => boardCardCount() === 5
+  && activeFilterLabel() === '已启用 1 项'), `${String(boardCardCount())} / ${activeFilterLabel()}`)
 setWorkspaceSelection(['ws_1'])
 check('隐藏列 + 工作区筛选同时生效（ws_1 只剩 3 张可见卡）', await waitFor(() => boardCardCount() === 3), String(boardCardCount()))
 fire(doc.querySelector('.dshc-board-filter-clear'))
-check('清空筛选不恢复已隐藏列', await waitFor(() => boardCardCount() === 5
+check('清空筛选不恢复已隐藏列，隐藏列仍计入筛选数', await waitFor(() => boardCardCount() === 5
   && doc.querySelector('.dshc-board-column[data-column="done"]') === null
-  && doc.querySelector('.dshc-board-filter-restore') !== null), String(boardCardCount()))
+  && doc.querySelector('.dshc-board-filter-restore') !== null
+  && activeFilterLabel() === '已启用 1 项'), `${String(boardCardCount())} / ${activeFilterLabel()}`)
+check('展开面板的恢复按钮显示「全部显示」', doc.querySelector('.dshc-board-filter-restore')?.textContent === '全部显示')
 fire(doc.querySelector('.dshc-board-filter-restore'))
-check('手动恢复隐藏列后回到 6 张卡', await waitFor(() => boardCardCount() === 6
-  && doc.querySelector('.dshc-board-column[data-column="done"]') !== null), String(boardCardCount()))
+check('手动恢复隐藏列后回到 6 张卡并清空筛选数', await waitFor(() => boardCardCount() === 6
+  && doc.querySelector('.dshc-board-column[data-column="done"]') !== null
+  && activeFilterLabel() === ''), `${String(boardCardCount())} / ${activeFilterLabel()}`)
+// 列可见性条件本身可勾选：取消勾选=隐藏，勾回/全部显示=恢复。
+fire(doc.querySelector('.dshc-board-filter-column-toggle[data-column="done"] input'))
+check('取消勾选「已验收」= 隐藏列并计入筛选数', await waitFor(() =>
+  doc.querySelector('.dshc-board-column[data-column="done"]') === null
+  && activeFilterLabel() === '已启用 1 项'))
+fire(doc.querySelector('.dshc-board-filter-restore'))
+check('勾选条件恢复列后筛选数归零', await waitFor(() =>
+  doc.querySelector('.dshc-board-column[data-column="done"]') !== null
+  && doc.querySelector('.dshc-board-filter-column-toggle[data-column="done"] input')?.checked === true
+  && activeFilterLabel() === ''))
 
 // ── 新增会话/需求筛选维度：选项来自快照，可叠加、计数同步 ─────────────────
 const fieldOf = (taskId, field) => doc.querySelector(`.dshc-board-card[data-task-id="${taskId}"] [data-filter-field="${field}"]`)
@@ -528,7 +565,8 @@ filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('收起后仍是已筛选结果，并显示生效数量', await waitFor(() => filterToggle()?.getAttribute('aria-expanded') === 'false'
   && filterGrid()?.hidden === true
   && boardCardCount() === 1
-  && activeFilterBadge()?.textContent === '已启用 1 项'), activeFilterBadge()?.textContent ?? 'missing')
+  && activeFilterLabel() === '已启用 1 项'
+  && activeFilterCount() === '1'), `${activeFilterLabel()} / ${activeFilterCount()}`)
 check('收起态密度选择保留', compactDensityButton()?.getAttribute('aria-pressed') === 'true')
 filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('再次展开：优先级条件与密度选择仍在', await waitFor(() => filterGrid()?.hidden === false
@@ -537,10 +575,11 @@ check('再次展开：优先级条件与密度选择仍在', await waitFor(() =>
   && compactDensityButton()?.getAttribute('aria-pressed') === 'true'))
 // 收起态也能一键清空；清空后恢复全部结果并隐藏激活徽标。
 filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
-check('再次收起仍保留激活徽标', await waitFor(() => filterGrid()?.hidden === true && activeFilterBadge() !== null))
+check('再次收起仍保留激活徽标', await waitFor(() => filterGrid()?.hidden === true && activeFilterLabel() === '已启用 1 项'))
 doc.querySelector('.dshc-board-filter-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('收起态清空筛选恢复 6 张卡', await waitFor(() => boardCardCount() === 6
-  && activeFilterBadge() === null
+  && activeFilterLabel() === ''
+  && activeFilterBadge()?.getAttribute('data-empty') === 'true'
   && filterGrid()?.hidden === true), String(boardCardCount()))
 filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('清空后再展开：优先级回到全部、密度回到详细', await waitFor(() => filterGrid()?.hidden === false
@@ -558,7 +597,8 @@ check('关键词在折叠态可见可输入', await waitFor(() => filterGrid()?.
 setKeyword('待验收')
 check('折叠态输入关键词即时筛选', await waitFor(() => boardCardCount() === 1
   && keywordInput()?.value === '待验收'
-  && activeFilterBadge()?.textContent === '已启用 1 项'), `${String(boardCardCount())} / ${activeFilterBadge()?.textContent ?? 'missing'}`)
+  && activeFilterLabel() === '已启用 1 项'
+  && activeFilterCount() === '1'), `${String(boardCardCount())} / ${activeFilterLabel()}`)
 filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('展开后关键词值与筛选结果保留，且仍只有一个输入框', await waitFor(() => filterGrid()?.hidden === false
   && keywordInput()?.value === '待验收'
@@ -571,7 +611,8 @@ check('再次收起关键词值仍保留', await waitFor(() => filterGrid()?.hid
 doc.querySelector('.dshc-board-filter-clear').dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('折叠态清空关键词筛选恢复 6 张卡', await waitFor(() => boardCardCount() === 6
   && keywordInput()?.value === ''
-  && activeFilterBadge() === null))
+  && activeFilterLabel() === ''
+  && activeFilterBadge()?.getAttribute('data-empty') === 'true'))
 filterToggle().dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
 check('空值后展开邻居字段仍可用', await waitFor(() => filterGrid()?.hidden === false
   && filterSelectOf(0)?.value === ''))

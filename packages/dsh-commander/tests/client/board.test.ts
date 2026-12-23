@@ -1723,4 +1723,7 @@ test('boardFilterActiveCount counts active dimensions without counting time fiel
   })), 6)
   assert.equal(boardFilterActiveCount(filter({ timeField: 'updated' })), 0)
   assert.equal(boardFilterActiveCount(filter({ timeRange: 'all', from: '2026-12-01' })), 0)
+  assert.equal(boardFilterActiveCount(EMPTY_BOARD_FILTER, 0), 0)
+  assert.equal(boardFilterActiveCount(EMPTY_BOARD_FILTER, 3), 1)
+  assert.equal(boardFilterActiveCount(filter({ keyword: 'api' }), 2), 2)
 })
