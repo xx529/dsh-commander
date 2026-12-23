@@ -1,0 +1,43 @@
+=== typecheck ===
+packages/dsh-commander prepare: Done
+Done in 4.2s using pnpm v11.22.0
+$ tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.client.json --noEmit
+=== test ===
+# tests 1221
+# pass 1221
+# fail 0
+# duration_ms 9927.596458
+=== build ===
+✔ Build complete in 63ms
+[wrap-client] wrote lib/client.js (1102559 bytes)
+$ tsdown --config tsdown.window.config.ts && mv lib/window.iife.js lib/window.js
+ℹ lib/window.iife.js  1.06 MB
+✔ Build complete in 83ms
+=== cargo test ===
+
+running 5 tests
+test tests::board_columns_are_five_and_queued_is_not_locatable ... ok
+test tests::point_in_ball_uses_negative_multi_monitor_coordinates ... ok
+test tests::floating_overlay_stays_above_fullscreen_spaces ... ok
+test tests::point_in_ball_hits_center_and_rejects_window_corners ... ok
+test tests::quick_hover_delay_is_short_enough_to_feel_immediate ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+=== verify-bundle ===
+  "file": "packages/dsh-commander/lib/client.js",
+  "ok": true,
+  "failed": [],
+  "checks": {
+    "startsWithLoader": true,
+    "hasModuleInit": true,
+    "hasToStringTag": true,
+    "endsWithReturn": true,
+    "requiresReact": true,
+    "requiresJsxRuntime": true,
+    "noBundledReact": true,
+    "exportsApply": true,
+    "exportsInject": true,
+    "sizeBytes": 1102559
+  }
+}

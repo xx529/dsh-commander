@@ -1,0 +1,27 @@
+capturedAt=2026-12-23T03:59:53Z
+plugin_manager: remove_bundle dsh-commander -> applied (removed 0.4.11)
+plugin_manager: install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.4.12/dsh-commander-0.4.12-release.tgz -> stage=enable enabled=true changed=true application=restart-required restartReason=unmanaged-plugin version=0.4.12
+pnpm log: + dsh-commander 0.4.12
+--- before ---
+installedVersion=0.4.11
+profileSpecifier=https://github.com/xx529/dsh-commander/releases/download/v0.4.11/dsh-commander-0.4.11-release.tgz
+nativeShellSha=07ac6104de6ca8a05ca9925329189126f856c86b08f08f8f0a6bcb6d5370aed0
+--- after ---
+installedVersion=0.4.12 engines={'dsh': '>=0.2.0-rc.2 <0.4.0'} prepare=None
+profileSpecifier=https://github.com/xx529/dsh-commander/releases/download/v0.4.12/dsh-commander-0.4.12-release.tgz
+5827e93ad70345b39ef57f1fd5b1784d8207fd06b7bfeeb7470310981f01050f  installed/lib/host/index.js
+d3802ec51d9a293da3dd26c765176ebe07639bd3007a7e92e799515cec0d133e  installed/lib/host/api/server.js
+523a1288532b312502832ced3db21f5e8234bbae8818390fe10fc70513ad2ec7  installed/lib/window.js
+892efbd575c9dac8e8b339fb4efec866f4130b73e80cfd730f06d499144b699f  installed/lib/client.js
+3d1a4aecdb088cc55b4cd67b1d4be9c8170946dfdfbf03b18f9b3047445105d5  installed/native/dist/darwin-arm64/dsh-commander-shell
+--- live HMR observation (no DSH process restart) ---
+hostPid=23848 (unchanged since 09:04:42); new shell pid=98976 started 11:58:26
+health(cookie)=200 nativeShell=running nativeShellPid=98976 binding=bound panel=present
+timeline={"processStartedAt":1797987882316,"applyStartedAt":1797998304577,"readyAt":1797998306084}
+window(token)=200 bytes=1060344
+--- installed shell CGWindowList (DSH AXFullScreen=true, foreground=DeepSeek Harness) ---
+pid=98976 owner=dsh-commander-shell id=11497 layer=0 on=0 pos=0,580 size=500x500 title=
+pid=98976 owner=dsh-commander-shell id=11496 layer=1000 on=0 pos=0,0 size=828x30 title=
+pid=98976 owner=dsh-commander-shell id=11495 layer=25 on=1 pos=1484,936 size=336x124 title=Commander
+pid=98976 owner=dsh-commander-shell id=11494 layer=0 on=0 pos=750,128 size=420x660 title=Commander
+pid=98976 owner=dsh-commander-shell id=11493 layer=25 on=1 pos=1820,932 size=76x76 title=Commander
