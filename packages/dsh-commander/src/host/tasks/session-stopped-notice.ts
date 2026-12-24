@@ -116,7 +116,7 @@ export function buildSessionStoppedText(view: SessionStoppedView): string {
   }
   lines.push(
     '下一步（只做其中一件；拿不准就先问用户）：',
-    `- 有产出：调用 commander_task_report(taskId=${task.id}, sessionId=${sessionId}, seqFrom=…, seqTo=…, outcome=delivered|partial, summary=…, acceptance=[{text, evidence, derivedFromSeq}]) 整理本轮结果。`,
+    `- 有产出：调用 commander_task_report(taskId=${task.id}, sessionId=${sessionId}, seqFrom=…, seqTo=…, outcome=delivered|partial, summary=…, acceptance=[{text, evidence, derivedFromSeq}], conclusionTags=[{text, tone}]) 整理本轮结果（conclusionTags 可选：≤5 个结论关键词、每个 ≤16 字、tone=positive|neutral|warn|risk；没有就省略）。`,
     '- 无产出：自动待报任务不接受 outcome=no_progress；如需记录请用 outcome=blocked + 非空 summary 说明原因，或先向用户报告「本轮无产出」。',
     '- 续派：调用 commander_task_dispatch(taskId=…, requestId=<新ID>, prompt=<你写给工作会话的全文>)，继续这张卡。',
     '- 取消：这是人的动作，先问用户；用户同意后再取消。不要因为会话停了就自行取消。',

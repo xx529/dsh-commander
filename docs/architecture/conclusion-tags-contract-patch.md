@@ -1,0 +1,69 @@
+# 待验收卡「结论标签」契约补丁（2026-12-25 · task_my1lwn15249860）
+
+> 状态：已实现（v0.5.0）。仅加法字段：不改状态机、不改验收/审批、不改写入口。
+> 设计依据：`prototype/task-card-conclusion/README.md`（用户拍板：C 方案「角标 + 底部关键词」，tone 由指挥官落库）。
+
+## 1. `commander_task_report` 入参（可选）
+
+- 新增可选 `conclusionTags: Array<{ text: string; tone?: 'positive'|'neutral'|'warn'|'risk' }>`。
+  - 最多 5 条（`CONCLUSION_TAGS_MAX=5`）、每条 text 最多 16 字（`CONCLUSION_TAG_TEXT_MAX=16`）。
+  - **归一化**（Host execute）：trim、折叠空白为单空格、空串跳过、去重（按截断后文本）、每条按码点截到 16 字、取前 5 条、非法/缺省 tone → `neutral`。
+  - **超限只截断、永不因为标签拒绝整份报告**（`summary` 仍必填、验收/状态规则不变）。
+  - 同轮再次 report 替换整个 `reportSummary`（不带 `conclusionTags` = 清掉旧标签）；下一轮 `commander_task_dispatch` 把整个 `reportSummary` 归档到 `acceptanceHistory[].reportSummary` 并清空当前（既有生命周期，无需额外代码）。
+- 运行时参数 schema 与 `acceptance` 同口径：`type:'array'`，`items:{ type:'object', additionalProperties:true }`（逐项字段在 execute 里校验/归一化，避免坏标签阻断报告）。
+- 工具描述补充：标签是「从本次报告窗口提炼的短结论关键词」，不新增事实、不复述验收计数；不复述 verdict。
+- 不做 `conclusionHeadline`（C 方案不需要；v1 不做）——如未来新增为独立可选字段，须另补契约。
+
+## 2. 存储（`ReportSummary` 内，无 DDL / 无迁移）
+
+```ts
+export type ConclusionTone = 'positive' | 'neutral' | 'warn' | 'risk'
+export interface ConclusionTag { text: string; tone: ConclusionTone }
+export interface ReportSummary {
+  text: string; at: number; round?: number
+  conclusionTags?: ConclusionTag[]   // 2026-12-25 新增，可选；旧记录缺省
+}
+```
+- 挂在 `reportSummary` 内：Shared history (`AcceptanceRound.reportSummary`) 自动携带；旧记录天然通过，`isReportSummary` 允许缺省，存在时必须 0–5 条、text 1–16、tone 四选一。
+- `TaskRecord` 不新增顶层字段；SQLite `extra_json` 承载（`store/sqlite/mappers.ts`），**无 schema DDL 变更、无数据迁移/回填**。
+
+## 3. 快照 / SSE / 详情投影（加法、均可选）
+
+- `TaskView`（`GET /commander/state` 与 SSE `task.updated` 共用 `buildTaskView`）新增：
+  - `conclusionTags?: ConclusionTag[]`（来自 `task.reportSummary.conclusionTags`，仅非空时带）
+  - `reportOutcome?: 'delivered'|'partial'|'blocked'|'no_progress'`（此前仅 Host 内部使用；本期对客户端暴露）
+- 不新增 SSE 事件；`task.updated` 仍复用整行 `task`；清空/换轮自动消失（客户端整行覆盖）。
+- 详情 `GET /commander/tasks/:id`：`reportSummary` 整对象（已含 conclusionTags）、`acceptanceHistory[].reportSummary` 自动带；无需额外拼装。
+- `commander_task_get`：`summaryView` 透传 `conclusionTags`；输出 schema 的当前 `reportSummary` 与 `acceptanceHistory[].reportSummary` 各加可选 `conclusionTags: Array<{text, tone}>`（保持 `additionalProperties:false` 一致）。
+
+## 4. Client 展示（C 方案，仅 review 卡）
+
+- **仅** `column.id === 'review'` 的详细卡片：
+  - 标题右上角 **角标** `.dshc-concl-verdict[data-tone=...]`：由快照计数/`reportPending`/`reportOutcome` 派生的 verdict（服务端不产 verdict）：
+    `reportPending` → pending「待整理」；`acceptanceCount===0` → neutral「无验收项」；`evidenceInsufficientCount>0` → risk「缺 N 项」；
+    `reportOutcome==='partial'` → warn「部分交付」；其余 → positive「{n}/{n}」。`accent` 口径：证据齐只表示有据，不等于已验收（tooltip 写明）。
+  - **底部关键词** `.dshc-concl-kw`：`conclusionTags.slice(0,5)` 全部直列（无 +N、无收起、无浮层），flex-wrap 自然换行；
+    长词 `white-space: normal; overflow-wrap:anywhere; max-width:100%`（不省略号、不丢字）；
+    中性浅底 + 发丝内描边 + 左侧 5px 色调圆点 + 中性文字；risk/warn 文字轻染 34%/24%；
+    **位置**：身份区之后 → 关键词块 → `.dshc-board-card-foot` 的 `border-top` 发丝分割线 → 时间脚标（关键词在分割线上方；关键词块自身不画 border-top）。
+  - 旧记录没有 `conclusionTags` → 不渲染关键词块（**不显示「暂无结论标签」占位**）；角标仍按计数显示。
+  - 交互：hover/focus 关键词或角标 → 共享 tooltip（BoardPage 根部 fixed，`role=tooltip`）；点关键词 → `openDrawer(taskId, tag)` 并在 TaskModal「结论关键词」区高亮 + `scrollIntoView`；点角标/整卡 → 详情；Esc 关；键盘可聚焦（原生 button）；≤700px 视口或 `any-pointer:coarse` 时关键词点击高度 ≥24px。
+- 紧凑密度不渲染结论区（与现有 compact 卡只显示标题+工作区一致）。
+- `TaskModal`：左侧 meta 列新增「结论关键词」区（当前轮 `detail.reportSummary.conclusionTags`）；timeline 的 report 详情轮次也在 reportSummary 后渲染该轮关键词（`buildTaskRounds` 从 `detail.reportSummary` / `acceptanceHistory[].reportSummary` 取）。
+- `locales.ts` zh/en 同步新增 `board.conclusion.*`（verdict/tip/色调/tagAria/tagTip/groupAria/详情标题与计数）。
+
+## 5. 兼容性
+
+- 旧 Host + 新 Client：快照无 `conclusionTags`/`reportOutcome` → 仅显示角标（计数）；无关键词；不报错（字段可选 + `conclusionTagsOf` 空数组防御）。
+- 新 Host + 旧 Client：多字段被忽略；`reportSummary` 多可选子字段；旧 UI 不变。
+- 旧记录：不回填；不显示关键词；角标按旧计数照常。回滚旧版本包安全（字段在 `extra_json`，旧 `isTaskRecord` 不拒绝未知键）。
+
+## 6. 测试
+
+- `tests/unit/conclusion-tags.test.ts`：schema/旧 shape/5 条上限/16 字上限/非法 tone；`buildTaskView` 投影；client `conclusionVerdictOf` 优先级与 `conclusionTagsOf` slice/tone 兜底。
+- `tests/unit/report-tool.test.ts`：归一化/去重/截断/取前 5/非法 tone→neutral；同轮重报清空旧标签；坏标签不拒绝报告。
+- `tests/unit/tool-output-schema.test.ts`：带 `conclusionTags` 的 `commander_task_get` 输出合真实 schema（当前 + 历史 reportSummary）。
+- `tests/integration/shared-session.test.ts`：report 后 SSE `task.updated`、GET 快照、详情都带 `conclusionTags` + `reportOutcome`；未 report 的旧任务不带字段。
+- `tests/integration/m5-continue.test.ts`：下一轮 dispatch 归档 `acceptanceHistory[].reportSummary.conclusionTags` 并清当前。
+- `tests/client/board.test.ts`：`buildTaskRounds` 当前/历史轮次 `conclusionTags`。
+- `tests/client/harness/board-conclusion-tags.mjs`：真实 bundle + jsdom：角标/关键词全直列/6→5/长词/旧记录/非 review 不渲染/无 +N；关键词在身份后、footer 分割线前（DOM 顺序 + footer border）；hover/focus tooltip；点词/角标高亮详情；无标签详情不占位。

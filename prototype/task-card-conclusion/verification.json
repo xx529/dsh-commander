@@ -1,0 +1,481 @@
+{
+  "generatedAt": "2026-12-24T16:05:12.047Z",
+  "round": "R2 · 按用户批注：C 方案角标 + 底部关键词，最多 5 个全部直列，不可收起",
+  "viewport": "1440x960, headless Chrome via CDP",
+  "summary": {
+    "total": 55,
+    "passed": 55,
+    "failed": []
+  },
+  "measurements": {
+    "C-252-us-east": {
+      "count": 7,
+      "totalChips": 28,
+      "cardW": 251.2,
+      "cardH": 187.3,
+      "deltaH": 47,
+      "kwH": 42,
+      "rows": 2,
+      "chips": [
+        "美东未上架",
+        "仅北京/新加坡",
+        "美东仅非实时",
+        "网关可达≠模型可用"
+      ],
+      "visible": 4,
+      "inBounds": true,
+      "moreEls": 0,
+      "popEls": 0,
+      "plusTexts": 0,
+      "verdict": "5/5",
+      "hasCornerBadge": true,
+      "titleText": "核实us-east-1站点是否有qwen实时模型",
+      "unread": true,
+      "dotBg": "rgb(255, 126, 126)",
+      "chipBg": "rgba(255, 255, 255, 0.047)",
+      "chipTextColor": "color(srgb 0.937882 0.773647 0.789176)",
+      "kwBeforeFoot": true,
+      "kwAfterIdentity": true,
+      "kwNextSibling": true,
+      "kwInFoot": false,
+      "footBorderTop": "1px",
+      "kwBorderTop": "0px",
+      "hScroll": false
+    },
+    "widths": {
+      "164": {
+        "cardW": 163.2,
+        "heights": [
+          223,
+          245,
+          201,
+          251.3,
+          179,
+          223,
+          229.3
+        ],
+        "chipCounts": [
+          4,
+          5,
+          3,
+          5,
+          3,
+          4,
+          4
+        ],
+        "five": {
+          "h": 245,
+          "deltaH": 111,
+          "chips": [
+            "v0.4.18 已发布",
+            "已装 desktop",
+            "待手动重启",
+            "三份资产已核对",
+            "1231 测试通过"
+          ],
+          "rows": 5,
+          "allIn": true,
+          "clipped": 0
+        }
+      },
+      "196": {
+        "cardW": 195.2,
+        "heights": [
+          201,
+          201,
+          201,
+          207.3,
+          179,
+          179,
+          207.3
+        ],
+        "chipCounts": [
+          4,
+          5,
+          3,
+          5,
+          3,
+          4,
+          4
+        ],
+        "five": {
+          "h": 201,
+          "deltaH": 67,
+          "chips": [
+            "v0.4.18 已发布",
+            "已装 desktop",
+            "待手动重启",
+            "三份资产已核对",
+            "1231 测试通过"
+          ],
+          "rows": 3,
+          "allIn": true,
+          "clipped": 0
+        }
+      },
+      "220": {
+        "cardW": 219.2,
+        "heights": [
+          179,
+          201,
+          179,
+          207.3,
+          179,
+          179,
+          207.3
+        ],
+        "chipCounts": [
+          4,
+          5,
+          3,
+          5,
+          3,
+          4,
+          4
+        ],
+        "five": {
+          "h": 201,
+          "deltaH": 67,
+          "chips": [
+            "v0.4.18 已发布",
+            "已装 desktop",
+            "待手动重启",
+            "三份资产已核对",
+            "1231 测试通过"
+          ],
+          "rows": 3,
+          "allIn": true,
+          "clipped": 0
+        }
+      },
+      "252": {
+        "cardW": 251.2,
+        "heights": [
+          187.3,
+          210.3,
+          187.3,
+          210.3,
+          187.3,
+          187.3,
+          187.3
+        ],
+        "chipCounts": [
+          4,
+          5,
+          3,
+          5,
+          3,
+          4,
+          4
+        ],
+        "five": {
+          "h": 210.3,
+          "deltaH": 88,
+          "chips": [
+            "v0.4.18 已发布",
+            "已装 desktop",
+            "待手动重启",
+            "三份资产已核对",
+            "1231 测试通过"
+          ],
+          "rows": 3,
+          "allIn": true,
+          "clipped": 0
+        }
+      }
+    },
+    "boundary": {
+      "count": 12,
+      "pendBadge": "待整理",
+      "pendReport": true,
+      "pendHint": "报告整理中，暂无结论可展示",
+      "pendChips": 0,
+      "gapBadge": "缺 1 项",
+      "gapTip": "验收结论 · 1 项缺证据：5 条验收项里有 1 条没有写 evidence（state=insufficient）。",
+      "gapChips": 4,
+      "partBadge": "部分交付",
+      "partChips": 5,
+      "legacyBadge": "4/4",
+      "legacyHint": "暂无结论标签（旧记录或未产出）",
+      "longChips": 5,
+      "longTexts": [
+        "v0.4.18 三资产 SHA 全部一致",
+        "desktop 安装返回 restart-required",
+        "待手动完全退出 DSH 后复验",
+        "1231/1231 单测通过",
+        "pnpm-lock 残留引用已清理"
+      ],
+      "sixthShown": false,
+      "longHasDidNot": true,
+      "plus": 0
+    },
+    "long164": {
+      "h": 301,
+      "kwH": 162,
+      "chips": [
+        {
+          "t": "v0.4.18 三资产 SHA 全部一致",
+          "h": 32,
+          "w": 137.2
+        },
+        {
+          "t": "desktop 安装返回 restart-required",
+          "h": 32,
+          "w": 137.2
+        },
+        {
+          "t": "待手动完全退出 DSH 后复验",
+          "h": 32,
+          "w": 137.2
+        },
+        {
+          "t": "1231/1231 单测通过",
+          "h": 18,
+          "w": 104.8
+        },
+        {
+          "t": "pnpm-lock 残留引用已清理",
+          "h": 32,
+          "w": 137.2
+        }
+      ],
+      "wrapped": 4,
+      "allIn": true,
+      "hScroll": false
+    },
+    "mobile": {
+      "cols": 1,
+      "reviewCol": true,
+      "boardW": 390,
+      "cardW": 350,
+      "chips": 28,
+      "visible": 28,
+      "tapH": 24,
+      "firstRows": 2,
+      "more": 0,
+      "hScroll": false
+    }
+  },
+  "checks": {
+    "真实待验收卡 7 张": {
+      "pass": true,
+      "detail": "actual=7 expected=7"
+    },
+    "全部直列：28 个关键词标签都渲染出来了（4+5+3+5+3+4+4）": {
+      "pass": true,
+      "detail": "actual=28 expected=28"
+    },
+    "卡宽 ≈252": {
+      "pass": true,
+      "detail": "251.2"
+    },
+    "第 1 张卡：4 个关键词全部可见（无隐藏、无 +N）": {
+      "pass": true,
+      "detail": "[\"美东未上架\",\"仅北京/新加坡\",\"美东仅非实时\",\"网关可达≠模型可用\"]"
+    },
+    "第 1 张卡：标签行自然换行为 2 行": {
+      "pass": true,
+      "detail": "2"
+    },
+    "关键词标签都在关键词块边界内，不溢出/不裁切": {
+      "pass": true,
+      "detail": "true"
+    },
+    "页面里没有任何 +N / 展开浮层 / 收起控件": {
+      "pass": true,
+      "detail": "[0,0,0]"
+    },
+    "角标徽章在标题右上角：5/5": {
+      "pass": true,
+      "detail": "5/5"
+    },
+    "首张未读徽标仍与角标共存": {
+      "pass": true,
+      "detail": ""
+    },
+    "1440 无横向滚动": {
+      "pass": true,
+      "detail": ""
+    },
+    "关键词块在身份区之后、.tc-foot 发丝分割线之前（DOM 顺序）": {
+      "pass": true,
+      "detail": "[true,true,true,false]"
+    },
+    "发丝分割线保留在关键词下方：.tc-foot 有 1px border-top，关键词块无 border-top": {
+      "pass": true,
+      "detail": "1px/0px"
+    },
+    "新关键词视觉：有浅底 + 圆点（非透明/非纯文字）": {
+      "pass": true,
+      "detail": "rgba(255, 255, 255, 0.047) / rgb(255, 126, 126)"
+    },
+    "新增高度预算：252 宽、4 词≈+50px（>30 且 <70）": {
+      "pass": true,
+      "detail": "47"
+    },
+    "252 宽：卡宽 ≈252": {
+      "pass": true,
+      "detail": "251.2"
+    },
+    "252 宽：5 个关键词全部直列（不截断）": {
+      "pass": true,
+      "detail": "[\"v0.4.18 已发布\",\"已装 desktop\",\"待手动重启\",\"三份资产已核对\",\"1231 测试通过\"]"
+    },
+    "252 宽：5 词自然换行（2–5 行），全部在界内、无横向溢出": {
+      "pass": true,
+      "detail": "{\"rows\":3,\"allIn\":true,\"hScroll\":false}"
+    },
+    "252 宽：所有可见标签都完整显示（无 ellipsis 裁切）": {
+      "pass": true,
+      "detail": "[4,5,3,5,3,4,4]"
+    },
+    "220 宽：卡宽 ≈220": {
+      "pass": true,
+      "detail": "219.2"
+    },
+    "220 宽：5 个关键词全部直列（不截断）": {
+      "pass": true,
+      "detail": "[\"v0.4.18 已发布\",\"已装 desktop\",\"待手动重启\",\"三份资产已核对\",\"1231 测试通过\"]"
+    },
+    "220 宽：5 词自然换行（2–5 行），全部在界内、无横向溢出": {
+      "pass": true,
+      "detail": "{\"rows\":3,\"allIn\":true,\"hScroll\":false}"
+    },
+    "220 宽：所有可见标签都完整显示（无 ellipsis 裁切）": {
+      "pass": true,
+      "detail": "[4,5,3,5,3,4,4]"
+    },
+    "196 宽：卡宽 ≈196": {
+      "pass": true,
+      "detail": "195.2"
+    },
+    "196 宽：5 个关键词全部直列（不截断）": {
+      "pass": true,
+      "detail": "[\"v0.4.18 已发布\",\"已装 desktop\",\"待手动重启\",\"三份资产已核对\",\"1231 测试通过\"]"
+    },
+    "196 宽：5 词自然换行（2–5 行），全部在界内、无横向溢出": {
+      "pass": true,
+      "detail": "{\"rows\":3,\"allIn\":true,\"hScroll\":false}"
+    },
+    "196 宽：所有可见标签都完整显示（无 ellipsis 裁切）": {
+      "pass": true,
+      "detail": "[4,5,3,5,3,4,4]"
+    },
+    "164 宽：卡宽 ≈164": {
+      "pass": true,
+      "detail": "163.2"
+    },
+    "164 宽：5 个关键词全部直列（不截断）": {
+      "pass": true,
+      "detail": "[\"v0.4.18 已发布\",\"已装 desktop\",\"待手动重启\",\"三份资产已核对\",\"1231 测试通过\"]"
+    },
+    "164 宽：5 词自然换行（2–5 行），全部在界内、无横向溢出": {
+      "pass": true,
+      "detail": "{\"rows\":5,\"allIn\":true,\"hScroll\":false}"
+    },
+    "164 宽：所有可见标签都完整显示（无 ellipsis 裁切）": {
+      "pass": true,
+      "detail": "[4,5,3,5,3,4,4]"
+    },
+    "宽度收窄时卡片确实变高（164 > 252）": {
+      "pass": true,
+      "detail": "223 > 187.3"
+    },
+    "220 宽：全部 7 张卡都有 28 个标签": {
+      "pass": true,
+      "detail": "[4,5,3,5,3,4,4]"
+    },
+    "各卡标签数 = 4/5/3/5/3/4/4": {
+      "pass": true,
+      "detail": "actual=[4,5,3,5,3,4,4] expected=[4,5,3,5,3,4,4]"
+    },
+    "边界样例后 12 张待验收卡": {
+      "pass": true,
+      "detail": "actual=12 expected=12"
+    },
+    "待报样例：角标「待整理」+ 待报徽标 + 说明文字，无关键词": {
+      "pass": true,
+      "detail": "{\"count\":12,\"pendBadge\":\"待整理\",\"pendReport\":true,\"pendHint\":\"报告整理中，暂无结论可展示\",\"pendChips\":0,\"gapBadge\":\"缺 1 项\",\"gapTip\":\"验收结论 · 1 项缺证据：5 条验收项里有 1 条没有写 evidence（state=insufficient）。\",\"gapChips\":4,\"partBadge\":\"部分交付\",\"partChips\":5,\"legacyBadge\":\"4/4\",\"legacyHint\":\"暂无结论标签（旧记录或未产出）\",\"longChips\":5,\"longTexts\":[\"v0.4.18 三资产 SHA 全部一致\",\"desktop 安装返回 restart-required\",\"待手动完全退出 DSH 后复验\",\"1231/1231 单测通过\",\"pnpm-lock 残留引用已清理\"],\"sixthShown\":false,\"longHasDidNot\":true,\"plus\":0}"
+    },
+    "缺证据样例：角标「缺 1 项」+ 4 个关键词仍在": {
+      "pass": true,
+      "detail": "[\"缺 1 项\",4]"
+    },
+    "部分交付样例：角标「部分交付」+ 5 个关键词": {
+      "pass": true,
+      "detail": "[\"部分交付\",5]"
+    },
+    "旧记录样例：角标「4/4」+ 暂无结论标签": {
+      "pass": true,
+      "detail": "[\"4/4\",\"暂无结论标签（旧记录或未产出）\"]"
+    },
+    "上限样例：数据 6 个标签 → 只渲染前 5 个（第 6 个不出现）": {
+      "pass": true,
+      "detail": "[5,false]"
+    },
+    "边界页：没有 +N / 不需要收起": {
+      "pass": true,
+      "detail": ""
+    },
+    "164 宽 + 长词：超长标签在 chip 内折成 2 行展示完整文字（不省略）": {
+      "pass": true,
+      "detail": "{\"wrapped\":4,\"allIn\":true}"
+    },
+    "164 宽 + 长词：5 个标签仍全部可见": {
+      "pass": true,
+      "detail": "5"
+    },
+    "hover 关键词仍显示 tooltip（含色调含义与点击提示）": {
+      "pass": true,
+      "detail": "美东未上架 · 风险：对目标的否定结论、阻塞或隐患（点击查看完整结论）"
+    },
+    "点击关键词 → 详情抽屉 + 高亮该标签 + 定位提示": {
+      "pass": true,
+      "detail": "{\"open\":true,\"text\":\"美东未上架 · 风险：对目标的否定结论、阻塞或隐患（点击查看完整结论）\",\"drawer\":true,\"highlight\":\"美东未上架风险\",\"locator\":\"已定位标签：美东未上架\",\"accRows\":5,\"hadNoDrawerBefore\":true}"
+    },
+    "Esc 关闭详情": {
+      "pass": true,
+      "detail": ""
+    },
+    "整卡点击 → 打开详情；详情含 5 个标签（与卡片一致）": {
+      "pass": true,
+      "detail": "{\"open\":true,\"text\":\"dsh-commander v0.4.18 \",\"dwTags\":5,\"closed\":true}"
+    },
+    "点遮罩关闭详情": {
+      "pass": true,
+      "detail": ""
+    },
+    "亮色主题生效，关键词浅底/文字与暗色不同": {
+      "pass": true,
+      "detail": "{\"theme\":\"light\",\"chipBg\":\"rgba(15, 23, 42, 0.043)\",\"chipColor\":\"rgb(53, 64, 82)\",\"dot\":\"rgb(197, 55, 55)\",\"bodyBg\":\"rgb(237, 240, 245)\"}"
+    },
+    "窄屏：只留待验收一列": {
+      "pass": true,
+      "detail": "actual=[1,true] expected=[1,true]"
+    },
+    "窄屏：看板 390、卡约 350，28 个关键词全部可见": {
+      "pass": true,
+      "detail": "{\"cols\":1,\"reviewCol\":true,\"boardW\":390,\"cardW\":350,\"chips\":28,\"visible\":28,\"tapH\":24,\"firstRows\":2,\"more\":0,\"hScroll\":false}"
+    },
+    "窄屏：关键词可点高度 ≥24px，无 +N，无横向滚动": {
+      "pass": true,
+      "detail": "{\"cols\":1,\"reviewCol\":true,\"boardW\":390,\"cardW\":350,\"chips\":28,\"visible\":28,\"tapH\":24,\"firstRows\":2,\"more\":0,\"hScroll\":false}"
+    },
+    "现状·拉详情：无关键词块，只有 verdict + reportSummary 首句摘录": {
+      "pass": true,
+      "detail": "{\"fb\":7,\"chips\":0,\"kw\":0,\"quote\":\"「直接答案：没有。」\",\"corner\":0}"
+    },
+    "现状·拉详情也拿不到 reportOutcome：partial 样例仍是「证据 5/5」": {
+      "pass": true,
+      "detail": "{\"part\":\"证据 5/5\",\"legacy\":\"无 reportSummary · 详情也给不出结论\"}"
+    },
+    "现状·仅快照：只有证据徽章 + 说明，无关键词/无结论文字": {
+      "pass": true,
+      "detail": "{\"fb\":7,\"chips\":0,\"quotes\":0,\"verdict\":\"证据 5/5\",\"src\":\"仅快照字段 · 无结论文字\"}"
+    },
+    "_pageErrors": {
+      "pass": true,
+      "detail": ""
+    }
+  }
+}

@@ -11,6 +11,8 @@ import {
   JEVA_THRESHOLD_MIN,
   JEV_TIMEOUT_MAX,
   JEV_TIMEOUT_MIN,
+  CONCLUSION_TAGS_MAX,
+  CONCLUSION_TAG_TEXT_MAX,
   REPORT_MATERIAL_DESCRIPTION_MAX,
   REPORT_MATERIAL_PATH_MAX,
   REPORT_MATERIAL_TITLE_MAX,
@@ -301,11 +303,27 @@ export interface TaskTimelineItem {
   round?: number
 }
 
-/** commander_task_report 的 summary 原件（ARCHITECTURE §4.2）：原文 + 本次整理时间。 */
+/**
+ * 待验收卡「结论关键词」：由指挥官在 commander_task_report 里连同报告一起产出并落库。
+ * tone 四档由指挥官决定（用户 2026-12-24 拍板 A）：positive / neutral / warn / risk。
+ */
+export type ConclusionTone = 'positive' | 'neutral' | 'warn' | 'risk'
+export const CONCLUSION_TONES: readonly ConclusionTone[] = ['positive', 'neutral', 'warn', 'risk']
+export interface ConclusionTag {
+  text: string
+  tone: ConclusionTone
+}
+
+/** commander_task_report 的 summary 原件（ARCHITECTURE §4.2）：原文 + 本次整理时间 + 结论关键词。 */
 export interface ReportSummary {
   text: string
   at: number
   round?: number
+  /**
+   * 本轮报告的结论关键词（≤5 个、每条 ≤16 字）；旧记录缺省 → 看板不显示关键词。
+   * 挂在 reportSummary 上：下一轮 dispatch 随摘要归档进 acceptanceHistory、当前轮清空（既有生命周期）。
+   */
+  conclusionTags?: ConclusionTag[]
 }
 
 /** 本轮 report 的 outcome；只有 delivered 开 report 档闸门。 */
@@ -666,11 +684,18 @@ export const isCapabilityPlan: Validator<CapabilityPlan> = (value) =>
   isOptional(isString)(value.errorSummary) &&
   isNumber(value.at)
 
+export const isConclusionTag: Validator<ConclusionTag> = (value) =>
+  isObject(value) &&
+  isString(value.text, 1, CONCLUSION_TAG_TEXT_MAX) &&
+  isEnum(CONCLUSION_TONES)(value.tone)
+
 export const isReportSummary: Validator<ReportSummary> = (value) =>
   isObject(value) &&
   isString(value.text, 0, REPORT_SUMMARY_MAX) &&
   isNumber(value.at) &&
-  (value.round === undefined || (isInt(value.round) && value.round >= 1))
+  (value.round === undefined || (isInt(value.round) && value.round >= 1)) &&
+  (value.conclusionTags === undefined ||
+    (isArrayOf(isConclusionTag)(value.conclusionTags) && value.conclusionTags.length <= CONCLUSION_TAGS_MAX))
 
 const isHttpUrl = (value: unknown): value is string =>
   typeof value === 'string' && /^https?:\/\//i.test(value) && !/[\u0000-\u001f]/.test(value)

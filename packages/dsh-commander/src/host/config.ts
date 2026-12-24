@@ -302,6 +302,9 @@ export const INJECTION_RETRY_MAX = 1
 export const INJECTION_REASONS = ['completed', 'error', 'blocked', 'max-tokens'] as const
 /** M3：commander_task_report summary 上限。 */
 export const REPORT_SUMMARY_MAX = 800
+/** 待验收卡结论关键词（conclusionTags）：最多 5 个、单条 ≤16 字；超限由 Host 截断，不拒绝报告。 */
+export const CONCLUSION_TAGS_MAX = 5
+export const CONCLUSION_TAG_TEXT_MAX = 16
 
 // ---------------------------------------------------------------- 能力筛选（v0.2.9）
 /** capabilityNeeds 上限：最多 10 条，单条 120 字（工具 schema 建议 40 字，不强制）。 */

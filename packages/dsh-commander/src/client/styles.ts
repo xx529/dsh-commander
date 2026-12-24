@@ -1004,6 +1004,90 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 }
 .dshc-board-card[data-unread='true'] { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, var(--dsw-alias-border-l1)); }
 
+/* ==========================================================================
+ * 待验收卡「结论标签」（C 方案：右上角结论徽章 + 底部关键词，按用户批注落地）
+ * - 角标 verdict 由验收计数 / reportPending / reportOutcome 派生（系统算、不替人验收）；
+ * - 底部关键词 ≤5 个全部直列（无 +N / 无收起 / 不省略），自然换行；长词在 chip 内折行；
+ * - 关键词块在身份区之后、dshc-board-card-foot 的发丝分割线之上。
+ * ========================================================================== */
+.dshc-concl-verdict {
+  flex: none; height: 16px; display: inline-flex; align-items: center; gap: 3px;
+  margin: 0; padding: 0 5px 0 4px; border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--dshc-concl-tone) 38%, transparent);
+  background: color-mix(in srgb, var(--dshc-concl-tone) 13%, transparent);
+  color: color-mix(in srgb, var(--dshc-concl-tone) 82%, var(--dsw-alias-label-primary));
+  font-size: 9px; line-height: 12px; font-weight: 600; white-space: nowrap; font-family: inherit; cursor: pointer;
+  transition: background-color .12s ease, border-color .12s ease;
+}
+.dshc-concl-verdict:hover { background: color-mix(in srgb, var(--dshc-concl-tone) 20%, transparent); border-color: color-mix(in srgb, var(--dshc-concl-tone) 55%, transparent); }
+.dshc-concl-verdict:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
+.dshc-concl-verdict svg { flex: none; width: 9px; height: 9px; }
+.dshc-concl-verdict-text { overflow: hidden; text-overflow: ellipsis; }
+.dshc-concl-verdict[data-tone='pending'] { border-style: dashed; border-color: color-mix(in srgb, var(--dshc-concl-tone) 58%, transparent); }
+
+/* 关键词块：没有上边线；下面的 .dshc-board-card-foot 保留自己的发丝分割线（关键词在分割线上方）。 */
+.dshc-concl-kw { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 5px; min-width: 0; }
+.dshc-concl-kw-chip {
+  flex: 0 1 auto; min-width: 0; max-width: 100%;
+  display: inline-flex; align-items: flex-start;
+  margin: 0; padding: 2px 7px 2px 6px; border: 0; border-radius: 5px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 4.8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 8.5%, transparent);
+  color: var(--dsw-alias-label-secondary);
+  font: inherit; font-size: 10.5px; font-weight: 500; line-height: 15px; letter-spacing: .008em;
+  text-align: left; white-space: normal; overflow-wrap: anywhere;
+  cursor: pointer; transition: background-color .12s ease, color .12s ease, box-shadow .12s ease;
+}
+.dshc-concl-kw-chip:hover {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8.2%, transparent);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 17%, transparent);
+}
+.dshc-concl-kw-chip:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
+.dshc-concl-kw-dot { flex: none; width: 5px; height: 5px; margin: 5px 5px 0 0; border-radius: 50%; background: var(--dshc-concl-tone); }
+.dshc-concl-kw-text { min-width: 0; }
+.dshc-concl-kw-chip[data-tone='risk'] .dshc-concl-kw-text { color: color-mix(in srgb, var(--dshc-concl-tone) 34%, var(--dsw-alias-label-primary)); }
+.dshc-concl-kw-chip[data-tone='warn'] .dshc-concl-kw-text { color: color-mix(in srgb, var(--dshc-concl-tone) 24%, var(--dsw-alias-label-primary)); }
+
+/* 色调 token：tone 由指挥官落库（positive / neutral / warn / risk）；pending 仅用于待报角标。 */
+.dshc-concl-verdict[data-tone='positive'], .dshc-concl-kw-chip[data-tone='positive'] { --dshc-concl-tone: var(--dsw-alias-state-success-primary); }
+.dshc-concl-verdict[data-tone='neutral'], .dshc-concl-kw-chip[data-tone='neutral'] { --dshc-concl-tone: var(--dsw-alias-label-tertiary); }
+.dshc-concl-verdict[data-tone='warn'], .dshc-concl-kw-chip[data-tone='warn'] { --dshc-concl-tone: var(--dsw-alias-state-warn-primary); }
+.dshc-concl-verdict[data-tone='risk'], .dshc-concl-kw-chip[data-tone='risk'] { --dshc-concl-tone: var(--dsw-alias-state-error-primary); }
+.dshc-concl-verdict[data-tone='pending'] { --dshc-concl-tone: var(--dsw-alias-state-warn-primary); }
+
+/* 详情（TaskModal）：静态标签；从看板关键词点进来时高亮并滚到「结论关键词」区。 */
+.dshc-concl-kw--detail { margin-top: 2px; }
+.dshc-concl-kw--detail .dshc-concl-kw-chip { cursor: default; }
+.dshc-concl-kw-chip[data-highlight='true'] {
+  outline: 2px solid color-mix(in srgb, var(--dshc-concl-tone) 62%, transparent); outline-offset: 1px;
+  background: color-mix(in srgb, var(--dshc-concl-tone) 20%, transparent);
+  color: var(--dsw-alias-label-primary);
+  animation: dshc-concl-pulse 1.1s ease-out 1;
+}
+.dshc-concl-kw-chip[data-highlight='true'] .dshc-concl-kw-text { color: var(--dsw-alias-label-primary); }
+@keyframes dshc-concl-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dshc-concl-tone) 48%, transparent); } 100% { box-shadow: 0 0 0 7px transparent; } }
+
+/* 共享 tooltip（BoardPage 根部 fixed）：hover / focus 关键词或角标时出现。 */
+.dshc-concl-tip {
+  position: fixed; z-index: 60; max-width: min(300px, calc(100vw - 16px));
+  padding: 6px 8px; border-radius: 7px; border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary);
+  box-shadow: 0 12px 30px var(--dsw-alias-bg-mask-2);
+  font-size: 10px; line-height: 15px; pointer-events: none; overflow-wrap: anywhere;
+}
+
+/* 窄屏 / 触屏：关键词点击高度 ≥24px（桌面保持约 20px 紧凑）。 */
+@media (max-width: 700px) {
+  .dshc-concl-kw-chip { min-height: 24px; padding-top: 4px; padding-bottom: 4px; align-items: center; }
+  .dshc-concl-kw-dot { margin-top: 0; }
+  .dshc-concl-verdict { height: 20px; padding: 0 6px 0 5px; font-size: 10px; }
+}
+@media (any-pointer: coarse) {
+  .dshc-concl-kw-chip { min-height: 24px; padding-top: 4px; padding-bottom: 4px; align-items: center; }
+  .dshc-concl-kw-dot { margin-top: 0; }
+}
+
 /* ---------------------------------------------------------------- 运行中活动（tool call）
  * 默认折叠为一行：脉冲点 + 工具名 + 参数摘要 + 状态 + 时间。
  * 点击展开最近 5 条：容器 height 过渡；新行滑入、旧行 FLIP 下推；hover 只提亮不展开。
@@ -1167,6 +1251,10 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   .dshc-board-card-identity-status { width: var(--dshc-board-status-width-md); }
   .dshc-ws-chip { font-size: 9.5px; }
   .dshc-ws-chip .dshc-board-card-identity-text { font-size: 9.5px; }
+  .dshc-concl-kw { gap: 4px; }
+  .dshc-concl-kw-chip { font-size: 10px; line-height: 14px; padding: 2px 6px 2px 5px; }
+  .dshc-concl-kw-dot { width: 4.5px; height: 4.5px; margin: 4.6px 4px 0 0; }
+  .dshc-concl-verdict { font-size: 9px; padding: 0 4px 0 3px; }
 }
 @container card (max-width: 185px) {
   /* 只缩 icon 图形，不缩 16px 栅格：三行文本起点仍固定 22px。 */
@@ -1177,6 +1265,10 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   }
   .dshc-ws-chip { padding: 0 5px 0 0; }
   .dshc-ws-chip .dshc-board-card-identity-icon-svg { width: 12px; height: 12px; }
+  .dshc-concl-kw { gap: 4px 4px; }
+  .dshc-concl-kw-chip { font-size: 9.5px; line-height: 14px; padding: 2px 5px 2px 4px; }
+  .dshc-concl-kw-dot { width: 4px; height: 4px; margin: 4.5px 3.5px 0 0; }
+  .dshc-concl-verdict { height: 16px; font-size: 9px; }
 }
 .dshc-cap-degraded { color: var(--dsw-alias-state-warn-primary); font-weight: 600; }
 .dshc-d-capability { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); }

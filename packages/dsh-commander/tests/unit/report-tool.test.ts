@@ -313,3 +313,67 @@ test('commander_task_get 暴露 reportPending：自动进待验收为 true，rep
   assert.equal(after.reportPending, false)
   tools.dispose()
 })
+
+test('commander_task_report conclusionTags：可选字段；trim/折空白/去重/每条截 16 字/取前 5；非法 tone→neutral；永远不拒绝报告', async () => {
+  const { stores, spec, exec } = await setup()
+  const result = (await spec.execute({
+    taskId: 'task_report_1', sessionId: 'session-work-1', seqFrom: 1, seqTo: 10, outcome: 'delivered',
+    acceptance: [{ text: 'A', evidence: 'e', derivedFromSeq: 5 }],
+    summary: '本轮结论摘要',
+    conclusionTags: [
+      { text: '  美东未上架  ', tone: 'risk' },
+      { text: '美东未上架', tone: 'positive' }, // 去重（trim 后同名）
+      { text: '', tone: 'warn' }, // 空串跳过
+      { text: '多\n行  文本', tone: 'positive' }, // 折成单空格
+      { text: '字'.repeat(18), tone: 'warn' }, // 截 16 字
+      { text: '仅北京 新加坡', tone: 'unsupported' }, // 未知 tone → neutral
+      { text: '待手动重启', tone: 'warn' }, // 第 5 条
+      { text: '第六条应被丢弃', tone: 'positive' }, // 超过 5 条 → 丢弃
+    ],
+  }, exec)) as { status?: string }
+  assert.equal(result.status, 'review')
+  const task = stores.tasks.get('task_report_1')
+  assert.equal(task?.reportSummary?.text, '本轮结论摘要')
+  assert.equal(task?.reportSummary?.at, 5000)
+  assert.equal(task?.reportSummary?.round, 1)
+  assert.deepEqual(task?.reportSummary?.conclusionTags, [
+    { text: '美东未上架', tone: 'risk' },
+    { text: '多 行 文本', tone: 'positive' },
+    { text: '字'.repeat(16), tone: 'warn' },
+    { text: '仅北京 新加坡', tone: 'neutral' },
+    { text: '待手动重启', tone: 'warn' },
+  ])
+})
+
+test('commander_task_report conclusionTags：同一轮重新整理不带标签 → reportSummary 重写并清掉旧标签；旧记录不受影响', async () => {
+  const { stores, spec, exec } = await setup()
+  await spec.execute({
+    taskId: 'task_report_1', sessionId: 'session-work-1', seqFrom: 1, seqTo: 10, outcome: 'delivered',
+    acceptance: [{ text: 'A', evidence: 'e', derivedFromSeq: 5 }],
+    summary: '第一版', conclusionTags: [{ text: '美东未上架', tone: 'risk' }],
+  }, exec)
+  const first = stores.tasks.get('task_report_1')
+  assert.deepEqual(first?.reportSummary?.conclusionTags, [{ text: '美东未上架', tone: 'risk' }])
+  // 自动进 review 的待报态（review + reportPending）仍允许再报一次。
+  await stores.tasks.update('task_report_1', current => ({ ...current, reportPending: { since: 1, sessionId: 'session-work-1' } }), first?.version)
+  await spec.execute({
+    taskId: 'task_report_1', sessionId: 'session-work-1', seqFrom: 1, seqTo: 10, outcome: 'delivered',
+    acceptance: [{ text: 'B', evidence: 'e2', derivedFromSeq: 5 }],
+    summary: '第二版（不带标签）',
+  }, exec)
+  const second = stores.tasks.get('task_report_1')
+  assert.deepEqual(second?.reportSummary, { text: '第二版（不带标签）', at: 5000, round: 1 })
+  assert.equal('conclusionTags' in (second?.reportSummary ?? {}), false)
+})
+
+test('commander_task_report conclusionTags：无有效标签 / 标签形状异常时照常落报告、不写空字段', async () => {
+  const { stores, spec, exec } = await setup()
+  const result = (await spec.execute({
+    taskId: 'task_report_1', sessionId: 'session-work-1', seqFrom: 1, seqTo: 10, outcome: 'delivered',
+    acceptance: [{ text: 'A', evidence: 'e', derivedFromSeq: 5 }],
+    summary: '标签异常也不拒绝报告',
+    conclusionTags: [{ text: '' }, { tone: 'positive' }, { text: '   ', tone: 'warn' }],
+  }, exec)) as { status?: string; ok?: boolean }
+  assert.equal(result.status, 'review')
+  assert.deepEqual(stores.tasks.get('task_report_1')?.reportSummary, { text: '标签异常也不拒绝报告', at: 5000, round: 1 })
+})

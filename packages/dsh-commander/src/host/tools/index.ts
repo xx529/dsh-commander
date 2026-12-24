@@ -9,11 +9,11 @@ import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import { dirname, join } from 'node:path'
-import { REPORT_SUMMARY_MAX, REWORK_COMMENT_MAX, WORKSPACE_SUMMARY_MAX, resolveDependencyDefaultMode } from '../config.ts'
+import { CONCLUSION_TAGS_MAX, CONCLUSION_TAG_TEXT_MAX, REPORT_SUMMARY_MAX, REWORK_COMMENT_MAX, WORKSPACE_SUMMARY_MAX, resolveDependencyDefaultMode } from '../config.ts'
 import type { AgentsService, CordisContext } from '../dsh-types.ts'
 import type { StoreSet } from '../store/index.ts'
 import { appendTimeline, createId } from '../store/base.ts'
-import { defaultWorkspaceRecord, type AcceptanceItem, type CapabilityPlan, type Priority, type ReportSummary, type TaskRecord, type TaskStatus, type WorkspaceRecord } from '../schema.ts'
+import { CONCLUSION_TONES, defaultWorkspaceRecord, type AcceptanceItem, type CapabilityPlan, type ConclusionTag, type ConclusionTone, type Priority, type ReportSummary, type TaskRecord, type TaskStatus, type WorkspaceRecord } from '../schema.ts'
 import type { DispatchService } from '../dispatch/service.ts'
 import { normalizeCapabilityNeeds } from '../dispatch/capability.ts'
 import { collectWorkspaceDirectory, resolveWorkspaceReference } from '../dispatch/candidates.ts'
@@ -187,6 +187,30 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const asString = (value: unknown): string | undefined => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined)
 const asStringArray = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [])
 
+/**
+ * `commander_task_report.conclusionTags` 入参归一化：去空 / 折空白 / 去重 / 每条截 16 字 / 取前 5 条 /
+ * 非法 tone 兜底 neutral。永不抛错、永不因此拒绝整份报告（超限截断即可）。
+ */
+function normalizeConclusionTags(raw: unknown): ConclusionTag[] {
+  if (!Array.isArray(raw)) return []
+  const out: ConclusionTag[] = []
+  const seen = new Set<string>()
+  for (const item of raw) {
+    if (out.length >= CONCLUSION_TAGS_MAX) break
+    const record = typeof item === 'string' ? { text: item } : (isRecord(item) ? item : undefined)
+    if (record === undefined) continue
+    const text = asString(record.text)
+    if (text === undefined) continue
+    const clipped = Array.from(text.replace(/\s+/gu, ' ')).slice(0, CONCLUSION_TAG_TEXT_MAX).join('').trim()
+    if (clipped === '' || seen.has(clipped)) continue
+    seen.add(clipped)
+    const toneRaw = typeof record.tone === 'string' ? record.tone.trim().toLowerCase() : ''
+    const tone: ConclusionTone = (CONCLUSION_TONES as readonly string[]).includes(toneRaw) ? toneRaw as ConclusionTone : 'neutral'
+    out.push({ text: clipped, tone })
+  }
+  return out
+}
+
 /** agent/session 身份：真实 root agent 对象上 session 可能为空，只有 agent.id（tester M1 e2e 实测）。 */
 export function agentSessionIdOf(agent: { id?: string; session?: { id?: string; header?: { id?: string } } } | undefined): string | undefined {
   return agent?.session?.id ?? agent?.session?.header?.id ?? agent?.id
@@ -225,6 +249,22 @@ const summaryView = (summary: ReportSummary) => ({
   text: summary.text,
   at: summary.at,
   ...(summary.round !== undefined ? { round: summary.round } : {}),
+  ...(summary.conclusionTags !== undefined && summary.conclusionTags.length > 0
+    ? { conclusionTags: summary.conclusionTags }
+    : {}),
+})
+
+/** `commander_task_get` 里 reportSummary.conclusionTags 的输出 schema（两处 reportSummary 共用；每次返回新对象）。 */
+const conclusionTagsViewSchema = () => ({
+  type: 'array',
+  items: {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      text: { type: 'string', required: true },
+      tone: { type: 'string', required: true, enum: ['positive', 'neutral', 'warn', 'risk'] },
+    },
+  },
 })
 
 /** commander_task_get 的能力计划投影：degraded/reason/attempts 必须让指挥官读得到。 */
@@ -675,6 +715,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
                           text: { type: 'string', required: true },
                           at: { type: 'number', required: true },
                           round: { type: 'number' },
+                          conclusionTags: conclusionTagsViewSchema(),
                         },
                       },
                     },
@@ -687,6 +728,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
                     text: { type: 'string', required: true },
                     at: { type: 'number', required: true },
                     round: { type: 'number' },
+                    conclusionTags: conclusionTagsViewSchema(),
                   },
                 },
                 pendingInstruction: {
@@ -1535,7 +1577,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     })
     const commander_task_report = wrap({
       name: 'commander_task_report',
-      description: 'Organize a work-session report into task acceptance/timeline/status and report-level materials. Only organizes; does not judge acceptance. Item state is decided ONLY by acceptance[].evidence: a non-empty evidence marks the item evidence_present; missing/empty evidence marks it insufficient even when text/verify/derivedFromSeq are filled (verify is the display-only verification method and derivedFromSeq only locates the window event). Write the concrete observed result (tool output, command log, commit, file path, URL) into evidence. Accepted from queued/running/blocked, and also from review when the task auto-moved there at turn end and still has reportPending=true (badge 「待报」); a successful report clears that marker. outcome=no_progress is not valid for an auto-reviewed task (use delivered/partial/blocked).',
+      description: 'Organize a work-session report into task acceptance/timeline/status and report-level materials. Only organizes; does not judge acceptance. Item state is decided ONLY by acceptance[].evidence: a non-empty evidence marks the item evidence_present; missing/empty evidence marks it insufficient even when text/verify/derivedFromSeq are filled (verify is the display-only verification method and derivedFromSeq only locates the window event). Write the concrete observed result (tool output, command log, commit, file path, URL) into evidence. Optional conclusionTags add up to 5 short result keywords (each {text, tone}) shown on the review card bottom; they are stored with the report summary and never judge acceptance. Accepted from queued/running/blocked, and also from review when the task auto-moved there at turn end and still has reportPending=true (badge 「待报」); a successful report clears that marker. outcome=no_progress is not valid for an auto-reviewed task (use delivered/partial/blocked).',
       parameters: {
         taskId: { type: 'string', required: true, description: 'Task id' },
         sessionId: { type: 'string', required: true, description: 'Work session id bound to the task' },
@@ -1566,6 +1608,11 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           },
         },
         summary: { type: 'string', required: true, description: 'Commander digest of the work session last reply (≤800 chars; Host stores it verbatim and does not verify the source text)' },
+        conclusionTags: {
+          type: 'array',
+          items: { type: 'object', additionalProperties: true },
+          description: 'Optional structured conclusions for the review card: 0–5 short keywords {text, tone}. Each text ≤16 chars (Host trims/dedups/clips and keeps the first 5); tone = positive|neutral|warn|risk — positive (achieved / evidenced), neutral (fact / scope / qualifier), warn (unverified / precondition / follow-up), risk (blocking / negative finding). Distill ONLY from this report window; never add new claims and do not restate evidence counts. Omit or [] when there is no conclusion to show; the same call replaces previous conclusionTags (historical-round tags follow the reportSummary archive).',
+        },
       },
       output: {
         schema: {
@@ -1605,6 +1652,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         const seqTo = typeof args.seqTo === 'number' ? args.seqTo : undefined
         const outcome = asString(args.outcome)
         const summary = asString(args.summary) ?? ''
+        const conclusionTags = normalizeConclusionTags(args.conclusionTags)
         if (taskId === undefined || sessionId === undefined) return { ok: false, code: 'invalid_request', message: 'taskId and sessionId are required' }
         if (seqFrom === undefined || seqTo === undefined || !Number.isInteger(seqFrom) || !Number.isInteger(seqTo) || seqFrom > seqTo) {
           return { ok: false, code: 'invalid_request', message: 'seqFrom/seqTo must be integers with seqFrom <= seqTo' }
@@ -1714,7 +1762,12 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           reportOutcome: outcome as NonNullable<TaskRecord['reportOutcome']>,
           acceptance,
           // summary 原文落库（看板抽屉「整理报告」行展示）；空串不写，保留上一次的摘要。
-          ...(summary !== '' ? { reportSummary: { text: summary, at, round: currentRound } } : {}),
+          ...(summary !== '' ? {
+            reportSummary: {
+              text: summary, at, round: currentRound,
+              ...(conclusionTags.length > 0 ? { conclusionTags } : {}),
+            },
+          } : {}),
           // 材料每次重建（含 present 自动归并）；没有材料也写空数组，避免上一轮/上一次残留。
           reportMaterials: materialResult.materials,
         })

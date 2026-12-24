@@ -192,3 +192,46 @@ test('report 成功后广播整行 task.updated（full:true，清掉 reportPendi
   const changed = stream.events.join('').split('\n\n').filter((block) => block.includes('event: tasks.changed'))
   assert.ok(changed.length >= 1, 'report 后应同步列计数')
 })
+
+test('report conclusionTags 与 reportOutcome：进详情 + GET 快照 + SSE task.updated；无标签旧任务不带字段', async () => {
+  const { webServer, toolsService, commanderSessionId } = await setup()
+  const stream = await webServer.invoke('GET', '/commander/state', undefined, { accept: 'text/event-stream' })
+  const report = toolsService.registered
+    .map((entry) => entry.definition as { name?: string; execute?: (args: unknown, exec: unknown) => Promise<unknown> })
+    .find((definition) => definition.name === 'commander_task_report')
+  assert.equal(typeof report?.execute, 'function')
+  const exec = { agent: { id: commanderSessionId }, signal: { throwIfAborted: () => undefined } }
+  const tags = [{ text: '美东未上架', tone: 'risk' }, { text: '待手动重启', tone: 'warn' }]
+  const result = await report?.execute({
+    taskId: 'task_a', sessionId: SESSION, seqFrom: 1, seqTo: 9, outcome: 'delivered',
+    acceptance: [{ text: 'A 完成', evidence: 'reply A', derivedFromSeq: 3 }], summary: '带结论标签的报告',
+    conclusionTags: tags,
+  }, exec) as { status?: string } | undefined
+  assert.equal(result?.status, 'review')
+  await sleep(30)
+
+  const blocks = stream.events.join('').split('\n\n').filter((block) => block.includes('event: task.updated'))
+  assert.ok(blocks.length >= 1, 'report 应广播 task.updated')
+  const last = JSON.parse((blocks.at(-1) ?? '').split('data: ')[1] ?? '{}') as {
+    task?: { id?: string; conclusionTags?: unknown; reportOutcome?: string }
+  }
+  assert.equal(last.task?.id, 'task_a')
+  assert.deepEqual(last.task?.conclusionTags, tags)
+  assert.equal(last.task?.reportOutcome, 'delivered')
+
+  const state = await webServer.invoke('GET', '/commander/state')
+  const rows = (state.body as { tasks: Array<Record<string, unknown>> }).tasks
+  const rowA = rows.find((row) => row.id === 'task_a')
+  assert.deepEqual(rowA?.conclusionTags, tags)
+  assert.equal(rowA?.reportOutcome, 'delivered')
+  // task_b 从未 report：旧任务在快照里不带新字段（客户端据此不显示关键词）。
+  const rowB = rows.find((row) => row.id === 'task_b')
+  assert.equal('conclusionTags' in (rowB ?? {}), false)
+  assert.equal('reportOutcome' in (rowB ?? {}), false)
+
+  const detail = await webServer.invoke('GET', '/commander/tasks/task_a')
+  assert.equal(detail.status, 200)
+  const summary = (detail.body as { reportSummary?: { text?: string; conclusionTags?: unknown } }).reportSummary
+  assert.equal(summary?.text, '带结论标签的报告')
+  assert.deepEqual(summary?.conclusionTags, tags)
+})

@@ -74,7 +74,7 @@ async function setup(options: { status?: TaskRecord['status']; autoDispatch?: bo
     assignments: ['s-1'],
     primarySessionId: 's-1',
     acceptance: [{ id: 'acc_1', text: '第一轮验收', source: 'commander', state: 'evidence_present' }],
-    reportSummary: { text: '第一轮结论：已确认无新模型。', at: 100, round: 1 },
+    reportSummary: { text: '第一轮结论：已确认无新模型。', at: 100, round: 1, conclusionTags: [{ text: '已确认无新模型', tone: 'neutral' }] },
     reportMaterials: [{ id: 'mat_1', kind: 'link', title: '第一轮来源', url: 'https://example.com/round-1', source: 'commander', state: 'unverified' }],
     timeline: [{ at: 1, type: 'created', text: 'created' }],
     version: 1,
@@ -135,6 +135,7 @@ test('续派确认：round+1、上轮验收归档、brief/userRequest 落库、l
   assert.equal(task?.acceptanceHistory?.[0]?.round, 1)
   assert.equal(task?.acceptanceHistory?.[0]?.items[0]?.text, '第一轮验收')
   assert.equal(task?.acceptanceHistory?.[0]?.reportSummary?.text, '第一轮结论：已确认无新模型。')
+  assert.deepEqual(task?.acceptanceHistory?.[0]?.reportSummary?.conclusionTags, [{ text: '已确认无新模型', tone: 'neutral' }])
   assert.equal(task?.reportSummary, undefined)
   assert.deepEqual(task?.workspaceIds, ['ws-a'])
   const link = stores.sessions.list().find(item => item.sessionId === 's-1')

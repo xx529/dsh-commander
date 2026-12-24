@@ -179,9 +179,9 @@ test('commander_task_get draft 卡（requirement/block/pendingInstruction/accept
     capabilityNeeds: ['shell'],
     capabilities: { policy: 'auto', executor: 'capability-panel', status: 'fallback', enabled: ['shell'], disabled: [], degraded: true, failedStage: 'rank', attempts: 2, errorCode: 'jev_timeout', errorSummary: 'timeout', at: 1200 },
     acceptance: [{ id: 'acc_1', text: '导出可用', verify: '手动点一次', evidence: 'commit abc', source: 'commander', state: 'evidence_present', derivedFrom: { sessionId: 'session-work-1', seq: 5 } }],
-    acceptanceHistory: [{ round: 1, at: 1300, items: [{ id: 'acc_0', text: '上一轮', source: 'commander', state: 'insufficient' }], reportSummary: { text: '上一轮报告', at: 1300, round: 1 } }],
+    acceptanceHistory: [{ round: 1, at: 1300, items: [{ id: 'acc_0', text: '上一轮', source: 'commander', state: 'insufficient' }], reportSummary: { text: '上一轮报告', at: 1300, round: 1, conclusionTags: [{ text: '旧结论', tone: 'neutral' }] } }],
     reportPending: { since: 5555, sessionId: 'session-work-1' },
-    reportSummary: { text: '本轮报告', at: 1400, round: 2 },
+    reportSummary: { text: '本轮报告', at: 1400, round: 2, conclusionTags: [{ text: '美东未上架', tone: 'risk' }, { text: '待手动重启', tone: 'warn' }] },
     round: 2,
   }))
   await stores.tasks.put(baseTask({ id: 'task_schema_upstream', status: 'review', reportSummary: { text: '上游报告', at: 900, round: 1 } }))
@@ -189,7 +189,8 @@ test('commander_task_get draft 卡（requirement/block/pendingInstruction/accept
   assert.equal(got.goal, 'G')
   assert.equal(got.requirement, '任务板关联与需求层')
   assert.deepEqual(got.acceptance, [{ id: 'acc_1', text: '导出可用', verify: '手动点一次', evidence: 'commit abc', state: 'evidence_present' }])
-  assert.deepEqual(got.reportSummary, { text: '本轮报告', at: 1400, round: 2 })
+  assert.deepEqual(got.reportSummary, { text: '本轮报告', at: 1400, round: 2, conclusionTags: [{ text: '美东未上架', tone: 'risk' }, { text: '待手动重启', tone: 'warn' }] })
+  assert.deepEqual((got.acceptanceHistory as Array<{ reportSummary?: unknown }>)[0]?.reportSummary, { text: '上一轮报告', at: 1300, round: 1, conclusionTags: [{ text: '旧结论', tone: 'neutral' }] })
   assert.deepEqual(got.block, { reason: '等上游确认', code: 'manual', since: 1000 })
   assert.deepEqual(got.pendingInstruction, { text: '下一轮补用例', at: 1100 })
   // report 档且上游报告已到 → 门控放行，但物理 waitingFor 仍保留（契约：waitingFor 是画图口径）。

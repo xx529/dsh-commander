@@ -6,7 +6,7 @@
  * card formatting so they can be unit-tested without a DOM.
  */
 import type {
-  BoardEditView, BoardPatchRequest, BoardReadMap, BoardTaskReadRecord, ReportMaterialView, TaskAcceptanceRoundView, TaskAcceptanceView, TaskDetailView, TaskDispatchDetailView,
+  BoardEditView, BoardPatchRequest, BoardReadMap, BoardTaskReadRecord, ConclusionTagView, ReportMaterialView, TaskAcceptanceRoundView, TaskAcceptanceView, TaskDetailView, TaskDispatchDetailView,
   TaskDependencyEdgeView, TaskSessionLinkView, TaskTimelineView, TaskView,
 } from './types'
 export type { BoardReadMap, BoardTaskReadRecord } from './types'
@@ -1245,6 +1245,8 @@ export interface TaskRoundView {
   timeline: TaskTimelineView[]
   acceptance: TaskAcceptanceView[]
   reportSummary?: string
+  /** 该轮报告的结论关键词（旧记录 / 旧 Host 缺省 → 不渲染关键词行）。 */
+  conclusionTags?: ConclusionTagView[]
   /** 方案 A：本轮报告的材料；空数组 = 无材料。 */
   materials: ReportMaterialView[]
   edits: BoardEditView[]
@@ -1295,6 +1297,7 @@ export function buildTaskRounds(task: TaskView, detail: TaskDetailView): TaskRou
     const historyRow = history.find(row => (row.round ?? 1) === round)
     const acceptance = round === current ? (detail.acceptance ?? []) : (historyRow?.items ?? [])
     const reportSummary = round === current ? detail.reportSummary?.text : historyRow?.reportSummary?.text
+    const conclusionTags = round === current ? detail.reportSummary?.conclusionTags : historyRow?.reportSummary?.conclusionTags
     const materials = round === current ? (detail.reportMaterials ?? []) : (historyRow?.materials ?? [])
     const roundSessions = sessions.filter(session => (session.round ?? 1) === round)
     const roundEdits = (detail.boardEdits ?? []).filter(edit => {
@@ -1329,6 +1332,7 @@ export function buildTaskRounds(task: TaskView, detail: TaskDetailView): TaskRou
       timeline: roundTimeline,
       acceptance,
       ...(reportSummary !== undefined && reportSummary !== '' ? { reportSummary } : {}),
+      ...(conclusionTags !== undefined && conclusionTags.length > 0 ? { conclusionTags } : {}),
       materials,
       edits: roundEdits,
       ...(times.length > 0 ? { startedAt: Math.min(...times), endedAt: Math.max(...times) } : {}),

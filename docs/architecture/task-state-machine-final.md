@@ -215,6 +215,8 @@ flowchart LR
 参数：`taskId`。
 
 输出（紧凑 JSON）：`id, version, title, goal, requirement?, status, round, workspaceId, priority, dependsOn, waitingFor, gatingWaitingFor, dependencyEdges, ready, primarySessionId?, acceptance, acceptanceHistory?, reportSummary?, pendingInstruction?, block?, pendingDispatch, reportPending, acceptanceCount, evidenceInsufficientCount, capabilityNeeds, capabilities?, updatedAt`。
+
+`reportSummary` 内含可选 `conclusionTags: Array<{text, tone}>`（≤5、每条 ≤16 字；2026-12-25 加法，见 `conclusion-tags-contract-patch.md`）；快照 `TaskView`（`GET /commander/state` + SSE `task.updated`）另暴露 `conclusionTags?` 与 `reportOutcome?`。
 `output.schema` 与返回体必须逐字段一致（`additionalProperties:false`）：DSH 运行时在 execute 之后校验，
 多一个未声明字段或少一个必填字段都会把整次调用判成「must match exactly one oneOf branch (matched 0)」，
 此时写入已发生但调用方拿不到结果（v0.3.20 事故，见 `docs/validation/tool-output-schema-hotfix-2026-12-10/`）。
@@ -274,6 +276,7 @@ flowchart LR
 - 写入后重算该任务的 `ready`？done 档下游仍等验收；**report 档边在 delivered 时开闸**（见
   `dependency-gate-contract-patch.md`；2026-12-09 决策取代本行旧口径），由通知服务重推下游。
 - 不写 `proposed/queued/done/archived`。
+- 可选 `conclusionTags:[{text,tone}]`（≤5、每条 ≤16 字，tone=positive|neutral|warn|risk）：归一化后随 `reportSummary` 落库（挂在同一对象内 → 下一轮 dispatch 随摘要归档进 `acceptanceHistory`、当前清空）；超限截断，不拒绝报告。详见 `conclusion-tags-contract-patch.md`。
 
 ### 5.7 人专用路由
 

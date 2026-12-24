@@ -44,6 +44,7 @@ import { BoardActivity, BoardActivityCompact } from './BoardActivity'
 import { copyMaterialText } from './Materials'
 import { WorkTimelineBadge, WorkTimelinePopover } from './TaskWorkTimeline'
 import { workTimelineForCard } from './work-timeline'
+import { conclusionTagsOf, conclusionVerdictOf } from './conclusion-tags'
 
 /** 标题 pending 兜底：首次看到未就绪标题后，隔多久补一次 board 快照（每会话只一次）。 */
 const TITLE_PENDING_RETRY_MS = 4_000
@@ -169,6 +170,24 @@ function BoardCardIcon({ name }: { name: BoardCardIconName }): ReactNode {
   }
   return (
     <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+      {paths[name]}
+    </svg>
+  )
+}
+
+/** 待验收结论角标（C 方案）的 14px 线框图标：check / bang / clock / half / dash。 */
+type ConclusionIconName = 'check' | 'bang' | 'clock' | 'half' | 'dash'
+
+function ConclusionIcon({ name }: { name: ConclusionIconName }): ReactNode {
+  const paths: Record<ConclusionIconName, ReactNode> = {
+    check: <path d="M2.7 7.3l2.5 2.6 5.7-6.2" />,
+    bang: <><path d="M7 1.9 12 11.5H2L7 1.9Z" /><path d="M7 5.3v2.8" /><path d="M7 9.9v.1" /></>,
+    clock: <><circle cx="7" cy="7" r="4.7" /><path d="M7 4.3V7l1.8 1.2" /></>,
+    half: <><circle cx="7" cy="7" r="4.7" /><path d="M7 2.3a4.7 4.7 0 0 1 0 9.4Z" fill="currentColor" stroke="none" /></>,
+    dash: <><circle cx="7" cy="7" r="4.7" /><path d="M4.6 7h4.8" /></>,
+  }
+  return (
+    <svg viewBox="0 0 14 14" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
       {paths[name]}
     </svg>
   )
@@ -717,6 +736,9 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
   const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [tab, setTab] = React.useState<'board' | 'trash'>('board')
   const [drawer, setDrawer] = React.useState<DrawerState | null>(null)
+  // 待验收结论关键词（C 方案）的共享 tooltip（hover/focus 关键词或角标）与点击关键词后的详情高亮。
+  const [conclusionTip, setConclusionTip] = React.useState<{ text: string; left: number; top: number } | null>(null)
+  const [conclusionFocus, setConclusionFocus] = React.useState<string | null>(null)
   // 工作会话 Timeline 详情（C 进度徽章）：锚点 + taskId；只允许一张卡浮层，渲染在列滚动容器外。
   const [workTimelineOpen, setWorkTimelineOpen] = React.useState<{ taskId: string; anchor: HTMLButtonElement } | null>(null)
   const closeWorkTimeline = React.useCallback((): void => { setWorkTimelineOpen(null) }, [])
@@ -1116,8 +1138,32 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
     storeColumnFr(next)
   }
 
-  const openDrawer = (taskId: string): void => {
+  const showConclusionTip = (anchor: HTMLElement | null, text: string): void => {
+    if (anchor === null || text === '' || typeof window === 'undefined') return
+    const rect = anchor.getBoundingClientRect()
+    const left = Math.max(8, Math.min(rect.left, Math.max(8, window.innerWidth - 300 - 8)))
+    const below = rect.bottom + 6
+    const top = below + 72 > window.innerHeight ? Math.max(8, rect.top - 72) : below
+    setConclusionTip({ text, left, top })
+  }
+  const hideConclusionTip = (): void => { setConclusionTip(null) }
+
+  // 滚动/缩放后 tooltip 位置会失效：直接收起（不跟随指针）。
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const hide = (): void => { setConclusionTip(null) }
+    window.addEventListener('scroll', hide, true)
+    window.addEventListener('resize', hide)
+    return () => {
+      window.removeEventListener('scroll', hide, true)
+      window.removeEventListener('resize', hide)
+    }
+  }, [])
+
+  const openDrawer = (taskId: string, tagFocus?: string): void => {
     setWorkTimelineOpen(null)
+    setConclusionTip(null)
+    setConclusionFocus(tagFocus ?? null)
     // 打开详情即视为「查看」：记录 lastSeenAt，未读卡立即转为已读并回到已读分组。
     const row = state.tasks.find(item => item.id === taskId)
     if (row !== undefined) {
@@ -1150,6 +1196,8 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
    */
   const closeDrawer = (): void => {
     drawerRequestRef.current += 1
+    setConclusionTip(null)
+    setConclusionFocus(null)
     setDrawer(null)
   }
 
@@ -1460,7 +1508,35 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                   // 未读标识只属于待验收列：本次进入 review 后还没打开过详情。
                   const unread = column.id === 'review' && isReviewTaskUnread(task, readState[task.id])
                   const reportPending = isReportPendingTask(task)
+                  // C 方案（待验收专属）：右上角结论徽章 + 底部结论关键词（≤5 个全部直列；旧记录无字段 → 不显示）。
+                  const conclusion = column.id === 'review' ? conclusionVerdictOf(task) : undefined
+                  const conclusionTags = column.id === 'review' ? conclusionTagsOf(task) : []
+                  const conclusionTipText = conclusion === undefined
+                    ? ''
+                    : t('board.conclusion.verdictTip', {
+                        label: t(conclusion.labelKey, conclusion.vars),
+                        tip: t(conclusion.tipKey, conclusion.vars),
+                      })
                   const cardBadges: ReactNode[] = []
+                  if (conclusion !== undefined) {
+                    cardBadges.push(
+                      <button
+                        key="conclusion"
+                        type="button"
+                        className="dshc-concl-verdict"
+                        data-tone={conclusion.tone}
+                        aria-label={conclusionTipText}
+                        onMouseEnter={event => { showConclusionTip(event.currentTarget, conclusionTipText) }}
+                        onMouseLeave={hideConclusionTip}
+                        onFocus={event => { showConclusionTip(event.currentTarget, conclusionTipText) }}
+                        onBlur={hideConclusionTip}
+                        onClick={event => { event.stopPropagation(); hideConclusionTip(); openDrawer(task.id) }}
+                      >
+                        <ConclusionIcon name={conclusion.icon} />
+                        <span className="dshc-concl-verdict-text">{t(conclusion.shortKey, conclusion.vars)}</span>
+                      </button>,
+                    )
+                  }
                   // 回合已结束、报告尚未整理：待验收里最优先的动作提示（先于未读/待确认）。
                   if (reportPending) cardBadges.push(<span key="report" className="dshc-board-badge" data-tone="report" title={t('board.card.pendingReportHint')}>{t('board.card.pendingReport')}</span>)
                   if (unread) cardBadges.push(<span key="unread" className="dshc-board-badge" data-tone="unread" title={t('board.card.unreadHint')}>{t('board.card.unread')}</span>)
@@ -1625,6 +1701,44 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                         t={t}
                       />
                     ) : null}
+                    {conclusionTags.length === 0 ? null : (
+                      <div
+                        className="dshc-concl-kw"
+                        role="group"
+                        aria-label={t('board.conclusion.groupAria', { count: String(conclusionTags.length) })}
+                      >
+                        {conclusionTags.map((tag, index) => {
+                          const toneLabel = t(`board.conclusion.tone.${tag.tone}`)
+                          const tagTip = t('board.conclusion.tagTip', {
+                            text: tag.text,
+                            tone: toneLabel,
+                            desc: t(`board.conclusion.toneDesc.${tag.tone}`),
+                          })
+                          return (
+                            <button
+                              key={`${task.id}:concl:${String(index)}`}
+                              type="button"
+                              className="dshc-concl-kw-chip"
+                              data-tone={tag.tone}
+                              aria-label={t('board.conclusion.tagAria', { text: tag.text, tone: toneLabel })}
+                              onMouseEnter={event => { showConclusionTip(event.currentTarget, tagTip) }}
+                              onMouseLeave={hideConclusionTip}
+                              onFocus={event => { showConclusionTip(event.currentTarget, tagTip) }}
+                              onBlur={hideConclusionTip}
+                              onClick={event => {
+                                // 关键词点击只打开详情并定位该词；不冒泡成普通整卡点击。
+                                event.stopPropagation()
+                                hideConclusionTip()
+                                openDrawer(task.id, tag.text)
+                              }}
+                            >
+                              <span className="dshc-concl-kw-dot" aria-hidden="true" />
+                              <span className="dshc-concl-kw-text">{tag.text}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
                     <div className="dshc-board-card-foot">
                       <span className="dshc-board-card-run-group">
                         {showsRun ? <BoardRunStat runtime={task.runtime as TaskRuntimeView} t={t} /> : null}
@@ -1784,6 +1898,16 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
         />
       )}
 
+      {conclusionTip === null ? null : (
+        <div
+          className="dshc-concl-tip"
+          role="tooltip"
+          style={{ left: `${String(conclusionTip.left)}px`, top: `${String(conclusionTip.top)}px` }}
+        >
+          {conclusionTip.text}
+        </div>
+      )}
+
       {drawer === null ? null : (
         <TaskModal
           t={t}
@@ -1802,6 +1926,7 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
           onRework={reworkTask}
           onDependencyMode={changeDependencyMode}
           onSetDependencies={changeDependencies}
+          conclusionFocusTag={conclusionFocus}
         />
       )}
 

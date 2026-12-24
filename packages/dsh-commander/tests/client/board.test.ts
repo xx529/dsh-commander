@@ -539,10 +539,10 @@ test('buildTaskRounds folds dispatches/history/sessions into per-round sections'
     task: view,
     acceptance: [{ id: 'acc2', text: '第二轮验收', state: 'evidence_present' }],
     acceptanceHistory: [{
-      round: 1, at: 15, items: [{ id: 'acc1', text: '第一轮验收', state: 'evidence_present' }], reportSummary: { text: '第一轮结论', at: 14, round: 1 },
+      round: 1, at: 15, items: [{ id: 'acc1', text: '第一轮验收', state: 'evidence_present' }], reportSummary: { text: '第一轮结论', at: 14, round: 1, conclusionTags: [{ text: '旧结论', tone: 'neutral' }] },
       materials: [{ id: 'mat1', kind: 'link', title: '第一轮来源', url: 'https://example.com/round-1', source: 'commander', state: 'unverified' }],
     }],
-    reportSummary: { text: '第二轮结论', at: 30, round: 2 },
+    reportSummary: { text: '第二轮结论', at: 30, round: 2, conclusionTags: [{ text: '新结论', tone: 'positive' }] },
     reportMaterials: [{ id: 'mat2', kind: 'image', title: '第二轮截图', path: '/tmp/shot.png', imageUrl: 'http://127.0.0.1:1/commander/tasks/x/materials/mat2?sig=s', source: 'presented', state: 'ok' }],
     dispatches: [
       { id: 'dec_1', round: 1, createdAt: 10, kind: 'initial', finalTarget: { workspaceId: 'ws_1', mode: 'new', sessionId: 's1' }, brief: '第一轮 brief', userRequest: { text: '第一轮原话', at: 9, source: 'chat' } },
@@ -565,6 +565,7 @@ test('buildTaskRounds folds dispatches/history/sessions into per-round sections'
   assert.equal(rounds[0]?.dispatch?.brief, '第一轮 brief')
   assert.equal(rounds[0]?.acceptance[0]?.text, '第一轮验收')
   assert.equal(rounds[0]?.reportSummary, '第一轮结论')
+  assert.deepEqual(rounds[0]?.conclusionTags, [{ text: '旧结论', tone: 'neutral' }])
   assert.equal(rounds[0]?.materials[0]?.title, '第一轮来源')
   assert.equal(rounds[0]?.sessions[0]?.sessionId, 's1')
   assert.equal(rounds[1]?.isCurrent, true)
@@ -572,6 +573,7 @@ test('buildTaskRounds folds dispatches/history/sessions into per-round sections'
   assert.equal(rounds[1]?.dispatch?.brief, '第二轮 brief')
   assert.equal(rounds[1]?.acceptance[0]?.text, '第二轮验收')
   assert.equal(rounds[1]?.reportSummary, '第二轮结论')
+  assert.deepEqual(rounds[1]?.conclusionTags, [{ text: '新结论', tone: 'positive' }])
   assert.equal(rounds[1]?.materials[0]?.imageUrl?.startsWith('http://127.0.0.1:1/'), true)
   assert.equal(rounds[1]?.sessions[0]?.sessionId, 's2')
 })

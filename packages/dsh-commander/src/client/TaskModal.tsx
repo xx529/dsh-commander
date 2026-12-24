@@ -9,7 +9,7 @@
 import * as React from 'react'
 import type { ReactNode } from 'react'
 import type { CommanderView } from './store'
-import type { ReportMaterialView, TaskDetailView, TaskTimelineView, TaskView, TaskDependencyEdgeView } from './types'
+import type { ConclusionTagView, ReportMaterialView, TaskDetailView, TaskTimelineView, TaskView, TaskDependencyEdgeView } from './types'
 import {
   acceptanceSummary, buildTaskRounds, canArchiveTask, canCancelTask, canPauseTask, formatClockTime,
   hasPendingDispatch, priorityLabelKey, statusLabelKey, waitingFor, dependencyEdgesOf, dependencyStateKey,
@@ -55,6 +55,8 @@ export interface TaskModalProps {
   onDependencyMode?: (taskId: string, dependencyId: string, mode: 'done' | 'report') => Promise<{ ok: boolean; message?: string }>
   /** 人专用依赖编辑器保存（全量替换；开工后也可用）。缺省时抽屉只读。 */
   onSetDependencies?: (task: TaskView, dependsOn: string[], reason?: string) => Promise<{ ok: boolean; message?: string }>
+  /** 从看板关键词进入详情时，要高亮 / 滚动到的标签文本（可选）。 */
+  conclusionFocusTag?: string | null
 }
 
 /** Timeline event keys are scoped per group so filtering cannot collide. */
@@ -571,9 +573,36 @@ function FieldDiff({ changes, t, state }: {
 
 const PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const
 
+/** 结论关键词（详情里的静态标签，非按钮）：与看板底部关键词同一套视觉（`.dshc-concl-kw*`）。 */
+function ConclusionChips({ tags, t, highlight }: {
+  tags: readonly ConclusionTagView[]
+  t: Translate
+  highlight?: string | null | undefined
+}): ReactNode {
+  return (
+    <div className="dshc-concl-kw dshc-concl-kw--detail">
+      {tags.map((tag, index) => {
+        const toneLabel = t(`board.conclusion.tone.${tag.tone}`)
+        return (
+          <span
+            key={`${tag.text}:${String(index)}`}
+            className="dshc-concl-kw-chip"
+            data-tone={tag.tone}
+            data-highlight={highlight !== undefined && highlight !== null && highlight === tag.text ? 'true' : 'false'}
+            aria-label={t('board.conclusion.tagAria', { text: tag.text, tone: toneLabel })}
+          >
+            <span className="dshc-concl-kw-dot" aria-hidden="true" />
+            <span className="dshc-concl-kw-text">{tag.text}</span>
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
 /** 居中双列任务明细弹窗。 */
 export function TaskModal({
-  t, load, task, state, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onRequirement, onAccept, onRework, onDependencyMode, onSetDependencies,
+  t, load, task, state, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onRequirement, onAccept, onRework, onDependencyMode, onSetDependencies, conclusionFocusTag,
 }: TaskModalProps): ReactNode {
   const [confirmAccept, setConfirmAccept] = React.useState(false)
   const [acceptNote, setAcceptNote] = React.useState('')
@@ -628,6 +657,15 @@ export function TaskModal({
   React.useEffect(() => { setDepEditing(false) }, [task?.id])
 
   const readyDetail = load.phase === 'ready' ? load.detail : undefined
+  const currentConclusionTags: ConclusionTagView[] = readyDetail?.reportSummary?.conclusionTags ?? []
+  const conclusionTagsRef = React.useRef<HTMLElement | null>(null)
+  React.useEffect(() => {
+    if (conclusionFocusTag === undefined || conclusionFocusTag === null || conclusionFocusTag === '') return
+    const node = conclusionTagsRef.current
+    if (node === null) return
+    // 只在从看板关键词进来时滚到详情结论区；兼容 jsdom（无 scrollIntoView 实现）。
+    if (typeof node.scrollIntoView === 'function') node.scrollIntoView({ block: 'nearest' })
+  }, [conclusionFocusTag, readyDetail])
   const isReady = readyDetail !== undefined && task !== undefined
   const depsEditable = task !== undefined
     && onSetDependencies !== undefined
@@ -1338,6 +1376,17 @@ export function TaskModal({
               </div>
             </section>
 
+            {currentConclusionTags.length === 0 ? null : (
+              <section className="dshc-dm-section" ref={conclusionTagsRef}>
+                <div className="dshc-dm-section-head">
+                  <ModalIcon name="spark" size={14} />
+                  <span className="dshc-dm-section-title">{t('board.conclusion.detail.title')}</span>
+                  <span className="dshc-dm-section-count">{t('board.conclusion.detail.count', { count: String(currentConclusionTags.length) })}</span>
+                </div>
+                <ConclusionChips tags={currentConclusionTags} t={t} highlight={conclusionFocusTag} />
+              </section>
+            )}
+
             <section className="dshc-dm-section">
               <div className="dshc-dm-section-head">
                 <ModalIcon name="folder" size={14} />
@@ -1910,6 +1959,9 @@ function EventDetails({ item, task, state, t, roundView, openSession, acceptNote
               <div className="dshc-dm-detail-quote-label">{t('board.timeline.details.reportSummary')} <span>· {t('board.timeline.details.reportSummaryHint')}</span></div>
               <blockquote className="dshc-dm-detail-quote">{roundView.reportSummary}</blockquote>
             </React.Fragment>
+          )}
+          {roundView?.conclusionTags === undefined || roundView.conclusionTags.length === 0 ? null : (
+            <ConclusionChips tags={roundView.conclusionTags} t={t} />
           )}
           {acceptance.length === 0 ? null : (
             <div className="dshc-dm-mini-acc">

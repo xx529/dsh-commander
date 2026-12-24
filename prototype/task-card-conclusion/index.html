@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>待验收卡 · 角标 + 底部关键词 · 原型评审（第 2 轮）</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="lab" id="lab" data-theme="dark" data-viewport="desktop">
+    <header class="lab-bar">
+      <div class="lab-id">
+        <span class="lab-glyph" aria-hidden="true"><i></i><i></i><i></i></span>
+        <strong>待验收卡 · 角标 + 底部关键词</strong>
+        <span class="lab-pill">PROTOTYPE · R2</span>
+      </div>
+      <p class="lab-context" id="lab-context"></p>
+      <div class="lab-controls" aria-label="原型控制">
+        <div class="lab-seg" role="group" aria-label="主题">
+          <span class="lab-control-label">主题</span>
+          <button type="button" class="lab-btn" data-control="theme" data-value="dark">暗色</button>
+          <button type="button" class="lab-btn" data-control="theme" data-value="light">亮色</button>
+        </div>
+        <div class="lab-seg" role="group" aria-label="卡片宽度">
+          <span class="lab-control-label">卡宽</span>
+          <button type="button" class="lab-btn" data-control="width" data-value="252">252</button>
+          <button type="button" class="lab-btn" data-control="width" data-value="220">220</button>
+          <button type="button" class="lab-btn" data-control="width" data-value="196">196</button>
+          <button type="button" class="lab-btn" data-control="width" data-value="164">164</button>
+        </div>
+        <div class="lab-seg" role="group" aria-label="视口">
+          <span class="lab-control-label">视口</span>
+          <button type="button" class="lab-btn" data-control="viewport" data-value="desktop">桌面</button>
+          <button type="button" class="lab-btn" data-control="viewport" data-value="narrow">窄屏</button>
+        </div>
+        <label class="lab-select-wrap" for="mode-select">
+          <span class="lab-control-label">数据</span>
+          <select id="mode-select" aria-label="数据模式">
+            <option value="structured">目标态 · 结构化标签</option>
+            <option value="detail">现状 · 拉详情首句</option>
+            <option value="snapshot">现状 · 仅快照计数</option>
+          </select>
+        </label>
+        <button type="button" class="lab-toggle" id="boundary-toggle" aria-pressed="false">边界样例</button>
+      </div>
+    </header>
+
+    <main class="stage" id="stage" aria-label="任务看板原型">
+      <div class="board-window" id="board-window">
+        <header class="app-bar">
+          <div class="app-brand">
+            <span class="app-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <strong>任务看板</strong>
+            <span class="app-chip">指挥官</span>
+          </div>
+          <nav class="app-tabs" aria-label="面板">
+            <span class="app-tab" data-active="true">任务看板</span>
+            <span class="app-tab">回收站</span>
+          </nav>
+          <span class="app-note" id="app-note"></span>
+        </header>
+
+        <div class="filter-bar" aria-hidden="true">
+          <span class="filter-label">筛选</span>
+          <span class="filter-search">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="7" cy="7" r="4.2"></circle><path d="m10.2 10.2 3 3"></path></svg>
+            <span>关键词：标题 / 需求 / 会话</span>
+          </span>
+          <span class="filter-chip">优先级：全部</span>
+          <span class="filter-chip">工作区：全部</span>
+          <span class="filter-chip">需求：全部</span>
+          <span class="filter-chip">时间：全部</span>
+          <span class="filter-spacer"></span>
+          <span class="filter-legend" id="filter-legend"></span>
+          <span class="filter-count" id="filter-count"></span>
+        </div>
+
+        <p class="lab-banner" id="lab-banner" role="note"></p>
+
+        <div class="lanes" id="lanes" aria-label="任务泳道"></div>
+      </div>
+    </main>
+
+    <div id="drawer-root"></div>
+    <div id="tip" class="tip" role="tooltip" hidden></div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <noscript>此原型需要启用 JavaScript（仅本地静态文件，无外部请求）。</noscript>
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

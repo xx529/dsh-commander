@@ -421,6 +421,10 @@ export interface TaskView {
   pendingDispatch?: boolean
   /** 回合结束自动进 review、报告未整理时的「待报」标记（review 子态）。 */
   reportPending?: { since?: number; sessionId?: string }
+  /** 当前轮报告的结论关键词（≤5 个；旧记录/旧 Host 缺省 → 不显示关键词行）。 */
+  conclusionTags?: ConclusionTagView[]
+  /** 最近一次报告 outcome（旧 Host 缺省）；客户端用于派生「部分交付」角标。 */
+  reportOutcome?: 'delivered' | 'partial' | 'blocked' | 'no_progress'
   /** 当前轮运行统计（仅 running；Host 加法字段）。 */
   runtime?: TaskRuntimeView
   /** 主会话是否仍挂在宿主 sessions 服务（running/queued/blocked；旧 Host 缺省）。 */
@@ -630,6 +634,21 @@ export interface SessionListResult {
   truncated?: boolean
 }
 
+/** 结论关键词的色调（由指挥官在 commander_task_report 里落库）。 */
+export type ConclusionTone = 'positive' | 'neutral' | 'warn' | 'risk'
+/** 待验收卡「结论关键词」：来自 ReportSummary.conclusionTags；旧记录没有。 */
+export interface ConclusionTagView {
+  text: string
+  tone: ConclusionTone
+}
+/** ReportSummary 投影（summary 原文 + 结论关键词）。 */
+export interface ReportSummaryView {
+  text?: string
+  at?: number
+  round?: number
+  conclusionTags?: ConclusionTagView[]
+}
+
 /** Acceptance row inside `GET /commander/tasks/:id` (M2 detail drawer prework). */
 export interface TaskAcceptanceView {
   id?: string
@@ -670,7 +689,7 @@ export interface TaskAcceptanceRoundView {
   round?: number
   at?: number
   items?: TaskAcceptanceView[]
-  reportSummary?: { text?: string; at?: number; round?: number }
+  reportSummary?: ReportSummaryView
   /** 方案 A：该轮报告的材料。 */
   materials?: ReportMaterialView[]
 }
@@ -776,7 +795,7 @@ export interface TaskDetailView {
   /** M5: pending board continue-request. */
   pendingInstruction?: TaskPendingInstructionView
   /** Latest commander_task_report summary (text + at); absent on legacy records. */
-  reportSummary?: { text?: string; at?: number; round?: number }
+  reportSummary?: ReportSummaryView
   /** 方案 A：当前轮报告的材料（本地图片带 imageUrl）。 */
   reportMaterials?: ReportMaterialView[]
   capabilities?: TaskCapabilityDetailView | null
