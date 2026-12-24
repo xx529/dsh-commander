@@ -1,0 +1,5 @@
+remove_bundle dsh-commander:
+{"stage":"remove","target":"dsh-commander","changed":true,"application":"applied","warnings":[],"packageResult":{"exitCode":0}}
+
+install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.4.18/dsh-commander-0.4.18-release.tgz:
+{"stage":"enable","target":"dsh-commander","enabled":true,"changed":true,"application":"restart-required","bundle":"dsh-commander","version":"0.4.18","warnings":[],"restartReason":"unmanaged-plugin","packageResult":{"exitCode":0},"nextStep":"Tell the user to restart DSH to apply this change"}

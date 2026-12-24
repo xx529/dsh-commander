@@ -1,0 +1,30 @@
+== pnpm-lock 0.4.18 references ==
+57:        specifier: https://github.com/xx529/dsh-commander/releases/download/v0.4.18/dsh-commander-0.4.18-release.tgz
+58:        version: https://github.com/xx529/dsh-commander/releases/download/v0.4.18/dsh-commander-0.4.18-release.tgz
+1050:  dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.4.18/dsh-commander-0.4.18-release.tgz:
+1051:    resolution: {integrity: sha512-KoU5oW0cY1Nj0EPdnCYLXPR2CtL/KrhN+S3aURmroizdr5p02ri0SS1pJvjR3sspDWjEvdnislvQkl+9hlkWZA==, tarball: https://github.com/xx529/dsh-commander/releases/download/v0.4.18/dsh-commander-0.4.18-release.tgz}
+2936:  dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.4.18/dsh-commander-0.4.18-release.tgz: {}
+
+== context around first ==
+55-        version: 0.24.1(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/schemastery@3.20.1)(react@18.3.1)
+56-      dsh-commander:
+57:        specifier: https://github.com/xx529/dsh-commander/releases/download/v0.4.18/dsh-commander-0.4.18-release.tgz
+58:        version: https://github.com/xx529/dsh-commander/releases/download/v0.4.18/dsh-commander-0.4.18-release.tgz
+59-      dsh-context:
+60-        specifier: 0.99.0
+61-        version: 0.99.0(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/schemastery@3.20.1)(react@18.3.1)
+--
+1048-        optional: true
+1049-
+1050:  dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.4.18/dsh-commander-0.4.18-release.tgz:
+1051:    resolution: {integrity: sha512-KoU5oW0cY1Nj0EPdnCYLXPR2CtL/KrhN+S3aURmroizdr5p02ri0SS1pJvjR3sspDWjEvdnislvQkl+9hlkWZA==, tarball: https://github.com/xx529/dsh-commander/releases/download/v0.4.18/dsh-commander-0.4.18-release.tgz}
+1052-    version: 0.4.18
+1053-    engines: {dsh: '>=0.2.0-rc.2 <0.4.0'}
+1054-
+--
+2934-      react: 18.3.1
+2935-
+2936:  dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.4.18/dsh-commander-0.4.18-release.tgz: {}
+2937-
+2938-  dsh-context@0.99.0(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/schemastery@3.20.1)(react@18.3.1):
+2939-    dependencies:
