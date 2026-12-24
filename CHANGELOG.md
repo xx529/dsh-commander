@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.18 — 2026-12-24
+
+### 修复
+
+- 修复工作区摘要更新后指挥官设置页不显示/延迟显示（task_my1dgdg20bc47a）：Host 整帧 snapshot 的 `rev` 取自异步 `buildSnapshot` 开始；构建期间若有其它 SSE 广播（如运行中任务的 `task.updated`）推进 hub.rev，客户端已按帧 `id:` 应用更高 rev，随后 `snapshot.data.rev` 落后，被客户端 `applySnapshot` 的 rev 守卫整帧丢弃。工作区摘要只随 snapshot 下发，于是停在旧值「未填写摘要 0/500」。
+- 修复：新增 `snapshotAtHubRev()`（构建后 rev 与 hub 不一致时重读 ≤5 次；仍不一致则按当前 hub.rev 对齐整帧）与 `broadcastSnapshot()`（对齐后在同一同步块立即 broadcast）；所有 snapshot 出口统一走它：工作区摘要写入广播、`PUT /commander/config`、`PUT /commander/workspaces`、标题预热广播、SSE attach 首帧、`GET /commander/state`（refresh/轮询）。
+- 关闭再打开设置只是重新挂载 `CommanderSettingsSection`，读的仍是同一页面级 store 的旧 `state.workspaces`；修复前挂载只 `loadConfig()` 没有 `store.refresh()`。现在设置页挂载时主动 `store.refresh()` 拉一次整帧快照。
+- 验证：typecheck / 全量 1231 测试 / build / verify-bundle 通过；新增两条 rev 竞态集成测试（旧 Host 代码上失败）、settings-v4 harness 50/50（新增挂载与重开 refresh 断言）；全量 client harness 32 脚本 PASS，m0 20/20、m1 56/56、m23 32/32。证据见 `docs/validation/workspace-summary-latency-2026-12-24/REPORT.md` 与 `docs/validation/release-v0.4.18-2026-12-24/REPORT.md`。
+- Host 与 Client 均改：安装后需**完全退出并重新打开 DSH**才生效，硬刷新页面不够。
+
 ## 0.4.12 — 2026-12-23
 
 ### 修复
