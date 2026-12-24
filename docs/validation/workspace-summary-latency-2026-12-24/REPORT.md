@@ -2,7 +2,7 @@
 
 - 任务：`task_my1dgdg20bc47a`
 - 日期：2026-12-24（Asia/Shanghai）
-- 环境：macOS 26.7.1；DSH 0.3.0-rc.4（`/Applications/DeepSeek Harness.app/Contents/Resources/app.asar`，Node 24.22.3）；dsh-commander v0.4.17（desktop profile `~/.dsh/profiles/desktop/node_modules/dsh-commander`）；仓库 `master` HEAD `df1bba8`（未提交）；本机 Node v22.22.2 / pnpm 11.22.0（测试）
+- 环境：macOS 26.7.1；DSH 0.3.0-rc.4（`/Applications/DeepSeek Harness.app/Contents/Resources/app.asar`，Node 24.22.3）；dsh-commander v0.4.17（desktop profile `~/.dsh/profiles/desktop/node_modules/dsh-commander`）；仓库 `master` 基线 `df1bba8`，本轮修复提交 **`206b796`**；本机 Node v22.22.2 / pnpm 11.22.0（测试）
 - 本轮**未发布、未安装到 desktop profile、未重启 live**；未写 `~/.dsh`（除只读查询）。
 
 ## 0. 结论
