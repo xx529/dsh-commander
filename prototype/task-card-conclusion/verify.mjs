@@ -219,7 +219,7 @@ const bd = await ev(`(() => {
   const longTexts=longChips.map(c=>c.querySelector('.rc-kw-text').textContent)
   return {
     count:cards.length,
-    pendBadge:pend.querySelector('.tc-flags .rc-verdict-text').textContent.trim(), pendReport:!!pend.querySelector('.tc-badge[data-tone="report"]'), pendHint:pend.querySelector('.rc-kw-empty')?.textContent.trim()||'', pendChips:pend.querySelectorAll('.rc-kw-chip').length,
+    pendBadge:pend.querySelector('.tc-flags .rc-verdict-text')?.textContent.trim()||'', pendCornerCount:pend.querySelectorAll('.tc-flags .rc-verdict').length, pendReport:!!pend.querySelector('.tc-badge[data-tone="report"]'), pendHint:pend.querySelector('.rc-kw-empty')?.textContent.trim()||'', pendChips:pend.querySelectorAll('.rc-kw-chip').length,
     gapBadge:gap.querySelector('.tc-flags .rc-verdict-text').textContent.trim(), gapTip:gap.querySelector('.tc-flags .rc-verdict').dataset.tip||'', gapChips:gap.querySelectorAll('.rc-kw-chip').length,
     partBadge:part.querySelector('.tc-flags .rc-verdict-text').textContent.trim(), partChips:part.querySelectorAll('.rc-kw-chip').length,
     legacyBadge:legacy.querySelector('.tc-flags .rc-verdict-text').textContent.trim(), legacyHint:legacy.querySelector('.rc-kw-empty')?.textContent.trim()||'',
@@ -229,7 +229,7 @@ const bd = await ev(`(() => {
   }
 })()`)
 eq('边界样例后 12 张待验收卡', bd.count, 12)
-assert('待报样例：角标「待整理」+ 待报徽标 + 说明文字，无关键词', bd.pendBadge === '待整理' && bd.pendReport && bd.pendChips === 0 && bd.pendHint.includes('报告整理中'), JSON.stringify(bd))
+assert('待报样例：不再显示「待整理」角标（无角标），只保留既有「待报」徽标 + 说明文字，无关键词', bd.pendCornerCount === 0 && bd.pendBadge === '' && bd.pendReport && bd.pendChips === 0 && bd.pendHint.includes('报告整理中'), JSON.stringify(bd))
 assert('缺证据样例：角标「缺 1 项」+ 4 个关键词仍在', bd.gapBadge === '缺 1 项' && bd.gapChips === 4 && /1 项缺证据/.test(bd.gapTip), JSON.stringify([bd.gapBadge, bd.gapChips]))
 assert('部分交付样例：角标「部分交付」+ 5 个关键词', bd.partBadge === '部分交付' && bd.partChips === 5, JSON.stringify([bd.partBadge, bd.partChips]))
 assert('旧记录样例：角标「4/4」+ 暂无结论标签', bd.legacyBadge === '4/4' && bd.legacyHint.includes('暂无结论标签'), JSON.stringify([bd.legacyBadge, bd.legacyHint]))

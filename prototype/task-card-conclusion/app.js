@@ -143,6 +143,8 @@
   /* ------------------------------------------------------------- fallback */
 
   function fallbackHtml(task, v) {
+    // 待报卡只显示「待报」徽标；现状模式下也不再显示「待整理结论」药丸（第 4 轮去重）。
+    if (task.reportPending) return ''
     if (state.mode === 'detail') {
       var quote = task.firstSentence || ''
       if (!quote) {
@@ -192,7 +194,8 @@
     var structured = isReview && state.mode === 'structured'
 
     var flags = ''
-    if (structured) flags += verdictCorner(v)
+    // 第 4 轮：待报卡已有既有「待报」徽标 → 不再显示「待整理」角标（只保留待报）。
+    if (structured && !task.reportPending) flags += verdictCorner(v)
     if (isReview && task.reportPending) flags += '<span class="tc-badge" data-tone="report">待报</span>'
     if (unread) flags += '<span class="tc-badge" data-tone="unread">未读</span>'
     if (synthetic) flags += '<span class="tc-badge" data-tone="syn">合成</span>'

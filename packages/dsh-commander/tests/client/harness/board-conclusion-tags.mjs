@@ -180,9 +180,10 @@ async function resolveDetail(index) {
 await render()
 
 // 1) 渲染：review 卡 = 角标 + ≤5 个关键词全部直列；非 review 不渲染
-const reviewIds = ['t-five', 't-six', 't-long', 't-legacy', 't-pending', 't-gap', 't-partial']
-check('7 张 review 卡都渲染角标结论徽章', reviewIds.every(id => verdictOf(id) !== null), `badges=${qa('.dshc-concl-verdict').length}`)
-check('非 review 卡（running / done）不渲染结论徽章与关键词', qa('.dshc-concl-verdict').length === 7 && cardOf('t-running')?.querySelector('.dshc-concl-kw') == null && cardOf('t-done')?.querySelector('.dshc-concl-kw') == null)
+const reviewIds = ['t-five', 't-six', 't-long', 't-legacy', 't-gap', 't-partial']
+check('6 张非待报 review 卡都渲染角标结论徽章', reviewIds.every(id => verdictOf(id) !== null), `badges=${qa('.dshc-concl-verdict').length}`)
+check('非 review 卡（running / done）不渲染结论徽章与关键词', qa('.dshc-concl-verdict').length === 6 && cardOf('t-running')?.querySelector('.dshc-concl-kw') == null && cardOf('t-done')?.querySelector('.dshc-concl-kw') == null)
+check('待报卡：不再渲染「待整理」角标，只保留既有「待报」徽标（无关键词块）', verdictOf('t-pending') === null && cardOf('t-pending')?.querySelector('.dshc-board-badge[data-tone="report"]') !== null && !textOf(cardOf('t-pending')).includes('待整理') && cardOf('t-pending')?.querySelector('.dshc-concl-kw') === null)
 check('5 词卡：5 个关键词全部直列、顺序一致', JSON.stringify(chipsOf('t-five').map(n => textOf(n.querySelector('.dshc-concl-kw-text')))) === JSON.stringify(FIVE_TAGS.map(t => t.text)), JSON.stringify(chipsOf('t-five').map(n => textOf(n.querySelector('.dshc-concl-kw-text')))))
 check('5 词卡：每个关键词都带 tone 圆点（data-tone 与词表一致）', chipsOf('t-five').every((node, i) => node.dataset.tone === FIVE_TAGS[i].tone && node.querySelector('.dshc-concl-kw-dot') !== null))
 check('6 个输入只渲染前 5 个（客户端 slice 防御）', chipsOf('t-six').length === 5 && !textOf(cardOf('t-six')).includes('六'), `count=${chipsOf('t-six').length}`)
@@ -193,7 +194,6 @@ check('旧记录仍有角标「4/4」，关键词只属于旧记录缺省（不�
 
 // 2) verdict 语义与色调（按优先级）
 check('证据齐 → 正向角标「5/5」', verdictOf('t-five')?.dataset.tone === 'positive' && textOf(verdictOf('t-five')) === '5/5', textOf(verdictOf('t-five')))
-check('待报 → pending 角标「待整理」且保留既有「待报」徽标', verdictOf('t-pending')?.dataset.tone === 'pending' && textOf(verdictOf('t-pending')) === '待整理' && cardOf('t-pending')?.querySelector('.dshc-board-badge[data-tone="report"]') !== null, textOf(verdictOf('t-pending')))
 check('缺证据优先于 partial → risk 角标「缺 1 项」', verdictOf('t-gap')?.dataset.tone === 'risk' && textOf(verdictOf('t-gap')) === '缺 1 项', textOf(verdictOf('t-gap')))
 check('partial（证据齐）→ warn 角标「部分交付」', verdictOf('t-partial')?.dataset.tone === 'warn' && textOf(verdictOf('t-partial')) === '部分交付', textOf(verdictOf('t-partial')))
 

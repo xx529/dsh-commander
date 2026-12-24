@@ -49,21 +49,15 @@ export function conclusionTagsOf(task: Pick<TaskView, 'conclusionTags'>): Conclu
 
 /**
  * 验收结论角标（C 方案右上角）的分支。按优先级：
- * 待报（reportPending）→ 无验收项 → 缺证据 → 部分交付（reportOutcome=partial）→ 证据 N/N。
+ * 无验收项 → 缺证据 → 部分交付（reportOutcome=partial）→ 证据 N/N。
+ * **待报（reportPending）不返回角标**：卡片已有既有的「待报」徽标，再显示「待整理」角标语义重复
+ * （2026-12-25 第 4 轮用户要求「待整理和待报重复了，保留「待报」即可」）。返回 `undefined` 让调用方跳过角标。
  * 只读既有字段；不改变任何验收状态、不替人验收。
  */
 export function conclusionVerdictOf(
   task: Pick<TaskView, 'acceptanceCount' | 'evidenceInsufficientCount' | 'reportPending' | 'reportOutcome'>,
-): ConclusionVerdictView {
-  if (task.reportPending !== undefined && task.reportPending !== null) {
-    return {
-      key: 'pending', tone: 'pending', icon: 'clock',
-      labelKey: 'board.conclusion.verdict.pending',
-      shortKey: 'board.conclusion.verdict.pendingShort',
-      tipKey: 'board.conclusion.tip.pending',
-      vars: {},
-    }
-  }
+): ConclusionVerdictView | undefined {
+  if (task.reportPending !== undefined && task.reportPending !== null) return undefined
   const total = typeof task.acceptanceCount === 'number' && Number.isFinite(task.acceptanceCount) && task.acceptanceCount > 0
     ? task.acceptanceCount
     : 0

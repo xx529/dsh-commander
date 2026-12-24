@@ -67,11 +67,10 @@ test('buildTaskView：把 reportSummary.conclusionTags 与 reportOutcome 投影�
   assert.equal('reportSummary' in view, false)
 })
 
-test('conclusionVerdictOf：待报 > 无验收项 > 缺证据 > 部分交付 > 证据齐', () => {
+test('conclusionVerdictOf：待报卡不返回角标（保留既有「待报」徽标）；其余按 无验收项 > 缺证据 > 部分交付 > 证据齐', () => {
+  // 第 4 轮：待报（reportPending）与既有「待报」徽标语义重复 → 不再返回「待整理」角标。
   const pending = conclusionVerdictOf({ reportPending: { since: 1 }, acceptanceCount: 5, evidenceInsufficientCount: 2, reportOutcome: 'partial' })
-  assert.equal(pending.key, 'pending')
-  assert.equal(pending.tone, 'pending')
-  assert.equal(pending.shortKey, 'board.conclusion.verdict.pendingShort')
+  assert.equal(pending, undefined)
 
   const empty = conclusionVerdictOf({ acceptanceCount: 0, evidenceInsufficientCount: 0 })
   assert.equal(empty.key, 'empty')

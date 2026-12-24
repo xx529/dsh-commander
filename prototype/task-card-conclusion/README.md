@@ -2,6 +2,7 @@
 
 > 2026-12-24 · taskId `task_my1lwn15249860` · **只做原型与评估**：不改生产代码、不发布、不安装、不改 DSH 配置、不碰验收/审批逻辑。
 > 本轮批注原文：「角标+底部关键词，这个方案，但是关键词的样式不好看，关键词最多给5个，应该要直接列出来，不能收起，这里重新设计一下」。
+> **第 4 轮（v0.5.1）**：待报卡已有「待报」徽标，不再显示「待整理」角标（用户：待整理和待报重复了，保留待报即可）；其它角标与关键词逻辑不变。
 > **已落地**：本设计已按第 3 轮批注在 dsh-commander **v0.5.0** 正式实现（Host 存储/投影 + Client 卡片 & 详情）；契约见 `docs/architecture/conclusion-tags-contract-patch.md`，验收见 `docs/validation/conclusion-tags-2026-12-25/REPORT.md`。以下原型/截图保留为设计依据。
 > **第 3 轮按用户补充批注修订（2026-12-25）**：关键词块移到发丝分割线**上方**——顺序 = 标题/身份区 → **结论关键词** → 发丝分割线（`.dshc-board-card-foot` 的 border-top / 原型 `.tc-foot` 的 border-top） → 时间脚标/操作区。角标、≤5 全直列、tone 圆点、样式与交互不变；投影响应。</br>生产实现同步：`.dshc-concl-kw` 在 `.dshc-board-card-foot` 之前、关键词块**不画 border-top**，footer 保留 `border-top`；详见 `packages/dsh-commander` 改动与 `docs/validation/conclusion-tags-*/REPORT.md`。
 
@@ -164,7 +165,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 
 | id | 演示 | 期望 |
 |---|---|---|
-| `synthetic-pending` | 待报：auto-review 后报告未整理 | 角标「待整理」+ 已有「待报」徽标；关键词块只有「报告整理中，暂无结论可展示」；无关键词 |
+| `synthetic-pending` | 待报：auto-review 后报告未整理 | **只保留已有「待报」徽标**（第 4 轮：不再显示「待整理」角标）；关键词块只有「报告整理中，暂无结论可展示」；无关键词 |
 | `synthetic-gap` | 1 条验收项缺证据 | 角标「缺 1 项」红色；4 个关键词仍在（有结论 ≠ 证据齐） |
 | `synthetic-partial` | outcome=partial、证据齐 | 角标「部分交付」；5 个关键词；detail/snapshot 模式退化为「证据 5/5」（当前接口拿不到 reportOutcome） |
 | `synthetic-legacy` | 旧记录无 reportSummary/无标签 | 角标「4/4」+「暂无结论标签（旧记录或未产出）」 |
@@ -253,7 +254,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 - 7 张真实卡、28 个关键词全部渲染（`4+5+3+5+3+4+4`）、没有任何 `.rc-more` / `.rc-pop` / “+N” 文本 / “收起” / 隐藏关键词；
 - 首卡 4 词 2 行、第二卡 5 词 3 行；四档卡宽下 5 词均完整显示（2–5 行）、不溢出容器、无 ellipsis 裁切、无横向滚动；
 - 长词在 164 宽 chip 内部折成 2 行、全部可见（`wrapped=4`、`allIn=true`）；`synthetic-long` 6 个输入只渲染前 5；
-- 边界：待报（角标「待整理」+ 报标 + 说明）、缺证据（「缺 1 项」+ 4 词）、partial（「部分交付」+ 5 词）、旧记录（「4/4」+ 暂无结论标签）；
+- 边界：待报（**不再显示角标**，只保留「待报」徽标 + 说明）、缺证据（「缺 1 项」+ 4 词）、partial（「部分交付」+ 5 词）、旧记录（「4/4」+ 暂无结论标签）；
 - 交互：hover tooltip（包含色调含义与点击提示）；点关键词 → 详情 + 高亮 + 定位提示；Esc；整卡点击；遮罩；详情里 5 个标签与卡片一致；
 - 亮色主题（token 与暗色不同）；窄屏 390（单列、卡 350、28 个词全在、点击高 24px、无横向滚动）；
 - 现状两种模式：detail 只有首句摘录（无 `rc-kw`）、snapshot 只有证据计数徽章；detail 下 partial 退化为「证据 5/5」；

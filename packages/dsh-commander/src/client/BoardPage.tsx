@@ -1509,6 +1509,7 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                   const unread = column.id === 'review' && isReviewTaskUnread(task, readState[task.id])
                   const reportPending = isReportPendingTask(task)
                   // C 方案（待验收专属）：右上角结论徽章 + 底部结论关键词（≤5 个全部直列；旧记录无字段 → 不显示）。
+                  // 待报卡已有既有「待报」徽标：conclusionVerdictOf 返回 undefined，不再显示「待整理」角标（第 4 轮去重）。
                   const conclusion = column.id === 'review' ? conclusionVerdictOf(task) : undefined
                   const conclusionTags = column.id === 'review' ? conclusionTagsOf(task) : []
                   const conclusionTipText = conclusion === undefined

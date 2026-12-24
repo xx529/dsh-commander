@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T16:05:12.047Z",
+  "generatedAt": "2026-12-24T16:48:23.881Z",
   "round": "R2 · 按用户批注：C 方案角标 + 底部关键词，最多 5 个全部直列，不可收起",
   "viewport": "1440x960, headless Chrome via CDP",
   "summary": {
@@ -186,7 +186,8 @@
     },
     "boundary": {
       "count": 12,
-      "pendBadge": "待整理",
+      "pendBadge": "",
+      "pendCornerCount": 0,
       "pendReport": true,
       "pendHint": "报告整理中，暂无结论可展示",
       "pendChips": 0,
@@ -393,9 +394,9 @@
       "pass": true,
       "detail": "actual=12 expected=12"
     },
-    "待报样例：角标「待整理」+ 待报徽标 + 说明文字，无关键词": {
+    "待报样例：不再显示「待整理」角标（无角标），只保留既有「待报」徽标 + 说明文字，无关键词": {
       "pass": true,
-      "detail": "{\"count\":12,\"pendBadge\":\"待整理\",\"pendReport\":true,\"pendHint\":\"报告整理中，暂无结论可展示\",\"pendChips\":0,\"gapBadge\":\"缺 1 项\",\"gapTip\":\"验收结论 · 1 项缺证据：5 条验收项里有 1 条没有写 evidence（state=insufficient）。\",\"gapChips\":4,\"partBadge\":\"部分交付\",\"partChips\":5,\"legacyBadge\":\"4/4\",\"legacyHint\":\"暂无结论标签（旧记录或未产出）\",\"longChips\":5,\"longTexts\":[\"v0.4.18 三资产 SHA 全部一致\",\"desktop 安装返回 restart-required\",\"待手动完全退出 DSH 后复验\",\"1231/1231 单测通过\",\"pnpm-lock 残留引用已清理\"],\"sixthShown\":false,\"longHasDidNot\":true,\"plus\":0}"
+      "detail": "{\"count\":12,\"pendBadge\":\"\",\"pendCornerCount\":0,\"pendReport\":true,\"pendHint\":\"报告整理中，暂无结论可展示\",\"pendChips\":0,\"gapBadge\":\"缺 1 项\",\"gapTip\":\"验收结论 · 1 项缺证据：5 条验收项里有 1 条没有写 evidence（state=insufficient）。\",\"gapChips\":4,\"partBadge\":\"部分交付\",\"partChips\":5,\"legacyBadge\":\"4/4\",\"legacyHint\":\"暂无结论标签（旧记录或未产出）\",\"longChips\":5,\"longTexts\":[\"v0.4.18 三资产 SHA 全部一致\",\"desktop 安装返回 restart-required\",\"待手动完全退出 DSH 后复验\",\"1231/1231 单测通过\",\"pnpm-lock 残留引用已清理\"],\"sixthShown\":false,\"longHasDidNot\":true,\"plus\":0}"
     },
     "缺证据样例：角标「缺 1 项」+ 4 个关键词仍在": {
       "pass": true,

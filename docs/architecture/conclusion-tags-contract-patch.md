@@ -67,3 +67,11 @@ export interface ReportSummary {
 - `tests/integration/m5-continue.test.ts`：下一轮 dispatch 归档 `acceptanceHistory[].reportSummary.conclusionTags` 并清当前。
 - `tests/client/board.test.ts`：`buildTaskRounds` 当前/历史轮次 `conclusionTags`。
 - `tests/client/harness/board-conclusion-tags.mjs`：真实 bundle + jsdom：角标/关键词全直列/6→5/长词/旧记录/非 review 不渲染/无 +N；关键词在身份后、footer 分割线前（DOM 顺序 + footer border）；hover/focus tooltip；点词/角标高亮详情；无标签详情不占位。
+
+
+## 7. 第 4 轮补丁（v0.5.1 · 2026-12-25）——待报卡角标去重
+
+- 用户批注：「待整理和待报重复了，保留「待报」即可」。
+- 客户端展示规则：`reportPending`（待报）的 review 卡 **不再渲染结论角标**；仅保留既有 `.dshc-board-badge[data-tone='report']`「待报」徽标。
+  `conclusionVerdictOf()` 对 `reportPending` 返回 `undefined`（其余分支：无验收项 / 缺 N 项 / 部分交付 / 证据 N/N 不变）。
+- Host 契约、快照/SSE 字段、`conclusionTags` 存储与关键词逻辑均不变；不改状态机/审批。
