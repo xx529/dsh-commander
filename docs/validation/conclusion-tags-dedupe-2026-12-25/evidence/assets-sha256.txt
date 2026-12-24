@@ -1,0 +1,3 @@
+bff6349547f8ddb9a8c0c4871cc69302da1774c31874d37e7ea48ead014e301d  dsh-commander-0.5.1-release.tgz
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  dsh-commander-shell-darwin-arm64
+4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe  dsh-commander-shell-darwin-arm64.sha256

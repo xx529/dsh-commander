@@ -1,0 +1,2 @@
+85273 Fri Dec 25 00:38:43 2026     /Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness --expose-internals
+85316 Fri Dec 25 00:38:49 2026     /Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness --expose-internals
