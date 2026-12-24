@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0 — 2026-12-25
+
+### 新增
+
+- 待验收卡片「结论标签」（task_my1lwn15249860，用户拍板 C 方案：**右上角结论徽章 + 底部结论关键词**）：`commander_task_report` 新增可选 `conclusionTags: [{text, tone}]`（≤5 条、每条 ≤16 字；trim/折空白/去重/取前 5/超限截断、非法 tone → neutral，**不因标签拒绝报告**），tone 四档 `positive|neutral|warn|risk` 由指挥官落库；随 `reportSummary.conclusionTags` 存储（下一轮 `commander_task_dispatch` 随摘要归档进 `acceptanceHistory`、当前轮清空）。不做 `conclusionHeadline`。
+- 快照 / SSE：`buildTaskView` 把 `conclusionTags` 与 `reportOutcome` 投影进 `TaskView`（`GET /commander/state` 与 `task.updated` 共用，无新 SSE 事件）；详情 `reportSummary` / `acceptanceHistory[].reportSummary` 自动带；`commander_task_get` 的 `summaryView` 与 output schema 同步。无 DDL、无迁移、旧记录/旧 Host/旧 Client 兼容（无字段 → 不显示关键词）。
+- Client 看板（仅 review 卡）：角标 verdict 由现有计数 / `reportPending` / `reportOutcome` 派生（证据 n/n、缺 N 项、待整理、部分交付、无验收项）；底部关键词 ≤5 个全部直列（**无 +N / 无收起 / 无浮层**），中性浅底 + 发丝内描边 + 5px 色调圆点（risk/warn 文字轻染），自然换行、长词在 chip 内折行不省略；**位于身份区之后、`.dshc-board-card-foot` 发丝分割线之上**（foot 保留 border-top）。hover/focus tooltip、点词 → 详情并高亮该词、点角标/整卡 → 详情、键盘可达、窄屏（≤700px / coarse）点击高度 ≥24px；紧凑密度与非 review 卡不渲染。
+- 详情（TaskModal）：左侧 meta 列新增「结论关键词」区；timeline report 详情的当前/历史轮次也显示该轮关键词；从看板关键词进入时高亮并滚到该区。
+- 文档：`docs/architecture/conclusion-tags-contract-patch.md`（加法契约）；`docs/architecture/task-state-machine-final.md` 的 get 输出与 report 段补注；提示词（`prompt.ts` 4a / session-stopped-notice）与工具描述补 `conclusionTags` 写法（只从本轮报告提炼、不新增事实、不复述验收计数）。
+- 测试：新增 `tests/unit/conclusion-tags.test.ts`、`tests/unit/report-tool.test.ts` 3 例、`tests/integration/shared-session.test.ts` 快照/SSE/详情投影、`tests/integration/m5-continue.test.ts` 归档/清空、`tests/unit/tool-output-schema.test.ts` 带标签 get、`tests/client/board.test.ts` 轮次、`tests/client/harness/board-conclusion-tags.mjs` 38 例（真实 bundle + jsdom：有界/6→5/长词/旧记录/无 +N/DOM 在分割线前/tooltip/点词高亮详情）。
+- 验证：typecheck、全量 **1241/1241** 测试、build、verify-bundle PASS、全量 client harness PASS（含新增 board-conclusion-tags 38/38）、m23-e2e 32/32 PASS。证据见 `docs/validation/conclusion-tags-2026-12-25/REPORT.md`。
+- Host 与 Client 均改：安装后需**完全退出并重新打开 DSH** 才生效，硬刷新页面不够；不自动重启。
+
+
 ## 0.4.18 — 2026-12-24
 
 ### 修复
