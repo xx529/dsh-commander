@@ -84,7 +84,7 @@
   - 功能：`e438bbf21c12d0b6ca2b0eccd7c7a277dd50fd38`
   - 发布：`241706e38f95ab991e45d7e59cc191761e5e8c84`（`chore: release v0.5.0`）
   - annotated tag：`v0.5.0`（`97f977f72f2f9e220d8bd8ea914005ddb9125d5b` → `241706e…`）
-  - `git ls-remote origin refs/heads/master refs/tags/v0.5.0`：master=`241706e…`，tag 一致（`evidence/refs.txt`）。
+  - `git ls-remote origin refs/heads/master refs/tags/v0.5.0`（发布时）：master=`241706e…`，tag 一致；验证文档提交后当前 master=`7ad0325`（`evidence/refs.txt`，tag 仍指 `241706e…`）。
 - GitHub Release：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.0>（published `2026-12-24T16:27:16Z` = 2026-12-25 00:27 CST；非 draft / 非 prerelease）。
 - 资产（`evidence/gh-release-view.json` / `assets-sha256.txt` / `assets-download-sha256.txt`）：
 
