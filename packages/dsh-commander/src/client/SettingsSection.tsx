@@ -182,6 +182,14 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
     void store.loadConfig()
   }, [store])
 
+  // 工作区没有单独接口：state.workspaces 只来自页面级 store 的整帧 snapshot（SSE）。
+  // 关闭再打开设置只是重新挂载本组件（DSH SettingsRoot 的 {open && …}），不会自动重读，
+  // 重开仍复用同一份旧 store。挂载时主动拉一次整帧快照，避免错过一次 snapshot 广播
+  // 或被 rev 守卫丢弃后，要等到下次偶然的整帧快照/刷新页面才看见最新值。
+  React.useEffect(() => {
+    void store.refresh()
+  }, [store])
+
   React.useEffect(() => {
     if (!state.configLoaded || configApplied.current) return
     configApplied.current = true

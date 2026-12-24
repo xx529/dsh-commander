@@ -1,0 +1,8 @@
+tasks 654 workspaces 36
+run 0: buildSnapshot 57.9 ms; active tasks=12; workspaces=36; target summary? Companion Life（companion-life-
+run 1: buildSnapshot 45.5 ms; active tasks=12; workspaces=36; target summary? Companion Life（companion-life-
+run 2: buildSnapshot 41.1 ms; active tasks=12; workspaces=36; target summary? Companion Life（companion-life-
+run 3: buildSnapshot 42.6 ms; active tasks=12; workspaces=36; target summary? Companion Life（companion-life-
+run 4: buildSnapshot 42.7 ms; active tasks=12; workspaces=36; target summary? Companion Life（companion-life-
+(node:60994) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

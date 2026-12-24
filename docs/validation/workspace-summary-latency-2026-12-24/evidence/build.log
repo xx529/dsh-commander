@@ -1,0 +1,27 @@
+$ pnpm run build:host && pnpm run build:client && pnpm run build:window
+$ tsc -p tsconfig.host.json
+$ tsdown && node ../../tools/dev/wrap-client.mjs dsh-commander lib/client.cjs lib/client.js
+ℹ tsdown v0.23.7 powered by rolldown v1.3.2
+ℹ config file: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/tsdown.config.ts 
+ℹ entry: src/client/index.tsx
+ℹ target: es2022
+ℹ Build start
+ℹ lib/client.cjs  1.13 MB
+ℹ 1 files, total: 1.13 MB
+✔ Build complete in 60ms
+[wrap-client] wrote lib/client.js (1126104 bytes)
+$ tsdown --config tsdown.window.config.ts && mv lib/window.iife.js lib/window.js
+ℹ tsdown v0.23.7 powered by rolldown v1.3.2
+ℹ config file: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/tsdown.window.config.ts 
+ℹ entry: src/client/window.tsx
+ℹ target: es2022
+ℹ Build start
+ℹ Hint: consider adding deps.onlyBundle option to avoid unintended bundling of dependencies, or set deps.onlyBundle: false to disable this hint.
+See more at https://tsdown.dev/options/dependencies#deps-onlybundle
+Detected dependencies in bundle:
+- scheduler
+- react
+- react-dom
+ℹ lib/window.iife.js  1.07 MB
+ℹ 1 files, total: 1.07 MB
+✔ Build complete in 78ms

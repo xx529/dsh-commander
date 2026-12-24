@@ -1,0 +1,18 @@
+{
+  "packageName": "dsh-commander",
+  "file": "packages/dsh-commander/lib/client.js",
+  "ok": true,
+  "failed": [],
+  "checks": {
+    "startsWithLoader": true,
+    "hasModuleInit": true,
+    "hasToStringTag": true,
+    "endsWithReturn": true,
+    "requiresReact": true,
+    "requiresJsxRuntime": true,
+    "noBundledReact": true,
+    "exportsApply": true,
+    "exportsInject": true,
+    "sizeBytes": 1126104
+  }
+}

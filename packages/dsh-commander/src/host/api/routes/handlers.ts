@@ -52,15 +52,45 @@ export async function snapshotOf(deps: ApiDeps, options: { allowTitleColdRead?: 
     ...(options.allowTitleColdRead === true && options.suppressTitleWarm !== true
       ? {
           onTitlesWarmed: () => {
-            void snapshotOf(deps, { suppressTitleWarm: true })
-              .then((snapshot) => deps.sse.broadcast('snapshot', snapshot))
-              .catch(() => { /* 后台补读通知失败不阻塞 */ })
+            void broadcastSnapshot(deps).catch(() => { /* 后台补读通知失败不阻塞 */ })
           },
         }
       : {}),
   })
   // M4 加法字段：原生壳状态（Client 用来隐藏页内球；旧字段不变）。
   return deps.nativeShellStatus === undefined ? snapshot : { ...snapshot, nativeShell: deps.nativeShellStatus() }
+}
+
+/** 快照 rev 对齐 hub.rev 的重读上限（SSE attach / 广播共用口径）。 */
+const SNAPSHOT_REV_ALIGN_RETRIES = 5
+
+/**
+ * 取一帧 rev 已对齐当前 hub.rev 的快照。
+ *
+ * snapshotOf() 在构建**开始**时就把 deps.sse.rev 写进快照；构建是异步的（任务运行态 / 标题 /
+ * 工作区 / 会话状态都要 await）。期间若别的广播（task.updated / commander.status / …）推进了
+ * hub.rev，客户端已按 id 应用了更高 rev，等到的 snapshot.data.rev 却还是旧值 →
+ * applySnapshot 的 rev 守卫（src/client/state.ts:178）会把整帧当「旧快照」丢弃：
+ * 只随 snapshot 下发的字段（如工作区 summary）就停在旧值，直到下一次完整快照。
+ *   - rev 不一致就重读（≤5 次，与 SSE attach 原循环同口径）；
+ *   - 仍不一致（高频广播）就按当前 hub.rev 对齐整帧（内容就是刚刚读的）。
+ */
+export async function snapshotAtHubRev(deps: ApiDeps, options: { allowTitleColdRead?: boolean; suppressTitleWarm?: boolean } = {}): Promise<CommanderSnapshot> {
+  let snapshot = await snapshotOf(deps, options)
+  for (let attempt = 0; attempt < SNAPSHOT_REV_ALIGN_RETRIES && snapshot.rev !== deps.sse.rev; attempt += 1) {
+    snapshot = await snapshotOf(deps, options)
+  }
+  return snapshot.rev === deps.sse.rev ? snapshot : { ...snapshot, rev: deps.sse.rev }
+}
+
+/**
+ * 广播整帧 snapshot：广播前再次对齐 hub.rev 并同步紧跟 broadcast（中间不再 await，
+ * 免得再被新的广播插队导致客户端 rev 守卫把整帧丢弃）。
+ */
+export async function broadcastSnapshot(deps: ApiDeps): Promise<void> {
+  let snapshot = await snapshotAtHubRev(deps)
+  if (snapshot.rev !== deps.sse.rev) snapshot = { ...snapshot, rev: deps.sse.rev }
+  deps.sse.broadcast('snapshot', snapshot)
 }
 
 /** 任务详情里的材料投影：图片补 imageUrl，文档补 previewUrl，HTML 补 file-open 的 POST 路径/token。 */
@@ -470,7 +500,8 @@ export async function handleHealth(deps: ApiDeps): Promise<JsonResult> {
 }
 
 export async function handleStateJson(deps: ApiDeps, options: { allowTitleColdRead?: boolean; suppressTitleWarm?: boolean } = {}): Promise<JsonResult> {
-  return { status: 200, body: { ok: true, ...(await snapshotOf(deps, options)) } }
+  // HTTP 快照（轮询/refresh）同样要过 rev 对齐：构建期间有广播时，旧 rev 的快照会被 Client 守卫丢弃。
+  return { status: 200, body: { ok: true, ...(await snapshotAtHubRev(deps, options)) } }
 }
 
 /** 可展示 config 视图：不含 Jev Key 明文；绑定字段只读回显。 */
@@ -567,7 +598,7 @@ export async function handleConfigPut(deps: ApiDeps, body: unknown): Promise<Jso
     return next
   }, nowOf(deps))
   deps.sse.broadcast('commander.config', configView(config))
-  deps.sse.broadcast('snapshot', await snapshotOf(deps))
+  await broadcastSnapshot(deps)
   return { status: 200, body: { ok: true, config: configView(config), rev: deps.sse.rev } }
 }
 
@@ -611,7 +642,7 @@ export async function handleWorkspacesPut(deps: ApiDeps, body: unknown): Promise
     })
   }
   await deps.stores.workspaces.replaceAll(records)
-  deps.sse.broadcast('snapshot', await snapshotOf(deps))
+  await broadcastSnapshot(deps)
   return { status: 200, body: { ok: true, workspaces: await buildWorkspaceViews(deps.ctx, deps.stores), rev: deps.sse.rev } }
 }
 

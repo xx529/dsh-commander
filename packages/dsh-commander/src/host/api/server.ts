@@ -20,6 +20,8 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { safeTokenEqual } from '../native/open-session-channel.ts'
 import {
+  broadcastSnapshot,
+  snapshotAtHubRev,
   handleBindingPost,
   handleConfigGet,
   handleConfigPut,
@@ -272,11 +274,8 @@ export function createCommanderApi(deps: ApiDeps) {
 
   const handleSse = async (req: HttpRequestLike, res: HttpResponseLike): Promise<void> => {
     // 快照构建里有异步读（标题/工作区）；期间若广播了任务事件，连接尚未 attach 会漏掉它们。
-    // 循环到快照 rev 与 hub rev 一致后再 attach，保证新标签页/断线重连拿到的是完整最新状态。
-    let snapshot = await snapshotOf(deps)
-    for (let attempt = 0; attempt < 5 && snapshot.rev !== deps.sse.rev; attempt += 1) {
-      snapshot = await snapshotOf(deps)
-    }
+    // snapshotAtHubRev 会重读到 rev 与 hub 一致（≤5 次）并兜底对齐，保证新标签页/断线重连拿到最新状态。
+    const snapshot = await snapshotAtHubRev(deps)
     const raw = String(req.url ?? '')
     const index = raw.indexOf('?')
     const query = index >= 0 ? new URLSearchParams(raw.slice(index + 1)) : new URLSearchParams()
@@ -848,8 +847,10 @@ export function createCommanderApi(deps: ApiDeps) {
 
   return {
     handler,
-    /** 只读整帧快照（工具写工作区摘要后广播用，与 HTTP `GET /commander/state` 同源）。 */
+    /** 只读整帧快照（与 HTTP `GET /commander/state` 同源）。 */
     snapshot: () => snapshotOf(deps),
+    /** 构建整帧快照并在广播前对齐 hub.rev（防 rev 守卫整帧丢弃；见 broadcastSnapshot）。 */
+    broadcastSnapshot: () => broadcastSnapshot(deps),
     dispose() {
       disposed = true
       idempotency.clear()
@@ -862,6 +863,8 @@ export interface CommanderApi {
   handler: (req: HttpRequestLike, res: HttpResponseLike) => Promise<void>
   /** 只读整帧快照（不推 SSE；调用方决定是否 broadcast）。 */
   snapshot: () => Promise<import('./state.ts').CommanderSnapshot>
+  /** 整帧 snapshot 广播（rev 已对齐当前 hub.rev）。 */
+  broadcastSnapshot: () => Promise<void>
   dispose: () => void
   idempotency: ReturnType<typeof createIdempotencyCache>
 }

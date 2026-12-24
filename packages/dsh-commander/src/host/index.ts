@@ -877,7 +877,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   })
   broadcastWorkspaceSnapshot = async () => {
     try {
-      sse.broadcast('snapshot', await api.snapshot())
+      await api.broadcastSnapshot()
     } catch (error) {
       logger.warn?.(`[commander] workspace snapshot broadcast failed: ${String((error as Error)?.message ?? error)}`)
     }

@@ -1,0 +1,23 @@
+M0 独立 e2e（证据：tests/artifacts/m0/e2e）
+  PASS M0-4/env init isolated web profile —— exit=0
+  PASS env install local package into isolated profile —— dsh plugin add exit=0
+  PASS env probe patch written (workspace fixture + stub provider) —— patch=tests/artifacts/m0/e2e/m0-e2e.patch.yml
+  PASS M0-4 health 200 + panel:absent + 不崩溃 —— ready=true http=200 panel=absent binding=unbound
+  PASS M0-4 host stderr 无致命错误（无 did not activate/FATAL） —— stderr_bytes=101 fatal=false
+  PASS env fixture workspace 已注册（state.workspaces 轮询） —— state.workspaces=>=1；probe_stdout=[m0-e2e-probe] stub provider registered: probe-stub/stub-1
+  PASS env PUT /commander/config（binding 前设置 stub 模型） —— http=200
+  PASS env state.workspaces 含 fixture 工作区 —— workspaces=1 wsId=78336e74-7623-474d-95fb-02060855c4f1
+  PASS M0-3（附加）binding cwd 分支可用性 —— http=200 message=（若失败：bindNew 同时传 workspaceId+cwd，属实现缺陷）
+  PASS M0-3 POST /commander/binding mode:new → bound + sessionId —— http=200 workspaceId=78336e74-7623-474d-95fb-02060855c4f1 sessionId=session-31d0eed7-70b6-4d93-8310-11b494de86a4
+  PASS env PUT /commander/config 设置 stub 模型 —— http=200 model={"provider":"probe-stub","model":"stub-1"}
+  PASS M0-2 POST /commander/message 200 + accepted —— http=200 accepted=true queued=false
+  PASS M0-2 SSE commander.message（user） —— sse_bytes=2663
+  PASS M0-2 SSE commander.message（assistant=stub 回复） —— stub assistant 文本已在 SSE 中
+  PASS M0-2 SSE commander.status（busy 状态迁移） —— 收到 commander.status 事件
+  PASS M0-2 消息环包含 user+assistant 消息 —— messages=user,assistant
+  PASS M5 消息 order 顺序（user 在 assistant 之前，order 单调） —— orders=user:1,assistant:2
+  PASS M6 SSE 首帧 id = 快照 rev，后续事件 id 递增 —— snapshot_id=7 snapshot_rev=7 later_ids=8,9,10,11
+  PASS M0-3 重启后 health: bound + panel:absent —— binding=bound panel=absent
+  PASS M0-3 重启后 binding 与 boot1 一致（workspaceId/sessionId/路径） —— boot1=78336e74-7623-474d-95fb-02060855c4f1/session-31d0eed7-70b6-4d93-8310-11b494de86a4 boot2=78336e74-7623-474d-95fb-02060855c4f1/session-31d0eed7-70b6-4d93-8310-11b494de86a4
+
+汇总：20/20 PASS，0 FAIL

@@ -1,0 +1,8 @@
+(node:66294) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+tool result summary: 复现摘要-应显示在设置页 elapsed ms: 1.9
+FRAME snapshot id=2 {"rev":2,"serverTime":1798109284175,"binding":{"workspaceId":"ws-a","workspacePath":"/tmp/
+FRAME commander.message id=3 {"messageId":"asst_x_x","role":"assistant","text":"...","at":1798109284176,"order":1}
+FRAME commander.status id=4 {"busy":false,"lastTurnId":null,"activity":{"text":"...","at":1798109284176},"at":17981092
+FRAME snapshot id=5 {"rev":4,"serverTime":1798109284177,"binding":{"workspaceId":"ws-a","workspacePath":"/tmp/
+CLIENT state.rev= 4 ws-a summary= "复现摘要-应显示在设置页"

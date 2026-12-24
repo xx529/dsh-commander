@@ -148,6 +148,8 @@ const baseView = {
 }
 
 let view = { ...baseView }
+let refreshCalls = 0
+let loadConfigCalls = 0
 const listeners = new Set()
 const configPatches = []
 const workspacePatches = []
@@ -158,8 +160,8 @@ const store = {
   getSnapshot: () => view,
   subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener) } },
   notify(patch) { view = { ...view, ...patch }; for (const listener of listeners) listener() },
-  start() {}, dispose() {}, refresh: async () => {},
-  loadConfig: async () => {},
+  start() {}, dispose() {}, refresh: async () => { refreshCalls += 1 },
+  loadConfig: async () => { loadConfigCalls += 1 },
   listSessions: async (workspaceId) => { sent.push({ listSessions: workspaceId }); return { ok: true, data: { sessions: [], truncated: false } } },
   saveConfig: async (patch) => { configPatches.push(patch); return { ok: true, data: {} } },
   saveWorkspaces: async (rows) => { workspacePatches.push(rows); return { ok: true, data: [] } },
@@ -193,6 +195,9 @@ try {
   mountError = error
 }
 check('settings mounts without throwing', mountError === null, mountError?.message)
+check('settings mount refreshes the snapshot on open (close/reopen cannot rely on stale page store)',
+  refreshCalls === 1, `refreshCalls=${refreshCalls}`)
+check('settings mount still loads config once', loadConfigCalls === 1, `loadConfigCalls=${loadConfigCalls}`)
 
 const panel = container.querySelector('.dshc-settings-panel')
 const saveBar = container.querySelector('.dshc-savebar')
@@ -338,6 +343,17 @@ check('history keeps the new current row first and the retired old current secon
 // 外观：原型三卡。
 await click(tab('appearance'))
 check('appearance tab keeps three cards', container.querySelectorAll('.dshc-settings-panel section.dshc-card').length === 3)
+
+// 关闭再打开 = DSH SettingsRoot 的 {open && <SettingsPanel/>} 卸载后重新挂载本组件。
+await act(async () => { root.unmount() })
+const reopened = document.createElement('div')
+document.body.append(reopened)
+const reopenedRoot = createRoot(reopened)
+await act(async () => {
+  reopenedRoot.render(React.createElement(settings.component, { store, t }))
+})
+check('reopening settings refreshes the snapshot again', refreshCalls === 2, `refreshCalls=${refreshCalls}`)
+await act(async () => { reopenedRoot.unmount() })
 
 const failed = results.filter(item => !item.ok)
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`)

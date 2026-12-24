@@ -19,6 +19,7 @@ function stubApi(): CommanderApi {
   return {
     handler: async () => {},
     snapshot: async () => ({}) as never,
+    broadcastSnapshot: async () => {},
     dispose() {},
     idempotency: {
       get: () => undefined,

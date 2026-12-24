@@ -1,0 +1,33 @@
+指挥官会话 session-c7c218d5-b1d1-42f6-926a-137baa7d3aa9 (session.v4.jsonl.zstd) 关键事件：
+  seq 1337 17:30:59.181 tool/call
+  seq 1338 17:31:00.017 tool/result
+  seq 1339 17:31:00.019 step/end
+  seq 1340 17:31:00.256 step/start
+  seq 1341 17:31:11.134 assistant/message
+  seq 1342 17:31:11.135 tool/call
+  seq 1343 17:31:11.345 tool/result
+  seq 1344 17:31:11.347 step/end
+  seq 1345 17:31:11.587 step/start
+  seq 1346 17:31:18.558 assistant/message
+  seq 1347 17:31:18.561 step/end
+  seq 1348 17:31:18.562 turn/end
+
+  commander_workspace_update tool/call seq 1337 time=1798104659181
+  commander_workspace_update tool/result seq 1338 time=1798104660017
+  调用总耗时 = 836 ms（含 store.patch + onWorkspaceChanged → snapshot 构建 + SSE 广播）
+
+另一运行中任务（football）会话 session-b0789be3-5137-4e54-bce6-38246cdfc045 同时段事件：
+  seq 381 17:30:59.080 assistant/message
+  seq 382 17:30:59.082 tool/call
+  seq 383 17:30:59.242 job/registered
+  seq 384 17:30:59.662 job/settled
+  seq 385 17:30:59.664 tool/result
+  seq 386 17:30:59.666 step/end
+  seq 387 17:31:00.165 step/start
+  seq 388 17:31:07.830 assistant/message
+
+用户侧事件：
+  17:30:59.193  summaryUpdatedAt (commander sqlite workspaces.summary_updated_at=1798104659193)
+  17:33:53.310  用户截图：「companion-life-ui · 未填写摘要 0/500」（seq 1367）
+  17:40:52.685  用户说「现在看到了」（seq 1460）
+  → 从写入到截图仍看不到 = 174 秒；到用户确认看到 = 最长 593 秒（非固定定时器）。

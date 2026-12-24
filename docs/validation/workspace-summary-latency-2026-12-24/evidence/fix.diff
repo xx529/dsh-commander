@@ -1,0 +1,397 @@
+diff --git a/packages/dsh-commander/src/client/SettingsSection.tsx b/packages/dsh-commander/src/client/SettingsSection.tsx
+index d897c61..7b66a20 100644
+--- a/packages/dsh-commander/src/client/SettingsSection.tsx
++++ b/packages/dsh-commander/src/client/SettingsSection.tsx
+@@ -182,6 +182,14 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
+     void store.loadConfig()
+   }, [store])
+ 
++  // 工作区没有单独接口：state.workspaces 只来自页面级 store 的整帧 snapshot（SSE）。
++  // 关闭再打开设置只是重新挂载本组件（DSH SettingsRoot 的 {open && …}），不会自动重读，
++  // 重开仍复用同一份旧 store。挂载时主动拉一次整帧快照，避免错过一次 snapshot 广播
++  // 或被 rev 守卫丢弃后，要等到下次偶然的整帧快照/刷新页面才看见最新值。
++  React.useEffect(() => {
++    void store.refresh()
++  }, [store])
++
+   React.useEffect(() => {
+     if (!state.configLoaded || configApplied.current) return
+     configApplied.current = true
+diff --git a/packages/dsh-commander/src/host/api/routes/handlers.ts b/packages/dsh-commander/src/host/api/routes/handlers.ts
+index 60317ab..2285c18 100644
+--- a/packages/dsh-commander/src/host/api/routes/handlers.ts
++++ b/packages/dsh-commander/src/host/api/routes/handlers.ts
+@@ -52,9 +52,7 @@ export async function snapshotOf(deps: ApiDeps, options: { allowTitleColdRead?:
+     ...(options.allowTitleColdRead === true && options.suppressTitleWarm !== true
+       ? {
+           onTitlesWarmed: () => {
+-            void snapshotOf(deps, { suppressTitleWarm: true })
+-              .then((snapshot) => deps.sse.broadcast('snapshot', snapshot))
+-              .catch(() => { /* 后台补读通知失败不阻塞 */ })
++            void broadcastSnapshot(deps).catch(() => { /* 后台补读通知失败不阻塞 */ })
+           },
+         }
+       : {}),
+@@ -63,6 +61,38 @@ export async function snapshotOf(deps: ApiDeps, options: { allowTitleColdRead?:
+   return deps.nativeShellStatus === undefined ? snapshot : { ...snapshot, nativeShell: deps.nativeShellStatus() }
+ }
+ 
++/** 快照 rev 对齐 hub.rev 的重读上限（SSE attach / 广播共用口径）。 */
++const SNAPSHOT_REV_ALIGN_RETRIES = 5
++
++/**
++ * 取一帧 rev 已对齐当前 hub.rev 的快照。
++ *
++ * snapshotOf() 在构建**开始**时就把 deps.sse.rev 写进快照；构建是异步的（任务运行态 / 标题 /
++ * 工作区 / 会话状态都要 await）。期间若别的广播（task.updated / commander.status / …）推进了
++ * hub.rev，客户端已按 id 应用了更高 rev，等到的 snapshot.data.rev 却还是旧值 →
++ * applySnapshot 的 rev 守卫（src/client/state.ts:178）会把整帧当「旧快照」丢弃：
++ * 只随 snapshot 下发的字段（如工作区 summary）就停在旧值，直到下一次完整快照。
++ *   - rev 不一致就重读（≤5 次，与 SSE attach 原循环同口径）；
++ *   - 仍不一致（高频广播）就按当前 hub.rev 对齐整帧（内容就是刚刚读的）。
++ */
++export async function snapshotAtHubRev(deps: ApiDeps, options: { allowTitleColdRead?: boolean; suppressTitleWarm?: boolean } = {}): Promise<CommanderSnapshot> {
++  let snapshot = await snapshotOf(deps, options)
++  for (let attempt = 0; attempt < SNAPSHOT_REV_ALIGN_RETRIES && snapshot.rev !== deps.sse.rev; attempt += 1) {
++    snapshot = await snapshotOf(deps, options)
++  }
++  return snapshot.rev === deps.sse.rev ? snapshot : { ...snapshot, rev: deps.sse.rev }
++}
++
++/**
++ * 广播整帧 snapshot：广播前再次对齐 hub.rev 并同步紧跟 broadcast（中间不再 await，
++ * 免得再被新的广播插队导致客户端 rev 守卫把整帧丢弃）。
++ */
++export async function broadcastSnapshot(deps: ApiDeps): Promise<void> {
++  let snapshot = await snapshotAtHubRev(deps)
++  if (snapshot.rev !== deps.sse.rev) snapshot = { ...snapshot, rev: deps.sse.rev }
++  deps.sse.broadcast('snapshot', snapshot)
++}
++
+ /** 任务详情里的材料投影：图片补 imageUrl，文档补 previewUrl，HTML 补 file-open 的 POST 路径/token。 */
+ function materialViewOf(deps: ApiDeps, taskId: string, material: import('../../schema.ts').ReportMaterial): Record<string, unknown> {
+   const imageUrl = deps.materialAssets?.url(taskId, material)
+@@ -470,7 +500,8 @@ export async function handleHealth(deps: ApiDeps): Promise<JsonResult> {
+ }
+ 
+ export async function handleStateJson(deps: ApiDeps, options: { allowTitleColdRead?: boolean; suppressTitleWarm?: boolean } = {}): Promise<JsonResult> {
+-  return { status: 200, body: { ok: true, ...(await snapshotOf(deps, options)) } }
++  // HTTP 快照（轮询/refresh）同样要过 rev 对齐：构建期间有广播时，旧 rev 的快照会被 Client 守卫丢弃。
++  return { status: 200, body: { ok: true, ...(await snapshotAtHubRev(deps, options)) } }
+ }
+ 
+ /** 可展示 config 视图：不含 Jev Key 明文；绑定字段只读回显。 */
+@@ -567,7 +598,7 @@ export async function handleConfigPut(deps: ApiDeps, body: unknown): Promise<Jso
+     return next
+   }, nowOf(deps))
+   deps.sse.broadcast('commander.config', configView(config))
+-  deps.sse.broadcast('snapshot', await snapshotOf(deps))
++  await broadcastSnapshot(deps)
+   return { status: 200, body: { ok: true, config: configView(config), rev: deps.sse.rev } }
+ }
+ 
+@@ -611,7 +642,7 @@ export async function handleWorkspacesPut(deps: ApiDeps, body: unknown): Promise
+     })
+   }
+   await deps.stores.workspaces.replaceAll(records)
+-  deps.sse.broadcast('snapshot', await snapshotOf(deps))
++  await broadcastSnapshot(deps)
+   return { status: 200, body: { ok: true, workspaces: await buildWorkspaceViews(deps.ctx, deps.stores), rev: deps.sse.rev } }
+ }
+ 
+diff --git a/packages/dsh-commander/src/host/api/server.ts b/packages/dsh-commander/src/host/api/server.ts
+index 06aaec0..d55a6a3 100644
+--- a/packages/dsh-commander/src/host/api/server.ts
++++ b/packages/dsh-commander/src/host/api/server.ts
+@@ -20,6 +20,8 @@ import { homedir } from 'node:os'
+ import { join } from 'node:path'
+ import { safeTokenEqual } from '../native/open-session-channel.ts'
+ import {
++  broadcastSnapshot,
++  snapshotAtHubRev,
+   handleBindingPost,
+   handleConfigGet,
+   handleConfigPut,
+@@ -272,11 +274,8 @@ export function createCommanderApi(deps: ApiDeps) {
+ 
+   const handleSse = async (req: HttpRequestLike, res: HttpResponseLike): Promise<void> => {
+     // 快照构建里有异步读（标题/工作区）；期间若广播了任务事件，连接尚未 attach 会漏掉它们。
+-    // 循环到快照 rev 与 hub rev 一致后再 attach，保证新标签页/断线重连拿到的是完整最新状态。
+-    let snapshot = await snapshotOf(deps)
+-    for (let attempt = 0; attempt < 5 && snapshot.rev !== deps.sse.rev; attempt += 1) {
+-      snapshot = await snapshotOf(deps)
+-    }
++    // snapshotAtHubRev 会重读到 rev 与 hub 一致（≤5 次）并兜底对齐，保证新标签页/断线重连拿到最新状态。
++    const snapshot = await snapshotAtHubRev(deps)
+     const raw = String(req.url ?? '')
+     const index = raw.indexOf('?')
+     const query = index >= 0 ? new URLSearchParams(raw.slice(index + 1)) : new URLSearchParams()
+@@ -848,8 +847,10 @@ export function createCommanderApi(deps: ApiDeps) {
+ 
+   return {
+     handler,
+-    /** 只读整帧快照（工具写工作区摘要后广播用，与 HTTP `GET /commander/state` 同源）。 */
++    /** 只读整帧快照（与 HTTP `GET /commander/state` 同源）。 */
+     snapshot: () => snapshotOf(deps),
++    /** 构建整帧快照并在广播前对齐 hub.rev（防 rev 守卫整帧丢弃；见 broadcastSnapshot）。 */
++    broadcastSnapshot: () => broadcastSnapshot(deps),
+     dispose() {
+       disposed = true
+       idempotency.clear()
+@@ -862,6 +863,8 @@ export interface CommanderApi {
+   handler: (req: HttpRequestLike, res: HttpResponseLike) => Promise<void>
+   /** 只读整帧快照（不推 SSE；调用方决定是否 broadcast）。 */
+   snapshot: () => Promise<import('./state.ts').CommanderSnapshot>
++  /** 整帧 snapshot 广播（rev 已对齐当前 hub.rev）。 */
++  broadcastSnapshot: () => Promise<void>
+   dispose: () => void
+   idempotency: ReturnType<typeof createIdempotencyCache>
+ }
+diff --git a/packages/dsh-commander/src/host/index.ts b/packages/dsh-commander/src/host/index.ts
+index 0035ef2..339ea2f 100644
+--- a/packages/dsh-commander/src/host/index.ts
++++ b/packages/dsh-commander/src/host/index.ts
+@@ -877,7 +877,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
+   })
+   broadcastWorkspaceSnapshot = async () => {
+     try {
+-      sse.broadcast('snapshot', await api.snapshot())
++      await api.broadcastSnapshot()
+     } catch (error) {
+       logger.warn?.(`[commander] workspace snapshot broadcast failed: ${String((error as Error)?.message ?? error)}`)
+     }
+diff --git a/packages/dsh-commander/tests/client/harness/settings-v4.mjs b/packages/dsh-commander/tests/client/harness/settings-v4.mjs
+index 40d9cf1..971e930 100644
+--- a/packages/dsh-commander/tests/client/harness/settings-v4.mjs
++++ b/packages/dsh-commander/tests/client/harness/settings-v4.mjs
+@@ -148,6 +148,8 @@ const baseView = {
+ }
+ 
+ let view = { ...baseView }
++let refreshCalls = 0
++let loadConfigCalls = 0
+ const listeners = new Set()
+ const configPatches = []
+ const workspacePatches = []
+@@ -158,8 +160,8 @@ const store = {
+   getSnapshot: () => view,
+   subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener) } },
+   notify(patch) { view = { ...view, ...patch }; for (const listener of listeners) listener() },
+-  start() {}, dispose() {}, refresh: async () => {},
+-  loadConfig: async () => {},
++  start() {}, dispose() {}, refresh: async () => { refreshCalls += 1 },
++  loadConfig: async () => { loadConfigCalls += 1 },
+   listSessions: async (workspaceId) => { sent.push({ listSessions: workspaceId }); return { ok: true, data: { sessions: [], truncated: false } } },
+   saveConfig: async (patch) => { configPatches.push(patch); return { ok: true, data: {} } },
+   saveWorkspaces: async (rows) => { workspacePatches.push(rows); return { ok: true, data: [] } },
+@@ -193,6 +195,9 @@ try {
+   mountError = error
+ }
+ check('settings mounts without throwing', mountError === null, mountError?.message)
++check('settings mount refreshes the snapshot on open (close/reopen cannot rely on stale page store)',
++  refreshCalls === 1, `refreshCalls=${refreshCalls}`)
++check('settings mount still loads config once', loadConfigCalls === 1, `loadConfigCalls=${loadConfigCalls}`)
+ 
+ const panel = container.querySelector('.dshc-settings-panel')
+ const saveBar = container.querySelector('.dshc-savebar')
+@@ -339,6 +344,17 @@ check('history keeps the new current row first and the retired old current secon
+ await click(tab('appearance'))
+ check('appearance tab keeps three cards', container.querySelectorAll('.dshc-settings-panel section.dshc-card').length === 3)
+ 
++// 关闭再打开 = DSH SettingsRoot 的 {open && <SettingsPanel/>} 卸载后重新挂载本组件。
++await act(async () => { root.unmount() })
++const reopened = document.createElement('div')
++document.body.append(reopened)
++const reopenedRoot = createRoot(reopened)
++await act(async () => {
++  reopenedRoot.render(React.createElement(settings.component, { store, t }))
++})
++check('reopening settings refreshes the snapshot again', refreshCalls === 2, `refreshCalls=${refreshCalls}`)
++await act(async () => { reopenedRoot.unmount() })
++
+ const failed = results.filter(item => !item.ok)
+ console.log(`\n${results.length - failed.length}/${results.length} checks passed`)
+ if (failed.length > 0) {
+diff --git a/packages/dsh-commander/tests/integration/workspace-summary.test.ts b/packages/dsh-commander/tests/integration/workspace-summary.test.ts
+index 89a6709..096fa14 100644
+--- a/packages/dsh-commander/tests/integration/workspace-summary.test.ts
++++ b/packages/dsh-commander/tests/integration/workspace-summary.test.ts
+@@ -2,6 +2,9 @@
+ import test from 'node:test'
+ import assert from 'node:assert/strict'
+ import { apply } from '../../src/host/index.ts'
++import { createStores } from '../../src/host/store/index.ts'
++import { commanderDomainSpec } from '../../src/host/domain.ts'
++import { defaultWorkspaceRecord } from '../../src/host/schema.ts'
+ import {
+   createFakeCtx,
+   createFakeSessionController,
+@@ -11,6 +14,7 @@ import {
+   createFakeWorkspaceRegistry,
+   disposeAll,
+ } from '../fakes/fakes.ts'
++import { applyEvent, applySnapshot, createInitialState } from '../../src/client/state.ts'
+ 
+ const WORKSPACES = [
+   { id: 'ws-a', name: 'Alpha', path: '/tmp/a' },
+@@ -51,7 +55,7 @@ async function setup() {
+     .find((item) => item.name === 'commander_workspace_update')
+   assert.notEqual(definition, undefined)
+   const exec = { agent: { id: commanderSessionId, session: { id: commanderSessionId } }, signal: { throwIfAborted: () => undefined } }
+-  return { ctx, storage, invoke, definition: definition as NonNullable<typeof definition>, exec }
++  return { ctx, storage, invoke, definition: definition as NonNullable<typeof definition>, exec, commanderSessionId }
+ }
+ 
+ const summaryOf = async (invoke: (method: string, path: string) => Promise<{ body: unknown }>, workspaceId: string): Promise<string | undefined> => {
+@@ -134,3 +138,139 @@ test('PUT /commander/workspaces persists the workspace permission preset and cle
+   assert.equal(rowAfter?.permissionPreset, '')
+   disposeAll(ctx)
+ })
++
++/** SSE 帧 → {event,id,data}（与 tests/client/state.test.ts 的 SSEFrame 同形）。 */
++function parseSseFrames(events: readonly string[]): Array<{ event: string; id?: string; data: string }> {
++  return events.join('').split('\n\n').filter((block) => block.trim() !== '').map((block) => {
++    let event = 'message'
++    let id: string | undefined
++    const dataLines: string[] = []
++    for (const line of block.split('\n')) {
++      if (line.startsWith('event: ')) event = line.slice('event: '.length)
++      else if (line.startsWith('id: ')) id = line.slice('id: '.length)
++      else if (line.startsWith('data: ')) dataLines.push(line.slice('data: '.length))
++    }
++    return { event, ...(id === undefined ? {} : { id }), data: dataLines.join('\n') }
++  })
++}
++
++const toClientFrame = (frame: { event: string; id?: string; data: string }) => ({
++  event: frame.event,
++  data: frame.data,
++  ...(frame.id === undefined ? {} : { id: frame.id }),
++})
++
++test('快照构建期间插入了别的广播（rev 前进）时，工作区摘要的 snapshot 仍不会被 rev 守卫丢弃', async () => {
++  const storage = createFakeStorageDomain()
++  const webServer = createFakeWebServer()
++  const controller = createFakeSessionController()
++  const toolsService = createFakeTools()
++  // 可门控的 workspaceRegistry：在 workspace_update 的 buildSnapshot → buildWorkspaceViews → list()
++  // 处停住，模拟「快照构建是异步的，期间有别的 SSE 广播推进 hub.rev」。
++  let listCalls = 0
++  let gateAfter = -1
++  let gate: Promise<void> | undefined
++  let releaseGate: (() => void) | undefined
++  const baseRegistry = createFakeWorkspaceRegistry(WORKSPACES)
++  const registry = {
++    ...baseRegistry,
++    async list() {
++      listCalls += 1
++      const rows = await baseRegistry.list()
++      if (listCalls === gateAfter) await gate
++      return rows
++    },
++  }
++  const ctx = createFakeCtx({
++    services: {
++      storageDomain: storage,
++      webServer,
++      sessionController: controller,
++      tools: toolsService,
++      workspaceRegistry: registry,
++    },
++  })
++  await apply(ctx)
++  const invoke = (method: string, path: string, body?: unknown, headers?: Record<string, string>) => webServer.invoke(method, path, body, headers)
++  try {
++    const bound = await invoke('POST', '/commander/binding', { mode: 'new', workspaceId: 'ws-a', requestId: 'req_ws_race_bind' })
++    assert.equal(bound.status, 200)
++    const commanderSessionId = controller.nextSessionId
++    const definition = toolsService.registered
++      .map((item) => item.definition as { name: string; execute: (args: Record<string, unknown>, exec: unknown) => Promise<unknown> })
++      .find((item) => item.name === 'commander_workspace_update')
++    assert.notEqual(definition, undefined)
++    const exec = { agent: { id: commanderSessionId, session: { id: commanderSessionId } }, signal: { throwIfAborted: () => undefined } }
++
++    const sse = await invoke('GET', '/commander/state', undefined, { accept: 'text/event-stream' })
++    assert.equal(sse.status, 200)
++    let clientState = createInitialState()
++    for (const frame of parseSseFrames(sse.events)) clientState = applyEvent(clientState, toClientFrame(frame))
++    assert.equal(clientState.workspaces.find((row) => row.id === 'ws-a')?.summary, '')
++
++    gateAfter = listCalls + 2 // collectWorkspaceDirectory 一次 + buildWorkspaceViews 一次
++    gate = new Promise<void>((resolve) => { releaseGate = resolve })
++    const pending = definition.execute({ workspaceId: 'ws-a', summary: '构建期间插播后的摘要' }, exec)
++
++    let spins = 0
++    while (listCalls < gateAfter && spins < 500) { await new Promise((resolve) => setTimeout(resolve, 1)); spins += 1 }
++    assert.equal(listCalls, gateAfter, 'should be blocked inside buildSnapshot → buildWorkspaceViews')
++    assert.equal(clientState.workspaces.find((row) => row.id === 'ws-a')?.summary, '', 'snapshot not broadcast yet')
++
++    // 构建快照的 await 期间，别的路径（assistant/message → commander.message + commander.status）广播推进 rev。
++    ctx.emit('session/event', { id: commanderSessionId }, {
++      type: 'assistant/message',
++      time: Date.now(),
++      data: { turn: 1, seq: 1, message: { content: [{ type: 'text', text: '构建期间插播' }] } },
++    })
++    releaseGate?.()
++    const result = await pending as { summary?: string }
++    assert.equal(result.summary, '构建期间插播后的摘要')
++
++    const frames = parseSseFrames(sse.events)
++    for (const frame of frames) clientState = applyEvent(clientState, toClientFrame(frame))
++    const finalFrame = frames.filter((frame) => frame.event === 'snapshot').at(-1)
++    assert.ok(finalFrame?.id !== undefined)
++    assert.equal(Number(finalFrame.id) - 1, (JSON.parse(finalFrame.data) as { rev?: number }).rev, 'broadcast snapshot 的 rev 必须紧跟当前 hub.rev（id 的前一位）')
++    assert.equal(clientState.workspaces.find((row) => row.id === 'ws-a')?.summary, '构建期间插播后的摘要')
++  } finally {
++    disposeAll(ctx)
++  }
++})
++
++test('GET /commander/state（refresh/轮询）的快照同样对齐 rev：构建中有广播也不会被守卫丢弃', async () => {
++  const { ctx, storage, invoke, commanderSessionId } = await setup()
++  try {
++    const sse = await invoke('GET', '/commander/state', undefined, { accept: 'text/event-stream' })
++    let clientState = createInitialState()
++    for (const frame of parseSseFrames(sse.events)) clientState = applyEvent(clientState, toClientFrame(frame))
++    assert.equal(clientState.workspaces.find((row) => row.id === 'ws-a')?.summary, '')
++
++    // 直接改存储（模拟另一个写者已落盘但客户端还没见到；不要走会广播的 PUT/workspace_update）。
++    const domain = await storage.open(commanderDomainSpec)
++    const stores = createStores(domain)
++    if (stores.workspaces.get('ws-a') === undefined) {
++      await stores.workspaces.put(defaultWorkspaceRecord({ id: 'ws-a', name: 'Alpha', path: '/tmp/a' }))
++    }
++    await stores.workspaces.patch('ws-a', (current) => ({ ...current, summary: 'HTTP 刷新应带到的新摘要' }))
++
++    const pending = invoke('GET', '/commander/state')
++    // invoke 已同步进入 handleStateJson → snapshotOf：snapshot.rev 在 buildSnapshot 的第一个 await 前已取定。
++    // 此刻插一条广播，hub.rev 前进 → 旧实现里 response.rev 落后，applySnapshot 会整帧丢弃。
++    ctx.emit('session/event', { id: commanderSessionId }, {
++      type: 'assistant/message',
++      time: Date.now(),
++      data: { turn: 1, seq: 2, message: { content: [{ type: 'text', text: 'HTTP 快照构建期间插播' }] } },
++    })
++    for (const frame of parseSseFrames(sse.events)) clientState = applyEvent(clientState, toClientFrame(frame))
++
++    const response = await pending
++    assert.equal(response.status, 200)
++    const body = response.body as { rev: number; workspaces: Array<{ id: string; summary: string }> }
++    assert.equal(body.workspaces.find((row) => row.id === 'ws-a')?.summary, 'HTTP 刷新应带到的新摘要')
++    clientState = applySnapshot(clientState, body as never)
++    assert.equal(clientState.workspaces.find((row) => row.id === 'ws-a')?.summary, 'HTTP 刷新应带到的新摘要')
++  } finally {
++    disposeAll(ctx)
++  }
++})
+diff --git a/packages/dsh-commander/tests/unit/commander-route-auth.test.ts b/packages/dsh-commander/tests/unit/commander-route-auth.test.ts
+index d755acb..04e2956 100644
+--- a/packages/dsh-commander/tests/unit/commander-route-auth.test.ts
++++ b/packages/dsh-commander/tests/unit/commander-route-auth.test.ts
+@@ -19,6 +19,7 @@ function stubApi(): CommanderApi {
+   return {
+     handler: async () => {},
+     snapshot: async () => ({}) as never,
++    broadcastSnapshot: async () => {},
+     dispose() {},
+     idempotency: {
+       get: () => undefined,

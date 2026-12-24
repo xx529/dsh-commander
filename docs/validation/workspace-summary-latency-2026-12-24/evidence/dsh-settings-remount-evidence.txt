@@ -1,0 +1,21 @@
+DSH 0.3.0-rc.4 安装包（/Applications/DeepSeek Harness.app/Contents/Resources/app.asar）内
+@deepseek-ai/dsh-client-ui-settings-general 的源码：src/client/SettingsRoot.tsx
+
+  266:      {open && (
+  267:        <Portal>
+  268:          <SettingsPanel
+  ...
+  276:        </Portal>
+  277:      )}
+
+→ 关闭设置（open=false）会卸载 SettingsPanel（连同 settings.section 里的指挥官设置组件）；
+  重新打开只是重新挂载 React 组件，不会重新创建 client bundle 里的 store（store 由 client apply 时创建一次）。
+
+同包 src/client/SettingsSectionView.tsx:
+  12: export function SettingsSectionView({ id, close, renderSlot }): ReactNode {
+  13:   return renderSlot('settings.section', { close }, { only: id })
+  14: }
+
+→ 组件挂载时读取的是同一个页面级 store 的 state.workspaces；组件本地 state 在挂载时由
+  useEffect [state.workspaces] 拷贝一份到 workspaces（SettingsSection.tsx:152 / 245-257）。
+  重开不会重拉 /commander/state，除非挂载 effect 里显式调用 store.refresh()（修复前没有）。
