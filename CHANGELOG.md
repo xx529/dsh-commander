@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.1 — 2026-12-25
+
+### 修复
+
+- 待验收卡「待整理」与既有「待报」角标重复（task_my1lwn15249860 第 4 轮，用户：「待整理和待报重复了，保留「待报」即可」）：`reportPending` 的 review 卡不再渲染结论角标（`conclusionVerdictOf` 对 `reportPending` 返回 `undefined`），只保留既有「待报」徽标；其它角标（证据 n/n、缺 N 项、部分交付、无验收项）与关键词逻辑不变，不改 Host 契约/验收状态机。
+- 测试/原型同步：`tests/unit/conclusion-tags.test.ts` 与 `tests/client/harness/board-conclusion-tags.mjs` 断言待报卡无 `.dshc-concl-verdict`、保留 `.dshc-board-badge[data-tone='report']`、无关键词块；原型待报样卡同步（verify 55/55，harness 38/38）。仅 Client 改动（`lib/client.js`、`lib/window.js`）。
+- 验证：typecheck / 全量 1241/1241 测试 / build / verify-bundle PASS / 全量 client harness PASS / m23-e2e 32/32 PASS；证据见 `docs/validation/conclusion-tags-dedupe-2026-12-25/REPORT.md`。
+
+
 ## 0.5.0 — 2026-12-25
 
 ### 新增
