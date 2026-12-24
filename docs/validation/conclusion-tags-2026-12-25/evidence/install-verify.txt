@@ -1,0 +1,25 @@
+== after install ==
+Fri Dec 25 00:31:04 CST 2026
+installed version: 0.5.0
+has prepare: False
+profile specifier: https://github.com/xx529/dsh-commander/releases/download/v0.5.0/dsh-commander-0.5.0-release.tgz
+lock: dsh-commander:
+lock: specifier: https://github.com/xx529/dsh-commander/releases/download/v0.5.0/dsh-commander-0.5.0-release.tgz
+lock: version: https://github.com/xx529/dsh-commander/releases/download/v0.5.0/dsh-commander-0.5.0-release.tgz
+lock: dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.5.0/dsh-commander-0.5.0-release.tgz:
+lock: resolution: {integrity: sha512-DPnd7f9q7tYsgHRxmCyKkpxCBbafEkDYYQTX1Kk7allxEk5ttuNKdD5TNq+q3A3cVzl6SckBXXIVTLQmWBD74w==, tarball: https://github.com/xx529/dsh-commander/releases/download/v0.5.0/dsh-co
+lock: dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.5.0/dsh-commander-0.5.0-release.tgz: {}
+-- installed SHA --
+f668713a1fb2b80766746c565cdcd65d1a5048009fa3972e18dbe6665493f893  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+1e265ba5b1c5dd2008db171cec709ee305d34a972d24ed240e5314c859dc13d3  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+365384ebb99b5b9e80763b18e3b802e6c590eb5ea90f3465e2007f65cece225b  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/index.js
+056c5eb0620be9460448c3c73793f0cca595a174b8a7c641f08ee4162d69fb23  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/api/routes/handlers.js
+131302ef5f514d8a7a1f05f3b1ded2ba46efab090088305c83027ad5d665c48d  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/api/server.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+-- repo SHA --
+f668713a1fb2b80766746c565cdcd65d1a5048009fa3972e18dbe6665493f893  packages/dsh-commander/lib/client.js
+1e265ba5b1c5dd2008db171cec709ee305d34a972d24ed240e5314c859dc13d3  packages/dsh-commander/lib/window.js
+365384ebb99b5b9e80763b18e3b802e6c590eb5ea90f3465e2007f65cece225b  packages/dsh-commander/lib/host/index.js
+056c5eb0620be9460448c3c73793f0cca595a174b8a7c641f08ee4162d69fb23  packages/dsh-commander/lib/host/api/routes/handlers.js
+131302ef5f514d8a7a1f05f3b1ded2ba46efab090088305c83027ad5d665c48d  packages/dsh-commander/lib/host/api/server.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell

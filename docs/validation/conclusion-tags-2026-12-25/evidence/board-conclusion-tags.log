@@ -1,0 +1,62 @@
+(node:77415) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] ctx.inject unavailable; commander task @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false,
+  taskMention: false
+}
+PASS 7 张 review 卡都渲染角标结论徽章 — badges=7
+PASS 非 review 卡（running / done）不渲染结论徽章与关键词
+PASS 5 词卡：5 个关键词全部直列、顺序一致 — ["v0.4.18 已发布","已装 desktop","待手动重启","三份资产已核对","1231 测试通过"]
+PASS 5 词卡：每个关键词都带 tone 圆点（data-tone 与词表一致）
+PASS 6 个输入只渲染前 5 个（客户端 slice 防御） — count=5
+PASS 长词完整保留（不省略/不丢字）
+PASS 结论关键词区域没有任何 +N / 收起 / 展开更多 文本节点
+PASS 旧记录没有 conclusionTags → 不渲染关键词块，也不渲染占位文字
+PASS 旧记录仍有角标「4/4」，关键词只属于旧记录缺省（不显示） — 4/4
+PASS 证据齐 → 正向角标「5/5」 — 5/5
+PASS 待报 → pending 角标「待整理」且保留既有「待报」徽标 — 待整理
+PASS 缺证据优先于 partial → risk 角标「缺 1 项」 — 缺 1 项
+PASS partial（证据齐）→ warn 角标「部分交付」 — 部分交付
+PASS 关键词 t-five：在身份区之后
+PASS 关键词 t-five：在 .dshc-board-card-foot（发丝分割线）之前
+PASS 关键词 t-five：紧贴（前一个兄弟）是 .dshc-board-card-foot（分割线在关键词下方） — next=dshc-board-card-foot
+PASS 关键词 t-five：不在 footer 内（未被分隔线隔到脚标侧）
+PASS 关键词 t-long：在身份区之后
+PASS 关键词 t-long：在 .dshc-board-card-foot（发丝分割线）之前
+PASS 关键词 t-long：紧贴（前一个兄弟）是 .dshc-board-card-foot（分割线在关键词下方） — next=dshc-board-card-foot
+PASS 关键词 t-long：不在 footer 内（未被分隔线隔到脚标侧）
+PASS CSS：footer 保留 border-top（发丝分割线）；关键词块不画 border-top — true / false
+PASS hover 关键词 → tooltip 出现（词 + 色调 + 含义 + 点击提示） — v0.4.18 已发布 · 正向：已达成 / 已有证据的肯定结论（点击查看完整结论）
+PASS 移出关键词 → tooltip 收起
+PASS 键盘 focus 关键词 → tooltip 同样出现 — v0.4.18 已发布 · 正向：已达成 / 已有证据的肯定结论（点击查看完整结论）
+PASS blur → tooltip 收起
+PASS hover 角标 → tooltip 说明验收结论（含证据口径） — 验收结论 · 证据 5/5：5 条验收项都写了 evidence（state=evidence_present）；这只表示有据，不等于已验收。
+PASS 关键词是原生 button（可 Tab 聚焦 / 键盘触发）
+PASS 点关键词 → 发起详情请求（不打开别的任务）
+PASS 详情打开并展示当前轮结论关键词（5 个） — count=5
+PASS 从关键词进入：详情里该词被高亮 — 已装 desktop
+PASS 详情结论区标题 / 计数文案存在（无 key 直出）
+PASS Esc 关闭详情
+PASS 点角标 → 同样打开详情请求
+PASS 从角标进入：详情标签不高亮
+PASS 点旧记录卡 → 详情请求
+PASS 无结论标签旧记录的详情：不渲染结论关键词区与占位（只有缺省）
+PASS 点关键词只发一次详情请求（stopPropagation 生效）
+
+38/38 checks passed
