@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.2 — 2026-12-25
+
+### 修复
+
+- 去除待验收卡底部结论关键词 chip 的 hover/focus tooltip（task_my1lwn15249860 第 5 轮，用户：「这个悬停提示没有意义，去除」）：不再显示 `{关键词} · {tone 含义}（点击查看完整结论）` 提示框；`BoardPage` 关键词 button 移除 `onMouseEnter/onMouseLeave/onFocus/onBlur` 的 tooltip 逻辑，`locales.ts` 删除不再使用的 `board.conclusion.tagTip` 与 `toneDesc.*` 文案（zh/en）。**角标 verdict 的 hover/focus tooltip 保留**；关键词本身、样式/位置/上限/点击定位高亮/键盘可达（原生 button + `:focus-visible`；Enter/Space 原生触发）不变；不改 Host、不改验收/审批逻辑。
+- 测试/原型同步：`board-conclusion-tags.mjs` 改为断言 hover/focus 关键词不出现 `.dshc-concl-tip`、无 `title`/`data-tip`、aria 不含 tone 含义/点击提示；角标 tooltip 仍出现；原型 `tagChip` 去掉 `data-tip`、`verify.mjs` 增加 Chrome CDP 实测 Enter/Space 触发详情 + 高亮（61/61）；重拍截图（C-tooltip 改为角标 verdict 提示）。
+- 验证：typecheck / 全量 1241/1241 测试 / build / verify-bundle PASS / 全量 client harness PASS（board-conclusion-tags 40/40）/ m23-e2e 32/32 PASS；证据见 `docs/validation/conclusion-tags-keyword-tip-2026-12-25/REPORT.md`。仅 Client 改动（`lib/client.js`、`lib/window.js`）。
+
+
 ## 0.5.1 — 2026-12-25
 
 ### 修复
