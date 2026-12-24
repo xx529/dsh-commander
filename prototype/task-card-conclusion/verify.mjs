@@ -68,6 +68,8 @@ const ev = async (expression) => {
 
 await send('Page.enable')
 await send('Runtime.enable')
+await send('Emulation.setFocusEmulationEnabled', { enabled: true })
+await send('Page.bringToFront')
 await send('Emulation.setDeviceMetricsOverride', {
   width: 1440, height: 960, deviceScaleFactor: 1, mobile: false, screenWidth: 1440, screenHeight: 960
 })
@@ -247,21 +249,53 @@ const long164 = await ev(`(() => {
 assert('164 宽 + 长词：超长标签在 chip 内折成 2 行展示完整文字（不省略）', long164.wrapped >= 2 && long164.allIn && !long164.hScroll, JSON.stringify({ wrapped: long164.wrapped, allIn: long164.allIn }))
 assert('164 宽 + 长词：5 个标签仍全部可见', long164.chips.length === 5, String(long164.chips.length))
 
-// ------------------------------------------------------------------ 4. 交互：tooltip / 详情 / Esc / 整卡
+// ------------------------------------------------------------------ 4. 交互：关键词无 tooltip / 角标 tooltip 保留 / 详情 / Esc / 整卡
 await open('theme=dark&width=252&mode=structured&viewport=desktop')
 const tip = await ev(`(() => {
   const chip=document.querySelector('.tc-card[data-task="task_my1kwpqu8c32bd"] .rc-kw-chip')
   chip.dispatchEvent(new PointerEvent('pointerover',{bubbles:true}))
-  const el=document.querySelector('#tip'); const open=!el.hidden; const text=el.textContent
+  const el=document.querySelector('#tip'); const hoverOpen=!el.hidden; const hoverText=el.textContent
+  chip.focus()
+  const focusOpen=!el.hidden
+  chip.blur()
+  const hasDataTip=chip.hasAttribute('data-tip') || chip.hasAttribute('title')
+  const aria=chip.getAttribute('aria-label')||''
   const before=document.querySelector('.drawer')===null
   chip.click()
   const d=document.querySelector('.drawer'); const hl=document.querySelector('.dw-tag[data-highlight="true"]')
-  return { open, text, drawer:!!d, highlight:hl?hl.textContent.trim():null, locator:document.querySelector('[data-locator="true"]')?.textContent.trim()||'', accRows:document.querySelectorAll('.dw-acc-row').length, hadNoDrawerBefore:before }
+  return { hoverOpen, hoverText, focusOpen, hasDataTip, aria, drawer:!!d, highlight:hl?hl.textContent.trim():null, locator:document.querySelector('[data-locator="true"]')?.textContent.trim()||'', accRows:document.querySelectorAll('.dw-acc-row').length, hadNoDrawerBefore:before }
 })()`)
-assert('hover 关键词仍显示 tooltip（含色调含义与点击提示）', tip.open && tip.text.includes('美东未上架') && tip.text.includes('风险') && tip.text.includes('点击查看完整结论'), tip.text)
+assert('第 5 轮：hover/focus 关键词不再显示 tooltip，chip 无 data-tip/title', !tip.hoverOpen && !tip.focusOpen && !tip.hasDataTip, JSON.stringify({hoverOpen:tip.hoverOpen,focusOpen:tip.focusOpen,hasDataTip:tip.hasDataTip,hoverText:tip.hoverText}))
+assert('关键词 aria-label 不再含 tone 含义或「点击查看完整结论」', !tip.aria.includes('点击查看') && !tip.aria.includes('事实、范围'), tip.aria)
 assert('点击关键词 → 详情抽屉 + 高亮该标签 + 定位提示', tip.drawer && tip.highlight === '美东未上架风险' && tip.locator.includes('美东未上架') && tip.accRows === 5, JSON.stringify(tip))
 await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`)
 assert('Esc 关闭详情', await ev(`document.querySelector('.drawer')===null`))
+
+const verdictTip = await ev(`(() => {
+  const v=document.querySelector('.tc-card[data-task="task_my1kwpqu8c32bd"] .tc-flags .rc-verdict')
+  v.dispatchEvent(new PointerEvent('pointerover',{bubbles:true}))
+  const el=document.querySelector('#tip'); const open=!el.hidden; const text=el.textContent
+  v.dispatchEvent(new PointerEvent('pointerout',{bubbles:true}))
+  return { open, text, hiddenAfter:document.querySelector('#tip').hidden }
+})()`)
+assert('角标 verdict 的 hover 说明保留（含验收结论）', verdictTip.open && verdictTip.text.includes('验收结论') && verdictTip.hiddenAfter, JSON.stringify({open:verdictTip.open,text:verdictTip.text.slice(0,40),hiddenAfter:verdictTip.hiddenAfter}))
+
+// 键盘可达：focus 关键词后 Enter / Space 触发原生 button 点击 → 详情 + 高亮该词
+for (const key of ['Enter', ' ']) {
+  const keyName = key === ' ' ? 'Space' : 'Enter'
+  const keyParams = key === ' '
+    ? { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32, text: ' ' }
+    : { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: '\r' }
+  const before = await ev(`(() => { const chip=document.querySelector('.tc-card[data-task="task_my1kwpqu8c32bd"] .rc-kw-chip'); chip.focus(); return { active:document.activeElement===chip, hasFocus:document.hasFocus(), tag:document.activeElement.tagName, cls:document.activeElement.className } })()`)
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', ...keyParams })
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', ...keyParams })
+  await sleep(120)
+  const kb = await ev(`(() => { const d=document.querySelector('.drawer'); const hl=document.querySelector('.dw-tag[data-highlight="true"]'); return { drawer:!!d, highlight:hl?hl.textContent.trim():null, locator:document.querySelector('[data-locator="true"]')?.textContent.trim()||'', active:document.activeElement?.className||'', hasFocus:document.hasFocus() } })()`)
+  assert('键盘 ' + keyName + ' 聚焦关键词可触发详情并高亮该词', kb.drawer && kb.highlight === '美东未上架风险' && kb.locator.includes('美东未上架'), JSON.stringify({before,kb}))
+  await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`)
+  await sleep(50)
+  assert('键盘 ' + keyName + ' 打开的详情 Esc 可关闭', await ev(`document.querySelector('.drawer')===null`))
+}
 
 const cardClick = await ev(`(() => {
   const card=document.querySelector('.tc-card[data-task="task_my1kwpak58cfd5"]')

@@ -3,6 +3,7 @@
 > 2026-12-24 · taskId `task_my1lwn15249860` · **只做原型与评估**：不改生产代码、不发布、不安装、不改 DSH 配置、不碰验收/审批逻辑。
 > 本轮批注原文：「角标+底部关键词，这个方案，但是关键词的样式不好看，关键词最多给5个，应该要直接列出来，不能收起，这里重新设计一下」。
 > **第 4 轮（v0.5.1）**：待报卡已有「待报」徽标，不再显示「待整理」角标（用户：待整理和待报重复了，保留待报即可）；其它角标与关键词逻辑不变。
+> **第 5 轮（v0.5.2）**：去除关键词 chip 的 hover/focus tooltip（tone 含义说明与「点击查看完整结论」提示）；点击定位/高亮、键盘可达与角标 verdict tooltip 保留。
 > **已落地**：本设计已按第 3 轮批注在 dsh-commander **v0.5.0** 正式实现（Host 存储/投影 + Client 卡片 & 详情）；契约见 `docs/architecture/conclusion-tags-contract-patch.md`，验收见 `docs/validation/conclusion-tags-2026-12-25/REPORT.md`。以下原型/截图保留为设计依据。
 > **第 3 轮按用户补充批注修订（2026-12-25）**：关键词块移到发丝分割线**上方**——顺序 = 标题/身份区 → **结论关键词** → 发丝分割线（`.dshc-board-card-foot` 的 border-top / 原型 `.tc-foot` 的 border-top） → 时间脚标/操作区。角标、≤5 全直列、tone 圆点、样式与交互不变；投影响应。</br>生产实现同步：`.dshc-concl-kw` 在 `.dshc-board-card-foot` 之前、关键词块**不画 border-top**，footer 保留 `border-top`；详见 `packages/dsh-commander` 改动与 `docs/validation/conclusion-tags-*/REPORT.md`。
 
@@ -23,7 +24,7 @@
 6. **Host 复核**：结论关键词上限 **4 → 5**，只影响 `schema` 校验上限、report 入参说明与归一化截断长度；`conclusionTags` 仍是可选字段 → **无 DDL、无迁移、向后兼容**。
    因 C 方案不需要「一句话结论」，**`conclusionHeadline` 不再作为最小改动的必需项**（建议 v1 不做）。
 7. **第 3 轮补充**：按用户批注把关键词块移到发丝分割线**上方**（`.tc-foot` 保留 border-top，`.rc-kw` 不再画上边线）；重新实测四档卡宽高度、重拍全部截图；verify 新增 DOM 顺序/边框断言（55/55）。
-8. 回归：`node verify.mjs` **55/55 通过**（`verification.json`）。
+8. 回归：`node verify.mjs` **61/61 通过**（`verification.json`）。
 
 ---
 
@@ -63,7 +64,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 | `shots/C-five-w252.png` / `C-five-w220.png` / `C-five-w196.png` / `C-five-w164.png` | 滚到 5 词样卡的近景 |
 | `shots/C-light-w220.png` / `C-light-w196.png` / `C-light-w164.png` | 亮色窄卡 |
 | `shots/C-mobile.png` / `C-light-mobile.png` | 390 窄屏（只留待验收；可点高度 24px） |
-| `shots/C-tooltip.png` | hover 关键词的 tooltip（文本 + 色调含义 + 点击提示） |
+| `shots/C-tooltip.png` | hover **角标 verdict** 的 tooltip（验收结论 + 证据口径；第 5 轮起关键词不再有 tooltip） |
 | `shots/C-drawer-tag.png` / `C-light-drawer.png` | 点关键词 → 详情结论区定位并高亮该词 |
 | `shots/C-boundary-top.png` / `C-boundary-bottom.png` / `C-boundary-w164.png` | 边界：待报 / 缺证据 / 部分交付 / 旧记录 / 6→5 上限与长词折行 |
 | `shots/detail-mode.png` / `detail-mode-w164.png` / `snapshot-mode.png` | 现状两种数据模式（拉详情首句 / 仅快照计数） |
@@ -97,7 +98,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 ```
 
 - 不再给整片 chip 上彩色底/彩色描边：色相只留给 **① 角标 verdict 的填色徽章**（第一层）、**② 圆点**、**③ 风险/待确认词的轻染文字**。
-- 圆点 + 文字，不靠颜色单独传意（文字本身就是结论；tooltip 还写明色调含义）。
+- 圆点 + 文字，不靠颜色单独传意（文字本身就是结论；第 5 轮起不再有悬停说明）。
 - 暗/亮两套 token 都在 `styles.css` 顶部；容器查询再按卡宽收字号、内边距与圆点尺寸。
 
 ### 3.2 版式与高度预算（实测）
@@ -128,7 +129,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 
 | 交互 | 本轮 |
 |---|---|
-| hover / focus 关键词 | ✅ 保留：tooltip = `{词} · {色调}：{含义}（点击查看完整结论）` + `aria-label` |
+| hover / focus 关键词 | ❌ **第 5 轮删除**：不再有 tooltip（无 tone 含义说明 / 点击提示）；仍是原生 `<button>` + `aria-label` |
 | hover 角标 verdict | ✅ 保留：tooltip 写明验收结论与证据口径（例如「5 条验收项都写了 evidence；只表示有据，不等于已验收」） |
 | click 关键词 | ✅ 保留：打开详情抽屉，滚到「结论」区，**高亮被点的词**（`data-highlight`），有 1.1s 脉冲 |
 | click 角标 / 整卡 | ✅ 保留：打开详情（与现有看板 `openDrawer` 同语义） |
@@ -139,7 +140,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 
 ### 3.5 窄屏 390 与 164 极限
 
-- **390 窄屏**（`viewport=narrow`，只留待验收列）：看板 390、卡 350、内容 ~326；首卡 4 词分 **2 行**（3+1），5 词样卡 **2 行**（3+2）；关键词点击高度 **24px**（`min-height` 24 + 居中）；无 hover 依赖：tooltip 不是唯一入口（文字本来就在卡上），点击直接进详情。
+- **390 窄屏**（`viewport=narrow`，只留待验收列）：看板 390、卡 350、内容 ~326；首卡 4 词分 **2 行**（3+1），5 词样卡 **2 行**（3+2）；关键词点击高度 **24px**（`min-height` 24 + 居中）；无 hover 依赖：第 5 轮已去掉关键词 tooltip；文字本来就在卡上，点击直接进详情。
 - **164 宽**（真实看板最小列 180 → 卡 163.2）：字号/内距/圆点降档；4 词 4 行、5 词 5 行；长词内部折行（32px 高）；x 方向没有任何溢出（verify 断言 allIn + `scrollWidth <= clientWidth`）。
 - 头发丝、边框、标签底色在 164 下保持同样结构，只缩字号，不换版式（无“窄宽隐藏关键词”的降级）。
 
@@ -249,13 +250,13 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 
 ## 7. 验证记录
 
-`node verify.mjs` → **53/53 通过**（`verification.json` 有每次 DOM 读数）。覆盖：
+`node verify.mjs` → **61/61 通过**（`verification.json` 有每次 DOM 读数）。覆盖：
 
 - 7 张真实卡、28 个关键词全部渲染（`4+5+3+5+3+4+4`）、没有任何 `.rc-more` / `.rc-pop` / “+N” 文本 / “收起” / 隐藏关键词；
 - 首卡 4 词 2 行、第二卡 5 词 3 行；四档卡宽下 5 词均完整显示（2–5 行）、不溢出容器、无 ellipsis 裁切、无横向滚动；
 - 长词在 164 宽 chip 内部折成 2 行、全部可见（`wrapped=4`、`allIn=true`）；`synthetic-long` 6 个输入只渲染前 5；
 - 边界：待报（**不再显示角标**，只保留「待报」徽标 + 说明）、缺证据（「缺 1 项」+ 4 词）、partial（「部分交付」+ 5 词）、旧记录（「4/4」+ 暂无结论标签）；
-- 交互：hover tooltip（包含色调含义与点击提示）；点关键词 → 详情 + 高亮 + 定位提示；Esc；整卡点击；遮罩；详情里 5 个标签与卡片一致；
+- 交互：hover/focus 关键词不出现 tooltip（第 5 轮）；角标 verdict 的 hover 说明保留；点关键词 → 详情 + 高亮 + 定位提示；**键盘 focus 后 Enter / Space 原生触发详情并高亮（Chrome CDP 实测）**；Esc；整卡点击；遮罩；详情里 5 个标签与卡片一致；
 - 亮色主题（token 与暗色不同）；窄屏 390（单列、卡 350、28 个词全在、点击高 24px、无横向滚动）；
 - 现状两种模式：detail 只有首句摘录（无 `rc-kw`）、snapshot 只有证据计数徽章；detail 下 partial 退化为「证据 5/5」；
 - 无页面异常 / console error。

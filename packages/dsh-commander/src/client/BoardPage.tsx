@@ -736,7 +736,7 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
   const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [tab, setTab] = React.useState<'board' | 'trash'>('board')
   const [drawer, setDrawer] = React.useState<DrawerState | null>(null)
-  // 待验收结论关键词（C 方案）的共享 tooltip（hover/focus 关键词或角标）与点击关键词后的详情高亮。
+  // 待验收结论角标 verdict 的 tooltip（hover/focus 角标；关键词不再有 tooltip，第 5 轮）与点击关键词后的详情高亮。
   const [conclusionTip, setConclusionTip] = React.useState<{ text: string; left: number; top: number } | null>(null)
   const [conclusionFocus, setConclusionFocus] = React.useState<string | null>(null)
   // 工作会话 Timeline 详情（C 进度徽章）：锚点 + taskId；只允许一张卡浮层，渲染在列滚动容器外。
@@ -1710,11 +1710,6 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                       >
                         {conclusionTags.map((tag, index) => {
                           const toneLabel = t(`board.conclusion.tone.${tag.tone}`)
-                          const tagTip = t('board.conclusion.tagTip', {
-                            text: tag.text,
-                            tone: toneLabel,
-                            desc: t(`board.conclusion.toneDesc.${tag.tone}`),
-                          })
                           return (
                             <button
                               key={`${task.id}:concl:${String(index)}`}
@@ -1722,12 +1717,9 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                               className="dshc-concl-kw-chip"
                               data-tone={tag.tone}
                               aria-label={t('board.conclusion.tagAria', { text: tag.text, tone: toneLabel })}
-                              onMouseEnter={event => { showConclusionTip(event.currentTarget, tagTip) }}
-                              onMouseLeave={hideConclusionTip}
-                              onFocus={event => { showConclusionTip(event.currentTarget, tagTip) }}
-                              onBlur={hideConclusionTip}
                               onClick={event => {
                                 // 关键词点击只打开详情并定位该词；不冒泡成普通整卡点击。
+                                // 第 5 轮：关键词不再有 hover/focus tooltip（tone 含义/点击提示已去除）；仍为原生 button，键盘可达。
                                 event.stopPropagation()
                                 hideConclusionTip()
                                 openDrawer(task.id, tag.text)

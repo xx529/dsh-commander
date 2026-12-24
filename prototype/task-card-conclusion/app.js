@@ -35,7 +35,6 @@
   var TONE = {}
   D.toneMeta.forEach(function (t) { TONE[t.id] = t })
   function toneLabel(tone) { return tone === 'pending' ? '待确认' : (TONE[tone] ? TONE[tone].label : tone) }
-  function toneDesc(tone) { return tone === 'pending' ? '尚未就绪，等报告整理' : (TONE[tone] ? TONE[tone].desc : '') }
 
   var PRIORITY_TEXT = { low: '低', normal: '普通', high: '高', urgent: '紧急' }
 
@@ -121,9 +120,10 @@
   /* --------------------------------------------------------------- keywords */
 
   function tagChip(tag) {
-    var tip = tag.text + ' · ' + toneLabel(tag.tone) + '：' + toneDesc(tag.tone) + '（点击查看完整结论）'
+    // 第 5 轮：关键词 chip 不再有 hover/focus tooltip（无 data-tip，无 tone 含义/点击提示）；
+    // 仍为原生 button（可 Tab 聚焦、Enter/Space 触发），点击进详情并高亮该词。
     return '<button type="button" class="rc-kw-chip" data-tone="' + tag.tone + '" data-act="tag"'
-      + ' data-tag="' + esc(tag.text) + '" data-tip="' + esc(tip) + '"'
+      + ' data-tag="' + esc(tag.text) + '"'
       + ' aria-label="' + esc('结论关键词：' + tag.text + '（' + toneLabel(tag.tone) + '）') + '">'
       + '<span class="rc-kw-dot" aria-hidden="true"></span>'
       + '<span class="rc-kw-text">' + esc(tag.text) + '</span></button>'

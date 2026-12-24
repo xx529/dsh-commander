@@ -75,3 +75,11 @@ export interface ReportSummary {
 - 客户端展示规则：`reportPending`（待报）的 review 卡 **不再渲染结论角标**；仅保留既有 `.dshc-board-badge[data-tone='report']`「待报」徽标。
   `conclusionVerdictOf()` 对 `reportPending` 返回 `undefined`（其余分支：无验收项 / 缺 N 项 / 部分交付 / 证据 N/N 不变）。
 - Host 契约、快照/SSE 字段、`conclusionTags` 存储与关键词逻辑均不变；不改状态机/审批。
+
+
+## 8. 第 5 轮补丁（v0.5.2 · 2026-12-25）——去除关键词悬停提示
+
+- 用户批注：「这个悬停提示没有意义，去除」。
+- 客户端展示规则：结论关键词 chip **不再有 hover/focus tooltip**（原 `{关键词} · {tone 含义}（点击查看完整结论）` 提示框移除）；`board.conclusion.tagTip` 与 `toneDesc.*` 文案（zh/en）一并删除。关键词仍为原生 `<button type="button">`，保留 `aria-label`（`结论关键词：{text}（{tone}）`，不含含义/点击提示）、`aria-label` 组名、点击 → 详情并定位高亮、`focus-visible` outline、Enter/Space 原生触发。
+- **角标 verdict 的 tooltip 保留**（hover/focus 角标仍显示验收结论 + 证据口径）；`board.conclusion.verdictTip` / `tip.*` 不变。
+- Host 契约、快照/SSE 字段、`conclusionTags` 存储、关键词样式/位置/上限均不变；不改状态机/审批。
