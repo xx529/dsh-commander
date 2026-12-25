@@ -2025,7 +2025,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                     ) : null}
                     {conclusionTags.length === 0 ? null : (
                       <div
-                        className="dshc-concl-kw"
+                        className="dshc-concl-kw dshc-concl-kw--board"
                         role="group"
                         aria-label={t('board.conclusion.groupAria', { count: String(conclusionTags.length) })}
                       >

@@ -144,7 +144,7 @@
       var hint = task.reportPending ? '报告整理中，暂无结论可展示' : '暂无结论标签（旧记录或未产出）'
       return '<div class="rc-kw rc-kw--empty"><span class="rc-kw-empty">' + esc(hint) + '</span></div>'
     }
-    return '<div class="rc-kw" role="group" aria-label="' + esc('结论关键词（' + tags.length + ' 个，全部显示）') + '">'
+    return '<div class="rc-kw rc-kw--board" role="group" aria-label="' + esc('结论关键词（' + tags.length + ' 个，全部显示）') + '">'
       + tags.map(tagChip).join('') + '</div>'
   }
 

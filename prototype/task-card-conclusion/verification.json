@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-25T10:35:10.859Z",
+  "generatedAt": "2026-12-25T10:59:36.847Z",
   "round": "R2 · 按用户批注：C 方案角标 + 底部关键词，最多 5 个全部直列，不可收起",
   "viewport": "1440x960, headless Chrome via CDP",
   "summary": {
-    "total": 70,
-    "passed": 70,
+    "total": 73,
+    "passed": 73,
     "failed": []
   },
   "measurements": {
@@ -12,9 +12,9 @@
       "count": 7,
       "totalChips": 28,
       "cardW": 251.2,
-      "cardH": 187.3,
-      "deltaH": 47,
-      "kwH": 42,
+      "cardH": 197.3,
+      "deltaH": 57,
+      "kwH": 52,
       "rows": 2,
       "chips": [
         "美东未上架",
@@ -107,20 +107,31 @@
       "kwNextSibling": true,
       "kwInFoot": false,
       "footBorderTop": "1px",
-      "kwBorderTop": "0px",
+      "kwBorderTop": "1px",
+      "kwBorderRight": "1px",
+      "kwBorderBottom": "1px",
+      "kwBorderLeft": "1px",
+      "kwBorderRadius": "7px",
+      "kwBg": "color(srgb 0.114667 0.130235 0.161373)",
+      "kwPadding": "4px 7px",
+      "kwMarginTop": "0px",
+      "kwBoxed": true,
+      "kwRole": "group",
+      "kwAria": "结论关键词（4 个，全部显示）",
+      "kwBoxCount": 7,
       "hScroll": false
     },
     "widths": {
       "164": {
         "cardW": 163.2,
         "heights": [
-          223,
-          245,
-          201,
-          251.3,
-          179,
-          223,
-          229.3
+          233,
+          255,
+          211,
+          261.3,
+          211,
+          233,
+          239.3
         ],
         "chipCounts": [
           4,
@@ -131,9 +142,18 @@
           4,
           4
         ],
+        "rowCounts": [
+          4,
+          5,
+          3,
+          5,
+          3,
+          4,
+          4
+        ],
         "five": {
-          "h": 245,
-          "deltaH": 111,
+          "h": 255,
+          "deltaH": 121,
           "chips": [
             "v0.4.18 已发布",
             "已装 desktop",
@@ -149,13 +169,13 @@
       "196": {
         "cardW": 195.2,
         "heights": [
-          201,
-          201,
-          201,
-          207.3,
-          179,
-          179,
-          207.3
+          211,
+          233,
+          211,
+          217.3,
+          189,
+          233,
+          239.3
         ],
         "chipCounts": [
           4,
@@ -166,9 +186,18 @@
           4,
           4
         ],
+        "rowCounts": [
+          3,
+          4,
+          3,
+          3,
+          2,
+          4,
+          4
+        ],
         "five": {
-          "h": 201,
-          "deltaH": 67,
+          "h": 233,
+          "deltaH": 99,
           "chips": [
             "v0.4.18 已发布",
             "已装 desktop",
@@ -176,7 +205,7 @@
             "三份资产已核对",
             "1231 测试通过"
           ],
-          "rows": 3,
+          "rows": 4,
           "allIn": true,
           "clipped": 0
         }
@@ -184,13 +213,13 @@
       "220": {
         "cardW": 219.2,
         "heights": [
-          179,
-          201,
-          179,
-          207.3,
-          179,
-          179,
-          207.3
+          211,
+          211,
+          211,
+          217.3,
+          189,
+          211,
+          217.3
         ],
         "chipCounts": [
           4,
@@ -201,9 +230,18 @@
           4,
           4
         ],
+        "rowCounts": [
+          3,
+          3,
+          3,
+          3,
+          2,
+          3,
+          3
+        ],
         "five": {
-          "h": 201,
-          "deltaH": 67,
+          "h": 211,
+          "deltaH": 77,
           "chips": [
             "v0.4.18 已发布",
             "已装 desktop",
@@ -219,13 +257,13 @@
       "252": {
         "cardW": 251.2,
         "heights": [
-          187.3,
-          210.3,
-          187.3,
-          210.3,
-          187.3,
-          187.3,
-          187.3
+          197.3,
+          220.3,
+          197.3,
+          220.3,
+          197.3,
+          197.3,
+          220.3
         ],
         "chipCounts": [
           4,
@@ -236,9 +274,18 @@
           4,
           4
         ],
+        "rowCounts": [
+          2,
+          3,
+          2,
+          3,
+          2,
+          2,
+          3
+        ],
         "five": {
-          "h": 210.3,
-          "deltaH": 88,
+          "h": 220.3,
+          "deltaH": 98,
           "chips": [
             "v0.4.18 已发布",
             "已装 desktop",
@@ -275,26 +322,30 @@
       ],
       "sixthShown": false,
       "longHasDidNot": true,
-      "plus": 0
+      "plus": 0,
+      "longH": 266.3,
+      "boxed": 10,
+      "pendBox": false,
+      "legacyBox": false
     },
     "long164": {
-      "h": 301,
-      "kwH": 162,
+      "h": 311,
+      "kwH": 172,
       "chips": [
         {
           "t": "v0.4.18 三资产 SHA 全部一致",
           "h": 32,
-          "w": 137.2
+          "w": 121.2
         },
         {
           "t": "desktop 安装返回 restart-required",
           "h": 32,
-          "w": 137.2
+          "w": 121.2
         },
         {
           "t": "待手动完全退出 DSH 后复验",
           "h": 32,
-          "w": 137.2
+          "w": 121.2
         },
         {
           "t": "1231/1231 单测通过",
@@ -304,7 +355,7 @@
         {
           "t": "pnpm-lock 残留引用已清理",
           "h": 32,
-          "w": 137.2
+          "w": 121.2
         }
       ],
       "wrapped": 4,
@@ -369,9 +420,17 @@
       "pass": true,
       "detail": "[true,true,true,false]"
     },
-    "发丝分割线保留在关键词下方：.tc-foot 有 1px border-top，关键词块无 border-top": {
+    "第 12 轮：关键词区有外围框（四边 1px 描边 + 圆角 7px + 浅底 + padding 4px 7px，无额外 margin）": {
       "pass": true,
-      "detail": "1px/0px"
+      "detail": "{\"boxed\":true,\"border\":[\"1px\",\"1px\",\"1px\",\"1px\"],\"radius\":\"7px\",\"bg\":\"color(srgb 0.114667 0.130235 0.161373)\",\"padding\":\"4px 7px\",\"marginTop\":\"0px\"}"
+    },
+    "第 12 轮：7 张有词 review 卡都有外框，且框就是原关键词 role=group 容器（不新增内层）": {
+      "pass": true,
+      "detail": "{\"count\":7,\"role\":\"group\",\"aria\":\"结论关键词（4 个，全部显示）\"}"
+    },
+    "发丝分割线仍在关键词下方：.tc-foot 保留 1px border-top；关键词外框是独立区块（仍在 foot 之前、不是 foot）": {
+      "pass": true,
+      "detail": "{\"foot\":\"1px\",\"kwBeforeFoot\":true,\"kwNextSibling\":true,\"kwInFoot\":false}"
     },
     "新关键词视觉：有浅底 + tone ICON（非透明/非纯文字）": {
       "pass": true,
@@ -387,7 +446,7 @@
     },
     "新增高度预算：252 宽、4 词≈+50px（>30 且 <70）": {
       "pass": true,
-      "detail": "47"
+      "detail": "57"
     },
     "第 11 轮：icon 与文本间距 = 4px（v0.5.9 实测 2px，已多空 2px）": {
       "pass": true,
@@ -447,7 +506,7 @@
     },
     "196 宽：5 词自然换行（2–5 行），全部在界内、无横向溢出": {
       "pass": true,
-      "detail": "{\"rows\":3,\"allIn\":true,\"hScroll\":false}"
+      "detail": "{\"rows\":4,\"allIn\":true,\"hScroll\":false}"
     },
     "196 宽：所有可见标签都完整显示（无 ellipsis 裁切）": {
       "pass": true,
@@ -471,7 +530,7 @@
     },
     "宽度收窄时卡片确实变高（164 > 252）": {
       "pass": true,
-      "detail": "223 > 187.3"
+      "detail": "233 > 197.3"
     },
     "220 宽：全部 7 张卡都有 28 个标签": {
       "pass": true,
@@ -487,7 +546,7 @@
     },
     "待报样例：不再显示「待整理」角标（无角标），只保留既有「待报」徽标 + 说明文字，无关键词": {
       "pass": true,
-      "detail": "{\"count\":12,\"pendBadge\":\"\",\"pendCornerCount\":0,\"pendReport\":true,\"pendHint\":\"报告整理中，暂无结论可展示\",\"pendChips\":0,\"gapBadge\":\"缺 1 项\",\"gapChips\":4,\"partBadge\":\"部分交付\",\"partChips\":5,\"legacyBadge\":\"4/4\",\"legacyHint\":\"暂无结论标签（旧记录或未产出）\",\"longChips\":5,\"longTexts\":[\"v0.4.18 三资产 SHA 全部一致\",\"desktop 安装返回 restart-required\",\"待手动完全退出 DSH 后复验\",\"1231/1231 单测通过\",\"pnpm-lock 残留引用已清理\"],\"sixthShown\":false,\"longHasDidNot\":true,\"plus\":0}"
+      "detail": "{\"count\":12,\"pendBadge\":\"\",\"pendCornerCount\":0,\"pendReport\":true,\"pendHint\":\"报告整理中，暂无结论可展示\",\"pendChips\":0,\"gapBadge\":\"缺 1 项\",\"gapChips\":4,\"partBadge\":\"部分交付\",\"partChips\":5,\"legacyBadge\":\"4/4\",\"legacyHint\":\"暂无结论标签（旧记录或未产出）\",\"longChips\":5,\"longTexts\":[\"v0.4.18 三资产 SHA 全部一致\",\"desktop 安装返回 restart-required\",\"待手动完全退出 DSH 后复验\",\"1231/1231 单测通过\",\"pnpm-lock 残留引用已清理\"],\"sixthShown\":false,\"longHasDidNot\":true,\"plus\":0,\"longH\":266.3,\"boxed\":10,\"pendBox\":false,\"legacyBox\":false}"
     },
     "缺证据样例：角标「缺 1 项」+ 4 个关键词仍在": {
       "pass": true,
@@ -508,6 +567,10 @@
     "边界页：没有 +N / 不需要收起": {
       "pass": true,
       "detail": ""
+    },
+    "第 12 轮：待报/旧记录无关键词时不渲染空框（无 rc-kw--board；旧记录仍是无框占位说明）": {
+      "pass": true,
+      "detail": "{\"boxed\":10,\"pendBox\":false,\"legacyBox\":false}"
     },
     "164 宽 + 长词：超长标签在 chip 内折成 2 行展示完整文字（不省略）": {
       "pass": true,

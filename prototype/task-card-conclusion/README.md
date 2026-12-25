@@ -6,9 +6,10 @@
 > **第 5 轮（v0.5.2）**：去除关键词 chip 的 hover/focus tooltip（tone 含义说明与「点击查看完整结论」提示）；点击定位/高亮、键盘可达与角标 verdict tooltip 保留。
 > **第 6 轮（v0.5.3）**：去除角标 verdict 的 hover/focus tooltip（所有 verdict 均无提示框）；原型 `#tip`/`.tip`/`data-tip` 与旧解释文案全部删除；角标视觉/语义、点击开详情、键盘可达、关键词点击高亮不变。
 > **已落地**：本设计已按第 3 轮批注在 dsh-commander **v0.5.0** 正式实现（Host 存储/投影 + Client 卡片 & 详情）；契约见 `docs/architecture/conclusion-tags-contract-patch.md`，验收见 `docs/validation/conclusion-tags-2026-12-25/REPORT.md`。以下原型/截图保留为设计依据。
-> **第 11 轮（v0.5.10）**：icon 与文字之间再空 2px（实测 2→4px）：padding-left +2 / padding-right −2、icon margin-left −2 / margin-right +2 再平衡 → chip 总宽、文本可用宽度、四档高度/换行/≤5 直列/分割线全不变；`positive` 文字也染对应绿色（`color-mix(tone 34%, --text)`，与 risk 同级），neutral 仍中性、warn 24%/risk 34% 不变。`verify.mjs` **70/70**；22 张截图 + 3 张对比图重拍（含亮色）。
-> **第 10 轮（v0.5.9）**：每个结论关键词 chip 前的 5px 圆点 → 按 tone 语义的 ICON：`positive=check` / `neutral=info` / `warn=alert` / `risk=cross`（内联 SVG 10px，`currentColor` 随 `--tone`；负左 margin 抵消宽度 → 文本起点与换行/高度与圆点版完全一致，无圆点残留）。`verify.mjs` **70/70**；22 张截图 + 3 张对照图全部重拍。
-> **第 3 轮按用户补充批注修订（2026-12-25）**：关键词块移到发丝分割线**上方**——顺序 = 标题/身份区 → **结论关键词** → 发丝分割线（`.dshc-board-card-foot` 的 border-top / 原型 `.tc-foot` 的 border-top） → 时间脚标/操作区。角标、≤5 全直列、tone 圆点、样式与交互不变；投影响应。</br>生产实现同步：`.dshc-concl-kw` 在 `.dshc-board-card-foot` 之前、关键词块**不画 border-top**，footer 保留 `border-top`；详见 `packages/dsh-commander` 改动与 `docs/validation/conclusion-tags-*/REPORT.md`。
+> **第 12 轮（v0.5.11）**：待验收卡结论关键词区加外围框（仅看板卡的 `.rc-kw--board`，不是详情/空记录）：`padding: 4px 7px; border-radius: 7px; border: 1px solid color-mix(text 10%, line); background: color-mix(text 3%, card-bg);`，与运行中工具框同规格。chip 的 tone ICON/文字色/间距/≤5 直列全部不变；外框占宽使 196 的 5 词由 3→4 行、164 起部分卡多一行（高度见 3.2），仍无裁切/横向滚动。旧记录/待报的空 `.rc-kw--empty` 无框；TaskModal/drawer 不加框。`verify.mjs` **73/73**；22 张截图 + 3 张对比图重拍。
+> **第 11 轮（v0.5.10）**：icon 与文字之间再空 2px（实测 2→4px）：padding-left +2 / padding-right −2、icon margin-left −2 / margin-right +2 再平衡 → chip 总宽、文本可用宽度、四档高度/换行/≤5 直列/分割线全不变；`positive` 文字也染对应绿色（`color-mix(tone 34%, --text)`，与 risk 同级），neutral 仍中性、warn 24%/risk 34% 不变。`verify.mjs` **73/73**；22 张截图 + 3 张对比图重拍（含亮色）。
+> **第 10 轮（v0.5.9）**：每个结论关键词 chip 前的 5px 圆点 → 按 tone 语义的 ICON：`positive=check` / `neutral=info` / `warn=alert` / `risk=cross`（内联 SVG 10px，`currentColor` 随 `--tone`；负左 margin 抵消宽度 → 文本起点与换行/高度与圆点版完全一致，无圆点残留）。`verify.mjs` **73/73**；22 张截图 + 3 张对照图全部重拍。
+> **第 3 轮按用户补充批注修订（2026-12-25）**：关键词块移到发丝分割线**上方**——顺序 = 标题/身份区 → **结论关键词** → 发丝分割线（`.dshc-board-card-foot` 的 border-top / 原型 `.tc-foot` 的 border-top） → 时间脚标/操作区。角标、≤5 全直列、tone 圆点、样式与交互不变；投影响应。</br>生产实现同步：`.dshc-concl-kw` 在 `.dshc-board-card-foot` 之前；第 12 轮起看板卡关键词块有独立圆角外框（四边 1px），footer 的发丝 `border-top` 仍在其下方；详情/空记录不加框。详见 `packages/dsh-commander` 改动与 `docs/validation/conclusion-tags-*/REPORT.md`。
 
 ![C 方案 · 四档卡宽对照（暗色）](shots/compare-dark.png)
 
@@ -27,7 +28,7 @@
 6. **Host 复核**：结论关键词上限 **4 → 5**，只影响 `schema` 校验上限、report 入参说明与归一化截断长度；`conclusionTags` 仍是可选字段 → **无 DDL、无迁移、向后兼容**。
    因 C 方案不需要「一句话结论」，**`conclusionHeadline` 不再作为最小改动的必需项**（建议 v1 不做）。
 7. **第 3 轮补充**：按用户批注把关键词块移到发丝分割线**上方**（`.tc-foot` 保留 border-top，`.rc-kw` 不再画上边线）；重新实测四档卡宽高度、重拍全部截图；verify 新增 DOM 顺序/边框断言（55/55）。
-8. 回归：`node verify.mjs` **70/70 通过**（`verification.json`；第 10 轮 ICON 断言 + 第 11 轮间距/positive 绿字/亮色断言）。
+8. 回归：`node verify.mjs` **73/73 通过**（`verification.json`；第 10 轮 ICON 断言 + 第 11 轮间距/positive 绿字/亮色断言）。
 
 ---
 
@@ -82,14 +83,17 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 | 彩色文字 + 彩色描边 + 彩色浅底；4 个标签 4 组彩块，信息层级被打散 | **中性浅底 + 发丝内描边 + 左侧 tone 语义 ICON**；第 11 轮起 positive 绿/risk 红/warn 琥珀轻染文字，neutral 中性，整卡不再变成彩虹 |
 | `+N` 虚线按钮、点开浮层、点开收起 / 展开；关键词被藏起来 | **≤5 个全部直列**，自然换行；**没有 `+N`、没有浮层、没有收起**（页面中不存在 `.rc-more` / “+数字” / “收起”） |
 | 圆点紧贴文字、10px 偏小、行高 16 挤 | 标签 10.5px / 500 字重 / 15px 行高，`2px 7px 2px 6px` 内边距（约 20px 高），圆角 5px；行距 4px、列距 5px；hover 提亮；focus-visible 2px accent |
-| 关键词轨没有明确“区块”边界 | 身份区之后 → **关键词块** → **发丝分隔线**（`.tc-foot` 的 border-top）→ 时间/能力脚标；关键词在卡片主体内、**在分割线上方**（第 3 轮按批注修订）；只有这一条分隔线 |
+| 关键词轨没有明确“区块”边界 | 身份区之后 → **关键词块（第 12 轮起有圆角外框）** → **发丝分隔线**（`.tc-foot` 的 border-top）→ 时间/能力脚标；关键词在卡片主体内、**在分割线上方**（第 3 轮）；第 12 轮外框是四边 1px，footer 分割线仍独立保留 |
 | 48 字口径混用（角标/标题/元信息都用近似大小） | 明确层级：标题 13.5/650 → 关键词 10.5/500 → 元信息 10/400 → 脚标 9.5/400 → 角标 9/600 |
 
 **新的标签组件规格**
 
 ```
-.rc-kw                 flex; flex-wrap: wrap; gap: 4px 5px; 无 border-top / padding-top
-                       （在身份区之后、.tc-foot 之前；分割线由下方 .tc-foot 的 border-top 画）
+.rc-kw                 flex; flex-wrap: wrap; gap: 4px 5px; 基础规则无边框/背景
+                       （在身份区之后、.tc-foot 之前；.tc-foot 的 border-top 是下方发丝分割线）
+.rc-kw--board          第 12 轮：看板待验收卡关键词外围框 —— padding 4px 7px；radius 7px；
+                       border 1px solid color-mix(text 10%, line)；
+                       background color-mix(text 3%, card-bg)；空记录/详情不套 .rc-kw--board
 .rc-kw-chip            默认中性底 rgba(text 4.8% 暗 / 4.2% 亮) · 内描边 8.5% · 圆角 5px
                        font 10.5px / 500 / 15px · padding 2px 5px 2px 8px（第 11 轮；原 2px 7px 2px 6px）· align-items:flex-start
                        white-space: normal; overflow-wrap: anywhere; max-width: 100%（长词 chip 内折行）
@@ -112,15 +116,15 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 
 | 卡（关键词数） | 252 宽 | 220 宽 | 196 宽 | 164 宽 |
 |---|---|---|---|---|
-| us-east 核实（4 词） | **187.3px** · 2 行 | 179px · 2 行 | 201px · 3 行 | 223px · 4 行 |
-| v0.4.18 发布安装（5 词） | **210.3px** · 3 行 | 201px · 3 行 | 201px · 3 行 | 245px · 5 行 |
-| Qwen Demo（3 词） | 187.3px · 2 行 | 179px · 2 行 | 201px · 3 行 | 201px · 3 行 |
-| 边界·长词 5 词（`synthetic-long`） | 256px · 5 行 | — | — | 301px · 5 行（其中 4 个 chip 内部折 2 行） |
+| us-east 核实（4 词） | **197.3px** · 2 行 | 211px · 3 行 | 211px · 3 行 | 233px · 4 行 |
+| v0.4.18 发布安装（5 词） | **220.3px** · 3 行 | 211px · 3 行 | 233px · 4 行 | 255px · 5 行 |
+| Qwen Demo（3 词） | 197.3px · 2 行 | 211px · 3 行 | 211px · 3 行 | 211px · 3 行 |
+| 边界·长词 5 词（`synthetic-long`） | 266px · 5 行 | — | — | 311px · 5 行（其中 4 个 chip 内部折 2 行） |
 
-- 关键词块高度（`rc-kw`，无边框）：252 宽 4 词 = **42px**；5 词 ≈ 64px；164 宽含长词 5 词 = **162px**（卡 301px）。关键词块本体上方无分隔线；下方 `.tc-foot` 的 1px `border-top` 仍是发丝分割线（`getComputedStyle` 断言：foot 1px / kw 0px）。
-- **对比上一轮 C**（同一张 us-east 卡、当时关键词折叠 +N）：161.3px → 现在 **187.3px**，**+26px**。上一轮 C 是「最省高度」；本轮按「全部直列」的要求，C 不再省高度。
-  **这就是取舍**：不收起 = 不丢信息/不用点，代价是卡更高（252 典型 187–210px，960 高的列约能看到 3.5–4 张卡，上一轮约 5 张）。
-- 缓解办法（不再回收起）：① 关键词控制在 5 个内、每个 12–16 字以内（Host 截断）；② 宽度收窄时降字号/内距（已做：10.5 → 10 → 9.5px；ICON 10 → 9 → 8.5px；负左 margin 抵消宽度，换行不变）；③ 卡宽 164 是手动收窄后的极限状态，5 词/长词会到 245–301px —— 如不希望这么高，优先保持列宽 ≥196px。
+- 关键词块高度（`rc-kw--board` 外框后）：252 宽 4 词 = **52px**；5 词 ≈ 74px；164 宽含长词 5 词 = **172px**（卡 311px）。外框四边 1px，下方 `.tc-foot` 仍保留 1px `border-top` 发丝分割线（`getComputedStyle` 断言：foot 1px / board kw 1px；基础 `.rc-kw` 仍无 border/background）。
+- **对比上一轮 C**（同一张 us-east 卡、当时关键词折叠 +N）：161.3px → 187.3px（全直列）→ **197.3px（第 12 轮 + 外框）**。上一轮 C 是「最省高度」；本轮按「全部直列 + 外框」的要求更高。
+  **这就是取舍**：不收起 = 不丢信息/不用点，代价是卡更高（252 典型 197–220px，960 高的列约能看到 3–4 张卡）。
+- 缓解办法（不再回收起）：① 关键词控制在 5 个内、每个 12–16 字以内（Host 截断）；② 宽度收窄时降字号/内距（已做：10.5 → 10 → 9.5px；ICON 10 → 9 → 8.5px；负左 margin 抵消宽度）；③ 卡宽 164 是手动收窄后的极限状态，5 词/长词会到 255–311px —— 如不希望这么高，优先保持列宽 ≥196px。第 12 轮外框占宽令 196 的 5 词（v0.4.18）与 164 的若干卡多 1 行；全部仍无溢出/裁切。
 
 ### 3.3 数量 / 换行 / 长词规则
 
@@ -175,7 +179,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 | `synthetic-gap` | 1 条验收项缺证据 | 角标「缺 1 项」红色；4 个关键词仍在（有结论 ≠ 证据齐） |
 | `synthetic-partial` | outcome=partial、证据齐 | 角标「部分交付」；5 个关键词；detail/snapshot 模式退化为「证据 5/5」（当前接口拿不到 reportOutcome） |
 | `synthetic-legacy` | 旧记录无 reportSummary/无标签 | 角标「4/4」+「暂无结论标签（旧记录或未产出）」 |
-| `synthetic-long` | 6 个输入（含 2 个超长词） | 只渲染前 5 个、全部直列；252 宽 5 行（卡 256px）；164 宽 5 行且 4 个 chip 内部 2 行（卡 301px） |
+| `synthetic-long` | 6 个输入（含 2 个超长词） | 只渲染前 5 个、全部直列；252 宽 5 行（卡 266px）；164 宽 5 行且 4 个 chip 内部 2 行（卡 311px） |
 
 ---
 
@@ -245,8 +249,8 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 
 1. **关键词新样式是否通过**（中性底 + tone ICON（第 10 轮起）+ 轻染；暗/亮都看了后）；若仍不满意，请指一个方向（更实/更轻/无底色/更大字号…），下一轮只调 chip 视觉。
 2. **tone 是否落库**：`{text, tone}` 4 档（本轮视觉）；或先只存 `text[]`（无彩点/统一中性，仅角标 verdict 上色；视觉会少一层信息）。
-3. **长度上限**：5 个已定；每个 16 字是否可接受（164 + 长词的最坏卡高 301px）还是收紧到 12 字？（超限 Host 截断，不拒绝报告）
-4. **是否接受新的高度预算**（不回收起）：252 宽 4–5 词 = 187–210px；164 宽 5 词 = 245px（长词 301px）；如不接受，只能放宽「不能收起」或在更窄列禁用关键词（不推荐）。
+3. **长度上限**：5 个已定；每个 16 字是否可接受（164 + 长词的最坏卡高 311px）还是收紧到 12 字？（超限 Host 截断，不拒绝报告）
+4. **是否接受新的高度预算**（不回收起）：252 宽 4–5 词 = 197–220px；164 宽 5 词 = 255px（长词 311px）；如不接受，只能放宽「不能收起」或在更窄列禁用关键词（不推荐）。
 5. **`conclusionHeadline` 是否留到以后**：C 不需要；建议 v1 只加 `conclusionTags`。
 6. **是否只在 `review` 状态下发** `conclusionTags / reportOutcome`（省快照体积）还是所有状态都带（详情历史也能用）？
 7. **是否先上零 Host 的 1.0**：只加「证据 5/5 / N 项缺证据 / 待整理结论」角标（客户端已有 `acceptanceCount` 等字段），先拿反馈再做 Host 的 1.1？
@@ -255,7 +259,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 
 ## 7. 验证记录
 
-`node verify.mjs` → **70/70 通过**（`verification.json` 有每次 DOM 读数）。覆盖：
+`node verify.mjs` → **73/73 通过**（`verification.json` 有每次 DOM 读数）。覆盖：
 
 - 7 张真实卡、28 个关键词全部渲染（`4+5+3+5+3+4+4`）、没有任何 `.rc-more` / `.rc-pop` / “+N” 文本 / “收起” / 隐藏关键词；
 - 首卡 4 词 2 行、第二卡 5 词 3 行；四档卡宽下 5 词均完整显示（2–5 行）、不溢出容器、无 ellipsis 裁切、无横向滚动；

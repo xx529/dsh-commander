@@ -249,6 +249,16 @@ const kwRuleAt = STYLES.indexOf('.dshc-concl-kw {')
 const kwRule = STYLES.slice(kwRuleAt, STYLES.indexOf('}', kwRuleAt))
 check('CSS：footer 保留 border-top（发丝分割线）；关键词块不画 border-top', footRule.includes('border-top:') && !kwRule.includes('border-top'), `${footRule.includes('border-top:')} / ${kwRule.includes('border-top')}`)
 
+// ------------------------------------------------------------ 第 12 轮：待验收卡关键词区外围框
+const boxedKw = qa('.dshc-concl-kw--board')
+const boxRuleAt = STYLES.indexOf('.dshc-concl-kw--board {')
+const boxRule = boxRuleAt >= 0 ? STYLES.slice(boxRuleAt, STYLES.indexOf('}', boxRuleAt)) : ''
+check('第 12 轮：非空 review 关键词块 = 外框容器（原 role=group 容器，非新增内层；共 5 卡）', boxedKw.length === 5 && boxedKw.length === qa('.dshc-concl-kw').length && boxedKw.every(node => node.classList.contains('dshc-concl-kw') && node.getAttribute('role') === 'group' && String(node.getAttribute('aria-label')).includes('结论关键词') && node.querySelectorAll('.dshc-concl-kw-chip').length > 0), `boxes=${boxedKw.length} kws=${qa('.dshc-concl-kw').length}`)
+check('第 12 轮：外框样式与运行中工具框同规格（radius 7 / 1px 描边 / 浅底 / padding 4px 7px / 无额外 margin）', boxRule.includes('padding: 4px 7px; border-radius: 7px;') && boxRule.includes('border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-border-l1));') && boxRule.includes('background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, var(--dsw-alias-bg-layer-1));') && !boxRule.includes('margin'), boxRule.slice(0, 260))
+check('第 12 轮：基础 .dshc-concl-kw 仍是纯 flex-wrap（无 border/background），外框只加在 --board 上', kwRule.includes('display: flex; flex-wrap: wrap;') && !kwRule.includes('border') && !kwRule.includes('background'))
+check('第 12 轮：外框仍紧邻 footer 之前（中间不新增节点）；若存在能力计数，它不在外框内（仍留在 footer）', boxedKw.every(node => node.nextElementSibling?.classList.contains('dshc-board-card-foot') === true && (node.closest('.dshc-board-card')?.querySelector('.dshc-board-card-cap')?.contains(node) ?? false) === false), JSON.stringify(boxedKw.map(n=>({id:n.closest('.dshc-board-card')?.dataset.taskId,next:n.nextElementSibling?.className,capInBox:n.closest('.dshc-board-card')?.querySelector('.dshc-board-card-cap')?.contains(n) ?? null}))))
+check('第 12 轮：旧记录/待报/非 review 无关键词时不渲染空框（无 --board empty frame）', cardOf('t-legacy')?.querySelector('.dshc-concl-kw, .dshc-concl-kw--board') == null && cardOf('t-pending')?.querySelector('.dshc-concl-kw, .dshc-concl-kw--board') == null && cardOf('t-running')?.querySelector('.dshc-concl-kw--board') == null && qa('.dshc-concl-kw--empty').length === 0)
+
 // 4) 第 6 轮：关键词与角标 verdict 都不再有 hover/focus tooltip（共享 .dshc-concl-tip 已删除）
 await hover(chipsOf('t-five')[0])
 check('hover 关键词 → 不出现 tooltip（无 .dshc-concl-tip）', q('.dshc-concl-tip') === null)
@@ -286,6 +296,7 @@ const modal = q('.dshc-dm')
 check('详情打开并展示当前轮结论关键词（5 个）', modal !== null && modal.querySelectorAll('.dshc-concl-kw--detail .dshc-concl-kw-chip').length === 5, `count=${modal?.querySelectorAll('.dshc-concl-kw--detail .dshc-concl-kw-chip').length}`)
 const modalChips = [...(modal?.querySelectorAll('.dshc-concl-kw--detail .dshc-concl-kw-chip') ?? [])]
 check('详情（TaskModal）同一关键词也用 tone ICON、无圆点', modalChips.length === 5 && modalChips.every((node, i) => node.dataset.tone === FIVE_TAGS[i].tone && node.querySelectorAll('svg.dshc-concl-kw-icon').length === 1 && node.querySelector('svg.dshc-concl-kw-icon')?.dataset.tone === FIVE_TAGS[i].tone && node.querySelector('.dshc-concl-kw-dot') === null) && modal.querySelector('.dshc-concl-kw-dot') === null, JSON.stringify(modalChips.map(node => [node.dataset.tone, node.querySelector('svg.dshc-concl-kw-icon')?.dataset.icon])))
+check('第 12 轮：TaskModal 详情的结论关键词不加 --board 外框（仅看板卡加框）', modal?.querySelector('.dshc-concl-kw--detail') !== null && modal?.querySelector('.dshc-concl-kw--board') === null)
 check('详情 ICON 同样 aria-hidden（详情 chip 的 aria-label 仍可读）', modalChips.every(node => node.querySelector('svg.dshc-concl-kw-icon')?.getAttribute('aria-hidden') === 'true' && String(node.getAttribute('aria-label')).includes('结论关键词')) && modalChips.every(node => node.tagName === 'SPAN' && !node.hasAttribute('tabindex')))
 const highlighted = modal?.querySelector('.dshc-concl-kw--detail .dshc-concl-kw-chip[data-highlight="true"]')
 check('从关键词进入：详情里该词被高亮', highlighted !== null && textOf(highlighted.querySelector('.dshc-concl-kw-text')) === '已装 desktop', textOf(highlighted))

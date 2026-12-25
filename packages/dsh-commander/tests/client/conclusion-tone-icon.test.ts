@@ -59,3 +59,12 @@ test('第 11 轮：icon→text 间距 +2 且总宽不变；positive 文字用 to
   assert.equal(STYLES.includes("data-tone='neutral'] .dshc-concl-kw-text"), false, 'neutral keeps inherited neutral text color')
   assert.ok(STYLES.includes('color: var(--dsw-alias-label-secondary);'), 'chip base color stays neutral')
 })
+
+test('第 12 轮：待验收卡关键词区外框（--board）与运行中工具框同规格，仅 board 加框', () => {
+  assert.ok(BOARD.includes('className="dshc-concl-kw dshc-concl-kw--board"'), 'BoardPage adds the --board modifier to the keyword group')
+  assert.equal(MODAL.includes('dshc-concl-kw--board'), false, 'TaskModal keeps the unboxed shared chips')
+  assert.match(STYLES, /\.dshc-concl-kw--board \{\n  padding: 4px 7px; border-radius: 7px;\n  border: 1px solid color-mix\(in srgb, var\(--dsw-alias-label-primary\) 10%, var\(--dsw-alias-border-l1\)\);\n  background: color-mix\(in srgb, var\(--dsw-alias-label-primary\) 3%, var\(--dsw-alias-bg-layer-1\)\);\n\}/u)
+  // 基础规则仍是纯 flex-wrap，边框/浅底只在 --board 上；旧记录/空记录不渲染，不会出现空框。
+  assert.match(STYLES, /\.dshc-concl-kw \{ display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 5px; min-width: 0; \}/u)
+  assert.match(BOARD, /conclusionTags\.length === 0 \? null :/u)
+})

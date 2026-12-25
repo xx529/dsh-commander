@@ -144,7 +144,10 @@ const a = await ev(`(() => {
   const kwNextSibling = kw.nextElementSibling === foot
   const kwInFoot = foot.contains(kw)
   const footBorderTop = getComputedStyle(foot).borderTopWidth
-  const kwBorderTop = getComputedStyle(kw).borderTopWidth
+  const kwCS=getComputedStyle(kw)
+  const kwBorderTop = kwCS.borderTopWidth
+  const kwBorderRight=kwCS.borderRightWidth, kwBorderBottom=kwCS.borderBottomWidth, kwBorderLeft=kwCS.borderLeftWidth, kwBorderRadius=kwCS.borderTopLeftRadius, kwBg=kwCS.backgroundColor, kwPadding=kwCS.padding, kwMarginTop=kwCS.marginTop, kwBoxed=kw.classList.contains('rc-kw--board'), kwRole=kw.getAttribute('role'), kwAria=kw.getAttribute('aria-label')||''
+  const kwBoxCount=document.querySelectorAll('.rc-kw--board').length
   const h=card.getBoundingClientRect().height
   if(kw) kw.style.display='none'
   const badge=card.querySelector('.tc-flags .rc-verdict')
@@ -165,7 +168,7 @@ const a = await ev(`(() => {
     titleText:card.querySelector('.tc-title').textContent.trim(),
     unread:!!card.querySelector('.tc-badge[data-tone="unread"]'),
     iconColor, iconGap, toneTextColors, iconNames, iconTones, dotCount, chipBg, chipTextColor,
-    kwBeforeFoot, kwAfterIdentity, kwNextSibling, kwInFoot, footBorderTop, kwBorderTop,
+    kwBeforeFoot, kwAfterIdentity, kwNextSibling, kwInFoot, footBorderTop, kwBorderTop, kwBorderRight, kwBorderBottom, kwBorderLeft, kwBorderRadius, kwBg, kwPadding, kwMarginTop, kwBoxed, kwRole, kwAria, kwBoxCount,
     hScroll: document.documentElement.scrollWidth>innerWidth || document.querySelector('.stage').scrollWidth>document.querySelector('.stage').clientWidth+1
   }
 })()`)
@@ -180,7 +183,9 @@ assert('角标徽章在标题右上角：5/5', a.hasCornerBadge && a.verdict ===
 assert('首张未读徽标仍与角标共存', a.unread === true)
 assert('1440 无横向滚动', a.hScroll === false)
 assert('关键词块在身份区之后、.tc-foot 发丝分割线之前（DOM 顺序）', a.kwAfterIdentity && a.kwBeforeFoot && a.kwNextSibling && !a.kwInFoot, JSON.stringify([a.kwAfterIdentity, a.kwBeforeFoot, a.kwNextSibling, a.kwInFoot]))
-assert('发丝分割线保留在关键词下方：.tc-foot 有 1px border-top，关键词块无 border-top', a.footBorderTop === '1px' && a.kwBorderTop === '0px', `${a.footBorderTop}/${a.kwBorderTop}`)
+assert('第 12 轮：关键词区有外围框（四边 1px 描边 + 圆角 7px + 浅底 + padding 4px 7px，无额外 margin）', a.kwBoxed === true && a.kwBorderTop === '1px' && a.kwBorderRight === '1px' && a.kwBorderBottom === '1px' && a.kwBorderLeft === '1px' && a.kwBorderRadius === '7px' && a.kwBg !== 'rgba(0, 0, 0, 0)' && a.kwPadding === '4px 7px' && a.kwMarginTop === '0px', JSON.stringify({boxed:a.kwBoxed,border:[a.kwBorderTop,a.kwBorderRight,a.kwBorderBottom,a.kwBorderLeft],radius:a.kwBorderRadius,bg:a.kwBg,padding:a.kwPadding,marginTop:a.kwMarginTop}))
+assert('第 12 轮：7 张有词 review 卡都有外框，且框就是原关键词 role=group 容器（不新增内层）', a.kwBoxCount === 7 && a.kwRole === 'group' && a.kwAria.includes('结论关键词'), JSON.stringify({count:a.kwBoxCount,role:a.kwRole,aria:a.kwAria}))
+assert('发丝分割线仍在关键词下方：.tc-foot 保留 1px border-top；关键词外框是独立区块（仍在 foot 之前、不是 foot）', a.footBorderTop === '1px' && a.kwBeforeFoot && a.kwNextSibling === true && a.kwInFoot === false, JSON.stringify({foot:a.footBorderTop,kwBeforeFoot:a.kwBeforeFoot,kwNextSibling:a.kwNextSibling,kwInFoot:a.kwInFoot}))
 assert('新关键词视觉：有浅底 + tone ICON（非透明/非纯文字）', a.chipBg !== 'rgba(0, 0, 0, 0)' && a.iconColor !== 'rgba(0, 0, 0, 0)' && a.iconColor !== a.chipTextColor, `${a.chipBg} / icon=${a.iconColor} text=${a.chipTextColor}`)
 assert('全部关键词只渲染 tone ICON：28 个 icon、0 个旧圆点', a.iconNames.length === 28 && a.dotCount === 0, `icons=${a.iconNames.length} dots=${a.dotCount}`)
 const toneIconMap = Object.fromEntries(['positive', 'neutral', 'warn', 'risk'].map(tone => [tone, a.iconNames[a.iconTones.indexOf(tone)]]))
@@ -216,11 +221,12 @@ for (const w of [252, 220, 196, 164]) {
     const chipCounts=cards.map(c=>c.querySelectorAll('.rc-kw-chip').length)
     const allIn=cards.every(c=>{ const k=c.querySelector('.rc-kw'); if(!k) return true; const kr=k.getBoundingClientRect(); return [...c.querySelectorAll('.rc-kw-chip')].every(ch=>ch.getBoundingClientRect().right<=kr.right+0.6) })
     const anyClip=[...document.querySelectorAll('.rc-kw-chip')].some(c=>c.scrollWidth>c.clientWidth+1)
+    const rowCounts=cards.map(c=>new Set([...c.querySelectorAll('.rc-kw-chip')].map(x=>Math.round(x.getBoundingClientRect().top))).size)
     kw.style.display='none'; const badge=five.querySelector('.tc-flags .rc-verdict'); if(badge) badge.style.display='none'
     const hNo=five.getBoundingClientRect().height
     return {
       cardW:round(cards[0].getBoundingClientRect().width),
-      heights, chipCounts,
+      heights, chipCounts, rowCounts,
       five: { h:round(h), deltaH:round(h-hNo), chips:chips.map(c=>c.querySelector('.rc-kw-text').textContent), rows, allIn:fiveAllIn, clipped:chips.filter(c=>c.scrollWidth>c.clientWidth+1).length },
       allIn, anyClip,
       hScroll: document.documentElement.scrollWidth>innerWidth || document.querySelector('.stage').scrollWidth>document.querySelector('.stage').clientWidth+1
@@ -253,7 +259,8 @@ const bd = await ev(`(() => {
     legacyBadge:legacy.querySelector('.tc-flags .rc-verdict-text').textContent.trim(), legacyHint:legacy.querySelector('.rc-kw-empty')?.textContent.trim()||'',
     longChips:longChips.length, longTexts, sixthShown:/主进程未重启/.test(long.innerText),
     longHasDidNot:long.querySelectorAll('.rc-kw-chip').length===5,
-    plus:document.querySelectorAll('.rc-more').length
+    plus:document.querySelectorAll('.rc-more').length, longH:round(long.getBoundingClientRect().height),
+    boxed:document.querySelectorAll('.rc-kw--board').length, pendBox:pend.querySelector('.rc-kw--board')!==null, legacyBox:legacy.querySelector('.rc-kw--board')!==null
   }
 })()`)
 eq('边界样例后 12 张待验收卡', bd.count, 12)
@@ -263,6 +270,7 @@ assert('部分交付样例：角标「部分交付」+ 5 个关键词', bd.partB
 assert('旧记录样例：角标「4/4」+ 暂无结论标签', bd.legacyBadge === '4/4' && bd.legacyHint.includes('暂无结论标签'), JSON.stringify([bd.legacyBadge, bd.legacyHint]))
 assert('上限样例：数据 6 个标签 → 只渲染前 5 个（第 6 个不出现）', bd.longChips === 5 && bd.sixthShown === false && bd.longTexts[0] === 'v0.4.18 三资产 SHA 全部一致', JSON.stringify([bd.longChips, bd.sixthShown]))
 assert('边界页：没有 +N / 不需要收起', bd.plus === 0)
+assert('第 12 轮：待报/旧记录无关键词时不渲染空框（无 rc-kw--board；旧记录仍是无框占位说明）', bd.pendBox === false && bd.legacyBox === false && bd.pendBox === false && bd.pendHint.includes('报告整理中') && bd.legacyHint.includes('暂无结论标签') && bd.boxed >= 4, JSON.stringify({boxed:bd.boxed,pendBox:bd.pendBox,legacyBox:bd.legacyBox}))
 
 await open('theme=dark&width=164&mode=structured&viewport=desktop&boundary=1')
 const long164 = await ev(`(() => {
@@ -403,7 +411,7 @@ const report = {
   summary: { total: Object.keys(checks).length, passed: Object.keys(checks).length - failed.length, failed },
   measurements: {
     'C-252-us-east': a,
-    widths: Object.fromEntries(Object.entries(widths).map(([w, m]) => [w, { cardW: m.cardW, heights: m.heights, chipCounts: m.chipCounts, five: m.five }])),
+    widths: Object.fromEntries(Object.entries(widths).map(([w, m]) => [w, { cardW: m.cardW, heights: m.heights, chipCounts: m.chipCounts, rowCounts: m.rowCounts, five: m.five }])),
     boundary: bd,
     long164,
     mobile

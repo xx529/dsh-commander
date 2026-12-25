@@ -1027,6 +1027,13 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 
 /* 关键词块：没有上边线；下面的 .dshc-board-card-foot 保留自己的发丝分割线（关键词在分割线上方）。 */
 .dshc-concl-kw { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 5px; min-width: 0; }
+/* 第 12 轮：待验收卡的关键词区加外围框（与运行中工具框同规格：圆角 7px / 1px 描边 / 浅底；
+   没有额外 margin，沿用卡片 flex gap；仅看板 review 卡加 --board，TaskModal 详情保持无框）。 */
+.dshc-concl-kw--board {
+  padding: 4px 7px; border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, var(--dsw-alias-bg-layer-1));
+}
 .dshc-concl-kw-chip {
   flex: 0 1 auto; min-width: 0; max-width: 100%;
   display: inline-flex; align-items: flex-start;

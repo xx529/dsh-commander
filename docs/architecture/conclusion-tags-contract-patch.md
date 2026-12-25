@@ -125,3 +125,16 @@ export interface ReportSummary {
   - neutral 文字仍继承 `.dshc-concl-kw-chip` 的 `color: var(--dsw-alias-label-secondary)`（无 neutral 文字覆写规则）；warn/risk 规则原样未改。
 - 不改：icon 的形状/大小/aria-hidden、chip 的 aria-label/按钮语义/点击高亮/tooltip 规则/位置/≤5 全直列/发丝分隔线；无 locale/icon 组件结构变更；Host/字段/DDL/状态机/审批不变。
 - 验证：单测 `tests/client/conclusion-tone-icon.test.ts` 4 条（+1：间距/positive/neutral/warn/risk 样式锁定）；harness `board-conclusion-tags`（CSS）+ 原型 `task-card-conclusion` **70/70**（真实 Chrome 实测 `iconGap=4px`（旧 2），dark/light positive 文字为绿色调、neutral/warn/risk 颜色不变；四档高度/行数保持旧值）；`task-card-round-time` 144/144 不动。
+
+
+## 12. 第 12 轮补丁（v0.5.11 · 2026-12-25）——结论关键词区外围框
+
+- 用户批注：「先记录一个任务板的优化 1. 关键词这部分也根旁边那种一张外围有个框包起来的效果，这样任务卡的结构就比较统一了」；后确认「task_my2uho8p926605 这个任务可以开始了」。
+- 看板待验收 card 的关键词块 `div.dshc-concl-kw` 新增修饰类 `.dshc-concl-kw--board`（BoardPage.tsx 的唯一渲染点 `className="dshc-concl-kw dshc-concl-kw--board"`，仍是同一个 `role="group"` 容器，**不新增内层**）。该修饰类单独加外框，样式向 `.dshc-activity` 工具框看齐：
+  - `padding: 4px 7px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-border-l1));`
+  - `background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, var(--dsw-alias-bg-layer-1));`
+  - 无额外 margin（沿用 card flex column 的 5px gap）；不改下方 `.dshc-board-card-foot { border-top }` 发丝分割线；外框仍是 foot 的前一个兄弟、块在身份区之后。
+- 作用域：仅看板的 review 关键词组（`dshc-concl-kw--board`）。`TaskModal` 的 `ConclusionChips` / timeline 使用 `dshc-concl-kw dshc-concl-kw--detail`（无 `--board`）→ 详情不加框；基础 `.dshc-concl-kw` 仍只有 `display:flex;flex-wrap:wrap;gap...`（无 border/background）。旧记录/待报/无关键词：BoardPage `conclusionTags.length === 0 ? null : ...` 仍完全不渲染（无空框/无占位）；原型空状态 `.rc-kw--empty` 不套 `rc-kw--board`。
+- 不变：关键词 ≤5 全部直列、flex-wrap 自然换行、长词 chip 内 `overflow-wrap:anywhere`；tone ICON（check/info/alert/cross）、positive/risk 34% & warn 24% 文字轻染、neutral 中性、icon→text gap 4px（窄卡 3px）、chip padding/负 margin、aria-label/role=group、点击定位高亮、无 tooltip、发丝分割线位置与 footer 字段顺序。没有新增 locale key / JSX 逻辑 / Host 字段 / DDL；不改状态机/审批。
+- 布局副作用（可接受、已验证）：外框 padding+border 占宽 16px，部分卡自然多一行：252 保持、220 保持（7 张卡高度见原型 verification）、196 的 5 词由 3→4 行（该组 5 词卡 201→233px）、164 若干卡多 1 行（5 词 245→255px，长词卡 301→311px）；252 4 词 187.3→197.3px（+10），252 5 词 210.3→220.3px；全部 4 档 28 chips 仍在界内、无裁切、无横向滚动，长词仍折行。README 的实测高度表已同步。
+- 验证：`tests/client/conclusion-tone-icon.test.ts` 新增第 5 条（board modifier/padding/radius/border/background/基础无边框/详情不加框/空值不渲染）；harness `board-conclusion-tags` **77/77**（新增：5 个非空关键词容器有 `--board` 且是原 role=group；外框 CSS token；基础 kw 无 border/背景；外框紧邻 footer 前、能力仍在 footer、非框内；旧记录/待报/非 review 无空框；TaskModal 无 `--board`）；原型 `task-card-conclusion` **73/73**（真实 Chrome：四边 1px/radius 7px/padding 4px 7px/浅底/margin-top 0/7 张有词卡都有框/旧记录与待报无框/box 紧邻 footer 前）；22+3 张截图重拍。全量测试 1271→1272（+1），全量 harness PASS。

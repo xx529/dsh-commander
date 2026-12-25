@@ -465,6 +465,13 @@ button.tc-field:hover { color: var(--text); background: var(--lab-control-bg); }
   display: flex; flex-wrap: wrap; align-items: flex-start;
   gap: 4px 5px; min-width: 0;
 }
+/* 第 12 轮：待验收卡关键词区加外围框（与运行中工具框同规格：radius 7 / 1px 描边 / 浅底）。
+   只在非空关键词块（rc-kw--board）上加；旧记录的 rc-kw--empty 不加、无空框。 */
+.rc-kw--board {
+  padding: 4px 7px; border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--text) 10%, var(--line));
+  background: color-mix(in srgb, var(--text) 3%, var(--card-bg));
+}
 /* 标签视觉：中性浅底 + 发丝内描边 + 左侧色调圆点；文字保持中性色，不再整片染彩。 */
 .rc-kw-chip {
   flex: 0 1 auto; min-width: 0; max-width: 100%;
