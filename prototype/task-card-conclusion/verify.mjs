@@ -126,6 +126,13 @@ const a = await ev(`(() => {
   const inBounds=chips.every(c=>c.getBoundingClientRect().right<=kwR.right+0.6 && c.getBoundingClientRect().left>=kwR.left-0.6)
   const iconEl=chips[0].querySelector('.rc-kw-icon')
   const iconColor=iconEl?getComputedStyle(iconEl).color:''
+  const firstText=chips[0].querySelector('.rc-kw-text')
+  const iconGap=round(firstText.getBoundingClientRect().left - iconEl.getBoundingClientRect().right)
+  const toneTextColors={}
+  for (const ch of document.querySelectorAll('.rc-kw-chip')) {
+    const tn=ch.dataset.tone
+    if (!(tn in toneTextColors)) toneTextColors[tn]=getComputedStyle(ch.querySelector('.rc-kw-text')).color
+  }
   const iconNames=[...document.querySelectorAll('.rc-kw-chip .rc-kw-icon')].map(n=>n.dataset.icon)
   const iconTones=[...document.querySelectorAll('.rc-kw-chip .rc-kw-icon')].map(n=>n.dataset.tone)
   const dotCount=document.querySelectorAll('.rc-kw-dot').length
@@ -157,7 +164,7 @@ const a = await ev(`(() => {
     hasCornerBadge:!!card.querySelector('.tc-flags .rc-verdict--c'),
     titleText:card.querySelector('.tc-title').textContent.trim(),
     unread:!!card.querySelector('.tc-badge[data-tone="unread"]'),
-    iconColor, iconNames, iconTones, dotCount, chipBg, chipTextColor,
+    iconColor, iconGap, toneTextColors, iconNames, iconTones, dotCount, chipBg, chipTextColor,
     kwBeforeFoot, kwAfterIdentity, kwNextSibling, kwInFoot, footBorderTop, kwBorderTop,
     hScroll: document.documentElement.scrollWidth>innerWidth || document.querySelector('.stage').scrollWidth>document.querySelector('.stage').clientWidth+1
   }
@@ -179,6 +186,18 @@ assert('全部关键词只渲染 tone ICON：28 个 icon、0 个旧圆点', a.ic
 const toneIconMap = Object.fromEntries(['positive', 'neutral', 'warn', 'risk'].map(tone => [tone, a.iconNames[a.iconTones.indexOf(tone)]]))
 assert('四种 tone 的 ICON 映射：positive=check / neutral=info / warn=alert / risk=cross', JSON.stringify(toneIconMap) === JSON.stringify({ positive: 'check', neutral: 'info', warn: 'alert', risk: 'cross' }), JSON.stringify(toneIconMap))
 assert('新增高度预算：252 宽、4 词≈+50px（>30 且 <70）', a.deltaH > 30 && a.deltaH < 70, String(a.deltaH))
+
+// ---------------------------------------------------------- 第 11 轮：icon↔text 间距 / positive 文字绿
+const channelsOf = (color) => {
+  const nums = (String(color).match(/-?[\d.]+/gu) ?? []).map(Number)
+  return String(color).startsWith('color(') ? nums.map(v => v <= 1 ? v * 255 : v) : nums
+}
+const isGreenish = (color) => { const [r, g, b] = channelsOf(color); return g > r + 15 && g > b }
+const tt = a.toneTextColors
+assert('第 11 轮：icon 与文本间距 = 4px（v0.5.9 实测 2px，已多空 2px）', a.iconGap === 4, `gap=${a.iconGap}px`)
+assert('第 11 轮：positive 文字是对应 tone 绿（G 通道占优、不再等于中性灰）', isGreenish(tt.positive) && tt.positive !== tt.neutral, JSON.stringify({ positive: tt.positive, neutral: tt.neutral }))
+assert('neutral 文字保持中性；warn/risk 维持既有轻染且互不相同', !isGreenish(tt.neutral) && tt.warn !== tt.neutral && tt.risk !== tt.neutral && tt.warn !== tt.positive && tt.risk !== tt.positive, JSON.stringify(tt))
+assert('icon 颜色与 positive 文字同为 tone 家族（两者都不再是中性灰）', a.iconColor !== a.chipTextColor && isGreenish(tt.positive), `icon=${a.iconColor} text=${tt.positive}`)
 
 // ------------------------------------------------------------------ 2. 5 词 / 长词 / 各宽度
 const widths = {}
@@ -333,9 +352,12 @@ await open('theme=light&width=252&mode=structured&viewport=desktop')
 const light = await ev(`(() => {
   const chip=document.querySelector('.tc-card[data-task="task_my1kwpqu8c32bd"] .rc-kw-chip')
   const kwIcon=chip.querySelector('.rc-kw-icon')
-  return { theme:document.documentElement.dataset.theme, chipBg:getComputedStyle(chip).backgroundColor, chipColor:getComputedStyle(chip).color, icon:kwIcon?.dataset.icon, iconColor:getComputedStyle(kwIcon).color, bodyBg:getComputedStyle(document.body).backgroundColor }
+  const toneTextColors={}
+  for (const ch of document.querySelectorAll('.rc-kw-chip')) { const tn=ch.dataset.tone; if (!(tn in toneTextColors)) toneTextColors[tn]=getComputedStyle(ch.querySelector('.rc-kw-text')).color }
+  return { theme:document.documentElement.dataset.theme, chipBg:getComputedStyle(chip).backgroundColor, chipColor:getComputedStyle(chip).color, icon:kwIcon?.dataset.icon, iconColor:getComputedStyle(kwIcon).color, toneTextColors, bodyBg:getComputedStyle(document.body).backgroundColor }
 })()`)
 assert('亮色主题生效，关键词浅底/文字与暗色不同', light.theme === 'light' && light.bodyBg !== 'rgb(11, 13, 17)' && light.chipBg !== a.chipBg && light.chipColor !== a.chipTextColor, JSON.stringify(light))
+assert('亮色主题：positive 文字同样是对应绿色（G 占优、不同于中性；与暗色值不同）', isGreenish(light.toneTextColors.positive) && light.toneTextColors.positive !== light.toneTextColors.neutral && light.toneTextColors.positive !== a.toneTextColors.positive, JSON.stringify(light.toneTextColors))
 
 await open('theme=dark&width=252&mode=structured&viewport=narrow')
 const mobile = await ev(`(() => {

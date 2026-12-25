@@ -108,3 +108,20 @@ export interface ReportSummary {
 - 旧记录：conclusionTags 缺失/为空仍不渲染关键词块、不占位，不出现 icon；非 review 卡（running/done）仍不显示。
 - Host 契约不变：conclusionTags 的结构/上限/存储/JSON 字段/SSE 快照均不改；无迁移，无新文案 key（无 locale 变更）；不改状态机/审批/角标 verdict。
 - 测试：tests/client/conclusion-tone-icon.test.ts（3 条：四 tone 映射/共用组件/样式无圆点）；tests/client/harness/board-conclusion-tags.mjs 新增四种 tone 对应 svg/data-icon/形状、aria-hidden/aria-label、全部 chips 无 .dshc-concl-kw-dot 残留、旧记录无 icon、TaskModal 同款 icon、旧 dot CSS 删除、换行/窄卡样式存在等断言；原型 task-card-conclusion verify 65/65（旧 63 + 2），task-card-round-time 144/144，review 四档高度/行数保持旧值。
+
+
+## 11. 第 11 轮补丁（v0.5.10 · 2026-12-25）——icon 间距加大 + positive 文字绿色
+
+- 用户批注（第 2 轮微调）：「icon 和文本中间可以空多一点，打勾绿色的标签字也要标称对应的颜色」。
+- **icon↔text 间距 +2px**（v0.5.9 实测 2px → 4px，默认宽；窄卡同 +2）：不新增横向占位，用 **padding 与 icon 负 margin 再平衡**：
+  - 默认（>208px）：`.dshc-concl-kw-chip padding: 2px 5px 2px 8px`（旧 2px 7px 2px 6px）；`.dshc-concl-kw-icon margin: 2.5px 4px 0 -4px`（旧 2.5px 2px 0 -2px）。
+  - ≤208px：chip `padding: 2px 4px 2px 7px`（旧 2px 6px 2px 5px）；icon `width:9px; height:9px; margin:2.5px 3px 0 -3.5px`（旧 margin 2.5px 1px 0 -1.5px）。
+  - ≤185px：chip `padding: 2px 3px 2px 6px`（旧 2px 5px 2px 4px）；icon `width:8.5px; height:8.5px; margin:2.5px 3px 0 -4px`（旧 margin 2.5px 1px 0 -2px）。
+  - 效果：icon 位置不变、文本起点右移 2px、`margin-right` 即 icon→text 间距（2→4px；窄卡 1→3px）；每一档 chip 的总水平占位（padding-left + 负左 margin + icon width + margin-right + padding-right）与旧版**完全相同**（默认 8−4+10+4+5 = 6−2+10+2+7 = 23），文本可用宽度也相同 → chip 高度、换行行数、≤5 直列、发丝分割线位置不变。四档原型实测高度/行数与 v0.5.9 逐项相同（见 `verification.json`）。
+  - 保持既有 ≤700px/粗指针 `align-items:center; margin-top:0; min-height:24px`。
+- **positive 标签文字染对应绿色**（`.dshc-concl-kw-chip[data-tone='positive'] .dshc-concl-kw-text`）：
+  `color: color-mix(in srgb, var(--dshc-concl-tone) 34%, var(--dsw-alias-label-primary))`。
+  - 与 risk 的 34% 同一轻染机制/强度（warn 仍 24%），颜色 token 仍由 `[data-tone]` 提供（`--dshc-concl-tone`），暗/亮主题都取各自 success primary；check ICON 颜色不变（同一个 `--dshc-concl-tone`）。
+  - neutral 文字仍继承 `.dshc-concl-kw-chip` 的 `color: var(--dsw-alias-label-secondary)`（无 neutral 文字覆写规则）；warn/risk 规则原样未改。
+- 不改：icon 的形状/大小/aria-hidden、chip 的 aria-label/按钮语义/点击高亮/tooltip 规则/位置/≤5 全直列/发丝分隔线；无 locale/icon 组件结构变更；Host/字段/DDL/状态机/审批不变。
+- 验证：单测 `tests/client/conclusion-tone-icon.test.ts` 4 条（+1：间距/positive/neutral/warn/risk 样式锁定）；harness `board-conclusion-tags`（CSS）+ 原型 `task-card-conclusion` **70/70**（真实 Chrome 实测 `iconGap=4px`（旧 2），dark/light positive 文字为绿色调、neutral/warn/risk 颜色不变；四档高度/行数保持旧值）；`task-card-round-time` 144/144 不动。

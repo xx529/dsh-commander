@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-25T10:13:38.018Z",
+  "generatedAt": "2026-12-25T10:35:10.859Z",
   "round": "R2 · 按用户批注：C 方案角标 + 底部关键词，最多 5 个全部直列，不可收起",
   "viewport": "1440x960, headless Chrome via CDP",
   "summary": {
-    "total": 65,
-    "passed": 65,
+    "total": 70,
+    "passed": 70,
     "failed": []
   },
   "measurements": {
@@ -32,6 +32,13 @@
       "titleText": "核实us-east-1站点是否有qwen实时模型",
       "unread": true,
       "iconColor": "rgb(255, 126, 126)",
+      "iconGap": 4,
+      "toneTextColors": {
+        "risk": "color(srgb 0.937882 0.773647 0.789176)",
+        "neutral": "rgb(198, 204, 215)",
+        "warn": "color(srgb 0.916235 0.879059 0.801882)",
+        "positive": "color(srgb 0.713882 0.89498 0.83851)"
+      },
       "iconNames": [
         "cross",
         "info",
@@ -382,6 +389,22 @@
       "pass": true,
       "detail": "47"
     },
+    "第 11 轮：icon 与文本间距 = 4px（v0.5.9 实测 2px，已多空 2px）": {
+      "pass": true,
+      "detail": "gap=4px"
+    },
+    "第 11 轮：positive 文字是对应 tone 绿（G 通道占优、不再等于中性灰）": {
+      "pass": true,
+      "detail": "{\"positive\":\"color(srgb 0.713882 0.89498 0.83851)\",\"neutral\":\"rgb(198, 204, 215)\"}"
+    },
+    "neutral 文字保持中性；warn/risk 维持既有轻染且互不相同": {
+      "pass": true,
+      "detail": "{\"risk\":\"color(srgb 0.937882 0.773647 0.789176)\",\"neutral\":\"rgb(198, 204, 215)\",\"warn\":\"color(srgb 0.916235 0.879059 0.801882)\",\"positive\":\"color(srgb 0.713882 0.89498 0.83851)\"}"
+    },
+    "icon 颜色与 positive 文字同为 tone 家族（两者都不再是中性灰）": {
+      "pass": true,
+      "detail": "icon=rgb(255, 126, 126) text=color(srgb 0.713882 0.89498 0.83851)"
+    },
     "252 宽：卡宽 ≈252": {
       "pass": true,
       "detail": "251.2"
@@ -548,7 +571,11 @@
     },
     "亮色主题生效，关键词浅底/文字与暗色不同": {
       "pass": true,
-      "detail": "{\"theme\":\"light\",\"chipBg\":\"rgba(15, 23, 42, 0.043)\",\"chipColor\":\"rgb(53, 64, 82)\",\"icon\":\"cross\",\"iconColor\":\"rgb(197, 55, 55)\",\"bodyBg\":\"rgb(237, 240, 245)\"}"
+      "detail": "{\"theme\":\"light\",\"chipBg\":\"rgba(15, 23, 42, 0.043)\",\"chipColor\":\"rgb(53, 64, 82)\",\"icon\":\"cross\",\"iconColor\":\"rgb(197, 55, 55)\",\"toneTextColors\":{\"risk\":\"color(srgb 0.335137 0.16651 0.197569)\",\"neutral\":\"rgb(53, 64, 82)\",\"warn\":\"color(srgb 0.23498 0.193882 0.150588)\",\"positive\":\"color(srgb 0.0858039 0.26251 0.248235)\"},\"bodyBg\":\"rgb(237, 240, 245)\"}"
+    },
+    "亮色主题：positive 文字同样是对应绿色（G 占优、不同于中性；与暗色值不同）": {
+      "pass": true,
+      "detail": "{\"risk\":\"color(srgb 0.335137 0.16651 0.197569)\",\"neutral\":\"rgb(53, 64, 82)\",\"warn\":\"color(srgb 0.23498 0.193882 0.150588)\",\"positive\":\"color(srgb 0.0858039 0.26251 0.248235)\"}"
     },
     "窄屏：只留待验收一列": {
       "pass": true,

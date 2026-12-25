@@ -1030,7 +1030,7 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 .dshc-concl-kw-chip {
   flex: 0 1 auto; min-width: 0; max-width: 100%;
   display: inline-flex; align-items: flex-start;
-  margin: 0; padding: 2px 7px 2px 6px; border: 0; border-radius: 5px;
+  margin: 0; padding: 2px 5px 2px 8px; border: 0; border-radius: 5px;
   background: color-mix(in srgb, var(--dsw-alias-label-primary) 4.8%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 8.5%, transparent);
   color: var(--dsw-alias-label-secondary);
@@ -1045,9 +1045,12 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 }
 .dshc-concl-kw-chip:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
 /* 第 10 轮：5px 圆点 → 按 tone 的内联 SVG ICON（10px；以 10.5px/15px 文字行居中，颜色 = tone token）。
-   负左 margin 抵消 icon 比圆点大的增量：外部占位仍等同旧「5px + margin-right 5px」，文本起点/换行宽度不变。 */
-.dshc-concl-kw-icon { flex: none; width: 10px; height: 10px; margin: 2.5px 2px 0 -2px; color: var(--dshc-concl-tone); }
+   第 11 轮：icon→text 间距 +2px（2→4px）。为保持总宽/换行不变：padding-left +2、padding-right −2，
+   icon 左负 margin 与右 margin 同步 −2/+2 —— icon 起点与文本可用宽度不变，文本起点右移 2px。 */
+.dshc-concl-kw-icon { flex: none; width: 10px; height: 10px; margin: 2.5px 4px 0 -4px; color: var(--dshc-concl-tone); }
 .dshc-concl-kw-text { min-width: 0; }
+/* 第 11 轮：positive 文字也染对应绿色（与 risk 同级 34% 轻染）；neutral 仍中性，warn 24% / risk 34% 不变。 */
+.dshc-concl-kw-chip[data-tone='positive'] .dshc-concl-kw-text { color: color-mix(in srgb, var(--dshc-concl-tone) 34%, var(--dsw-alias-label-primary)); }
 .dshc-concl-kw-chip[data-tone='risk'] .dshc-concl-kw-text { color: color-mix(in srgb, var(--dshc-concl-tone) 34%, var(--dsw-alias-label-primary)); }
 .dshc-concl-kw-chip[data-tone='warn'] .dshc-concl-kw-text { color: color-mix(in srgb, var(--dshc-concl-tone) 24%, var(--dsw-alias-label-primary)); }
 
@@ -1251,8 +1254,8 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   .dshc-ws-chip { font-size: 9.5px; }
   .dshc-ws-chip .dshc-board-card-identity-text { font-size: 9.5px; }
   .dshc-concl-kw { gap: 4px; }
-  .dshc-concl-kw-chip { font-size: 10px; line-height: 14px; padding: 2px 6px 2px 5px; }
-  .dshc-concl-kw-icon { width: 9px; height: 9px; margin: 2.5px 1px 0 -1.5px; }
+  .dshc-concl-kw-chip { font-size: 10px; line-height: 14px; padding: 2px 4px 2px 7px; }
+  .dshc-concl-kw-icon { width: 9px; height: 9px; margin: 2.5px 3px 0 -3.5px; }
   .dshc-concl-verdict { font-size: 9px; padding: 0 4px 0 3px; }
 }
 @container card (max-width: 185px) {
@@ -1265,8 +1268,8 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   .dshc-ws-chip { padding: 0 5px 0 0; }
   .dshc-ws-chip .dshc-board-card-identity-icon-svg { width: 12px; height: 12px; }
   .dshc-concl-kw { gap: 4px 4px; }
-  .dshc-concl-kw-chip { font-size: 9.5px; line-height: 14px; padding: 2px 5px 2px 4px; }
-  .dshc-concl-kw-icon { width: 8.5px; height: 8.5px; margin: 2.5px 1px 0 -2px; }
+  .dshc-concl-kw-chip { font-size: 9.5px; line-height: 14px; padding: 2px 3px 2px 6px; }
+  .dshc-concl-kw-icon { width: 8.5px; height: 8.5px; margin: 2.5px 3px 0 -4px; }
   .dshc-concl-verdict { height: 16px; font-size: 9px; }
 }
 .dshc-cap-degraded { color: var(--dsw-alias-state-warn-primary); font-weight: 600; }

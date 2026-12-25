@@ -6,7 +6,8 @@
 > **第 5 轮（v0.5.2）**：去除关键词 chip 的 hover/focus tooltip（tone 含义说明与「点击查看完整结论」提示）；点击定位/高亮、键盘可达与角标 verdict tooltip 保留。
 > **第 6 轮（v0.5.3）**：去除角标 verdict 的 hover/focus tooltip（所有 verdict 均无提示框）；原型 `#tip`/`.tip`/`data-tip` 与旧解释文案全部删除；角标视觉/语义、点击开详情、键盘可达、关键词点击高亮不变。
 > **已落地**：本设计已按第 3 轮批注在 dsh-commander **v0.5.0** 正式实现（Host 存储/投影 + Client 卡片 & 详情）；契约见 `docs/architecture/conclusion-tags-contract-patch.md`，验收见 `docs/validation/conclusion-tags-2026-12-25/REPORT.md`。以下原型/截图保留为设计依据。
-> **第 10 轮（v0.5.9）**：每个结论关键词 chip 前的 5px 圆点 → 按 tone 语义的 ICON：`positive=check` / `neutral=info` / `warn=alert` / `risk=cross`（内联 SVG 10px，`currentColor` 随 `--tone`；负左 margin 抵消宽度 → 文本起点与换行/高度与圆点版完全一致，无圆点残留）。`verify.mjs` **65/65**；22 张截图 + 3 张对照图全部重拍。
+> **第 11 轮（v0.5.10）**：icon 与文字之间再空 2px（实测 2→4px）：padding-left +2 / padding-right −2、icon margin-left −2 / margin-right +2 再平衡 → chip 总宽、文本可用宽度、四档高度/换行/≤5 直列/分割线全不变；`positive` 文字也染对应绿色（`color-mix(tone 34%, --text)`，与 risk 同级），neutral 仍中性、warn 24%/risk 34% 不变。`verify.mjs` **70/70**；22 张截图 + 3 张对比图重拍（含亮色）。
+> **第 10 轮（v0.5.9）**：每个结论关键词 chip 前的 5px 圆点 → 按 tone 语义的 ICON：`positive=check` / `neutral=info` / `warn=alert` / `risk=cross`（内联 SVG 10px，`currentColor` 随 `--tone`；负左 margin 抵消宽度 → 文本起点与换行/高度与圆点版完全一致，无圆点残留）。`verify.mjs` **70/70**；22 张截图 + 3 张对照图全部重拍。
 > **第 3 轮按用户补充批注修订（2026-12-25）**：关键词块移到发丝分割线**上方**——顺序 = 标题/身份区 → **结论关键词** → 发丝分割线（`.dshc-board-card-foot` 的 border-top / 原型 `.tc-foot` 的 border-top） → 时间脚标/操作区。角标、≤5 全直列、tone 圆点、样式与交互不变；投影响应。</br>生产实现同步：`.dshc-concl-kw` 在 `.dshc-board-card-foot` 之前、关键词块**不画 border-top**，footer 保留 `border-top`；详见 `packages/dsh-commander` 改动与 `docs/validation/conclusion-tags-*/REPORT.md`。
 
 ![C 方案 · 四档卡宽对照（暗色）](shots/compare-dark.png)
@@ -17,7 +18,7 @@
 
 1. **收敛到用户选定的 C 方案**：原型不再提供 A/B 切换；页面只演示「角标验收徽章 + 底部关键词」。上一轮 A/B 的界面与 `+N` 浮层相关代码已从原型移除。
 2. **关键词视觉重做**：从上一版的「彩色文字 + 彩色描边 + 彩色浅底」改成
-   **中性浅底标签（发丝内描边）+ 左侧 tone 语义 ICON（第 10 轮起；此前是 5px 色调圆点）+ 中性文字**；只有 `risk` / `warn` 两类文字做 24–34% 的轻染。
+   **中性浅底标签（发丝内描边）+ 左侧 tone 语义 ICON + 文字**：第 11 轮起 positive（34%）与 risk（34%）、warn（24%）轻染文字，neutral 仍中性；第 10 轮起为 tone ICON（此前为 5px 色调圆点）。
    角标结论徽章（填色 + 图标）保持为第一层语义；关键词退为第二层，不再整片染彩。
 3. **最多 5 个，全部直接列出，不收起**：删掉 `+N`、`收起`、展开浮层、整行 overflow 截断与「展开更多」逻辑。
    关键词是卡片底部的一个 flex-wrap 标签流；**所有 ≤5 个关键词都渲染在 DOM 里**，按宽度自然换行，不隐藏、不折叠、不省略。
@@ -26,7 +27,7 @@
 6. **Host 复核**：结论关键词上限 **4 → 5**，只影响 `schema` 校验上限、report 入参说明与归一化截断长度；`conclusionTags` 仍是可选字段 → **无 DDL、无迁移、向后兼容**。
    因 C 方案不需要「一句话结论」，**`conclusionHeadline` 不再作为最小改动的必需项**（建议 v1 不做）。
 7. **第 3 轮补充**：按用户批注把关键词块移到发丝分割线**上方**（`.tc-foot` 保留 border-top，`.rc-kw` 不再画上边线）；重新实测四档卡宽高度、重拍全部截图；verify 新增 DOM 顺序/边框断言（55/55）。
-8. 回归：`node verify.mjs` **65/65 通过**（`verification.json`；第 10 轮起新增 2 项 tone ICON 断言）。
+8. 回归：`node verify.mjs` **70/70 通过**（`verification.json`；第 10 轮 ICON 断言 + 第 11 轮间距/positive 绿字/亮色断言）。
 
 ---
 
@@ -78,7 +79,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 
 | 上一版（被批「不好看」） | 本轮 |
 |---|---|
-| 彩色文字 + 彩色描边 + 彩色浅底；4 个标签 4 组彩块，信息层级被打散 | **中性浅底 + 发丝内描边 + 左侧 tone 语义 ICON（第 10 轮起）+ 中性文字**；只有 `risk`/`warn` 文字做轻染，整卡不再变成彩虹 |
+| 彩色文字 + 彩色描边 + 彩色浅底；4 个标签 4 组彩块，信息层级被打散 | **中性浅底 + 发丝内描边 + 左侧 tone 语义 ICON**；第 11 轮起 positive 绿/risk 红/warn 琥珀轻染文字，neutral 中性，整卡不再变成彩虹 |
 | `+N` 虚线按钮、点开浮层、点开收起 / 展开；关键词被藏起来 | **≤5 个全部直列**，自然换行；**没有 `+N`、没有浮层、没有收起**（页面中不存在 `.rc-more` / “+数字” / “收起”） |
 | 圆点紧贴文字、10px 偏小、行高 16 挤 | 标签 10.5px / 500 字重 / 15px 行高，`2px 7px 2px 6px` 内边距（约 20px 高），圆角 5px；行距 4px、列距 5px；hover 提亮；focus-visible 2px accent |
 | 关键词轨没有明确“区块”边界 | 身份区之后 → **关键词块** → **发丝分隔线**（`.tc-foot` 的 border-top）→ 时间/能力脚标；关键词在卡片主体内、**在分割线上方**（第 3 轮按批注修订）；只有这一条分隔线 |
@@ -90,15 +91,15 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 .rc-kw                 flex; flex-wrap: wrap; gap: 4px 5px; 无 border-top / padding-top
                        （在身份区之后、.tc-foot 之前；分割线由下方 .tc-foot 的 border-top 画）
 .rc-kw-chip            默认中性底 rgba(text 4.8% 暗 / 4.2% 亮) · 内描边 8.5% · 圆角 5px
-                       font 10.5px / 500 / 15px · padding 2px 7px 2px 6px · align-items:flex-start
+                       font 10.5px / 500 / 15px · padding 2px 5px 2px 8px（第 11 轮；原 2px 7px 2px 6px）· align-items:flex-start
                        white-space: normal; overflow-wrap: anywhere; max-width: 100%（长词 chip 内折行）
 .rc-kw-icon            tone ICON（内联 SVG，10px；viewBox 0 0 12 12，stroke=currentColor）
                        positive check · neutral info · warn alert · risk cross
-                       margin: 2.5px 2px 0 -2px（负左 margin 抵消宽度，文本起点同圆点版）
+                       margin: 2.5px 4px 0 -4px（第 11 轮：icon→text gap 2→4px；与 padding 再平衡，chip 总宽/文本可用宽与旧版相同、文本起点 +2px）
                        颜色 = --tone；positive #57d9a3/→ 亮 #0a7f5d；neutral #9fb0c7/→ #5c6c83；
                        warn #f2c15c/→ #a15c08；risk #ff7e7e/→ #c53737
                        窄卡 9px/8.5px；旧 `.rc-kw-dot` 已删除
-.rc-kw-text            默认 --text-2；risk 轻染 34%、warn 轻染 24%（其余统一中性）
+.rc-kw-text            默认 --text-2；positive 轻染 34%（第 11 轮）、risk 34%、warn 24%；neutral 仍中性
 ```
 
 - 不再给整片 chip 上彩色底/彩色描边：色相只留给 **① 角标 verdict 的填色徽章**（第一层）、**② tone ICON**、**③ 风险/待确认词的轻染文字**。
@@ -254,7 +255,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 
 ## 7. 验证记录
 
-`node verify.mjs` → **65/65 通过**（`verification.json` 有每次 DOM 读数）。覆盖：
+`node verify.mjs` → **70/70 通过**（`verification.json` 有每次 DOM 读数）。覆盖：
 
 - 7 张真实卡、28 个关键词全部渲染（`4+5+3+5+3+4+4`）、没有任何 `.rc-more` / `.rc-pop` / “+N” 文本 / “收起” / 隐藏关键词；
 - 首卡 4 词 2 行、第二卡 5 词 3 行；四档卡宽下 5 词均完整显示（2–5 行）、不溢出容器、无 ellipsis 裁切、无横向滚动；

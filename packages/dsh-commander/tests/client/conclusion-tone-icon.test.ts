@@ -37,11 +37,25 @@ test('BoardPage 与 TaskModal 共用 ConclusionToneIcon，且无圆点残留', (
 
 test('样式用 tone 色渲染 icon，旧圆点规则移除；窄卡仍收小尺寸', () => {
   assert.equal(STYLES.includes('dshc-concl-kw-dot'), false)
-  assert.match(STYLES, /\.dshc-concl-kw-icon \{ flex: none; width: 10px; height: 10px; margin: 2\.5px 2px 0 -2px; color: var\(--dshc-concl-tone\); \}/u)
+  assert.match(STYLES, /\.dshc-concl-kw-icon \{ flex: none; width: 10px; height: 10px; margin: 2\.5px 4px 0 -4px; color: var\(--dshc-concl-tone\); \}/u)
   assert.match(STYLES, /\.dshc-concl-kw-chip\[data-tone='positive'\] \{ --dshc-concl-tone: var\(--dsw-alias-state-success-primary\); \}/u)
   assert.match(STYLES, /\.dshc-concl-kw-chip\[data-tone='neutral'\] \{ --dshc-concl-tone: var\(--dsw-alias-label-tertiary\); \}/u)
   assert.match(STYLES, /\.dshc-concl-kw-chip\[data-tone='warn'\] \{ --dshc-concl-tone: var\(--dsw-alias-state-warn-primary\); \}/u)
   assert.match(STYLES, /\.dshc-concl-kw-chip\[data-tone='risk'\] \{ --dshc-concl-tone: var\(--dsw-alias-state-error-primary\); \}/u)
-  assert.match(STYLES, /  \.dshc-concl-kw-icon \{ width: 9px; height: 9px; margin: 2\.5px 1px 0 -1\.5px; \}/u)
-  assert.match(STYLES, /  \.dshc-concl-kw-icon \{ width: 8\.5px; height: 8\.5px; margin: 2\.5px 1px 0 -2px; \}/u)
+  assert.match(STYLES, /  \.dshc-concl-kw-icon \{ width: 9px; height: 9px; margin: 2\.5px 3px 0 -3\.5px; \}/u)
+  assert.match(STYLES, /  \.dshc-concl-kw-icon \{ width: 8\.5px; height: 8\.5px; margin: 2\.5px 3px 0 -4px; \}/u)
+})
+
+test('第 11 轮：icon→text 间距 +2 且总宽不变；positive 文字用 tone 绿，neutral/warn/risk 规则不变', () => {
+  assert.ok(STYLES.includes(".dshc-concl-kw-icon { flex: none; width: 10px; height: 10px; margin: 2.5px 4px 0 -4px; color: var(--dshc-concl-tone); }"), 'icon gap 4px (old 2px)')
+  assert.ok(!STYLES.includes('margin: 2.5px 2px 0 -2px'), 'old 2px gap removed')
+  assert.ok(STYLES.includes('margin: 0; padding: 2px 5px 2px 8px; border: 0; border-radius: 5px;'), 'chip default padding re-balanced')
+  assert.ok(STYLES.includes('  .dshc-concl-kw-chip { font-size: 10px; line-height: 14px; padding: 2px 4px 2px 7px; }'), '208 padding re-balanced')
+  assert.ok(STYLES.includes('  .dshc-concl-kw-chip { font-size: 9.5px; line-height: 14px; padding: 2px 3px 2px 6px; }'), '185 padding re-balanced')
+  // 默认：old outer 10 / text start 16；new icon outer -4+10+4=10 / text start 8-4+10+4=18；gap 2→4。总外宽 8+10+5=23 = old 6+10+7=23。
+  assert.match(STYLES, /\.dshc-concl-kw-chip\[data-tone='positive'\] \.dshc-concl-kw-text \{ color: color-mix\(in srgb, var\(--dshc-concl-tone\) 34%, var\(--dsw-alias-label-primary\)\); \}/u)
+  assert.match(STYLES, /\.dshc-concl-kw-chip\[data-tone='risk'\] \.dshc-concl-kw-text \{ color: color-mix\(in srgb, var\(--dshc-concl-tone\) 34%, var\(--dsw-alias-label-primary\)\); \}/u)
+  assert.match(STYLES, /\.dshc-concl-kw-chip\[data-tone='warn'\] \.dshc-concl-kw-text \{ color: color-mix\(in srgb, var\(--dshc-concl-tone\) 24%, var\(--dsw-alias-label-primary\)\); \}/u)
+  assert.equal(STYLES.includes("data-tone='neutral'] .dshc-concl-kw-text"), false, 'neutral keeps inherited neutral text color')
+  assert.ok(STYLES.includes('color: var(--dsw-alias-label-secondary);'), 'chip base color stays neutral')
 })
