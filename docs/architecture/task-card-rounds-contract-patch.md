@@ -72,14 +72,15 @@ interface TaskRoundAnchor {
 
 - 轮次文本本身就是 `button[data-action="round-locate"]`（`.dshc-round-label`），`title`/`aria-label` 写明点击定位第 N 轮回报；无独立「定位回报」按钮、无轮次轨。
 - `src/client/round-locate.ts#locateRoundReport`：
-  1. **布局保护优先**：先看主对话面板是否已渲染（`[data-chat-flow] / [data-chat-node-key] / [data-chat-turn] / [data-conversation-scroll]`）。已渲染 → 只滚动/高亮，**不调用任何 layout 方法**；未渲染且宽屏（`window.innerWidth >= 768`）→ 才调 `showConversation = layout.selectPanel('conversation')`；未渲染且窄屏（<768）→ **不调用 selectPanel**（已核对 DSH `layout-stores.ts`：`selectPanel` 在 `< SIDEBAR_DRAWER_BREAKPOINT=768` 时会把 `narrowExpanded=false`，自动收起左侧抽屉），改为只显示说明条 + toast「为保持当前布局未切换面板；请先打开会话面板」，不滚动、不伪造回报；
+  1. **布局保护优先**：先看主对话面板是否已渲染（`[data-chat-flow] / [data-chat-node-key] / [data-chat-turn] / [data-conversation-scroll]`）。已渲染 → 只滚动/高亮，**不调用任何 layout 方法**；未渲染且宽屏（`window.innerWidth >= 768`）→ 才调 `showConversation = layout.selectPanel('conversation')`；未渲染且窄屏（<768）→ **不调用 selectPanel**（已核对 DSH `layout-stores.ts`：`selectPanel` 在 `< SIDEBAR_DRAWER_BREAKPOINT=768` 时会把 `narrowExpanded=false`，自动收起左侧抽屉），改为只给底部 toast「当前未显示会话面板；为保持当前布局未自动切换，请先打开会话面板（第 N 轮未定位）」，不滚动、不伪造回报；
   2. 按锚点找 Chat 节点：`[data-chat-node-key="13:input-message<messageId>"]`（DSH `conversationContextKey('input-message', data.id)`）；无 messageId 时回退同 turn 的 `[data-chat-turn]`（优先 `data-chat-flow-kind` 为 `context` / `turn-trigger`）；
   3. 有界轮询等待渲染；消息未加载时尝试点 Chat 的 `[data-chat-history] button`（加载更早消息）≤3 次；
   4. 找到 → `scrollIntoView({block:'center'})` + 短暂高亮（class `dshc-round-anchor-highlight` + 内联 outline/背景，5s 后恢复）；
-  5. 无回报锚点但有同轮 `fallbackAnchor` → 定位续派记录，说明条（模块级固定 DOM `data-role="round-locate-note"`）写「第 N 轮没有回报记录：已定位到该轮最近的续派记录；不会伪造回报。」+ toast（`data-role="round-locate-toast"`）；
-  6. 无任何锚点 / 节点未找到 → 只说明条 + toast「不会伪造回报」，不滚动、不伪造回报。
-- 说明条/toast/高亮为模块级 DOM（不是 React 子树），切主面板导致 BoardPage 卸载后仍生效并自动清理。
-- **布局状态回归**：`tests/client/round-locate.test.ts` 断言 `canSwitchConversationSafely`（会话可见/窄屏均 false、仅未显示+宽屏 true）；harness `board-round-switch.mjs` 断言多次点轮次文本定位后 `showConversation` 调用数仍为 0、左右栏状态/宽度/可见性快照不变，并覆盖「窄屏 600px + 会话面板未显示 → 不调用 selectPanel（不收起左栏）、说明条写明为保持布局未切换」；全程（含 composer/空输入确认/取消/提交/轮次推进）布局快照一致。
+  5. 无回报锚点但有同轮 `fallbackAnchor` → 定位续派记录，**只给底部 toast**（`data-role="round-locate-toast"`）「第 N 轮没有回报：已定位到同轮续派记录（标题）；不会伪造回报」，不再有顶部说明条；
+  6. 无任何锚点 / 节点未找到（含锚点存在但回报消息不在已加载窗口、有界加载后仍找不到）→ **只给底部 toast** 一条（含「请先在对话里加载更早消息 / 不会伪造回报」或「没有可定位的回报锚点」），不再有顶部说明条，不滚动、不伪造回报。
+- **只保留底部 toast**：`data-role="round-locate-toast"`（模块级 DOM，`bottom:22px`，`role=status aria-live=polite`）；不再创建 `data-role="round-locate-note"` / `.dshc-round-locate-note` 元素，`showLocateNote` 已删除（v0.5.15 起所有分支统一，含 v0.5.9 的无锚点分支）。
+- toast/高亮为模块级 DOM（不是 React 子树），切主面板导致 BoardPage 卸载后仍生效并自动清理。
+- **布局状态回归**：`tests/client/round-locate.test.ts` 断言 `canSwitchConversationSafely`（会话可见/窄屏均 false、仅未显示+宽屏 true）；harness `board-round-switch.mjs` 断言多次点轮次文本定位后 `showConversation` 调用数仍为 0、左右栏状态/宽度/可见性快照不变，并覆盖「窄屏 600px + 会话面板未显示 → 不调用 selectPanel（不收起左栏）、唯一 toast 写明为保持布局未切换与请先打开会话面板」；全程（含 composer/空输入确认/取消/提交/轮次推进）布局快照一致。
 - **DSH 侧现状与最小方案**：DSH ChatView 当前不声明 `accepts`，`uiConversation` 的 `viewRequest` 只支持 `tool-call` / `request`，没有公开「按 messageId/turn 滚动」API。本轮采用上述 DOM 锚点路线（内部属性 `data-chat-node-key` / `data-chat-turn`，防御性降级）。**建议的 DSH 最小增强**：给 `ConversationFocusMap` 增加 `'message': { messageId: string }`（或 `'turn': { turn: number }`），Chat 视图在 `accepts` 声明并消费 `viewRequest`，滚到对应节点并短暂高亮；届时 Client 只需把 `locateRoundReport` 的 DOM 查找替换为 `uiConversation` 的 viewRequest 调用，Host 锚点数据不变。该增强不是本轮阻塞项。
 
 ### 2.3 底部图标继续派发
@@ -105,7 +106,7 @@ interface TaskRoundAnchor {
 - Host 单测 `tests/unit/task-rounds.test.ts`：每轮摘要（历史/当前关键词、sessionId/Title、时间窗、verdict 计数、锚点/降级、旧记录、待报、非 review）；`mergeRoundAnchor` 去重/排序/上限；`roundAnchorFromEvent` 提取与忽略。
 - Host 集成 `tests/integration/task-rounds.test.ts`：真实 `apply` + 快照 rounds（review 有、running 无）；模拟指挥官 `session/event` user/message → `roundAnchors` 落库且 version/updatedAt 不变 → 快照/详情带 anchor；`/continue` 注入 metadata（anchorKind=continue / round=当前+1）→ 下一轮 fallbackAnchor。
 - Client 单测 `tests/client/round-locate.test.ts`：`13:input-message<id>` key、messageId 优先、turn 回退、非法值不生成选择器。
-- Client harness `tests/client/harness/board-round-switch.mjs`（注册 run-harness，真实 lib/client.js + jsdom，**50 checks**）：轮次控件无菜单/边界禁用/默认最新；切轮 session/关键词/时间/verdict 联动 + 历史提示 + 回到当前轮；点文本 → 按锚点滚动高亮（**不调用 layout.selectPanel，布局快照不变**）；无回报同轮续派降级说明条+toast；无锚点只说明；窄屏无会话面板不切换面板；继续派发纯图标同 class/SVG/aria/title/data-tip；composer 自动聚焦/1000 字/计数/空输入确认/取消与 Esc 保留草稿/Shift+Enter/Enter 提交；轮次推进自动回最新轮；pendingContinue 等待行 + 不重开。
+- Client harness `tests/client/harness/board-round-switch.mjs`（注册 run-harness，真实 lib/client.js + jsdom，**50 checks**）：轮次控件无菜单/边界禁用/默认最新；切轮 session/关键词/时间/verdict 联动 + 历史提示 + 回到当前轮；点文本 → 按锚点滚动高亮（**不调用 layout.selectPanel，布局快照不变**）；各降级分支只保留 1 条底部 toast（无回报同轮续派降级 / 无锚点 / 窄屏无会话面板 / **锚点存在但消息未加载（有界加载后仍找不到，本轮新增回归）**），无顶部说明条；继续派发纯图标同 class/SVG/aria/title/data-tip；composer 自动聚焦/1000 字/计数/空输入确认/取消与 Esc 保留草稿/Shift+Enter/Enter 提交；轮次推进自动回最新轮；pendingContinue 等待行 + 不重开。
 - 既有全量测试 1256 → **1266**（新增 8 unit + 3 integration + 2 client = 13 条，其中已有测试数量变化以实际为准）；全量 client harness 新增 1 脚本；`typecheck` / `build` / `verify-bundle` 通过。
 - 验证证据：`docs/validation/task-card-rounds-2026-12-25/REPORT.md`。
 
@@ -124,3 +125,15 @@ interface TaskRoundAnchor {
 - 其它降级保持不变、不堆叠新提示：有回报 → 滚动高亮 + toast「已定位第 N 轮回报」、无说明条；无回报降级同轮续派 → 滚动高亮 + 说明条「第 N 轮没有回报记录：已定位到该轮最近的续派记录；不会伪造回报。」+ toast「第 N 轮没有回报：已定位到同轮续派记录…」；布局保护 → 窄屏未显示会话面板时说明条「为保持当前布局未自动切换…未定位（不会伪造回报）」+ toast「为保持当前布局未切换面板；请先打开会话面板」；有锚点但当前未加载 → 说明条原因 + toast「未能定位第 N 轮会话消息（不会伪造回报）」。这些分支的 `showLocateNote/showLocateToast` 未改，clearRoundLocateOverlays 仍先清旧。
 - 测试：`tests/client/harness/board-round-switch.mjs` 无锚点断言改为 `querySelectorAll('.dshc-round-locate-note').length === 0`、`querySelectorAll('.dshc-round-locate-toast').length === 1`、toast 文案等于「第 4 轮没有可定位的回报锚点（不会伪造回报）」、`scrolled` 不增；50/50。
 - 不改 Host/状态机/审批/轮次契约字段；不改 API/SSE/DDL。
+
+## 6. 第 11 轮补充（v0.5.15 · 2026-12-26）——所有定位降级分支统一只保留底部 toast（删除顶部说明条）
+
+- 用户原话：「这个提示之前不是修了不需要，只保留下面那个吗，为什么还会出现」＋截图（v0.5.13，590×1042）：点「第 1 轮」时顶部说明条「第 1 轮回报当前不在已加载的会话消息中：请先在对话里加载更早消息（不会伪造回报）。」与底部 toast「未能定位第 1 轮会话消息（不会伪造回报）」同时出现。
+- **根因**：v0.5.9（commit `31983c1`）只改了 `target === undefined`（no-anchor）分支，删掉那一处 `showLocateNote`；`node === null` 的「锚点存在但消息不在已加载窗口 / 有界加载后仍找不到」分支、`degraded`（无回报轮续派降级）分支、`layout-preserved`（窄屏未显示会话面板）分支仍保留 `showLocateNote(...)+showLocateToast(...)`，所以 v0.5.13 上这类分支仍会顶部+底部双提示。不是后来改动带回来，而是上次只修了其中一条路径。
+- **修复（仅 Client `src/client/round-locate.ts`）**：删除 `showLocateNote` 与 `noteEl/noteTimer/NOTE_MS`；所有分支只调用 `showLocateToast` 一次，全次操作最多存在 1 个 `data-role="round-locate-toast"`，不再创建 `data-role="round-locate-note"` / `.dshc-round-locate-note`：
+  - 锚点存在但消息不在已加载窗口：toast「未能定位第 N 轮会话消息：请先在对话里加载更早消息（不会伪造回报）」；无回报轮降级锚点也未加载时 toast「未能定位第 N 轮续派记录：请先在对话里加载更早消息（不会伪造回报）」。**必要指引已并入唯一 toast**（不再在顶部重复）。
+  - 无回报轮已定位同轮续派记录：toast「第 N 轮没有回报：已定位到同轮续派记录（标题）；不会伪造回报」，不再有顶部说明条。
+  - 窄屏（<768）且未显示会话面板：toast「当前未显示会话面板；为保持当前布局未自动切换，请先打开会话面板（第 N 轮未定位）」——**指引仍保留在 toast**，仍不调用 selectPanel、不收起左右栏、不滚动、不伪造回报。此分支需要用户按指引打开会话面板；如希望该路径例外保留顶部说明条，请告知（默认统一只保留 toast）。
+  - 无任何锚点：toast「第 N 轮没有可定位的回报锚点（不会伪造回报）」（v0.5.9 既有）；成功定位回报：toast「已定位第 N 轮回报（标题）」，无说明条。
+- **测试**：`tests/client/harness/board-round-switch.mjs` 更新无回报降级 / 窄屏分支为「仅 1 条 toast、无 note」；新增截图分支回归「锚点存在但消息未加载 → 仅 1 条 toast（含请先在对话里加载更早消息 / 不会伪造回报），无顶部说明条，不滚动」，仍 50/50（合并同分支断言）；typecheck / 1283/1283 tests / build / verify-bundle / 全量 client harness / m23-e2e 32/32 PASS。
+- 不改 Host、状态机、审批、API/SSE/DDL；不改 display 逻辑/高亮/布局保护。

@@ -6,7 +6,7 @@
 // 2. Host 记录的锚点含 user/message 的 messageId / turnId → 匹配 ChatNodeSeat 渲染的
 //    `[data-chat-node-key="13:input-message<messageId>"]`（或同 turn 的 context/turn-trigger 节点）；
 // 3. scrollIntoView + 短暂高亮；消息未加载时尝试点 Chat 的「加载更早消息」按钮（有界次数）。
-// 找不到 / 无锚点 → 只给说明条 + toast，绝不伪造回报。
+// 找不到 / 无锚点 / 窄屏不切面板 → 只给底部 toast 一条提示（不再有顶部说明条），绝不伪造回报。
 //
 // 长期方案：DSH 给 Chat 增加 reveal-message focus kind（或暴露 navigateToTurn / messageId 定位），
 // Client 改调 uiConversation 的 viewRequest —— 见 docs/architecture/task-card-rounds-contract-patch.md。
@@ -42,7 +42,6 @@ const INPUT_MESSAGE_KIND = 'input-message'
 const SIDEBAR_DRAWER_BREAKPOINT = 768
 const HIGHLIGHT_CLASS = 'dshc-round-anchor-highlight'
 const HIGHLIGHT_MS = 5000
-const NOTE_MS = 6000
 const TOAST_MS = 3800
 
 /** 主对话面板是否已经渲染在当前 DOM（有 Chat 节点/flow/滚动容器任一标记即可）。 */
@@ -179,9 +178,7 @@ function scrollNode(node: HTMLElement): void {
   }
 }
 
-// ---------------------------------------------------------------- 说明条 + toast（模块级 DOM，切面板后仍可见）
-let noteEl: HTMLElement | null = null
-let noteTimer: ReturnType<typeof setTimeout> | undefined
+// ---------------------------------------------------------------- 底部 toast（模块级 DOM，切面板后仍可见）
 let toastEl: HTMLElement | null = null
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -203,32 +200,11 @@ function removeEl(el: HTMLElement | null): void {
   try { el?.remove() } catch { /* 已移除 */ }
 }
 
-/** 清掉说明条与 toast（新一次定位会先清掉旧的）。 */
+/** 清掉 toast（新一次定位会先清掉旧的）。 */
 export function clearRoundLocateOverlays(): void {
-  if (noteTimer !== undefined) { clearTimeout(noteTimer); noteTimer = undefined }
   if (toastTimer !== undefined) { clearTimeout(toastTimer); toastTimer = undefined }
-  removeEl(noteEl)
   removeEl(toastEl)
-  noteEl = null
   toastEl = null
-}
-
-function showLocateNote(doc: Document, text: string): void {
-  if (noteTimer !== undefined) { clearTimeout(noteTimer); noteTimer = undefined }
-  removeEl(noteEl)
-  noteEl = null
-  const host = doc.body ?? doc.documentElement
-  if (host === null) return
-  const el = doc.createElement('div')
-  el.className = 'dshc-round-locate-note'
-  el.setAttribute('data-role', 'round-locate-note')
-  el.setAttribute('role', 'status')
-  el.setAttribute('aria-live', 'polite')
-  el.setAttribute('style', `${OVERLAY_BASE};top:64px;border:1px solid var(--dsw-alias-state-warn-primary, #f2c15c);background:var(--dsw-alias-bg-layer-1, #0f1217);color:var(--dsw-alias-label-primary, #e7edf7)`)
-  el.textContent = text
-  host.appendChild(el)
-  noteEl = el
-  noteTimer = setTimeout(() => { removeEl(noteEl); noteEl = null }, NOTE_MS)
 }
 
 function showLocateToast(doc: Document, text: string): void {
@@ -249,7 +225,7 @@ function showLocateToast(doc: Document, text: string): void {
   toastTimer = setTimeout(() => { removeEl(toastEl); toastEl = null }, TOAST_MS)
 }
 
-/** 测试/卸载清理：清掉高亮、说明条、toast 与所有计时器。 */
+/** 测试/卸载清理：清掉高亮、toast 与所有计时器。 */
 export function resetRoundLocateState(): void {
   clearHighlight()
   clearRoundLocateOverlays()
@@ -313,15 +289,15 @@ export async function locateRoundReport(options: LocateRoundOptions): Promise<Lo
 
   if (node === null) {
     if (!visibleBefore && !switched) {
-      showLocateNote(doc, `当前未显示会话面板：为保持当前布局未自动切换，第 ${String(round)} 轮未定位（不会伪造回报）。`)
-      showLocateToast(doc, '为保持当前布局未切换面板；请先打开会话面板')
+      // 需要用户先打开会话面板；指引保留在唯一的下方 toast 里，不再在上方堆叠说明条。
+      showLocateToast(doc, `当前未显示会话面板；为保持当前布局未自动切换，请先打开会话面板（第 ${String(round)} 轮未定位）`)
       return { status: 'layout-preserved' }
     }
-    const note = degraded
-      ? `第 ${String(round)} 轮没有回报记录；同轮续派记录当前不在已加载的会话消息中（不会伪造回报）。`
-      : `第 ${String(round)} 轮回报当前不在已加载的会话消息中；请先在对话里加载更早消息（不会伪造回报）。`
-    showLocateNote(doc, note)
-    showLocateToast(doc, `未能定位第 ${String(round)} 轮会话消息（不会伪造回报）`)
+    // 锚点存在但消息不在已加载窗口（有界加载后仍找不到）：只保留下方 toast 一条，
+    // 把「请先加载更早消息」的必要指引并入 toast 文案；不再显示顶部说明条。
+    showLocateToast(doc, degraded
+      ? `未能定位第 ${String(round)} 轮续派记录：请先在对话里加载更早消息（不会伪造回报）`
+      : `未能定位第 ${String(round)} 轮会话消息：请先在对话里加载更早消息（不会伪造回报）`)
     return { status: 'not-found', ...(messageIdOf(target) !== undefined ? { messageId: messageIdOf(target) as string } : {}) }
   }
 
@@ -329,8 +305,8 @@ export async function locateRoundReport(options: LocateRoundOptions): Promise<Lo
   scrollNode(node)
   const label = options.title === undefined || options.title === '' ? '' : `（${options.title.slice(0, 20)}）`
   if (degraded) {
-    showLocateNote(doc, `第 ${String(round)} 轮没有回报记录：已定位到该轮最近的续派记录；不会伪造回报。`)
-    showLocateToast(doc, `第 ${String(round)} 轮没有回报：已定位到同轮续派记录${label}`)
+    // 无回报轮降级：保留这一条 toast（含「不会伪造回报」），不再叠加顶部说明条。
+    showLocateToast(doc, `第 ${String(round)} 轮没有回报：已定位到同轮续派记录${label}；不会伪造回报`)
     return { status: 'fallback', node, ...(messageIdOf(target) !== undefined ? { messageId: messageIdOf(target) as string } : {}) }
   }
   clearRoundLocateOverlays()

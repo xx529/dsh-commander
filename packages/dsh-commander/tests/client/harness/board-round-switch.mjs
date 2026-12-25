@@ -314,14 +314,13 @@ const beforeR2 = scrolled.length
 await click(cardOf()?.querySelector('[data-action="round-locate"]'))
 check('无回报降级：定位到同轮续派锚点并高亮', scrolled.length === beforeR2 + 1 && scrolled[scrolled.length - 1]?.key === '13:input-messagemsg-r2-continue'
   && chatR2c.classList.contains('dshc-round-anchor-highlight'), JSON.stringify(scrolled[scrolled.length - 1]))
-check('无回报降级：说明条含「第 2 轮没有回报记录」「续派记录」「不会伪造回报」', (() => {
-  const note = textOf(document.querySelector('.dshc-round-locate-note'))
-  return note.includes('第 2 轮没有回报记录') && note.includes('续派记录') && note.includes('不会伪造回报')
-})(), textOf(document.querySelector('.dshc-round-locate-note')))
-check('无回报降级：toast 含没有回报 + 续派记录', (() => {
+check('无回报降级：只保留 1 条下方 toast（含没有回报/续派记录/不会伪造回报），无顶部说明条', (() => {
   const toast = textOf(document.querySelector('.dshc-round-locate-toast'))
-  return toast.includes('没有回报') && toast.includes('续派记录')
-})())
+  return document.querySelectorAll('.dshc-round-locate-note').length === 0
+    && document.querySelectorAll('.dshc-round-locate-toast').length === 1
+    && toast.includes('第 2 轮没有回报')
+    && toast.includes('续派记录') && toast.includes('不会伪造回报')
+})(), textOf(document.querySelector('.dshc-round-locate-toast')) + ' notes=' + document.querySelectorAll('.dshc-round-locate-note').length)
 
 // 6) 回到当前轮：显示/关键词/verdict/session 全恢复，任务当前轮始终 5
 await click(cardOf()?.querySelector('[data-action="round-current"]'))
@@ -344,14 +343,37 @@ cleanOverlays()
 await click(cardOf()?.querySelector('[data-action="round-locate"]'))
 await act(async () => { await new Promise(resolve => setTimeout(resolve, 1700)) })
 await flush()
-check('窄屏无会话面板：不调用 selectPanel、不收起左栏，说明条写明为保持布局未切换', (() => {
-  const note = textOf(document.querySelector('.dshc-round-locate-note'))
+check('窄屏无会话面板：不调用 selectPanel、不收起左栏，只保留 1 条 toast（含请先打开会话面板），无顶部说明条', (() => {
   const toast = textOf(document.querySelector('.dshc-round-locate-toast'))
   return showConversationCalls === 0 && layoutState.leftOpen === true && JSON.stringify(layoutState) === layoutSnapshot
-    && note.includes('为保持当前布局未自动切换') && note.includes('不会伪造回报') && toast.includes('为保持当前布局')
+    && document.querySelectorAll('.dshc-round-locate-note').length === 0
+    && document.querySelectorAll('.dshc-round-locate-toast').length === 1
+    && toast.includes('为保持当前布局未自动切换') && toast.includes('请先打开会话面板') && toast.includes('第 5 轮未定位')
 })())
 cleanOverlays()
 Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true })
+
+// 6d) 截图分支回归：锚点存在，但回报消息不在当前已加载窗口（有界加载后仍找不到）→ 只保留底部 toast，无顶部说明条
+cleanOverlays()
+const flowProbe = document.createElement('div')
+flowProbe.setAttribute('data-chat-flow', '')
+document.body.appendChild(flowProbe)
+const beforeNotFound = scrolled.length
+await click(cardOf()?.querySelector('[data-action="round-locate"]'))
+await act(async () => { await new Promise(resolve => setTimeout(resolve, 1700)) })
+await flush()
+check('锚点存在但消息未加载：只保留 1 条 lower toast（含请先在对话里加载更早消息 / 不会伪造回报），无顶部说明条', (() => {
+  const toast = textOf(document.querySelector('.dshc-round-locate-toast'))
+  return document.querySelectorAll('.dshc-round-locate-note').length === 0
+    && document.querySelectorAll('.dshc-round-locate-toast').length === 1
+    && toast.includes('未能定位第 5 轮会话消息')
+    && toast.includes('请先在对话里加载更早消息')
+    && toast.includes('不会伪造回报')
+    && scrolled.length === beforeNotFound && showConversationCalls === 0
+})(), 'toast=' + textOf(document.querySelector('.dshc-round-locate-toast')) + ' notes=' + document.querySelectorAll('.dshc-round-locate-note').length)
+saveShot('not-found-toast')
+flowProbe.remove()
+cleanOverlays()
 
 // 7) 继续派发：同款纯图标按钮
 const continueBtn = cardOf()?.querySelector('[data-action="continue"]')

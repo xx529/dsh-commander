@@ -1,0 +1,20 @@
+(node:62432) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  "packageName": "dsh-commander",
+  "file": "packages/dsh-commander/lib/client.js",
+  "ok": true,
+  "failed": [],
+  "checks": {
+    "startsWithLoader": true,
+    "hasModuleInit": true,
+    "hasToStringTag": true,
+    "endsWithReturn": true,
+    "requiresReact": true,
+    "requiresJsxRuntime": true,
+    "noBundledReact": true,
+    "exportsApply": true,
+    "exportsInject": true,
+    "sizeBytes": 1221678
+  }
+}
