@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.8 — 2026-12-25
+
+### 修复
+
+- **点击「第 N 轮」定位不再自动收起左右侧栏**（用户补充要求：「点击了第几轮，在 session 区域定位时候，不要自动收起左侧或者右侧的栏，保持页面的布局状态」）：`round-locate.ts` 不再无条件调用 `layout.selectPanel('conversation')`。改为布局保护优先——主对话面板已渲染（`[data-chat-flow]/[data-chat-node-key]/[data-chat-turn]/[data-conversation-scroll]`）→ 只滚动+高亮，不调用任何 layout 方法；未渲染且宽屏（`innerWidth >= 768`）→ 才调 `selectPanel('conversation')`（已核对 DSH `layout-stores.ts`：宽屏 selectPanel 只改主面板 `activePanelId`，不动左右栏展开/宽度/可见性）；未渲染且窄屏（<768）→ **不调用 selectPanel**（DSH 在 `< SIDEBAR_DRAWER_BREAKPOINT=768` 时 `selectPanel` 会把 `narrowExpanded=false` 自动收起左侧抽屉），只显示说明条+toast「为保持当前布局未切换面板；请先打开会话面板」，不滚动、不伪造回报。
+- 继续派发 composer / 空输入确认 / 取消 / 提交 / 详情打开等新增交互仍不触碰 layout（composer 卡内展开、详情沿用既有抽屉）。补回归：`tests/client/round-locate.test.ts` 新增 `conversationVisible` / `canSwitchConversationSafely`（会话可见/窄屏 false、仅未显示+宽屏 true）；harness `board-round-switch.mjs` 增至 **50 checks**，断言多次定位后 `showConversation` 调用数 0、左右栏状态/宽度/可见性快照不变、窄屏 600px 无会话面板不调用 selectPanel 且说明条写明为保持布局未切换、全程布局快照一致。
+- 验证：typecheck / **1267/1267** tests / build / verify-bundle PASS / 全量 client harness PASS（board-round-switch 50/50）/ m23-e2e 32/32 PASS；Host+Client 均改 → 安装 0.5.8 后需 **⌘Q 完全退出并重新打开 DSH**；不自动重启。契约 §2.2/§3 与 `docs/validation/task-card-rounds-2026-12-25/REPORT.md` 已更新。
+
+
 ## 0.5.7 — 2026-12-25
 
 ### 新增
