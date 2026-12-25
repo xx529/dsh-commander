@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.6 — 2026-12-25
+
+### 修复
+
+- 任务卡脚注字段顺序统一（task_my1lwn15249860 第 9 轮）：所有状态共用同一 footer —— **时间在最前 → 运行时长/步数（仅 running + runtime 匹配）→ 能力计数（最右）**。运行中从 `13:59 · 38 步 · 今日 11:37` 改为 `今日 11:37 · 13:59 · 38 步`；无新指标/不改文案/不改时长计算；其它列原本时间在前，保持「时间 → 能力」。未配置 runtime 的 queued 仍不显示时长/步数。
+- 重排只改共享 `BoardPage` footer：`when` JSX → `data-when-sep` → `<BoardRunStat>`；无按列顺序分支。`BoardRunStat` 仍输出 `duration → · → steps`。
+- 窄卡收尾：`.dshc-board-card-when[data-round-time='true']` 加 `display:inline`，修复 v0.5.4 review 区间时间在 ≤208px 被旧 `@container` 隐藏规则吞掉的问题；旧窄卡隐藏绝对时间（保留时长/步数）规则对其它卡不变，`→` 后换行/能力换行规则不变。
+- 测试/原型：`card-layout.test.ts` 源码顺序断言；`board-round-time` harness **42/42**（新增 draft/proposed/queued/running/blocked/review/done 顺序 + 今日/非今日 + running runtime 13:59 · 38 步）；原型新增 `?view=order` 7 状态 + `order-w252.png`，verify **144/144**；README/新契约 `board-foot-order-contract-patch.md`。
+- 验证：typecheck / **1256/1256** 测试 / build / build:native / verify-bundle PASS / 全量 client harness PASS / m23-e2e 32/32；证据见 `docs/validation/foot-order-2026-12-25/REPORT.md`。仅 Client 改动（现有 `lib/client.js`、`lib/window.js`）。
+
+
 ## 0.5.5 — 2026-12-25
 
 ### 新增
