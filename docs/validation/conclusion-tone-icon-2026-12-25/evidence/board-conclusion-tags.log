@@ -1,0 +1,93 @@
+(node:83763) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] ctx.inject unavailable; commander task @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false,
+  taskMention: false
+}
+PASS 6 张非待报 review 卡都渲染角标结论徽章 — badges=6
+PASS 非 review 卡（running / done）不渲染结论徽章与关键词
+PASS 待报卡：不再渲染「待整理」角标，只保留既有「待报」徽标（无关键词块）
+PASS 5 词卡：5 个关键词全部直列、顺序一致 — ["v0.4.18 已发布","已装 desktop","待手动重启","三份资产已核对","1231 测试通过"]
+PASS 5 词卡：每个关键词带 data-tone，与词表一致
+PASS tone=positive：chip 前是 check ICON（内联 SVG，data-tone 相符） — {"tone":"positive","icon":"check","viewBox":"0 0 12 12"}
+PASS tone=positive：ICON 形状是 check 的路径（非通用圆点） — <path d="M2.2 6.4 4.5 8.7 9.3 3.5"></path>
+PASS tone=positive：ICON 装饰性（aria-hidden + focusable=false）并居中/随 tone 着色
+PASS tone=positive：chip aria-label 仍含关键词与 tone 文案 — 结论关键词：v0.4.18 已发布（正向）
+PASS tone=neutral：chip 前是 info ICON（内联 SVG，data-tone 相符） — {"tone":"neutral","icon":"info","viewBox":"0 0 12 12"}
+PASS tone=neutral：ICON 形状是 info 的路径（非通用圆点） — <circle cx="6" cy="6" r="4.6"></circle><path d="M6 5.5v2.8"></path><path d="M6 3.5v.1"></path>
+PASS tone=neutral：ICON 装饰性（aria-hidden + focusable=false）并居中/随 tone 着色
+PASS tone=neutral：chip aria-label 仍含关键词与 tone 文案 — 结论关键词：仅影响桌面端（中性）
+PASS tone=warn：chip 前是 alert ICON（内联 SVG，data-tone 相符） — {"tone":"warn","icon":"alert","viewBox":"0 0 12 12"}
+PASS tone=warn：ICON 形状是 alert 的路径（非通用圆点） — <path d="M6 1.8 10.8 10.2H1.2L6 1.8Z"></path><path d="M6 4.9v2.3"></path><path d="M6 8.8v.1"></path>
+PASS tone=warn：ICON 装饰性（aria-hidden + focusable=false）并居中/随 tone 着色
+PASS tone=warn：chip aria-label 仍含关键词与 tone 文案 — 结论关键词：待手动重启（待确认）
+PASS tone=risk：chip 前是 cross ICON（内联 SVG，data-tone 相符） — {"tone":"risk","icon":"cross","viewBox":"0 0 12 12"}
+PASS tone=risk：ICON 形状是 cross 的路径（非通用圆点） — <circle cx="6" cy="6" r="4.6"></circle><path d="M4.3 4.3l3.4 3.4M7.7 4.3 4.3 7.7"></path>
+PASS tone=risk：ICON 装饰性（aria-hidden + focusable=false）并居中/随 tone 着色
+PASS tone=risk：chip aria-label 仍含关键词与 tone 文案 — 结论关键词：美东未上架（风险）
+PASS 全部关键词 chip：每个恰有 1 个 tone ICON，无圆点元素残留
+PASS 旧 dshc-concl-kw-dot 样式已移除（无圆点残留）
+PASS 旧记录无 conclusionTags：无 chip、无 icon、不占位
+PASS CSS：chip 仍 flex-wrap + 可换行（word-break 规则不退化），icon 随 tone 色且可缩到窄卡尺寸
+PASS 6 个输入只渲染前 5 个（客户端 slice 防御） — count=5
+PASS 长词完整保留（不省略/不丢字）
+PASS 结论关键词区域没有任何 +N / 收起 / 展开更多 文本节点
+PASS 旧记录没有 conclusionTags → 不渲染关键词块，也不渲染占位文字
+PASS 旧记录仍有角标「4/4」，关键词只属于旧记录缺省（不显示） — 4/4
+PASS 证据齐 → 正向角标「5/5」 — 5/5
+PASS 缺证据优先于 partial → risk 角标「缺 1 项」 — 缺 1 项
+PASS partial（证据齐）→ warn 角标「部分交付」 — 部分交付
+PASS 关键词 t-five：在身份区之后
+PASS 关键词 t-five：在 .dshc-board-card-foot（发丝分割线）之前
+PASS 关键词 t-five：紧贴（前一个兄弟）是 .dshc-board-card-foot（分割线在关键词下方） — next=dshc-board-card-foot
+PASS 关键词 t-five：不在 footer 内（未被分隔线隔到脚标侧）
+PASS 关键词 t-long：在身份区之后
+PASS 关键词 t-long：在 .dshc-board-card-foot（发丝分割线）之前
+PASS 关键词 t-long：紧贴（前一个兄弟）是 .dshc-board-card-foot（分割线在关键词下方） — next=dshc-board-card-foot
+PASS 关键词 t-long：不在 footer 内（未被分隔线隔到脚标侧）
+PASS CSS：footer 保留 border-top（发丝分割线）；关键词块不画 border-top — true / false
+PASS hover 关键词 → 不出现 tooltip（无 .dshc-concl-tip）
+PASS 关键词 chip 无 title / data-tip，aria-label 不含 tone 含义或点击提示
+PASS 键盘 focus 关键词 → 不出现 tooltip，且焦点仍在该 chip 上
+PASS blur 后无残留 tooltip
+PASS hover 角标 → 也不出现 tooltip（无 .dshc-concl-tip）
+PASS 角标 verdict 无 title / data-tip / aria-describedby（无悬停提示残留）
+PASS 键盘 focus 角标 → 不出现 tooltip，且焦点仍在角标上
+PASS 角标 aria-label 简洁：验收结论：证据 5/5；不含旧 tip 文案
+PASS 其它 verdict aria-label 简洁：缺 1 项 / 部分交付 — 验收结论：1 项缺证据 | 验收结论：部分交付
+PASS blur 角标后无残留 tooltip
+PASS CSS 不再包含 .dshc-concl-tip 共享提示样式
+PASS 页面无旧 tip 文案残留（不等于已验收 / state=evidence_present）
+PASS 关键词仍是原生 button 且保留 :focus-visible 可见样式（Enter/Space 原生触发 click）
+PASS 关键词是原生 button（可 Tab 聚焦 / 键盘触发）
+PASS 点关键词 → 发起详情请求（不打开别的任务）
+PASS 详情打开并展示当前轮结论关键词（5 个） — count=5
+PASS 详情（TaskModal）同一关键词也用 tone ICON、无圆点 — [["positive","check"],["positive","check"],["warn","alert"],["positive","check"],["positive","check"]]
+PASS 详情 ICON 同样 aria-hidden（详情 chip 的 aria-label 仍可读）
+PASS 从关键词进入：详情里该词被高亮 — 已装 desktop
+PASS 详情结论区标题 / 计数文案存在（无 key 直出）
+PASS Esc 关闭详情
+PASS 点角标 → 同样打开详情请求
+PASS 从角标进入：详情标签不高亮
+PASS 点旧记录卡 → 详情请求
+PASS 无结论标签旧记录的详情：不渲染结论关键词区与占位（只有缺省）
+PASS 旧记录详情同样无 ICON/圆点/占位
+PASS 点关键词只发一次详情请求（stopPropagation 生效）
+
+69/69 checks passed

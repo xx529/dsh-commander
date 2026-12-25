@@ -1,0 +1,7 @@
+# plugin_manager results (desktop profile, v0.5.9)
+
+remove_bundle target=dsh-commander
+{"stage":"remove","target":"dsh-commander","changed":true,"application":"restart-required","warnings":[],"restartReason":"unmanaged-plugin","packageResult":{"exitCode":0,"output":"… - dsh-commander 0.5.8 … Done in 1s using pnpm v11.28.5"}}
+
+install_bundle target=https://github.com/xx529/dsh-commander/releases/download/v0.5.9/dsh-commander-0.5.9-release.tgz
+{"stage":"enable","target":"dsh-commander","enabled":true,"changed":true,"application":"restart-required","version":"0.5.9","warnings":[],"restartReason":"unmanaged-plugin","packageResult":{"exitCode":0,"output":"… + dsh-commander 0.5.9 … Done in 11.2s using pnpm v11.28.5"},"nextStep":"Tell the user to restart DSH to apply this change: the change reaches a plugin running outside the plugin list."}
