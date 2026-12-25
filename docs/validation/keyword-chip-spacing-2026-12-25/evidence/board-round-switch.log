@@ -1,0 +1,74 @@
+(node:95447) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] ctx.inject unavailable; commander task @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false,
+  taskMention: false
+}
+PASS 初始：review 卡 data-round-view = 5（当前最新） — 5
+PASS 初始：轮次控件只有 ‹ / 第 5 轮 / › 三个 button，无 aria-haspopup / 菜单
+PASS 初始：非 review 卡没有轮次切换（running/done 保持静态轮次）
+PASS ‹ 上一轮：5 → 4 — 4
+PASS 第 4 轮：session 标题换成该轮会话
+PASS 第 4 轮：无关键词 → 显示旧记录/无报告原因，不渲染占位关键词 chip
+PASS 第 4 轮：时间脚注换成第 4 轮时间窗 — 今日 10:30 → 10:35 · 5m
+PASS 第 4 轮：verdict 换成该轮计数（1/1） — 1/1
+PASS 历史轮：显示提示条「正在看第 4 轮（历史）· 任务当前第 5 轮」+ 回到当前轮
+PASS 无锚点：点轮次文本不切换面板（布局保持不变） — {"calls":0,"layoutState":{"leftOpen":true,"leftWidth":280,"rightOpen":true,"rightWidth":360,"activePanel":"conversation"}}
+PASS 无锚点：只保留 1 条下方 toast（第 4 轮没有可定位的回报锚点·不会伪造回报），无上方说明条/气泡、不滚动 — notes=0 toasts=1 text=第 4 轮没有可定位的回报锚点（不会伪造回报）
+PASS 第 3 轮：session 标题 = 第三轮会话
+PASS 第 3 轮：关键词换成归档 1 词（warn）
+PASS 第 3 轮：verdict = 缺 1 项（2 项缺 1） — 缺 1 项
+PASS 有回报锚点：点文本 → 找到 data-chat-node-key 节点、scrollIntoView + 高亮
+PASS 有回报锚点：toast 已定位第 3 轮回报
+PASS 有回报锚点：无说明条
+PASS 第 2 轮：无关键词/无报告 → 提示该轮没有报告
+PASS 无回报降级：定位到同轮续派锚点并高亮 — {"key":"13:input-messagemsg-r2-continue","opts":{"block":"center","inline":"nearest","behavior":"auto"}}
+PASS 无回报降级：说明条含「第 2 轮没有回报记录」「续派记录」「不会伪造回报」 — 第 2 轮没有回报记录：已定位到该轮最近的续派记录；不会伪造回报。
+PASS 无回报降级：toast 含没有回报 + 续派记录
+PASS 回到当前轮：view=5、历史提示消失
+PASS 回到当前轮：关键词/verdict/session 恢复当前轮
+PASS 布局保护：多次点轮次文本定位后 showConversation 调用数仍为 0，左右栏状态/宽度不变 — {"calls":0,"layoutState":{"leftOpen":true,"leftWidth":280,"rightOpen":true,"rightWidth":360,"activePanel":"conversation"}}
+PASS 窄屏无会话面板：不调用 selectPanel、不收起左栏，说明条写明为保持布局未切换
+PASS 继续派发：纯图标 .dshc-board-card-icon 按钮，无可见文字，含 SVG
+PASS 继续派发：与相邻操作同 class / SVG viewBox / 尺寸 / 描边
+PASS 继续派发：aria-label / title / data-tip 写明第 6 轮，aria-expanded=false
+PASS 继续派发：tooltip CSS 含 hover / focus-visible
+PASS 点继续派发图标：卡内出现 composer，aria-expanded=true
+PASS composer：textarea 自动聚焦、placeholder、maxLength=1000 — 下一轮要做什么？例如：再加一次真实云端联调，并把结论写回卡片
+PASS composer：头写「继续派发 → 第 6 轮」，主按钮 = 通知指挥官继续派发，计数 0/1000 — 继续派发→ 第 6 轮等同于详情页底部
+PASS 空输入：不直接提交，先出「无批注」确认
+PASS 空输入确认：主按钮变「确认继续派发」+ 返回修改
+PASS 返回修改：确认说明消失，仍可编辑
+PASS 输入：计数同步 9/1000 — 9/1000
+PASS Shift+Enter：不提交、composer 仍在
+PASS 取消：收起 composer、不调用 continueTask、toast 说明草稿保留
+PASS 再次打开：草稿文本还在 — 补一次真实云端联调
+PASS Esc：收起 composer、草稿保留
+PASS Esc 后再次打开：草稿仍保留
+PASS Enter：提交调用 store.continueTask(taskId, 文本) — [{"taskId":"task_rounds","comment":"补一次真实云端联调"}]
+PASS 提交成功：composer 收起、草稿清空、toast 说明等指挥官确认
+PASS 空输入确认后：调用 continueTask，comment 为空 — {"taskId":"task_rounds"}
+PASS 推进前：正在看第 4 轮
+PASS 确认派发后：自动回当前最新轮 6，历史提示消失 — {"view":"6","current":"6"}
+PASS 确认派发后：› 禁用、‹ 可点；标签 = 第 6 轮
+PASS pendingContinue：显示「已请求继续派发第 7 轮，等待指挥官确认」行
+PASS 等待确认中再点继续派发：不重开 composer，toast 提示等待确认
+PASS 全程布局状态一致（左右栏展开/宽度/可见性不变，未调用 layout 切换） — {"calls":0,"layoutState":{"leftOpen":true,"leftWidth":280,"rightOpen":true,"rightWidth":360,"activePanel":"conversation"}}
+
+50/50 checks passed

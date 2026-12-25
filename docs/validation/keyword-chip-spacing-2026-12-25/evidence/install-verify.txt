@@ -1,0 +1,20 @@
+== after install 0.5.10 ==
+Fri Dec 25 18:44:02 CST 2026
+installed version: 0.5.10
+has prepare: False
+profile specifier: https://github.com/xx529/dsh-commander/releases/download/v0.5.10/dsh-commander-0.5.10-release.tgz
+lock: specifier: https://github.com/xx529/dsh-commander/releases/download/v0.5.10/dsh-commander-0.5.10-release.tgz
+lock: version: https://github.com/xx529/dsh-commander/releases/download/v0.5.10/dsh-commander-0.5.10-release.tgz
+lock: dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.5.10/dsh-commander-0.5.10-release.tgz:
+lock: resolution: {integrity: sha512-2+C+XKuqzI/wQgyRRpnVSIgVf2H/N0VjxtFwIbcIzL4jL6FR38bCqxfsh7YCzo/opDGhL02urnvdQPBXXOL3RA==, tarball: https://github.com/xx529/dsh-commander/releases/download/v0.5.10/dsh-c
+lock: dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.5.10/dsh-commander-0.5.10-release.tgz: {}
+-- installed SHA --
+5b30ce5007cd5eb0447fa16b2da9cd617df1093bd6895198a8261a3ae60a04ec  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+db05232ee17c8c85017bd301138eaab149f1258fd45716c6bc4eafecc73f17fe  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+5616512687b0a829a6ae993edc2dd9c82061a7497a7461f7fae44e06d2eb8e90  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/index.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+-- repo SHA --
+5b30ce5007cd5eb0447fa16b2da9cd617df1093bd6895198a8261a3ae60a04ec  packages/dsh-commander/lib/client.js
+db05232ee17c8c85017bd301138eaab149f1258fd45716c6bc4eafecc73f17fe  packages/dsh-commander/lib/window.js
+5616512687b0a829a6ae993edc2dd9c82061a7497a7461f7fae44e06d2eb8e90  packages/dsh-commander/lib/host/index.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
