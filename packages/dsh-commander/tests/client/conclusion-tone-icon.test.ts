@@ -37,22 +37,22 @@ test('BoardPage 与 TaskModal 共用 ConclusionToneIcon，且无圆点残留', (
 
 test('样式用 tone 色渲染 icon，旧圆点规则移除；窄卡仍收小尺寸', () => {
   assert.equal(STYLES.includes('dshc-concl-kw-dot'), false)
-  assert.match(STYLES, /\.dshc-concl-kw-icon \{ flex: none; width: 10px; height: 10px; margin: 2\.5px 4px 0 -4px; color: var\(--dshc-concl-tone\); \}/u)
+  assert.match(STYLES, /\.dshc-concl-kw-icon \{ flex: none; width: 9px; height: 9px; margin: 2\.5px 3px 0 -4px; color: var\(--dshc-concl-tone\); \}/u)
   assert.match(STYLES, /\.dshc-concl-kw-chip\[data-tone='positive'\] \{ --dshc-concl-tone: var\(--dsw-alias-state-success-primary\); \}/u)
   assert.match(STYLES, /\.dshc-concl-kw-chip\[data-tone='neutral'\] \{ --dshc-concl-tone: var\(--dsw-alias-label-tertiary\); \}/u)
   assert.match(STYLES, /\.dshc-concl-kw-chip\[data-tone='warn'\] \{ --dshc-concl-tone: var\(--dsw-alias-state-warn-primary\); \}/u)
   assert.match(STYLES, /\.dshc-concl-kw-chip\[data-tone='risk'\] \{ --dshc-concl-tone: var\(--dsw-alias-state-error-primary\); \}/u)
-  assert.match(STYLES, /  \.dshc-concl-kw-icon \{ width: 9px; height: 9px; margin: 2\.5px 3px 0 -3\.5px; \}/u)
-  assert.match(STYLES, /  \.dshc-concl-kw-icon \{ width: 8\.5px; height: 8\.5px; margin: 2\.5px 3px 0 -4px; \}/u)
+  assert.match(STYLES, /  \.dshc-concl-kw-icon \{ width: 8\.5px; height: 8\.5px; margin: 2px 3px 0 -3\.5px; \}/u)
+  assert.match(STYLES, /  \.dshc-concl-kw-icon \{ width: 8\.5px; height: 8\.5px; margin: 2px 3px 0 -4px; \}/u)
 })
 
 test('第 11 轮：icon→text 间距 +2 且总宽不变；positive 文字用 tone 绿，neutral/warn/risk 规则不变', () => {
-  assert.ok(STYLES.includes(".dshc-concl-kw-icon { flex: none; width: 10px; height: 10px; margin: 2.5px 4px 0 -4px; color: var(--dshc-concl-tone); }"), 'icon gap 4px (old 2px)')
+  // v0.5.18：密度收紧后仍保留 tone ICON 与文字 3px 间隔（总宽更紧，语义/颜色不变）。
+  assert.ok(STYLES.includes('.dshc-concl-kw-icon { flex: none; width: 9px; height: 9px; margin: 2.5px 3px 0 -4px; color: var(--dshc-concl-tone); }'), 'icon gap 3px on compact chip')
   assert.ok(!STYLES.includes('margin: 2.5px 2px 0 -2px'), 'old 2px gap removed')
-  assert.ok(STYLES.includes('margin: 0; padding: 2px 5px 2px 8px; border: 0; border-radius: 5px;'), 'chip default padding re-balanced')
-  assert.ok(STYLES.includes('  .dshc-concl-kw-chip { font-size: 10px; line-height: 14px; padding: 2px 4px 2px 7px; }'), '208 padding re-balanced')
-  assert.ok(STYLES.includes('  .dshc-concl-kw-chip { font-size: 9.5px; line-height: 14px; padding: 2px 3px 2px 6px; }'), '185 padding re-balanced')
-  // 默认：old outer 10 / text start 16；new icon outer -4+10+4=10 / text start 8-4+10+4=18；gap 2→4。总外宽 8+10+5=23 = old 6+10+7=23。
+  assert.ok(STYLES.includes('margin: 0; padding: 1px 4px 1px 7px; border: 0; border-radius: 5px;'), 'chip default padding re-balanced')
+  assert.ok(STYLES.includes('  .dshc-concl-kw-chip { font-size: 9.5px; line-height: 13px; padding: 1px 4px 1px 7px; }'), '208 padding re-balanced')
+  assert.ok(STYLES.includes('  .dshc-concl-kw-chip { font-size: 9.5px; line-height: 13px; padding: 1px 3px 1px 6px; }'), '185 padding re-balanced')
   assert.match(STYLES, /\.dshc-concl-kw-chip\[data-tone='positive'\] \.dshc-concl-kw-text \{ color: color-mix\(in srgb, var\(--dshc-concl-tone\) 34%, var\(--dsw-alias-label-primary\)\); \}/u)
   assert.match(STYLES, /\.dshc-concl-kw-chip\[data-tone='risk'\] \.dshc-concl-kw-text \{ color: color-mix\(in srgb, var\(--dshc-concl-tone\) 34%, var\(--dsw-alias-label-primary\)\); \}/u)
   assert.match(STYLES, /\.dshc-concl-kw-chip\[data-tone='warn'\] \.dshc-concl-kw-text \{ color: color-mix\(in srgb, var\(--dshc-concl-tone\) 24%, var\(--dsw-alias-label-primary\)\); \}/u)
@@ -63,7 +63,7 @@ test('第 11 轮：icon→text 间距 +2 且总宽不变；positive 文字用 to
 test('第 12 轮 / 第 3 轮：关键词区外框（--board）保留，微标题与计数已移除，chip 无内描边', () => {
   assert.ok(BOARD.includes('className="dshc-concl-kw dshc-concl-kw--board"'), 'BoardPage adds the --board modifier to the keyword group')
   assert.equal(MODAL.includes('dshc-concl-kw--board'), false, 'TaskModal keeps the unboxed shared chips')
-  assert.match(STYLES, /\.dshc-concl-kw--board \{\n  padding: 6px 8px; border-radius: 8px;\n  border: 1px solid color-mix\(in srgb, var\(--dsw-alias-label-primary\) 10%, var\(--dsw-alias-border-l1\)\);\n  background: color-mix\(in srgb, var\(--dsw-alias-label-primary\) 3%, var\(--dsw-alias-bg-layer-1\)\);\n\}/u)
+  assert.match(STYLES, /\.dshc-concl-kw--board \{\n  padding: 3px 6px; border-radius: 8px;\n  border: 1px solid color-mix\(in srgb, var\(--dsw-alias-label-primary\) 10%, var\(--dsw-alias-border-l1\)\);\n  background: color-mix\(in srgb, var\(--dsw-alias-label-primary\) 3%, var\(--dsw-alias-bg-layer-1\)\);\n\}/u)
   // 基础规则仍是纯 flex-wrap（TaskModal 详情无框）；边框/浅底只在 --board 上。
   assert.match(STYLES, /\.dshc-concl-kw \{ display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 5px; min-width: 0; \}/u)
   // 第 3 轮：去掉「结论关键词 / N 个」微标题与计数行，也不再有内层 list 包装；chips 直接在外围框内。

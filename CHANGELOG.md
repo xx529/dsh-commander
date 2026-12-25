@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.18 — 2026-12-26
+
+### 变更（任务卡恢复紧凑密度 · task_my39hpv46d9a59 第 1 轮）
+
+- **用户反馈**：「现在任务卡改了之后，行间距和边距比之前宽了，我还是希望像之前那样紧凑一点，这样我在一个界面能看到更多的任务卡」。第 1 轮先按紧凑密度落地，保留 v0.5.13/v0.5.14 的全列统一结构与全部信息 / 交互。
+- **卡容器**：gap **10→3px**、padding **12→8px 10px**（v0.5.11 为 gap5 / padding 10 12）。标题 **15px/650 行高20.4 → 13.5px/600 行高18px**（与 v0.5.11 相同）；身份行 gap **4→2px**（行高仍 16）；脚注 `padding-top` **8→5px**、gap **4 8→3 6**；`data-round-time` row-gap **3→2**。
+- **顶行仍保留**：工作区 chip **26→24px**（≤208 22px）、内边距 `0 9 0 7`（≤185 `0 7 0 6`）、icon slot **18→16**、字号 **11.5→10.5**；仍大于 v0.5.11 的 16px，保留颜色底 + 文件夹 icon + 左内边距。顶行 min-height 26→24；gap 4 8→3 6。
+- **顶行角标统一壳同步收紧**（仍全类型统一）：高 **24→22px**（≤208 20）、padding **0 7**（≤208 0 6）、gap **4→3**、字号 **10.5→10 / 650**、icon **11→10**、verdict 同规格。布局算法（1–3 个单行、4 个 ≤185 2×2、5 个 3+2、整组换行）不变。
+- **待验收专属区**：round-well min-height **34→24**、padding **4 4 4 10→1 4 1 8**、gap 6→4、round 步进 / 标签 / 切换 **24→20px 高**（label font 11.5→10.5）；关键词 well padding **6 8→3 6**（≤185 3 5）、chip padding **2 5 2 8→1 4 1 7**、字号/行高 **10.5/15→10/14**、tone icon **10→9**（gap 4→3）；均保留外框 / tone ICON / 文字轻染 / 全部关键词。
+- **其它卡内行**：activity 行高 **24→22**、margin-top 1→0；Timeline badge padding **6 8→4 7**；依赖条 gap 2→1、margin-top 2→0；`round-hint` padding 6 8→4 7、行高 15→14；`continue-pending` padding 4 6→2 6、gap 5→4。
+- **五列统一收紧**；紧凑模式（`data-density=compact`，**含 foreign-sessions 会话卡**）沿用既有 7 10 / gap 3 / 单行标题的 51px 规格，本轮未改（已是最紧，无额外压缩）；foreign-sessions 的数据源、交互、标签、整卡点击 / dismiss / markRead 原样不动。
+- **未隐藏任何信息**：顶行标签、标题（仍两行 clamp）、需求/会话 ICON 两行、轮次 switching、关键词、Timeline 百分比/阶段、activity 工具行、footer 时间→时长/步数→能力计数、操作栏、composer、旧记录降级全部保留；四宽 `whenVisible` / `capVisible` / `runVisible` / `stepsVisible` 均 true。
+- **实测**:真实 Chrome 暗/亮 × 252/220/196/164，10 卡 fixture（含 Timeline 100% + 8 阶段 + read_image 工具行）：典型详细卡 **161.4→123px**（−23.8%，回到 v0.5.11 的 123px）；待验收卡 276.4→177（−36.0%）、四角标 309.7→223.8（−27.7%）、Timeline 276.8→197（−28.8%）、旧记录 189.4→123（−35.1%）。按 733px 列体 / 8px gap 口径，典型卡同屏 **4→5 张**（v0.5.11 也是 5），待验收 **2→4**。before v0.5.17 72/104 checks，after 104/104。
+- **验证**：typecheck PASS、全量 **1286/1286**、build / build:native / verify-bundle PASS、全量 client harness PASS（`board-unified-card` 19/19、`board-conclusion-tags` 84/84、`foreign-sessions` 35/35、`board-round-switch` 50/50）；详见 `docs/validation/task-card-density-compact-2026-12-26/REPORT.md`。
+- **部署**：仅 Client（`lib/client.js`）→ 安装后先硬刷新 ⌘R；若未生效再 ⌘Q 重开 DSH。未自动重启。包版本 0.5.18，`engines.dsh` 沿用 v0.5.17 的 rc.5 声明（`>=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0`）。
+
 ## 0.5.17 — 2026-12-26
 
 ### 变更（DSH 0.3.0-rc.5 兼容声明）

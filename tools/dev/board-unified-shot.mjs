@@ -112,6 +112,7 @@ try {
           const topRect = topEl ? rect(topEl) : null
           return {
             id: card.dataset.taskId, status: card.dataset.status, width: r(cb.width), height: r(cb.height),
+            cardText: (card.textContent ?? '').replace(/\s+/g, ' ').trim(),
             scrollW: card.scrollWidth, clientW: card.clientWidth,
             childOut: out, overflowX: card.scrollWidth > card.clientWidth + 1,
             title: card.querySelector('.dshc-board-card-title')?.textContent ?? '',
@@ -151,15 +152,31 @@ try {
       if (bad.length) console.log('  BAD: ' + JSON.stringify(bad.map(c => ({ id: c.id, overflowX: c.overflowX, childOut: c.childOut, whenVisible: c.whenVisible, capVisible: c.capVisible, wsHasFolder: c.wsHasFolder, wsBg: c.wsBg }))))
     }
   }
+  // v0.5.18 密度对照：沿用 1440×900 下 733px 列体可视高度（见 docs/validation/task-card-density-2026-12-10/REPORT.md），
+  // 详细模式列体内 gap 8px。capacity = floor((733 + 8) / (cardH + 8))。
+  const DENSITY_REF = { columnBodyViewportPx: 733, columnGapPx: 8 }
+  for (const c of Object.values(report.cases)) {
+    const byId = Object.fromEntries(c.cardsInfo.map(x => [x.id, x]))
+    const fit = h => Math.floor((DENSITY_REF.columnBodyViewportPx + DENSITY_REF.columnGapPx) / (h + DENSITY_REF.columnGapPx))
+    c.density = {
+      standardCardHeight: byId['t-draft']?.height ?? null,
+      standardCardsFit: byId['t-draft'] ? fit(byId['t-draft'].height) : null,
+      reviewHeight: byId['t-review']?.height ?? null, reviewCardsFit: byId['t-review'] ? fit(byId['t-review'].height) : null,
+      reviewFourHeight: byId['t-review-four']?.height ?? null, reviewFourCardsFit: byId['t-review-four'] ? fit(byId['t-review-four'].height) : null,
+      timelineHeight: byId['t-timeline']?.height ?? null, timelineCardsFit: byId['t-timeline'] ? fit(byId['t-timeline'].height) : null,
+    }
+  }
+  report.densityReference = { ...DENSITY_REF, formula: 'floor((733 + 8) / (cardHeight + 8))', baseline: 'v0.5.11 标准详细卡 123px / 同屏 5 张；v0.5.17 161.4px / 同屏 4 张' }
   const checks = []
   const check = (name, ok, detail = '') => { checks.push({ name, ok: Boolean(ok), detail }); if (!ok) console.log('FAIL ' + name + (detail === '' ? '' : ' — ' + detail)) }
   for (const [key, c] of Object.entries(report.cases)) {
     const items = c.cardsInfo
     check(`${key} 无横向溢出/越界`, items.every(x => !x.overflowX && x.childOut === 0))
-    check(`${key} chip 文本不截断（9 张卡）`, items.every(x => x.chip && x.chip.textClipped === false && x.chip.chipClipped === false))
+    check(`${key} chip 文本不截断（10 张卡）`, items.every(x => x.chip && x.chip.textClipped === false && x.chip.chipClipped === false))
+    check(`${key} 时间与能力计数全宽可见（未靠隐藏信息变矮）`, items.every(x => x.whenVisible === true && x.capVisible === true) && items.filter(x => x.id === 't-running' || x.id === 't-timeline').every(x => x.runVisible === true && x.stepsVisible === true))
     check(`${key} icon 左侧有内边距（>=6px）`, items.every(x => x.chip && x.chip.iconLeftGap !== null && x.chip.iconLeftGap >= 6))
-    const expectedChipH = key.endsWith('-252') ? 26 : 24
-    check(`${key} 工作区 chip 高度=${expectedChipH}px（略放大）`, items.every(x => x.chip && Math.abs(x.chip.height - expectedChipH) < 0.6))
+    const expectedChipH = key.endsWith('-252') ? 24 : 22
+    check(`${key} 工作区 chip 高度=${expectedChipH}px（紧凑版，仍大于 v0.5.11 的 16px）`, items.every(x => x.chip && Math.abs(x.chip.height - expectedChipH) < 0.6))
     check(`${key} 没有孤立单角标换行`, items.every(x => !x.flags || x.flags.orphan === false))
     const three = items.find(x => x.id === 't-review'); const four = items.find(x => x.id === 't-review-four')
     check(`${key} 3 角标同排`, three?.flags?.rowCount === 1 && three?.flags?.rowCounts?.[0] === 3 && three?.flags?.orphan === false)
@@ -168,8 +185,11 @@ try {
     const styleKeys = ['height', 'radius', 'padL', 'padR', 'fontSize', 'fontWeight', 'gap', 'borderTop']
     const same = styleKeys.every(k => new Set(items3.map(i => i[k])).size === 1) && items3.every(i => i.bg !== 'rgba(0, 0, 0, 0)')
     check(`${key} verdict/未读/待确认 统一角标壳`, items3.length === 3 && same, JSON.stringify(items3.map(i => [i.text, i.height, i.radius, i.padL, i.padR, i.fontSize, i.fontWeight, i.gap, i.borderTop])))
-    const expectedFlagH = key.endsWith('-252') ? 24 : 22
+    const expectedFlagH = key.endsWith('-252') ? 22 : 20
     check(`${key} 顶行角标高度=${expectedFlagH}px`, items3.every(i => Math.abs(i.height - expectedFlagH) < 0.6))
+    check(`${key} 典型详细卡 ≤ 124px（回到 v0.5.11 的 123px 节奏）`, c.density.standardCardHeight !== null && c.density.standardCardHeight <= 124, String(c.density.standardCardHeight))
+    check(`${key} 733px 列体同屏标准卡 ≥ 5 张（v0.5.11=5；v0.5.17=4）`, c.density.standardCardsFit >= 5, `${c.density.standardCardHeight}px → ${c.density.standardCardsFit} 张`)
+    check(`${key} Timeline+activity 信息仍完整（100% / 全部 8 个阶段已完成 / read_image 行 / footer 保留）`, (() => { const t = items.find(x => x.id === 't-timeline'); return t !== undefined && (t.cardText ?? '').includes('Timeline100%') && (t.cardText ?? '').includes('全部 8 个阶段已完成') && (t.cardText ?? '').includes('read_image') && (t.cardText ?? '').includes('200m') && t.stepsVisible === true && t.whenVisible === true && t.wsHasFolder === true })())
   }
   report.checks = checks
   if (doAssert) {

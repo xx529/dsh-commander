@@ -1,0 +1,43 @@
+(node:47229) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+dark 252: cards=10 pageScrollW=1440/1440 bad=0 heights=161.4,161.4,161.4,276.8,161.4,161.4,189.4,276.4,309.7,161.4
+dark 220: cards=10 pageScrollW=1440/1440 bad=0 heights=159.4,159.4,177.4,292.8,159.4,159.4,185.4,271.4,320.7,159.4
+dark 196: cards=10 pageScrollW=1440/1440 bad=0 heights=157.5,157.5,175.5,288.9,157.5,157.5,183.5,286.5,374.1,157.5
+dark 164: cards=10 pageScrollW=1440/1440 bad=0 heights=157.5,175.9,193.5,304.9,183.5,157.5,183.5,286.5,374.1,157.5
+light 252: cards=10 pageScrollW=1440/1440 bad=0 heights=161.4,161.4,161.4,276.8,161.4,161.4,189.4,276.4,309.7,161.4
+light 220: cards=10 pageScrollW=1440/1440 bad=0 heights=159.4,159.4,177.4,292.8,159.4,159.4,185.4,271.4,320.7,159.4
+light 196: cards=10 pageScrollW=1440/1440 bad=0 heights=157.5,157.5,175.5,288.9,157.5,157.5,183.5,286.5,374.1,157.5
+light 164: cards=10 pageScrollW=1440/1440 bad=0 heights=157.5,175.9,193.5,304.9,183.5,157.5,183.5,286.5,374.1,157.5
+FAIL dark-252 工作区 chip 高度=24px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL dark-252 顶行角标高度=22px
+FAIL dark-252 典型详细卡 ≤ 124px（回到 v0.5.11 的 123px 节奏） — 161.4
+FAIL dark-252 733px 列体同屏标准卡 ≥ 5 张（v0.5.11=5；v0.5.17=4） — 161.4px → 4 张
+FAIL dark-220 工作区 chip 高度=22px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL dark-220 顶行角标高度=20px
+FAIL dark-220 典型详细卡 ≤ 124px（回到 v0.5.11 的 123px 节奏） — 159.4
+FAIL dark-220 733px 列体同屏标准卡 ≥ 5 张（v0.5.11=5；v0.5.17=4） — 159.4px → 4 张
+FAIL dark-196 工作区 chip 高度=22px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL dark-196 顶行角标高度=20px
+FAIL dark-196 典型详细卡 ≤ 124px（回到 v0.5.11 的 123px 节奏） — 157.5
+FAIL dark-196 733px 列体同屏标准卡 ≥ 5 张（v0.5.11=5；v0.5.17=4） — 157.5px → 4 张
+FAIL dark-164 工作区 chip 高度=22px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL dark-164 顶行角标高度=20px
+FAIL dark-164 典型详细卡 ≤ 124px（回到 v0.5.11 的 123px 节奏） — 157.5
+FAIL dark-164 733px 列体同屏标准卡 ≥ 5 张（v0.5.11=5；v0.5.17=4） — 157.5px → 4 张
+FAIL light-252 工作区 chip 高度=24px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL light-252 顶行角标高度=22px
+FAIL light-252 典型详细卡 ≤ 124px（回到 v0.5.11 的 123px 节奏） — 161.4
+FAIL light-252 733px 列体同屏标准卡 ≥ 5 张（v0.5.11=5；v0.5.17=4） — 161.4px → 4 张
+FAIL light-220 工作区 chip 高度=22px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL light-220 顶行角标高度=20px
+FAIL light-220 典型详细卡 ≤ 124px（回到 v0.5.11 的 123px 节奏） — 159.4
+FAIL light-220 733px 列体同屏标准卡 ≥ 5 张（v0.5.11=5；v0.5.17=4） — 159.4px → 4 张
+FAIL light-196 工作区 chip 高度=22px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL light-196 顶行角标高度=20px
+FAIL light-196 典型详细卡 ≤ 124px（回到 v0.5.11 的 123px 节奏） — 157.5
+FAIL light-196 733px 列体同屏标准卡 ≥ 5 张（v0.5.11=5；v0.5.17=4） — 157.5px → 4 张
+FAIL light-164 工作区 chip 高度=22px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL light-164 顶行角标高度=20px
+FAIL light-164 典型详细卡 ≤ 124px（回到 v0.5.11 的 123px 节奏） — 157.5
+FAIL light-164 733px 列体同屏标准卡 ≥ 5 张（v0.5.11=5；v0.5.17=4） — 157.5px → 4 张
+wrote /tmp/r4-shots-before-final/unified-geometry.json

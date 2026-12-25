@@ -48,13 +48,15 @@ test('ready dependency edges stay visible on the board background', () => {
  * 标题行 → 胶囊行（工作区 / 优先级 / 轮次）→ 底行。
  * 三项共用同一套 18px chip shell；胶囊行不换行，工作区可收缩省略。
  */
-test('card title is 15px/650 with the two-line clamp preserved', () => {
+test('card title is 13.5px/600 with 18px line and the two-line clamp preserved', () => {
   const title = block(STYLES, '.dshc-board-card-title')
-  assert.match(title, /font-size:\s*15px;/u)
-  assert.match(title, /font-weight:\s*650;/u)
+  assert.match(title, /font-size:\s*13\.5px;/u)
+  assert.match(title, /font-weight:\s*600;/u)
   assert.match(title, /line-height:\s*var\(--dshc-board-title-line\);/u)
   assert.match(title, /-webkit-line-clamp:\s*2;/u)
-  assert.match(block(STYLES, '.dshc-board-card'), /--dshc-board-title-line:\s*20\.4px;/u)
+  assert.match(block(STYLES, '.dshc-board-card'), /--dshc-board-title-line:\s*18px;/u)
+  // v0.5.18 紧凑密度：卡 padding 8 10 / gap 3（v0.5.17: 12 / 10）。
+  assert.match(block(STYLES, '.dshc-board-card'), /gap:\s*3px; padding:\s*8px 10px;/u)
 })
 
 /**
@@ -96,13 +98,13 @@ test('per-card density toggle is hover-only and never reserves layout', () => {
 
   const sep = block(STYLES, '.dshc-board-card-action-sep')
   assert.match(sep, /width:\s*1px;/u)
-  assert.match(sep, /height:\s*14px;/u)
+  assert.match(sep, /height:\s*12px;/u)
 })
 
 test('card property grid has two 16px rows with an icon column and auto right status', () => {
   const card = block(STYLES, '.dshc-board-card')
   assert.match(card, /--dshc-board-identity-line:\s*16px;/u)
-  assert.match(card, /--dshc-board-identity-gap:\s*4px;/u)
+  assert.match(card, /--dshc-board-identity-gap:\s*2px;/u)
   assert.match(card, /--dshc-board-identity-icon:\s*16px;/u)
   assert.match(card, /--dshc-board-identity-x-gap:\s*6px;/u)
   assert.doesNotMatch(card, /--dshc-board-identity-label-width/u)
@@ -277,22 +279,22 @@ test('A2 highlight uses one shared identity-row rail for requirement and session
 
 test('narrow containers shrink type and controls without hiding any time info', () => {
   const narrow = STYLES.slice(STYLES.indexOf('@container card (max-width: 208px)'), STYLES.indexOf('@container card (max-width: 185px)'))
-  assert.match(narrow, /\.dshc-board-card-title \{ font-size: 14\.5px; \}/u)
+  assert.match(narrow, /\.dshc-board-card-title \{ font-size: 13\.5px; \}/u)
   assert.match(narrow, /\.dshc-board-card-identity-text \{ font-size: 10\.5px; \}/u)
-  assert.match(narrow, /\.dshc-concl-kw-chip \{ font-size: 10px; line-height: 14px; padding: 2px 4px 2px 7px; \}/u)
+  assert.match(narrow, /\.dshc-concl-kw-chip \{ font-size: 9\.5px; line-height: 13px; padding: 1px 4px 1px 7px; \}/u)
   assert.doesNotMatch(narrow, /dshc-board-card-when/u)
   const tight = STYLES.slice(STYLES.indexOf('@container card (max-width: 185px)'), STYLES.indexOf('@container card (max-width: 185px)') + 3000)
-  assert.match(tight, /\.dshc-board-card-title \{ font-size: 14px; line-height: 1\.32; \}/u)
-  assert.match(tight, /\.dshc-round-step \{ width: 20px; height: 22px; \}/u)
-  assert.match(tight, /\.dshc-round-label \{ height: 22px; padding: 0 4px; font-size: 11px; \}/u)
-  assert.match(tight, /\.dshc-board-card-icon \{ width: 20px; height: 24px; \}/u)
+  assert.match(tight, /\.dshc-board-card-title \{ font-size: 13px; line-height: 1\.3; \}/u)
+  assert.match(tight, /\.dshc-round-step \{ width: 20px; height: 20px; \}/u)
+  assert.match(tight, /\.dshc-round-label \{ height: 20px; padding: 0 4px; font-size: 10\.5px; \}/u)
+  assert.match(tight, /\.dshc-board-card-icon \{ width: 20px; height: 20px; \}/u)
   assert.doesNotMatch(tight, /dshc-board-card-when[^}]*display:\s*none/u)
   // v0.5.14：chip 放大 + icon 留边距；角标缩到 22/10→9.5，4 个角标用 2×2 网格避免孤立掉行。
-  assert.match(narrow, /\.dshc-board-card-top \.dshc-ws-chip \{ height: 24px; padding: 0 9px 0 8px; gap: 5px; font-size: 11px; \}/u)
-  assert.match(narrow, /\.dshc-board-card-top \.dshc-board-card-flags > \* \{ height: 22px; padding: 0 7px; gap: 3px; font-size: 10px; \}/u)
-  assert.match(tight, /\.dshc-board-card-top \.dshc-ws-chip \{ height: 24px; padding: 0 8px 0 7px; gap: 5px; font-size: 10\.5px; \}/u)
+  assert.match(narrow, /\.dshc-board-card-top \.dshc-ws-chip \{ height: 22px; padding: 0 8px 0 7px; gap: 5px; font-size: 10px; \}/u)
+  assert.match(narrow, /\.dshc-board-card-top \.dshc-board-card-flags > \* \{ height: 20px; padding: 0 6px; gap: 3px; font-size: 9\.5px; \}/u)
+  assert.match(tight, /\.dshc-board-card-top \.dshc-ws-chip \{ height: 22px; padding: 0 7px 0 6px; gap: 4px; font-size: 10px; \}/u)
   assert.match(tight, /\.dshc-board-card-top \.dshc-board-card-flags\[data-flag-count='4'\] \{ display: grid; grid-template-columns: repeat\(2, auto\); justify-content: end; \}/u)
-  assert.match(tight, /\.dshc-concl-kw--board \{ padding: 6px 7px; \}/u)
+  assert.match(tight, /\.dshc-concl-kw--board \{ padding: 3px 5px; \}/u)
   assert.equal(STYLES.includes('dshc-concl-kw-list'), false)
   assert.equal(STYLES.includes('dshc-concl-kw-head'), false)
 })
@@ -557,8 +559,8 @@ test('hover left status bar is removed; status stays in the column header', () =
 test('card actions overlay the foot right side without reserving height', () => {
   const actions = block(STYLES, '.dshc-board-card-actions')
   assert.match(actions, /position:\s*absolute;/u)
-  assert.match(actions, /right:\s*8px;/u)
-  assert.match(actions, /bottom:\s*6px;/u)
+  assert.match(actions, /right:\s*7px;/u)
+  assert.match(actions, /bottom:\s*4px;/u)
   assert.match(actions, /opacity:\s*0;/u)
   assert.match(actions, /pointer-events:\s*none;/u)
   // A v3：操作不再占一行 20px 空位，hover 才接管底行右端。
@@ -574,8 +576,8 @@ test('card actions overlay the foot right side without reserving height', () => 
   assert.match(capFade, /opacity:\s*0;/u)
 
   const icon = block(STYLES, '.dshc-board-card-icon')
-  assert.match(icon, /width:\s*26px;/u)
-  assert.match(icon, /height:\s*26px;/u)
+  assert.match(icon, /width:\s*22px;/u)
+  assert.match(icon, /height:\s*20px;/u)
   assert.match(block(STYLES, '.dshc-board-card-icon:focus-visible'), /outline:\s*2px solid/u)
   assert.match(block(STYLES, '.dshc-board-card-run'), /font-variant-numeric:\s*tabular-nums;/u)
 })
@@ -584,7 +586,7 @@ test('card foot wraps and keeps time + duration + steps + capability at every wi
   const foot = block(STYLES, '.dshc-board-card-foot')
   assert.match(foot, /display:\s*flex;/u)
   assert.match(foot, /flex-wrap:\s*wrap;/u)
-  assert.match(foot, /padding-top:\s*8px;/u)
+  assert.match(foot, /padding-top:\s*5px;/u)
   assert.match(foot, /min-height:\s*14px;/u)
   assert.match(foot, /border-top:\s*1px solid var\(--dsw-alias-border-l1\);/u)
   const run = block(STYLES, '.dshc-board-card-run-group')
@@ -623,12 +625,12 @@ test('unread review marker is a small badge plus a subtle card outline', () => {
   assert.doesNotMatch(card, /border-left/u)
 })
 
-test('top row: 26px workspace chip with left padding + one 24px flag shell; whole flag group wraps', () => {
+test('top row (v0.5.18 compact): 24px chip + 22px flag shell; whole flag group wraps', () => {
   const card = block(STYLES, '.dshc-board-card')
-  assert.match(card, /--dshc-board-title-line:\s*20\.4px;/u)
+  assert.match(card, /--dshc-board-title-line:\s*18px;/u)
 
   const title = block(STYLES, '.dshc-board-card-title')
-  assert.match(title, /font-size:\s*15px;/u)
+  assert.match(title, /font-size:\s*13\.5px;/u)
   assert.match(title, /line-height:\s*var\(--dshc-board-title-line\);/u)
 
   const top = block(STYLES, '.dshc-board-card-top')
@@ -636,50 +638,46 @@ test('top row: 26px workspace chip with left padding + one 24px flag shell; whol
   assert.match(top, /flex-wrap:\s*wrap;/u)
   assert.match(top, /align-items:\s*center;/u)
   assert.match(top, /justify-content:\s*space-between;/u)
-  assert.match(top, /gap:\s*4px 8px;/u)
-  assert.match(top, /min-height:\s*26px;/u)
+  assert.match(top, /gap:\s*3px 6px;/u)
+  assert.match(top, /min-height:\s*24px;/u)
   assert.match(top, /--dshc-board-ws-chip-reserve:\s*0px;/u)
 
   const topWs = block(STYLES, '.dshc-board-card-top .dshc-ws-chip')
-  assert.match(topWs, /height:\s*26px;/u)
-  assert.match(topWs, /padding:\s*0 10px 0 8px;/u)
-  assert.match(topWs, /gap:\s*6px;/u)
-  assert.match(topWs, /font-size:\s*11\.5px;/u)
-  assert.match(block(STYLES, '.dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-text'), /font-size:\s*11\.5px; line-height: 24px;/u)
-  assert.match(block(STYLES, '.dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-icon'), /width:\s*18px; height: 18px;/u)
-  assert.match(block(STYLES, '.dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-icon-svg'), /width:\s*14px; height: 14px;/u)
+  assert.match(topWs, /height:\s*24px;/u)
+  assert.match(topWs, /padding:\s*0 9px 0 7px;/u)
+  assert.match(topWs, /gap:\s*5px;/u)
+  assert.match(topWs, /font-size:\s*10\.5px;/u)
+  assert.match(block(STYLES, '.dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-text'), /font-size:\s*10\.5px; line-height: 22px;/u)
+  assert.match(block(STYLES, '.dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-icon'), /width:\s*16px; height: 16px;/u)
+  assert.match(block(STYLES, '.dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-icon-svg'), /width:\s*13px; height: 13px;/u)
 
   const topFlags = block(STYLES, '.dshc-board-card-top .dshc-board-card-flags')
   assert.match(topFlags, /margin-left:\s*auto;/u)
-  assert.match(topFlags, /min-height:\s*24px;/u)
+  assert.match(topFlags, /min-height:\s*22px;/u)
   assert.match(topFlags, /flex-wrap:\s*wrap;/u)
   assert.match(topFlags, /justify-content:\s*flex-end;/u)
 
-  // 所有同位置角标（verdict / 未读 / 待确认 / 继续派发 / 待报 / 排队中 / owner）统一同一套壳。
   const flagShell = block(STYLES, '.dshc-board-card-top .dshc-board-card-flags > *')
-  assert.match(flagShell, /height:\s*24px;/u)
-  assert.match(flagShell, /padding:\s*0 8px;/u)
+  assert.match(flagShell, /height:\s*22px;/u)
+  assert.match(flagShell, /padding:\s*0 7px;/u)
   assert.match(flagShell, /border-radius:\s*6px;/u)
-  assert.match(flagShell, /gap:\s*4px;/u)
-  assert.match(flagShell, /font-size:\s*10\.5px;/u)
+  assert.match(flagShell, /gap:\s*3px;/u)
+  assert.match(flagShell, /font-size:\s*10px;/u)
   assert.match(flagShell, /font-weight:\s*650;/u)
   assert.match(flagShell, /border:\s*1px solid color-mix\(in srgb, currentColor 34%, transparent\);/u)
   assert.match(flagShell, /background:\s*color-mix\(in srgb, currentColor 13%, transparent\);/u)
-  assert.match(block(STYLES, '.dshc-board-card-top .dshc-board-card-flags svg'), /width:\s*11px; height: 11px;/u)
+  assert.match(block(STYLES, '.dshc-board-card-top .dshc-board-card-flags svg'), /width:\s*10px; height: 10px;/u)
 
-  // 4 个用 2×2；5 个用 3+2，避免单个角标孤立掉到第二行。
   assert.match(STYLES, /\.dshc-board-card-top \.dshc-board-card-flags\[data-flag-count='5'\] \{ display: grid; grid-template-columns: repeat\(3, auto\); justify-content: end; \}/u)
   assert.match(STYLES, /\.dshc-board-card-top \.dshc-board-card-flags\[data-flag-count='4'\] \{ display: grid; grid-template-columns: repeat\(2, auto\); justify-content: end; \}/u)
 
   const verdict = block(STYLES, '.dshc-concl-verdict')
-  assert.match(verdict, /height:\s*24px;/u)
-  assert.match(verdict, /padding:\s*0 8px;/u)
-  assert.match(verdict, /font-size:\s*10\.5px;/u)
+  assert.match(verdict, /height:\s*22px;/u)
+  assert.match(verdict, /padding:\s*0 7px;/u)
+  assert.match(verdict, /font-size:\s*10px;/u)
   assert.match(verdict, /font-weight:\s*650;/u)
 
-  // 标题独立一行，不再与角标共享首行。
   assert.match(block(STYLES, '.dshc-board-card-head'), /align-items:\s*flex-start;/u)
-  // 紧凑卡 / 外来卡的通用 badge 尺寸不变。
   assert.match(block(STYLES, '.dshc-board-badge'), /height:\s*15px;/u)
 })
 

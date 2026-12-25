@@ -78,3 +78,51 @@
 - client harness 全 PASS：`board-unified-card` **19/19**（9 卡：3 角标 review + 4 角标 review；ICON aria-label；无微标题；data-flag-count；统一壳/网格 CSS）、`board-conclusion-tags` 84/84、`foreign-sessions` 35/35、`board-round-switch` 50/50 等；`board-panel` / `interact` 等原有断言通过。
 - 真实 Chrome（`tools/dev/board-unified-shot.mjs --assert 1`）：暗/亮 × 252/220/196/164，9 卡 × 8 组，**72/72** geometry checks；before（v0.5.13）同 fixture 有 orphan 与 chip pad 0；after 无孤立角标（3 角标单行；4 角标 252/220 单行、196/164 2×2），chip textClipped/chipClipped=false、iconLeftGap≥6、无横向溢出；对比图 `docs/validation/board-card-unified-2026-12-26/evidence/compare-shots/compare-{dark,light}-{252,220,196,164}.png`。
 - 版本 0.5.14，Release/资产 SHA/安装见 `docs/validation/board-card-unified-2026-12-26/REPORT.md`。
+
+
+## 7. 紧凑密度恢复（v0.5.18 · 2026-12-26 · task_my39hpv46d9a59）
+
+> 用户：「现在任务卡改了之后，行间距和边距比之前宽了，我还是希望像之前那样紧凑一点，这样我在一个界面能看到更多的任务卡」。
+> 仅 Client `src/client/styles.ts`（+ 测试 / 截图脚本）；不改 Host / 状态机 / 审批 / 权限 / DDL / 路由 / DSH 宿主；**保留第 6 节全部结构与信息**（工作区 chip 颜色底 + 文件夹 icon + 文本、顶行角标统一壳、需求/会话 ICON、标题、round-well/关键词 well、tone ICON、发丝线 footer、hover 操作栏、composer、轮次切换与定位、旧记录降级、v0.5.12 foreign-sessions）。数值基线见 `docs/validation/task-card-density-compact-2026-12-26/REPORT.md`。
+
+### 7.1 数值（v0.5.17 → v0.5.18；v0.5.11 参考）
+
+| 项 | v0.5.17 | v0.5.18 | v0.5.11 参考 |
+|---|---:|---:|---:|
+| `.dshc-board-card` gap / padding | 10 / 12 | **3 / 8px 10px** | 5 / 10px 12px |
+| 标题 font-weight / font-size / line-height | 650 / 15 / 20.4 | **600 / 13.5 / 18** | 600 / 13.5 / 18 |
+| `--dshc-board-identity-gap` | 4 | **2**（行高 16、icon 16、x-gap 6 不变） | 2 |
+| 顶行 min-height / gap | 26 / 4 8 | **24 / 3 6** | —（旧卡有 3 行身份） |
+| 工作区 chip（252）高 / padding / font / icon | 26 / `0 10 0 8` / 11.5 / 18 | **24 / `0 9 0 7` / 10.5 / 16** | 16 / `0 6 0 0` / 10 / —（在身份行） |
+| 工作区 chip（≤208；220/196/164） | 24 / `0 9 0 8`（≤185 `0 8 0 7`）/ 11（≤185 10.5） | **22 / `0 8 0 7`（≤185 `0 7 0 6`）/ 10 / 16** | — |
+| 顶行角标统一壳 高 / padding / gap / font / icon | 24 / `0 8` / 4 / 10.5 / 11 | **22 / `0 7` / 3 / 10 / 10** | —（旧角标非统一壳） |
+| 角标（≤208；220/196/164） | 22 / `0 7` / 3 / 10 / 10 | **20 / `0 6` / 3 / 9.5 / 9.5** | — |
+| verdict | 24 / `0 8` / font 10.5 / icon 11 | **22 / `0 7` / 10 / 10** | — |
+| round-well min-height / padding / gap | 34 / `4 4 4 10` / 6 | **24 / `1 4 1 8` / 4** | 无（待验收轮次切换 v0.5.13 新增） |
+| round 切换 / 步进 / 标签 高；label font | 24 / 24 / 24；11.5 | **20 / 20 / 20；10.5** | — |
+| 关键词 well padding | 6 8（≤185 6 7） | **3 6（≤185 3 5）** | 4 7 |
+| 关键词 chip padding / font / line-height | `2 5 2 8` / 10.5 / 15 | **`1 4 1 7` / 10 / 14** | —（v0.5.10 旧 chip） |
+| tone icon / icon 右间距 | 10 / 4 | **9 / 3**（≤208/185 8.5） | — |
+| footer gap / padding-top；`data-round-time` row-gap | 4 8 / 8；3 | **3 6 / 5；2** | 8 / 6；— |
+| 操作栏 right / bottom；按钮；分隔线 | 8 / 6；26×26；1×14 margin 0 3 | **7 / 4；22×20；1×12 margin 0 2**（≤185 20×20） | —（v0.5.13 新增） |
+| activity 行 / margin | 24 / 1 | **22 / 0** | —（activity 更早已有） |
+| Timeline badge padding；deps gap/margin；round-hint padding/line-height；continue-pending padding/gap | 6 8；2/2；6 8/15；4 6/5 | **4 7；1/0；4 7/14；2 6/4** | — |
+
+### 7.2 分列 / foreign-sessions
+
+- **五列统一收紧**：所有详细卡共享 `.dshc-board-card` 基类及同一条 `@container card` 响应式；没有按列分叉尺寸。
+- **foreign-sessions 会话卡**：`ForeignSessionCard` 使用 `data-density="compact"`，沿用既有的紧凑卡规则（padding 7 10 / gap 3 / 单行 12.5px 标题，约 51px）；本轮未改其 CSS / 数据源 / 交互。它不受详细卡基类新值影响（compact 规则覆盖）。
+- **紧凑模式**（用户手动切「紧凑」）仍为 51px 规格（7/10 / gap3），本轮未改。
+
+### 7.3 验证（v0.5.18）
+
+- `board-unified-card` fixture 扩为 **10 卡**：新增 `t-timeline`（running + workTimeline 100% / 8 阶段全完成 + `read_image` activity），以复现用户截图中的高信息量运行中卡；断言更新到 v0.5.18 数值（chip 24/22、flags 22/20、title 13.5/600、card gap3/padding 8 10、well 3 6、round-step 20 等）。
+- `board-styles` / `conclusion-tone-icon` / `board-conclusion-tags` / `board-round-time` 中旧数值断言同步更新；新增「各宽标准卡 ≤124px」「733px 列体同屏 ≥5 张」「Timeline100% / 全部 8 个阶段已完成 / read_image / 200ms 仍在」「when/cap/run/steps visible」等断言。
+- 真实 Chrome `tools/dev/board-unified-shot.mjs --assert 1`（暗/亮 × 252/220/196/164，10 卡）：**104/104 checks**；同 fixture v0.5.17 before 72/104（32 项不符：chip 26/24、flags 24/22、title 15/650、card gap10/padding12、标准卡 157.5–161.4px、同屏 4 张等）。同脚本另存 v0.5.11 基线（50/104：旧版没有顶行/统一角标/ICON 等新特性，只用于卡高对照）。
+- 单测 **1286/1286**、typecheck、build、build:native、verify-bundle、全量 client harness 全 PASS。
+
+### 7.4 结论
+
+- 典型详细卡（252）**161.4 → 123px（−38.4px / −23.8%）**，与 v0.5.11 的 123px 持平；733px 列体 / gap 8 口径下 **4 → 5 张**（v0.5.11 为 5）。
+- 重卡同幅下降：review 276.4→177（−36.0%，同屏 2→4）、review-four 309.7→223.8（−27.7%，2→3）、Timeline 276.8→197（−28.8%，2→3）、legacy 189.4→123（−35.1%，3→5）。
+- 220/196/164 标准卡 121 / 119.9 / 119.9px，同屏均为 5 张（before 4 张）。v0.5.11 在 ≤220 曾隐藏 footer 的绝对时间，本轮**不隐藏**（`whenVisible=true`）；这正是窄宽下比旧卡略高（如 running 136.9 vs 旧 123）的来源，属于保留信息的代价而非回归。

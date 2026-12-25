@@ -1,0 +1,71 @@
+(node:47306) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+dark 252: cards=10 pageScrollW=1440/1440 bad=0 heights=123,123,123,226,123,123,123,157,203.3,123
+dark 220: cards=10 pageScrollW=1440/1440 bad=8 heights=123,123,123,226,123,123,123,174,218.3,123
+  BAD: [{"id":"t-draft","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(58, 28, 37)"},{"id":"t-proposed","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-running","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-timeline","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-queued","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-blocked","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-legacy","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-done","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"}]
+dark 196: cards=10 pageScrollW=1440/1440 bad=8 heights=123,123,123,226,123,123,141,191,248.6,123
+  BAD: [{"id":"t-draft","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(58, 28, 37)"},{"id":"t-proposed","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-running","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-timeline","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-queued","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-blocked","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-legacy","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-done","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"}]
+dark 164: cards=10 pageScrollW=1440/1440 bad=9 heights=123,141,123,224,123,123,141,191,248.6,123
+  BAD: [{"id":"t-draft","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(58, 28, 37)"},{"id":"t-proposed","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-running","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-timeline","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-queued","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-blocked","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-legacy","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-review-four","overflowX":true,"childOut":0,"whenVisible":true,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"},{"id":"t-done","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(16, 49, 47)"}]
+light 252: cards=10 pageScrollW=1440/1440 bad=0 heights=123,123,123,226,123,123,123,157,203.3,123
+light 220: cards=10 pageScrollW=1440/1440 bad=8 heights=123,123,123,226,123,123,123,174,218.3,123
+  BAD: [{"id":"t-draft","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(253, 236, 239)"},{"id":"t-proposed","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-running","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-timeline","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-queued","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-blocked","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-legacy","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-done","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"}]
+light 196: cards=10 pageScrollW=1440/1440 bad=8 heights=123,123,123,226,123,123,141,191,248.6,123
+  BAD: [{"id":"t-draft","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(253, 236, 239)"},{"id":"t-proposed","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-running","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-timeline","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-queued","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-blocked","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-legacy","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-done","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"}]
+light 164: cards=10 pageScrollW=1440/1440 bad=9 heights=123,141,123,224,123,123,141,191,248.6,123
+  BAD: [{"id":"t-draft","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(253, 236, 239)"},{"id":"t-proposed","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-running","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-timeline","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-queued","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-blocked","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-legacy","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-review-four","overflowX":true,"childOut":0,"whenVisible":true,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"},{"id":"t-done","overflowX":false,"childOut":0,"whenVisible":false,"capVisible":true,"wsHasFolder":true,"wsBg":"rgb(230, 247, 244)"}]
+FAIL dark-252 icon 左侧有内边距（>=6px）
+FAIL dark-252 工作区 chip 高度=24px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL dark-252 3 角标同排
+FAIL dark-252 4 角标规则：单排或 2×2，不掉单
+FAIL dark-252 verdict/未读/待确认 统一角标壳 — []
+FAIL dark-220 时间与能力计数全宽可见（未靠隐藏信息变矮）
+FAIL dark-220 icon 左侧有内边距（>=6px）
+FAIL dark-220 工作区 chip 高度=22px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL dark-220 3 角标同排
+FAIL dark-220 4 角标规则：单排或 2×2，不掉单
+FAIL dark-220 verdict/未读/待确认 统一角标壳 — []
+FAIL dark-220 Timeline+activity 信息仍完整（100% / 全部 8 个阶段已完成 / read_image 行 / footer 保留）
+FAIL dark-196 时间与能力计数全宽可见（未靠隐藏信息变矮）
+FAIL dark-196 icon 左侧有内边距（>=6px）
+FAIL dark-196 工作区 chip 高度=22px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL dark-196 3 角标同排
+FAIL dark-196 4 角标规则：单排或 2×2，不掉单
+FAIL dark-196 verdict/未读/待确认 统一角标壳 — []
+FAIL dark-196 Timeline+activity 信息仍完整（100% / 全部 8 个阶段已完成 / read_image 行 / footer 保留）
+FAIL dark-164 无横向溢出/越界
+FAIL dark-164 时间与能力计数全宽可见（未靠隐藏信息变矮）
+FAIL dark-164 icon 左侧有内边距（>=6px）
+FAIL dark-164 工作区 chip 高度=22px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL dark-164 3 角标同排
+FAIL dark-164 4 角标规则：单排或 2×2，不掉单
+FAIL dark-164 verdict/未读/待确认 统一角标壳 — []
+FAIL dark-164 Timeline+activity 信息仍完整（100% / 全部 8 个阶段已完成 / read_image 行 / footer 保留）
+FAIL light-252 icon 左侧有内边距（>=6px）
+FAIL light-252 工作区 chip 高度=24px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL light-252 3 角标同排
+FAIL light-252 4 角标规则：单排或 2×2，不掉单
+FAIL light-252 verdict/未读/待确认 统一角标壳 — []
+FAIL light-220 时间与能力计数全宽可见（未靠隐藏信息变矮）
+FAIL light-220 icon 左侧有内边距（>=6px）
+FAIL light-220 工作区 chip 高度=22px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL light-220 3 角标同排
+FAIL light-220 4 角标规则：单排或 2×2，不掉单
+FAIL light-220 verdict/未读/待确认 统一角标壳 — []
+FAIL light-220 Timeline+activity 信息仍完整（100% / 全部 8 个阶段已完成 / read_image 行 / footer 保留）
+FAIL light-196 时间与能力计数全宽可见（未靠隐藏信息变矮）
+FAIL light-196 icon 左侧有内边距（>=6px）
+FAIL light-196 工作区 chip 高度=22px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL light-196 3 角标同排
+FAIL light-196 4 角标规则：单排或 2×2，不掉单
+FAIL light-196 verdict/未读/待确认 统一角标壳 — []
+FAIL light-196 Timeline+activity 信息仍完整（100% / 全部 8 个阶段已完成 / read_image 行 / footer 保留）
+FAIL light-164 无横向溢出/越界
+FAIL light-164 时间与能力计数全宽可见（未靠隐藏信息变矮）
+FAIL light-164 icon 左侧有内边距（>=6px）
+FAIL light-164 工作区 chip 高度=22px（紧凑版，仍大于 v0.5.11 的 16px）
+FAIL light-164 3 角标同排
+FAIL light-164 4 角标规则：单排或 2×2，不掉单
+FAIL light-164 verdict/未读/待确认 统一角标壳 — []
+FAIL light-164 Timeline+activity 信息仍完整（100% / 全部 8 个阶段已完成 / read_image 行 / footer 保留）
+wrote /tmp/r4-shots-v0511-final/unified-geometry.json
