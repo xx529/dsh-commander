@@ -105,7 +105,7 @@ const baseTasks = () => [
   task('t-legacy', 'review', { acceptanceCount: 4, evidenceInsufficientCount: 0 }),
   task('t-pending', 'review', { acceptanceCount: 0, reportPending: { since: now - 1000, sessionId: 'sess-t-pending' } }),
   task('t-gap', 'review', { conclusionTags: [t1('美东未上架', 'risk')], acceptanceCount: 5, evidenceInsufficientCount: 1, reportOutcome: 'partial' }),
-  task('t-partial', 'review', { conclusionTags: [t1('空转写气泡已修', 'positive')], acceptanceCount: 5, reportOutcome: 'partial' }),
+  task('t-partial', 'review', { conclusionTags: [t1('空转写气泡已修', 'positive'), t1('仅影响桌面端', 'neutral')], acceptanceCount: 5, reportOutcome: 'partial' }),
   task('t-running', 'running', { conclusionTags: [t1('不应显示的运行中词', 'positive')], acceptanceCount: 3 }),
   task('t-done', 'done', { conclusionTags: [t1('不应显示的已验收词', 'positive')], acceptanceCount: 3, reportOutcome: 'delivered' }),
 ]
@@ -185,7 +185,34 @@ check('6 张非待报 review 卡都渲染角标结论徽章', reviewIds.every(id
 check('非 review 卡（running / done）不渲染结论徽章与关键词', qa('.dshc-concl-verdict').length === 6 && cardOf('t-running')?.querySelector('.dshc-concl-kw') == null && cardOf('t-done')?.querySelector('.dshc-concl-kw') == null)
 check('待报卡：不再渲染「待整理」角标，只保留既有「待报」徽标（无关键词块）', verdictOf('t-pending') === null && cardOf('t-pending')?.querySelector('.dshc-board-badge[data-tone="report"]') !== null && !textOf(cardOf('t-pending')).includes('待整理') && cardOf('t-pending')?.querySelector('.dshc-concl-kw') === null)
 check('5 词卡：5 个关键词全部直列、顺序一致', JSON.stringify(chipsOf('t-five').map(n => textOf(n.querySelector('.dshc-concl-kw-text')))) === JSON.stringify(FIVE_TAGS.map(t => t.text)), JSON.stringify(chipsOf('t-five').map(n => textOf(n.querySelector('.dshc-concl-kw-text')))))
-check('5 词卡：每个关键词都带 tone 圆点（data-tone 与词表一致）', chipsOf('t-five').every((node, i) => node.dataset.tone === FIVE_TAGS[i].tone && node.querySelector('.dshc-concl-kw-dot') !== null))
+check('5 词卡：每个关键词带 data-tone，与词表一致', chipsOf('t-five').every((node, i) => node.dataset.tone === FIVE_TAGS[i].tone))
+// 第 10 轮：圆点 → 按 tone 的 ICON（positive=check / neutral=info / warn=alert / risk=cross）。
+const TONE_ICONS = {
+  positive: { icon: 'check', needle: 'M2.2 6.4' },
+  neutral: { icon: 'info', needle: '<circle' },
+  warn: { icon: 'alert', needle: 'M6 1.8' },
+  risk: { icon: 'cross', needle: 'M4.3 4.3' },
+}
+const toneSamples = {
+  positive: { chip: chipsOf('t-five')[0], text: 'v0.4.18 已发布' },
+  neutral: { chip: chipsOf('t-partial')[1], text: '仅影响桌面端' },
+  warn: { chip: chipsOf('t-five')[2], text: '待手动重启' },
+  risk: { chip: chipsOf('t-gap')[0], text: '美东未上架' },
+}
+for (const [tone, expected] of Object.entries(TONE_ICONS)) {
+  const sample = toneSamples[tone]
+  const chip = sample.chip
+  const icon = chip?.querySelector('.dshc-concl-kw-icon')
+  check(`tone=${tone}：chip 前是 ${expected.icon} ICON（内联 SVG，data-tone 相符）`, chip?.dataset.tone === tone && icon?.tagName.toLowerCase() === 'svg' && icon?.dataset.tone === tone && icon?.dataset.icon === expected.icon && icon?.getAttribute('viewBox') === '0 0 12 12' && icon?.getAttribute('fill') === 'none' && icon?.getAttribute('stroke') === 'currentColor' && icon?.getAttribute('stroke-width') === '1.4', JSON.stringify({ tone: chip?.dataset.tone, icon: icon?.dataset.icon, viewBox: icon?.getAttribute('viewBox') }))
+  check(`tone=${tone}：ICON 形状是 ${expected.icon} 的路径（非通用圆点）`, icon?.innerHTML.includes(expected.needle) === true, icon?.innerHTML)
+  check(`tone=${tone}：ICON 装饰性（aria-hidden + focusable=false）并居中/随 tone 着色`, icon?.getAttribute('aria-hidden') === 'true' && icon?.getAttribute('focusable') === 'false' && STYLES.includes(".dshc-concl-kw-icon { flex: none; width: 10px; height: 10px; margin: 2.5px 2px 0 -2px; color: var(--dshc-concl-tone); }"))
+  check(`tone=${tone}：chip aria-label 仍含关键词与 tone 文案`, chip?.getAttribute('aria-label') === t('board.conclusion.tagAria', { text: sample.text, tone: t(`board.conclusion.tone.${tone}`) }), chip?.getAttribute('aria-label'))
+}
+const allChips = qa('.dshc-concl-kw-chip')
+check('全部关键词 chip：每个恰有 1 个 tone ICON，无圆点元素残留', allChips.length > 0 && allChips.every(node => node.querySelectorAll('svg.dshc-concl-kw-icon').length === 1 && node.querySelector('.dshc-concl-kw-dot') === null) && q('.dshc-concl-kw-dot') === null)
+check('旧 dshc-concl-kw-dot 样式已移除（无圆点残留）', !STYLES.includes('dshc-concl-kw-dot') && !STYLES.includes('border-radius: 50%; background: var(--dshc-concl-tone)'))
+check('旧记录无 conclusionTags：无 chip、无 icon、不占位', cardOf('t-legacy')?.querySelector('.dshc-concl-kw-icon') === null && cardOf('t-legacy')?.querySelector('.dshc-concl-kw') === null)
+check('CSS：chip 仍 flex-wrap + 可换行（word-break 规则不退化），icon 随 tone 色且可缩到窄卡尺寸', STYLES.includes('.dshc-concl-kw { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 5px; min-width: 0; }') && STYLES.includes('white-space: normal; overflow-wrap: anywhere;') && STYLES.includes('  .dshc-concl-kw-icon { width: 9px; height: 9px; margin: 2.5px 1px 0 -1.5px; }') && STYLES.includes('  .dshc-concl-kw-icon { width: 8.5px; height: 8.5px; margin: 2.5px 1px 0 -2px; }'))
 check('6 个输入只渲染前 5 个（客户端 slice 防御）', chipsOf('t-six').length === 5 && !textOf(cardOf('t-six')).includes('六'), `count=${chipsOf('t-six').length}`)
 check('长词完整保留（不省略/不丢字）', chipsOf('t-long').length === 5 && textOf(chipsOf('t-long')[1]).includes('desktop 安装返回 restart-required'))
 check('结论关键词区域没有任何 +N / 收起 / 展开更多 文本节点', qa('.dshc-board-card *').filter(el => el.children.length === 0 && /^\+\d+$/.test(textOf(el))).length === 0 && qa('.dshc-board-card').every(card => !textOf(card.querySelector('.dshc-concl-kw')).includes('收起') && !textOf(card.querySelector('.dshc-concl-kw')).includes('展开更多')))
@@ -255,6 +282,9 @@ check('点关键词 → 发起详情请求（不打开别的任务）', detailRe
 await resolveDetail(0)
 const modal = q('.dshc-dm')
 check('详情打开并展示当前轮结论关键词（5 个）', modal !== null && modal.querySelectorAll('.dshc-concl-kw--detail .dshc-concl-kw-chip').length === 5, `count=${modal?.querySelectorAll('.dshc-concl-kw--detail .dshc-concl-kw-chip').length}`)
+const modalChips = [...(modal?.querySelectorAll('.dshc-concl-kw--detail .dshc-concl-kw-chip') ?? [])]
+check('详情（TaskModal）同一关键词也用 tone ICON、无圆点', modalChips.length === 5 && modalChips.every((node, i) => node.dataset.tone === FIVE_TAGS[i].tone && node.querySelectorAll('svg.dshc-concl-kw-icon').length === 1 && node.querySelector('svg.dshc-concl-kw-icon')?.dataset.tone === FIVE_TAGS[i].tone && node.querySelector('.dshc-concl-kw-dot') === null) && modal.querySelector('.dshc-concl-kw-dot') === null, JSON.stringify(modalChips.map(node => [node.dataset.tone, node.querySelector('svg.dshc-concl-kw-icon')?.dataset.icon])))
+check('详情 ICON 同样 aria-hidden（详情 chip 的 aria-label 仍可读）', modalChips.every(node => node.querySelector('svg.dshc-concl-kw-icon')?.getAttribute('aria-hidden') === 'true' && String(node.getAttribute('aria-label')).includes('结论关键词')) && modalChips.every(node => node.tagName === 'SPAN' && !node.hasAttribute('tabindex')))
 const highlighted = modal?.querySelector('.dshc-concl-kw--detail .dshc-concl-kw-chip[data-highlight="true"]')
 check('从关键词进入：详情里该词被高亮', highlighted !== null && textOf(highlighted.querySelector('.dshc-concl-kw-text')) === '已装 desktop', textOf(highlighted))
 check('详情结论区标题 / 计数文案存在（无 key 直出）', textOf(modal).includes('结论关键词') && textOf(modal).includes('5 个 · 来自本轮报告') && !textOf(modal).includes('board.conclusion.'))
@@ -271,6 +301,7 @@ await click(cardOf('t-legacy'))
 check('点旧记录卡 → 详情请求', detailRequests.length === 3 && detailRequests[2]?.taskId === 't-legacy')
 await resolveDetail(2)
 check('无结论标签旧记录的详情：不渲染结论关键词区与占位（只有缺省）', q('.dshc-dm')?.querySelector('.dshc-concl-kw') === null && !textOf(q('.dshc-dm')).includes('结论关键词'))
+check('旧记录详情同样无 ICON/圆点/占位', q('.dshc-dm')?.querySelector('.dshc-concl-kw-icon') === null && q('.dshc-dm')?.querySelector('.dshc-concl-kw-dot') === null && q('.dshc-dm')?.querySelector('.dshc-concl-kw') === null)
 await keyEscape()
 
 // 7) 卡片点击/其他交互不受影响；verdicted 关键词不冒泡成“整卡点击”重复请求

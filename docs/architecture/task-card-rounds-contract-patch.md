@@ -115,3 +115,12 @@ interface TaskRoundAnchor {
 - 不改 TaskModal 详情抽屉的继续派发（仍走既有 `reworkTask`）；不改 `buildTaskRounds` 的详情轮次模型。
 - 不新增表/SSE 事件/路由；`roundAnchors` 落 TaskRecord `extra_json`；`rounds` 为 TaskView 加法字段。
 - 不改 DSH 应用本体；定位走 DOM 锚点（DSH 侧最小增强方案见 §2.2）。
+
+
+## 5. 第 10 轮补充（v0.5.9 · 2026-12-25）——无锚点定位只保留下方 toast
+
+- 用户补充：「这里的提示重复了，保留下面那个吧」——截图为点「第 1 轮」时同一次操作同时出现上方说明条「第 1 轮没有回报记录，也没有可定位的会话消息；不会伪造回报。」与下方 toast「第 1 轮没有可定位的回报锚点（不会伪造回报）」。
+- 客户端展示规则（`src/client/round-locate.ts` 的 `target === undefined` / `no-anchor` 分支）：**只调用 `showLocateToast(doc, '第 N 轮没有可定位的回报锚点（不会伪造回报）')`**；不再调用 `showLocateNote(...)`。全次操作只出现 1 条提示，且保留下方那条（`data-role="round-locate-toast"`，底部 22px，role=status aria-live=polite）；无上方说明条/气泡、无对应 note 定时器/元素，不滚动、不伪造回报、`LocateRoundResult.status` 仍为 `no-anchor`。
+- 其它降级保持不变、不堆叠新提示：有回报 → 滚动高亮 + toast「已定位第 N 轮回报」、无说明条；无回报降级同轮续派 → 滚动高亮 + 说明条「第 N 轮没有回报记录：已定位到该轮最近的续派记录；不会伪造回报。」+ toast「第 N 轮没有回报：已定位到同轮续派记录…」；布局保护 → 窄屏未显示会话面板时说明条「为保持当前布局未自动切换…未定位（不会伪造回报）」+ toast「为保持当前布局未切换面板；请先打开会话面板」；有锚点但当前未加载 → 说明条原因 + toast「未能定位第 N 轮会话消息（不会伪造回报）」。这些分支的 `showLocateNote/showLocateToast` 未改，clearRoundLocateOverlays 仍先清旧。
+- 测试：`tests/client/harness/board-round-switch.mjs` 无锚点断言改为 `querySelectorAll('.dshc-round-locate-note').length === 0`、`querySelectorAll('.dshc-round-locate-toast').length === 1`、toast 文案等于「第 4 轮没有可定位的回报锚点（不会伪造回报）」、`scrolled` 不增；50/50。
+- 不改 Host/状态机/审批/轮次契约字段；不改 API/SSE/DDL。

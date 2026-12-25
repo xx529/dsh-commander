@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-25T02:03:25.953Z",
+  "generatedAt": "2026-12-25T10:13:38.018Z",
   "round": "R2 · 按用户批注：C 方案角标 + 底部关键词，最多 5 个全部直列，不可收起",
   "viewport": "1440x960, headless Chrome via CDP",
   "summary": {
-    "total": 63,
-    "passed": 63,
+    "total": 65,
+    "passed": 65,
     "failed": []
   },
   "measurements": {
@@ -31,7 +31,68 @@
       "hasCornerBadge": true,
       "titleText": "核实us-east-1站点是否有qwen实时模型",
       "unread": true,
-      "dotBg": "rgb(255, 126, 126)",
+      "iconColor": "rgb(255, 126, 126)",
+      "iconNames": [
+        "cross",
+        "info",
+        "info",
+        "alert",
+        "check",
+        "check",
+        "alert",
+        "check",
+        "check",
+        "check",
+        "check",
+        "alert",
+        "check",
+        "check",
+        "check",
+        "info",
+        "check",
+        "check",
+        "check",
+        "info",
+        "cross",
+        "cross",
+        "alert",
+        "info",
+        "alert",
+        "info",
+        "info",
+        "info"
+      ],
+      "iconTones": [
+        "risk",
+        "neutral",
+        "neutral",
+        "warn",
+        "positive",
+        "positive",
+        "warn",
+        "positive",
+        "positive",
+        "positive",
+        "positive",
+        "warn",
+        "positive",
+        "positive",
+        "positive",
+        "neutral",
+        "positive",
+        "positive",
+        "positive",
+        "neutral",
+        "risk",
+        "risk",
+        "warn",
+        "neutral",
+        "warn",
+        "neutral",
+        "neutral",
+        "neutral"
+      ],
+      "dotCount": 0,
       "chipBg": "rgba(255, 255, 255, 0.047)",
       "chipTextColor": "color(srgb 0.937882 0.773647 0.789176)",
       "kwBeforeFoot": true,
@@ -305,9 +366,17 @@
       "pass": true,
       "detail": "1px/0px"
     },
-    "新关键词视觉：有浅底 + 圆点（非透明/非纯文字）": {
+    "新关键词视觉：有浅底 + tone ICON（非透明/非纯文字）": {
       "pass": true,
-      "detail": "rgba(255, 255, 255, 0.047) / rgb(255, 126, 126)"
+      "detail": "rgba(255, 255, 255, 0.047) / icon=rgb(255, 126, 126) text=color(srgb 0.937882 0.773647 0.789176)"
+    },
+    "全部关键词只渲染 tone ICON：28 个 icon、0 个旧圆点": {
+      "pass": true,
+      "detail": "icons=28 dots=0"
+    },
+    "四种 tone 的 ICON 映射：positive=check / neutral=info / warn=alert / risk=cross": {
+      "pass": true,
+      "detail": "{\"positive\":\"check\",\"neutral\":\"info\",\"warn\":\"alert\",\"risk\":\"cross\"}"
     },
     "新增高度预算：252 宽、4 词≈+50px（>30 且 <70）": {
       "pass": true,
@@ -479,7 +548,7 @@
     },
     "亮色主题生效，关键词浅底/文字与暗色不同": {
       "pass": true,
-      "detail": "{\"theme\":\"light\",\"chipBg\":\"rgba(15, 23, 42, 0.043)\",\"chipColor\":\"rgb(53, 64, 82)\",\"dot\":\"rgb(197, 55, 55)\",\"bodyBg\":\"rgb(237, 240, 245)\"}"
+      "detail": "{\"theme\":\"light\",\"chipBg\":\"rgba(15, 23, 42, 0.043)\",\"chipColor\":\"rgb(53, 64, 82)\",\"icon\":\"cross\",\"iconColor\":\"rgb(197, 55, 55)\",\"bodyBg\":\"rgb(237, 240, 245)\"}"
     },
     "窄屏：只留待验收一列": {
       "pass": true,

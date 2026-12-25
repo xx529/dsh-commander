@@ -45,6 +45,7 @@ import { copyMaterialText } from './Materials'
 import { WorkTimelineBadge, WorkTimelinePopover } from './TaskWorkTimeline'
 import { workTimelineForCard } from './work-timeline'
 import { conclusionTagsOf, conclusionVerdictOf } from './conclusion-tags'
+import { ConclusionToneIcon } from './ConclusionToneIcon'
 import type { TaskRoundSummaryView } from './types'
 import { locateRoundReport } from './round-locate'
 
@@ -2044,7 +2045,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                                 openDrawer(task.id, tag.text)
                               }}
                             >
-                              <span className="dshc-concl-kw-dot" aria-hidden="true" />
+                              <ConclusionToneIcon tone={tag.tone} />
                               <span className="dshc-concl-kw-text">{tag.text}</span>
                             </button>
                           )

@@ -6,7 +6,7 @@
  * - 轮次控件只有 ‹ 第 N 轮 › 三个 button（无菜单/aria-haspopup）；默认当前最新轮；非 review 卡不变；
  * - ‹ › 切轮：session 标题 / 结论关键词 / 时间脚注 / verdict 联动；历史提示条 + 回到当前轮；当前轮不变；
  * - 点「第 N 轮」文本：调 showConversation、按 data-chat-node-key 找回报锚点并滚动高亮；
- *   无回报同轮续派锚点降级 + 说明条「不会伪造回报」+ toast；无锚点只说明不滚动；
+ *   无回报同轮续派锚点降级 + 说明条「不会伪造回报」+ toast；无锚点只保留下方 toast（无上方说明条、不滚动）；
  * - 轮次推进（SSE task.updated round+1）→ 自动回当前最新轮；
  * - 继续派发纯图标按钮（与相邻同 class/SVG 规格、无文字、aria-label/title/data-tip）；
  *   点开 composer（自动聚焦/1000 字/计数）、空输入确认、取消保留草稿、Esc 保留草稿、
@@ -273,12 +273,15 @@ cleanOverlays()
 const beforeScroll = scrolled.length
 await click(cardOf()?.querySelector('[data-action="round-locate"]'))
 check('无锚点：点轮次文本不切换面板（布局保持不变）', showConversationCalls === 0 && JSON.stringify(layoutState) === layoutSnapshot, JSON.stringify({ calls: showConversationCalls, layoutState }))
-check('无锚点：说明条 + toast 写明不会伪造回报，不滚动', (() => {
-  const note = textOf(document.querySelector('.dshc-round-locate-note'))
-  const toast = textOf(document.querySelector('.dshc-round-locate-toast'))
-  return note.includes('第 4 轮') && note.includes('不会伪造回报')
-    && toast.includes('不会伪造回报') && scrolled.length === beforeScroll
-})())
+check('无锚点：只保留 1 条下方 toast（第 4 轮没有可定位的回报锚点·不会伪造回报），无上方说明条/气泡、不滚动', (() => {
+  const notes = document.querySelectorAll('.dshc-round-locate-note')
+  const toasts = document.querySelectorAll('.dshc-round-locate-toast')
+  const toast = textOf(toasts[0])
+  return notes.length === 0 && toasts.length === 1
+    && toast === '第 4 轮没有可定位的回报锚点（不会伪造回报）'
+    && scrolled.length === beforeScroll
+    && document.querySelectorAll('[data-role="round-locate-note"]').length === 0
+})(), `notes=${document.querySelectorAll('.dshc-round-locate-note').length} toasts=${document.querySelectorAll('.dshc-round-locate-toast').length} text=${textOf(document.querySelector('.dshc-round-locate-toast'))}`)
 
 // 4) 第 3 轮：有回报锚点 → 滚动 + 高亮 + toast
 await click(cardOf()?.querySelector('[data-action="round-prev"]'))

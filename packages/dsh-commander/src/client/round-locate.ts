@@ -277,8 +277,8 @@ export async function locateRoundReport(options: LocateRoundOptions): Promise<Lo
   const loadOlderWaitMs = options.loadOlderWaitMs ?? 650
 
   if (target === undefined) {
-    const note = `第 ${String(round)} 轮没有回报记录，也没有可定位的会话消息；不会伪造回报。`
-    showLocateNote(doc, note)
+    // 第 10 轮（用户补充）：无锚点只保留下方这一条 toast；不再在上方堆叠说明条/气泡
+    // （原「第 N 轮没有回报记录，也没有可定位的会话消息；不会伪造回报。」与 toast 重复）。
     showLocateToast(doc, `第 ${String(round)} 轮没有可定位的回报锚点（不会伪造回报）`)
     return { status: 'no-anchor' }
   }

@@ -124,7 +124,11 @@ const a = await ev(`(() => {
   const kw=card.querySelector('.rc-kw'); const chips=[...card.querySelectorAll('.rc-kw-chip')]
   const kwR=kw.getBoundingClientRect(); const tops=[...new Set(chips.map(x=>Math.round(x.getBoundingClientRect().top)))]
   const inBounds=chips.every(c=>c.getBoundingClientRect().right<=kwR.right+0.6 && c.getBoundingClientRect().left>=kwR.left-0.6)
-  const dotBg=getComputedStyle(chips[0].querySelector('.rc-kw-dot')).backgroundColor
+  const iconEl=chips[0].querySelector('.rc-kw-icon')
+  const iconColor=iconEl?getComputedStyle(iconEl).color:''
+  const iconNames=[...document.querySelectorAll('.rc-kw-chip .rc-kw-icon')].map(n=>n.dataset.icon)
+  const iconTones=[...document.querySelectorAll('.rc-kw-chip .rc-kw-icon')].map(n=>n.dataset.tone)
+  const dotCount=document.querySelectorAll('.rc-kw-dot').length
   const chipBg=getComputedStyle(chips[0]).backgroundColor
   const chipTextColor=getComputedStyle(chips[0].querySelector('.rc-kw-text')).color
   const foot=card.querySelector('.tc-foot'); const identity=card.querySelector('.tc-identity')
@@ -153,7 +157,7 @@ const a = await ev(`(() => {
     hasCornerBadge:!!card.querySelector('.tc-flags .rc-verdict--c'),
     titleText:card.querySelector('.tc-title').textContent.trim(),
     unread:!!card.querySelector('.tc-badge[data-tone="unread"]'),
-    dotBg, chipBg, chipTextColor,
+    iconColor, iconNames, iconTones, dotCount, chipBg, chipTextColor,
     kwBeforeFoot, kwAfterIdentity, kwNextSibling, kwInFoot, footBorderTop, kwBorderTop,
     hScroll: document.documentElement.scrollWidth>innerWidth || document.querySelector('.stage').scrollWidth>document.querySelector('.stage').clientWidth+1
   }
@@ -170,7 +174,10 @@ assert('首张未读徽标仍与角标共存', a.unread === true)
 assert('1440 无横向滚动', a.hScroll === false)
 assert('关键词块在身份区之后、.tc-foot 发丝分割线之前（DOM 顺序）', a.kwAfterIdentity && a.kwBeforeFoot && a.kwNextSibling && !a.kwInFoot, JSON.stringify([a.kwAfterIdentity, a.kwBeforeFoot, a.kwNextSibling, a.kwInFoot]))
 assert('发丝分割线保留在关键词下方：.tc-foot 有 1px border-top，关键词块无 border-top', a.footBorderTop === '1px' && a.kwBorderTop === '0px', `${a.footBorderTop}/${a.kwBorderTop}`)
-assert('新关键词视觉：有浅底 + 圆点（非透明/非纯文字）', a.chipBg !== 'rgba(0, 0, 0, 0)' && a.dotBg !== 'rgba(0, 0, 0, 0)', `${a.chipBg} / ${a.dotBg}`)
+assert('新关键词视觉：有浅底 + tone ICON（非透明/非纯文字）', a.chipBg !== 'rgba(0, 0, 0, 0)' && a.iconColor !== 'rgba(0, 0, 0, 0)' && a.iconColor !== a.chipTextColor, `${a.chipBg} / icon=${a.iconColor} text=${a.chipTextColor}`)
+assert('全部关键词只渲染 tone ICON：28 个 icon、0 个旧圆点', a.iconNames.length === 28 && a.dotCount === 0, `icons=${a.iconNames.length} dots=${a.dotCount}`)
+const toneIconMap = Object.fromEntries(['positive', 'neutral', 'warn', 'risk'].map(tone => [tone, a.iconNames[a.iconTones.indexOf(tone)]]))
+assert('四种 tone 的 ICON 映射：positive=check / neutral=info / warn=alert / risk=cross', JSON.stringify(toneIconMap) === JSON.stringify({ positive: 'check', neutral: 'info', warn: 'alert', risk: 'cross' }), JSON.stringify(toneIconMap))
 assert('新增高度预算：252 宽、4 词≈+50px（>30 且 <70）', a.deltaH > 30 && a.deltaH < 70, String(a.deltaH))
 
 // ------------------------------------------------------------------ 2. 5 词 / 长词 / 各宽度
@@ -325,8 +332,8 @@ assert('点遮罩关闭详情', cardClick.closed === true)
 await open('theme=light&width=252&mode=structured&viewport=desktop')
 const light = await ev(`(() => {
   const chip=document.querySelector('.tc-card[data-task="task_my1kwpqu8c32bd"] .rc-kw-chip')
-  const dot=chip.querySelector('.rc-kw-dot')
-  return { theme:document.documentElement.dataset.theme, chipBg:getComputedStyle(chip).backgroundColor, chipColor:getComputedStyle(chip).color, dot:getComputedStyle(dot).backgroundColor, bodyBg:getComputedStyle(document.body).backgroundColor }
+  const kwIcon=chip.querySelector('.rc-kw-icon')
+  return { theme:document.documentElement.dataset.theme, chipBg:getComputedStyle(chip).backgroundColor, chipColor:getComputedStyle(chip).color, icon:kwIcon?.dataset.icon, iconColor:getComputedStyle(kwIcon).color, bodyBg:getComputedStyle(document.body).backgroundColor }
 })()`)
 assert('亮色主题生效，关键词浅底/文字与暗色不同', light.theme === 'light' && light.bodyBg !== 'rgb(11, 13, 17)' && light.chipBg !== a.chipBg && light.chipColor !== a.chipTextColor, JSON.stringify(light))
 

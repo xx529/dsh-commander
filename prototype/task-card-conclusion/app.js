@@ -32,6 +32,18 @@
     return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (ICON_PATHS[name] || '') + '</svg>'
   }
 
+  // 第 10 轮：结论关键词 chip 前的 5px 圆点 → tone 语义 ICON（与生产同形）。
+  var TONE_ICON = {
+    positive: ['check', '<path d="M2.2 6.4 4.5 8.7 9.3 3.5"/>'],
+    neutral: ['info', '<circle cx="6" cy="6" r="4.6"/><path d="M6 5.5v2.8"/><path d="M6 3.5v.1"/>'],
+    warn: ['alert', '<path d="M6 1.8 10.8 10.2H1.2L6 1.8Z"/><path d="M6 4.9v2.3"/><path d="M6 8.8v.1"/>'],
+    risk: ['cross', '<circle cx="6" cy="6" r="4.6"/><path d="M4.3 4.3l3.4 3.4M7.7 4.3 4.3 7.7"/>'],
+  }
+  function toneIcon(tone) {
+    var it = TONE_ICON[tone] || TONE_ICON.neutral
+    return '<svg class="rc-kw-icon" data-tone="' + tone + '" data-icon="' + it[0] + '" viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + it[1] + '</svg>'
+  }
+
   var TONE = {}
   D.toneMeta.forEach(function (t) { TONE[t.id] = t })
   function toneLabel(tone) { return tone === 'pending' ? '待确认' : (TONE[tone] ? TONE[tone].label : tone) }
@@ -121,7 +133,7 @@
     return '<button type="button" class="rc-kw-chip" data-tone="' + tag.tone + '" data-act="tag"'
       + ' data-tag="' + esc(tag.text) + '"'
       + ' aria-label="' + esc('结论关键词：' + tag.text + '（' + toneLabel(tag.tone) + '）') + '">'
-      + '<span class="rc-kw-dot" aria-hidden="true"></span>'
+      + toneIcon(tag.tone)
       + '<span class="rc-kw-text">' + esc(tag.text) + '</span></button>'
   }
 

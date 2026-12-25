@@ -481,7 +481,8 @@ button.tc-field:hover { color: var(--text); background: var(--lab-control-bg); }
 }
 .rc-kw-chip:hover { background: var(--kw-bg-hover); color: var(--text); box-shadow: inset 0 0 0 1px var(--kw-bd-hover); }
 .rc-kw-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.rc-kw-dot { flex: none; width: 5px; height: 5px; margin: 5px 5px 0 0; border-radius: 50%; background: var(--tone); }
+/* 第 10 轮：5px 圆点 → 按 tone 的 ICON（10px，10.5px/15px 文字行居中；颜色=--tone）。 */
+.rc-kw-icon { flex: none; width: 10px; height: 10px; margin: 2.5px 2px 0 -2px; color: var(--tone); }
 .rc-kw-text { min-width: 0; }
 /* 风险 / 待确认关键词只轻染文字（不是整片底色）—— 保持层级：角标徽章 > 风险词 > 普通词 */
 .rc-kw-chip[data-tone='risk'] .rc-kw-text { color: color-mix(in srgb, var(--tone) 34%, var(--text)); }
@@ -589,7 +590,7 @@ button.tc-field:hover { color: var(--text); background: var(--lab-control-bg); }
 .lab[data-viewport='narrow'] .tc-card { padding: 11px 12px; }
 .lab[data-viewport='narrow'] .rc-kw { gap: 5px; }
 .lab[data-viewport='narrow'] .rc-kw-chip { min-height: 24px; padding-top: 4px; padding-bottom: 4px; align-items: center; }
-.lab[data-viewport='narrow'] .rc-kw-dot { margin-top: 0; }
+.lab[data-viewport='narrow'] .rc-kw-icon { margin-top: 0; }
 .lab[data-viewport='narrow'] .rc-verdict--c { height: 20px; padding: 0 6px 0 5px; font-size: 10px; }
 
 /* ---------- 容器查询：卡宽变窄时的取舍（按卡片内容区宽度） ---------- */
@@ -600,7 +601,7 @@ button.tc-field:hover { color: var(--text); background: var(--lab-control-bg); }
   .tc-foot-time { display: none; }
   .rc-kw { gap: 4px; }
   .rc-kw-chip { font-size: 10px; line-height: 14px; padding: 2px 6px 2px 5px; }
-  .rc-kw-dot { width: 4.5px; height: 4.5px; margin: 4.6px 4px 0 0; }
+  .rc-kw-icon { width: 9px; height: 9px; margin: 2.5px 1px 0 -1.5px; }
   .rc-verdict { font-size: 9.5px; }
   .rc-verdict--c { padding: 0 4px 0 3px; }
 }
@@ -609,7 +610,7 @@ button.tc-field:hover { color: var(--text); background: var(--lab-control-bg); }
   .tc-flags .tc-badge { padding: 0 4px; font-size: 8.5px; }
   .rc-kw { gap: 4px 4px; }
   .rc-kw-chip { font-size: 9.5px; line-height: 14px; padding: 2px 5px 2px 4px; }
-  .rc-kw-dot { width: 4px; height: 4px; margin: 4.5px 3.5px 0 0; }
+  .rc-kw-icon { width: 8.5px; height: 8.5px; margin: 2.5px 1px 0 -2px; }
   .rc-verdict { font-size: 9px; height: 18px; }
   .rc-verdict .rv-full { display: none; }
   .rc-verdict .rv-short { display: inline; }

@@ -91,3 +91,20 @@ export interface ReportSummary {
 - 客户端展示规则：所有 verdict 角标（证据 n/n、缺 N 项、部分交付、无验收项）**不再有任何 hover/focus tooltip**。删除 `BoardPage` 的 `conclusionTip` state、`showConclusionTip` / `hideConclusionTip`、滚动/缩放收起 effect、verdict button 的 `onMouseEnter/onMouseLeave/onFocus/onBlur` 与 `.dshc-concl-tip` 节点；删除 `ConclusionVerdictView.tipKey`；删除 `locales.ts` 的 `board.conclusion.tip.*` 与 `board.conclusion.verdictTip`（zh/en）；删除 `styles.ts` 的 `.dshc-concl-tip`。关键词仍无 tooltip（第 5 轮）。
 - 保留：角标视觉/语义/显示条件（含待报卡不显示角标）；仍为原生 `<button type="button">`，`aria-label` 精简为 `board.conclusion.verdictAria` = `验收结论：{label}`（不含旧解释文案）；点击角标/整卡开详情、Esc/遮罩关闭、键盘可达不变；关键词点击定位高亮、TaskModal 静态标签、旧记录无关键词、待报卡只留「待报」徽标均不变。
 - Host 契约、快照/SSE 字段、`conclusionTags` 存储、关键词样式/位置/上限均不变；不改状态机/审批。
+
+
+## 10. 第 10 轮补丁（v0.5.9 · 2026-12-25）——关键词圆点 → tone ICON
+
+- 用户批注：「这里每个标签前面的 「点」换成符合当前 tone 的以个 ICON 图标吧」（待验收卡结论关键词 chip）。
+- 客户端展示规则：.dshc-concl-kw-chip 前的 .dshc-concl-kw-dot（5px 圆点）全部替换为 .dshc-concl-kw-icon（内联 SVG、10px、viewBox 0 0 12 12、fill none、stroke currentColor、stroke-width 1.4、圆角描边）：
+  - positive → check（✓ 勾选，达成/有依据的肯定结论）；
+  - neutral → info（ⓘ 信息，事实/范围/限定）；
+  - warn → alert（⚠ 警示三角 + !，待确认/有前提）；
+  - risk → cross（⊗ 圆 + ×，风险/否定结论）。
+- 图标颜色：图标自身 stroke=currentColor，.dshc-concl-kw-chip[data-tone] 原有的 --dshc-concl-tone token 通过 .dshc-concl-kw-icon { color: var(--dshc-concl-tone) } 着色；各 tone 色（绿/灰/琥珀/红）与角标共用同一 token定义，不新增颜色。
+- 布局/换行保持：默认 10px（margin 2.5px 2px 0 -2px）；≤208px 9px（margin 2.5px 1px 0 -1.5px）；≤185px 8.5px（同左 -2px）。负左 margin 抵消图标比 5px 圆点大的宽度 → 外部占位仍等旧「5px+margin-right 5px」/窄卡旧占位，文字起点、chip 高度/换行、≤5 全直列、关键词区在身份区之后 footer 的 border-top 之前、分割线位置都不变。@media(max-width:700px)/any-pointer:coarse 仍 align-items:center、margin-top:0、24px 点击高度。
+- 共用组件：新增 src/client/ConclusionToneIcon.tsx（接收 ConclusionTone，输出 svg；data-tone/data-icon=check|info|alert|cross）。BoardPage.tsx 的 review 卡关键词 chip 与 TaskModal.tsx 的 ConclusionChips（当前轮 + timeline 轮次 reportSummary）都使用同一组件；无其它关键词显示点。
+- 可访问性：图标 aria-hidden="true" focusable="false"（装饰性，不重复朗读）；关键词 chip 仍为原生 button（看板）/静态 span（详情），aria-label 仍为 board.conclusion.tagAria = 结论关键词：{text}（{tone}），组 aria-label、click->详情定位高亮、focus-visible outline、无 tooltip（第 5/6 轮）均不变。
+- 旧记录：conclusionTags 缺失/为空仍不渲染关键词块、不占位，不出现 icon；非 review 卡（running/done）仍不显示。
+- Host 契约不变：conclusionTags 的结构/上限/存储/JSON 字段/SSE 快照均不改；无迁移，无新文案 key（无 locale 变更）；不改状态机/审批/角标 verdict。
+- 测试：tests/client/conclusion-tone-icon.test.ts（3 条：四 tone 映射/共用组件/样式无圆点）；tests/client/harness/board-conclusion-tags.mjs 新增四种 tone 对应 svg/data-icon/形状、aria-hidden/aria-label、全部 chips 无 .dshc-concl-kw-dot 残留、旧记录无 icon、TaskModal 同款 icon、旧 dot CSS 删除、换行/窄卡样式存在等断言；原型 task-card-conclusion verify 65/65（旧 63 + 2），task-card-round-time 144/144，review 四档高度/行数保持旧值。

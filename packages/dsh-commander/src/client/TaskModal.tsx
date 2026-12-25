@@ -18,6 +18,7 @@ import {
 } from './board'
 import type { TaskRoundView } from './board'
 import { formatRound } from './locales'
+import { ConclusionToneIcon } from './ConclusionToneIcon'
 import { formatRelativeActivity, isUnnamedSession, sessionDisplayTitle, shortSessionId } from './session-display'
 import { MaterialLightbox, MaterialPreviewDialog, isPreviewableImage, openMaterialHtml, openMaterialLink, copyMaterialText } from './Materials'
 import { DependencyModeSwitch } from './BoardDependencies'
@@ -591,7 +592,7 @@ function ConclusionChips({ tags, t, highlight }: {
             data-highlight={highlight !== undefined && highlight !== null && highlight === tag.text ? 'true' : 'false'}
             aria-label={t('board.conclusion.tagAria', { text: tag.text, tone: toneLabel })}
           >
-            <span className="dshc-concl-kw-dot" aria-hidden="true" />
+            <ConclusionToneIcon tone={tag.tone} />
             <span className="dshc-concl-kw-text">{tag.text}</span>
           </span>
         )

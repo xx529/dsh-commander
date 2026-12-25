@@ -6,6 +6,7 @@
 > **第 5 轮（v0.5.2）**：去除关键词 chip 的 hover/focus tooltip（tone 含义说明与「点击查看完整结论」提示）；点击定位/高亮、键盘可达与角标 verdict tooltip 保留。
 > **第 6 轮（v0.5.3）**：去除角标 verdict 的 hover/focus tooltip（所有 verdict 均无提示框）；原型 `#tip`/`.tip`/`data-tip` 与旧解释文案全部删除；角标视觉/语义、点击开详情、键盘可达、关键词点击高亮不变。
 > **已落地**：本设计已按第 3 轮批注在 dsh-commander **v0.5.0** 正式实现（Host 存储/投影 + Client 卡片 & 详情）；契约见 `docs/architecture/conclusion-tags-contract-patch.md`，验收见 `docs/validation/conclusion-tags-2026-12-25/REPORT.md`。以下原型/截图保留为设计依据。
+> **第 10 轮（v0.5.9）**：每个结论关键词 chip 前的 5px 圆点 → 按 tone 语义的 ICON：`positive=check` / `neutral=info` / `warn=alert` / `risk=cross`（内联 SVG 10px，`currentColor` 随 `--tone`；负左 margin 抵消宽度 → 文本起点与换行/高度与圆点版完全一致，无圆点残留）。`verify.mjs` **65/65**；22 张截图 + 3 张对照图全部重拍。
 > **第 3 轮按用户补充批注修订（2026-12-25）**：关键词块移到发丝分割线**上方**——顺序 = 标题/身份区 → **结论关键词** → 发丝分割线（`.dshc-board-card-foot` 的 border-top / 原型 `.tc-foot` 的 border-top） → 时间脚标/操作区。角标、≤5 全直列、tone 圆点、样式与交互不变；投影响应。</br>生产实现同步：`.dshc-concl-kw` 在 `.dshc-board-card-foot` 之前、关键词块**不画 border-top**，footer 保留 `border-top`；详见 `packages/dsh-commander` 改动与 `docs/validation/conclusion-tags-*/REPORT.md`。
 
 ![C 方案 · 四档卡宽对照（暗色）](shots/compare-dark.png)
@@ -16,16 +17,16 @@
 
 1. **收敛到用户选定的 C 方案**：原型不再提供 A/B 切换；页面只演示「角标验收徽章 + 底部关键词」。上一轮 A/B 的界面与 `+N` 浮层相关代码已从原型移除。
 2. **关键词视觉重做**：从上一版的「彩色文字 + 彩色描边 + 彩色浅底」改成
-   **中性浅底标签（发丝内描边）+ 左侧 5px 色调圆点 + 中性文字**；只有 `risk` / `warn` 两类文字做 24–34% 的轻染。
+   **中性浅底标签（发丝内描边）+ 左侧 tone 语义 ICON（第 10 轮起；此前是 5px 色调圆点）+ 中性文字**；只有 `risk` / `warn` 两类文字做 24–34% 的轻染。
    角标结论徽章（填色 + 图标）保持为第一层语义；关键词退为第二层，不再整片染彩。
 3. **最多 5 个，全部直接列出，不收起**：删掉 `+N`、`收起`、展开浮层、整行 overflow 截断与「展开更多」逻辑。
    关键词是卡片底部的一个 flex-wrap 标签流；**所有 ≤5 个关键词都渲染在 DOM 里**，按宽度自然换行，不隐藏、不折叠、不省略。
-4. **长词处理**：单个关键词过长时，在 chip 内部折行（`white-space: normal; overflow-wrap: anywhere; max-width: 100%`），**不截断、不丢字**；圆点跟随首行。
+4. **长词处理**：单个关键词过长时，在 chip 内部折行（`white-space: normal; overflow-wrap: anywhere; max-width: 100%`），**不截断、不丢字**；ICON 跟随首行。
 5. **252 / 220 / 196 / 164 四档卡宽 + 390 窄屏 + 深/浅主题** 全部重拍；数据补了 5 个关键词的真实样例（v0.4.18、football-lab），并把边界样例改成「6 个输入 → 只渲染前 5 个」与「超长词」。
 6. **Host 复核**：结论关键词上限 **4 → 5**，只影响 `schema` 校验上限、report 入参说明与归一化截断长度；`conclusionTags` 仍是可选字段 → **无 DDL、无迁移、向后兼容**。
    因 C 方案不需要「一句话结论」，**`conclusionHeadline` 不再作为最小改动的必需项**（建议 v1 不做）。
 7. **第 3 轮补充**：按用户批注把关键词块移到发丝分割线**上方**（`.tc-foot` 保留 border-top，`.rc-kw` 不再画上边线）；重新实测四档卡宽高度、重拍全部截图；verify 新增 DOM 顺序/边框断言（55/55）。
-8. 回归：`node verify.mjs` **63/63 通过**（`verification.json`）。
+8. 回归：`node verify.mjs` **65/65 通过**（`verification.json`；第 10 轮起新增 2 项 tone ICON 断言）。
 
 ---
 
@@ -77,7 +78,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 
 | 上一版（被批「不好看」） | 本轮 |
 |---|---|
-| 彩色文字 + 彩色描边 + 彩色浅底；4 个标签 4 组彩块，信息层级被打散 | **中性浅底 + 发丝内描边 + 左侧 5px 色调圆点 + 中性文字**；只有 `risk`/`warn` 文字做轻染，整卡不再变成彩虹 |
+| 彩色文字 + 彩色描边 + 彩色浅底；4 个标签 4 组彩块，信息层级被打散 | **中性浅底 + 发丝内描边 + 左侧 tone 语义 ICON（第 10 轮起）+ 中性文字**；只有 `risk`/`warn` 文字做轻染，整卡不再变成彩虹 |
 | `+N` 虚线按钮、点开浮层、点开收起 / 展开；关键词被藏起来 | **≤5 个全部直列**，自然换行；**没有 `+N`、没有浮层、没有收起**（页面中不存在 `.rc-more` / “+数字” / “收起”） |
 | 圆点紧贴文字、10px 偏小、行高 16 挤 | 标签 10.5px / 500 字重 / 15px 行高，`2px 7px 2px 6px` 内边距（约 20px 高），圆角 5px；行距 4px、列距 5px；hover 提亮；focus-visible 2px accent |
 | 关键词轨没有明确“区块”边界 | 身份区之后 → **关键词块** → **发丝分隔线**（`.tc-foot` 的 border-top）→ 时间/能力脚标；关键词在卡片主体内、**在分割线上方**（第 3 轮按批注修订）；只有这一条分隔线 |
@@ -91,15 +92,18 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 .rc-kw-chip            默认中性底 rgba(text 4.8% 暗 / 4.2% 亮) · 内描边 8.5% · 圆角 5px
                        font 10.5px / 500 / 15px · padding 2px 7px 2px 6px · align-items:flex-start
                        white-space: normal; overflow-wrap: anywhere; max-width: 100%（长词 chip 内折行）
-.rc-kw-dot             5px 圆点，flex:none，margin-top 5px（对齐首行）；颜色 = --tone
-                       positive #57d9a3/→ 亮 #0a7f5d；neutral #9fb0c7/→ #5c6c83；
+.rc-kw-icon            tone ICON（内联 SVG，10px；viewBox 0 0 12 12，stroke=currentColor）
+                       positive check · neutral info · warn alert · risk cross
+                       margin: 2.5px 2px 0 -2px（负左 margin 抵消宽度，文本起点同圆点版）
+                       颜色 = --tone；positive #57d9a3/→ 亮 #0a7f5d；neutral #9fb0c7/→ #5c6c83；
                        warn #f2c15c/→ #a15c08；risk #ff7e7e/→ #c53737
+                       窄卡 9px/8.5px；旧 `.rc-kw-dot` 已删除
 .rc-kw-text            默认 --text-2；risk 轻染 34%、warn 轻染 24%（其余统一中性）
 ```
 
-- 不再给整片 chip 上彩色底/彩色描边：色相只留给 **① 角标 verdict 的填色徽章**（第一层）、**② 圆点**、**③ 风险/待确认词的轻染文字**。
-- 圆点 + 文字，不靠颜色单独传意（文字本身就是结论；第 5 轮起不再有悬停说明）。
-- 暗/亮两套 token 都在 `styles.css` 顶部；容器查询再按卡宽收字号、内边距与圆点尺寸。
+- 不再给整片 chip 上彩色底/彩色描边：色相只留给 **① 角标 verdict 的填色徽章**（第一层）、**② tone ICON**、**③ 风险/待确认词的轻染文字**。
+- ICON + 文字，不靠颜色单独传意（文字本身就是结论；第 5 轮起不再有悬停说明）。
+- 暗/亮两套 token 都在 `styles.css` 顶部；容器查询再按卡宽收字号、内边距与 ICON 尺寸（10 → 9 → 8.5px）。
 
 ### 3.2 版式与高度预算（实测）
 
@@ -115,13 +119,13 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 - 关键词块高度（`rc-kw`，无边框）：252 宽 4 词 = **42px**；5 词 ≈ 64px；164 宽含长词 5 词 = **162px**（卡 301px）。关键词块本体上方无分隔线；下方 `.tc-foot` 的 1px `border-top` 仍是发丝分割线（`getComputedStyle` 断言：foot 1px / kw 0px）。
 - **对比上一轮 C**（同一张 us-east 卡、当时关键词折叠 +N）：161.3px → 现在 **187.3px**，**+26px**。上一轮 C 是「最省高度」；本轮按「全部直列」的要求，C 不再省高度。
   **这就是取舍**：不收起 = 不丢信息/不用点，代价是卡更高（252 典型 187–210px，960 高的列约能看到 3.5–4 张卡，上一轮约 5 张）。
-- 缓解办法（不再回收起）：① 关键词控制在 5 个内、每个 12–16 字以内（Host 截断）；② 宽度收窄时降字号/内距（已做：10.5 → 10 → 9.5px，圆点 5 → 4.5 → 4px）；③ 卡宽 164 是手动收窄后的极限状态，5 词/长词会到 245–301px —— 如不希望这么高，优先保持列宽 ≥196px。
+- 缓解办法（不再回收起）：① 关键词控制在 5 个内、每个 12–16 字以内（Host 截断）；② 宽度收窄时降字号/内距（已做：10.5 → 10 → 9.5px；ICON 10 → 9 → 8.5px；负左 margin 抵消宽度，换行不变）；③ 卡宽 164 是手动收窄后的极限状态，5 词/长词会到 245–301px —— 如不希望这么高，优先保持列宽 ≥196px。
 
 ### 3.3 数量 / 换行 / 长词规则
 
 - **数量**：最多 5 个。原型渲染 `tags.slice(0, 5)`；超过的丢弃（数据里 `synthetic-long` 故意放 6 个，页面只渲染前 5 个，第 6 个不出现；verify 已断言）。
 - **默认换行**：flex-wrap，一行放不下就换下一行，**绝不溢出、绝不出现横向滚动、绝不隐藏**。252 宽时 4 词通常 2 行、5 词 3 行；164 宽基本一列 4–5 行。
-- **单个词过长**：让 chip 占满一行，在主容器内换行（不省略号）；如 `desktop 安装返回 restart-required` 在 164 宽会占两行（chip 高 32px，圆点在首行）。
+- **单个词过长**：让 chip 占满一行，在主容器内换行（不省略号）；如 `desktop 安装返回 restart-required` 在 164 宽会占两行（chip 高 32px，ICON 在首行）。
 - **不设 max-lines / clamp**：因为不能收起，所以不会把任何标签裁掉。
 - **不换字**：顺序 = 报告工具给的顺序（由指挥官按重要性排序）；不重排、不去重（Host 归一化时去重）。
 
@@ -141,7 +145,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 ### 3.5 窄屏 390 与 164 极限
 
 - **390 窄屏**（`viewport=narrow`，只留待验收列）：看板 390、卡 350、内容 ~326；首卡 4 词分 **2 行**（3+1），5 词样卡 **2 行**（3+2）；关键词点击高度 **24px**（`min-height` 24 + 居中）；无 hover 依赖：第 5 轮已去掉关键词 tooltip、第 6 轮去掉角标 verdict tooltip；文字本来就在卡上，点击直接进详情。
-- **164 宽**（真实看板最小列 180 → 卡 163.2）：字号/内距/圆点降档；4 词 4 行、5 词 5 行；长词内部折行（32px 高）；x 方向没有任何溢出（verify 断言 allIn + `scrollWidth <= clientWidth`）。
+- **164 宽**（真实看板最小列 180 → 卡 163.2）：字号/内距/ICON 降档；4 词 4 行、5 词 5 行；长词内部折行（32px 高）；x 方向没有任何溢出（verify 断言 allIn + `scrollWidth <= clientWidth`）。
 - 头发丝、边框、标签底色在 164 下保持同样结构，只缩字号，不换版式（无“窄宽隐藏关键词”的降级）。
 
 ---
@@ -238,7 +242,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 
 ## 6. 仍需你拍板
 
-1. **关键词新样式是否通过**（中性底 + 圆点 + 轻染；暗/亮都看了后）；若仍不满意，请指一个方向（更实/更轻/无底色/更大字号…），下一轮只调 chip 视觉。
+1. **关键词新样式是否通过**（中性底 + tone ICON（第 10 轮起）+ 轻染；暗/亮都看了后）；若仍不满意，请指一个方向（更实/更轻/无底色/更大字号…），下一轮只调 chip 视觉。
 2. **tone 是否落库**：`{text, tone}` 4 档（本轮视觉）；或先只存 `text[]`（无彩点/统一中性，仅角标 verdict 上色；视觉会少一层信息）。
 3. **长度上限**：5 个已定；每个 16 字是否可接受（164 + 长词的最坏卡高 301px）还是收紧到 12 字？（超限 Host 截断，不拒绝报告）
 4. **是否接受新的高度预算**（不回收起）：252 宽 4–5 词 = 187–210px；164 宽 5 词 = 245px（长词 301px）；如不接受，只能放宽「不能收起」或在更窄列禁用关键词（不推荐）。
@@ -250,7 +254,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 
 ## 7. 验证记录
 
-`node verify.mjs` → **63/63 通过**（`verification.json` 有每次 DOM 读数）。覆盖：
+`node verify.mjs` → **65/65 通过**（`verification.json` 有每次 DOM 读数）。覆盖：
 
 - 7 张真实卡、28 个关键词全部渲染（`4+5+3+5+3+4+4`）、没有任何 `.rc-more` / `.rc-pop` / “+N” 文本 / “收起” / 隐藏关键词；
 - 首卡 4 词 2 行、第二卡 5 词 3 行；四档卡宽下 5 词均完整显示（2–5 行）、不溢出容器、无 ellipsis 裁切、无横向滚动；
@@ -270,7 +274,7 @@ node capture.mjs    # 重拍 22 张 + shots/layout.json（:9581）
 python3 compose_compare.py  # 生成 compare-dark / compare-light / compare-five-dark
 ```
 
-**未做 / 未验证**：生产源码 0 改动（`packages/dsh-commander/**` 未动）、未提交、未发版/装包/重启、未改 `~/.dsh` 配置；没有在真实 DSH 看板里挂载这个静态原型（token/样式取自 `styles.ts` / `board-colors.ts` 现有值）；没有跑 WCAG 对比度审计（只做明暗两套 token + 场地/文案冗余）；没跑 Safari/Firefox（Chrome all）；**标签/关键词是原型示意，不是库内字段**。
+**未做 / 未验证**：本原型目录不改生产；生产由 `packages/dsh-commander` v0.5.9 单独实现（`ConclusionToneIcon.tsx`）、未提交、未发版/装包/重启、未改 `~/.dsh` 配置；没有在真实 DSH 看板里挂载这个静态原型（token/样式取自 `styles.ts` / `board-colors.ts` 现有值）；没有跑 WCAG 对比度审计（只做明暗两套 token + 场地/文案冗余）；没跑 Safari/Firefox（Chrome all）；**标签/关键词是原型示意，不是库内字段**。
 
 ---
 
