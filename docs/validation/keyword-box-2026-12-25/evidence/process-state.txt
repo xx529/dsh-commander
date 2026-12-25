@@ -1,0 +1,2 @@
+ 1265 Fri Dec 25 18:50:33 2026     /Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness --expose-internals /Applications/DeepS
+ 1316 Fri Dec 25 18:50:37 2026     /Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness --expose-internals /Users/lzx/.dsh/pro
