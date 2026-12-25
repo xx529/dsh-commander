@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.3 — 2026-12-25
+
+### 修复
+
+- 去除待验收卡结论角标 verdict 的 hover/focus tooltip（task_my1lwn15249860 第 6 轮，用户：「这个悬停提示也不需要了」）：删除 `BoardPage` 的 `conclusionTip` state、`showConclusionTip` / `hideConclusionTip`、滚动/缩放收起 effect、verdict button 的 4 个 tooltip handler 与 `.dshc-concl-tip` JSX；`conclusion-tags.ts` 删除 `tipKey`；`locales.ts` 删除 `board.conclusion.tip.*`、`verdictTip`（zh/en）；`styles.ts` 删除 `.dshc-concl-tip`。**不再有任何结论 tooltip 节点/文案**。
+- 角标视觉/语义/显示条件、关键词（已无 tooltip）与点击定位高亮、TaskModal 静态标签、旧记录无关键词、待报卡只留「待报」徽标均不变；角标仍为原生 button，`aria-label` 精简为 `验收结论：{label}`（新增 `board.conclusion.verdictAria`，无旧解释文案），点击/键盘仍开详情；不改 Host、验收状态机、审批逻辑。
+- 测试/原型同步：`board-conclusion-tags.mjs` 改为 hover/focus 角标也不出现 `.dshc-concl-tip`、无 `title`/`data-tip`/`aria-describedby`、aria 只含简洁标签、CSS 无 `.dshc-concl-tip`；原型删除 `#tip`/`.tip`/`data-tip`/tooltip 事件与旧 tip 字段，`verify.mjs` 断言无提示元素、无旧文案、角标点击仍开详情（63/63）；删除 `C-tooltip.png` 并重拍 22 张截图；README/契约补丁 §9 同步。
+- 验证：typecheck / 全量 1241/1241 测试 / build / verify-bundle PASS / 全量 client harness PASS（board-conclusion-tags 46/46）/ m23-e2e 32/32 PASS；证据见 `docs/validation/conclusion-tags-verdict-tip-2026-12-25/REPORT.md`。仅 Client 改动（`lib/client.js`、`lib/window.js`）。
+
+
 ## 0.5.2 — 2026-12-25
 
 ### 修复
