@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.10 — 2026-12-25
+
+### 修复
+
+- **关键词 chip 的 icon 与文字间距 +2px**（用户：「icon 和文本中间可以空多一点」）：默认实测 **2 → 4px**（窄卡同 +2，1→3px）。不靠简单加 margin（那会改换行）：`.dshc-concl-kw-chip` padding 再平衡（默认 `2px 5px 2px 8px`，旧 `2px 7px 2px 6px`；≤208px `2px 4px 2px 7px`；≤185px `2px 3px 2px 6px`）＋ `.dshc-concl-kw-icon` 负左 margin 与右 margin 同步再平衡（默认 `2.5px 4px 0 -4px`；≤208px `2.5px 3px 0 -3.5px`；≤185px `2.5px 3px 0 -4px`）。总水平占位、文本可用宽度不变 → 四档 252/220/196/164 卡片高度、chip 行数（5 词 3/3/3/5 行、高度 210.3/201/201/245）、≤5 直列、发丝分割线位置逐项与 v0.5.9 相同；无溢出/裁剪；icon 位置不变、文本起点右移 2px。
+- **positive（绿色打勾）标签文字改用对应 tone 绿色**：新增 `.dshc-concl-kw-chip[data-tone='positive'] .dshc-concl-kw-text { color: color-mix(in srgb, var(--dshc-concl-tone) 34%, var(--dsw-alias-label-primary)); }`（与 risk 同级 34% 轻染；暗/亮主题取各自 success primary）。neutral 仍继承 `--dsw-alias-label-secondary` 保持中性；warn 24% / risk 34% 原样不变。icon 颜色/形状、aria、点击定位、tooltip、位置/≤5 直列、其它布局全部不变。
+- 测试/原型：`tests/client/conclusion-tone-icon.test.ts` **4 条**（新增间距/positive/neutral/warn/risk 样式断言）；`board-conclusion-tags` harness **71/71**（+2 CSS 断言：间距与 positive/neutral/warn/risk 规则）；原型 `task-card-conclusion` **70/70**（真实 Chrome 实测 `iconGap=4`（v0.5.9 为 2）、dark/light positive 文字 G 通道占优、neutral/warn/risk 仍各色；四档高度/行数保持），22 张截图 + 3 张对比图重拍（含亮色）；`task-card-round-time` 144/144 未变；契约 `conclusion-tags-contract-patch.md` §11、原型 README 同步。
+- 验证：typecheck / **1271/1271** 测试 / build / build:native / verify-bundle PASS / 全量 client harness PASS（board-conclusion-tags 71/71、board-round-switch 50/50）/ m23-e2e 32/32 PASS；证据见 `docs/validation/keyword-chip-spacing-2026-12-25/REPORT.md`。仅 Client 样式改动（现有 `lib/client.js`、`lib/window.js`）→ 先硬刷新（⌘R），未自动重启。
+
+
 ## 0.5.9 — 2026-12-25
 
 ### 新增 / 修复
