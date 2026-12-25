@@ -24,6 +24,10 @@ export interface ApprovalPendingLike {
 export interface SessionStatusLike {
   running?: boolean
   pendingInteraction?: unknown
+  /** Host 阅读记录：最近完成轮次未读 / 手动未读。 */
+  completionUnread?: boolean
+  /** 未读且最近完成轮次以执行错误结束。 */
+  completionFailed?: boolean
 }
 
 /** `uiSession.sessionStatus` snapshot: sessionId → status. */
@@ -33,6 +37,8 @@ export type SessionStatusMap = ReadonlyMap<string, SessionStatusLike>
 export interface SessionStatusSource {
   getSnapshot(): SessionStatusMap
   subscribe(listener: () => void): () => void
+  /** DSH 0.3.x：把会话标为已读 / 未读（Host 唯一写者）。 */
+  mark?(sessionId: string, unread: boolean): Promise<void>
 }
 
 /** One pending approval queued for the floating card. */

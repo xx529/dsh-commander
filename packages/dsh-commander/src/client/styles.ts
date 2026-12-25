@@ -1004,6 +1004,33 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 }
 .dshc-board-card[data-unread='true'] { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, var(--dsw-alias-border-l1)); }
 
+/* --------------------------------------------------------------------------
+ * 非 commander 会话卡（运行中列，方案 A 纯 Client）
+ * 与任务卡共用 .dshc-board-card 外形；仅补分类标签 / 元信息行样式。
+ * -------------------------------------------------------------------------- */
+.dshc-board-badge[data-tone='commander'] {
+  color: var(--dsw-alias-label-secondary);
+  border-color: color-mix(in srgb, var(--dsw-alias-label-secondary) 40%, var(--dsw-alias-border-l2));
+}
+.dshc-board-badge[data-tone='user'] {
+  color: var(--dsw-alias-brand-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 55%, transparent);
+}
+.dshc-board-badge[data-tone='running'] { color: var(--dshc-col-running); border-color: var(--dshc-col-running); }
+.dshc-board-badge[data-tone='failed'] { color: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); }
+.dshc-foreign-card { gap: 5px; }
+.dshc-foreign-card-meta {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  font-size: 10px; line-height: 14px; color: var(--dsw-alias-label-tertiary);
+}
+.dshc-foreign-card-workspace { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshc-foreign-card-when { margin-left: auto; flex: none; color: var(--dsw-alias-label-quaternary); font-variant-numeric: tabular-nums; }
+.dshc-board-filter-check {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 24px;
+  font-size: 11px; color: var(--dsw-alias-label-primary);
+}
+.dshc-board-filter-item.dshc-board-filter-show-all > .dshc-board-filter-check { color: var(--dsw-alias-label-primary); }
+
 /* ==========================================================================
  * 待验收卡「结论标签」（C 方案：右上角结论徽章 + 底部关键词，按用户批注落地）
  * - 角标 verdict 由验收计数 / reportPending / reportOutcome 派生（系统算、不替人验收）；

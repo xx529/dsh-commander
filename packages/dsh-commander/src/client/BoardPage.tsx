@@ -48,9 +48,17 @@ import { conclusionTagsOf, conclusionVerdictOf } from './conclusion-tags'
 import { ConclusionToneIcon } from './ConclusionToneIcon'
 import type { TaskRoundSummaryView } from './types'
 import { locateRoundReport } from './round-locate'
+import { EMPTY_FOREIGN_SESSIONS_SNAPSHOT, filterForeignSessionCards, workspaceIdForCwd } from './foreign-sessions'
+import type { ForeignSessionCard as ForeignSessionCardModel, ForeignSessionsSnapshot, ForeignSessionsSource } from './foreign-sessions'
+import { ForeignSessionCard } from './ForeignSessionCard'
 
 /** 标题 pending 兜底：首次看到未就绪标题后，隔多久补一次 board 快照（每会话只一次）。 */
 const TITLE_PENDING_RETRY_MS = 4_000
+
+/** 无 foreignSessions 源 / 非运行中列时复用的空列表（保持引用稳定）。 */
+const NO_FOREIGN_CARDS: readonly ForeignSessionCardModel[] = []
+const subscribeNoForeign = (_listener: () => void): (() => void) => () => {}
+const emptyForeignSnapshot = (): ForeignSessionsSnapshot => EMPTY_FOREIGN_SESSIONS_SNAPSHOT
 
 /** 读取已保存的列宽；没有/损坏时回到五列等分。 */
 function readStoredColumnFr(): number[] {
@@ -553,7 +561,7 @@ function BoardWorkspaceMultiSelect({
 /** Top filter bar: priority × workspace × session × requirement × keyword × time, AND-combined. */
 function BoardFilterBar({
   filter, open, onToggle, onChange, onClear, workspaces, sessionOptions, requirementOptions,
-  hiddenColumns, onToggleHidden, onRestoreHidden, density, onDensityChange, t,
+  hiddenColumns, onToggleHidden, onRestoreHidden, density, onDensityChange, canShowAllSessions, t,
 }: {
   filter: BoardFilter
   open: boolean
@@ -570,6 +578,8 @@ function BoardFilterBar({
   /** 当前全局卡片密度；单卡覆盖不改变这里的选中态。 */
   density: BoardDensity
   onDensityChange: (density: BoardDensity) => void
+  /** 非 commander 会话卡数据源可用（DSH 主窗口内、owner peer）时才显示开关。 */
+  canShowAllSessions: boolean
   t: Translate
 }): ReactNode {
   const panelId = React.useId()
@@ -800,6 +810,24 @@ function BoardFilterBar({
           </React.Fragment>
         ) : null}
 
+        {canShowAllSessions ? (
+          <label
+            className="dshc-board-filter-item dshc-board-filter-show-all"
+            title={t('board.filter.showAllHint')}
+          >
+            <span>{t('board.filter.showAll')}</span>
+            <span className="dshc-board-filter-check">
+              <input
+                type="checkbox"
+                checked={filter.showAllSessions}
+                aria-label={t('board.filter.showAll')}
+                onChange={event => { onChange({ showAllSessions: event.target.checked }) }}
+              />
+              <span>{filter.showAllSessions ? t('board.filter.showAllOn') : t('board.filter.showAllOff')}</span>
+            </span>
+          </label>
+        ) : null}
+
         <div className="dshc-board-filter-item dshc-board-filter-columns">
           <div className="dshc-board-filter-columns-head">
             <span>{t('board.filter.columns')}</span>
@@ -859,6 +887,11 @@ export interface BoardInjected {
    * to `openSession`; true when the dialog opened (including its error state).
    */
   previewSession?: (target: { sessionId: string; title?: string; subtitle?: string }) => boolean
+  /**
+   * 运行中列的非 commander 会话卡数据源（方案 A：纯 Client）。
+   * 缺席（如原生壳窗）时开关与会话卡都不渲染；默认外观与旧行为不变。
+   */
+  foreignSessions?: ForeignSessionsSource
 }
 
 /** Props received by the slot entry. */
@@ -876,8 +909,13 @@ interface ContinueDraft {
 type DrawerState = TaskDetailLoad
 
 /** Render the full board page. */
-export function BoardPage({ store, t, closeBoard, openSession, previewSession, showConversation }: BoardPageProps): ReactNode {
+export function BoardPage({ store, t, closeBoard, openSession, previewSession, showConversation, foreignSessions }: BoardPageProps): ReactNode {
   const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot)
+  // 非 commander 会话卡（纯 Client）：服务缺席时是稳定空快照，不渲染任何卡片 / 开关。
+  const foreignSnapshot = React.useSyncExternalStore(
+    foreignSessions?.subscribe ?? subscribeNoForeign,
+    foreignSessions?.getSnapshot ?? emptyForeignSnapshot,
+  )
   const [tab, setTab] = React.useState<'board' | 'trash'>('board')
   const [drawer, setDrawer] = React.useState<DrawerState | null>(null)
   // 点击关键词后的详情高亮（第 6 轮起角标与关键词都没有 tooltip）。
@@ -1140,6 +1178,13 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
     [state.tasks, filter, filterSessionIndex],
   )
   const grouped = groupBoardTasks(filteredTasks)
+  // 非 commander 会话卡：只在「显示全部对话」开启时进入运行中列；既有筛选按
+  // foreign-sessions.ts 的口径套用（任务维度不适用时会话卡隐藏）。
+  const foreignCards = React.useMemo(
+    () => filterForeignSessionCards(foreignSnapshot.cards, { filter, workspaces: state.workspaces }),
+    [foreignSnapshot.cards, filter, state.workspaces],
+  )
+  const showForeignToggle = foreignSnapshot.available && foreignSnapshot.owner
   // 布局签名含每张可见卡的有效密度：单卡切换时签名变化，触发一次 FLIP 事务；
   // 全局切换仍由 resetKey 先拦下并直接重测落位。
   const motionSignature = BOARD_COLUMNS
@@ -1338,6 +1383,18 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
       setDrawer({ phase: 'error', taskId, message: result.failure.message })
     })
   }
+
+  /**
+   * 点击非 commander 会话卡：整卡直接跳到对应 session 页面（不是任务详情）。
+   * - 进行中：按 updatedAt 版本写入本地 dismissed（本轮内隐藏；新活动 / 新未读再出现）；
+   * - 完成未读：请求 Host 置读（官方自动 acknowledge 仍会兜底）。
+   */
+  const openForeignSession = React.useCallback((card: ForeignSessionCardModel): void => {
+    if (openSession === undefined) return
+    if (card.running) foreignSessions?.dismiss(card.sessionId, card.updatedAt)
+    if (card.unread) void foreignSessions?.markRead(card.sessionId)
+    openSession(card.sessionId)
+  }, [foreignSessions, openSession])
 
   /**
    * 关明细的唯一入口（X / Esc / 点遮罩 / 归档 / 取消都走这里）。
@@ -1620,6 +1677,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
           onRestoreHidden={restoreHidden}
           density={density}
           onDensityChange={changeDensity}
+          canShowAllSessions={showForeignToggle}
           t={t}
         />
       ) : null}
@@ -1631,7 +1689,9 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
             data-resizing={resizingColumns ? 'true' : 'false'}
             style={{ gridTemplateColumns: visibleFr.map(fr => `minmax(${String(BOARD_COLUMN_MIN_PX)}px, ${String(fr)}fr)`).join(' ') }}
           >
-          {visibleColumns.map((column, columnIndex) => (
+          {visibleColumns.map((column, columnIndex) => {
+            const columnForeign = column.id === 'running' ? foreignCards : NO_FOREIGN_CARDS
+            return (
             <section
               key={column.id}
               className="dshc-board-column"
@@ -1641,7 +1701,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
               <header className="dshc-board-column-head">
                 <span className="dshc-board-column-title">{t(column.labelKey)}</span>
                 <span className="dshc-board-column-head-end">
-                  <span className="dshc-board-count">{grouped[column.id].length}</span>
+                  <span className="dshc-board-count">{grouped[column.id].length + columnForeign.length}</span>
                   <button
                     type="button"
                     className="dshc-board-column-hide"
@@ -1657,7 +1717,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                 </span>
               </header>
               <div className="dshc-board-column-body" id={`dshc-board-column-body-${column.id}`}>
-                {grouped[column.id].length === 0 ? (
+                {grouped[column.id].length === 0 && columnForeign.length === 0 ? (
                   <div className="dshc-board-column-empty">{t(filterActive ? 'board.filter.empty' : 'board.column.empty')}</div>
                 ) : null}
                 {grouped[column.id].map(task => {
@@ -1809,6 +1869,10 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                   if (task.pendingContinue === true) cardBadges.push(<span key="continue" className="dshc-board-badge" data-tone="continue">{t('board.card.continueDispatch')}</span>)
                   // 状态机仍保留 queued（排队中），但它并入「运行中」列：用徽标区分，不另开列。
                   if (task.status === 'queued') cardBadges.push(<span key="queued" className="dshc-board-badge" data-tone="queued">{t('board.card.queued')}</span>)
+                  // 分类标签只在「显示全部对话」开启时出现（默认外观保持不变）。
+                  const ownerTag = filter.showAllSessions
+                    ? <span key="owner" className="dshc-board-badge" data-tone="commander">{t('board.card.commanderTag')}</span>
+                    : null
                   return (
                   <article
                     key={task.id}
@@ -1873,7 +1937,12 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                           copyTaskReference(task)
                         }}
                       ><BoardKeywordText text={task.title ?? task.id} keyword={filter.keyword} /></button>
-                      {compact || cardBadges.length === 0 ? null : <span className="dshc-board-card-flags">{cardBadges}</span>}
+                      {ownerTag === null && (compact || cardBadges.length === 0) ? null : (
+                        <span className="dshc-board-card-flags">
+                          {ownerTag}
+                          {compact ? null : cardBadges}
+                        </span>
+                      )}
                     </div>
                     {compact ? (
                       // 紧凑卡：只留标题 + 工作区两行；筛选/详情/键盘交互仍在外层 article 上。
@@ -2195,6 +2264,19 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                   </article>
                   )
                 })}
+                {columnForeign.map(card => {
+                  const label = foreignWorkspaceLabel(card, state.workspaces, t('board.card.unknownWorkspace'))
+                  return (
+                    <ForeignSessionCard
+                      key={`foreign:${card.sessionId}`}
+                      card={card}
+                      workspace={label.text}
+                      {...(label.title === undefined ? {} : { workspaceTitle: label.title })}
+                      t={t}
+                      onOpen={() => { openForeignSession(card) }}
+                    />
+                  )
+                })}
               </div>
               {columnIndex < visibleColumns.length - 1 ? (
                 <span
@@ -2208,7 +2290,8 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                 />
               ) : null}
             </section>
-          ))}
+            )
+          })}
           </div>
           <DependencyOverlay
             tasks={visibleBoardTasks}
@@ -2289,6 +2372,32 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
 
 function trashCount(state: CommanderView): number {
   return archiveCount(state)
+}
+
+/**
+ * 会话卡的工作区显示名：优先用 cwd 匹配到的已注册工作区名称；否则用 cwd 末段；
+ * 都没有时回退「未知工作区」。完整路径只进 hover title。
+ */
+function foreignWorkspaceLabel(
+  card: { cwd?: string },
+  workspaces: readonly { id: string; name?: string; path?: string }[],
+  unknown: string,
+): { text: string; title?: string } {
+  const workspaceId = workspaceIdForCwd(card.cwd, workspaces)
+  if (workspaceId !== undefined) {
+    const workspace = workspaces.find(item => item.id === workspaceId)
+    const name = (workspace?.name ?? '').trim()
+    if (name !== '') {
+      const path = workspace?.path
+      return { text: name, ...(typeof path === 'string' && path !== '' ? { title: path } : {}) }
+    }
+  }
+  const cwd = card.cwd ?? ''
+  if (cwd !== '') {
+    const base = cwd.replace(/[\\/]+$/u, '').split(/[\\/]/u).filter(Boolean).pop()
+    return { text: base ?? cwd, title: cwd }
+  }
+  return { text: unknown }
 }
 
 /**

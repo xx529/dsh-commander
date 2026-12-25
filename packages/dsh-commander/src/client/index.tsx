@@ -30,6 +30,7 @@ import type {
   ClientContext, ClientLocaleService, LayoutService, SessionsServiceLike, SlotComponent,
 } from './types'
 import { createLazySessionStatus, createOpenSession } from './lazy-services'
+import { createForeignSessionsSource, isOwnerPeer } from './foreign-sessions'
 import { installOpenSessionChannel } from './open-session-channel'
 import { installWorkspaceMention } from './workspace-mention'
 import { installTaskMention } from './task-mention'
@@ -90,6 +91,26 @@ function applyClient(ctx: ClientContext): void {
   // 软依赖服务可能晚于本插件激活：入口在点击时解析，sessionStatus 在首次读取时解析。
   const openSession = createOpenSession(ctx)
   const sessionStatus = createLazySessionStatus(ctx)
+  // 方案 A（纯 Client）：运行中列的非 commander 会话卡。数据源是 DSH Client
+  // 已有服务（sessions.list / uiSession.sessionStatus / workspaces.list）；
+  // 服务缺席（旧宿主 / 原生壳窗 / 测试）时自动空快照，不显示开关与卡片。
+  const foreignSessions = createForeignSessionsSource({
+    getSessions: () => {
+      try { return ctx.get?.('sessions', false) } catch { return undefined }
+    },
+    getWorkspaces: () => {
+      try { return ctx.get?.('workspaces', false) } catch { return undefined }
+    },
+    statusSource: sessionStatus,
+    commander: store,
+    isOwner: () => isOwnerPeer(),
+    onError: (message, error) => { console.warn(`[dsh-commander] foreign sessions: ${message}`, error) },
+  })
+  try {
+    ctx.effect(() => () => { foreignSessions.dispose() }, 'commander: foreign sessions')
+  } catch (error) {
+    console.error('[dsh-commander] foreign sessions effect failed', error)
+  }
   // 会话预览：持有只读 SessionReference，弹层复用官方 conversation.content。
   // sessions 同样是软依赖，点击「预览会话」时才解析；缺席时调用方退回直接跳转。
   const preview = createSessionPreview(ctx, {
@@ -115,6 +136,9 @@ function applyClient(ctx: ClientContext): void {
     // DSH 0.3.x：uiSession.sessionStatus 拆成独立服务（0.2.x 无此服务名，动态 inject 不会触发）。
     // 声明依赖仅为服务就绪时机；实际读取走 lazy-services 的 ctx.get，避免 strict 注入代理报错。
     ctx.inject?.(['uiSession', 'uiSession.sessionStatus'], () => { sessionStatus.refresh() })
+    // sessions / workspaces 同样是晚激活软依赖：就绪后重新解析并重算候选。
+    ctx.inject?.(['sessions'], () => { foreignSessions.refresh() })
+    ctx.inject?.(['workspaces'], () => { foreignSessions.refresh() })
   } catch {
     // 宿主/测试 fake 没有动态 inject：首次渲染时仍会惰性解析。
   }
@@ -247,6 +271,7 @@ function applyClient(ctx: ClientContext): void {
         showConversation,
         openSession,
         previewSession: preview.open,
+        foreignSessions,
       }),
     }, BoardPage as unknown as SlotComponent))
     boardRegistered = true
@@ -297,7 +322,7 @@ function applyClient(ctx: ClientContext): void {
   let boardCardInstalled = false
   try {
     ctx.effect(
-      () => installBoardCard({ ctx, store, descriptor: createBoardCard({ store, t, openSession, previewSession: preview.open, showConversation }) }),
+      () => installBoardCard({ ctx, store, descriptor: createBoardCard({ store, t, openSession, previewSession: preview.open, showConversation, foreignSessions }) }),
       'commander: better-sidebar board card',
     )
     boardCardInstalled = true

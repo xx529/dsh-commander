@@ -124,5 +124,10 @@ export function createLazySessionStatus(ctx: ClientContext): LazySessionStatusSo
         inner = undefined
       }
     },
+    async mark(sessionId: string, unread: boolean): Promise<void> {
+      const source = resolve()
+      if (source?.mark === undefined) throw new Error('uiSession.sessionStatus.mark is unavailable')
+      await source.mark(sessionId, unread)
+    },
   }
 }

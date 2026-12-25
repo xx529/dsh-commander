@@ -228,6 +228,12 @@ export interface BoardFilter {
   from: string
   /** Custom range end (`YYYY-MM-DD`, local), inclusive. */
   to: string
+  /**
+   * 是否显示全部对话：默认 false = 只显示 commander 派发的任务（等同旧行为）。
+   * true 时「运行中」列额外显示用户直接发起的非 commander 会话（running / 完成未读）。
+   * 纯 Client 视图状态；不持久化，每次打开看板回到 false。
+   */
+  showAllSessions: boolean
 }
 
 /** No filters active. */
@@ -241,6 +247,7 @@ export const EMPTY_BOARD_FILTER: BoardFilter = {
   timeRange: 'all',
   from: '',
   to: '',
+  showAllSessions: false,
 }
 
 /** Whether any dimension is constrained (time field alone does not count). */

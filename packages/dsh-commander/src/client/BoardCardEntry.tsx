@@ -15,6 +15,7 @@ import { BoardNavIcon } from './BoardNavIcon'
 import { BoardPage } from './BoardPage'
 import type { CommanderStore } from './store'
 import type { Translate } from './session-display'
+import type { ForeignSessionsSource } from './foreign-sessions'
 
 /** 建卡依赖。 */
 export interface CreateBoardCardDeps {
@@ -28,6 +29,8 @@ export interface CreateBoardCardDeps {
   previewSession?: ((target: { sessionId: string; title?: string; subtitle?: string }) => boolean) | undefined
   /** 点击「第 N 轮」文本定位回报时切回主对话面板（右侧栏看板也能切主区）。 */
   showConversation?: (() => void) | undefined
+  /** 运行中列的非 commander 会话卡数据源（纯 Client；缺席 = 不启用）。 */
+  foreignSessions?: ForeignSessionsSource | undefined
 }
 
 /**
@@ -39,7 +42,7 @@ export interface CreateBoardCardDeps {
  * @returns 可直接传给 `registerTab` 的描述符。
  */
 export function createBoardCard(deps: CreateBoardCardDeps): BoardCardDescriptor {
-  const { store, t, openSession, previewSession, showConversation } = deps
+  const { store, t, openSession, previewSession, showConversation, foreignSessions } = deps
   // BoardPage 的 main 面板版本用 closeBoard 回退主区；侧栏页签没有主区可回退，
   // 这里只提供类型所需的空实现（页签自身由 × 关闭）。
   const closeBoard = (): void => {}
@@ -62,6 +65,7 @@ export function createBoardCard(deps: CreateBoardCardDeps): BoardCardDescriptor 
           {...(showConversation === undefined ? {} : { showConversation })}
           {...(openSession === undefined ? {} : { openSession })}
           {...(previewSession === undefined ? {} : { previewSession })}
+          {...(foreignSessions === undefined ? {} : { foreignSessions })}
         />
       </div>
     ),
