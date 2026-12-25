@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.5 — 2026-12-25
+
+### 新增
+
+- 任务卡时间按本地时区「今天显示「今日」，非今天显示日期」（task_my1lwn15249860 第 8 轮）：`formatBoardTime` 当天 → `今日 10:15`（en `Today 10:15`），非当天仍旧日期短格式；`formatRoundWindow` 同日 `今日 10:20 → 10:44 · 24m`；**跨天端点各自判断**（昨天→今天 `12/24 23:50 → 今日 00:10 · 20m`，今天→明天 `今日 23:50 → 12/26 00:10 · 20m`，都非今天不变）；时长计算不变（`<1m`/`Nm`/`1h`/`1h Nm`）；缺结束/旧记录回退同样随今日规则；本地日界按本地时区。
+- 本地化：新增 `board.time.today`（zh `今日`/en `Today`），`BoardPage`（review 区间 + 旧单时间回退）与 `ArchivePane`（共用 `formatBoardTime`）传 `todayLabel`；`formatBoardTime` / `formatRoundWindow` 新增可选 `{ now, todayLabel }`（`now` 可注入测试）；无新 Host 字段、不改状态机/审批/角标/关键词/时长。
+- 原型 `prototype/task-card-round-time/` 更新今日场景（9 个场景，基准日固定 2026-12-25）、README 记录跨天端点规则与布局；verify **125/125**；4 张截图重拍。
+- 测试：`tests/client/round-time.test.ts` 增至 9 条（今日同天/跨天端点/英文/本地日界）；harness `board-round-time` **27/27**（今日 review 区间、今日旧记录单时间、running 今日 10:15、done 昨日保持日期）；全量 **1255/1255**。
+- 契约：`docs/architecture/round-time-contract-patch.md` §6；验证证据见 `docs/validation/round-time-today-2026-12-25/REPORT.md`。
+- 验证：typecheck / 1255 测试 / build / build:native / verify-bundle PASS / 全量 harness PASS / m23-e2e 32/32 PASS。仅 Client 改动（无 Host 改动）→ 重装后先硬刷新；`plugin_manager` 仍通用返回 restart-required。
+
+
 ## 0.5.4 — 2026-12-25
 
 ### 新增
