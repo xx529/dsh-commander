@@ -1,0 +1,66 @@
+(node:92890) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] ctx.inject unavailable; commander task @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false,
+  taskMention: false
+}
+PASS t-24：脚注时间 = 今日 10:20 → 10:44 · 24m — 今日 10:20 → 10:44 · 24m
+PASS t-24：foot/when 标记 data-round-time=true — true / true
+PASS t-cross：脚注时间 = 12/24 23:50 → 今日 00:10 · 20m — 12/24 23:50 → 今日 00:10 · 20m
+PASS t-cross：foot/when 标记 data-round-time=true — true / true
+PASS t-hours：脚注时间 = 今日 08:00 → 09:40 · 1h 40m — 今日 08:00 → 09:40 · 1h 40m
+PASS t-hours：foot/when 标记 data-round-time=true — true / true
+PASS t-exact-hour：脚注时间 = 今日 08:00 → 09:00 · 1h — 今日 08:00 → 09:00 · 1h
+PASS t-exact-hour：foot/when 标记 data-round-time=true — true / true
+PASS t-subminute：脚注时间 = 今日 10:36 → 10:36 · <1m — 今日 10:36 → 10:36 · <1m
+PASS t-subminute：foot/when 标记 data-round-time=true — true / true
+PASS t-missing-end：脚注时间 = 今日 10:30 — 今日 10:30
+PASS t-missing-end：foot/when 标记 data-round-time=true — true / true
+PASS t-24：在「→」后拆两段（开始→ / 结束·时长），可优先断行 — parts=2
+PASS t-cross：在「→」后拆两段（开始→ / 结束·时长），可优先断行 — parts=2
+PASS t-hours：在「→」后拆两段（开始→ / 结束·时长），可优先断行 — parts=2
+PASS t-exact-hour：在「→」后拆两段（开始→ / 结束·时长），可优先断行 — parts=2
+PASS t-subminute：在「→」后拆两段（开始→ / 结束·时长），可优先断行 — parts=2
+PASS t-missing-end：不渲染第二段（无箭头/时长） — 今日 10:30
+PASS t-subminute：刚结束（42 秒）显示 <1m — 今日 10:36 → 10:36 · <1m
+PASS 旧 review 记录 createdAt 今日 → 回退旧单时间为「今日 10:15」 — 今日 10:15
+PASS 旧 review 记录 createdAt 非今日 → 旧日期单时间（无箭头/时长） — 12/24, 07:28 PM vs 12/24, 07:28 PM
+PASS 旧 review 记录：foot 无 data-round-time=true
+PASS running 卡（createdAt 今日）脚注时间 = 今日 11:37（不显示 round 区间） — 今日 11:37
+PASS done 卡（createdAt 昨日）脚注 = 旧日期（不用 round 区间） — 12/24, 07:28 PM vs 12/24, 07:28 PM
+PASS running 卡：字段顺序 = 今日 11:37 · 13:59 · 38 步 · 能力 (3/5) — 今日 11:37 | 13:59 | 38 步 | 能力 (3/5)
+PASS running 卡：DOM 顺序 when < when-sep < run < steps < cap
+PASS review 卡：时间区间在能力计数之前（when < cap）
+PASS t-draft 卡：脚注时间 = 今日 10:15（今日/日期沿用） — 今日 10:15
+PASS t-draft 卡：时间在能力计数之前，且无运行时长/步数 — 今日 10:15 → 能力 (3/5)
+PASS t-queued 卡：脚注时间 = 今日 10:15（今日/日期沿用） — 今日 10:15
+PASS t-queued 卡：时间在能力计数之前，且无运行时长/步数 — 今日 10:15 → 能力 (3/5)
+PASS t-blocked 卡：脚注时间 = 今日 10:15（今日/日期沿用） — 今日 10:15
+PASS t-blocked 卡：时间在能力计数之前，且无运行时长/步数 — 今日 10:15 → 能力 (3/5)
+PASS t-proposed 卡：脚注时间 = 12/24, 07:28 PM（今日/日期沿用） — 12/24, 07:28 PM
+PASS t-proposed 卡：时间在能力计数之前，且无运行时长/步数 — 12/24, 07:28 PM → 能力 (3/5)
+PASS t-done 卡：脚注时间 = 12/24, 07:28 PM（今日/日期沿用） — 12/24, 07:28 PM
+PASS t-done 卡：时间在能力计数之前，且无运行时长/步数 — 12/24, 07:28 PM → 能力 (3/5)
+PASS CSS：review 轮次时间仍可在窄卡显示（data-round-time 规则 display:inline 覆盖旧隐藏）
+PASS CSS：旧窄卡隐藏绝对时间规则仍在（未改，其它卡保持原行为）
+PASS review 卡脚注仍有能力计数 — 能力 (3/5)
+PASS CSS 含 data-round-time 的 footer 换行 / run-group 可换行 / when-part 不断行规则
+PASS 没有结论 tooltip 残留在 DOM（.dshc-concl-tip）
+
+42/42 checks passed
