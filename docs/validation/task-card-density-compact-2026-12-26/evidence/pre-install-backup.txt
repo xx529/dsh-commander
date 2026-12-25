@@ -1,0 +1,1 @@
+/tmp/dshc-density-before-install-v0.5.18/dsh-commander

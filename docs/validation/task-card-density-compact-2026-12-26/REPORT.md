@@ -129,6 +129,14 @@
 
 ## 7. 发布与安装（见 `release-notes.md`）
 
-- 版本 **0.5.18**；根分支 `master` 提交见 `git log`（实现提交 + 文档提交 + release 提交）；annotated tag `v0.5.18`；GitHub Release `https://github.com/xx529/dsh-commander/releases/tag/v0.5.18`。
-- 资产：`dsh-commander-0.5.18-release.tgz`、`dsh-commander-shell-darwin-arm64`、`dsh-commander-shell-darwin-arm64.sha256`（SHA256 回读记录在 `evidence/assets*.txt` / `gh-release-view.json`）。
-- desktop profile 安装 v0.5.18；`restart-required`，**未自动重启**；仅 Client，先硬刷新 **⌘R**，仍无效再 **⌘Q** 重开 DSH。
+- 版本 **0.5.18**；实现提交 `696f79237e8d7af2b390b96922ff47f4334bcd3b`（基于 v0.5.17 `88538ec`）；annotated tag `v0.5.18`（tag object `2aa993247d29a6be8f3d56f27b3cd91150e48405` → `696f792…`）；GitHub Release：`https://github.com/xx529/dsh-commander/releases/tag/v0.5.18`。
+- Release 资产（`gh release view v0.5.18` 读回；下载回读与本地逐项一致）：
+  - `dsh-commander-0.5.18-release.tgz` — SHA256 `8d1e33393f3927139495f478ae9ead1cd7bf637235fc7dfd7924367609f4879a`（3,066,877 B）；
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `34b104d134baf9edb27931ff067323c4c74c0fc7cf3df55abf86b9cd2530a16d`（5,816,224 B）；
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `c8c3f096656148d33448329f2906e2642b6400b747751acca050908fedf7d5f8`。
+- 解包校验：`package.json` version=0.5.18、**无 `scripts.prepare`**、`engines.dsh` 仍为 `>=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0`；tarball 内 client/window/native = `a44c8a5c…` / `7ae00a8f…` / `34b104d1…`，与构建一致（`assets*.txt`、`built-sha256.txt`、`gh-release-view.json`）。
+- 安装：先 `plugin_manager remove_bundle dsh-commander`（旧 0.5.17 备份 `/tmp/dshc-density-before-install-v0.5.18/dsh-commander`）→ `install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.18/dsh-commander-0.5.18-release.tgz` → 成功，返回 **`restart-required`**（未自动重启）。
+- 安装后：desktop `dsh-commander@0.5.18`；三产物 SHA 与构建/Release 一致；profile dependency 指向 v0.5.18 tarball（`evidence/install-verify.txt`）。`engines.dsh` 保留 v0.5.17 的 rc.5 声明，**未覆盖并行任务的 engines 改动**。
+- **生效方式**：仅 Client（`lib/client.js`）→ 先硬刷新 **⌘R**；若仍未生效，**⌘Q** 完全退出并重开 DSH。本轮未调用 osascript / 未杀 DSH / 未自动重启。
+
+相关：`docs/architecture/board-card-unified-contract-patch.md` §7、`CHANGELOG.md` 0.5.18、`docs/validation/task-card-density-compact-2026-12-26/release-notes.md`、`evidence/refs.txt`。

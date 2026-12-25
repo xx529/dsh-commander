@@ -1,0 +1,7 @@
+desktop: 0.5.18
+engines: >=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0
+prepare: False
+a44c8a5cb4a12285a967f80acd34d6b3f5ef50a74237adb99c71c68a193c59a8  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+7ae00a8f79554f95f7c14e155f617bdcbaef56ac6f08746352d64947331ef7c5  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+34b104d134baf9edb27931ff067323c4c74c0fc7cf3df55abf86b9cd2530a16d  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+github.com/xx529/dsh-commander/releases/download/v0.5.18/dsh-commander-0.5.18-release.tgz
