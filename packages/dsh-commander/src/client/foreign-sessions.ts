@@ -304,31 +304,54 @@ function isObservable(value: unknown): value is { getSnapshot(): unknown; subscr
   return typeof candidate.getSnapshot === 'function' && typeof candidate.subscribe === 'function'
 }
 
-export function asForeignSessionListSource(value: unknown): ForeignSessionListSource | undefined {
-  if (!isObservable(value)) return undefined
+/**
+ * DSH 0.3.x 的真实服务形状：`ctx.sessions` 是 ClientSessions（没有顶层
+ * getSnapshot/subscribe），可订阅的快照在 `.list`（SnapshotStore<SessionListState>）；
+ * `ctx.workspaces` 是 WorkspaceController，快照同样在 `.list`（WorkspaceSource）。
+ * 旧 fake / 旧宿主可能直接传 ObservableSnapshot 本身 —— 两种都接受。
+ */
+function listCandidates(value: unknown): unknown[] {
+  if (typeof value !== 'object' || value === null) return []
+  let nested: unknown
   try {
-    const snapshot = value.getSnapshot()
-    if (typeof snapshot !== 'object' || snapshot === null) return undefined
-    const record = snapshot as { ids?: unknown; byId?: unknown }
-    if (!Array.isArray(record.ids)) return undefined
-    if (typeof record.byId !== 'object' || record.byId === null) return undefined
+    nested = (value as { list?: unknown }).list
   } catch {
-    return undefined
+    return [value]
   }
-  return value as unknown as ForeignSessionListSource
+  return nested === undefined || nested === null ? [value] : [nested, value]
+}
+
+export function asForeignSessionListSource(value: unknown): ForeignSessionListSource | undefined {
+  for (const candidate of listCandidates(value)) {
+    if (!isObservable(candidate)) continue
+    try {
+      const snapshot = candidate.getSnapshot()
+      if (typeof snapshot !== 'object' || snapshot === null) continue
+      const record = snapshot as { ids?: unknown; byId?: unknown }
+      if (!Array.isArray(record.ids)) continue
+      if (typeof record.byId !== 'object' || record.byId === null) continue
+      return candidate as unknown as ForeignSessionListSource
+    } catch {
+      // 继续尝试下一个候选（服务本身 / .list）
+    }
+  }
+  return undefined
 }
 
 export function asForeignWorkspacesSource(value: unknown): ForeignWorkspacesSource | undefined {
-  if (!isObservable(value)) return undefined
-  try {
-    const snapshot = value.getSnapshot()
-    if (typeof snapshot !== 'object' || snapshot === null) return undefined
-    const archived = (snapshot as { archivedSessionIds?: unknown }).archivedSessionIds
-    if (archived !== undefined && !Array.isArray(archived)) return undefined
-  } catch {
-    return undefined
+  for (const candidate of listCandidates(value)) {
+    if (!isObservable(candidate)) continue
+    try {
+      const snapshot = candidate.getSnapshot()
+      if (typeof snapshot !== 'object' || snapshot === null) continue
+      const archived = (snapshot as { archivedSessionIds?: unknown }).archivedSessionIds
+      if (archived !== undefined && !Array.isArray(archived)) continue
+      return candidate as unknown as ForeignWorkspacesSource
+    } catch {
+      // 继续尝试下一个候选（服务本身 / .list）
+    }
   }
-  return value as unknown as ForeignWorkspacesSource
+  return undefined
 }
 
 function sameCards(left: readonly ForeignSessionCard[], right: readonly ForeignSessionCard[]): boolean {

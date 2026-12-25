@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.16 — 2026-12-26
+
+### 修复（运行中列看不到非 commander 会话；v0.5.12 起一直未真正生效）
+
+- **症状**（用户：「我现在看不到非commander的session 出现在运行中」，已硬刷新/重开，实装 0.5.13）：看板「运行中」列只有 commander 任务卡，筛选面板里也没有「显示全部对话」开关（不是开关默认关 —— 开关根本没渲染）。
+- **根因**（仅 Client `src/client/foreign-sessions.ts`）：`asForeignSessionListSource` / `asForeignWorkspacesSource` 把 `ctx.sessions` / `ctx.workspaces` **服务对象本身**当可订阅快照（要求顶层 `getSnapshot()` + `subscribe()`）。DSH 0.3.x 真实形状：`ctx.sessions` 是 `ClientSessions`（没有顶层 getSnapshot/subscribe），可订阅快照是 `ctx.sessions.list: SnapshotStore<SessionListState>`；`ctx.workspaces` 是 `WorkspaceController`，快照在 `ctx.workspaces.list: WorkspaceSource`。因此 `asForeignSessionListSource` 恒返回 `undefined` → `available:false` → `showForeignToggle=false` → **不渲染开关、不渲染任何会话卡**。v0.5.12 的 harness fake 把 `sessionsService` 直接写成 `{getSnapshot, subscribe}`，与真实服务形状不符，掩盖了该问题。
+- **修复**：新增 `listCandidates(value)`：先取 `value.list`，再回退 `value` 本身（兼容旧 fake / 旧宿主）；两个 shape 校验函数遍历候选。**其余行为完全不变**：默认「否」不持久化、候选规则（running / completionUnread、排除 subagent/side/blank/archived/commander）、标签（用户直接对话 / 指挥官派发仅在开启时）、整卡点击 `uiWorkspace.openSession`、完成未读 `sessionStatus.mark(id,false)`、进行中本地 dismissed（updatedAt 版本）、owner 隐私门、既有筛选、列头计数含会话卡。
+- **测试**：`tests/client/foreign-sessions.test.ts` 新增 3 条（真实 `ClientSessions`/`WorkspaceController` 形状 → 必须识别；`createForeignSessionsSource` 收到真实形状时 `available:true` 并选出卡片）；`tests/client/harness/foreign-sessions.mjs` fake 改为真实形状（`sessionsService.list` / `workspacesService.list`）。改 fake 后、修复前：harness FAIL（开关缺失 / click target missing）；修复后 35/35。全量 **1286/1286**、typecheck / build / build:native / verify-bundle PASS。
+- **部署**：仅 Client（现有 `lib/client.js`）→ 先硬刷新 ⌘R；若仍无效果再 ⌘Q 重开 DSH。未自动重启。
+
+
 ## 0.5.15 — 2026-12-26
 
 ### 修复（待验收卡轮次定位提示重复）

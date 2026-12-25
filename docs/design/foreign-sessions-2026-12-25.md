@@ -94,3 +94,42 @@
 - `src/client/approval.ts` / `lazy-services.ts`：`completionUnread` / `completionFailed` / `mark` 类型与透传。
 - `tests/client/foreign-sessions.test.ts`（9 条单测）；`tests/client/harness/foreign-sessions.mjs`（35 checks，jsdom + 真实 lib/client.js）。
 - 测试证据见 `docs/validation/foreign-sessions-2026-12-25/REPORT.md`。
+
+## 9. 2026-12-26 修复：数据源必须从服务对象的 `.list` 取（v0.5.15 → v0.5.16）
+
+**症状**：实装 0.5.13 / 0.5.14 / 0.5.15 后「运行中」列看不到非 commander 会话；筛选面板里也没有「显示全部对话」开关。
+
+**根因**：`foreign-sessions.ts` 的 `asForeignSessionListSource` / `asForeignWorkspacesSource` 把
+`ctx.sessions` / `ctx.workspaces` **服务对象本身**当作可订阅快照（要求顶层 `getSnapshot()` + `subscribe()`）。
+DSH 0.3.x 的真实形状不是这样：
+
+- `ctx.sessions` 是 `ClientSessions`（`dsh-api-session-controller/src/client/sessions/service.ts:255`），
+  快照是它自己的 `readonly list: SnapshotStore<SessionListState>`（:264），通过
+  `rootCtx.reflect.provide('sessions', this)`（:303）提供 —— **服务本身没有** `getSnapshot`/`subscribe`。
+- `ctx.workspaces` 是 `WorkspaceController`（`dsh-api-workspace-controller/src/client/service.ts:127`），
+  可订阅的 `readonly list: WorkspaceSource`（:50/:128；`getSnapshot()` :38、`subscribe()` :44）；
+  **服务本身也没有** `getSnapshot`/`subscribe`。
+
+因此 `asForeignSessionListSource(ctx.get('sessions'))` 恒返回 `undefined` →
+`foreignSnapshot.available === false` → `showForeignToggle = available && owner = false`
+→ BoardPage **不渲染「显示全部对话」开关、也不渲染任何会话卡**；列头计数 = 只有任务。
+（与用户是否打开开关无关 —— 开关本身就没出现。）
+
+**为什么 v0.5.12 的测试没抓到**：`tests/client/harness/foreign-sessions.mjs` 的 fake
+`sessionsService` 直接写成 `{ getSnapshot, subscribe }`（把服务当快照），与真实 DSH 服务形状不符；
+单测 `asForeignSessionListSource` 也只喂了 `ObservableSnapshot` 形状。真实服务形状没有覆盖。
+
+**修复（仅 `src/client/foreign-sessions.ts`）**：
+
+- 新增 `listCandidates(value)`：先取 `value.list`，再回退 `value` 本身（同时兼容旧 fake / 旧宿主）。
+- `asForeignSessionListSource` / `asForeignWorkspacesSource` 遍历候选并做形状校验（ids/byId 或 archivedSessionIds）。
+- 其余行为（默认「否」、候选规则、标签、点击跳转、`mark(id,false)`、dismissed 版本、owner 隐私门、
+  既有筛选、列头计数）**完全不变**。
+
+**测试**：`tests/client/foreign-sessions.test.ts` 新增 3 条（真实 `ClientSessions`/`WorkspaceController`
+形状 → 必须识别；`createForeignSessionsSource` 收到真实形状时 `available:true` 且选出卡片）；
+`tests/client/harness/foreign-sessions.mjs` 的 fake 改成真实形状（`sessionsService.list` /
+`workspacesService.list`，服务本身无顶层 `getSnapshot`）。
+改 fake 后、修复前：harness 直接 FAIL（开关缺失 / click target missing）；修复后 35/35。
+
+**未改**：Host / DSH 宿主 / 状态机 / 审批 / 权限；默认「否」不持久化；非 owner 不展示；原生壳窗不显示（已知限制不变）。

@@ -8,6 +8,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   asForeignSessionListSource,
+  asForeignWorkspacesSource,
   commanderSessionIds,
   createForeignSessionsSource,
   filterForeignSessionCards,
@@ -274,4 +275,54 @@ test('asForeignSessionListSource rejects a sessions service without list shape',
   assert.equal(asForeignSessionListSource({ retain: () => ({}) }), undefined)
   assert.equal(asForeignSessionListSource(undefined), undefined)
   assert.equal(asForeignSessionListSource({ getSnapshot: () => ({ ids: [], byId: {} }), subscribe: () => () => {} }) !== undefined, true)
+})
+
+test('asForeignSessionListSource accepts the real DSH 0.3.x ClientSessions shape (.list, no top-level getSnapshot)', () => {
+  // ClientSessions: 有 retain()/list，但**没有**顶层 getSnapshot/subscribe。
+  const sessionsService = {
+    retain: () => ({ sessionId: 's', binding: {}, release() {} }),
+    list: { getSnapshot: () => ({ ids: ['s1'], byId: { s1: row('s1') } }), subscribe: () => () => {} },
+  }
+  assert.equal('getSnapshot' in sessionsService, false)
+  const source = asForeignSessionListSource(sessionsService)
+  assert.notEqual(source, undefined)
+  assert.equal(source?.getSnapshot().ids[0], 's1')
+})
+
+test('asForeignWorkspacesSource accepts the real DSH 0.3.x WorkspaceController shape (.list, no top-level getSnapshot)', () => {
+  // WorkspaceController: 有 create()/archiveSession()/list，但**没有**顶层 getSnapshot/subscribe。
+  const workspacesService = {
+    archiveSession: async () => {},
+    list: { getSnapshot: () => ({ archivedSessionIds: ['s_archived'] }), subscribe: () => () => {} },
+  }
+  assert.equal('getSnapshot' in workspacesService, false)
+  const source = asForeignWorkspacesSource(workspacesService)
+  assert.notEqual(source, undefined)
+  assert.deepEqual(source?.getSnapshot().archivedSessionIds, ['s_archived'])
+})
+
+test('createForeignSessionsSource works when given real-shaped services (service.list), not a bare observable', () => {
+  const rows = [row('s_run', { running: true, updatedAt: 100 }), row('s_unread', { updatedAt: 100 })]
+  const listState: ForeignSessionListState = list(rows)
+  let statuses = new Map([['s_run', status({ running: true })], ['s_unread', status({ completionUnread: true })]])
+  const sessionsService = {
+    retain: () => ({ sessionId: 'x', binding: {}, release() {} }),
+    list: { getSnapshot: () => listState, subscribe: () => () => {} },
+  }
+  const workspacesService = {
+    archiveSession: async () => {},
+    list: { getSnapshot: () => ({ archivedSessionIds: [] as string[] }), subscribe: () => () => {} },
+  }
+  const source: ForeignSessionsSource = createForeignSessionsSource({
+    getSessions: () => sessionsService,
+    getWorkspaces: () => workspacesService,
+    statusSource: {
+      getSnapshot: () => statuses,
+      subscribe: () => () => {},
+    },
+    commander: { getSnapshot: () => ({ tasks: [] }), subscribe: () => () => {} },
+    isOwner: () => true,
+  })
+  assert.equal(source.getSnapshot().available, true, 'real service shape must yield available:true (v0.5.13 regression)')
+  assert.deepEqual(source.getSnapshot().cards.map(card => card.sessionId).sort(), ['s_run', 's_unread'])
 })

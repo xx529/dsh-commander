@@ -127,9 +127,14 @@ let listState = {
   },
 }
 const listListeners = new Set()
+// 真实 DSH 0.3.x 的 ctx.sessions 是 ClientSessions：它没有顶层 getSnapshot/subscribe，
+// 可订阅快照在 .list（SnapshotStore<SessionListState>）。fake 必须照这个形状，
+// 否则会像 v0.5.13 一样掩盖「把服务当快照」的缺陷。
 const sessionsService = {
-  getSnapshot: () => listState,
-  subscribe(listener) { listListeners.add(listener); return () => { listListeners.delete(listener) } },
+  list: {
+    getSnapshot: () => listState,
+    subscribe(listener) { listListeners.add(listener); return () => { listListeners.delete(listener) } },
+  },
   retain(target) { return { sessionId: target, binding: {}, release() {} } },
 }
 function notifyList() { for (const listener of [...listListeners]) listener() }
@@ -167,9 +172,12 @@ const statusSource = {
   },
 }
 let archivedSessionIds = ['s_archived']
+// 真实 DSH 0.3.x 的 ctx.workspaces 是 WorkspaceController：快照在 .list（WorkspaceSource）。
 const workspacesService = {
-  getSnapshot: () => ({ archivedSessionIds }),
-  subscribe: () => () => {},
+  list: {
+    getSnapshot: () => ({ archivedSessionIds }),
+    subscribe: () => () => {},
+  },
 }
 const uiSession = { sessionStatus: statusSource }
 
