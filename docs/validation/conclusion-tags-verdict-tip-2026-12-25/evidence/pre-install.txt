@@ -1,0 +1,6 @@
+== before install 0.5.3 ==
+Fri Dec 25 10:08:29 CST 2026
+installed version: 0.5.2
+profile specifier: https://github.com/xx529/dsh-commander/releases/download/v0.5.2/dsh-commander-0.5.2-release.tgz
+d2bc4e4d15bb4bf0eb9327a784ffea3e872ae484cf9b9e629bc93ddd68591f01  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+6c55a92539d37202ce3a6897b8f1b29aaefabf3b2a6821a17d29d2667d7e994c  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js

@@ -1,0 +1,57 @@
+(node:29452) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29453) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Scope: all 2 workspace projects
+✓ Lockfile passes supply-chain policies (verified 28d ago)
+Lockfile is up to date, resolution step is skipped
+Already up to date
+(node:29453) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+packages/dsh-commander prepare$ node scripts/prepare-install.mjs
+packages/dsh-commander prepare: (node:29468) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/dsh-commander prepare: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/dsh-commander prepare: [dsh-commander:prepare] preparing /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander
+packages/dsh-commander prepare: [dsh-commander:prepare] host: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/node_modules/.bin/tsc -p tsconfig.host.json
+packages/dsh-commander prepare: [dsh-commander:prepare] host: ok in 2.5s
+packages/dsh-commander prepare: [dsh-commander:prepare] client: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/node_modules/.bin/tsdown
+packages/dsh-commander prepare: (node:29490) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/dsh-commander prepare: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/dsh-commander prepare: ℹ tsdown v0.23.7 powered by rolldown v1.3.2
+packages/dsh-commander prepare: ℹ config file: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/tsdown.config.ts 
+packages/dsh-commander prepare: ℹ entry: src/client/index.tsx
+packages/dsh-commander prepare: ℹ target: es2022
+packages/dsh-commander prepare: ℹ Build start
+packages/dsh-commander prepare: ℹ lib/client.cjs  1.14 MB
+packages/dsh-commander prepare: ℹ 1 files, total: 1.14 MB
+packages/dsh-commander prepare: ✔ Build complete in 58ms
+packages/dsh-commander prepare: [dsh-commander:prepare] client: ok in 0.7s
+packages/dsh-commander prepare: [dsh-commander:prepare] client-wrap: /Users/lzx/.nvm/versions/node/v22.22.2/bin/node /Users/lzx/Documents/GitHub/dsh-commander/tools/dev/wrap-client.mjs dsh-commander lib/client.cjs lib/client.js
+packages/dsh-commander prepare: (node:29501) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/dsh-commander prepare: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/dsh-commander prepare: [wrap-client] wrote lib/client.js (1144389 bytes)
+packages/dsh-commander prepare: [dsh-commander:prepare] client-wrap: ok in 0.0s
+packages/dsh-commander prepare: [dsh-commander:prepare] window: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/node_modules/.bin/tsdown --config tsdown.window.config.ts
+packages/dsh-commander prepare: (node:29502) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+packages/dsh-commander prepare: (Use `node --trace-warnings ...` to show where the warning was created)
+packages/dsh-commander prepare: ℹ tsdown v0.23.7 powered by rolldown v1.3.2
+packages/dsh-commander prepare: ℹ config file: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/tsdown.window.config.ts 
+packages/dsh-commander prepare: ℹ entry: src/client/window.tsx
+packages/dsh-commander prepare: ℹ target: es2022
+packages/dsh-commander prepare: ℹ Build start
+packages/dsh-commander prepare: ℹ Hint: consider adding deps.onlyBundle option to avoid unintended bundling of dependencies, or set deps.onlyBundle: false to disable this hint.
+packages/dsh-commander prepare: See more at https://tsdown.dev/options/dependencies#deps-onlybundle
+packages/dsh-commander prepare: Detected dependencies in bundle:
+packages/dsh-commander prepare: - scheduler
+packages/dsh-commander prepare: - react
+packages/dsh-commander prepare: - react-dom
+packages/dsh-commander prepare: ℹ lib/window.iife.js  1.08 MB
+packages/dsh-commander prepare: ℹ 1 files, total: 1.08 MB
+packages/dsh-commander prepare: ✔ Build complete in 75ms
+packages/dsh-commander prepare: [dsh-commander:prepare] window: ok in 0.2s
+packages/dsh-commander prepare: [dsh-commander:prepare] native: skipped (already present: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell)
+packages/dsh-commander prepare: [dsh-commander:prepare] done
+packages/dsh-commander prepare: Done
+Done in 3.9s using pnpm v11.22.0
+$ tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.client.json --noEmit

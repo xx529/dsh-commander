@@ -1,0 +1,7 @@
+tarball sha512 integrity: sha512-gBdlrpMOPIkEUove3tqTqN8NfLbUw/uBPxRomMo0Hk9+urttN1PTR+op6y15UhASLyL4nkitOPKzJunG7Wv5Pg==
+dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.5.3/dsh-commander-0.5.3-release.tgz:
+    resolution: {integrity: sha512-gBdlrpMOPIkEUove3tqTqN8NfLbUw/uBPxRomMo0Hk9+urttN1PTR+op6y15UhASLyL4nkitOPKzJunG7Wv5Pg==, tarball: https://github.com/xx529/dsh-commander/releases/download/v0.5.3/dsh-commander-0.5.3-release.tgz}
+    version: 0.5.3
+    engines: {dsh: '>=0.2.0-rc.2 <0.4.0'}
+
+  dsh-context@0.

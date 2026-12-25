@@ -1,0 +1,3 @@
+290258976d03a4dd9d4fdab6d57a186d79edd922	refs/heads/master
+6a87a4cbeb379fddb8b22fc74a1d5a26ed811fad	refs/tags/v0.5.3
+290258976d03a4dd9d4fdab6d57a186d79edd922	refs/tags/v0.5.3^{}

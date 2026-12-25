@@ -50,7 +50,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 | `mode` | `structured` `detail` `snapshot` | 目标态（Host 下发标签）/ 现状·拉详情 / 现状·仅快照 |
 | `boundary` | `1` | 追加 5 张合成边界样例 |
 
-文件：`index.html` `styles.css` `app.js` `data.js` `gen_data.py` · `shots/`（23 张图 + 3 张对照 + layout.json）· `verify.mjs` → `verification.json` · `capture.mjs` · `compose_compare.py`。
+文件：`index.html` `styles.css` `app.js` `data.js` `gen_data.py` · `shots/`（22 张图 + 3 张对照 + layout.json；C-tooltip.png 已随第 6 轮移除）· `verify.mjs` → `verification.json` · `capture.mjs` · `compose_compare.py`。
 
 ---
 
@@ -266,7 +266,7 @@ python3 -m http.server 8791 --directory "/Users/lzx/Documents/GitHub/dsh-command
 ```bash
 cd "/Users/lzx/Documents/GitHub/dsh-commander/prototype/task-card-conclusion"
 node verify.mjs     # 写 verification.json（headless Chrome :9583）
-node capture.mjs    # 重拍 23 张 + shots/layout.json（:9581）
+node capture.mjs    # 重拍 22 张 + shots/layout.json（:9581）
 python3 compose_compare.py  # 生成 compare-dark / compare-light / compare-five-dark
 ```
 
