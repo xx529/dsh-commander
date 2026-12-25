@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.9 — 2026-12-25
+
+### 新增 / 修复
+
+- **结论关键词 chip 的 5px 圆点 → 按 tone 的语义 ICON**（用户：「每个标签前面的「点」换成符合当前 tone 的以个 ICON 图标」）：`positive=check（勾选）`、`neutral=info（信息 i）`、`warn=alert（警示三角 !）`、`risk=cross（圆 ×）`；内联 SVG 10px / viewBox 0 0 12 12 / stroke `currentColor` 随 `--dshc-concl-tone`（绿/灰/琥珀/红，沿用既有 tone token）。新增共用 `src/client/ConclusionToneIcon.tsx`；`BoardPage` review 卡关键词 chip 与 `TaskModal` 的 `ConclusionChips`（当前轮 + timeline 轮次 reportSummary）同源渲染，无残留 `.dshc-concl-kw-dot`。
+- **chip 布局/换行不变**：默认 10px、≤208px 9px、≤185px 8.5px；负左 margin 抵消图标比圆点大的增量（外部占位 = 旧「5px + margin-right 5px」/旧窄卡占位），文本起点、chip 高度、换行行数、≤5 全部直列、关键词块位于发丝分割线上方均保持旧值。图标 `aria-hidden="true" focusable="false"`，chip `aria-label`（含 tone 文案）、原生 button/静态 span、点击定位高亮、无 tooltip 均不变；旧记录/无字段仍不显示、不占位。
+- **定位无锚点提示去重**（用户补充：「提示重复了，保留下面那个吧」）：`round-locate.ts` 的 `target === undefined` 分支不再显示上方说明条「第 N 轮没有回报记录，也没有可定位的会话消息；不会伪造回报。」，只保留下方 toast **「第 N 轮没有可定位的回报锚点（不会伪造回报）」**（`data-role="round-locate-toast"`，不滚动、不伪造）。其它降级不变：有回报正常定位 + toast；无回报降级到同轮续派记录 + 说明条 + toast；布局保护说明 + toast；窄屏不切面板。harness `board-round-switch` 断言 `notes=0 / toasts=1` 且文案等价。
+- 测试：新增 `tests/client/conclusion-tone-icon.test.ts`（3 条）；`board-conclusion-tags` harness **69/69**（四 tone→icon、形状、aria、全部 chips 无 dot、旧记录无 icon、TaskModal 同款 icon、CSS 无旧 dot、窄卡尺寸/换行规则）；`board-round-switch` 50/50（无锚点仅 1 条下方 toast）；全量 **1270/1270**；原型 `task-card-conclusion` **65/65** + 22 张截图/3 对比图重拍，`task-card-round-time` **144/144**；契约 `conclusion-tags-contract-patch.md` §10 与 `task-card-rounds-contract-patch.md` §5 更新。
+- 验证：typecheck / 1270/1270 / build / build:native / verify-bundle PASS / 全量 client harness PASS / m23-e2e 32/32；证据见 `docs/validation/conclusion-tone-icon-2026-12-25/REPORT.md`。仅 Client 改动（现有 `lib/client.js`、`lib/window.js`）→ 硬刷新（⌘R）即可；未自动重启。
+
+
 ## 0.5.8 — 2026-12-25
 
 ### 修复
