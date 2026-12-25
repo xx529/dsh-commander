@@ -1,0 +1,1852 @@
+{
+  "generatedAt": "2026-12-25T15:11:10.892Z",
+  "viewport": [
+    1440,
+    960
+  ],
+  "summary": {
+    "total": 83,
+    "passed": 83,
+    "failed": []
+  },
+  "measurements": {
+    "dark252": {
+      "count": 5,
+      "cards": [
+        {
+          "id": "task_my2e1utx769c36",
+          "title": "实现companion-life-ui千问实时语音受控集成",
+          "verdict": "6/6",
+          "verdictTone": "positive",
+          "verdictAria": "验收结论：证据 6/6",
+          "verdictTitle": null,
+          "ws": "companion-life-ui",
+          "wsInTop": true,
+          "verdictInTop": true,
+          "titleAfterTop": true,
+          "contextLabels": [
+            "需求",
+            "会话"
+          ],
+          "priority": "普通",
+          "roundLabel": "第 10 轮",
+          "viewRound": "10",
+          "currentRound": "10",
+          "viewingHistory": "false",
+          "roundButtons": 3,
+          "prevDisabled": false,
+          "nextDisabled": true,
+          "hasHistoryHint": false,
+          "historyText": "",
+          "hasKw": true,
+          "kwHead": "结论关键词",
+          "kwCount": "5 个",
+          "kwAria": "结论关键词（5 个，全部显示）",
+          "chips": [
+            {
+              "text": "持续接收",
+              "tone": "positive",
+              "icon": "check",
+              "aria": "结论关键词：持续接收（正向）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "状态机驱动",
+              "tone": "positive",
+              "icon": "check",
+              "aria": "结论关键词：状态机驱动（正向）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "页面无 commit",
+              "tone": "positive",
+              "icon": "check",
+              "aria": "结论关键词：页面无 commit（正向）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "真实 E2E 通过",
+              "tone": "positive",
+              "icon": "check",
+              "aria": "结论关键词：真实 E2E 通过（正向）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "真实人声未验收",
+              "tone": "warn",
+              "icon": "alert",
+              "aria": "结论关键词：真实人声未验收（待确认）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            }
+          ],
+          "chipCount": 5,
+          "chipBoxesIn": true,
+          "hasEmptyHint": false,
+          "emptyHint": "",
+          "when": "今日 17:08 → 18:34 · 1h 26m",
+          "cap": "能力 (—)",
+          "footBorderTop": "1px",
+          "kwBorderTop": "1px",
+          "kwBorderBottom": "1px",
+          "kwBorderLeft": "1px",
+          "kwBorderRight": "1px",
+          "kwRadius": "8px",
+          "roundBorderTop": "1px",
+          "roundRadius": "8px",
+          "actionCount": 6,
+          "actionAria": [
+            "切换展开或紧凑密度",
+            "预览会话",
+            "继续派发（第 11 轮）",
+            "取消",
+            "验收",
+            "归档"
+          ],
+          "actionTitles": [
+            "切换展开/紧凑密度（原型）",
+            "预览会话（原型只提示）",
+            "继续派发 → 第 11 轮",
+            "取消（原型不执行）",
+            "验收（原型不执行）",
+            "归档（原型不执行）"
+          ],
+          "actionsRect": {
+            "left": 315,
+            "top": 432.8,
+            "right": 541,
+            "bottom": 458.8,
+            "width": 226,
+            "height": 26
+          },
+          "orderOk": true,
+          "hasAllRequiredOrder": true,
+          "rect": {
+            "left": 302,
+            "top": 106,
+            "right": 554,
+            "bottom": 471.8,
+            "width": 252,
+            "height": 365.8
+          },
+          "scrollW": 250,
+          "clientW": 250,
+          "kwRect": {
+            "left": 315,
+            "top": 289.8,
+            "right": 541,
+            "bottom": 389.8,
+            "width": 226,
+            "height": 100
+          },
+          "roundRect": {
+            "left": 315,
+            "top": 245.8,
+            "right": 541,
+            "bottom": 279.8,
+            "width": 226,
+            "height": 34
+          },
+          "footRect": {
+            "left": 315,
+            "top": 399.8,
+            "right": 541,
+            "bottom": 422.8,
+            "width": 226,
+            "height": 23
+          }
+        },
+        {
+          "id": "task_my2rux10ed9e24",
+          "title": "修复轮次轨迹切换session后信息不同步",
+          "verdict": "4/4",
+          "verdictTone": "positive",
+          "verdictAria": "验收结论：证据 4/4",
+          "verdictTitle": null,
+          "ws": "dsh-trace-inspect",
+          "wsInTop": true,
+          "verdictInTop": true,
+          "titleAfterTop": true,
+          "contextLabels": [
+            "需求",
+            "会话"
+          ],
+          "priority": "普通",
+          "roundLabel": "第 1 轮",
+          "viewRound": "1",
+          "currentRound": "1",
+          "viewingHistory": "false",
+          "roundButtons": 3,
+          "prevDisabled": true,
+          "nextDisabled": true,
+          "hasHistoryHint": false,
+          "historyText": "",
+          "hasKw": true,
+          "kwHead": "结论关键词",
+          "kwCount": "5 个",
+          "kwAria": "结论关键词（5 个，全部显示）",
+          "chips": [
+            {
+              "text": "隐藏空档会丢事件",
+              "tone": "risk",
+              "icon": "cross",
+              "aria": "结论关键词：隐藏空档会丢事件（风险）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "修订号连续才走增量",
+              "tone": "positive",
+              "icon": "check",
+              "aria": "结论关键词：修订号连续才走增量（正向）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "切换即清空旧状态",
+              "tone": "positive",
+              "icon": "check",
+              "aria": "结论关键词：切换即清空旧状态（正向）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "旧请求不再覆盖新会话",
+              "tone": "positive",
+              "icon": "check",
+              "aria": "结论关键词：旧请求不再覆盖新会话（正向）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "安装后需重启生效",
+              "tone": "warn",
+              "icon": "alert",
+              "aria": "结论关键词：安装后需重启生效（待确认）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            }
+          ],
+          "chipCount": 5,
+          "chipBoxesIn": true,
+          "hasEmptyHint": false,
+          "emptyHint": "",
+          "when": "今日 17:12 → 17:27 · 15m",
+          "cap": "能力 (—)",
+          "footBorderTop": "1px",
+          "kwBorderTop": "1px",
+          "kwBorderBottom": "1px",
+          "kwBorderLeft": "1px",
+          "kwBorderRight": "1px",
+          "kwRadius": "8px",
+          "roundBorderTop": "1px",
+          "roundRadius": "8px",
+          "actionCount": 6,
+          "actionAria": [
+            "切换展开或紧凑密度",
+            "预览会话",
+            "继续派发（第 2 轮）",
+            "取消",
+            "验收",
+            "归档"
+          ],
+          "actionTitles": [
+            "切换展开/紧凑密度（原型）",
+            "预览会话（原型只提示）",
+            "继续派发 → 第 2 轮",
+            "取消（原型不执行）",
+            "验收（原型不执行）",
+            "归档（原型不执行）"
+          ],
+          "actionsRect": {
+            "left": 315,
+            "top": 856.6,
+            "right": 541,
+            "bottom": 882.6,
+            "width": 226,
+            "height": 26
+          },
+          "orderOk": true,
+          "hasAllRequiredOrder": true,
+          "rect": {
+            "left": 302,
+            "top": 483.8,
+            "right": 554,
+            "bottom": 895.6,
+            "width": 252,
+            "height": 411.8
+          },
+          "scrollW": 250,
+          "clientW": 250,
+          "kwRect": {
+            "left": 315,
+            "top": 667.6,
+            "right": 541,
+            "bottom": 813.6,
+            "width": 226,
+            "height": 146
+          },
+          "roundRect": {
+            "left": 315,
+            "top": 623.6,
+            "right": 541,
+            "bottom": 657.6,
+            "width": 226,
+            "height": 34
+          },
+          "footRect": {
+            "left": 315,
+            "top": 823.6,
+            "right": 541,
+            "bottom": 846.6,
+            "width": 226,
+            "height": 23
+          }
+        },
+        {
+          "id": "task_my09t28s6f7fad",
+          "title": "调研辅助AI做科学实验的方法类skill",
+          "verdict": "5/5",
+          "verdictTone": "positive",
+          "verdictAria": "验收结论：证据 5/5",
+          "verdictTitle": null,
+          "ws": "Research",
+          "wsInTop": true,
+          "verdictInTop": true,
+          "titleAfterTop": true,
+          "contextLabels": [
+            "需求",
+            "会话"
+          ],
+          "priority": "普通",
+          "roundLabel": "第 1 轮",
+          "viewRound": "1",
+          "currentRound": "1",
+          "viewingHistory": "false",
+          "roundButtons": 3,
+          "prevDisabled": true,
+          "nextDisabled": true,
+          "hasHistoryHint": false,
+          "historyText": "",
+          "hasKw": false,
+          "kwHead": "",
+          "kwCount": "",
+          "kwAria": "",
+          "chips": [],
+          "chipCount": 0,
+          "chipBoxesIn": true,
+          "hasEmptyHint": false,
+          "emptyHint": "",
+          "when": "12/23 23:11 → 23:38 · 26m",
+          "cap": "能力 (8/187)",
+          "footBorderTop": "1px",
+          "kwBorderTop": null,
+          "kwBorderBottom": null,
+          "kwBorderLeft": null,
+          "kwBorderRight": null,
+          "kwRadius": null,
+          "roundBorderTop": "1px",
+          "roundRadius": "8px",
+          "actionCount": 6,
+          "actionAria": [
+            "切换展开或紧凑密度",
+            "预览会话",
+            "继续派发（第 2 轮）",
+            "取消",
+            "验收",
+            "归档"
+          ],
+          "actionTitles": [
+            "切换展开/紧凑密度（原型）",
+            "预览会话（原型只提示）",
+            "继续派发 → 第 2 轮",
+            "取消（原型不执行）",
+            "验收（原型不执行）",
+            "归档（原型不执行）"
+          ],
+          "actionsRect": {
+            "left": 315,
+            "top": 1124.3,
+            "right": 541,
+            "bottom": 1150.3,
+            "width": 226,
+            "height": 26
+          },
+          "orderOk": true,
+          "hasAllRequiredOrder": true,
+          "rect": {
+            "left": 302,
+            "top": 907.6,
+            "right": 554,
+            "bottom": 1163.3,
+            "width": 252,
+            "height": 255.8
+          },
+          "scrollW": 250,
+          "clientW": 250,
+          "kwRect": null,
+          "roundRect": {
+            "left": 315,
+            "top": 1047.3,
+            "right": 541,
+            "bottom": 1081.3,
+            "width": 226,
+            "height": 34
+          },
+          "footRect": {
+            "left": 315,
+            "top": 1091.3,
+            "right": 541,
+            "bottom": 1114.3,
+            "width": 226,
+            "height": 23
+          }
+        },
+        {
+          "id": "task_my1cha0gc5efe4",
+          "title": "查看并评估football-lab新增issue",
+          "verdict": "3/3",
+          "verdictTone": "positive",
+          "verdictAria": "验收结论：证据 3/3",
+          "verdictTitle": null,
+          "ws": "football-lab",
+          "wsInTop": true,
+          "verdictInTop": true,
+          "titleAfterTop": true,
+          "contextLabels": [
+            "需求",
+            "会话"
+          ],
+          "priority": "普通",
+          "roundLabel": "第 3 轮",
+          "viewRound": "3",
+          "currentRound": "3",
+          "viewingHistory": "false",
+          "roundButtons": 3,
+          "prevDisabled": false,
+          "nextDisabled": true,
+          "hasHistoryHint": false,
+          "historyText": "",
+          "hasKw": true,
+          "kwHead": "结论关键词",
+          "kwCount": "5 个",
+          "kwAria": "结论关键词（5 个，全部显示）",
+          "chips": [
+            {
+              "text": "7 处文档补齐",
+              "tone": "positive",
+              "icon": "check",
+              "aria": "结论关键词：7 处文档补齐（正向）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "31 测试通过",
+              "tone": "positive",
+              "icon": "check",
+              "aria": "结论关键词：31 测试通过（正向）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "已推送 main",
+              "tone": "positive",
+              "icon": "check",
+              "aria": "结论关键词：已推送 main（正向）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "labd 已重启",
+              "tone": "neutral",
+              "icon": "info",
+              "aria": "结论关键词：labd 已重启（中性）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "防漂移断言扩展",
+              "tone": "positive",
+              "icon": "check",
+              "aria": "结论关键词：防漂移断言扩展（正向）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            }
+          ],
+          "chipCount": 5,
+          "chipBoxesIn": true,
+          "hasEmptyHint": false,
+          "emptyHint": "",
+          "when": "12/24 18:14 → 18:20 · 5m",
+          "cap": "能力 (7/190)",
+          "footBorderTop": "1px",
+          "kwBorderTop": "1px",
+          "kwBorderBottom": "1px",
+          "kwBorderLeft": "1px",
+          "kwBorderRight": "1px",
+          "kwRadius": "8px",
+          "roundBorderTop": "1px",
+          "roundRadius": "8px",
+          "actionCount": 6,
+          "actionAria": [
+            "切换展开或紧凑密度",
+            "预览会话",
+            "继续派发（第 4 轮）",
+            "取消",
+            "验收",
+            "归档"
+          ],
+          "actionTitles": [
+            "切换展开/紧凑密度（原型）",
+            "预览会话（原型只提示）",
+            "继续派发 → 第 4 轮",
+            "取消（原型不执行）",
+            "验收（原型不执行）",
+            "归档（原型不执行）"
+          ],
+          "actionsRect": {
+            "left": 315,
+            "top": 1502.1,
+            "right": 541,
+            "bottom": 1528.1,
+            "width": 226,
+            "height": 26
+          },
+          "orderOk": true,
+          "hasAllRequiredOrder": true,
+          "rect": {
+            "left": 302,
+            "top": 1175.3,
+            "right": 554,
+            "bottom": 1541.1,
+            "width": 252,
+            "height": 365.8
+          },
+          "scrollW": 250,
+          "clientW": 250,
+          "kwRect": {
+            "left": 315,
+            "top": 1359.1,
+            "right": 541,
+            "bottom": 1459.1,
+            "width": 226,
+            "height": 100
+          },
+          "roundRect": {
+            "left": 315,
+            "top": 1315.1,
+            "right": 541,
+            "bottom": 1349.1,
+            "width": 226,
+            "height": 34
+          },
+          "footRect": {
+            "left": 315,
+            "top": 1469.1,
+            "right": 541,
+            "bottom": 1492.1,
+            "width": 226,
+            "height": 23
+          }
+        },
+        {
+          "id": "synthetic-long",
+          "title": "汇总多轮发布记录并核对产物哈希与安装状态",
+          "verdict": "5/5",
+          "verdictTone": "positive",
+          "verdictAria": "验收结论：证据 5/5",
+          "verdictTitle": null,
+          "ws": "dsh-commander",
+          "wsInTop": true,
+          "verdictInTop": true,
+          "titleAfterTop": true,
+          "contextLabels": [
+            "需求",
+            "会话"
+          ],
+          "priority": "普通",
+          "roundLabel": "第 1 轮",
+          "viewRound": "1",
+          "currentRound": "1",
+          "viewingHistory": "false",
+          "roundButtons": 3,
+          "prevDisabled": true,
+          "nextDisabled": true,
+          "hasHistoryHint": false,
+          "historyText": "",
+          "hasKw": true,
+          "kwHead": "结论关键词",
+          "kwCount": "5 个",
+          "kwAria": "结论关键词（5 个，全部显示）",
+          "chips": [
+            {
+              "text": "v0.4.18 三资产 SHA 全部一致",
+              "tone": "positive",
+              "icon": "check",
+              "aria": "结论关键词：v0.4.18 三资产 SHA 全部一致（正向）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "desktop 安装返回 restart-required",
+              "tone": "warn",
+              "icon": "alert",
+              "aria": "结论关键词：desktop 安装返回 restart-required（待确认）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "待手动完全退出 DSH 后复验",
+              "tone": "warn",
+              "icon": "alert",
+              "aria": "结论关键词：待手动完全退出 DSH 后复验（待确认）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "1231/1231 单测通过",
+              "tone": "positive",
+              "icon": "check",
+              "aria": "结论关键词：1231/1231 单测通过（正向）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            },
+            {
+              "text": "pnpm-lock 残留引用已清理",
+              "tone": "positive",
+              "icon": "check",
+              "aria": "结论关键词：pnpm-lock 残留引用已清理（正向）",
+              "title": null,
+              "hasSvg": true,
+              "border": "0px",
+              "bg": "color(srgb 0.905882 0.917647 0.941176 / 0.045)",
+              "gap": 4
+            }
+          ],
+          "chipCount": 5,
+          "chipBoxesIn": true,
+          "hasEmptyHint": false,
+          "emptyHint": "",
+          "when": "12/24 22:20 → 22:35 · 15m",
+          "cap": "能力 (3/12)",
+          "footBorderTop": "1px",
+          "kwBorderTop": "1px",
+          "kwBorderBottom": "1px",
+          "kwBorderLeft": "1px",
+          "kwBorderRight": "1px",
+          "kwRadius": "8px",
+          "roundBorderTop": "1px",
+          "roundRadius": "8px",
+          "actionCount": 6,
+          "actionAria": [
+            "切换展开或紧凑密度",
+            "预览会话",
+            "继续派发（第 2 轮）",
+            "取消",
+            "验收",
+            "归档"
+          ],
+          "actionTitles": [
+            "切换展开/紧凑密度（原型）",
+            "预览会话（原型只提示）",
+            "继续派发 → 第 2 轮",
+            "取消（原型不执行）",
+            "验收（原型不执行）",
+            "归档（原型不执行）"
+          ],
+          "actionsRect": {
+            "left": 315,
+            "top": 1925.9,
+            "right": 541,
+            "bottom": 1951.9,
+            "width": 226,
+            "height": 26
+          },
+          "orderOk": true,
+          "hasAllRequiredOrder": true,
+          "rect": {
+            "left": 302,
+            "top": 1553.1,
+            "right": 554,
+            "bottom": 1964.9,
+            "width": 252,
+            "height": 411.8
+          },
+          "scrollW": 250,
+          "clientW": 250,
+          "kwRect": {
+            "left": 315,
+            "top": 1736.9,
+            "right": 541,
+            "bottom": 1882.9,
+            "width": 226,
+            "height": 146
+          },
+          "roundRect": {
+            "left": 315,
+            "top": 1692.9,
+            "right": 541,
+            "bottom": 1726.9,
+            "width": 226,
+            "height": 34
+          },
+          "footRect": {
+            "left": 315,
+            "top": 1892.9,
+            "right": 541,
+            "bottom": 1915.9,
+            "width": 226,
+            "height": 23
+          }
+        }
+      ],
+      "pageScrollW": 1440,
+      "pageW": 1440,
+      "side": {
+        "left": 578,
+        "top": 74,
+        "right": 1138,
+        "bottom": 634,
+        "width": 560,
+        "height": 560
+      },
+      "sideDisplay": "flex",
+      "bg": "rgb(11, 13, 17)"
+    },
+    "widthMetrics": {
+      "dark-252": {
+        "theme": "dark",
+        "bodyBg": "rgb(11, 13, 17)",
+        "pageW": 1440,
+        "pageScrollW": 1440,
+        "cards": [
+          {
+            "id": "task_my2e1utx769c36",
+            "w": 252,
+            "h": 365.8,
+            "scrollW": 250,
+            "clientW": 250,
+            "kwW": 226,
+            "kwRight": 541,
+            "roundW": 226,
+            "roundScrollW": 224,
+            "roundClientW": 224,
+            "actW": 226,
+            "actRight": 541,
+            "actionScrollW": 226,
+            "actionClientW": 226,
+            "chips": 5,
+            "chipMaxRight": 517.703125,
+            "chipMinLeft": 325,
+            "cardRight": 554,
+            "cardLeft": 302,
+            "chipFont": "10.5px",
+            "titleFont": "15px"
+          },
+          {
+            "id": "task_my2rux10ed9e24",
+            "w": 252,
+            "h": 411.8,
+            "scrollW": 250,
+            "clientW": 250,
+            "kwW": 226,
+            "kwRight": 541,
+            "roundW": 226,
+            "roundScrollW": 224,
+            "roundClientW": 224,
+            "actW": 226,
+            "actRight": 541,
+            "actionScrollW": 226,
+            "actionClientW": 226,
+            "chips": 5,
+            "chipMaxRight": 453.84375,
+            "chipMinLeft": 325,
+            "cardRight": 554,
+            "cardLeft": 302,
+            "chipFont": "10.5px",
+            "titleFont": "15px"
+          }
+        ],
+        "chipCount": 10,
+        "clipCount": 0
+      },
+      "dark-220": {
+        "theme": "dark",
+        "bodyBg": "rgb(11, 13, 17)",
+        "pageW": 1440,
+        "pageScrollW": 1440,
+        "cards": [
+          {
+            "id": "task_my2e1utx769c36",
+            "w": 220,
+            "h": 383.4,
+            "scrollW": 218,
+            "clientW": 218,
+            "kwW": 194,
+            "kwRight": 525,
+            "roundW": 194,
+            "roundScrollW": 192,
+            "roundClientW": 192,
+            "actW": 194,
+            "actRight": 525,
+            "actionScrollW": 194,
+            "actionClientW": 194,
+            "chips": 5,
+            "chipMaxRight": 474.734375,
+            "chipMinLeft": 340,
+            "cardRight": 538,
+            "cardLeft": 318,
+            "chipFont": "10px",
+            "titleFont": "14.5px"
+          },
+          {
+            "id": "task_my2rux10ed9e24",
+            "w": 220,
+            "h": 405.4,
+            "scrollW": 218,
+            "clientW": 218,
+            "kwW": 194,
+            "kwRight": 525,
+            "roundW": 194,
+            "roundScrollW": 192,
+            "roundClientW": 192,
+            "actW": 194,
+            "actRight": 525,
+            "actionScrollW": 194,
+            "actionClientW": 194,
+            "chips": 5,
+            "chipMaxRight": 460.3125,
+            "chipMinLeft": 340,
+            "cardRight": 538,
+            "cardLeft": 318,
+            "chipFont": "10px",
+            "titleFont": "14.5px"
+          }
+        ],
+        "chipCount": 10,
+        "clipCount": 0
+      },
+      "dark-196": {
+        "theme": "dark",
+        "bodyBg": "rgb(11, 13, 17)",
+        "pageW": 1440,
+        "pageScrollW": 1440,
+        "cards": [
+          {
+            "id": "task_my2e1utx769c36",
+            "w": 196,
+            "h": 396.9,
+            "scrollW": 194,
+            "clientW": 194,
+            "kwW": 170,
+            "kwRight": 513,
+            "roundW": 170,
+            "roundScrollW": 168,
+            "roundClientW": 168,
+            "actW": 170,
+            "actRight": 513,
+            "actionScrollW": 170,
+            "actionClientW": 170,
+            "chips": 5,
+            "chipMaxRight": 475.203125,
+            "chipMinLeft": 351,
+            "cardRight": 526,
+            "cardLeft": 330,
+            "chipFont": "9.5px",
+            "titleFont": "14px"
+          },
+          {
+            "id": "task_my2rux10ed9e24",
+            "w": 196,
+            "h": 400.9,
+            "scrollW": 194,
+            "clientW": 194,
+            "kwW": 170,
+            "kwRight": 513,
+            "roundW": 170,
+            "roundScrollW": 168,
+            "roundClientW": 168,
+            "actW": 170,
+            "actRight": 513,
+            "actionScrollW": 170,
+            "actionClientW": 170,
+            "chips": 5,
+            "chipMaxRight": 463.265625,
+            "chipMinLeft": 351,
+            "cardRight": 526,
+            "cardLeft": 330,
+            "chipFont": "9.5px",
+            "titleFont": "14px"
+          }
+        ],
+        "chipCount": 10,
+        "clipCount": 0
+      },
+      "dark-164": {
+        "theme": "dark",
+        "bodyBg": "rgb(11, 13, 17)",
+        "pageW": 1440,
+        "pageScrollW": 1440,
+        "cards": [
+          {
+            "id": "task_my2e1utx769c36",
+            "w": 164,
+            "h": 451.4,
+            "scrollW": 162,
+            "clientW": 162,
+            "kwW": 138,
+            "kwRight": 497,
+            "roundW": 138,
+            "roundScrollW": 136,
+            "roundClientW": 136,
+            "actW": 138,
+            "actRight": 497,
+            "actionScrollW": 138,
+            "actionClientW": 138,
+            "chips": 5,
+            "chipMaxRight": 450.546875,
+            "chipMinLeft": 367,
+            "cardRight": 510,
+            "cardLeft": 346,
+            "chipFont": "9.5px",
+            "titleFont": "14px"
+          },
+          {
+            "id": "task_my2rux10ed9e24",
+            "w": 164,
+            "h": 418.9,
+            "scrollW": 162,
+            "clientW": 162,
+            "kwW": 138,
+            "kwRight": 497,
+            "roundW": 138,
+            "roundScrollW": 136,
+            "roundClientW": 136,
+            "actW": 138,
+            "actRight": 497,
+            "actionScrollW": 138,
+            "actionClientW": 138,
+            "chips": 5,
+            "chipMaxRight": 479.265625,
+            "chipMinLeft": 367,
+            "cardRight": 510,
+            "cardLeft": 346,
+            "chipFont": "9.5px",
+            "titleFont": "14px"
+          }
+        ],
+        "chipCount": 10,
+        "clipCount": 0
+      },
+      "light-252": {
+        "theme": "light",
+        "bodyBg": "rgb(237, 240, 245)",
+        "pageW": 1440,
+        "pageScrollW": 1440,
+        "cards": [
+          {
+            "id": "task_my2e1utx769c36",
+            "w": 252,
+            "h": 365.8,
+            "scrollW": 250,
+            "clientW": 250,
+            "kwW": 226,
+            "kwRight": 541,
+            "roundW": 226,
+            "roundScrollW": 224,
+            "roundClientW": 224,
+            "actW": 226,
+            "actRight": 541,
+            "actionScrollW": 226,
+            "actionClientW": 226,
+            "chips": 5,
+            "chipMaxRight": 517.703125,
+            "chipMinLeft": 325,
+            "cardRight": 554,
+            "cardLeft": 302,
+            "chipFont": "10.5px",
+            "titleFont": "15px"
+          },
+          {
+            "id": "task_my2rux10ed9e24",
+            "w": 252,
+            "h": 411.8,
+            "scrollW": 250,
+            "clientW": 250,
+            "kwW": 226,
+            "kwRight": 541,
+            "roundW": 226,
+            "roundScrollW": 224,
+            "roundClientW": 224,
+            "actW": 226,
+            "actRight": 541,
+            "actionScrollW": 226,
+            "actionClientW": 226,
+            "chips": 5,
+            "chipMaxRight": 453.84375,
+            "chipMinLeft": 325,
+            "cardRight": 554,
+            "cardLeft": 302,
+            "chipFont": "10.5px",
+            "titleFont": "15px"
+          }
+        ],
+        "chipCount": 10,
+        "clipCount": 0
+      },
+      "light-220": {
+        "theme": "light",
+        "bodyBg": "rgb(237, 240, 245)",
+        "pageW": 1440,
+        "pageScrollW": 1440,
+        "cards": [
+          {
+            "id": "task_my2e1utx769c36",
+            "w": 220,
+            "h": 383.4,
+            "scrollW": 218,
+            "clientW": 218,
+            "kwW": 194,
+            "kwRight": 525,
+            "roundW": 194,
+            "roundScrollW": 192,
+            "roundClientW": 192,
+            "actW": 194,
+            "actRight": 525,
+            "actionScrollW": 194,
+            "actionClientW": 194,
+            "chips": 5,
+            "chipMaxRight": 474.734375,
+            "chipMinLeft": 340,
+            "cardRight": 538,
+            "cardLeft": 318,
+            "chipFont": "10px",
+            "titleFont": "14.5px"
+          },
+          {
+            "id": "task_my2rux10ed9e24",
+            "w": 220,
+            "h": 405.4,
+            "scrollW": 218,
+            "clientW": 218,
+            "kwW": 194,
+            "kwRight": 525,
+            "roundW": 194,
+            "roundScrollW": 192,
+            "roundClientW": 192,
+            "actW": 194,
+            "actRight": 525,
+            "actionScrollW": 194,
+            "actionClientW": 194,
+            "chips": 5,
+            "chipMaxRight": 460.3125,
+            "chipMinLeft": 340,
+            "cardRight": 538,
+            "cardLeft": 318,
+            "chipFont": "10px",
+            "titleFont": "14.5px"
+          }
+        ],
+        "chipCount": 10,
+        "clipCount": 0
+      },
+      "light-196": {
+        "theme": "light",
+        "bodyBg": "rgb(237, 240, 245)",
+        "pageW": 1440,
+        "pageScrollW": 1440,
+        "cards": [
+          {
+            "id": "task_my2e1utx769c36",
+            "w": 196,
+            "h": 396.9,
+            "scrollW": 194,
+            "clientW": 194,
+            "kwW": 170,
+            "kwRight": 513,
+            "roundW": 170,
+            "roundScrollW": 168,
+            "roundClientW": 168,
+            "actW": 170,
+            "actRight": 513,
+            "actionScrollW": 170,
+            "actionClientW": 170,
+            "chips": 5,
+            "chipMaxRight": 475.203125,
+            "chipMinLeft": 351,
+            "cardRight": 526,
+            "cardLeft": 330,
+            "chipFont": "9.5px",
+            "titleFont": "14px"
+          },
+          {
+            "id": "task_my2rux10ed9e24",
+            "w": 196,
+            "h": 400.9,
+            "scrollW": 194,
+            "clientW": 194,
+            "kwW": 170,
+            "kwRight": 513,
+            "roundW": 170,
+            "roundScrollW": 168,
+            "roundClientW": 168,
+            "actW": 170,
+            "actRight": 513,
+            "actionScrollW": 170,
+            "actionClientW": 170,
+            "chips": 5,
+            "chipMaxRight": 463.265625,
+            "chipMinLeft": 351,
+            "cardRight": 526,
+            "cardLeft": 330,
+            "chipFont": "9.5px",
+            "titleFont": "14px"
+          }
+        ],
+        "chipCount": 10,
+        "clipCount": 0
+      },
+      "light-164": {
+        "theme": "light",
+        "bodyBg": "rgb(237, 240, 245)",
+        "pageW": 1440,
+        "pageScrollW": 1440,
+        "cards": [
+          {
+            "id": "task_my2e1utx769c36",
+            "w": 164,
+            "h": 451.4,
+            "scrollW": 162,
+            "clientW": 162,
+            "kwW": 138,
+            "kwRight": 497,
+            "roundW": 138,
+            "roundScrollW": 136,
+            "roundClientW": 136,
+            "actW": 138,
+            "actRight": 497,
+            "actionScrollW": 138,
+            "actionClientW": 138,
+            "chips": 5,
+            "chipMaxRight": 450.546875,
+            "chipMinLeft": 367,
+            "cardRight": 510,
+            "cardLeft": 346,
+            "chipFont": "9.5px",
+            "titleFont": "14px"
+          },
+          {
+            "id": "task_my2rux10ed9e24",
+            "w": 164,
+            "h": 418.9,
+            "scrollW": 162,
+            "clientW": 162,
+            "kwW": 138,
+            "kwRight": 497,
+            "roundW": 138,
+            "roundScrollW": 136,
+            "roundClientW": 136,
+            "actW": 138,
+            "actRight": 497,
+            "actionScrollW": 138,
+            "actionClientW": 138,
+            "chips": 5,
+            "chipMaxRight": 479.265625,
+            "chipMinLeft": 367,
+            "cardRight": 510,
+            "cardLeft": 346,
+            "chipFont": "9.5px",
+            "titleFont": "14px"
+          }
+        ],
+        "chipCount": 10,
+        "clipCount": 0
+      }
+    },
+    "beforeMetrics": {
+      "dark-252": {
+        "count": 2,
+        "heights": [
+          248,
+          294
+        ],
+        "widths": [
+          252,
+          252
+        ],
+        "chipCount": 10,
+        "clip": 0,
+        "pageScrollW": 1440,
+        "pageW": 1440,
+        "hasWsRow": true,
+        "hasKwBox": true,
+        "hasActions": true,
+        "titles": [
+          "实现companion-life-ui千问实时语音受控集成",
+          "修复轮次轨迹切换session后信息不同步"
+        ]
+      },
+      "dark-164": {
+        "count": 2,
+        "heights": [
+          349,
+          319
+        ],
+        "widths": [
+          164,
+          164
+        ],
+        "chipCount": 10,
+        "clip": 0,
+        "pageScrollW": 1440,
+        "pageW": 1440,
+        "hasWsRow": true,
+        "hasKwBox": true,
+        "hasActions": true,
+        "titles": [
+          "实现companion-life-ui千问实时语音受控集成",
+          "修复轮次轨迹切换session后信息不同步"
+        ]
+      },
+      "light-252": {
+        "count": 2,
+        "heights": [
+          248,
+          294
+        ],
+        "widths": [
+          252,
+          252
+        ],
+        "chipCount": 10,
+        "clip": 0,
+        "pageScrollW": 1440,
+        "pageW": 1440,
+        "hasWsRow": true,
+        "hasKwBox": true,
+        "hasActions": true,
+        "titles": [
+          "实现companion-life-ui千问实时语音受控集成",
+          "修复轮次轨迹切换session后信息不同步"
+        ]
+      },
+      "light-164": {
+        "count": 2,
+        "heights": [
+          349,
+          319
+        ],
+        "widths": [
+          164,
+          164
+        ],
+        "chipCount": 10,
+        "clip": 0,
+        "pageScrollW": 1440,
+        "pageW": 1440,
+        "hasWsRow": true,
+        "hasKwBox": true,
+        "hasActions": true,
+        "titles": [
+          "实现companion-life-ui千问实时语音受控集成",
+          "修复轮次轨迹切换session后信息不同步"
+        ]
+      },
+      "compare-dark-252": {
+        "before": 2,
+        "after": 2,
+        "beforeChips": 10,
+        "afterChips": 10,
+        "beforeH": [
+          248,
+          294
+        ],
+        "afterH": [
+          365.8,
+          411.8
+        ],
+        "pageScrollW": 1440,
+        "pageW": 1440
+      },
+      "compare-light-252": {
+        "before": 2,
+        "after": 2,
+        "beforeChips": 10,
+        "afterChips": 10,
+        "beforeH": [
+          248,
+          294
+        ],
+        "afterH": [
+          365.8,
+          411.8
+        ],
+        "pageScrollW": 1440,
+        "pageW": 1440
+      }
+    },
+    "locate": {
+      "before": {
+        "stage": [
+          302,
+          74,
+          252,
+          398
+        ],
+        "side": [
+          578,
+          74,
+          560,
+          560
+        ],
+        "card": [
+          302,
+          106,
+          252,
+          366
+        ],
+        "sideDisplay": "flex",
+        "sideW": 560,
+        "bodyScroll": 960
+      },
+      "after10": {
+        "toastHidden": false,
+        "toast": "已定位第 10 轮回报（实现companion-life-ui千…）",
+        "toastCount": 1,
+        "active": "10",
+        "activeText": "第 10 轮回报已定位 · 布局不变第 10 轮：架构对齐完成——实时模块持续接收/append 音频（append_pcm/feed_capture 不再按状",
+        "stage": [
+          302,
+          74,
+          252,
+          398
+        ],
+        "side": [
+          578,
+          74,
+          560,
+          560
+        ],
+        "card": [
+          302,
+          106,
+          252,
+          366
+        ],
+        "sideDisplay": "flex",
+        "sideW": 560,
+        "bodyScroll": 960
+      },
+      "after5": {
+        "active": "5",
+        "scrollTop": 547,
+        "sideW": 560,
+        "stageW": 252,
+        "toast": "已定位第 5 轮回报（实现companion-life-ui千…）"
+      }
+    },
+    "round": {
+      "init": {
+        "label": "第 10 轮",
+        "view": "10",
+        "current": "10",
+        "buttons": 3,
+        "hasMenu": false,
+        "prevDisabled": false,
+        "nextDisabled": true,
+        "hint": false,
+        "tags": [
+          "持续接收",
+          "状态机驱动",
+          "页面无 commit",
+          "真实 E2E 通过",
+          "真实人声未验收"
+        ],
+        "when": "今日 17:08 → 18:34 · 1h 26m"
+      },
+      "r9": {
+        "label": "第 9 轮",
+        "viewing": "true",
+        "hint": "正在看第 9 轮（历史）· 任务当前第 10 轮回到当前轮",
+        "tags": [
+          "根因是半帧超时丢失",
+          "异常帧已降级忽略",
+          "许可revision竞态已修复",
+          "音频13块已排播",
+          "假麦通过·真人待验"
+        ],
+        "when": "今日 15:39 → 16:40 · 1h",
+        "verdict": "6/6",
+        "current": "10"
+      },
+      "back10": {
+        "label": "第 10 轮",
+        "hint": false,
+        "tags": [
+          "持续接收",
+          "状态机驱动",
+          "页面无 commit",
+          "真实 E2E 通过",
+          "真实人声未验收"
+        ],
+        "viewing": "false"
+      },
+      "r1": {
+        "label": "第 1 轮",
+        "prevDisabled": true,
+        "nextDisabled": false,
+        "kw": false,
+        "empty": "旧记录没有关键词字段 · 不显示占位关键词",
+        "hint": "正在看第 1 轮（历史）· 任务当前第 10 轮回到当前轮",
+        "verdict": "无验收项",
+        "tone": "neutral"
+      }
+    },
+    "composer": {
+      "open": {
+        "open": true,
+        "focused": true,
+        "expanded": "true",
+        "title": "继续派发→ 第 11 轮等同于详情页底部",
+        "count": "0/1000",
+        "hint": "批注会作为第 11 轮的用户要求交给指挥官；提交后等指挥官确认才真正派发。Enter 提交 · Shift+Enter 换行 · Esc 收起。"
+      },
+      "typed": {
+        "count": "19/1000",
+        "value": "再加一次真实云端联调，并确认回写结论。",
+        "hasSubmit": true
+      },
+      "submitted": {
+        "composer": false,
+        "pending": "已请求继续派发第 11 轮，等待指挥官确认",
+        "toast": "已请求继续派发第 11 轮，等待指挥官确认",
+        "expanded": "false"
+      },
+      "empty": {
+        "hasComposer": true,
+        "confirm": "没有填写批注。确认后将按「继续派发（无批注）」通知指挥官；真正的第 2 轮派发仍要等指挥官确认。确认继续派发返回修改",
+        "submitHidden": true,
+        "hasConfirmBtn": true
+      },
+      "emptyPending": {
+        "pending": "已请求继续派发第 2 轮，等待指挥官确认",
+        "toast": "已请求继续派发第 2 轮，等待指挥官确认"
+      },
+      "cancelled": {
+        "composer": false,
+        "toast": "已收起输入框；草稿保留"
+      },
+      "reopened": "保留这段草稿"
+    },
+    "detail": {
+      "detail0": {
+        "drawer": true,
+        "tags": 5,
+        "highlight": "持续接收",
+        "title": "实现companion-life-ui千问实时语音受控集成",
+        "focus": "持续接收",
+        "stageW": 252,
+        "stageL": 302
+      },
+      "detailV": {
+        "drawer": true,
+        "highlighted": 0
+      }
+    }
+  },
+  "checks": {
+    "统一后：5 张真实/压力 review 卡": {
+      "pass": true,
+      "detail": "actual=5 expected=5"
+    },
+    "卡顺序：截图两卡 → 旧记录 → 历史真实 → 长词压力": {
+      "pass": true,
+      "detail": "actual=[\"task_my2e1utx769c36\",\"task_my2rux10ed9e24\",\"task_my09t28s6f7fad\",\"task_my1cha0gc5efe4\",\"synthetic-long\"] expected=[\"task_my2e1utx769c36\",\"task_my2rux10ed9e24\",\"task_my09t28s6f7fad\",\"task_my1cha0gc5efe4\",\"synthetic-long\"]"
+    },
+    "截图卡 A：真实标题 + 6/6 positive": {
+      "pass": true,
+      "detail": "[\"实现companion-life-ui千问实时语音受控集成\",\"6/6\",\"positive\"]"
+    },
+    "截图卡 B：真实标题 + 4/4 positive": {
+      "pass": true,
+      "detail": "[\"修复轮次轨迹切换session后信息不同步\",\"4/4\",\"positive\"]"
+    },
+    "旧记录卡 C：5/5、无关键词块、无空框/占位": {
+      "pass": true,
+      "detail": "[\"5/5\",0,false,false]"
+    },
+    "历史真实快照 D：football-lab 7/190 + 5 词": {
+      "pass": true,
+      "detail": "[\"football-lab\",5,\"能力 (7/190)\"]"
+    },
+    "长词压力卡 E：5 个 chip 全显示（6 个输入 slice 到 5），计数 5 个": {
+      "pass": true,
+      "detail": "[\"v0.4.18 三资产 SHA 全部一致\",\"desktop 安装返回 restart-required\",\"待手动完全退出 DSH 后复验\",\"1231/1231 单测通过\",\"pnpm-lock 残留引用已清理\"]"
+    },
+    "多能力计数：— / — / 8/187 / 7/190 / 3/12": {
+      "pass": true,
+      "detail": "actual=[\"能力 (—)\",\"能力 (—)\",\"能力 (8/187)\",\"能力 (7/190)\",\"能力 (3/12)\"] expected=[\"能力 (—)\",\"能力 (—)\",\"能力 (8/187)\",\"能力 (7/190)\",\"能力 (3/12)\"]"
+    },
+    "今日/日期时间窗：今日两卡 + 旧记录 12/23 + 历史 12/24": {
+      "pass": true,
+      "detail": "[\"今日 17:08 → 18:34 · 1h 26m\",\"今日 17:12 → 17:27 · 15m\",\"12/23 23:11 → 23:38 · 26m\",\"12/24 18:14 → 18:20 · 5m\"]"
+    },
+    "头部层级：workspace + verdict 同行 → title（workspace 不再是身份行）": {
+      "pass": true,
+      "detail": "[[true,true,true,[\"需求\",\"会话\"]],[true,true,true,[\"需求\",\"会话\"]],[true,true,true,[\"需求\",\"会话\"]],[true,true,true,[\"需求\",\"会话\"]],[true,true,true,[\"需求\",\"会话\"]]]"
+    },
+    "标题/字号/字重：252 宽 title 15px / 650": {
+      "pass": true,
+      "detail": ""
+    },
+    "每卡恰好 6 个同款操作按钮（展开/预览/继续派发/取消/验收/归档）": {
+      "pass": true,
+      "detail": "[\"切换展开或紧凑密度\",\"预览会话\",\"继续派发（第 11 轮）\",\"取消\",\"验收\",\"归档\"]"
+    },
+    "操作栏常驻可见（非 hover 才出现）": {
+      "pass": true,
+      "detail": ""
+    },
+    "区块顺序：head → context → round-well → keyword-well（有词时）→ foot → actions": {
+      "pass": true,
+      "detail": ""
+    },
+    "统一表面：round-well 与 keyword-well 同为 8px 圆角 + 四边 1px（有词卡）": {
+      "pass": true,
+      "detail": ""
+    },
+    "发丝分割线：foot 仍有 1px border-top": {
+      "pass": true,
+      "detail": ""
+    },
+    "关键词区标题「结论关键词」+ 数量，外框不再是唯一线索": {
+      "pass": true,
+      "detail": ""
+    },
+    "chip 是二级标签：无独立描边（border 0），保留淡底 + tone ICON + 文字轻染": {
+      "pass": true,
+      "detail": "[[\"check\",\"positive\",\"0px\"],[\"check\",\"positive\",\"0px\"],[\"check\",\"positive\",\"0px\"],[\"check\",\"positive\",\"0px\"],[\"alert\",\"warn\",\"0px\"]]"
+    },
+    "chip 的 tone 文字色：positive 绿 / risk 红 / warn 黄 / neutral 中性；icon→text 间距 4px": {
+      "pass": true,
+      "detail": ""
+    },
+    "chip 无 tooltip：所有 chip/verdict 无 title 属性；aria-label 保留文字+tone": {
+      "pass": true,
+      "detail": ""
+    },
+    "≤5 直列：全部 chip 在 keyword-well 内，无溢出/裁切": {
+      "pass": true,
+      "detail": ""
+    },
+    "页面 1440 无横向滚动；5 张卡都无横向溢出": {
+      "pass": true,
+      "detail": "[1440,1440]"
+    },
+    "chip 间图标→文字 gap 实测 4px（252 宽）": {
+      "pass": true,
+      "detail": "[4,4,4,4,4]"
+    },
+    "dark 252px：2 张卡、卡宽=252": {
+      "pass": true,
+      "detail": "[252,252]"
+    },
+    "dark 252px：无横向滚动 / 无 chip 裁切 / 无 action 溢出": {
+      "pass": true,
+      "detail": "[{\"h\":365.8,\"scrollW\":250,\"clientW\":250,\"chips\":517.703125,\"cardRight\":554,\"roundScrollW\":224,\"roundClientW\":224,\"actionScrollW\":226,\"actionClientW\":226},{\"h\":411.8,\"scrollW\":250,\"clientW\":250,\"chips\":453.84375,\"cardRight\":554,\"roundScrollW\":224,\"roundClientW\":224,\"actionScrollW\":226,\"actionClientW\":226}]"
+    },
+    "dark 252px：chip 数量仍 10（5+5）": {
+      "pass": true,
+      "detail": "10"
+    },
+    "dark 220px：2 张卡、卡宽=220": {
+      "pass": true,
+      "detail": "[220,220]"
+    },
+    "dark 220px：无横向滚动 / 无 chip 裁切 / 无 action 溢出": {
+      "pass": true,
+      "detail": "[{\"h\":383.4,\"scrollW\":218,\"clientW\":218,\"chips\":474.734375,\"cardRight\":538,\"roundScrollW\":192,\"roundClientW\":192,\"actionScrollW\":194,\"actionClientW\":194},{\"h\":405.4,\"scrollW\":218,\"clientW\":218,\"chips\":460.3125,\"cardRight\":538,\"roundScrollW\":192,\"roundClientW\":192,\"actionScrollW\":194,\"actionClientW\":194}]"
+    },
+    "dark 220px：chip 数量仍 10（5+5）": {
+      "pass": true,
+      "detail": "10"
+    },
+    "dark 196px：2 张卡、卡宽=196": {
+      "pass": true,
+      "detail": "[196,196]"
+    },
+    "dark 196px：无横向滚动 / 无 chip 裁切 / 无 action 溢出": {
+      "pass": true,
+      "detail": "[{\"h\":396.9,\"scrollW\":194,\"clientW\":194,\"chips\":475.203125,\"cardRight\":526,\"roundScrollW\":168,\"roundClientW\":168,\"actionScrollW\":170,\"actionClientW\":170},{\"h\":400.9,\"scrollW\":194,\"clientW\":194,\"chips\":463.265625,\"cardRight\":526,\"roundScrollW\":168,\"roundClientW\":168,\"actionScrollW\":170,\"actionClientW\":170}]"
+    },
+    "dark 196px：chip 数量仍 10（5+5）": {
+      "pass": true,
+      "detail": "10"
+    },
+    "dark 164px：2 张卡、卡宽=164": {
+      "pass": true,
+      "detail": "[164,164]"
+    },
+    "dark 164px：无横向滚动 / 无 chip 裁切 / 无 action 溢出": {
+      "pass": true,
+      "detail": "[{\"h\":451.4,\"scrollW\":162,\"clientW\":162,\"chips\":450.546875,\"cardRight\":510,\"roundScrollW\":136,\"roundClientW\":136,\"actionScrollW\":138,\"actionClientW\":138},{\"h\":418.9,\"scrollW\":162,\"clientW\":162,\"chips\":479.265625,\"cardRight\":510,\"roundScrollW\":136,\"roundClientW\":136,\"actionScrollW\":138,\"actionClientW\":138}]"
+    },
+    "dark 164px：chip 数量仍 10（5+5）": {
+      "pass": true,
+      "detail": "10"
+    },
+    "light 252px：2 张卡、卡宽=252": {
+      "pass": true,
+      "detail": "[252,252]"
+    },
+    "light 252px：无横向滚动 / 无 chip 裁切 / 无 action 溢出": {
+      "pass": true,
+      "detail": "[{\"h\":365.8,\"scrollW\":250,\"clientW\":250,\"chips\":517.703125,\"cardRight\":554,\"roundScrollW\":224,\"roundClientW\":224,\"actionScrollW\":226,\"actionClientW\":226},{\"h\":411.8,\"scrollW\":250,\"clientW\":250,\"chips\":453.84375,\"cardRight\":554,\"roundScrollW\":224,\"roundClientW\":224,\"actionScrollW\":226,\"actionClientW\":226}]"
+    },
+    "light 252px：chip 数量仍 10（5+5）": {
+      "pass": true,
+      "detail": "10"
+    },
+    "light 220px：2 张卡、卡宽=220": {
+      "pass": true,
+      "detail": "[220,220]"
+    },
+    "light 220px：无横向滚动 / 无 chip 裁切 / 无 action 溢出": {
+      "pass": true,
+      "detail": "[{\"h\":383.4,\"scrollW\":218,\"clientW\":218,\"chips\":474.734375,\"cardRight\":538,\"roundScrollW\":192,\"roundClientW\":192,\"actionScrollW\":194,\"actionClientW\":194},{\"h\":405.4,\"scrollW\":218,\"clientW\":218,\"chips\":460.3125,\"cardRight\":538,\"roundScrollW\":192,\"roundClientW\":192,\"actionScrollW\":194,\"actionClientW\":194}]"
+    },
+    "light 220px：chip 数量仍 10（5+5）": {
+      "pass": true,
+      "detail": "10"
+    },
+    "light 196px：2 张卡、卡宽=196": {
+      "pass": true,
+      "detail": "[196,196]"
+    },
+    "light 196px：无横向滚动 / 无 chip 裁切 / 无 action 溢出": {
+      "pass": true,
+      "detail": "[{\"h\":396.9,\"scrollW\":194,\"clientW\":194,\"chips\":475.203125,\"cardRight\":526,\"roundScrollW\":168,\"roundClientW\":168,\"actionScrollW\":170,\"actionClientW\":170},{\"h\":400.9,\"scrollW\":194,\"clientW\":194,\"chips\":463.265625,\"cardRight\":526,\"roundScrollW\":168,\"roundClientW\":168,\"actionScrollW\":170,\"actionClientW\":170}]"
+    },
+    "light 196px：chip 数量仍 10（5+5）": {
+      "pass": true,
+      "detail": "10"
+    },
+    "light 164px：2 张卡、卡宽=164": {
+      "pass": true,
+      "detail": "[164,164]"
+    },
+    "light 164px：无横向滚动 / 无 chip 裁切 / 无 action 溢出": {
+      "pass": true,
+      "detail": "[{\"h\":451.4,\"scrollW\":162,\"clientW\":162,\"chips\":450.546875,\"cardRight\":510,\"roundScrollW\":136,\"roundClientW\":136,\"actionScrollW\":138,\"actionClientW\":138},{\"h\":418.9,\"scrollW\":162,\"clientW\":162,\"chips\":479.265625,\"cardRight\":510,\"roundScrollW\":136,\"roundClientW\":136,\"actionScrollW\":138,\"actionClientW\":138}]"
+    },
+    "light 164px：chip 数量仍 10（5+5）": {
+      "pass": true,
+      "detail": "10"
+    },
+    "暗/亮主题切换生效：body 背景不同": {
+      "pass": true,
+      "detail": "[\"rgb(11, 13, 17)\",\"rgb(237, 240, 245)\"]"
+    },
+    "196 长词压力卡：5 个长词全部显示、不裁切/不横向溢出": {
+      "pass": true,
+      "detail": "{\"chips\":5,\"clip\":0,\"inKw\":true,\"scrollW\":194,\"clientW\":194,\"kwScrollW\":168,\"kwClientW\":168}"
+    },
+    "164 长词压力卡：5 个长词全部显示、不裁切/不横向溢出": {
+      "pass": true,
+      "detail": "{\"chips\":5,\"clip\":0,\"inKw\":true,\"scrollW\":162,\"clientW\":162,\"kwScrollW\":136,\"kwClientW\":136}"
+    },
+    "before dark 252：现状复刻 2 张卡 + 5+5 chips + 无裁切": {
+      "pass": true,
+      "detail": "{\"count\":2,\"heights\":[248,294],\"widths\":[252,252],\"chipCount\":10,\"clip\":0,\"pageScrollW\":1440,\"pageW\":1440,\"hasWsRow\":true,\"hasKwBox\":true,\"hasActions\":true,\"titles\":[\"实现companion-life-ui千问实时语音受控集成\",\"修复轮次轨迹切换session后信息不同步\"]}"
+    },
+    "before dark 164：现状复刻 2 张卡 + 5+5 chips + 无裁切": {
+      "pass": true,
+      "detail": "{\"count\":2,\"heights\":[349,319],\"widths\":[164,164],\"chipCount\":10,\"clip\":0,\"pageScrollW\":1440,\"pageW\":1440,\"hasWsRow\":true,\"hasKwBox\":true,\"hasActions\":true,\"titles\":[\"实现companion-life-ui千问实时语音受控集成\",\"修复轮次轨迹切换session后信息不同步\"]}"
+    },
+    "before light 252：现状复刻 2 张卡 + 5+5 chips + 无裁切": {
+      "pass": true,
+      "detail": "{\"count\":2,\"heights\":[248,294],\"widths\":[252,252],\"chipCount\":10,\"clip\":0,\"pageScrollW\":1440,\"pageW\":1440,\"hasWsRow\":true,\"hasKwBox\":true,\"hasActions\":true,\"titles\":[\"实现companion-life-ui千问实时语音受控集成\",\"修复轮次轨迹切换session后信息不同步\"]}"
+    },
+    "before light 164：现状复刻 2 张卡 + 5+5 chips + 无裁切": {
+      "pass": true,
+      "detail": "{\"count\":2,\"heights\":[349,319],\"widths\":[164,164],\"chipCount\":10,\"clip\":0,\"pageScrollW\":1440,\"pageW\":1440,\"hasWsRow\":true,\"hasKwBox\":true,\"hasActions\":true,\"titles\":[\"实现companion-life-ui千问实时语音受控集成\",\"修复轮次轨迹切换session后信息不同步\"]}"
+    },
+    "对照 dark 252：Before 2 张 + After 2 张同屏，无溢出": {
+      "pass": true,
+      "detail": "{\"before\":2,\"after\":2,\"beforeChips\":10,\"afterChips\":10,\"beforeH\":[248,294],\"afterH\":[365.8,411.8],\"pageScrollW\":1440,\"pageW\":1440}"
+    },
+    "对照 light 252：Before 2 张 + After 2 张同屏，无溢出": {
+      "pass": true,
+      "detail": "{\"before\":2,\"after\":2,\"beforeChips\":10,\"afterChips\":10,\"beforeH\":[248,294],\"afterH\":[365.8,411.8],\"pageScrollW\":1440,\"pageW\":1440}"
+    },
+    "对照 dark 164：Before 2 + After 2，页面无横向滚动": {
+      "pass": true,
+      "detail": "{\"before\":2,\"after\":2,\"scrollW\":1440,\"pageW\":1440}"
+    },
+    "对照截图：统一后卡高度高于 before（多出的呼吸/区块空间）": {
+      "pass": true,
+      "detail": "{\"before\":[248,294],\"after\":[365.8,411.8]}"
+    },
+    "默认当前最新：第 10 轮，只有 ‹ / 第 N 轮 / › 三个 button，无菜单": {
+      "pass": true,
+      "detail": "{\"label\":\"第 10 轮\",\"view\":\"10\",\"current\":\"10\",\"buttons\":3,\"hasMenu\":false,\"prevDisabled\":false,\"nextDisabled\":true,\"hint\":false,\"tags\":[\"持续接收\",\"状态机驱动\",\"页面无 commit\",\"真实 E2E 通过\",\"真实人声未验收\"],\"when\":\"今日 17:08 → 18:34 · 1h 26m\"}"
+    },
+    "‹ 切到第 9 轮：历史提示 + 回到当前轮，任务当前轮仍 10；关键词/时间/verdict 联动": {
+      "pass": true,
+      "detail": "{\"label\":\"第 9 轮\",\"viewing\":\"true\",\"hint\":\"正在看第 9 轮（历史）· 任务当前第 10 轮回到当前轮\",\"tags\":[\"根因是半帧超时丢失\",\"异常帧已降级忽略\",\"许可revision竞态已修复\",\"音频13块已排播\",\"假麦通过·真人待验\"],\"when\":\"今日 15:39 → 16:40 · 1h\",\"verdict\":\"6/6\",\"current\":\"10\"}"
+    },
+    "回到当前轮：第 10 轮，历史提示消失，关键词回当前轮": {
+      "pass": true,
+      "detail": "{\"label\":\"第 10 轮\",\"hint\":false,\"tags\":[\"持续接收\",\"状态机驱动\",\"页面无 commit\",\"真实 E2E 通过\",\"真实人声未验收\"],\"viewing\":\"false\"}"
+    },
+    "第 1 轮：‹ 禁用、› 可用；该轮无关键词 → 无空框，仅原降级文案「旧记录没有关键词字段 · 不显示占位关键词」；verdict 无验收项": {
+      "pass": true,
+      "detail": "{\"label\":\"第 1 轮\",\"prevDisabled\":true,\"nextDisabled\":false,\"kw\":false,\"empty\":\"旧记录没有关键词字段 · 不显示占位关键词\",\"hint\":\"正在看第 1 轮（历史）· 任务当前第 10 轮回到当前轮\",\"verdict\":\"无验收项\",\"tone\":\"neutral\"}"
+    },
+    "点第 10 轮文本：只有 1 条下方 toast「已定位第 10 轮回报…」；无上方说明条": {
+      "pass": true,
+      "detail": "{\"toastHidden\":false,\"toast\":\"已定位第 10 轮回报（实现companion-life-ui千…）\",\"toastCount\":1,\"active\":\"10\",\"activeText\":\"第 10 轮回报已定位 · 布局不变第 10 轮：架构对齐完成——实时模块持续接收/append 音频（append_pcm/feed_capture 不再按状\",\"stage\":[302,74,252,398],\"side\":[578,74,560,560],\"card\":[302,106,252,366],\"sideDisplay\":\"flex\",\"sideW\":560,\"bodyScroll\":960}"
+    },
+    "定位后侧栏第 10 轮回报高亮（is-active）": {
+      "pass": true,
+      "detail": "[\"10\",\"第 10 轮回报已定位 · 布局不变第 10 轮：架构对齐完成——实时模块持续接收/append 音频（append_pcm/feed_capture 不再按状\"]"
+    },
+    "定位不改变布局：stage/side/card 几何完全一致，侧栏未收起（display 不变）": {
+      "pass": true,
+      "detail": "{\"before\":{\"stage\":[302,74,252,398],\"side\":[578,74,560,560],\"card\":[302,106,252,366],\"sideDisplay\":\"flex\",\"sideW\":560,\"bodyScroll\":960},\"after\":{\"toastHidden\":false,\"toast\":\"已定位第 10 轮回报（实现companion-life-ui千…）\",\"toastCount\":1,\"active\":\"10\",\"activeText\":\"第 10 轮回报已定位 · 布局不变第 10 轮：架构对齐完成——实时模块持续接收/append 音频（append_pcm/feed_capture 不再按状\",\"stage\":[302,74,252,398],\"side\":[578,74,560,560],\"card\":[302,106,252,366],\"sideDisplay\":\"flex\",\"sideW\":560,\"bodyScroll\":960}}"
+    },
+    "切到第 5 轮后点轮次文本：定位第 5 轮回报、侧栏滚到该条（scrollTop>0）、布局宽度不变": {
+      "pass": true,
+      "detail": "{\"active\":\"5\",\"scrollTop\":547,\"sideW\":560,\"stageW\":252,\"toast\":\"已定位第 5 轮回报（实现companion-life-ui千…）\"}"
+    },
+    "点继续派发图标：内联 composer 展开、textarea 自动聚焦、aria-expanded=true、标题 → 第 11 轮": {
+      "pass": true,
+      "detail": "{\"open\":true,\"focused\":true,\"expanded\":\"true\",\"title\":\"继续派发→ 第 11 轮等同于详情页底部\",\"count\":\"0/1000\",\"hint\":\"批注会作为第 11 轮的用户要求交给指挥官；提交后等指挥官确认才真正派发。Enter 提交 · Shift+Enter 换行 · Esc 收起。\"}"
+    },
+    "输入批注：计数实时更新 + 提交按钮可用（不重渲染丢焦点）": {
+      "pass": true,
+      "detail": "{\"count\":\"19/1000\",\"value\":\"再加一次真实云端联调，并确认回写结论。\",\"hasSubmit\":true}"
+    },
+    "提交批注：composer 收起、pending 行「已请求继续派发第 11 轮，等待指挥官确认」+ toast；不直接派发": {
+      "pass": true,
+      "detail": "{\"composer\":false,\"pending\":\"已请求继续派发第 11 轮，等待指挥官确认\",\"toast\":\"已请求继续派发第 11 轮，等待指挥官确认\",\"expanded\":\"false\"}"
+    },
+    "空输入提交：先出现「没有填写批注。」确认块（不直接派发）": {
+      "pass": true,
+      "detail": "{\"hasComposer\":true,\"confirm\":\"没有填写批注。确认后将按「继续派发（无批注）」通知指挥官；真正的第 2 轮派发仍要等指挥官确认。确认继续派发返回修改\",\"submitHidden\":true,\"hasConfirmBtn\":true}"
+    },
+    "「返回修改」：确认块收起，提交按钮回来": {
+      "pass": true,
+      "detail": "{\"confirm\":false,\"hasSubmit\":true}"
+    },
+    "确认空批注提交 → 同样只进 pending 行（等待指挥官确认，不直接派发）": {
+      "pass": true,
+      "detail": "{\"pending\":\"已请求继续派发第 2 轮，等待指挥官确认\",\"toast\":\"已请求继续派发第 2 轮，等待指挥官确认\"}"
+    },
+    "取消：composer 收起并 toast「已收起输入框；草稿保留」": {
+      "pass": true,
+      "detail": "{\"composer\":false,\"toast\":\"已收起输入框；草稿保留\"}"
+    },
+    "再次打开：草稿仍在 textarea（保留草稿）": {
+      "pass": true,
+      "detail": "保留这段草稿"
+    },
+    "点关键词 → 详情抽屉打开、5 个标签、高亮该词（「持续接收」），看板宽度不变": {
+      "pass": true,
+      "detail": "{\"drawer\":true,\"tags\":5,\"highlight\":\"持续接收\",\"title\":\"实现companion-life-ui千问实时语音受控集成\",\"focus\":\"持续接收\",\"stageW\":252,\"stageL\":302}"
+    },
+    "Esc 关闭详情抽屉": {
+      "pass": true,
+      "detail": ""
+    },
+    "点 verdict → 同样打开详情，不高亮关键词": {
+      "pass": true,
+      "detail": "{\"drawer\":true,\"highlighted\":0}"
+    },
+    "详情关闭按钮可用": {
+      "pass": true,
+      "detail": ""
+    },
+    "操作栏「展开/紧凑」按钮可点（原型只提示）": {
+      "pass": true,
+      "detail": ""
+    },
+    "操作栏「验收」按钮可点（原型不执行）": {
+      "pass": true,
+      "detail": ""
+    },
+    "操作栏「预览会话」按钮可点（原型只提示）": {
+      "pass": true,
+      "detail": ""
+    },
+    "全程无 JS 异常 / console error": {
+      "pass": true,
+      "detail": ""
+    },
+    "_pageErrors": {
+      "pass": true,
+      "detail": ""
+    }
+  }
+}
