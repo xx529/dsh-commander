@@ -109,6 +109,12 @@ const EXPECTED = {
   't-subminute': '今日 10:36 → 10:36 · <1m',
   't-missing-end': '今日 10:30',
 }
+// 运行中：endedAt 固定，不滴答；13m59s = 13:59，38 步。
+const taskRuntime = (() => {
+  const startedAt = at(12, 31, 0)
+  const endedAt = startedAt + 839_000
+  return { round: 1, startedAt, endedAt, elapsedMs: 839_000, steps: 38, sessionRunning: false, sessionLive: false, turnStateKnown: true }
+})()
 const baseTasks = () => [
   task('t-24', 'review', { roundStartedAt: at(10, 20), roundEndedAt: at(10, 44), statusEnteredAt: at(10, 44) }),
   task('t-cross', 'review', { roundStartedAt: crossStart, roundEndedAt: at(0, 10), statusEnteredAt: at(0, 10) }),
@@ -118,7 +124,11 @@ const baseTasks = () => [
   task('t-missing-end', 'review', { roundStartedAt: at(10, 30), roundEndedAt: undefined, statusEnteredAt: at(10, 30) }),
   task('t-legacy', 'review', { roundStartedAt: undefined, roundEndedAt: undefined, createdAt: at(10, 15) }),
   task('t-legacy-old', 'review', { roundStartedAt: undefined, roundEndedAt: undefined, createdAt: legacyAt }),
-  task('t-running', 'running', { roundStartedAt: at(10, 20), roundEndedAt: at(10, 44), createdAt: at(10, 15) }),
+  task('t-draft', 'draft', { createdAt: at(10, 15), round: 1 }),
+  task('t-proposed', 'proposed', { createdAt: legacyAt, round: 1 }),
+  task('t-queued', 'queued', { createdAt: at(10, 15), round: 1 }),
+  task('t-blocked', 'blocked', { createdAt: at(10, 15), round: 1 }),
+  task('t-running', 'running', { round: 1, roundStartedAt: at(10, 20), roundEndedAt: at(10, 44), createdAt: at(11, 37), runtime: taskRuntime }),
   task('t-done', 'done', { roundStartedAt: at(10, 20), roundEndedAt: at(10, 44), createdAt: legacyAt }),
 ]
 let state = {
@@ -183,8 +193,29 @@ check('旧 review 记录 createdAt 非今日 → 旧日期单时间（无箭头/
 check('旧 review 记录：foot 无 data-round-time=true', footOf('t-legacy')?.dataset.roundTime === undefined && footOf('t-legacy-old')?.dataset.roundTime === undefined)
 
 // 3) 其它列（running/done）：仍用旧单时间（不用 round 区间），但今天也显示「今日」
-check('running 卡（createdAt 今日）脚注 = 今日 10:15（不显示 round 区间）', textOf(whenOf('t-running')) === '今日 10:15' && footOf('t-running')?.dataset.roundTime === undefined && whenOf('t-running')?.dataset.roundTime === undefined, textOf(whenOf('t-running')))
+check('running 卡（createdAt 今日）脚注时间 = 今日 11:37（不显示 round 区间）', textOf(whenOf('t-running')) === '今日 11:37' && footOf('t-running')?.dataset.roundTime === undefined && whenOf('t-running')?.dataset.roundTime === undefined, textOf(whenOf('t-running')))
 check('done 卡（createdAt 昨日）脚注 = 旧日期（不用 round 区间）', textOf(whenOf('t-done')) === legacyExpected && footOf('t-done')?.dataset.roundTime === undefined, `${textOf(whenOf('t-done'))} vs ${legacyExpected}`)
+const follows = (a, b) => a !== null && a !== undefined && b !== null && b !== undefined && (a.compareDocumentPosition(b) & window.Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+
+// 3b) 第 9 轮：所有状态脚注统一「时间在最前 → 运行时长/步数 → 能力计数」
+const runCard = cardOf('t-running')
+const runWhen = runCard?.querySelector('.dshc-board-card-when')
+const runSep = runCard?.querySelector('.dshc-board-card-sep[data-when-sep="true"]')
+const runDur = runCard?.querySelector('.dshc-board-card-run')
+const runSteps = runCard?.querySelector('.dshc-board-card-steps')
+const runCap = runCard?.querySelector('.dshc-board-card-cap')
+check('running 卡：字段顺序 = 今日 11:37 · 13:59 · 38 步 · 能力 (3/5)', textOf(runWhen) === '今日 11:37' && textOf(runDur) === '13:59' && textOf(runSteps).includes('38') && textOf(runCap).includes('能力 (3/5)'), `${textOf(runWhen)} | ${textOf(runDur)} | ${textOf(runSteps)} | ${textOf(runCap)}`)
+check('running 卡：DOM 顺序 when < when-sep < run < steps < cap', follows(runWhen, runSep) && follows(runSep, runDur) && follows(runDur, runSteps) && follows(runSteps, runCap))
+check('review 卡：时间区间在能力计数之前（when < cap）', follows(whenOf('t-24'), footOf('t-24')?.querySelector('.dshc-board-card-cap')) && cardOf('t-24')?.querySelector('.dshc-board-card-run') === null)
+
+const statusExpected = { 't-draft': '今日 10:15', 't-queued': '今日 10:15', 't-blocked': '今日 10:15', 't-proposed': legacyExpected, 't-done': legacyExpected }
+for (const [id, expected] of Object.entries(statusExpected)) {
+  const card = cardOf(id)
+  check(`${id} 卡：脚注时间 = ${expected}（今日/日期沿用）`, textOf(whenOf(id)) === expected, textOf(whenOf(id)))
+  check(`${id} 卡：时间在能力计数之前，且无运行时长/步数`, follows(whenOf(id), card?.querySelector('.dshc-board-card-cap')) && card?.querySelector('.dshc-board-card-run') === null && card?.querySelector('.dshc-board-card-steps') === null, `${textOf(whenOf(id))} → ${textOf(card?.querySelector('.dshc-board-card-cap'))}`)
+}
+check('CSS：review 轮次时间仍可在窄卡显示（data-round-time 规则 display:inline 覆盖旧隐藏）', STYLES.includes(".dshc-board-card-when[data-round-time='true'] { display: inline; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 14px; }"))
+check('CSS：旧窄卡隐藏绝对时间规则仍在（未改，其它卡保持原行为）', STYLES.includes(".dshc-board-card-when, .dshc-board-card-sep[data-when-sep='true'] { display: none; }"))
 
 // 4) 其它脚注元素未坏：能力计数仍在、无 tooltip 提示节点；CSS 新规则存在
 check('review 卡脚注仍有能力计数', textOf(footOf('t-24')?.querySelector('.dshc-board-card-cap')).includes('能力 (3/5)'), textOf(footOf('t-24')?.querySelector('.dshc-board-card-cap')))

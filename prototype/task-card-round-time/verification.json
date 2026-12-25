@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-25T03:41:55.737Z",
+  "date": "2026-12-25T04:02:39.324Z",
   "widths": [
     252,
     220,
@@ -350,6 +350,165 @@
         "capWrapped": false
       }
     ]
+  },
+  "orderSummary": {
+    "pageW": 1440,
+    "pageScrollW": 1440,
+    "cards": [
+      {
+        "id": "order-draft",
+        "status": "待派发",
+        "text": "今日 10:15",
+        "run": "",
+        "steps": "",
+        "cap": "能力 (3/5)",
+        "childClasses": [
+          "dshc-board-card-when"
+        ],
+        "whenBeforeCap": true,
+        "whenBeforeRunSep": false,
+        "runBeforeSteps": false,
+        "stepsBeforeCap": false,
+        "hasRound": "false",
+        "cardScrollW": 250,
+        "cardClientW": 250,
+        "footScrollW": 226,
+        "footClientW": 226
+      },
+      {
+        "id": "order-proposed",
+        "status": "待派发",
+        "text": "12/24 19:28",
+        "run": "",
+        "steps": "",
+        "cap": "能力 (3/5)",
+        "childClasses": [
+          "dshc-board-card-when"
+        ],
+        "whenBeforeCap": true,
+        "whenBeforeRunSep": false,
+        "runBeforeSteps": false,
+        "stepsBeforeCap": false,
+        "hasRound": "false",
+        "cardScrollW": 250,
+        "cardClientW": 250,
+        "footScrollW": 226,
+        "footClientW": 226
+      },
+      {
+        "id": "order-queued",
+        "status": "运行中",
+        "text": "今日 11:37",
+        "run": "",
+        "steps": "",
+        "cap": "能力 (3/5)",
+        "childClasses": [
+          "dshc-board-card-when"
+        ],
+        "whenBeforeCap": true,
+        "whenBeforeRunSep": false,
+        "runBeforeSteps": false,
+        "stepsBeforeCap": false,
+        "hasRound": "false",
+        "cardScrollW": 250,
+        "cardClientW": 250,
+        "footScrollW": 226,
+        "footClientW": 226
+      },
+      {
+        "id": "order-running",
+        "status": "运行中",
+        "text": "今日 11:37",
+        "run": "13:59",
+        "steps": "38 步",
+        "cap": "能力 (3/5)",
+        "childClasses": [
+          "dshc-board-card-when",
+          "dshc-board-card-sep",
+          "dshc-board-card-run",
+          "dshc-board-card-sep",
+          "dshc-board-card-steps"
+        ],
+        "whenBeforeCap": true,
+        "whenBeforeRunSep": true,
+        "runBeforeSteps": true,
+        "stepsBeforeCap": true,
+        "hasRound": "false",
+        "cardScrollW": 250,
+        "cardClientW": 250,
+        "footScrollW": 226,
+        "footClientW": 226
+      },
+      {
+        "id": "order-blocked",
+        "status": "受阻",
+        "text": "今日 11:37",
+        "run": "",
+        "steps": "",
+        "cap": "能力 (3/5)",
+        "childClasses": [
+          "dshc-board-card-when"
+        ],
+        "whenBeforeCap": true,
+        "whenBeforeRunSep": false,
+        "runBeforeSteps": false,
+        "stepsBeforeCap": false,
+        "hasRound": "false",
+        "cardScrollW": 250,
+        "cardClientW": 250,
+        "footScrollW": 226,
+        "footClientW": 226
+      },
+      {
+        "id": "order-review",
+        "status": "待验收",
+        "text": "今日 10:20 → 10:44 · 24m",
+        "run": "",
+        "steps": "",
+        "cap": "能力 (3/5)",
+        "childClasses": [
+          "dshc-board-card-when"
+        ],
+        "whenBeforeCap": true,
+        "whenBeforeRunSep": false,
+        "runBeforeSteps": false,
+        "stepsBeforeCap": false,
+        "hasRound": "true",
+        "cardScrollW": 250,
+        "cardClientW": 250,
+        "footScrollW": 226,
+        "footClientW": 226
+      },
+      {
+        "id": "order-done",
+        "status": "已验收",
+        "text": "12/24 19:28",
+        "run": "",
+        "steps": "",
+        "cap": "能力 (3/5)",
+        "childClasses": [
+          "dshc-board-card-when"
+        ],
+        "whenBeforeCap": true,
+        "whenBeforeRunSep": false,
+        "runBeforeSteps": false,
+        "stepsBeforeCap": false,
+        "hasRound": "false",
+        "cardScrollW": 250,
+        "cardClientW": 250,
+        "footScrollW": 226,
+        "footClientW": 226
+      }
+    ]
+  },
+  "orderExpected": {
+    "order-draft": "今日 10:15",
+    "order-proposed": "12/24 19:28",
+    "order-queued": "今日 11:37",
+    "order-running": "今日 11:37",
+    "order-blocked": "今日 11:37",
+    "order-review": "今日 10:20 → 10:44 · 24m",
+    "order-done": "12/24 19:28"
   },
   "checks": {
     "w=252：页面无横向滚动": {
@@ -847,6 +1006,82 @@
     "w=164：缺结束只显示开始（无箭头/时长）": {
       "pass": true,
       "detail": "今日 10:30"
+    },
+    "view=order：7 张卡（待派发2/运行中2/受阻/待验收/已验收）": {
+      "pass": true,
+      "detail": "order-draft,order-proposed,order-queued,order-running,order-blocked,order-review,order-done"
+    },
+    "order order-draft：时间为「今日 10:15」且在最前": {
+      "pass": true,
+      "detail": "今日 10:15"
+    },
+    "order order-draft：时间在能力计数之前（when < cap）": {
+      "pass": true,
+      "detail": "{\"id\":\"order-draft\",\"status\":\"待派发\",\"text\":\"今日 10:15\",\"run\":\"\",\"steps\":\"\",\"cap\":\"能力 (3/5)\",\"childClasses\":[\"dshc-board-card-when\"],\"whenBeforeCap\":true,\"whenBeforeRunSep\":false,\"runBeforeSteps\":false,\"stepsBeforeCap\":false,\"hasRound\":\"false\",\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226}"
+    },
+    "order order-proposed：时间为「12/24 19:28」且在最前": {
+      "pass": true,
+      "detail": "12/24 19:28"
+    },
+    "order order-proposed：时间在能力计数之前（when < cap）": {
+      "pass": true,
+      "detail": "{\"id\":\"order-proposed\",\"status\":\"待派发\",\"text\":\"12/24 19:28\",\"run\":\"\",\"steps\":\"\",\"cap\":\"能力 (3/5)\",\"childClasses\":[\"dshc-board-card-when\"],\"whenBeforeCap\":true,\"whenBeforeRunSep\":false,\"runBeforeSteps\":false,\"stepsBeforeCap\":false,\"hasRound\":\"false\",\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226}"
+    },
+    "order order-queued：时间为「今日 11:37」且在最前": {
+      "pass": true,
+      "detail": "今日 11:37"
+    },
+    "order order-queued：时间在能力计数之前（when < cap）": {
+      "pass": true,
+      "detail": "{\"id\":\"order-queued\",\"status\":\"运行中\",\"text\":\"今日 11:37\",\"run\":\"\",\"steps\":\"\",\"cap\":\"能力 (3/5)\",\"childClasses\":[\"dshc-board-card-when\"],\"whenBeforeCap\":true,\"whenBeforeRunSep\":false,\"runBeforeSteps\":false,\"stepsBeforeCap\":false,\"hasRound\":\"false\",\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226}"
+    },
+    "order order-running：时间为「今日 11:37」且在最前": {
+      "pass": true,
+      "detail": "今日 11:37"
+    },
+    "order order-running：时间在能力计数之前（when < cap）": {
+      "pass": true,
+      "detail": "{\"id\":\"order-running\",\"status\":\"运行中\",\"text\":\"今日 11:37\",\"run\":\"13:59\",\"steps\":\"38 步\",\"cap\":\"能力 (3/5)\",\"childClasses\":[\"dshc-board-card-when\",\"dshc-board-card-sep\",\"dshc-board-card-run\",\"dshc-board-card-sep\",\"dshc-board-card-steps\"],\"whenBeforeCap\":true,\"whenBeforeRunSep\":true,\"runBeforeSteps\":true,\"stepsBeforeCap\":true,\"hasRound\":\"false\",\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226}"
+    },
+    "order order-blocked：时间为「今日 11:37」且在最前": {
+      "pass": true,
+      "detail": "今日 11:37"
+    },
+    "order order-blocked：时间在能力计数之前（when < cap）": {
+      "pass": true,
+      "detail": "{\"id\":\"order-blocked\",\"status\":\"受阻\",\"text\":\"今日 11:37\",\"run\":\"\",\"steps\":\"\",\"cap\":\"能力 (3/5)\",\"childClasses\":[\"dshc-board-card-when\"],\"whenBeforeCap\":true,\"whenBeforeRunSep\":false,\"runBeforeSteps\":false,\"stepsBeforeCap\":false,\"hasRound\":\"false\",\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226}"
+    },
+    "order order-review：时间为「今日 10:20 → 10:44 · 24m」且在最前": {
+      "pass": true,
+      "detail": "今日 10:20 → 10:44 · 24m"
+    },
+    "order order-review：时间在能力计数之前（when < cap）": {
+      "pass": true,
+      "detail": "{\"id\":\"order-review\",\"status\":\"待验收\",\"text\":\"今日 10:20 → 10:44 · 24m\",\"run\":\"\",\"steps\":\"\",\"cap\":\"能力 (3/5)\",\"childClasses\":[\"dshc-board-card-when\"],\"whenBeforeCap\":true,\"whenBeforeRunSep\":false,\"runBeforeSteps\":false,\"stepsBeforeCap\":false,\"hasRound\":\"true\",\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226}"
+    },
+    "order order-done：时间为「12/24 19:28」且在最前": {
+      "pass": true,
+      "detail": "12/24 19:28"
+    },
+    "order order-done：时间在能力计数之前（when < cap）": {
+      "pass": true,
+      "detail": "{\"id\":\"order-done\",\"status\":\"已验收\",\"text\":\"12/24 19:28\",\"run\":\"\",\"steps\":\"\",\"cap\":\"能力 (3/5)\",\"childClasses\":[\"dshc-board-card-when\"],\"whenBeforeCap\":true,\"whenBeforeRunSep\":false,\"runBeforeSteps\":false,\"stepsBeforeCap\":false,\"hasRound\":\"false\",\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226}"
+    },
+    "order-running：今日 11:37 · 13:59 · 38 步 · 能力 (3/5)": {
+      "pass": true,
+      "detail": "{\"id\":\"order-running\",\"status\":\"运行中\",\"text\":\"今日 11:37\",\"run\":\"13:59\",\"steps\":\"38 步\",\"cap\":\"能力 (3/5)\",\"childClasses\":[\"dshc-board-card-when\",\"dshc-board-card-sep\",\"dshc-board-card-run\",\"dshc-board-card-sep\",\"dshc-board-card-steps\"],\"whenBeforeCap\":true,\"whenBeforeRunSep\":true,\"runBeforeSteps\":true,\"stepsBeforeCap\":true,\"hasRound\":\"false\",\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226}"
+    },
+    "order-running：DOM 顺序 when < when-sep < run < steps < cap": {
+      "pass": true,
+      "detail": "[\"dshc-board-card-when\",\"dshc-board-card-sep\",\"dshc-board-card-run\",\"dshc-board-card-sep\",\"dshc-board-card-steps\"]"
+    },
+    "order-view：待验收区间卡的 data-round-time=true，其它状态为 false": {
+      "pass": true,
+      "detail": "[[\"order-draft\",\"false\"],[\"order-proposed\",\"false\"],[\"order-queued\",\"false\"],[\"order-running\",\"false\"],[\"order-blocked\",\"false\"],[\"order-review\",\"true\"],[\"order-done\",\"false\"]]"
+    },
+    "order-view：252 宽无横向溢出": {
+      "pass": true,
+      "detail": "[{\"id\":\"order-draft\",\"cs\":250,\"cc\":250,\"fs\":226,\"fc\":226},{\"id\":\"order-proposed\",\"cs\":250,\"cc\":250,\"fs\":226,\"fc\":226},{\"id\":\"order-queued\",\"cs\":250,\"cc\":250,\"fs\":226,\"fc\":226},{\"id\":\"order-running\",\"cs\":250,\"cc\":250,\"fs\":226,\"fc\":226},{\"id\":\"order-blocked\",\"cs\":250,\"cc\":250,\"fs\":226,\"fc\":226},{\"id\":\"order-review\",\"cs\":250,\"cc\":250,\"fs\":226,\"fc\":226},{\"id\":\"order-done\",\"cs\":250,\"cc\":250,\"fs\":226,\"fc\":226}]"
     },
     "页面无 JS 异常": {
       "pass": true,

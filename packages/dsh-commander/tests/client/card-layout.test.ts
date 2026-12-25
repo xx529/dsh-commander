@@ -153,6 +153,18 @@ test('foot merges compact duration + steps + time and keeps capability on the ri
   assert.match(runStat, /title=\{t\('board\.card\.runStat'/u)
 })
 
+test('foot unified field order: time first → when-sep → BoardRunStat (duration/steps) → capability', () => {
+  const body = cardBody()
+  const foot = between(body, 'dshc-board-card-foot', 'dshc-board-card-actions')
+  const whenAt = foot.indexOf('dshc-board-card-when')
+  const sepAt = foot.indexOf('data-when-sep="true"')
+  const runAt = foot.indexOf('<BoardRunStat')
+  const capAt = foot.indexOf('dshc-board-card-cap')
+  assert.ok(whenAt >= 0 && sepAt > whenAt && runAt > sepAt && capAt > runAt, 'order: time → sep → run stats → capability')
+  assert.equal(foot.split('<BoardRunStat').length - 1, 1, 'shared footer: one BoardRunStat render point only')
+  assert.match(foot, /所有状态统一的脚注字段顺序/u)
+})
+
 test('card capability line shows only the count, never the degradation reason', () => {
   const body = cardBody()
   assert.equal(body.includes('capabilityDegraded'), false)

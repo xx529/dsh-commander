@@ -1706,9 +1706,8 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                       </div>
                     )}
                     <div className="dshc-board-card-foot" data-round-time={hasRoundTime ? 'true' : undefined}>
+                      {/* 所有状态统一的脚注字段顺序：时间在最前 → 运行时长/步数（仅有 runtime 的 running）→ 能力计数（最右）。 */}
                       <span className="dshc-board-card-run-group">
-                        {showsRun ? <BoardRunStat runtime={task.runtime as TaskRuntimeView} t={t} /> : null}
-                        {showsRun && cardTime !== '' ? <span className="dshc-board-card-sep" data-when-sep="true" aria-hidden>·</span> : null}
                         {cardTime === '' ? null : roundArrowAt >= 0 ? (
                           <span className="dshc-board-card-when" data-round-time="true">
                             <span className="dshc-board-card-when-part">{roundTimeFirst}</span>{' '}
@@ -1717,6 +1716,8 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                         ) : (
                           <span className="dshc-board-card-when" data-round-time={hasRoundTime ? 'true' : undefined}>{cardTime}</span>
                         )}
+                        {showsRun && cardTime !== '' ? <span className="dshc-board-card-sep" data-when-sep="true" aria-hidden>·</span> : null}
+                        {showsRun ? <BoardRunStat runtime={task.runtime as TaskRuntimeView} t={t} /> : null}
                       </span>
                       {(() => {
                         // 运行中/待验收共用同一数据源（task.capability enabled/total）；缺失则隐藏。

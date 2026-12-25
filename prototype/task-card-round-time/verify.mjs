@@ -64,9 +64,9 @@ await send('Runtime.enable')
 await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 960, deviceScaleFactor: 1, mobile: false, screenWidth: 1440, screenHeight: 960 })
 
 const base = 'file://' + join(HERE, 'index.html')
-async function open(w) {
+async function open(w, query = '') {
   const loaded = new Promise((resolve) => loadWaiters.push(resolve))
-  await send('Page.navigate', { url: `${base}?w=${w}` })
+  await send('Page.navigate', { url: `${base}?w=${w}${query}` })
   await Promise.race([loaded, sleep(4000)])
   for (let i = 0; i < 80; i += 1) { try { if (await ev('window.__protoReady === true')) break } catch { /* navigation */ } await sleep(70) }
   await sleep(160)
@@ -134,10 +134,45 @@ for (const w of widths) {
   writeFileSync(join(HERE, 'shots', `w${w}.png`), Buffer.from(shot.result.data, 'base64'))
 }
 
+
+// ------------------------------------------------------------------ 第 9 轮：各状态脚注字段顺序（view=order）
+await open(252, '&view=order')
+const ORDER = await ev(`(() => {
+  const cards=[...document.querySelectorAll('.dshc-board-card')]
+  const info=(card)=>{
+    const foot=card.querySelector('.dshc-board-card-foot'); const rg=card.querySelector('.dshc-board-card-run-group')
+    const when=card.querySelector('.dshc-board-card-when'); const cap=card.querySelector('.dshc-board-card-cap')
+    const run=card.querySelector('.dshc-board-card-run'); const steps=card.querySelector('.dshc-board-card-steps'); const sep=card.querySelector('.dshc-board-card-sep[data-when-sep="true"]')
+    const follows=(a,b)=>!!a && !!b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)!==0
+    return { id:card.dataset.case, status:card.dataset.status, text:when?when.textContent:'', run:run?run.textContent:'', steps:steps?steps.textContent:'', cap:cap?cap.textContent:'',
+      childClasses:[...rg.children].map(el=>el.className),
+      whenBeforeCap:follows(when,cap), whenBeforeRunSep:follows(when,sep), runBeforeSteps:follows(run,steps), stepsBeforeCap:follows(steps,cap), hasRound:foot.dataset.roundTime,
+      cardScrollW:card.scrollWidth, cardClientW:card.clientWidth, footScrollW:foot.scrollWidth, footClientW:foot.clientWidth }
+  }
+  return { pageW:innerWidth, pageScrollW:document.documentElement.scrollWidth, cards: cards.map(info) }
+})()`)
+const ORDER_EXPECT = {
+  'order-draft': '今日 10:15', 'order-proposed': '12/24 19:28', 'order-queued': '今日 11:37', 'order-running': '今日 11:37',
+  'order-blocked': '今日 11:37', 'order-review': '今日 10:20 → 10:44 · 24m', 'order-done': '12/24 19:28',
+}
+assert('view=order：7 张卡（待派发2/运行中2/受阻/待验收/已验收）', ORDER.cards.length === 7 && ORDER.cards.map(c=>c.id).sort().join(',') === Object.keys(ORDER_EXPECT).sort().join(','), ORDER.cards.map(c=>c.id).join(','))
+for (const [id, expected] of Object.entries(ORDER_EXPECT)) {
+  const c = ORDER.cards.find(x => x.id === id)
+  assert(`order ${id}：时间为「${expected}」且在最前`, c?.text === expected, c?.text)
+  assert(`order ${id}：时间在能力计数之前（when < cap）`, c?.whenBeforeCap === true, JSON.stringify(c))
+}
+const ocRun = ORDER.cards.find(x => x.id === 'order-running')
+assert('order-running：今日 11:37 · 13:59 · 38 步 · 能力 (3/5)', ocRun?.text === '今日 11:37' && ocRun?.run === '13:59' && ocRun?.steps === '38 步' && ocRun?.cap === '能力 (3/5)', JSON.stringify(ocRun))
+assert('order-running：DOM 顺序 when < when-sep < run < steps < cap', ocRun?.whenBeforeRunSep === true && ocRun?.runBeforeSteps === true && ocRun?.stepsBeforeCap === true && ocRun?.childClasses[2]==='dshc-board-card-run', JSON.stringify(ocRun?.childClasses))
+assert('order-view：待验收区间卡的 data-round-time=true，其它状态为 false', ORDER.cards.find(x=>x.id==='order-review')?.hasRound === 'true' && ORDER.cards.filter(x=>x.id!=='order-review').every(x=>x.hasRound === 'false'), JSON.stringify(ORDER.cards.map(x=>[x.id,x.hasRound])))
+assert('order-view：252 宽无横向溢出', ORDER.pageScrollW <= ORDER.pageW + 1 && ORDER.cards.every(c => c.cardScrollW <= c.cardClientW + 1 && c.footScrollW <= c.footClientW + 1), JSON.stringify(ORDER.cards.map(c=>({id:c.id,cs:c.cardScrollW,cc:c.cardClientW,fs:c.footScrollW,fc:c.footClientW}))))
+const orderShot = await send('Page.captureScreenshot', { format: 'png' })
+writeFileSync(join(HERE, 'shots', 'order-w252.png'), Buffer.from(orderShot.result.data, 'base64'))
+
 assert('页面无 JS 异常', pageErrors.length === 0, pageErrors.join(' | '))
 const summary = Object.fromEntries(widths.map(w => [w, measurements[w].cards.map(c => ({ id: c.id, text: c.text, lines: c.lines, whenW: c.whenW, whenH: c.whenH, footH: c.footH, capWrapped: c.capWrapped }))]))
 const failed = Object.entries(checks).filter(([, c]) => !c.pass)
-writeFileSync(join(HERE, 'verification.json'), JSON.stringify({ date: new Date().toISOString(), widths, expected: EXPECTED, legacyFallback: LEGACY_FALLBACK, summary, checks, failed: failed.map(([k]) => k), pageErrors }, null, 2) + '\n')
+writeFileSync(join(HERE, 'verification.json'), JSON.stringify({ date: new Date().toISOString(), widths, expected: EXPECTED, legacyFallback: LEGACY_FALLBACK, summary, orderSummary: ORDER, orderExpected: ORDER_EXPECT, checks, failed: failed.map(([k]) => k), pageErrors }, null, 2) + '\n')
 console.log(`checks: ${Object.keys(checks).length - failed.length}/${Object.keys(checks).length} passed`)
 for (const w of widths) console.log(`w=${w}: ` + summary[w].map(c => `${c.id}=${c.lines}行${c.capWrapped ? '/cap换行' : ''}`).join(' | '))
 ws.close(); chrome.kill('SIGKILL')

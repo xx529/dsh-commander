@@ -37,6 +37,9 @@ body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica
 .dshc-board-card-run-group { display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; white-space: nowrap; flex: none; }
 .dshc-board-card-when { color: var(--text-4); font-variant-numeric: tabular-nums; }
 .dshc-board-card-cap { margin-left: auto; flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px; overflow: hidden; white-space: nowrap; color: var(--text-4); }
+.dshc-board-card-run { display: inline-flex; align-items: center; gap: 3px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.dshc-board-card-run svg { flex: none; }
+.dshc-board-card-steps { color: var(--text-3); font-variant-numeric: tabular-nums; }
 /* 第 7 轮新增：仅带轮次时间的 review 脚注允许换行；能力计数空间不足时换行右对齐，其它脚注不变。 */
 .dshc-board-card-foot[data-round-time='true'] { flex-wrap: wrap; row-gap: 3px; }
 .dshc-board-card-foot[data-round-time='true'] .dshc-board-card-run-group { flex: 1 1 auto; white-space: normal; overflow: visible; }

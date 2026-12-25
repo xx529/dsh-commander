@@ -73,6 +73,48 @@
     if (i < 0) return '<span' + attr + '>' + esc(text) + '</span>'
     return '<span' + attr + '><span class="dshc-board-card-when-part">' + esc(text.slice(0, i + 2)) + '</span> <span class="dshc-board-card-when-part">' + esc(text.slice(i + 3)) + '</span></span>'
   }
+  var view = params.get('view') === 'order' ? 'order' : 'review'
+  if (view === 'order') {
+    document.getElementById('topmeta').textContent = '卡宽 ' + width + 'px · 各状态脚注顺序 · 2026-12-25'
+    var brandName = document.querySelector('.brand-name')
+    if (brandName) brandName.textContent = '任务卡脚注 · 各状态字段顺序'
+    var colHead = document.querySelector('.column-head > span')
+    if (colHead) colHead.textContent = '各状态'
+    var ORDER_CASES = [
+      { id: 'order-draft', label: '待派发 · draft（今日）', status: '待派发', title: '待派发卡：时间在最前', when: '今日 10:15' },
+      { id: 'order-proposed', label: '待派发 · proposed（非今日）', status: '待派发', title: '待派发卡：非今日日期', when: '12/24 19:28' },
+      { id: 'order-queued', label: '运行中 · queued（今日）', status: '运行中', title: '排队中 · 时间在最前', when: '今日 11:37' },
+      { id: 'order-running', label: '运行中 · running（今日）', status: '运行中', title: '运行中 · 时间 → 时长 → 步数', when: '今日 11:37', run: true, dur: '13:59', steps: '38 步' },
+      { id: 'order-blocked', label: '受阻 · blocked（今日）', status: '受阻', title: '受阻 · 时间在最前', when: '今日 11:37' },
+      { id: 'order-review', label: '待验收 · review（今日）', status: '待验收', title: '待验收 · 时间区间在最前', when: '今日 10:20 → 10:44 · 24m', round: true },
+      { id: 'order-done', label: '已验收 · done（非今日）', status: '已验收', title: '已验收 · 非今日日期', when: '12/24 19:28' },
+    ]
+    var runStatHtml = ''
+    ORDER_CASES.forEach(function (c) {
+      var whenPart = c.round ? whenHtml(c.when, true) : '<span class="dshc-board-card-when" data-round-time="false">' + esc(c.when) + '</span>'
+      var run = ''
+      if (c.run) {
+        run = '<span class="dshc-board-card-sep" data-when-sep="true" aria-hidden>·</span>'
+          + '<span class="dshc-board-card-run" data-running="false" title="已运行 13 分 59 秒 · 38 步">'
+          + '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>'
+          + '<span>' + esc(c.dur) + '</span></span>'
+          + '<span class="dshc-board-card-sep" aria-hidden>·</span>'
+          + '<span class="dshc-board-card-steps">' + esc(c.steps) + '</span>'
+      }
+      runStatHtml += '<div class="case-label">' + esc(c.label) + '</div>'
+      runStatHtml += '<article class="dshc-board-card" data-case="' + c.id + '" data-status="' + esc(c.status) + '" data-round-time="' + (c.round ? 'true' : 'false') + '">'
+        + '<div class="dshc-board-card-top"><h2 class="dshc-board-card-title">' + esc(c.title) + '</h2><span class="dshc-concl-verdict">5/5</span></div>'
+        + '<div class="dshc-board-card-meta"><span>' + esc(c.status) + '</span><span class="sep">·</span><span>第 1 轮</span></div>'
+        + '<div class="dshc-board-card-foot" data-round-time="' + (c.round ? 'true' : 'false') + '"><span class="dshc-board-card-run-group">' + whenPart + run + '</span>'
+        + '<span class="dshc-board-card-cap">能力 (3/5)</span></div>'
+        + '</article>'
+    })
+    document.getElementById('board').innerHTML = runStatHtml
+    document.getElementById('count').textContent = String(ORDER_CASES.length)
+    window.__orderReady = true
+    window.__protoReady = true
+    return
+  }
   var html = ''
   CASES.forEach(function (c) {
     var range = formatRoundWindow(c.startedAt, c.endedAt)

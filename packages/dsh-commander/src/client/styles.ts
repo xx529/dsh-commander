@@ -1231,7 +1231,7 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
    空间不足时能力计数由 footer 的 flex-wrap 换到下一行（右对齐），其它列/运行中卡片的旧脚注不受影响。 */
 .dshc-board-card-foot[data-round-time='true'] { flex-wrap: wrap; row-gap: 3px; }
 .dshc-board-card-foot[data-round-time='true'] .dshc-board-card-run-group { flex: 1 1 auto; white-space: normal; overflow: visible; }
-.dshc-board-card-when[data-round-time='true'] { min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 14px; }
+.dshc-board-card-when[data-round-time='true'] { display: inline; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 14px; }
 .dshc-board-card-when[data-round-time='true'] .dshc-board-card-when-part { display: inline-block; white-space: nowrap; }
 .dshc-board-card-sep { color: var(--dsw-alias-label-quaternary); }
 .dshc-board-card-cap {
