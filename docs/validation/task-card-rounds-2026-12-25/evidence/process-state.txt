@@ -1,0 +1,4 @@
+DSH main process before/after install (not restarted):
+  PID STARTED                      COMMAND
+ 5638 Fri Dec 25 01:21:45 2026     /Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness
+ 5668 Fri Dec 25 01:21:46 2026     /Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness --expose-internals /Applications/DeepSeek Harness.app/Cont

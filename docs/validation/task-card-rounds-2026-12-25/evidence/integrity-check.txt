@@ -1,0 +1,2 @@
+1051:    resolution: {integrity: sha512-oUd7NBoJUue9O7QXk4Mj//e3o+Ib8MlCRvwGqeHxKagTdyR3f+ukZGUKHn9QSpe8ZzbIT/yZhcs11YuHixfRLw==, tarball: https://github.com/xx529/dsh-commander/releases/download/v0.5.8/dsh-commander-0.5.8-release.tgz}
+computed tarball sha512-oUd7NBoJUue9O7QXk4Mj//e3o+Ib8MlCRvwGqeHxKagTdyR3f+ukZGUKHn9QSpe8ZzbIT/yZhcs11YuHixfRLw==

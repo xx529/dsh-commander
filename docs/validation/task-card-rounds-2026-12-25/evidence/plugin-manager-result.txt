@@ -1,0 +1,14 @@
+0.5.7 (initial release):
+  plugin_manager remove_bundle dsh-commander -> changed:true, application:restart-required
+  plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.7/dsh-commander-0.5.7-release.tgz
+  -> stage:enable, enabled:true, version:0.5.7, application:restart-required (unmanaged-plugin)
+
+0.5.8 (layout-preservation fix, current installed):
+  plugin_manager remove_bundle dsh-commander -> changed:true, application:restart-required, removed 0.5.7
+  plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.8/dsh-commander-0.5.8-release.tgz
+  -> stage:enable, enabled:true, version:0.5.8, application:restart-required
+     restartReason: unmanaged-plugin, warnings: []
+     pnpm exitCode 0, 10.9s, + dsh-commander 0.5.8
+     logPath: /Users/lzx/.dsh/profiles/desktop/.plugin-manager/logs/operation-nuCeMZ/pnpm.log
+
+Not restarted: DSH main pid 5638 / host pid 5668 still started Fri Dec 25 01:21:46 2026 (see process-state.txt).

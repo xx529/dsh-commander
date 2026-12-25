@@ -1,0 +1,5 @@
+8e2c2795b235291ed139008ce7ae64b75f03acaa chore: release v0.5.8
+4c3abf2f632e8bb52aef41c5880a8bbb56c3c1dc fix(board): 点击轮次文本定位不自动收起左右侧栏，保持页面布局
+3d29fe945ba25a7ccf11ae595ae841c6b8a87a61 chore: release v0.5.7
+775b0882f5ed020aa4f8739cef36b97a3185f0fb feat(board): 待验收卡轮次切换、点轮次文本定位回报与图标继续派发（task_my1lwn15249860）
+ccdd6009de583e793b574441311f0d81ef0f3e03 docs(validation): 记录 v0.5.6 脚注字段顺序统一、发布与安装核对（task_my1lwn15249860）
