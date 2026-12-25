@@ -1,0 +1,7 @@
+feature=5389db25ddac17bd26506c5c8090ac2011e3a223
+release=4832b55520889a4eaa1fd1fc92aecbfcf07c658b
+tag_object=89a9cff4e95712e4ec89dcfb494157bad02403d4
+tag_target=4832b55520889a4eaa1fd1fc92aecbfcf07c658b
+4832b55520889a4eaa1fd1fc92aecbfcf07c658b	refs/heads/master
+89a9cff4e95712e4ec89dcfb494157bad02403d4	refs/tags/v0.5.12
+4832b55520889a4eaa1fd1fc92aecbfcf07c658b	refs/tags/v0.5.12^{}

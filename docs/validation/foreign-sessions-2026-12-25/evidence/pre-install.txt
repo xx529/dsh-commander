@@ -1,0 +1,4 @@
+installed dsh-commander 0.5.11 False
+fec2e6f6dd271a0d0fc4480a2940ad996eb3df5456c0a0363102be88eb32fb7e  lib/client.js
+224d8fc75fe56158f374d84a11cb591243f160356f4887d153f2085b51b3f306  lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  native/dist/darwin-arm64/dsh-commander-shell
