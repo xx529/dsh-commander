@@ -8,6 +8,7 @@
 1. **轮次切换**：待验收卡会话行 `‹ 第 N 轮 ›`，只左右切换（无下拉选择框），边界禁用，默认当前最新轮；切换只改显示（该轮 session 标题 / 结论关键词 / 时间脚注 / verdict），不改任务当前态/状态/验收；历史轮显示「正在看第 N 轮（历史）· 任务当前第 M 轮」+「回到当前轮」。
 2. **点击轮次文本定位**：删除独立「定位回报」按钮与轮次小圆点轨；「第 N 轮」文本本身是原生 button，点击 → 切主对话面板并滚动+高亮该轮回报；无回报轮降级到同轮最近续派记录 + 说明条「不会伪造回报」+ toast。
 3. **底部图标继续派发**：待验收卡底部快捷按钮区新增与相邻操作同款 `.dshc-board-card-icon` 纯图标按钮；点击展开卡内文本输入框（1000 字 / 计数 / Enter 提交 / Shift+Enter 换行 / Esc 取消 / 自动聚焦）；提交复用 Host `/commander/tasks/:id/continue`（只写批注并通知指挥官，不改状态/轮次）；空输入先确认「无批注」；取消保留草稿。
+4. **布局保护（用户 2026-12-25 补充要求）**：点击「第 N 轮」文本定位时**不自动收起/折叠/隐藏左侧或右侧的栏**，保持用户当前页面布局（栏展开/收起、宽度、可见性不变）；不调用任何 collapse/toggle 侧栏操作。继续派发输入框、详情打开等其它新增交互也不触碰 layout。
 
 **范围边界**：轮次切换只在 `review` 列（详细密度）启用；running / done / 其它列保持原有静态轮次与行为。紧凑密度无身份行，不显示轮次切换；原「继续派发」详情抽屉（TaskModal）不动。
 
@@ -71,13 +72,14 @@ interface TaskRoundAnchor {
 
 - 轮次文本本身就是 `button[data-action="round-locate"]`（`.dshc-round-label`），`title`/`aria-label` 写明点击定位第 N 轮回报；无独立「定位回报」按钮、无轮次轨。
 - `src/client/round-locate.ts#locateRoundReport`：
-  1. 调 `showConversation`（`layout.selectPanel('conversation')`；右侧栏看板也能切主区）；
+  1. **布局保护优先**：先看主对话面板是否已渲染（`[data-chat-flow] / [data-chat-node-key] / [data-chat-turn] / [data-conversation-scroll]`）。已渲染 → 只滚动/高亮，**不调用任何 layout 方法**；未渲染且宽屏（`window.innerWidth >= 768`）→ 才调 `showConversation = layout.selectPanel('conversation')`；未渲染且窄屏（<768）→ **不调用 selectPanel**（已核对 DSH `layout-stores.ts`：`selectPanel` 在 `< SIDEBAR_DRAWER_BREAKPOINT=768` 时会把 `narrowExpanded=false`，自动收起左侧抽屉），改为只显示说明条 + toast「为保持当前布局未切换面板；请先打开会话面板」，不滚动、不伪造回报；
   2. 按锚点找 Chat 节点：`[data-chat-node-key="13:input-message<messageId>"]`（DSH `conversationContextKey('input-message', data.id)`）；无 messageId 时回退同 turn 的 `[data-chat-turn]`（优先 `data-chat-flow-kind` 为 `context` / `turn-trigger`）；
   3. 有界轮询等待渲染；消息未加载时尝试点 Chat 的 `[data-chat-history] button`（加载更早消息）≤3 次；
   4. 找到 → `scrollIntoView({block:'center'})` + 短暂高亮（class `dshc-round-anchor-highlight` + 内联 outline/背景，5s 后恢复）；
   5. 无回报锚点但有同轮 `fallbackAnchor` → 定位续派记录，说明条（模块级固定 DOM `data-role="round-locate-note"`）写「第 N 轮没有回报记录：已定位到该轮最近的续派记录；不会伪造回报。」+ toast（`data-role="round-locate-toast"`）；
   6. 无任何锚点 / 节点未找到 → 只说明条 + toast「不会伪造回报」，不滚动、不伪造回报。
 - 说明条/toast/高亮为模块级 DOM（不是 React 子树），切主面板导致 BoardPage 卸载后仍生效并自动清理。
+- **布局状态回归**：`tests/client/round-locate.test.ts` 断言 `canSwitchConversationSafely`（会话可见/窄屏均 false、仅未显示+宽屏 true）；harness `board-round-switch.mjs` 断言多次点轮次文本定位后 `showConversation` 调用数仍为 0、左右栏状态/宽度/可见性快照不变，并覆盖「窄屏 600px + 会话面板未显示 → 不调用 selectPanel（不收起左栏）、说明条写明为保持布局未切换」；全程（含 composer/空输入确认/取消/提交/轮次推进）布局快照一致。
 - **DSH 侧现状与最小方案**：DSH ChatView 当前不声明 `accepts`，`uiConversation` 的 `viewRequest` 只支持 `tool-call` / `request`，没有公开「按 messageId/turn 滚动」API。本轮采用上述 DOM 锚点路线（内部属性 `data-chat-node-key` / `data-chat-turn`，防御性降级）。**建议的 DSH 最小增强**：给 `ConversationFocusMap` 增加 `'message': { messageId: string }`（或 `'turn': { turn: number }`），Chat 视图在 `accepts` 声明并消费 `viewRequest`，滚到对应节点并短暂高亮；届时 Client 只需把 `locateRoundReport` 的 DOM 查找替换为 `uiConversation` 的 viewRequest 调用，Host 锚点数据不变。该增强不是本轮阻塞项。
 
 ### 2.3 底部图标继续派发
@@ -103,7 +105,7 @@ interface TaskRoundAnchor {
 - Host 单测 `tests/unit/task-rounds.test.ts`：每轮摘要（历史/当前关键词、sessionId/Title、时间窗、verdict 计数、锚点/降级、旧记录、待报、非 review）；`mergeRoundAnchor` 去重/排序/上限；`roundAnchorFromEvent` 提取与忽略。
 - Host 集成 `tests/integration/task-rounds.test.ts`：真实 `apply` + 快照 rounds（review 有、running 无）；模拟指挥官 `session/event` user/message → `roundAnchors` 落库且 version/updatedAt 不变 → 快照/详情带 anchor；`/continue` 注入 metadata（anchorKind=continue / round=当前+1）→ 下一轮 fallbackAnchor。
 - Client 单测 `tests/client/round-locate.test.ts`：`13:input-message<id>` key、messageId 优先、turn 回退、非法值不生成选择器。
-- Client harness `tests/client/harness/board-round-switch.mjs`（注册 run-harness，真实 lib/client.js + jsdom，47 checks）：轮次控件无菜单/边界禁用/默认最新；切轮 session/关键词/时间/verdict 联动 + 历史提示 + 回到当前轮；点文本 → showConversation + 按锚点滚动高亮；无回报同轮续派降级说明条+toast；无锚点只说明；继续派发纯图标同 class/SVG/aria/title/data-tip；composer 自动聚焦/1000 字/计数/空输入确认/取消与 Esc 保留草稿/Shift+Enter/Enter 提交；轮次推进自动回最新轮；pendingContinue 等待行 + 不重开。
+- Client harness `tests/client/harness/board-round-switch.mjs`（注册 run-harness，真实 lib/client.js + jsdom，**50 checks**）：轮次控件无菜单/边界禁用/默认最新；切轮 session/关键词/时间/verdict 联动 + 历史提示 + 回到当前轮；点文本 → 按锚点滚动高亮（**不调用 layout.selectPanel，布局快照不变**）；无回报同轮续派降级说明条+toast；无锚点只说明；窄屏无会话面板不切换面板；继续派发纯图标同 class/SVG/aria/title/data-tip；composer 自动聚焦/1000 字/计数/空输入确认/取消与 Esc 保留草稿/Shift+Enter/Enter 提交；轮次推进自动回最新轮；pendingContinue 等待行 + 不重开。
 - 既有全量测试 1256 → **1266**（新增 8 unit + 3 integration + 2 client = 13 条，其中已有测试数量变化以实际为准）；全量 client harness 新增 1 脚本；`typecheck` / `build` / `verify-bundle` 通过。
 - 验证证据：`docs/validation/task-card-rounds-2026-12-25/REPORT.md`。
 

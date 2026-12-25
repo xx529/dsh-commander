@@ -174,6 +174,9 @@ const chatR3 = nodeOf('msg-r3')
 const chatR5 = nodeOf('msg-r5')
 
 let showConversationCalls = 0
+// 模拟 DSH layout 状态：左右栏展开/宽度/可见性 + 主面板。showConversation 是唯一会碰 layout 的入口。
+const layoutState = { leftOpen: true, leftWidth: 280, rightOpen: true, rightWidth: 360, activePanel: 'conversation' }
+const layoutSnapshot = JSON.stringify(layoutState)
 const container = document.createElement('div')
 container.id = 'board-root'
 document.body.appendChild(container)
@@ -189,7 +192,12 @@ const render = async () => {
   await act(async () => {
     root.render(React.createElement(board.component, {
       ...board.options.inject(), store, t,
-      showConversation: () => { showConversationCalls += 1 },
+      showConversation: () => {
+        showConversationCalls += 1
+        layoutState.activePanel = 'conversation'
+        // DSH 窄屏 selectPanel 的真实副作用：左侧抽屉被收起。
+        if (window.innerWidth < 768) layoutState.leftOpen = false
+      },
     }))
   })
   await flush()
@@ -264,7 +272,7 @@ check('历史轮：显示提示条「正在看第 4 轮（历史）· 任务当�
 cleanOverlays()
 const beforeScroll = scrolled.length
 await click(cardOf()?.querySelector('[data-action="round-locate"]'))
-check('无锚点：点轮次文本调 showConversation', showConversationCalls === 1, String(showConversationCalls))
+check('无锚点：点轮次文本不切换面板（布局保持不变）', showConversationCalls === 0 && JSON.stringify(layoutState) === layoutSnapshot, JSON.stringify({ calls: showConversationCalls, layoutState }))
 check('无锚点：说明条 + toast 写明不会伪造回报，不滚动', (() => {
   const note = textOf(document.querySelector('.dshc-round-locate-note'))
   const toast = textOf(document.querySelector('.dshc-round-locate-toast'))
@@ -323,6 +331,24 @@ check('回到当前轮：关键词/verdict/session 恢复当前轮', (() => {
     && textOf(c.querySelector('.dshc-concl-verdict')) === '2/2'
     && textOf(c.querySelector('.dshc-board-card-identity-row[data-kind="session"] .dshc-board-card-identity-text')) === '第五轮会话'
 })())
+
+// 6b) 布局保护回归：有锚点定位时也绝不调用 layout.selectPanel / 任何 collapse/toggle
+check('布局保护：多次点轮次文本定位后 showConversation 调用数仍为 0，左右栏状态/宽度不变', showConversationCalls === 0 && JSON.stringify(layoutState) === layoutSnapshot, JSON.stringify({ calls: showConversationCalls, layoutState }))
+// 6c) 窄屏（<768）且会话面板未显示：不调用 selectPanel（否则 DSH 会收起左侧抽屉），只说明+toast
+for (const node of [...document.querySelectorAll('[data-chat-node-key]')]) node.remove()
+Object.defineProperty(window, 'innerWidth', { value: 600, configurable: true })
+cleanOverlays()
+await click(cardOf()?.querySelector('[data-action="round-locate"]'))
+await act(async () => { await new Promise(resolve => setTimeout(resolve, 1700)) })
+await flush()
+check('窄屏无会话面板：不调用 selectPanel、不收起左栏，说明条写明为保持布局未切换', (() => {
+  const note = textOf(document.querySelector('.dshc-round-locate-note'))
+  const toast = textOf(document.querySelector('.dshc-round-locate-toast'))
+  return showConversationCalls === 0 && layoutState.leftOpen === true && JSON.stringify(layoutState) === layoutSnapshot
+    && note.includes('为保持当前布局未自动切换') && note.includes('不会伪造回报') && toast.includes('为保持当前布局')
+})())
+cleanOverlays()
+Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true })
 
 // 7) 继续派发：同款纯图标按钮
 const continueBtn = cardOf()?.querySelector('[data-action="continue"]')
@@ -431,6 +457,8 @@ check('pendingContinue：显示「已请求继续派发第 7 轮，等待指挥�
 await click(cardOf()?.querySelector('[data-action="continue"]'))
 check('等待确认中再点继续派发：不重开 composer，toast 提示等待确认', cardOf()?.querySelector('[data-role="continue-composer"]') === null
   && textOf(document.querySelector('.dshc-gate-toast')).includes('等待指挥官确认'))
+
+check('全程布局状态一致（左右栏展开/宽度/可见性不变，未调用 layout 切换）', JSON.stringify(layoutState) === layoutSnapshot && showConversationCalls === 0, JSON.stringify({ calls: showConversationCalls, layoutState }))
 
 const failed = checks.filter(item => !item.ok)
 console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`)

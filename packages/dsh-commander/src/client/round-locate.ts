@@ -30,13 +30,41 @@ export interface LocateRoundOptions {
 export type LocateRoundResult =
   | { status: 'report' | 'fallback'; node: HTMLElement; messageId?: string }
   | { status: 'no-anchor' }
+  | { status: 'layout-preserved' }
   | { status: 'not-found'; messageId?: string }
 
 const INPUT_MESSAGE_KIND = 'input-message'
+/**
+ * DSH `ui-layout` 的 SIDEBAR_DRAWER_BREAKPOINT = 768：窄屏下 `layout.selectPanel()` 会把
+ * 左侧抽屉的 narrowExpanded 置 false（自动收起）。所以窄屏绝不调用 selectPanel；
+ * 宽屏下 selectPanel 只改主面板 activePanelId，不触碰左右栏的展开/宽度/可见性。
+ */
+const SIDEBAR_DRAWER_BREAKPOINT = 768
 const HIGHLIGHT_CLASS = 'dshc-round-anchor-highlight'
 const HIGHLIGHT_MS = 5000
 const NOTE_MS = 6000
 const TOAST_MS = 3800
+
+/** 主对话面板是否已经渲染在当前 DOM（有 Chat 节点/flow/滚动容器任一标记即可）。 */
+export function conversationVisible(doc: Document): boolean {
+  try {
+    return doc.querySelector('[data-chat-flow], [data-chat-node-key], [data-chat-turn], [data-conversation-scroll]') !== null
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 是否可以在不改侧栏布局的前提下切主面板到会话：
+ * - 会话已可见 → 无需切换；
+ * - 窄屏（< 768）→ DSH selectPanel 会收起左侧抽屉，禁止切换；
+ * - 宽屏 → selectPanel 只改主面板，不动左右栏（DSH layout-stores.ts 已核对）。
+ */
+export function canSwitchConversationSafely(doc: Document): boolean {
+  if (conversationVisible(doc)) return false
+  const width = doc.defaultView?.innerWidth ?? 0
+  return width >= SIDEBAR_DRAWER_BREAKPOINT
+}
 
 /** DSH Chat 的 ConversationNodeContext key：`<kind length>:<kind><id>`。 */
 export function chatNodeKeyForAnchor(anchor: TaskRoundAnchorView): string | undefined {
@@ -237,11 +265,6 @@ function messageIdOf(anchor: TaskRoundAnchorView | undefined): string | undefine
  */
 export async function locateRoundReport(options: LocateRoundOptions): Promise<LocateRoundResult> {
   const doc = options.doc ?? (typeof document !== 'undefined' ? document : undefined)
-  try {
-    options.showConversation?.()
-  } catch {
-    /* 布局服务缺席时仍尝试在当前 DOM 里找 */
-  }
   if (doc === undefined) return { status: 'no-anchor' }
   const round = options.round
   const anchor = options.anchor
@@ -260,6 +283,20 @@ export async function locateRoundReport(options: LocateRoundOptions): Promise<Lo
     return { status: 'no-anchor' }
   }
 
+  // 布局保护（用户 2026-12-25 补充要求）：绝不为了定位自动收起/折叠/隐藏左右侧栏。
+  // 会话已经渲染 → 只滚动+高亮，不调用任何 layout 方法；
+  // 会话未渲染 → 仅宽屏（selectPanel 不动侧栏）才切主面板；窄屏保持布局并说明。
+  const visibleBefore = conversationVisible(doc)
+  let switched = false
+  if (!visibleBefore && canSwitchConversationSafely(doc)) {
+    try {
+      options.showConversation?.()
+      switched = true
+    } catch {
+      /* 布局服务缺席时仍尝试在当前 DOM 里找 */
+    }
+  }
+
   let node = pickNode(doc, target)
   const deadline = Date.now() + timeoutMs
   while (node === null && Date.now() < deadline) {
@@ -275,6 +312,11 @@ export async function locateRoundReport(options: LocateRoundOptions): Promise<Lo
   }
 
   if (node === null) {
+    if (!visibleBefore && !switched) {
+      showLocateNote(doc, `当前未显示会话面板：为保持当前布局未自动切换，第 ${String(round)} 轮未定位（不会伪造回报）。`)
+      showLocateToast(doc, '为保持当前布局未切换面板；请先打开会话面板')
+      return { status: 'layout-preserved' }
+    }
     const note = degraded
       ? `第 ${String(round)} 轮没有回报记录；同轮续派记录当前不在已加载的会话消息中（不会伪造回报）。`
       : `第 ${String(round)} 轮回报当前不在已加载的会话消息中；请先在对话里加载更早消息（不会伪造回报）。`
