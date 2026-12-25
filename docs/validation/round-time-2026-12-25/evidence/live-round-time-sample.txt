@@ -1,0 +1,14 @@
+source: /Users/lzx/.dsh/storages/commander/commander.sqlite3 (read-only sqlite)
+captured: 2026-12-25T11:05:23
+
+== review tasks: current round start (timeline dispatch/continue max) & end (statusEnteredAt) ==
+task_my1ha3c78d00cf  round=3  start=12/25 10:30:15  end=12/25 10:36:20  ->  12/25 10:30 → 10:36 · 6m  | 验证companion-life-ui整合千问实时语音的可行性
+task_my2b8pl0ae688f  round=1  start=12/25 09:45:12  end=12/25 10:30:12  ->  12/25 09:45 → 10:30 · 45m  | 修复football-lab新增issue
+task_my2b7z03b22cdd  round=1  start=12/25 09:26:50  end=12/25 09:41:24  ->  12/25 09:26 → 09:41 · 14m  | 查看并评估football-lab新增issue
+task_my09t28s6f7fad  round=1  start=12/23 23:11:53  end=12/23 23:38:13  ->  12/23 23:11 → 23:38 · 26m  | 调研辅助AI做科学实验的方法类skill
+
+== timeline of task_my1ha3c78d00cf current round 3 (read-only) ==
+#13 12/25 10:37:18 report: 整理报告：outcome=delivered，验收 6 条（证据不足 0），材料 0 项
+#12 12/25 10:36:20 report: 工作会话回合结束，自动进入待验收（待报告）
+#11 12/25 10:30:15 status: 工作会话回合开始
+#10 12/25 10:30:15 continue: 第 3 轮派发到「companion-life-ui」（attach）· auto

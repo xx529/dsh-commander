@@ -1,0 +1,24 @@
+== after install 0.5.4 ==
+Fri Dec 25 11:08:53 CST 2026
+installed version: 0.5.4
+has prepare: False
+profile specifier: https://github.com/xx529/dsh-commander/releases/download/v0.5.4/dsh-commander-0.5.4-release.tgz
+lock: specifier: https://github.com/xx529/dsh-commander/releases/download/v0.5.4/dsh-commander-0.5.4-release.tgz
+lock: version: https://github.com/xx529/dsh-commander/releases/download/v0.5.4/dsh-commander-0.5.4-release.tgz
+lock: dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.5.4/dsh-commander-0.5.4-release.tgz:
+lock: resolution: {integrity: sha512-hsp2tUb13my0mR3eKp/kPLU/gQmQ0JC2MC07bQ3v55RncGT3kY8eUy+n+DBysXg8Mta7/zYquQXJ/Gq0reQ0Wg==, tarball: https://github.com/xx529/dsh-commander/releases/download/v0.5.4/dsh-co
+lock: dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.5.4/dsh-commander-0.5.4-release.tgz: {}
+-- installed SHA --
+bd03f50f5e5b345cc561ef2b9eda73f9843e4a0c2b761026236b73bb2b5cea7d  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+9ed0aba2c6e2588a51219c70ead7d3699308abe1f7ab48bc59663f7a1b4139f1  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+365384ebb99b5b9e80763b18e3b802e6c590eb5ea90f3465e2007f65cece225b  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/index.js
+19252b5735fb059045fbc82bfe855c7bd8a1e159c56f40753de14f311934e60f  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/api/state.js
+076ee6d9fa73d388d6bf2dff9e3be85349cabc4edb8ca0bfa4ca8dad6abbba93  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/query/round-timing.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+-- repo SHA --
+bd03f50f5e5b345cc561ef2b9eda73f9843e4a0c2b761026236b73bb2b5cea7d  packages/dsh-commander/lib/client.js
+9ed0aba2c6e2588a51219c70ead7d3699308abe1f7ab48bc59663f7a1b4139f1  packages/dsh-commander/lib/window.js
+365384ebb99b5b9e80763b18e3b802e6c590eb5ea90f3465e2007f65cece225b  packages/dsh-commander/lib/host/index.js
+19252b5735fb059045fbc82bfe855c7bd8a1e159c56f40753de14f311934e60f  packages/dsh-commander/lib/host/api/state.js
+076ee6d9fa73d388d6bf2dff9e3be85349cabc4edb8ca0bfa4ca8dad6abbba93  packages/dsh-commander/lib/host/query/round-timing.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
