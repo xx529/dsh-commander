@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.13 — 2026-12-25
+
+### 新增
+
+- **全状态列统一任务卡（`task_my30jy0e1c01fe`，纯 Client）**：按 `prototype/review-card-unified` 已确认设计实现，并把统一结构推广到**待派发（draft/proposed）、运行中（queued/running）、受阻（blocked）、待验收（review）、已验收（done）** 全部五列。详细卡：顶行 = **工作区 chip（保留原有「工作区颜色底 + 文件夹 ICON + 文本」，不改为中性色点）** + 右侧既有角标（verdict / 排队中 / 待确认 / 继续派发 / 未读 / 待报 / owner 标记）+ 独立主标题（15px/650 两行 clamp）；两行属性网格「需求 / 会话」+ priority 小胶囊；review 仍使用 `round-well`（轮次 + 当前/历史）与结论关键词 well。卡片 padding 12 / gap 10；footer 发丝线 + 所有列都可换行（**窄卡不再隐藏绝对时间**，时间 → 运行时长/步数 → 能力计数全保留）；操作按钮统一 26×26（≤185 20×24）、6px 圆角、14px 图标，仍 hover/focus 才出现（不新增常驻高度）。
+- **待验收专属视觉统一**：`round-well` 与关键词 well 同款 8px / 1px 10% 描边 / 3% 浅底；关键词区新增「结论关键词」微标题 + `N 个` 计数 + `.dshc-concl-kw-list`；chip **去掉内描边**（只留 4.5% 淡底），tone ICON / positive 34% / risk 34% / warn 24% / neutral / icon→text 4px 不变；≤5 全直列、无 tooltip、旧记录/待报无空框。轮次按钮统一 24px 步进 / 11.5px 标签 / `当前`·`历史` 胶囊（历史提示条改 warn tone）；切轮/定位/继续派发 composer 行为保持不变。
+- **保留（未改）**：v0.5.12「运行中列展示非 commander 对话（方案 A）」完整保留——`foreign-sessions.ts` / `ForeignSessionCard.tsx` / 显示全部对话开关 / owner 标签 / dismiss·markRead / 非 owner 门 / 外部会话卡样式均原样；`data-*`、role、键盘/鼠标行为、筛选项 `data-filter-field` / aria、轮次 `data-action` / 定位不布局保护、脚注顺序、能力计数、紧凑卡（7/10 padding、gap 3、单行标题、无 top/网格/foot/actions）全部保留。**只改 Client**：无 Host/DDL/路由/状态机/审批变更。
+- **整合方式**：本轮在 v0.5.12 `b68e7f5` 之上完成（并行会话的 v0.5.12 文件与文档完整保留）。实现提交 `0d1f3a2`、原型/契约 `1b3623a`，随后统一发版 v0.5.13。无冲突：v0.5.12 仅新增 foreign 数据源/卡片/开关，本轮改卡片统一结构，二者交集在 BoardPage 的顶行 flags（`ownerTag` 与 `cardBadges` 同放 `.dshc-board-card-top`，紧凑卡保留 ownerTag）。
+- **测试**：全量 **1283/1283**（含 `foreign-sessions.test.ts` 9/9）；client harness 全部 PASS，含新增 `board-unified-card.mjs` **15/15**（五列八状态 fixture：顶行工作区 chip、两行属性网格、review round-well/关键词 well、queued 角标、旧记录降级、各列原脚注/运行信息），`board-conclusion-tags` 新断言、`board-panel`、`board-round-time`、`interact` 适配；`foreign-sessions.mjs` **35/35** 原样通过；真实 Chrome 几何验证 `tools/dev/board-unified-shot.mjs`：暗/亮 × 252/220/196/164 共 8 组 × 8 卡无横溢/无裁切、时间与能力可见、工作区 `background-color` 非透明且含 folder icon；原型 `review-card-unified` 83/83、27 张截图重拍。证据见 `docs/validation/board-card-unified-2026-12-25/REPORT.md`；契约补丁 `docs/architecture/board-card-unified-contract-patch.md`。
+- **部署**：仅 Client（现有 `lib/client.js`）→ 先 **硬刷新 ⌘R**；如界面未变再 **⌘Q 重开 DSH**。安装返回 `restart-required` 时未自动重启。
+
+
 ## 0.5.12 — 2026-12-25
 
 ### 新增
