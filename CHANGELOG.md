@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.11 — 2026-12-25
+
+### 新增
+
+- **待验收卡结论关键词区加外围框**（用户：「关键词这部分也根旁边那种一张外围有个框包起来的效果，这样任务卡的结构就比较统一了」）：看板卡的关键词组容器新增 `.dshc-concl-kw--board`（同一 `role="group"` 容器，不新增内层）——`padding: 4px 7px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-border-l1)); background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, var(--dsw-alias-bg-layer-1));`，与运行中工具框（`.dshc-activity`，radius 7 / 1px 描边 / 浅底）同规格。无额外 margin（沿用 card gap）；仍在身份区之后、`.dshc-board-card-foot` 发丝分割线之前且是其前一个兄弟；footer 的 1px border-top 保留。
+- **仅看板 review 加框**：`TaskModal` 详情/timeline 的 `ConclusionChips`（`.dshc-concl-kw--detail`）无 `--board`，不加框；基础 `.dshc-concl-kw` 仍纯 flex-wrap 无边框/背景。旧记录/待报/无 `conclusionTags`：`conclusionTags.length === 0 ? null` 仍不渲染，无空框/占位；原型 `rc-kw--empty` 不套框。
+- 保留：≤5 全部直列、flex-wrap 自然换行、长词 chip 内折行、tone ICON（check/info/alert/cross）、positive/risk 34% & warn 24% 文字轻染、neutral 中性、icon→text 4px（窄卡 3px）、chip padding/负 margin、aria-label/role=group/点击定位/无 tooltip/脚注字段顺序；无 Host/字段/DDL/状态机/审批/locale 改动。
+- 加框占宽（16px）后的自然换行：四档 252/220/196/164 全部仍无溢出/裁切/横向滚动；196 的 5 词由 3→4 行、164 若干卡多 1 行（252 4 词 187.3→197.3px、5 词 210.3→220.3px；164 5 词 245→255px、长词卡 301→311px；详见原型 README 高度表）。
+- 测试/原型/契约：`tests/client/conclusion-tone-icon.test.ts` **5 条**（+1：--board/样式 token/仅 board/空值不渲染）；`board-conclusion-tags` harness **77/77**（+5：外框容器/样式/基础无框/旧记录待报无空框/详情不加框）；全量 **1272/1272**；原型 `task-card-conclusion` **73/73**（真实 Chrome 四边 1px/radius 7/padding 4px 7px/浅底/旧记录与待报无框/7 卡有框）+ 22 张截图 + 3 对比图重拍；`conclusion-tags-contract-patch.md` §12、原型 README。
+- 验证：typecheck / 1272/1272 / build / build:native / verify-bundle PASS / 全量 client harness PASS / m23-e2e 32/32；证据见 `docs/validation/keyword-box-2026-12-25/REPORT.md`。仅 Client（现有 `lib/client.js`、`lib/window.js`）→ 先硬刷新（⌘R），未自动重启。
+
+
 ## 0.5.10 — 2026-12-25
 
 ### 修复
