@@ -1,0 +1,49 @@
+(node:47386) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+dark 252: cards=9 pageScrollW=1440/1440 bad=0 heights=157.4,157.4,157.4,157.4,157.4,159.4,267.4,330.7,157.4
+dark 220: cards=9 pageScrollW=1440/1440 bad=0 heights=157.4,157.4,175.4,157.4,157.4,187.4,294.4,343.7,157.4
+dark 196: cards=9 pageScrollW=1440/1440 bad=0 heights=155.5,155.5,173.5,155.5,155.5,185.5,309.5,398.1,155.5
+dark 164: cards=9 pageScrollW=1440/1440 bad=0 heights=155.5,173.9,191.5,185.5,155.5,185.5,309.5,398.1,155.5
+light 252: cards=9 pageScrollW=1440/1440 bad=0 heights=157.4,157.4,157.4,157.4,157.4,159.4,267.4,330.7,157.4
+light 220: cards=9 pageScrollW=1440/1440 bad=0 heights=157.4,157.4,175.4,157.4,157.4,187.4,294.4,343.7,157.4
+light 196: cards=9 pageScrollW=1440/1440 bad=0 heights=155.5,155.5,173.5,155.5,155.5,185.5,309.5,398.1,155.5
+light 164: cards=9 pageScrollW=1440/1440 bad=0 heights=155.5,173.9,191.5,185.5,155.5,185.5,309.5,398.1,155.5
+FAIL dark-252 icon 左侧有内边距（>=6px）
+FAIL dark-252 工作区 chip 高度=26px（略放大）
+FAIL dark-252 没有孤立单角标换行
+FAIL dark-252 3 角标同排
+FAIL dark-252 4 角标规则：单排或 2×2，不掉单
+FAIL dark-252 verdict/未读/待确认 统一角标壳 — [["1/1",24,"6px","8px","8px","10.5px","650","4px","1px"],["未读",22,"6px","7px","7px","10px","650","4px","1px"],["待确认",22,"6px","7px","7px","10px","650","4px","1px"]]
+FAIL dark-252 顶行角标高度=24px
+FAIL dark-220 icon 左侧有内边距（>=6px）
+FAIL dark-220 工作区 chip 高度=24px（略放大）
+FAIL dark-196 icon 左侧有内边距（>=6px）
+FAIL dark-196 工作区 chip 高度=24px（略放大）
+FAIL dark-196 没有孤立单角标换行
+FAIL dark-196 4 角标规则：单排或 2×2，不掉单
+FAIL dark-196 verdict/未读/待确认 统一角标壳 — [["1/1",22,"6px","6px","6px","9.5px","650","3px","1px"],["未读",22,"6px","7px","7px","10px","650","3px","1px"],["待确认",22,"6px","7px","7px","10px","650","3px","1px"]]
+FAIL dark-164 icon 左侧有内边距（>=6px）
+FAIL dark-164 工作区 chip 高度=24px（略放大）
+FAIL dark-164 没有孤立单角标换行
+FAIL dark-164 4 角标规则：单排或 2×2，不掉单
+FAIL dark-164 verdict/未读/待确认 统一角标壳 — [["1/1",22,"6px","6px","6px","9.5px","650","3px","1px"],["未读",22,"6px","7px","7px","10px","650","3px","1px"],["待确认",22,"6px","7px","7px","10px","650","3px","1px"]]
+FAIL light-252 icon 左侧有内边距（>=6px）
+FAIL light-252 工作区 chip 高度=26px（略放大）
+FAIL light-252 没有孤立单角标换行
+FAIL light-252 3 角标同排
+FAIL light-252 4 角标规则：单排或 2×2，不掉单
+FAIL light-252 verdict/未读/待确认 统一角标壳 — [["1/1",24,"6px","8px","8px","10.5px","650","4px","1px"],["未读",22,"6px","7px","7px","10px","650","4px","1px"],["待确认",22,"6px","7px","7px","10px","650","4px","1px"]]
+FAIL light-252 顶行角标高度=24px
+FAIL light-220 icon 左侧有内边距（>=6px）
+FAIL light-220 工作区 chip 高度=24px（略放大）
+FAIL light-196 icon 左侧有内边距（>=6px）
+FAIL light-196 工作区 chip 高度=24px（略放大）
+FAIL light-196 没有孤立单角标换行
+FAIL light-196 4 角标规则：单排或 2×2，不掉单
+FAIL light-196 verdict/未读/待确认 统一角标壳 — [["1/1",22,"6px","6px","6px","9.5px","650","3px","1px"],["未读",22,"6px","7px","7px","10px","650","3px","1px"],["待确认",22,"6px","7px","7px","10px","650","3px","1px"]]
+FAIL light-164 icon 左侧有内边距（>=6px）
+FAIL light-164 工作区 chip 高度=24px（略放大）
+FAIL light-164 没有孤立单角标换行
+FAIL light-164 4 角标规则：单排或 2×2，不掉单
+FAIL light-164 verdict/未读/待确认 统一角标壳 — [["1/1",22,"6px","6px","6px","9.5px","650","3px","1px"],["未读",22,"6px","7px","7px","10px","650","3px","1px"],["待确认",22,"6px","7px","7px","10px","650","3px","1px"]]
+wrote docs/validation/board-card-unified-2026-12-26/evidence/before-shots/unified-geometry.json

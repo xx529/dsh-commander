@@ -47,3 +47,34 @@
 - **操作栏仍 hover/focus 才出现**：v0.5.11 现状，不新增常驻行，避免在全列统一后再叠一层高度；键盘 Tab 到按钮仍显示，组件同一套 26×26 规格。
 - **工作区 chip 不改成中性底/色点**：用户明确要求保留「颜色底 + 文件夹 icon + 文本」，最终稿不做中性化。
 - **只改 Client**：无 Host / DDL / 路由 / 新服务；归属 v0.5.12 的 foreign-sessions 不接触；本轮合并在 b68e7f5 之上以单个实现提交 `0d1f3a2` 保存，随后统一发版 v0.5.13。
+
+## 6. 第 3 轮 UI 微调（v0.5.14 · 2026-12-26，用户实装反馈）
+
+> 只改 Client 展示层；保留 v0.5.13 全列统一结构、全部行为与 v0.5.12 foreign-sessions。新增 `docs/validation/board-card-unified-2026-12-26/REPORT.md`。
+
+### 6.1 工作区 chip 放大 + 左侧 icon 留内边距
+
+- 详细卡顶行 `.dshc-board-card-top .dshc-ws-chip`：高度 **22→26px**（≤208 24px）；padding **0 8px 0 0 → 0 10px 0 8px**（≤208 `0 9px 0 8px`，≤185 `0 8px 0 7px`）；gap 6px（≤208 5px）；字号 **10.5→11.5px**（≤208 11px，≤185 10.5px）；icon slot 16→18px（≤208 16px），svg 13→14px（≤208 13px，≤185 12px）。仍是工作区颜色底（`--dshc-ws-bg` / `--dshc-ws-fg` / `--dshc-ws-bd`）+ 文件夹 icon + 文本；紧凑卡不变。
+- 顶行布局：`.dshc-board-card-top` 改 `flex-wrap: wrap`（row-gap 4）；`.dshc-board-card-top-workspace` 改 `flex: 0 1 auto; max-width: 100%`；flags 组 `flex: 0 1 auto; margin-left:auto; min-width:0; max-width:100%`。chip 先用自然宽度，**不再为角标让出空间而被截断**；只有 chip 本身超过整行才 ellipsis。workspace 名在 252/220/196/164 四档均完整显示（dsh-commander / Research 实测 textClipped=false）。
+
+### 6.2 顶行右侧角标统一壳 + 整齐换行
+
+- 所有顶行 flags 子项（verdict / 未读 / 待确认 / 继续派发 / 待报 / 排队中 / owner）共用：
+  `height:24px`（≤208 22px）、`border-radius:6px`、`padding:0 8px`（≤208 0 7px，≤185 0 6px）、`gap:4px`（≤208 3px）、`font-size:10.5px`（≤208 10px，≤185 9.5px）、`font-weight:650`、`border:1px solid color-mix(in srgb, currentColor 34%, transparent)`、`background: color-mix(in srgb, currentColor 13%, transparent)`、`svg 11px`（≤208 10px，≤185 9.5px）。颜色 tone 仍来自各既有规则（不改语义）；`dshc-concl-verdict` 基础值同步为 24px / padding 0 8 / 10.5px / 650。
+- 排布规则：**角标组整体不拆**。1–3 个角标在四档宽度都单行；角标组若放不下，整组换到顶行下一行（`margin-left:auto` 右对齐），不再单个掉行。4 个角标在 ≤185 用 2×2 网格；5 个用 3+2 网格（`data-flag-count` 驱动，见 BoardPage `flagCount`）。JS 仅新增 `flagCount` / `data-flag-count` 属性，不改语义、不丢信息。
+
+### 6.3 关键词微标题/计数移除
+
+- BoardPage 删除 `.dshc-concl-kw-head` / `.dshc-concl-kw-title` / `.dshc-concl-kw-count` / `.dshc-concl-kw-list`；`conclusionTags.map` 的 chips 直接位于 `.dshc-concl-kw.dshc-concl-kw--board`（仍 `role=group`、aria-label 带 count）。CSS 删除四个类；`.dshc-concl-kw--board` 回到基础 flex-wrap，padding **7 9 8 → 6 8**（≤185 6 7），保留 8px 圆角 / 1px 10% 描边 / 3% 浅底；chip 4.5% 淡底 / tone ICON / 文字轻染 / 4px gap / ≤5 直列 / 无 tooltip 不变；旧记录/待报仍不渲染空框。`board.conclusion.countShort` locale 保留（旧 bundle 兼容；新看板不再调用）。
+
+### 6.4 需求/会话文字标签 → 既有 ICON
+
+- 属性行不再渲染「需求」「会话」汉字 label；改用原 `BoardIdentityIcon name="requirement"`（书签/标签形）与 `name="session"`（会话气泡形）于 16px `.dshc-board-card-identity-icon` slot（与工作区 icon 栅格一致；≤185 svg 12px）。icon 外层 `role="img"` + `aria-label={t('board.card.requirement')}` / `t('board.card.session')`，保留可访问名称；文本、priority、round 状态均不变，五列统一。
+- 删除 `.dshc-board-card-identity-label` 与其 `--dshc-board-identity-label-width` 变量；文本起点回到 icon 槽 16 + 6 gap。
+
+### 6.5 验证
+
+- 单测 1283/1283（更新 board-styles / card-layout / conclusion-tone-icon）。
+- client harness 全 PASS：`board-unified-card` **19/19**（9 卡：3 角标 review + 4 角标 review；ICON aria-label；无微标题；data-flag-count；统一壳/网格 CSS）、`board-conclusion-tags` 84/84、`foreign-sessions` 35/35、`board-round-switch` 50/50 等；`board-panel` / `interact` 等原有断言通过。
+- 真实 Chrome（`tools/dev/board-unified-shot.mjs --assert 1`）：暗/亮 × 252/220/196/164，9 卡 × 8 组，**72/72** geometry checks；before（v0.5.13）同 fixture 有 orphan 与 chip pad 0；after 无孤立角标（3 角标单行；4 角标 252/220 单行、196/164 2×2），chip textClipped/chipClipped=false、iconLeftGap≥6、无横向溢出；对比图 `docs/validation/board-card-unified-2026-12-26/evidence/compare-shots/compare-{dark,light}-{252,220,196,164}.png`。
+- 版本 0.5.14，Release/资产 SHA/安装见 `docs/validation/board-card-unified-2026-12-26/REPORT.md`。

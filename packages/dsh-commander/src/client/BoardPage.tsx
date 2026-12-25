@@ -1873,6 +1873,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                   const ownerTag = filter.showAllSessions
                     ? <span key="owner" className="dshc-board-badge" data-tone="commander">{t('board.card.commanderTag')}</span>
                     : null
+                  const flagCount = cardBadges.length + (ownerTag === null ? 0 : 1)
                   return (
                   <article
                     key={task.id}
@@ -1930,7 +1931,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                       <div className="dshc-board-card-top">
                         <div className="dshc-board-card-top-workspace" title={workspaceTitle}>{workspaceChip}</div>
                         {ownerTag === null && cardBadges.length === 0 ? null : (
-                          <span className="dshc-board-card-flags">
+                          <span className="dshc-board-card-flags" data-flag-count={flagCount}>
                             {ownerTag}
                             {cardBadges}
                           </span>
@@ -1969,7 +1970,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                     <>
                     <div className="dshc-board-card-identity">
                       <div className="dshc-board-card-identity-row" data-kind="requirement" title={requirementTitle}>
-                        <span className="dshc-board-card-identity-label">{t('board.card.requirement')}</span>
+                        <span className="dshc-board-card-identity-icon" data-icon="requirement" role="img" aria-label={t('board.card.requirement')}><BoardIdentityIcon name="requirement" /></span>
                         <button
                           type="button"
                           className="dshc-board-card-field"
@@ -1993,7 +1994,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                         </span>
                       </div>
                       <div className="dshc-board-card-identity-row" data-kind="session" title={sessionRowTitle}>
-                        <span className="dshc-board-card-identity-label">{t('board.card.session')}</span>
+                        <span className="dshc-board-card-identity-icon" data-icon="session" role="img" aria-label={t('board.card.session')}><BoardIdentityIcon name="session" /></span>
                         <button
                           type="button"
                           className="dshc-board-card-field"
@@ -2110,33 +2111,27 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                         role="group"
                         aria-label={t('board.conclusion.groupAria', { count: String(conclusionTags.length) })}
                       >
-                        <div className="dshc-concl-kw-head">
-                          <span className="dshc-concl-kw-title">{t('board.conclusion.detail.title')}</span>
-                          <span className="dshc-concl-kw-count">{t('board.conclusion.countShort', { count: String(conclusionTags.length) })}</span>
-                        </div>
-                        <div className="dshc-concl-kw-list">
-                          {conclusionTags.map((tag, index) => {
-                            const toneLabel = t(`board.conclusion.tone.${tag.tone}`)
-                            return (
-                              <button
-                                key={`${task.id}:concl:${String(index)}`}
-                                type="button"
-                                className="dshc-concl-kw-chip"
-                                data-tone={tag.tone}
-                                aria-label={t('board.conclusion.tagAria', { text: tag.text, tone: toneLabel })}
-                                onClick={event => {
-                                  // 关键词点击只打开详情并定位该词；不冒泡成普通整卡点击。
-                                  // 第 5 轮：关键词不再有 hover/focus tooltip；第 6 轮角标也没有；仍是原生 button，键盘可达。
-                                  event.stopPropagation()
-                                  openDrawer(task.id, tag.text)
-                                }}
-                              >
-                                <ConclusionToneIcon tone={tag.tone} />
-                                <span className="dshc-concl-kw-text">{tag.text}</span>
-                              </button>
-                            )
-                          })}
-                        </div>
+                        {conclusionTags.map((tag, index) => {
+                          const toneLabel = t(`board.conclusion.tone.${tag.tone}`)
+                          return (
+                            <button
+                              key={`${task.id}:concl:${String(index)}`}
+                              type="button"
+                              className="dshc-concl-kw-chip"
+                              data-tone={tag.tone}
+                              aria-label={t('board.conclusion.tagAria', { text: tag.text, tone: toneLabel })}
+                              onClick={event => {
+                                // 关键词点击只打开详情并定位该词；不冒泡成普通整卡点击。
+                                // 第 5 轮：关键词不再有 hover/focus tooltip；第 6 轮角标也没有；仍是原生 button，键盘可达。
+                                event.stopPropagation()
+                                openDrawer(task.id, tag.text)
+                              }}
+                            >
+                              <ConclusionToneIcon tone={tag.tone} />
+                              <span className="dshc-concl-kw-text">{tag.text}</span>
+                            </button>
+                          )
+                        })}
                       </div>
                     )}
                     {historyKeywordHint === undefined ? null : (

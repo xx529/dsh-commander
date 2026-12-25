@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.14 — 2026-12-26
+
+### 修复 / 微调（待验收任务卡 UI · 第 3 轮实装反馈）
+
+- **工作区 chip 放大 + 左侧 icon 留内边距**：详细卡顶行工作区 chip 高度 22→**26px**（≤208 24px）、左内边距 0→**8px**（≤208 8px、≤185 7px）、右内边距 8→10px、icon slot 16→18px / svg 14px（≤208 16/13、≤185 16/12）、字号 10.5→11.5px（≤208 11、≤185 10.5）、gap 6px。仍保留颜色底（工作区 tone）+ 文件夹 ICON + 文本，紧凑卡不变。
+- **顶行右侧角标统一一套视觉规格**：verdict、未读、待确认、继续派发、待报、排队中、owner 等所有顶行角标统一为 **24px 高**（≤208 22px）、6px 圆角、padding 0 8px（≤208 7px、≤185 6px）、10.5px/650（≤208 10px、≤185 9.5px）、gap 4px（≤208 3px）、1px `currentColor 34%` 描边 + 13% 同色浅底、11px 图标（≤208 10、≤185 9.5）。颜色仍按各自 tone 语义，不改信息/语义。
+- **排版：角标不再单个掉行、chip 不再被无故截断**：顶行改 `flex-wrap: wrap`，工作区 wrapper 改为 `flex:0 1 auto; max-width:100%`（先按自然宽度显示；只有 chip 本身超过整行才 ellipsis）；角标组整体 `margin-left:auto`，放不下时整组换到下一行右对齐，不再内部拆成单个角标。1–3 个角标四档宽度均单行；4 个在 ≤185 用 2×2 网格、5 个用 3+2 网格（`data-flag-count`）。实测 252/220/196/164 下 `dsh-commander` / `Research` 文本均不截断，`iconLeftGap` ≥7px；before 的「第 3 个角标孤立掉第二行」消失。
+- **去掉「结论关键词 / N 个」微标题行**：BoardPage 删除 `dshc-concl-kw-head/title/count/list`，chips 直接在外围框内（仍 `role=group` / aria-label 含 count）；`.dshc-concl-kw--board` padding 7 9 8 → **6 8**（≤185 6 7），保留 8px 圆角 / 1px 10% 描边 / 3% 浅底。chip 4.5% 淡底、tone ICON、positive/risk 34% / warn 24% 轻染、4px gap、≤5 直列、无 tooltip、旧记录/待报无空框全部不变。`board.conclusion.countShort` 仅保留 locale 兼容旧 bundle，新看板不再调用。
+- **需求/会话属性行改回 ICON**：删除「需求」「会话」文字标签；改用既有 `BoardIdentityIcon`（requirement 书签形 / session 会话气泡形）于 16px icon slot（≤185 svg 12px），外层 `role="img"` + `aria-label` 保留可访问名称（zh 需求/会话，en Requirement/Session）。五列统一；文本、priority、round 状态与筛选按钮行为不变；移除 `dshc-board-card-identity-label` 及 `--dshc-board-identity-label-width`。
+- **保留**：v0.5.13 全五列统一结构、轮次切换/定位/继续派发 composer/关键词 tone 图标与点击定位/发丝线/footer 时间区间+时长+能力/旧记录降级/操作栏 hover-focus 规格；v0.5.12 foreign-sessions 完整不动；只改 Client，无 Host/DDL/路由/状态机/审批改动。
+- **测试**：全量 **1283/1283**；client harness 全 PASS（`board-unified-card` **19/19**，含 3 角标/4 角标 fixture；`board-conclusion-tags` 84/84；`foreign-sessions` 35/35；`board-round-switch` 50/50）；真实 Chrome 暗/亮 × 252/220/196/164 **72/72** geometry checks（无溢出/裁切、chip 不截断、无孤立角标、统一角标壳）；before/after 同 fixture 对照图 8 张（`docs/validation/board-card-unified-2026-12-26/evidence/compare-shots/`）；typecheck/build/build:native/verify-bundle PASS。证据与发布记录：`docs/validation/board-card-unified-2026-12-26/REPORT.md`；契约补丁 §6。
+- **部署**：仅 Client（现有 `lib/client.js`）→ 先硬刷新 ⌘R；如未生效再 ⌘Q 重开 DSH。安装返回 `restart-required` 未自动重启。
+
+
 ## 0.5.13 — 2026-12-25
 
 ### 新增

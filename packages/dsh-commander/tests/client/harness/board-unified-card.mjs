@@ -105,7 +105,8 @@ const baseTasks = () => [
   task('t-queued', 'queued', { title: '排队中的任务' }),
   task('t-running', 'running', { title: '运行中的任务', runtime, roundStartedAt: at(30), roundEndedAt: at(10), createdAt: at(40) }),
   task('t-blocked', 'blocked', { title: '受阻的任务', priority: 'urgent' }),
-  task('t-review', 'review', { title: '待验收的统一卡', workspaceId: 'ws-b', round: 1, roundStartedAt: at(20), roundEndedAt: at(10), conclusionTags: [{ text: '当前结论', tone: 'positive' }], acceptanceCount: 1, reportOutcome: 'delivered', rounds: [reviewRound] }),
+  task('t-review', 'review', { title: '待验收的统一卡', workspaceId: 'ws-b', round: 1, roundStartedAt: at(20), roundEndedAt: at(10), conclusionTags: [{ text: '当前结论', tone: 'positive' }], acceptanceCount: 1, reportOutcome: 'delivered', pendingDispatch: true, rounds: [reviewRound] }),
+  task('t-review-four', 'review', { title: '待验收的四角标', round: 1, roundStartedAt: at(20), roundEndedAt: at(10), conclusionTags: [{ text: '四角标', tone: 'positive' }], acceptanceCount: 1, reportOutcome: 'delivered', pendingDispatch: true, pendingContinue: true, rounds: [{ ...reviewRound, sessionId: 'sess-t-review-four', sessionTitle: '会话 t-review-four' }] }),
   task('t-legacy', 'review', { title: '旧记录没有关键词', acceptanceCount: 2, reportOutcome: 'delivered', rounds: [] }),
   task('t-done', 'done', { title: '已验收的任务', acceptanceCount: 2, reportOutcome: 'delivered' }),
 ]
@@ -154,26 +155,40 @@ const headOf = (id) => cardOf(id)?.querySelector('.dshc-board-card-head')
 const footOf = (id) => cardOf(id)?.querySelector('.dshc-board-card-foot')
 const styleBlock = (selector) => { const at = STYLES.indexOf(`\n${selector} {`); return at < 0 ? '' : STYLES.slice(at, STYLES.indexOf('}', at)) }
 
-check('五列八状态 fixture 全部渲染（draft/proposed/queued/running/blocked/review/旧记录/done）', cards.length === 8 && ['t-draft', 't-proposed', 't-queued', 't-running', 't-blocked', 't-review', 't-legacy', 't-done'].every(id => cardOf(id) !== null), String(cards.length))
+check('五列九卡（含 3 角标 review 与 4 角标 review）全部渲染', cards.length === 9 && ['t-draft', 't-proposed', 't-queued', 't-running', 't-blocked', 't-review', 't-review-four', 't-legacy', 't-done'].every(id => cardOf(id) !== null), String(cards.length))
 check('所有状态列：顶行在工作区 chip 与角标，标题独立下一行', cards.every(card => {
   const top = card.querySelector('.dshc-board-card-top')
   const head = card.querySelector('.dshc-board-card-head')
   return top !== null && head !== null && top.contains(card.querySelector('.dshc-ws-chip')) && !head.contains(card.querySelector('.dshc-ws-chip'))
     && (top.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
 }))
-check('所有状态列：属性网格只有需求 / 会话两行，标签固定；工作区不在属性网格', cards.every(card => {
+check('所有状态列：属性网格只有需求 / 会话两行，用 ICON + aria-label，不再有文字标签', cards.every(card => {
   const rows = [...card.querySelectorAll('.dshc-board-card-identity-row')]
+  const reqIcon = rows[0]?.querySelector('.dshc-board-card-identity-icon[data-icon="requirement"]')
+  const sessIcon = rows[1]?.querySelector('.dshc-board-card-identity-icon[data-icon="session"]')
   return rows.length === 2 && rows[0].dataset.kind === 'requirement' && rows[1].dataset.kind === 'session'
-    && textOf(rows[0].querySelector('.dshc-board-card-identity-label')) === '需求'
-    && textOf(rows[1].querySelector('.dshc-board-card-identity-label')) === '会话'
+    && reqIcon?.getAttribute('role') === 'img' && reqIcon?.getAttribute('aria-label') === '需求'
+    && sessIcon?.getAttribute('role') === 'img' && sessIcon?.getAttribute('aria-label') === '会话'
+    && rows[0].querySelector('.dshc-board-card-identity-label') === null
+    && rows[1].querySelector('.dshc-board-card-identity-label') === null
     && card.querySelector('.dshc-board-card-identity-row[data-kind="workspace"]') === null
 }))
-check('工作区 chip 保留颜色底 + 文件夹 icon + 文本（全列）', cards.every(card => {
+check('工作区 chip 保留颜色底 + 文件夹 icon + 文本（全列）；放大到 26px、左内边距 8px、icon 18px', cards.every(card => {
   const chip = card.querySelector('.dshc-board-card-top .dshc-ws-chip')
   return chip !== null && chip.dataset.tone !== undefined && chip.dataset.tone !== 'unknown'
     && chip.querySelector('.dshc-board-card-identity-icon[data-icon="workspace"]') !== null
     && textOf(chip).length > 0
-}) && styleBlock('.dshc-ws-chip').includes('background: var(--dshc-ws-bg') && styleBlock('.dshc-ws-chip').includes('color: var(--dshc-ws-fg') && styleBlock('.dshc-board-card-top .dshc-ws-chip').includes('height: 22px;'))
+}) && styleBlock('.dshc-ws-chip').includes('background: var(--dshc-ws-bg') && styleBlock('.dshc-ws-chip').includes('color: var(--dshc-ws-fg') && styleBlock('.dshc-board-card-top .dshc-ws-chip').includes('height: 26px;') && styleBlock('.dshc-board-card-top .dshc-ws-chip').includes('padding: 0 10px 0 8px;') && styleBlock('.dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-icon').includes('width: 18px; height: 18px;'))
+check('顶行角标统一壳：flags 与 verdict 使用同一 24px / radius6 / padding8 / 10.5px 650 / currentColor 13% 浅底', styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('height: 24px;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('border-radius: 6px;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('padding: 0 8px;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('font-size: 10.5px;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('font-weight: 650;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('background: color-mix(in srgb, currentColor 13%, transparent);') && styleBlock('.dshc-concl-verdict').includes('height: 24px;'))
+check('待确认/未读/verdict 同时存在（3 个角标）且都在顶行 flags；data-flag-count=3', (() => {
+  const flags = cardOf('t-review')?.querySelector('.dshc-board-card-top .dshc-board-card-flags')
+  return flags !== null && flags.dataset.flagCount === '3' && flags.querySelectorAll('.dshc-concl-verdict, .dshc-board-badge').length === 3 && textOf(flags).includes('待确认') && textOf(flags).includes('未读') && flags.querySelector('.dshc-concl-verdict') !== null
+})())
+check('4 角标 review：flags 组 data-flag-count=4，含 verdict/未读/待确认/继续派发', (() => {
+  const flags = cardOf('t-review-four')?.querySelector('.dshc-board-card-top .dshc-board-card-flags')
+  return flags !== null && flags.dataset.flagCount === '4' && flags.querySelectorAll('.dshc-concl-verdict, .dshc-board-badge').length === 4 && textOf(flags).includes('待确认') && textOf(flags).includes('继续派发')
+})())
+check('顶行可整组换行（flex-wrap:wrap），flags 组带 margin-left:auto；不会拆成单个角标换行（4/5 个用网格）', styleBlock('.dshc-board-card-top').includes('flex-wrap: wrap;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags').includes('margin-left: auto;') && STYLES.includes(".dshc-board-card-top .dshc-board-card-flags[data-flag-count='4'] { display: grid; grid-template-columns: repeat(2, auto); justify-content: end; }") && STYLES.includes(".dshc-board-card-top .dshc-board-card-flags[data-flag-count='5'] { display: grid; grid-template-columns: repeat(3, auto); justify-content: end; }"))
 check('顶行工作区颜色随 workspace 变（两个 workspace tone 都非 unknown）', wsOf('t-review')?.dataset.tone !== undefined && wsOf('t-draft')?.dataset.tone !== undefined)
 check('review：verdict 角标在顶行 flags，head 只有标题；round-well 在属性网格之后', (() => {
   const card = cardOf('t-review')
@@ -192,9 +207,12 @@ check('queued：既有「排队中」角标在顶行 flags；非 review 不渲�
     && ['t-draft', 't-proposed', 't-queued', 't-running', 't-blocked', 't-done'].every(id => cardOf(id)?.querySelector('.dshc-concl-verdict') === null)
 })())
 check('标题独立：每张卡 title 在 head 内，font-size 15px/650；head 不承载 cardBadges', cards.every(card => card.querySelector('.dshc-board-card-head .dshc-board-card-title') !== null && card.querySelector('.dshc-board-card-head .dshc-board-badge') === null) && styleBlock('.dshc-board-card-title').includes('font-size: 15px; font-weight: 650;') && styleBlock('.dshc-board-card').includes('gap: 10px; padding: 12px;'))
-check('review 关键词 well：微标题 + N 个计数 + 外框；chip 无内描边', (() => {
+check('review 关键词 well：微标题/计数/list 已移除，chips 直接在外围框内；chip 无内描边', (() => {
   const kw = cardOf('t-review')?.querySelector('.dshc-concl-kw--board')
-  return kw !== null && textOf(kw.querySelector('.dshc-concl-kw-title')) === '结论关键词' && /^\d+ 个$/.test(textOf(kw.querySelector('.dshc-concl-kw-count'))) && kw.querySelector('.dshc-concl-kw-list') !== null
+  return kw !== null && kw.querySelector('.dshc-concl-kw-head, .dshc-concl-kw-title, .dshc-concl-kw-count, .dshc-concl-kw-list') === null
+    && kw.querySelectorAll(':scope > .dshc-concl-kw-chip').length === kw.querySelectorAll('.dshc-concl-kw-chip').length
+    && !textOf(kw).includes('结论关键词')
+    && styleBlock('.dshc-concl-kw--board').includes('padding: 6px 8px;') && !STYLES.includes('dshc-concl-kw-head')
     && !styleBlock('.dshc-concl-kw-chip').includes('box-shadow')
 })())
 check('review round-well 与关键词 well 同款 8px / 1px / 3% 表面', styleBlock('.dshc-round-well').includes('border-radius: 8px;') && styleBlock('.dshc-round-well').includes('var(--dsw-alias-label-primary) 3%') && styleBlock('.dshc-concl-kw--board').includes('border-radius: 8px;') && styleBlock('.dshc-concl-kw--board').includes('var(--dsw-alias-label-primary) 3%'))

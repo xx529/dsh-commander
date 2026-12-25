@@ -86,7 +86,7 @@ test('review-only round well follows the property grid; non-review keeps round s
   assert.match(identity, /data-kind="round"/u)
 })
 
-test('top row carries the workspace chip; property grid has only requirement/session with label + text + status', () => {
+test('top row carries the workspace chip; property grid has only requirement/session with icon + text + status', () => {
   const body = cardBody()
   const top = between(body, 'dshc-board-card-top', 'dshc-board-card-head')
   assert.match(top, /className="dshc-board-card-top-workspace" title=\{workspaceTitle\}/u)
@@ -103,11 +103,17 @@ test('top row carries the workspace chip; property grid has only requirement/ses
   const reqRow = identity.slice(requirement, session)
   const sessRow = identity.slice(session)
   for (const row of [reqRow, sessRow]) {
-    assert.match(row, /dshc-board-card-identity-label/u)
+    assert.match(row, /dshc-board-card-identity-icon/u)
     assert.match(row, /dshc-board-card-identity-text/u)
     assert.match(row, /dshc-board-card-identity-status/u)
-    assert.equal(row.includes('dshc-board-card-identity-icon'), false)
+    assert.equal(row.includes('dshc-board-card-identity-label'), false)
+    assert.match(row, /role="img"/u)
+    assert.match(row, /aria-label=\{t\('board\.card\.(?:requirement|session)'\)\}/u)
   }
+  assert.match(reqRow, /data-icon="requirement"/u)
+  assert.match(reqRow, /<BoardIdentityIcon name="requirement"/u)
+  assert.match(sessRow, /data-icon="session"/u)
+  assert.match(sessRow, /<BoardIdentityIcon name="session"/u)
   const wsChip = workspaceChipSource()
   assert.match(wsChip, /className="dshc-ws-chip"/u)
   assert.match(wsChip, /dshc-board-card-identity-icon/u)

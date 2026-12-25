@@ -788,7 +788,6 @@ ${BOARD_COLOR_CSS_DARK}
   --dshc-board-identity-gap: 4px;
   --dshc-board-identity-icon: 16px;
   --dshc-board-identity-x-gap: 6px;
-  --dshc-board-identity-label-width: 24px;
   /* 工作区 chip：宽度随名称文本自适应（含右内边距），只有超过全板统一上限 196px
      （1440 宽时约等于未读徽标左缘）或「行宽 - 30px」才截断；30px 为未读徽标位。 */
   --dshc-board-ws-chip-max: 196px;
@@ -873,12 +872,18 @@ ${BOARD_COLOR_CSS_DARK}
 /* 顶行（所有状态列统一）：工作区 chip（保留颜色底 + 文件夹 icon + 文本）与右侧角标同行；
    标题单独下一行，不再与角标争抢首行宽度。 */
 .dshc-board-card-top {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 22px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; min-width: 0; min-height: 26px;
   /* 顶行是独立 flex 容器：chip 用满行内剩余宽度（由 wrapper 约束），不再为角标预留 30px。 */
   --dshc-board-ws-chip-reserve: 0px;
 }
-.dshc-board-card-top-workspace { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; }
-.dshc-board-card-top .dshc-board-card-flags { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; justify-content: flex-end; gap: 4px; height: auto; min-height: 22px; }
+.dshc-board-card-top-workspace { flex: 0 1 auto; min-width: 0; max-width: 100%; display: flex; align-items: center; }
+/* 角标组是整体：一行放不下时整组换到下一行（右对齐），不再由内部 flex-wrap 把单个角标拆出去。
+   4/5 个角标时用确定性网格（2×2 / 3+2）保持行对齐；1–3 个在四档宽度都能单行。 */
+.dshc-board-card-top .dshc-board-card-flags {
+  flex: 0 1 auto; min-width: 0; max-width: 100%; margin-left: auto;
+  flex-wrap: wrap; justify-content: flex-end; align-content: flex-end; gap: 4px; height: auto; min-height: 24px;
+}
+.dshc-board-card-top .dshc-board-card-flags[data-flag-count='5'] { display: grid; grid-template-columns: repeat(3, auto); justify-content: end; }
 /* 标题行：独立主标题（详细卡）；紧凑卡仍与 ownerTag 共用。 */
 .dshc-board-card-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .dshc-board-card-title {
@@ -904,11 +909,6 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-card-identity-row {
   display: flex; align-items: center; gap: var(--dshc-board-identity-x-gap); min-width: 0;
   height: var(--dshc-board-identity-line);
-}
-.dshc-board-card-identity-label {
-  flex: none; width: var(--dshc-board-identity-label-width);
-  color: var(--dsw-alias-label-tertiary); font-size: 9.5px; line-height: 12px; font-weight: 600;
-  letter-spacing: .04em; white-space: nowrap;
 }
 .dshc-board-card-identity-icon {
   flex: none; width: var(--dshc-board-identity-icon); height: var(--dshc-board-identity-icon);
@@ -975,8 +975,10 @@ button.dshc-ws-chip[data-filter-active='true'] {
 }
 button.dshc-ws-chip:disabled { cursor: default; }
 /* 统一顶行：工作区保留颜色底 + 文件夹 icon + 文本，仅把尺寸对齐 22px 顶行。 */
-.dshc-board-card-top .dshc-ws-chip { height: 22px; max-width: 100%; padding: 0 8px 0 0; font-size: 10.5px; }
-.dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-text { font-size: 10.5px; line-height: 20px; }
+.dshc-board-card-top .dshc-ws-chip { height: 26px; max-width: 100%; padding: 0 10px 0 8px; gap: 6px; font-size: 11.5px; }
+.dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-text { font-size: 11.5px; line-height: 24px; }
+.dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-icon { width: 18px; height: 18px; }
+.dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-icon-svg { width: 14px; height: 14px; }
 /* 未读徽标宽 30px：上限已对所有 chip 预留 var(--dshc-board-ws-chip-reserve)，
    未读卡的胶囊右缘自然停在徽标左缘，不再需要未读专属 max-width。 */
 .dshc-board-card-identity-count {
@@ -1023,7 +1025,16 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   background: color-mix(in srgb, var(--dshc-col-review) 14%, transparent);
 }
 /* 顶行角标：与 22px 工作区 chip 同高，圆角/字号统一；状态 tone 语义仍由各 data-tone 规则提供。 */
-.dshc-board-card-top .dshc-board-badge { height: 22px; padding: 0 7px; border-radius: 6px; font-size: 10px; line-height: 14px; }
+/* 顶行右侧角标统一壳：verdict、未读、待确认、继续派发、待报、排队中、owner 共用同一套
+   高度/圆角/内边距/字号字重/边框底色强度/icon 尺寸与间距；颜色仍由各自 tone 的 color 提供。 */
+.dshc-board-card-top .dshc-board-card-flags > * {
+  box-sizing: border-box; height: 24px; padding: 0 8px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  border: 1px solid color-mix(in srgb, currentColor 34%, transparent);
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  font-size: 10.5px; line-height: 1; font-weight: 650; white-space: nowrap; flex: none;
+}
+.dshc-board-card-top .dshc-board-card-flags svg { width: 11px; height: 11px; }
 .dshc-board-card[data-unread='true'] { border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, var(--dsw-alias-border-l1)); }
 
 /* --------------------------------------------------------------------------
@@ -1060,12 +1071,12 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
  * - 关键词块在身份区之后、dshc-board-card-foot 的发丝分割线之上。
  * ========================================================================== */
 .dshc-concl-verdict {
-  flex: none; height: 22px; display: inline-flex; align-items: center; gap: 4px;
-  margin: 0; padding: 0 8px 0 6px; border-radius: 6px;
+  flex: none; height: 24px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  margin: 0; padding: 0 8px; border-radius: 6px;
   border: 1px solid color-mix(in srgb, var(--dshc-concl-tone) 34%, transparent);
   background: color-mix(in srgb, var(--dshc-concl-tone) 13%, transparent);
   color: var(--dshc-concl-tone);
-  font-size: 11px; line-height: 1; font-weight: 650; white-space: nowrap; font-family: inherit; cursor: pointer;
+  font-size: 10.5px; line-height: 1; font-weight: 650; white-space: nowrap; font-family: inherit; cursor: pointer;
   transition: background-color .12s ease, border-color .12s ease;
 }
 .dshc-concl-verdict:hover { background: color-mix(in srgb, var(--dshc-concl-tone) 20%, transparent); border-color: color-mix(in srgb, var(--dshc-concl-tone) 55%, transparent); }
@@ -1079,15 +1090,10 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 /* 第 12 轮：待验收卡的关键词区加外围框（与运行中工具框同规格：圆角 7px / 1px 描边 / 浅底；
    没有额外 margin，沿用卡片 flex gap；仅看板 review 卡加 --board，TaskModal 详情保持无框）。 */
 .dshc-concl-kw--board {
-  flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px;
-  padding: 7px 9px 8px; border-radius: 8px;
+  padding: 6px 8px; border-radius: 8px;
   border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-border-l1));
   background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, var(--dsw-alias-bg-layer-1));
 }
-.dshc-concl-kw-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 12px; }
-.dshc-concl-kw-title { color: var(--dsw-alias-label-tertiary); font-size: 9.5px; line-height: 12px; font-weight: 600; letter-spacing: .06em; white-space: nowrap; }
-.dshc-concl-kw-count { color: var(--dsw-alias-label-quaternary); font-size: 9.5px; line-height: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dshc-concl-kw-list { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 5px; min-width: 0; }
 .dshc-concl-kw-chip {
   flex: 0 1 auto; min-width: 0; max-width: 100%;
   display: inline-flex; align-items: flex-start;
@@ -1338,10 +1344,15 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   .dshc-board-card-title { font-size: 14.5px; }
   .dshc-board-card-identity-row { gap: 5px; }
   .dshc-board-card-identity-text { font-size: 10.5px; }
-  .dshc-board-card-top .dshc-ws-chip { font-size: 10px; }
-  .dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-text { font-size: 10px; }
-  .dshc-concl-kw--board { padding: 7px 8px 8px; }
-  .dshc-concl-kw-list { gap: 4px; }
+  .dshc-board-card-top { min-height: 24px; gap: 4px 6px; }
+  .dshc-board-card-top .dshc-ws-chip { height: 24px; padding: 0 9px 0 8px; gap: 5px; font-size: 11px; }
+  .dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-text { font-size: 11px; line-height: 22px; }
+  .dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-icon { width: 16px; height: 16px; }
+  .dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-icon-svg { width: 13px; height: 13px; }
+  .dshc-board-card-top .dshc-board-card-flags { min-height: 22px; gap: 3px; }
+  .dshc-board-card-top .dshc-board-card-flags > * { height: 22px; padding: 0 7px; gap: 3px; font-size: 10px; }
+  .dshc-board-card-top .dshc-board-card-flags svg { width: 10px; height: 10px; }
+  .dshc-concl-kw--board { padding: 6px 8px; }
   .dshc-concl-kw-chip { font-size: 10px; line-height: 14px; padding: 2px 4px 2px 7px; }
   .dshc-concl-kw-icon { width: 9px; height: 9px; margin: 2.5px 3px 0 -3.5px; }
 }
@@ -1349,17 +1360,21 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   /* 只缩 icon 图形，不缩 16px 栅格：工作区文件夹 icon 仍居中在胶囊内。 */
   .dshc-board-card-identity-icon-svg { width: 12px; height: 12px; }
   .dshc-board-card-title { font-size: 14px; line-height: 1.32; }
-  .dshc-board-card-identity-label { width: 22px; }
   .dshc-board-card-identity-text { font-size: 10.5px; }
-  .dshc-board-card-top .dshc-ws-chip { font-size: 9.5px; gap: 5px; padding: 0 6px 0 0; }
-  .dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-text { font-size: 9.5px; }
+  .dshc-board-card-top .dshc-ws-chip { height: 24px; padding: 0 8px 0 7px; gap: 5px; font-size: 10.5px; }
+  .dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-text { font-size: 10.5px; line-height: 22px; }
+  .dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-icon { width: 16px; height: 16px; }
+  .dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-icon-svg { width: 12px; height: 12px; }
+  .dshc-board-card-top .dshc-board-card-flags { min-height: 22px; }
+  .dshc-board-card-top .dshc-board-card-flags > * { padding: 0 6px; font-size: 9.5px; }
+  .dshc-board-card-top .dshc-board-card-flags svg { width: 9.5px; height: 9.5px; }
+  .dshc-board-card-top .dshc-board-card-flags[data-flag-count='4'] { display: grid; grid-template-columns: repeat(2, auto); justify-content: end; }
   .dshc-round-well { gap: 4px; padding: 3px 3px 3px 5px; }
   .dshc-round-well-label { display: none; }
   .dshc-round-step { width: 20px; height: 22px; }
   .dshc-round-label { height: 22px; padding: 0 4px; font-size: 11px; }
   .dshc-round-state { padding: 0 5px; font-size: 9px; }
-  .dshc-concl-kw--board { padding: 7px 7px 8px; }
-  .dshc-concl-kw-list { gap: 4px; }
+  .dshc-concl-kw--board { padding: 6px 7px; }
   .dshc-concl-kw-chip { font-size: 9.5px; line-height: 14px; padding: 2px 3px 2px 6px; }
   .dshc-concl-kw-icon { width: 8.5px; height: 8.5px; margin: 2.5px 3px 0 -4px; }
   .dshc-board-card-icon { width: 20px; height: 24px; }

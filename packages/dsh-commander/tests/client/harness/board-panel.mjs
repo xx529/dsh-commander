@@ -288,8 +288,10 @@ check('卡片顶行=工作区 chip（颜色底+文件夹 icon+文本）；属性
     && card?.querySelector('.dshc-board-card-identity-row[data-kind="workspace"]') === null
     && rows[0].querySelector('.dshc-board-card-identity-status[data-kind="priority"]') !== null
     && rows[1].querySelector('.dshc-board-card-identity-status[data-kind="round"]') !== null
-    && rows[0].querySelector('.dshc-board-card-identity-label')?.textContent === '需求'
-    && rows[1].querySelector('.dshc-board-card-identity-label')?.textContent === '会话'
+    && rows[0].querySelector('.dshc-board-card-identity-icon[data-icon="requirement"]')?.getAttribute('aria-label') === '需求'
+    && rows[1].querySelector('.dshc-board-card-identity-icon[data-icon="session"]')?.getAttribute('aria-label') === '会话'
+    && rows[0].querySelector('.dshc-board-card-identity-label') === null
+    && rows[1].querySelector('.dshc-board-card-identity-label') === null
 })())
 check('卡片不再渲染旧的 meta 行/状态节点', (() => {
   const card = doc.querySelector('.dshc-board-card[data-task-id="t_v"]')

@@ -25,6 +25,7 @@ const outDir = argOf('--out-dir', resolve('docs/validation/board-card-unified-20
 const width = Number(argOf('--width', '1440'))
 const height = Number(argOf('--height', '1180'))
 const port = Number(argOf('--port', '9541'))
+const doAssert = argOf('--assert', '0') === '1'
 const chromePath = argOf('--chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
 if (htmlPath === undefined) throw new Error('usage: --html <html> [--out-dir <dir>]')
 mkdirSync(outDir, { recursive: true })
@@ -94,6 +95,21 @@ try {
           const when = card.querySelector('.dshc-board-card-when'); const cap = card.querySelector('.dshc-board-card-cap'); const run = card.querySelector('.dshc-board-card-run'); const steps = card.querySelector('.dshc-board-card-steps')
           const vis = el => { if (!el) return true; const st = getComputedStyle(el); const b = el.getBoundingClientRect(); return st.display !== 'none' && st.visibility !== 'hidden' && b.width > 0 && b.height > 0 }
           const cv = card.querySelector('.dshc-concl-kw-chip')
+          const topEl = card.querySelector('.dshc-board-card-top')
+          const flags = topEl?.querySelector('.dshc-board-card-flags')
+          const flagNodes = [...(flags?.children ?? [])]
+          const flagInfo = flagNodes.map(n => {
+            const b = n.getBoundingClientRect(); const st = getComputedStyle(n)
+            return { text: (n.textContent ?? '').trim(), top: r(b.top), bottom: r(b.bottom), left: r(b.left), right: r(b.right), width: r(b.width), height: r(b.height), radius: st.borderTopLeftRadius, padL: st.paddingLeft, padR: st.paddingRight, fontSize: st.fontSize, fontWeight: st.fontWeight, gap: st.columnGap, borderTop: st.borderTopWidth, bg: st.backgroundColor }
+          })
+          const rowMap = new Map()
+          for (const f of flagInfo) { const k = Math.round(f.top); rowMap.set(k, (rowMap.get(k) ?? 0) + 1) }
+          const rowCounts = [...rowMap.entries()].sort((a,b) => a[0]-b[0]).map(x => x[1])
+          const flagRect = flags ? rect(flags) : null
+          const chipRect = ws ? rect(ws) : null
+          const iconRect = icon ? rect(icon) : null
+          const wsText = ws?.querySelector('.dshc-board-card-identity-text') ?? null
+          const topRect = topEl ? rect(topEl) : null
           return {
             id: card.dataset.taskId, status: card.dataset.status, width: r(cb.width), height: r(cb.height),
             scrollW: card.scrollWidth, clientW: card.clientWidth,
@@ -108,6 +124,9 @@ try {
             chips: card.querySelectorAll('.dshc-concl-kw-chip').length,
             chipWidths: cv ? [...card.querySelectorAll('.dshc-concl-kw-chip')].map(c => r(c.getBoundingClientRect().width)) : [],
             chipFont: cv ? getComputedStyle(cv).fontSize : null, titleFont: getComputedStyle(card.querySelector('.dshc-board-card-title')).fontSize,
+            top: topRect,
+            chip: chipRect ? { ...chipRect, height: chipRect.height, paddingLeft: getComputedStyle(ws).paddingLeft, paddingRight: getComputedStyle(ws).paddingRight, fontSize: getComputedStyle(ws).fontSize, iconLeftGap: iconRect ? r(iconRect.left - chipRect.left) : null, iconSize: iconRect ? iconRect.width : null, textClipped: wsText ? wsText.scrollWidth > wsText.clientWidth + 1 : null, chipClipped: ws.scrollWidth > ws.clientWidth + 1 } : null,
+            flags: flags ? { ...flagRect, count: flagNodes.length, dataCount: flags.dataset.flagCount ?? null, rowCount: rowCounts.length, rowCounts, orphan: rowCounts.length > 1 && rowCounts.includes(1), items: flagInfo, rightInset: r(cb.right - flagRect.right), sameLineAsChip: chipRect ? Math.abs(flagRect.top - chipRect.top) < 1.5 : null } : null,
           }
         })
         return {
@@ -131,6 +150,32 @@ try {
       console.log(`${theme} ${cw}: cards=${metrics.cardsInfo.length} pageScrollW=${metrics.pageScrollW}/${metrics.pageW} bad=${bad.length} heights=${metrics.cardsInfo.map(c => c.height).join(',')}`)
       if (bad.length) console.log('  BAD: ' + JSON.stringify(bad.map(c => ({ id: c.id, overflowX: c.overflowX, childOut: c.childOut, whenVisible: c.whenVisible, capVisible: c.capVisible, wsHasFolder: c.wsHasFolder, wsBg: c.wsBg }))))
     }
+  }
+  const checks = []
+  const check = (name, ok, detail = '') => { checks.push({ name, ok: Boolean(ok), detail }); if (!ok) console.log('FAIL ' + name + (detail === '' ? '' : ' — ' + detail)) }
+  for (const [key, c] of Object.entries(report.cases)) {
+    const items = c.cardsInfo
+    check(`${key} 无横向溢出/越界`, items.every(x => !x.overflowX && x.childOut === 0))
+    check(`${key} chip 文本不截断（9 张卡）`, items.every(x => x.chip && x.chip.textClipped === false && x.chip.chipClipped === false))
+    check(`${key} icon 左侧有内边距（>=6px）`, items.every(x => x.chip && x.chip.iconLeftGap !== null && x.chip.iconLeftGap >= 6))
+    const expectedChipH = key.endsWith('-252') ? 26 : 24
+    check(`${key} 工作区 chip 高度=${expectedChipH}px（略放大）`, items.every(x => x.chip && Math.abs(x.chip.height - expectedChipH) < 0.6))
+    check(`${key} 没有孤立单角标换行`, items.every(x => !x.flags || x.flags.orphan === false))
+    const three = items.find(x => x.id === 't-review'); const four = items.find(x => x.id === 't-review-four')
+    check(`${key} 3 角标同排`, three?.flags?.rowCount === 1 && three?.flags?.rowCounts?.[0] === 3 && three?.flags?.orphan === false)
+    check(`${key} 4 角标规则：单排或 2×2，不掉单`, four?.flags && !four.flags.orphan && (four.flags.rowCount === 1 || JSON.stringify(four.flags.rowCounts) === JSON.stringify([2, 2])))
+    const items3 = three?.flags?.items ?? []
+    const styleKeys = ['height', 'radius', 'padL', 'padR', 'fontSize', 'fontWeight', 'gap', 'borderTop']
+    const same = styleKeys.every(k => new Set(items3.map(i => i[k])).size === 1) && items3.every(i => i.bg !== 'rgba(0, 0, 0, 0)')
+    check(`${key} verdict/未读/待确认 统一角标壳`, items3.length === 3 && same, JSON.stringify(items3.map(i => [i.text, i.height, i.radius, i.padL, i.padR, i.fontSize, i.fontWeight, i.gap, i.borderTop])))
+    const expectedFlagH = key.endsWith('-252') ? 24 : 22
+    check(`${key} 顶行角标高度=${expectedFlagH}px`, items3.every(i => Math.abs(i.height - expectedFlagH) < 0.6))
+  }
+  report.checks = checks
+  if (doAssert) {
+    const failed = checks.filter(c => !c.ok)
+    console.log(`geometry checks: ${checks.length - failed.length}/${checks.length} passed`)
+    if (failed.length > 0) process.exitCode = 1
   }
   writeFileSync(join(outDir, 'unified-geometry.json'), JSON.stringify(report, null, 2) + '\n')
   console.log('wrote ' + join(outDir, 'unified-geometry.json'))
