@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.12 — 2026-12-25
+
+### 新增
+
+- **运行中列展示非 commander 对话（纯 Client 方案 A）**：看板筛选区新增「显示全部对话」，**默认「否」= 只显示 commander 派发任务（等同旧行为）**，每次打开看板回到「否」不持久化；开启后「运行中」列在任务卡之后追加用户直接发起的非 commander 会话卡（`sessionStatus.running` 进行中 + `completionUnread` 完成未读）。数据全部来自 DSH 已有 Client 服务：`ctx.sessions.list`（Host 已按 remoteAccess 过滤，含 running/updatedAt/cwd）、`ctx.uiSession.sessionStatus`（running / completionUnread / mark）、`ctx.get('workspaces').list.archivedSessionIds`；**不改 Host / DSH，不加字段 / 路由 / DDL**。
+- **候选范围**：排除 subagent / side / blank / archived；包含其它工作区；被 attach 进 commander 任务的会话算 commander（归属集合 = `binding.sessionId` + `formerCommanders[].sessionId` + `tasks[].primarySessionId` + `tasks[].rounds[].sessionId` + `workSessions[].sessionId`）。排序：进行中在前、完成未读在后，各自 `updatedAt` 降序。
+- **分类标签**：会话卡始终带「用户直接对话」；commander 任务卡仅在「显示全部对话」开启时带「指挥官派发」（默认外观不变）。会话卡显示标题、cwd→工作区名、时间、进行中 / 未读 / 上次失败徽标；**整卡点击 → `uiWorkspace.openSession(sessionId)` 跳转**（不打开任务详情；commander 任务卡点击仍开详情）。
+- **点击后的消失语义**：完成未读 → 调 `sessionStatus.mark(id,false)` 请求 Host 置读（官方自动 acknowledge 兜底，同一 Host 多前端共享）；进行中 → 本地 dismissed（按 `updatedAt` 版本：仅隐藏 `running && updatedAt <= 记录值 && !completionUnread`，新活动 / 新未读再出现；不写 Host、不落 localStorage、不跨窗口）。同一页面主面板与侧栏页签共用数据源，dismissed 同步。
+- **计数 / 筛选 / 隐私**：列头计数 = 任务卡 + 可见会话卡；隐藏运行中列时会话卡一并隐藏；清空筛选复位开关为「否」。既有筛选：priority / sessionId / requirement 为任务维度 → 有值时隐藏会话卡；workspaceIds 按 cwd 精确或最长前缀匹配；keyword 匹配标题或 cwd；time 按 `updatedAt`（`created` 字段无数据 → 范围非全部时隐藏会话卡）。owner 门：读取 `__DSH_REMOTE_ACCESS__`，非 owner（LiveShare 等）不显示开关 / 会话卡，不展示任何会话标题 / 路径；数据源本身亦由 Host 按 remoteAccess 过滤。
+- **已知限制（写入 docs/design/foreign-sessions-2026-12-25.md 与验证报告）**：Host 重启后未读清空（DSH 阅读记录只在 Host 内存）；原生壳窗看板无 DSH Client 服务 → 不显示会话卡；dismissed 不跨窗口不持久化；board 面板盖住对话时 sessionStatus 是否隐藏该会话未读未实测（官方 README 已注明该辅助面板限制）；归属集合来自 ≤200 条快照，超出可能误判。
+- **测试**：新增 `tests/client/foreign-sessions.test.ts`（9 条：归属集合 / running+unread 候选 / 排除 / dismissed 版本 / 筛选兼容 / owner / 数据源订阅与晚到服务）与 `tests/client/harness/foreign-sessions.mjs`（35 checks，jsdom + 真实 `lib/client.js`：默认否 / 开启 / 标签 / 计数 / 点击跳转 / dismissed / mark 置读 / 工作区筛选 / 隐藏列 / 非 owner / 侧栏页签）；全量 **1281/1281**，全量 client harness PASS，typecheck / build / build:native / verify-bundle PASS。
+- **部署**：仅 Client（现有 `lib/client.js`）→ 先硬刷新（⌘R）；必要时 ⌘Q 重开。未自动重启。
+
+
 ## 0.5.11 — 2026-12-25
 
 ### 新增
