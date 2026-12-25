@@ -15,6 +15,7 @@ import { readSessionTitlesCached } from '../session/session-content.ts'
 import type { TaskRoundRuntime } from '../query/task-runtime.ts'
 import { resolveTaskSessionState, type TaskSessionState } from '../query/session-state.ts'
 import { deriveStatusEnteredAt } from '../tasks/status-entered.ts'
+import { roundTimingOf } from '../query/round-timing.ts'
 import { readableWorkspaceName, resolveWorkspaceNames, workspaceNameOfTask } from '../workspace-names.ts'
 import { listRegisteredWorkspaces } from '../workspace-registry.ts'
 import { ACTIVE_TASK_STATUSES } from '../query/tasks.ts'
@@ -62,6 +63,10 @@ export interface TaskView {
   workspaceIds: string[]
   priority: string
   round: number
+  /** 当前轮（= 最后一轮）开始：本轮 dispatch/continue timeline 时间（仅 review 投影；旧 Host 缺省）。 */
+  roundStartedAt?: number
+  /** 当前轮结束：进入待验收的时刻（仅 review 投影；旧 Host 缺省）。 */
+  roundEndedAt?: number
   pendingContinue: boolean
   primarySessionId?: string
   /** 主会话标题（只读派生；读不到/未加载/已删除时不带该字段）。 */
@@ -276,6 +281,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
     : primarySessionTitle !== undefined && primarySessionTitle !== ''
       ? 'ready' as const
       : dependencies?.sessionTitleStates?.get(task.primarySessionId) ?? (dependencies?.sessionTitleStates === undefined ? undefined : 'pending' as const)
+  const roundTiming = roundTimingOf(task)
   return {
     id: task.id,
     title: task.title,
@@ -286,6 +292,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
     workspaceIds: task.workspaceIds ?? (task.workspaceId !== '' ? [task.workspaceId] : []),
     priority: task.priority,
     round: task.round ?? 1,
+    ...(roundTiming !== undefined ? { roundStartedAt: roundTiming.startedAt, roundEndedAt: roundTiming.endedAt } : {}),
     pendingContinue: task.pendingInstruction !== undefined,
     ...(task.primarySessionId !== undefined ? { primarySessionId: task.primarySessionId } : {}),
     ...(primarySessionTitle !== undefined && primarySessionTitle !== '' ? { primarySessionTitle } : {}),

@@ -18,7 +18,7 @@ import {
   boardColumnOf, boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS, workspaceDisplayName,
   createHoverHysteresis, boardVisibleTasks, boardWorkspaceFilterOptions, boardWorkspaceFilterSummary,
   filterBoardTasks, hasBoardFilter, boardFilterActiveCount, EMPTY_BOARD_FILTER,
-  formatBoardTime, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
+  formatBoardTime, formatRoundWindow, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   archiveCount, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
   toggleBoardWorkspaceSelection,
@@ -1477,7 +1477,14 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                   )
                   const priorityText = t(priorityLabelKey(task.priority))
                   const roundText = formatRound(t, task.round)
-                  const cardTime = formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt)
+                  // 第 7 轮：待验收卡脚注 = 最后一轮开始 → 结束 · 时长；旧 Host 无字段时回退旧版单时间。
+                  const roundTimeText = column.id === 'review' ? formatRoundWindow(task.roundStartedAt, task.roundEndedAt) : ''
+                  const cardTime = roundTimeText !== '' ? roundTimeText : formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt)
+                  const hasRoundTime = roundTimeText !== ''
+                  // 轮次时间在「→」后拆成两段非断行文本：窄列优先在这里换行，不把「· 时长」单独丢到下一行。
+                  const roundArrowAt = hasRoundTime ? cardTime.indexOf(' → ') : -1
+                  const roundTimeFirst = roundArrowAt >= 0 ? cardTime.slice(0, roundArrowAt + 2) : ''
+                  const roundTimeSecond = roundArrowAt >= 0 ? cardTime.slice(roundArrowAt + 3) : ''
                   // 只有当前轮的运行数据才进底行；旧轮 runtime 不冒充本轮。
                   const showsRun = task.status === 'running' && task.runtime !== undefined && task.runtime.round === taskRoundOf(task)
                   // 未读标识只属于待验收列：本次进入 review 后还没打开过详情。
@@ -1698,11 +1705,18 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                         })}
                       </div>
                     )}
-                    <div className="dshc-board-card-foot">
+                    <div className="dshc-board-card-foot" data-round-time={hasRoundTime ? 'true' : undefined}>
                       <span className="dshc-board-card-run-group">
                         {showsRun ? <BoardRunStat runtime={task.runtime as TaskRuntimeView} t={t} /> : null}
                         {showsRun && cardTime !== '' ? <span className="dshc-board-card-sep" data-when-sep="true" aria-hidden>·</span> : null}
-                        {cardTime === '' ? null : <span className="dshc-board-card-when">{cardTime}</span>}
+                        {cardTime === '' ? null : roundArrowAt >= 0 ? (
+                          <span className="dshc-board-card-when" data-round-time="true">
+                            <span className="dshc-board-card-when-part">{roundTimeFirst}</span>{' '}
+                            <span className="dshc-board-card-when-part">{roundTimeSecond}</span>
+                          </span>
+                        ) : (
+                          <span className="dshc-board-card-when" data-round-time={hasRoundTime ? 'true' : undefined}>{cardTime}</span>
+                        )}
                       </span>
                       {(() => {
                         // 运行中/待验收共用同一数据源（task.capability enabled/total）；缺失则隐藏。

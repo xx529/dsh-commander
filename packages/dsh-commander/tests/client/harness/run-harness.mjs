@@ -48,6 +48,7 @@ const scripts = [
   { name: 'board-density.mjs', args: [clientPath] },
   { name: 'board-work-timeline.mjs', args: [clientPath] },
   { name: 'board-conclusion-tags.mjs', args: [clientPath] },
+  { name: 'board-round-time.mjs', args: [clientPath] },
   { name: 'board-work-timeline-responsive.mjs', args: [] },
   { name: 'board-motion.mjs', args: [clientPath] },
   { name: 'board-hover.mjs', args: [clientPath] },
@@ -85,5 +86,5 @@ for (const script of scripts) {
   if (result.status !== 0) failed += 1
 }
 
-console.log(failed === 0 ? '\n[harness] PASS (smoke + board-card + board-density + board-work-timeline + board-conclusion-tags + board-work-timeline-responsive + board-motion + board-hover + board-drawer-input + board-task-reference + board-dependency-gate + board-edge-label + board-filter-edges + board-filter-scroll + board-keyword-hide + board-activity + interact + bubble + quick + counts + board-panel + attention + approval-reject + peek-actions + expired-click + transcript-scroll + message-images + dispatch-timeout + open-session-main + workspace-mention + injection-titles + window-ball + hover-trigger)' : `\n[harness] FAIL (${failed} script(s))`)
+console.log(failed === 0 ? '\n[harness] PASS (smoke + board-card + board-density + board-work-timeline + board-conclusion-tags + board-round-time + board-work-timeline-responsive + board-motion + board-hover + board-drawer-input + board-task-reference + board-dependency-gate + board-edge-label + board-filter-edges + board-filter-scroll + board-keyword-hide + board-activity + interact + bubble + quick + counts + board-panel + attention + approval-reject + peek-actions + expired-click + transcript-scroll + message-images + dispatch-timeout + open-session-main + workspace-mention + injection-titles + window-ball + hover-trigger)' : `\n[harness] FAIL (${failed} script(s))`)
 process.exit(failed === 0 ? 0 : 1)

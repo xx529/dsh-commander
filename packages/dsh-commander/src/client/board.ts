@@ -896,6 +896,44 @@ export function formatBoardTime(at: number | undefined): string {
 }
 
 /* ---------------------------------------------------------------------------
+ * 待验收卡底部「最后一轮起止 + 时长」（2026-12-25 第 7 轮）
+ * 本地时区短格式：12/25 10:20 → 10:36 · 16m；跨天：12/24 23:50 → 12/25 00:10 · 20m。
+ * 缺结束时间：只显示开始时间（不画箭头/时长）；两者皆缺 → ''（调用方回退旧版时间）。
+ * ------------------------------------------------------------------------- */
+
+const roundClockOf = (at: number | undefined): { day: string; time: string; key: string } | undefined => {
+  if (at === undefined || !Number.isFinite(at) || at <= 0) return undefined
+  const date = new Date(at)
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  const hour = String(date.getHours()).padStart(2, '0')
+  const minute = String(date.getMinutes()).padStart(2, '0')
+  return { day: `${month}/${day}`, time: `${hour}:${minute}`, key: `${String(date.getFullYear())}-${month}-${day}` }
+}
+
+/** 轮次时长（短）：<1m / 16m / 1h / 1h 5m。负数按 0 处理。 */
+export function formatRoundDuration(ms: number): string {
+  const total = Number.isFinite(ms) ? Math.max(0, ms) : 0
+  const totalMinutes = Math.floor(total / 60_000)
+  if (totalMinutes < 1) return '<1m'
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+  if (hours === 0) return `${String(totalMinutes)}m`
+  return minutes === 0 ? `${String(hours)}h` : `${String(hours)}h ${String(minutes)}m`
+}
+
+/** 待验收卡「最后一轮起止 + 时长」短文案；无有效字段 → ''（调用方回退旧版单时间）。 */
+export function formatRoundWindow(startedAt: number | undefined, endedAt: number | undefined): string {
+  const start = roundClockOf(startedAt)
+  const end = roundClockOf(endedAt)
+  if (start === undefined && end === undefined) return ''
+  if (start === undefined) return `${end?.day ?? ''} ${end?.time ?? ''}`.trim()
+  if (end === undefined) return `${start.day} ${start.time}`
+  const endText = end.key === start.key ? end.time : `${end.day} ${end.time}`
+  return `${start.day} ${start.time} → ${endText} · ${formatRoundDuration((endedAt as number) - (startedAt as number))}`
+}
+
+/* ---------------------------------------------------------------------------
  * Task detail feed (M3 detail drawer, scheme D)
  *
  * The drawer tells one chronological story: the Host `timeline` is the spine,

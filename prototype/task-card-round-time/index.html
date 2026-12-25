@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>待验收卡 · 最后一轮起止 + 时长</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <span class="brand-name">待验收卡 · 最后一轮起止 + 时长</span>
+      <span class="badge-proto">PROTOTYPE</span>
+    </div>
+    <div class="topmeta" id="topmeta"></div>
+  </header>
+  <main class="stage">
+    <div class="column">
+      <div class="column-head"><span>待验收</span><span id="count" class="count"></span></div>
+      <div class="board" id="board"></div>
+    </div>
+    <aside class="notes">
+      <h2>本轮要验证什么</h2>
+      <p>待验收卡底部时间：<b>最后一轮开始 → 结束 · 时长</b>（本地时区短格式）。</p>
+      <ul>
+        <li>同一天：结束只写时间 <code>12/25 10:20 → 10:44 · 24m</code></li>
+        <li>跨天：结束带上日期 <code>12/24 23:50 → 12/25 00:10 · 20m</code></li>
+        <li>时长：<code>&lt;1m</code> / <code>Nm</code> / <code>1h</code> / <code>1h Nm</code></li>
+        <li>缺结束：只写开始时间，不画箭头和时长</li>
+        <li>旧记录无轮次字段：回退旧版单时间（不变）</li>
+      </ul>
+      <p class="muted">这是只读原型：不改验收/状态机；与生产共用 class 命名与布局规则。</p>
+    </aside>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
