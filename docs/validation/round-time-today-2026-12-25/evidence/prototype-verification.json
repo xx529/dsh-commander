@@ -1,0 +1,858 @@
+{
+  "date": "2026-12-25T03:41:55.737Z",
+  "widths": [
+    252,
+    220,
+    196,
+    164
+  ],
+  "expected": {
+    "same-24": "今日 10:20 → 10:44 · 24m",
+    "same-6": "今日 10:30 → 10:36 · 6m",
+    "cross-day": "12/24 23:50 → 今日 00:10 · 20m",
+    "hours": "今日 08:00 → 09:40 · 1h 40m",
+    "exact-hour": "今日 08:00 → 09:00 · 1h",
+    "subminute": "今日 10:36 → 10:36 · <1m",
+    "missing-end": "今日 10:30",
+    "legacy-today": "今日 10:15"
+  },
+  "legacyFallback": "12/24 19:28",
+  "summary": {
+    "164": [
+      {
+        "id": "same-24",
+        "text": "今日 10:20 → 10:44 · 24m",
+        "lines": 1,
+        "whenW": 126.1,
+        "whenH": 14,
+        "footH": 38,
+        "capWrapped": true
+      },
+      {
+        "id": "same-6",
+        "text": "今日 10:30 → 10:36 · 6m",
+        "lines": 1,
+        "whenW": 119.7,
+        "whenH": 14,
+        "footH": 38,
+        "capWrapped": true
+      },
+      {
+        "id": "cross-day",
+        "text": "12/24 23:50 → 今日 00:10 · 20m",
+        "lines": 2,
+        "whenW": 138,
+        "whenH": 28,
+        "footH": 52,
+        "capWrapped": true
+      },
+      {
+        "id": "hours",
+        "text": "今日 08:00 → 09:40 · 1h 40m",
+        "lines": 2,
+        "whenW": 138,
+        "whenH": 28,
+        "footH": 52,
+        "capWrapped": true
+      },
+      {
+        "id": "exact-hour",
+        "text": "今日 08:00 → 09:00 · 1h",
+        "lines": 1,
+        "whenW": 116.9,
+        "whenH": 14,
+        "footH": 38,
+        "capWrapped": true
+      },
+      {
+        "id": "subminute",
+        "text": "今日 10:36 → 10:36 · <1m",
+        "lines": 1,
+        "whenW": 126.1,
+        "whenH": 14,
+        "footH": 38,
+        "capWrapped": true
+      },
+      {
+        "id": "missing-end",
+        "text": "今日 10:30",
+        "lines": 1,
+        "whenW": 51.7,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "legacy",
+        "text": "12/24 19:28",
+        "lines": 1,
+        "whenW": 60.5,
+        "whenH": 12,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "legacy-today",
+        "text": "今日 10:15",
+        "lines": 1,
+        "whenW": 51.7,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      }
+    ],
+    "196": [
+      {
+        "id": "same-24",
+        "text": "今日 10:20 → 10:44 · 24m",
+        "lines": 1,
+        "whenW": 126.1,
+        "whenH": 14,
+        "footH": 38,
+        "capWrapped": true
+      },
+      {
+        "id": "same-6",
+        "text": "今日 10:30 → 10:36 · 6m",
+        "lines": 1,
+        "whenW": 119.7,
+        "whenH": 14,
+        "footH": 38,
+        "capWrapped": true
+      },
+      {
+        "id": "cross-day",
+        "text": "12/24 23:50 → 今日 00:10 · 20m",
+        "lines": 1,
+        "whenW": 157.8,
+        "whenH": 14,
+        "footH": 38,
+        "capWrapped": true
+      },
+      {
+        "id": "hours",
+        "text": "今日 08:00 → 09:40 · 1h 40m",
+        "lines": 1,
+        "whenW": 141.4,
+        "whenH": 14,
+        "footH": 38,
+        "capWrapped": true
+      },
+      {
+        "id": "exact-hour",
+        "text": "今日 08:00 → 09:00 · 1h",
+        "lines": 1,
+        "whenW": 116.9,
+        "whenH": 14,
+        "footH": 38,
+        "capWrapped": true
+      },
+      {
+        "id": "subminute",
+        "text": "今日 10:36 → 10:36 · <1m",
+        "lines": 1,
+        "whenW": 126.1,
+        "whenH": 14,
+        "footH": 38,
+        "capWrapped": true
+      },
+      {
+        "id": "missing-end",
+        "text": "今日 10:30",
+        "lines": 1,
+        "whenW": 51.7,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "legacy",
+        "text": "12/24 19:28",
+        "lines": 1,
+        "whenW": 60.5,
+        "whenH": 12,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "legacy-today",
+        "text": "今日 10:15",
+        "lines": 1,
+        "whenW": 51.7,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      }
+    ],
+    "220": [
+      {
+        "id": "same-24",
+        "text": "今日 10:20 → 10:44 · 24m",
+        "lines": 1,
+        "whenW": 126.1,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "same-6",
+        "text": "今日 10:30 → 10:36 · 6m",
+        "lines": 1,
+        "whenW": 119.7,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "cross-day",
+        "text": "12/24 23:50 → 今日 00:10 · 20m",
+        "lines": 1,
+        "whenW": 157.8,
+        "whenH": 14,
+        "footH": 38,
+        "capWrapped": true
+      },
+      {
+        "id": "hours",
+        "text": "今日 08:00 → 09:40 · 1h 40m",
+        "lines": 1,
+        "whenW": 141.4,
+        "whenH": 14,
+        "footH": 38,
+        "capWrapped": true
+      },
+      {
+        "id": "exact-hour",
+        "text": "今日 08:00 → 09:00 · 1h",
+        "lines": 1,
+        "whenW": 116.9,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "subminute",
+        "text": "今日 10:36 → 10:36 · <1m",
+        "lines": 1,
+        "whenW": 126.1,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "missing-end",
+        "text": "今日 10:30",
+        "lines": 1,
+        "whenW": 51.7,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "legacy",
+        "text": "12/24 19:28",
+        "lines": 1,
+        "whenW": 60.5,
+        "whenH": 12,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "legacy-today",
+        "text": "今日 10:15",
+        "lines": 1,
+        "whenW": 51.7,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      }
+    ],
+    "252": [
+      {
+        "id": "same-24",
+        "text": "今日 10:20 → 10:44 · 24m",
+        "lines": 1,
+        "whenW": 126.1,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "same-6",
+        "text": "今日 10:30 → 10:36 · 6m",
+        "lines": 1,
+        "whenW": 119.7,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "cross-day",
+        "text": "12/24 23:50 → 今日 00:10 · 20m",
+        "lines": 1,
+        "whenW": 157.8,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "hours",
+        "text": "今日 08:00 → 09:40 · 1h 40m",
+        "lines": 1,
+        "whenW": 141.4,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "exact-hour",
+        "text": "今日 08:00 → 09:00 · 1h",
+        "lines": 1,
+        "whenW": 116.9,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "subminute",
+        "text": "今日 10:36 → 10:36 · <1m",
+        "lines": 1,
+        "whenW": 126.1,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "missing-end",
+        "text": "今日 10:30",
+        "lines": 1,
+        "whenW": 51.7,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "legacy",
+        "text": "12/24 19:28",
+        "lines": 1,
+        "whenW": 60.5,
+        "whenH": 12,
+        "footH": 21,
+        "capWrapped": false
+      },
+      {
+        "id": "legacy-today",
+        "text": "今日 10:15",
+        "lines": 1,
+        "whenW": 51.7,
+        "whenH": 14,
+        "footH": 21,
+        "capWrapped": false
+      }
+    ]
+  },
+  "checks": {
+    "w=252：页面无横向滚动": {
+      "pass": true,
+      "detail": "scroll=1440 vs 1440"
+    },
+    "w=252：卡宽生效（252）": {
+      "pass": true,
+      "detail": "252"
+    },
+    "w=252 same-24：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:20 → 10:44 · 24m\" != \"今日 10:20 → 10:44 · 24m\""
+    },
+    "w=252 same-24：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":161.1,\"footLeft\":35,\"footRight\":261}"
+    },
+    "w=252 same-24：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226,\"textOverflow\":\"clip\"}"
+    },
+    "w=252 same-6：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:30 → 10:36 · 6m\" != \"今日 10:30 → 10:36 · 6m\""
+    },
+    "w=252 same-6：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":154.7,\"footLeft\":35,\"footRight\":261}"
+    },
+    "w=252 same-6：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226,\"textOverflow\":\"clip\"}"
+    },
+    "w=252 cross-day：短格式文案正确": {
+      "pass": true,
+      "detail": "\"12/24 23:50 → 今日 00:10 · 20m\" != \"12/24 23:50 → 今日 00:10 · 20m\""
+    },
+    "w=252 cross-day：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":192.8,\"footLeft\":35,\"footRight\":261}"
+    },
+    "w=252 cross-day：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226,\"textOverflow\":\"clip\"}"
+    },
+    "w=252 hours：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 08:00 → 09:40 · 1h 40m\" != \"今日 08:00 → 09:40 · 1h 40m\""
+    },
+    "w=252 hours：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":176.4,\"footLeft\":35,\"footRight\":261}"
+    },
+    "w=252 hours：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226,\"textOverflow\":\"clip\"}"
+    },
+    "w=252 exact-hour：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 08:00 → 09:00 · 1h\" != \"今日 08:00 → 09:00 · 1h\""
+    },
+    "w=252 exact-hour：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":151.9,\"footLeft\":35,\"footRight\":261}"
+    },
+    "w=252 exact-hour：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226,\"textOverflow\":\"clip\"}"
+    },
+    "w=252 subminute：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:36 → 10:36 · <1m\" != \"今日 10:36 → 10:36 · <1m\""
+    },
+    "w=252 subminute：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":161.1,\"footLeft\":35,\"footRight\":261}"
+    },
+    "w=252 subminute：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226,\"textOverflow\":\"clip\"}"
+    },
+    "w=252 missing-end：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:30\" != \"今日 10:30\""
+    },
+    "w=252 missing-end：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":86.7,\"footLeft\":35,\"footRight\":261}"
+    },
+    "w=252 missing-end：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226,\"textOverflow\":\"clip\"}"
+    },
+    "w=252 legacy：短格式文案正确": {
+      "pass": true,
+      "detail": "\"12/24 19:28\" != \"12/24 19:28\""
+    },
+    "w=252 legacy：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":95.5,\"footLeft\":35,\"footRight\":261}"
+    },
+    "w=252 legacy：卡片无横向溢出 / 非裁剪（whiteSpace=nowrap）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226,\"textOverflow\":\"clip\"}"
+    },
+    "w=252 legacy-today：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:15\" != \"今日 10:15\""
+    },
+    "w=252 legacy-today：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":86.7,\"footLeft\":35,\"footRight\":261}"
+    },
+    "w=252 legacy-today：卡片无横向溢出 / 非裁剪（whiteSpace=nowrap）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":250,\"cardClientW\":250,\"footScrollW\":226,\"footClientW\":226,\"textOverflow\":\"clip\"}"
+    },
+    "w=252：旧记录回退不含箭头/时长": {
+      "pass": true,
+      "detail": "12/24 19:28"
+    },
+    "w=252：缺结束只显示开始（无箭头/时长）": {
+      "pass": true,
+      "detail": "今日 10:30"
+    },
+    "w=220：页面无横向滚动": {
+      "pass": true,
+      "detail": "scroll=1440 vs 1440"
+    },
+    "w=220：卡宽生效（220）": {
+      "pass": true,
+      "detail": "220"
+    },
+    "w=220 same-24：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:20 → 10:44 · 24m\" != \"今日 10:20 → 10:44 · 24m\""
+    },
+    "w=220 same-24：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":161.1,\"footLeft\":35,\"footRight\":229}"
+    },
+    "w=220 same-24：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":218,\"cardClientW\":218,\"footScrollW\":194,\"footClientW\":194,\"textOverflow\":\"clip\"}"
+    },
+    "w=220 same-6：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:30 → 10:36 · 6m\" != \"今日 10:30 → 10:36 · 6m\""
+    },
+    "w=220 same-6：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":154.7,\"footLeft\":35,\"footRight\":229}"
+    },
+    "w=220 same-6：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":218,\"cardClientW\":218,\"footScrollW\":194,\"footClientW\":194,\"textOverflow\":\"clip\"}"
+    },
+    "w=220 cross-day：短格式文案正确": {
+      "pass": true,
+      "detail": "\"12/24 23:50 → 今日 00:10 · 20m\" != \"12/24 23:50 → 今日 00:10 · 20m\""
+    },
+    "w=220 cross-day：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":192.8,\"footLeft\":35,\"footRight\":229}"
+    },
+    "w=220 cross-day：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":218,\"cardClientW\":218,\"footScrollW\":194,\"footClientW\":194,\"textOverflow\":\"clip\"}"
+    },
+    "w=220 hours：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 08:00 → 09:40 · 1h 40m\" != \"今日 08:00 → 09:40 · 1h 40m\""
+    },
+    "w=220 hours：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":176.4,\"footLeft\":35,\"footRight\":229}"
+    },
+    "w=220 hours：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":218,\"cardClientW\":218,\"footScrollW\":194,\"footClientW\":194,\"textOverflow\":\"clip\"}"
+    },
+    "w=220 exact-hour：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 08:00 → 09:00 · 1h\" != \"今日 08:00 → 09:00 · 1h\""
+    },
+    "w=220 exact-hour：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":151.9,\"footLeft\":35,\"footRight\":229}"
+    },
+    "w=220 exact-hour：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":218,\"cardClientW\":218,\"footScrollW\":194,\"footClientW\":194,\"textOverflow\":\"clip\"}"
+    },
+    "w=220 subminute：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:36 → 10:36 · <1m\" != \"今日 10:36 → 10:36 · <1m\""
+    },
+    "w=220 subminute：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":161.1,\"footLeft\":35,\"footRight\":229}"
+    },
+    "w=220 subminute：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":218,\"cardClientW\":218,\"footScrollW\":194,\"footClientW\":194,\"textOverflow\":\"clip\"}"
+    },
+    "w=220 missing-end：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:30\" != \"今日 10:30\""
+    },
+    "w=220 missing-end：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":86.7,\"footLeft\":35,\"footRight\":229}"
+    },
+    "w=220 missing-end：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":218,\"cardClientW\":218,\"footScrollW\":194,\"footClientW\":194,\"textOverflow\":\"clip\"}"
+    },
+    "w=220 legacy：短格式文案正确": {
+      "pass": true,
+      "detail": "\"12/24 19:28\" != \"12/24 19:28\""
+    },
+    "w=220 legacy：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":95.5,\"footLeft\":35,\"footRight\":229}"
+    },
+    "w=220 legacy：卡片无横向溢出 / 非裁剪（whiteSpace=nowrap）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":218,\"cardClientW\":218,\"footScrollW\":194,\"footClientW\":194,\"textOverflow\":\"clip\"}"
+    },
+    "w=220 legacy-today：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:15\" != \"今日 10:15\""
+    },
+    "w=220 legacy-today：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":86.7,\"footLeft\":35,\"footRight\":229}"
+    },
+    "w=220 legacy-today：卡片无横向溢出 / 非裁剪（whiteSpace=nowrap）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":218,\"cardClientW\":218,\"footScrollW\":194,\"footClientW\":194,\"textOverflow\":\"clip\"}"
+    },
+    "w=220：旧记录回退不含箭头/时长": {
+      "pass": true,
+      "detail": "12/24 19:28"
+    },
+    "w=220：缺结束只显示开始（无箭头/时长）": {
+      "pass": true,
+      "detail": "今日 10:30"
+    },
+    "w=196：页面无横向滚动": {
+      "pass": true,
+      "detail": "scroll=1440 vs 1440"
+    },
+    "w=196：卡宽生效（196）": {
+      "pass": true,
+      "detail": "196"
+    },
+    "w=196 same-24：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:20 → 10:44 · 24m\" != \"今日 10:20 → 10:44 · 24m\""
+    },
+    "w=196 same-24：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":161.1,\"footLeft\":35,\"footRight\":205}"
+    },
+    "w=196 same-24：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":194,\"cardClientW\":194,\"footScrollW\":170,\"footClientW\":170,\"textOverflow\":\"clip\"}"
+    },
+    "w=196 same-6：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:30 → 10:36 · 6m\" != \"今日 10:30 → 10:36 · 6m\""
+    },
+    "w=196 same-6：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":154.7,\"footLeft\":35,\"footRight\":205}"
+    },
+    "w=196 same-6：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":194,\"cardClientW\":194,\"footScrollW\":170,\"footClientW\":170,\"textOverflow\":\"clip\"}"
+    },
+    "w=196 cross-day：短格式文案正确": {
+      "pass": true,
+      "detail": "\"12/24 23:50 → 今日 00:10 · 20m\" != \"12/24 23:50 → 今日 00:10 · 20m\""
+    },
+    "w=196 cross-day：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":192.8,\"footLeft\":35,\"footRight\":205}"
+    },
+    "w=196 cross-day：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":194,\"cardClientW\":194,\"footScrollW\":170,\"footClientW\":170,\"textOverflow\":\"clip\"}"
+    },
+    "w=196 hours：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 08:00 → 09:40 · 1h 40m\" != \"今日 08:00 → 09:40 · 1h 40m\""
+    },
+    "w=196 hours：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":176.4,\"footLeft\":35,\"footRight\":205}"
+    },
+    "w=196 hours：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":194,\"cardClientW\":194,\"footScrollW\":170,\"footClientW\":170,\"textOverflow\":\"clip\"}"
+    },
+    "w=196 exact-hour：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 08:00 → 09:00 · 1h\" != \"今日 08:00 → 09:00 · 1h\""
+    },
+    "w=196 exact-hour：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":151.9,\"footLeft\":35,\"footRight\":205}"
+    },
+    "w=196 exact-hour：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":194,\"cardClientW\":194,\"footScrollW\":170,\"footClientW\":170,\"textOverflow\":\"clip\"}"
+    },
+    "w=196 subminute：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:36 → 10:36 · <1m\" != \"今日 10:36 → 10:36 · <1m\""
+    },
+    "w=196 subminute：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":161.1,\"footLeft\":35,\"footRight\":205}"
+    },
+    "w=196 subminute：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":194,\"cardClientW\":194,\"footScrollW\":170,\"footClientW\":170,\"textOverflow\":\"clip\"}"
+    },
+    "w=196 missing-end：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:30\" != \"今日 10:30\""
+    },
+    "w=196 missing-end：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":86.7,\"footLeft\":35,\"footRight\":205}"
+    },
+    "w=196 missing-end：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":194,\"cardClientW\":194,\"footScrollW\":170,\"footClientW\":170,\"textOverflow\":\"clip\"}"
+    },
+    "w=196 legacy：短格式文案正确": {
+      "pass": true,
+      "detail": "\"12/24 19:28\" != \"12/24 19:28\""
+    },
+    "w=196 legacy：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":95.5,\"footLeft\":35,\"footRight\":205}"
+    },
+    "w=196 legacy：卡片无横向溢出 / 非裁剪（whiteSpace=nowrap）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":194,\"cardClientW\":194,\"footScrollW\":170,\"footClientW\":170,\"textOverflow\":\"clip\"}"
+    },
+    "w=196 legacy-today：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:15\" != \"今日 10:15\""
+    },
+    "w=196 legacy-today：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":86.7,\"footLeft\":35,\"footRight\":205}"
+    },
+    "w=196 legacy-today：卡片无横向溢出 / 非裁剪（whiteSpace=nowrap）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":194,\"cardClientW\":194,\"footScrollW\":170,\"footClientW\":170,\"textOverflow\":\"clip\"}"
+    },
+    "w=196：旧记录回退不含箭头/时长": {
+      "pass": true,
+      "detail": "12/24 19:28"
+    },
+    "w=196：缺结束只显示开始（无箭头/时长）": {
+      "pass": true,
+      "detail": "今日 10:30"
+    },
+    "w=164：页面无横向滚动": {
+      "pass": true,
+      "detail": "scroll=1440 vs 1440"
+    },
+    "w=164：卡宽生效（164）": {
+      "pass": true,
+      "detail": "164"
+    },
+    "w=164 same-24：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:20 → 10:44 · 24m\" != \"今日 10:20 → 10:44 · 24m\""
+    },
+    "w=164 same-24：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":161.1,\"footLeft\":35,\"footRight\":173}"
+    },
+    "w=164 same-24：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":162,\"cardClientW\":162,\"footScrollW\":138,\"footClientW\":138,\"textOverflow\":\"clip\"}"
+    },
+    "w=164 same-6：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:30 → 10:36 · 6m\" != \"今日 10:30 → 10:36 · 6m\""
+    },
+    "w=164 same-6：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":154.7,\"footLeft\":35,\"footRight\":173}"
+    },
+    "w=164 same-6：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":162,\"cardClientW\":162,\"footScrollW\":138,\"footClientW\":138,\"textOverflow\":\"clip\"}"
+    },
+    "w=164 cross-day：短格式文案正确": {
+      "pass": true,
+      "detail": "\"12/24 23:50 → 今日 00:10 · 20m\" != \"12/24 23:50 → 今日 00:10 · 20m\""
+    },
+    "w=164 cross-day：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":117.3,\"footLeft\":35,\"footRight\":173}"
+    },
+    "w=164 cross-day：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":162,\"cardClientW\":162,\"footScrollW\":138,\"footClientW\":138,\"textOverflow\":\"clip\"}"
+    },
+    "w=164 hours：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 08:00 → 09:40 · 1h 40m\" != \"今日 08:00 → 09:40 · 1h 40m\""
+    },
+    "w=164 hours：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":109.7,\"footLeft\":35,\"footRight\":173}"
+    },
+    "w=164 hours：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":162,\"cardClientW\":162,\"footScrollW\":138,\"footClientW\":138,\"textOverflow\":\"clip\"}"
+    },
+    "w=164 exact-hour：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 08:00 → 09:00 · 1h\" != \"今日 08:00 → 09:00 · 1h\""
+    },
+    "w=164 exact-hour：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":151.9,\"footLeft\":35,\"footRight\":173}"
+    },
+    "w=164 exact-hour：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":162,\"cardClientW\":162,\"footScrollW\":138,\"footClientW\":138,\"textOverflow\":\"clip\"}"
+    },
+    "w=164 subminute：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:36 → 10:36 · <1m\" != \"今日 10:36 → 10:36 · <1m\""
+    },
+    "w=164 subminute：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":161.1,\"footLeft\":35,\"footRight\":173}"
+    },
+    "w=164 subminute：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":162,\"cardClientW\":162,\"footScrollW\":138,\"footClientW\":138,\"textOverflow\":\"clip\"}"
+    },
+    "w=164 missing-end：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:30\" != \"今日 10:30\""
+    },
+    "w=164 missing-end：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":86.7,\"footLeft\":35,\"footRight\":173}"
+    },
+    "w=164 missing-end：卡片无横向溢出 / 非裁剪（whiteSpace=normal）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":162,\"cardClientW\":162,\"footScrollW\":138,\"footClientW\":138,\"textOverflow\":\"clip\"}"
+    },
+    "w=164 legacy：短格式文案正确": {
+      "pass": true,
+      "detail": "\"12/24 19:28\" != \"12/24 19:28\""
+    },
+    "w=164 legacy：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":95.5,\"footLeft\":35,\"footRight\":173}"
+    },
+    "w=164 legacy：卡片无横向溢出 / 非裁剪（whiteSpace=nowrap）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":162,\"cardClientW\":162,\"footScrollW\":138,\"footClientW\":138,\"textOverflow\":\"clip\"}"
+    },
+    "w=164 legacy-today：短格式文案正确": {
+      "pass": true,
+      "detail": "\"今日 10:15\" != \"今日 10:15\""
+    },
+    "w=164 legacy-today：时间文本完整不溢出（right ≤ foot right）": {
+      "pass": true,
+      "detail": "{\"whenLeft\":35,\"whenRight\":86.7,\"footLeft\":35,\"footRight\":173}"
+    },
+    "w=164 legacy-today：卡片无横向溢出 / 非裁剪（whiteSpace=nowrap）": {
+      "pass": true,
+      "detail": "{\"cardScrollW\":162,\"cardClientW\":162,\"footScrollW\":138,\"footClientW\":138,\"textOverflow\":\"clip\"}"
+    },
+    "w=164：旧记录回退不含箭头/时长": {
+      "pass": true,
+      "detail": "12/24 19:28"
+    },
+    "w=164：缺结束只显示开始（无箭头/时长）": {
+      "pass": true,
+      "detail": "今日 10:30"
+    },
+    "页面无 JS 异常": {
+      "pass": true,
+      "detail": ""
+    }
+  },
+  "failed": [],
+  "pageErrors": []
+}

@@ -1,0 +1,9 @@
+1049-
+1050:  dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.5.5/dsh-commander-0.5.5-release.tgz:
+1051-    resolution: {integrity: sha512-KmGJGbr57F8y5pgi0Vfv3K0jHH2408BG1MOSiSeDkBn5cDiYj7Sy78on6BDMf/mPKoUr3NunrGEqC5lqJ9FwLw==, tarball: https://github.com/xx529/dsh-commander/releases/download/v0.5.5/dsh-commander-0.5.5-release.tgz}
+1052-    version: 0.5.5
+--
+2935-
+2936:  dsh-commander@https://github.com/xx529/dsh-commander/releases/download/v0.5.5/dsh-commander-0.5.5-release.tgz: {}
+2937-
+2938-  dsh-context@0.99.0(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/schemastery@3.20.1)(react@18.3.1):
