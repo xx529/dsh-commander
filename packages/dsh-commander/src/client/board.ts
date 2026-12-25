@@ -885,11 +885,34 @@ export function canRestoreTask(task: TaskView): boolean {
   return task.status === 'archived' || task.status === 'cancelled'
 }
 
-/** Format an absolute timestamp for a card (short, host-locale aware). */
-export function formatBoardTime(at: number | undefined): string {
+/** 时间短格式选项：`now` 可注入（测试/原型固定今天）；`todayLabel` 由调用方按语言传入（zh 今日 / en Today）。 */
+export interface TimeDisplayOptions {
+  now?: number
+  todayLabel?: string
+}
+
+/** 本地时区「今天」的日键（YYYY-M-D）；用于同一天判断（与 now 同一本地日）。 */
+function localDayKeyOf(at: number): string {
+  const d = new Date(at)
+  return `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/**
+ * Format an absolute timestamp for a card (short, host-locale aware).
+ * 2026-12-25 第 8 轮：本地时区当天 → `今日 10:15`（英文由调用方传 Today）；其它日期仍 `toLocaleString` 旧短格式。
+ * 「今天」按本地日界；`options.now` 可注入用于测试。
+ */
+export function formatBoardTime(at: number | undefined, options: TimeDisplayOptions = {}): string {
   if (at === undefined || !Number.isFinite(at) || at <= 0) return ''
   try {
-    return new Date(at).toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    const date = new Date(at)
+    const now = options.now !== undefined && Number.isFinite(options.now) ? options.now : Date.now()
+    if (localDayKeyOf(at) === localDayKeyOf(now)) {
+      const hh = String(date.getHours()).padStart(2, '0')
+      const mm = String(date.getMinutes()).padStart(2, '0')
+      return `${options.todayLabel ?? '今日'} ${hh}:${mm}`
+    }
+    return date.toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
   } catch {
     return ''
   }
@@ -922,15 +945,23 @@ export function formatRoundDuration(ms: number): string {
   return minutes === 0 ? `${String(hours)}h` : `${String(hours)}h ${String(minutes)}m`
 }
 
-/** 待验收卡「最后一轮起止 + 时长」短文案；无有效字段 → ''（调用方回退旧版单时间）。 */
-export function formatRoundWindow(startedAt: number | undefined, endedAt: number | undefined): string {
+/**
+ * 待验收卡「最后一轮起止 + 时长」短文案；无有效字段 → ''（调用方回退旧版单时间）。
+ * 2026-12-25 第 8 轮：「今天」按本地日界逐端点判断——同一本地日：今日 10:20 → 10:44 · 24m；
+ * 跨天时每个端点各自显示「今日」或 MM/DD（如 12/24 23:50 → 今日 00:10 · 20m）；时长计算不变。
+ */
+export function formatRoundWindow(startedAt: number | undefined, endedAt: number | undefined, options: TimeDisplayOptions = {}): string {
   const start = roundClockOf(startedAt)
   const end = roundClockOf(endedAt)
   if (start === undefined && end === undefined) return ''
-  if (start === undefined) return `${end?.day ?? ''} ${end?.time ?? ''}`.trim()
-  if (end === undefined) return `${start.day} ${start.time}`
-  const endText = end.key === start.key ? end.time : `${end.day} ${end.time}`
-  return `${start.day} ${start.time} → ${endText} · ${formatRoundDuration((endedAt as number) - (startedAt as number))}`
+  const now = options.now !== undefined && Number.isFinite(options.now) ? options.now : Date.now()
+  const nowKey = localDayKeyOf(now)
+  const todayLabel = options.todayLabel ?? '今日'
+  const stamp = (clock: { day: string; time: string; key: string }): string => clock.key === nowKey ? `${todayLabel} ${clock.time}` : `${clock.day} ${clock.time}`
+  if (start === undefined) return end === undefined ? '' : stamp(end)
+  if (end === undefined) return stamp(start)
+  const endText = end.key === start.key ? end.time : stamp(end)
+  return `${stamp(start)} → ${endText} · ${formatRoundDuration((endedAt as number) - (startedAt as number))}`
 }
 
 /* ---------------------------------------------------------------------------

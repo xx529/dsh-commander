@@ -81,13 +81,14 @@ const pad = (n) => String(n).padStart(2, '0')
 const fmt = (d) => `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 const at = (m, d, h, mi) => new Date(2026, m - 1, d, h, mi, 0, 0).getTime()
 const EXPECTED = {
-  'same-24': '12/25 10:20 → 10:44 · 24m',
-  'same-6': '12/25 10:30 → 10:36 · 6m',
-  'cross-day': '12/24 23:50 → 12/25 00:10 · 20m',
-  'hours': '12/25 08:00 → 09:40 · 1h 40m',
-  'exact-hour': '12/25 08:00 → 09:00 · 1h',
-  'subminute': '12/25 10:36 → 10:36 · <1m',
-  'missing-end': '12/25 10:30',
+  'same-24': '今日 10:20 → 10:44 · 24m',
+  'same-6': '今日 10:30 → 10:36 · 6m',
+  'cross-day': '12/24 23:50 → 今日 00:10 · 20m',
+  'hours': '今日 08:00 → 09:40 · 1h 40m',
+  'exact-hour': '今日 08:00 → 09:00 · 1h',
+  'subminute': '今日 10:36 → 10:36 · <1m',
+  'missing-end': '今日 10:30',
+  'legacy-today': '今日 10:15',
 }
 let LEGACY_FALLBACK = ''
 

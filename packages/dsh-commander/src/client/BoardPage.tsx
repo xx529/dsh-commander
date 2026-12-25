@@ -1478,8 +1478,8 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                   const priorityText = t(priorityLabelKey(task.priority))
                   const roundText = formatRound(t, task.round)
                   // 第 7 轮：待验收卡脚注 = 最后一轮开始 → 结束 · 时长；旧 Host 无字段时回退旧版单时间。
-                  const roundTimeText = column.id === 'review' ? formatRoundWindow(task.roundStartedAt, task.roundEndedAt) : ''
-                  const cardTime = roundTimeText !== '' ? roundTimeText : formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt)
+                  const roundTimeText = column.id === 'review' ? formatRoundWindow(task.roundStartedAt, task.roundEndedAt, { todayLabel: t('board.time.today') }) : ''
+                  const cardTime = roundTimeText !== '' ? roundTimeText : formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt, { todayLabel: t('board.time.today') })
                   const hasRoundTime = roundTimeText !== ''
                   // 轮次时间在「→」后拆成两段非断行文本：窄列优先在这里换行，不把「· 时长」单独丢到下一行。
                   const roundArrowAt = hasRoundTime ? cardTime.indexOf(' → ') : -1

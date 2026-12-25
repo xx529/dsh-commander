@@ -297,7 +297,7 @@ export function ArchivePane({ store, t, workspaces, workspaceName, allTotal, onR
                         <article key={task.id} className="dshc-archive-card" data-status={task.status}>
                           <div className="dshc-archive-card-top">
                             <span className="dshc-archive-card-type">{t(statusLabelKey(task.status))}</span>
-                            <time>{formatBoardTime(task.updatedAt)}</time>
+                            <time>{formatBoardTime(task.updatedAt, { todayLabel: t('board.time.today') })}</time>
                           </div>
                           <h4>{task.title ?? task.id}</h4>
                           <div className="dshc-archive-card-foot">

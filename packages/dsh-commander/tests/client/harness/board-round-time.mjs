@@ -80,9 +80,13 @@ const check = (id, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${id}${detail === '' ? '' : ` — ${detail}`}`)
 }
 
-const at = (h, m, s = 0) => new Date(2026, 11, 25, h, m, s, 0).getTime()
-const crossStart = new Date(2026, 11, 24, 23, 50, 0, 0).getTime()
-const legacyAt = new Date(2026, 11, 24, 19, 28, 0, 0).getTime()
+const realNow = new Date()
+const pad = (n) => String(n).padStart(2, '0')
+const dayStr = (ts) => `${pad(new Date(ts).getMonth() + 1)}/${pad(new Date(ts).getDate())}`
+const at = (h, m, s = 0) => new Date(realNow.getFullYear(), realNow.getMonth(), realNow.getDate(), h, m, s, 0).getTime()
+const yesterdayAt = (h, m, s = 0) => new Date(realNow.getFullYear(), realNow.getMonth(), realNow.getDate() - 1, h, m, s, 0).getTime()
+const crossStart = yesterdayAt(23, 50)
+const legacyAt = yesterdayAt(19, 28)
 const cap = { status: 'applied', enabledCount: 3, disabledCount: 2 }
 function task(id, status, extra = {}) {
   return {
@@ -96,13 +100,14 @@ function task(id, status, extra = {}) {
     ...extra,
   }
 }
+// 第 8 轮：本地时区「今天」→ 今日；跨天端点各自判断（昨日→今日 的结束端显示 今日）。
 const EXPECTED = {
-  't-24': '12/25 10:20 → 10:44 · 24m',
-  't-cross': '12/24 23:50 → 12/25 00:10 · 20m',
-  't-hours': '12/25 08:00 → 09:40 · 1h 40m',
-  't-exact-hour': '12/25 08:00 → 09:00 · 1h',
-  't-subminute': '12/25 10:36 → 10:36 · <1m',
-  't-missing-end': '12/25 10:30',
+  't-24': '今日 10:20 → 10:44 · 24m',
+  't-cross': `${dayStr(crossStart)} 23:50 → 今日 00:10 · 20m`,
+  't-hours': '今日 08:00 → 09:40 · 1h 40m',
+  't-exact-hour': '今日 08:00 → 09:00 · 1h',
+  't-subminute': '今日 10:36 → 10:36 · <1m',
+  't-missing-end': '今日 10:30',
 }
 const baseTasks = () => [
   task('t-24', 'review', { roundStartedAt: at(10, 20), roundEndedAt: at(10, 44), statusEnteredAt: at(10, 44) }),
@@ -111,8 +116,9 @@ const baseTasks = () => [
   task('t-exact-hour', 'review', { roundStartedAt: at(8, 0), roundEndedAt: at(9, 0), statusEnteredAt: at(9, 0) }),
   task('t-subminute', 'review', { roundStartedAt: at(10, 36), roundEndedAt: at(10, 36, 42), statusEnteredAt: at(10, 36, 42) }),
   task('t-missing-end', 'review', { roundStartedAt: at(10, 30), roundEndedAt: undefined, statusEnteredAt: at(10, 30) }),
-  task('t-legacy', 'review', { roundStartedAt: undefined, roundEndedAt: undefined, createdAt: legacyAt }),
-  task('t-running', 'running', { roundStartedAt: at(10, 20), roundEndedAt: at(10, 44), createdAt: legacyAt }),
+  task('t-legacy', 'review', { roundStartedAt: undefined, roundEndedAt: undefined, createdAt: at(10, 15) }),
+  task('t-legacy-old', 'review', { roundStartedAt: undefined, roundEndedAt: undefined, createdAt: legacyAt }),
+  task('t-running', 'running', { roundStartedAt: at(10, 20), roundEndedAt: at(10, 44), createdAt: at(10, 15) }),
   task('t-done', 'done', { roundStartedAt: at(10, 20), roundEndedAt: at(10, 44), createdAt: legacyAt }),
 ]
 let state = {
@@ -158,7 +164,7 @@ const partCountOf = (id) => cardOf(id)?.querySelectorAll('.dshc-board-card-when-
 
 await render()
 
-// 1) 六种有效轮次时间格式：显示「开始 → 结束 · 时长」，与旧单时间不同
+// 1) 6 种有效轮次时间（今天）显示「今日」/跨天端点今日；时长与原格式一致
 for (const [id, expected] of Object.entries(EXPECTED)) {
   const node = whenOf(id)
   check(`${id}：脚注时间 = ${expected}`, textOf(node) === expected, textOf(node))
@@ -170,15 +176,15 @@ for (const id of ['t-24', 't-cross', 't-hours', 't-exact-hour', 't-subminute']) 
 check('t-missing-end：不渲染第二段（无箭头/时长）', partCountOf('t-missing-end') === 0 && !textOf(whenOf('t-missing-end')).includes('→') && !textOf(whenOf('t-missing-end')).includes('·'), textOf(whenOf('t-missing-end')))
 check('t-subminute：刚结束（42 秒）显示 <1m', textOf(whenOf('t-subminute')).endsWith('· <1m'), textOf(whenOf('t-subminute')))
 
-// 2) 旧记录（无 roundStartedAt/roundEndedAt）：回退到旧版单时间，不出现箭头/时长
+// 2) 旧记录无轮次字段：回退旧版单时间；createdAt 是今天 → 今日，昨日 → 日期
 const legacyExpected = formatBoardTime(legacyAt)
-check('旧 review 记录无轮次字段：回退旧版单时间（与 formatBoardTime 一致）', textOf(whenOf('t-legacy')) === legacyExpected, `${textOf(whenOf('t-legacy'))} vs ${legacyExpected}`)
-check('旧 review 记录：foot 无 data-round-time=true，不出现箭头/时长', footOf('t-legacy')?.dataset.roundTime === undefined && whenOf('t-legacy')?.dataset.roundTime === undefined && !textOf(whenOf('t-legacy')).includes('→') && !textOf(whenOf('t-legacy')).includes('·'), `${footOf('t-legacy')?.dataset.roundTime} / ${textOf(whenOf('t-legacy'))}`)
+check('旧 review 记录 createdAt 今日 → 回退旧单时间为「今日 10:15」', textOf(whenOf('t-legacy')) === '今日 10:15', textOf(whenOf('t-legacy')))
+check('旧 review 记录 createdAt 非今日 → 旧日期单时间（无箭头/时长）', textOf(whenOf('t-legacy-old')) === legacyExpected && !textOf(whenOf('t-legacy-old')).includes('→'), `${textOf(whenOf('t-legacy-old'))} vs ${legacyExpected}`)
+check('旧 review 记录：foot 无 data-round-time=true', footOf('t-legacy')?.dataset.roundTime === undefined && footOf('t-legacy-old')?.dataset.roundTime === undefined)
 
-// 3) 其它列（running/done）即便数据带轮次时间也不改用新格式（范围仅 review）
-for (const id of ['t-running', 't-done']) {
-  check(`${id}：非 review 卡脚注仍是旧单时间（不用 roundStartedAt/roundEndedAt）`, textOf(whenOf(id)) === formatBoardTime(legacyAt) && footOf(id)?.dataset.roundTime === undefined && whenOf(id)?.dataset.roundTime === undefined, textOf(whenOf(id)))
-}
+// 3) 其它列（running/done）：仍用旧单时间（不用 round 区间），但今天也显示「今日」
+check('running 卡（createdAt 今日）脚注 = 今日 10:15（不显示 round 区间）', textOf(whenOf('t-running')) === '今日 10:15' && footOf('t-running')?.dataset.roundTime === undefined && whenOf('t-running')?.dataset.roundTime === undefined, textOf(whenOf('t-running')))
+check('done 卡（createdAt 昨日）脚注 = 旧日期（不用 round 区间）', textOf(whenOf('t-done')) === legacyExpected && footOf('t-done')?.dataset.roundTime === undefined, `${textOf(whenOf('t-done'))} vs ${legacyExpected}`)
 
 // 4) 其它脚注元素未坏：能力计数仍在、无 tooltip 提示节点；CSS 新规则存在
 check('review 卡脚注仍有能力计数', textOf(footOf('t-24')?.querySelector('.dshc-board-card-cap')).includes('能力 (3/5)'), textOf(footOf('t-24')?.querySelector('.dshc-board-card-cap')))

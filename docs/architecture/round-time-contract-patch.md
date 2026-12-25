@@ -66,3 +66,16 @@
 - `tests/client/harness/board-round-time.mjs`（注册 run-harness）：真实 bundle + jsdom，6 种格式 + 缺失结束 +
   旧记录回退 + running/done 不变 + 两段 DOM + CSS 规则 + 能力计数仍在（26 checks）。
 - 既有 1241 测试 + 新增 10 单测 = 1251；全量 client harness（新增 script）与 m23-e2e 回归。
+
+## 6. 第 8 轮修订（v0.5.5 · 2026-12-25）——当天显示「今日」
+
+- 用户：「任务卡中出现的时间，如果是当天就显示「今日」，非当天才显示日期」。
+- **本地时区规则**：以 `Date` 本地日历日的 00:00 为界；按 `now`（默认 `Date.now()`；测试可注入 `options.now`）的本地日判断。不引入新的 Host 字段。
+- **`formatRoundWindow(start, end, {now, todayLabel})`**：逐端点判断是否今天。
+  - 同一本地日：`今日 10:20 → 10:44 · 24m`（标签只在开始侧）或非今日 `12/25 10:20 → 10:44 · 24m`。
+  - **跨天：开始/结束各自判断**——昨天→今天 `12/24 23:50 → 今日 00:10 · 20m`；今天→明天 `今日 23:50 → 12/26 00:10 · 20m`；都非今天 `12/24 23:50 → 12/25 00:10 · 20m`。时长仍按 `end - start`（`formatRoundDuration` 不变）。
+  - 缺结束只显示开始：`今日 10:30` / `12/25 10:30`；只有结束同理；两者皆无 → 旧回退。
+- **`formatBoardTime(at, {now, todayLabel})`**：本地当天 → `今日 HH:mm`（en `Today HH:mm`）；其它日期保持原 `toLocaleString` 短格式（如 `12/24 19:28`）。无效值仍 `''`。
+- **本地化**：新 locale key `board.time.today`（zh `今日` / en `Today`），调用方以 `todayLabel` 传入：`BoardPage`（round window / 旧单时间回退）与 `ArchivePane`（共用 `formatBoardTime`）。`TaskModal`/Timeline 的 `formatAbsTime`/`formatClockTime` 不是共用函数（前者 `MM-DD HH:mm`，后者只 `HH:mm`），本轮不改。
+- **范围**：仅改 `board.ts` 两个格式化函数 + 调用方传 label；不改 Host/TaskView 字段、不改状态机/审批/角标/关键词；不改变时长计算、脚注换行 CSS（`今日` 比 `MM/DD` 更短，原型实测换行行为不退化：252 全单行，164 跨天/1h40m 仍 2 行）；旧记录回退随 `formatBoardTime` 一起走今日规则。
+- 原型 `prototype/task-card-round-time/` 演示基准日固定 2026-12-25 → 今日；verify **125/125**（较 v0.5.4 的 113 增 12 项今日断言/场景）。单测 `tests/client/round-time.test.ts` 9 条（原 5 + 今日 4）；harness `board-round-time` **27/27**。

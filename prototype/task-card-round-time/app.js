@@ -25,18 +25,31 @@
     if (hours === 0) return totalMinutes + 'm'
     return minutes === 0 ? hours + 'h' : hours + 'h ' + minutes + 'm'
   }
-  function formatRoundWindow(startedAt, endedAt) {
+  // 第 8 轮：演示基准日固定为 2026-12-25（本地时区），这样「今天/非今天」的截图不随运行日期漂移。
+  var DEMO_NOW = new Date(2026, 11, 25, 12, 0, 0, 0).getTime()
+  var DEMO_TODAY_KEY = (function () { var c = clockOf(DEMO_NOW); return c ? c.key : '' })()
+  function stamp(clock) { return clock.key === DEMO_TODAY_KEY ? '今日 ' + clock.time : clock.day + ' ' + clock.time }
+  function roundWindow(startedAt, endedAt) {
     var start = clockOf(startedAt)
     var end = clockOf(endedAt)
     if (!start && !end) return ''
-    if (!start) return end.day + ' ' + end.time
-    if (!end) return start.day + ' ' + start.time
-    var endText = end.key === start.key ? end.time : end.day + ' ' + end.time
-    return start.day + ' ' + start.time + ' → ' + endText + ' · ' + formatRoundDuration(endedAt - startedAt)
+    if (!start) return stamp(end)
+    if (!end) return stamp(start)
+    // 跨天：开始/结束端点各自判断今天（今日 or MM/DD）；同一本地日只在开始侧写标签，结束只写时间。
+    var endText = end.key === start.key ? end.time : stamp(end)
+    return stamp(start) + ' → ' + endText + ' · ' + formatRoundDuration(endedAt - startedAt)
+  }
+  function formatRoundWindow(startedAt, endedAt, todayLabel) {
+    var text = roundWindow(startedAt, endedAt)
+    return (todayLabel && todayLabel !== '今日') ? text.replace(/今日/g, todayLabel) : text
   }
   function formatBoardTime(at) {
     if (at === undefined || !isFinite(at) || at <= 0) return ''
-    try { return new Date(at).toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) } catch (e) { return '' }
+    try {
+      var c = clockOf(at)
+      if (c && c.key === DEMO_TODAY_KEY) return '今日 ' + c.time
+      return new Date(at).toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    } catch (e) { return '' }
   }
   function at(month, day, hour, minute) { return new Date(2026, month - 1, day, hour, minute, 0, 0).getTime() }
 
@@ -48,7 +61,8 @@
     { id: 'exact-hour', label: '整 1 小时', startedAt: at(12, 25, 8, 0), endedAt: at(12, 25, 9, 0), cap: '能力 (3/5)', title: '整小时：省略 0m' },
     { id: 'subminute', label: '刚结束（<1 分钟）', startedAt: at(12, 25, 10, 36), endedAt: at(12, 25, 10, 36, 0) + 42000, cap: '能力 (3/5)', title: '刚结束：42 秒 → <1m' },
     { id: 'missing-end', label: '缺结束时间', startedAt: at(12, 25, 10, 30), endedAt: undefined, cap: '能力 (3/5)', title: '结束时间缺失：只显示开始时间' },
-    { id: 'legacy', label: '旧记录无轮次字段', startedAt: undefined, endedAt: undefined, fallbackAt: at(12, 24, 19, 28), cap: '能力 (3/5)', title: '旧记录：回退旧版单时间（不变）' },
+    { id: 'legacy', label: '旧记录无轮次字段（非今日）', startedAt: undefined, endedAt: undefined, fallbackAt: at(12, 24, 19, 28), cap: '能力 (3/5)', title: '旧记录：回退旧版单时间（非今日仍显示日期）' },
+    { id: 'legacy-today', label: '旧记录无轮次字段（今日）', startedAt: undefined, endedAt: undefined, fallbackAt: at(12, 25, 10, 15), cap: '能力 (3/5)', title: '旧记录：回退单时间（今日 → 今日 10:15）' },
   ]
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] }) }
