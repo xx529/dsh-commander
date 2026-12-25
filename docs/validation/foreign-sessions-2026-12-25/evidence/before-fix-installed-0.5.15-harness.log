@@ -1,0 +1,48 @@
+(node:73296) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS bundle registers module
+[dsh-commander] client apply begin
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[commander] injection title bridge installation failed ReferenceError: MutationObserver is not defined
+    at attachInjectionTitleBridge (eval at <anonymous> (file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:200:1), <anonymous>:24474:2)
+    at eval (eval at <anonymous> (file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:200:1), <anonymous>:27054:20)
+    at Object.effect (file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:220:38)
+    at applyClient (eval at <anonymous> (file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:200:1), <anonymous>:27054:7)
+    at Module.apply (eval at <anonymous> (file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:200:1), <anonymous>:26818:3)
+    at file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:232:15
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:665:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: false,
+  locale: false,
+  layout: true,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: true,
+  taskMention: true
+}
+PASS real commander store loaded snapshot via fake Host — ["/commander/state","/commander/state","/commander/config"]
+PASS foreignSessions source is injected into the main board face
+FAIL default: show-all checkbox exists and is off
+PASS default: no foreign session cards — 0
+PASS default: running column count is commander tasks only (2) — 2
+PASS default: no classification tags on task cards
+FAIL default: show-all label reads 显示全部对话 / 否
+file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:251
+  if (element === null || element === undefined) throw new Error('click target missing')
+                                                       ^
+
+Error: click target missing
+    at click (file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:251:56)
+    at file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:272:7
+
+Node.js v22.22.2

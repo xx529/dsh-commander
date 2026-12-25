@@ -1,0 +1,68 @@
+(node:70798) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS bundle registers module
+[dsh-commander] client apply begin
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[commander] injection title bridge installation failed ReferenceError: MutationObserver is not defined
+    at attachInjectionTitleBridge (eval at <anonymous> (file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:200:1), <anonymous>:24490:2)
+    at eval (eval at <anonymous> (file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:200:1), <anonymous>:27070:20)
+    at Object.effect (file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:220:38)
+    at applyClient (eval at <anonymous> (file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:200:1), <anonymous>:27070:7)
+    at Module.apply (eval at <anonymous> (file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:200:1), <anonymous>:26834:3)
+    at file:///private/tmp/dshc-foreign-fix/packages/dsh-commander/tests/client/harness/foreign-sessions.mjs:232:15
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:665:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: false,
+  locale: false,
+  layout: true,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: true,
+  taskMention: true
+}
+PASS real commander store loaded snapshot via fake Host — ["/commander/state","/commander/state","/commander/config"]
+PASS foreignSessions source is injected into the main board face
+PASS default: show-all checkbox exists and is off
+PASS default: no foreign session cards — 0
+PASS default: running column count is commander tasks only (2) — 2
+PASS default: no classification tags on task cards
+PASS default: show-all label reads 显示全部对话 / 否
+PASS show-all turns on
+PASS show-all label switches to 是
+PASS running column adds only running / completionUnread non-commander sessions — ["s_both","s_run","s_unread"]
+PASS excluded: commander binding/task/round/link/former/attach, subagent/side/blank/archived/idle
+PASS running column count includes foreign cards (2 + 3 = 5) — 5
+PASS commander task cards get 指挥官派发 tags only while show-all is on
+PASS foreign cards get 用户直接对话 tags
+PASS running badge on running cards; unread badge on unread cards
+PASS foreign card title + workspace label resolved from cwd (exact and subdir)
+PASS clicking a foreign card opens that session — ["s_run"]
+PASS clicking a foreign card does not open the task modal
+PASS running card is dismissed immediately after click — ["s_both","s_unread"]
+PASS dismissed running card: column count drops to 4 — 4
+PASS new activity (updatedAt advances) brings the running card back — ["s_run","s_both","s_unread"]
+PASS clicking an unread card opens that session — ["s_run","s_unread"]
+PASS clicking an unread card calls sessionStatus.mark(id,false) — [["s_unread",false]]
+PASS unread card disappears after mark read — ["s_run","s_both"]
+PASS workspace filter ws_b hides Alpha foreign cards, keeps Beta — []
+PASS clear filter resets show-all to off (default) and hides foreign cards
+PASS show-all back on: foreign cards return (s_run newest, s_both) — ["s_run","s_both"]
+PASS hiding the running column removes its foreign cards
+PASS restoring the running column brings its foreign cards back
+PASS non-owner: no foreign cards and no show-all checkbox
+PASS owner again: show-all checkbox and foreign cards return
+PASS sidebar tab: show-all default off, no foreign cards
+PASS sidebar tab: enabling shows the same foreign cards — ["s_run","s_both"]
+PASS main panel dismiss of s_both is shared with the sidebar board — ["s_run"]
+
+[foreign-sessions] 35/35 checks passed

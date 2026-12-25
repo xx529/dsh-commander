@@ -1,0 +1,2 @@
+32419 Sat Dec 26 00:29:30 2026     01:25:01 /Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness
+0.5.16

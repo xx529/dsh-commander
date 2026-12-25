@@ -1,0 +1,7 @@
+dsh-commander 0.5.16
+06fdc6fb6d38be6a4e249e988c01c60a2bf4941267e46c2e503f168e19461887  lib/client.js
+4c49bb30b849787e6ba0314eaa40197534da4387625b1f0a2c5e023042636f1f  lib/window.js
+28b71d7e97342aba407c4bbc4924eab6cba0bb356d449f8e0968a7e9dfdfe935  native/dist/darwin-arm64/dsh-commander-shell
+06fdc6fb6d38be6a4e249e988c01c60a2bf4941267e46c2e503f168e19461887  lib/client.js
+4c49bb30b849787e6ba0314eaa40197534da4387625b1f0a2c5e023042636f1f  lib/window.js
+28b71d7e97342aba407c4bbc4924eab6cba0bb356d449f8e0968a7e9dfdfe935  native/dist/darwin-arm64/dsh-commander-shell

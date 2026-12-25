@@ -1,0 +1,9 @@
+tag: v0.5.16 -> 5e86e39
+5e86e39a89dccf76f32610cbc259493b8adcad1c	refs/heads/master
+a2c293eb56e4511173c94b04cd190b4706f05b87	refs/tags/v0.5.16
+5e86e39a89dccf76f32610cbc259493b8adcad1c	refs/tags/v0.5.16^{}
+release assets:
+v0.5.16 draft False prerelease False
+dsh-commander-0.5.16-release.tgz 3066401
+dsh-commander-shell-darwin-arm64 5799808
+dsh-commander-shell-darwin-arm64.sha256 99
