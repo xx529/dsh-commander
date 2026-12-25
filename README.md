@@ -2,6 +2,18 @@
 
 > 跑在 DSH（DeepSeek Harness）里的指挥官调度插件：一个悬浮球/面板，一句话下命令，指挥官澄清、判定派发目标、把任务交给合适的工作区会话、维护看板，并把工作会话的产出整理成验收内容；**只有派发确认和最终验收需要你拍板**。
 
+## 安装与兼容
+
+面向用户的发布版通过 GitHub Release 的预构建 tarball 安装（DSH Web / Desktop profile）：
+
+```sh
+dsh plugin --profile web add -w "https://github.com/xx529/dsh-commander/releases/download/v0.5.18/dsh-commander-0.5.18-release.tgz"
+```
+
+- 当前版本 0.5.18。`engines.dsh` 为 `>=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0`；已在 DSH 0.3.0-rc3 隔离环境验证，0.3.0-rc.5 已实机冒烟并声明兼容。
+- 请使用上面的 Release 预构建 tarball；不要用 `github:xx529/dsh-commander#<版本>&path:packages/dsh-commander` 直接安装（开发构建说明见 `AGENTS.md` 与 `docs/HANDOVER.md`）。
+- 截图见 `packages/dsh-commander/docs/screenshots/board-initial.png`、`packages/dsh-commander/docs/screenshots/board-history-round4.png`（来源：`docs/validation/task-card-rounds-2026-12-25/assets/` 的实机验证产物；由 `packages/dsh-commander/screenshots.json` 声明）。
+
 ---
 
 ## 当前状态（2026-11-22）
