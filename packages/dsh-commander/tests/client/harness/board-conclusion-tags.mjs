@@ -254,8 +254,18 @@ const boxedKw = qa('.dshc-concl-kw--board')
 const boxRuleAt = STYLES.indexOf('.dshc-concl-kw--board {')
 const boxRule = boxRuleAt >= 0 ? STYLES.slice(boxRuleAt, STYLES.indexOf('}', boxRuleAt)) : ''
 check('第 12 轮：非空 review 关键词块 = 外框容器（原 role=group 容器，非新增内层；共 5 卡）', boxedKw.length === 5 && boxedKw.length === qa('.dshc-concl-kw').length && boxedKw.every(node => node.classList.contains('dshc-concl-kw') && node.getAttribute('role') === 'group' && String(node.getAttribute('aria-label')).includes('结论关键词') && node.querySelectorAll('.dshc-concl-kw-chip').length > 0), `boxes=${boxedKw.length} kws=${qa('.dshc-concl-kw').length}`)
-check('第 12 轮：外框样式与运行中工具框同规格（radius 7 / 1px 描边 / 浅底 / padding 4px 7px / 无额外 margin）', boxRule.includes('padding: 4px 7px; border-radius: 7px;') && boxRule.includes('border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-border-l1));') && boxRule.includes('background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, var(--dsw-alias-bg-layer-1));') && !boxRule.includes('margin'), boxRule.slice(0, 260))
+check('统一后：外框样式 = 8px well / 1px 描边 / 3% 浅底 / padding 7 9 8 / 与 round-well 同款', boxRule.includes('flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px;') && boxRule.includes('padding: 7px 9px 8px; border-radius: 8px;') && boxRule.includes('border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-border-l1));') && boxRule.includes('background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, var(--dsw-alias-bg-layer-1));') && !boxRule.includes('margin'), boxRule.slice(0, 300))
 check('第 12 轮：基础 .dshc-concl-kw 仍是纯 flex-wrap（无 border/background），外框只加在 --board 上', kwRule.includes('display: flex; flex-wrap: wrap;') && !kwRule.includes('border') && !kwRule.includes('background'))
+check('统一后：关键词区有「结论关键词」微标题 + N 个计数 + list 容器', boxedKw.every(node => {
+  const head = node.querySelector('.dshc-concl-kw-head')
+  const title = head?.querySelector('.dshc-concl-kw-title')
+  const count = head?.querySelector('.dshc-concl-kw-count')
+  const list = node.querySelector('.dshc-concl-kw-list')
+  return head !== null && textOf(title) === '结论关键词' && /^\d+ 个$/.test(textOf(count)) && list !== null && list.querySelectorAll(':scope > .dshc-concl-kw-chip').length === node.querySelectorAll('.dshc-concl-kw-chip').length
+}))
+const chipRuleAt = STYLES.indexOf('.dshc-concl-kw-chip {')
+const chipRule = chipRuleAt >= 0 ? STYLES.slice(chipRuleAt, STYLES.indexOf('}', chipRuleAt)) : ''
+check('统一后：chip 无内描边（无 box-shadow），只留 4.5% 淡底 + tone ICON', !chipRule.includes('box-shadow') && chipRule.includes('background: color-mix(in srgb, var(--dsw-alias-label-primary) 4.5%, transparent);'))
 check('第 12 轮：外框仍紧邻 footer 之前（中间不新增节点）；若存在能力计数，它不在外框内（仍留在 footer）', boxedKw.every(node => node.nextElementSibling?.classList.contains('dshc-board-card-foot') === true && (node.closest('.dshc-board-card')?.querySelector('.dshc-board-card-cap')?.contains(node) ?? false) === false), JSON.stringify(boxedKw.map(n=>({id:n.closest('.dshc-board-card')?.dataset.taskId,next:n.nextElementSibling?.className,capInBox:n.closest('.dshc-board-card')?.querySelector('.dshc-board-card-cap')?.contains(n) ?? null}))))
 check('第 12 轮：旧记录/待报/非 review 无关键词时不渲染空框（无 --board empty frame）', cardOf('t-legacy')?.querySelector('.dshc-concl-kw, .dshc-concl-kw--board') == null && cardOf('t-pending')?.querySelector('.dshc-concl-kw, .dshc-concl-kw--board') == null && cardOf('t-running')?.querySelector('.dshc-concl-kw--board') == null && qa('.dshc-concl-kw--empty').length === 0)
 
@@ -322,6 +332,24 @@ await click(chipsOf('t-five')[0])
 check('点关键词只发一次详情请求（stopPropagation 生效）', detailRequests.length === 4)
 await resolveDetail(3)
 await keyEscape()
+
+// ------------------------------------------------------------ 全列统一：顶行工作区 + 两行属性网格（此 fixture 含 review/running/done）
+const allCards = qa('.dshc-board-card')
+check('全列统一：每张卡都有顶行（工作区 chip 与角标同行）', allCards.length >= 9 && allCards.every(card => card.querySelector('.dshc-board-card-top .dshc-ws-chip') !== null && card.querySelector('.dshc-board-card-head') !== null))
+check('全列统一：每张卡属性网格只有需求 / 会话两行，标签为「需求」「会话」', allCards.every(card => {
+  const rows = [...card.querySelectorAll('.dshc-board-card-identity-row')]
+  return rows.length === 2 && rows[0].dataset.kind === 'requirement' && rows[1].dataset.kind === 'session'
+    && textOf(rows[0].querySelector('.dshc-board-card-identity-label')) === '需求'
+    && textOf(rows[1].querySelector('.dshc-board-card-identity-label')) === '会话'
+    && card.querySelector('.dshc-board-card-identity-row[data-kind="workspace"]') === null
+}))
+check('工作区 chip 仍是颜色底 + 文件夹 icon + 文本（不是中性点）', allCards.every(card => {
+  const chip = card.querySelector('.dshc-board-card-top .dshc-ws-chip')
+  const icon = chip?.querySelector('.dshc-board-card-identity-icon[data-icon="workspace"]')
+  return chip !== null && chip.dataset.tone !== undefined && chip.dataset.tone !== 'unknown' && icon !== null && textOf(chip).length > 0
+}) && STYLES.includes('background: var(--dshc-ws-bg, var(--dsw-alias-bg-layer-2));') && STYLES.includes('color: var(--dshc-ws-fg, var(--dsw-alias-label-secondary));'))
+check('review verdict 与标题分离：verdict 在顶行 flags 内，head 只有标题', cardOf('t-five')?.querySelector('.dshc-board-card-top .dshc-board-card-flags .dshc-concl-verdict') !== null && cardOf('t-five')?.querySelector('.dshc-board-card-head .dshc-concl-verdict') === null)
+check('非 review 不渲染 verdict；既有 running/done 仍保持自己的无角标结构', cardOf('t-running')?.querySelector('.dshc-concl-verdict') === null && cardOf('t-done')?.querySelector('.dshc-concl-verdict') === null)
 
 // summary
 const failed = checks.filter(item => !item.ok)

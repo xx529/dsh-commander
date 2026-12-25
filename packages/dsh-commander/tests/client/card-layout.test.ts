@@ -1,8 +1,9 @@
 /**
- * 看板任务卡 A2 三行身份回归（2026-12-08，第 2 轮定稿）。
+ * 看板任务卡「全列统一」结构回归（2026-12-25，v0.5.12）。
  *
- * 结构：标题行 → 三行身份（工作区 / 需求 / 会话）→ 阻因 → 底行 → 操作。
- * 每行统一 ICON + 文本；需求/会话行右侧状态固定宽度，工作区行不占状态列。
+ * 结构：顶行（工作区 chip 颜色底+文件夹 icon+文本 + 右侧角标）→ 独立标题 →
+ * 两行属性网格（需求 / 会话，标签 + 文本 + 右侧状态）→ review 专属 well → 底行 → 操作。
+ * 所有状态列共用同一模板；紧凑密度只保留标题 + 工作区两行。
  * rail / data-rel-* / 旧 chips 行均已退役；依赖只由 DependencyOverlay 表达。
  */
 import test from 'node:test'
@@ -40,12 +41,15 @@ function workspaceChipSource(): string {
   return SOURCE.slice(start, end)
 }
 
-test('card renders head → three identity rows → foot in order', () => {
+test('detailed card renders top → head → property grid → round well → foot → actions', () => {
   const body = cardBody()
+  const top = body.indexOf('dshc-board-card-top')
   const head = body.indexOf('dshc-board-card-head')
   const identity = body.indexOf('dshc-board-card-identity')
+  const roundWell = body.indexOf('dshc-round-well')
   const foot = body.indexOf('dshc-board-card-foot')
-  assert.ok(head >= 0 && identity > head && foot > identity, `unexpected segment order: ${String(head)},${String(identity)},${String(foot)}`)
+  const actions = body.indexOf('dshc-board-card-actions')
+  assert.ok(top >= 0 && head > top && identity > head && roundWell > identity && foot > roundWell && actions > foot, `unexpected segment order: ${String(top)},${String(head)},${String(identity)},${String(roundWell)},${String(foot)},${String(actions)}`)
   // 旧 chips 行 / rail / data-rel-* 全部退役。
   assert.equal(body.includes('dshc-board-card-chips'), false)
   assert.equal(body.includes('dshc-rel-rail'), false)
@@ -53,41 +57,72 @@ test('card renders head → three identity rows → foot in order', () => {
   assert.equal(body.includes('data-rel-'), false)
 })
 
-test('identity rows are workspace / requirement / session, each with icon + text + status', () => {
+test('top row + property grid are shared by every status column (no isReviewColumn gate)', () => {
   const body = cardBody()
-  const identity = between(body, 'dshc-board-card-identity', 'dshc-board-card-block')
-  const workspace = identity.indexOf('data-kind="workspace"')
+  const top = between(body, 'dshc-board-card-top', 'dshc-board-card-head')
+  const identity = between(body, 'dshc-board-card-identity', '{hasRoundSwitch ? (')
+  assert.match(top, /\{workspaceChip\}/u)
+  assert.match(top, /dshc-board-card-flags/u)
+  assert.match(top, /\{cardBadges\}/u)
+  assert.doesNotMatch(top, /isReviewColumn/u)
+  assert.doesNotMatch(identity, /isReviewColumn/u)
+  assert.match(identity, /board\.card\.requirement/u)
+  assert.match(identity, /board\.card\.session/u)
+})
+
+test('review-only round well follows the property grid; non-review keeps round status in the session row', () => {
+  const body = cardBody()
+  const well = between(body, '{hasRoundSwitch ? (', '{viewingHistory ? (')
+  assert.match(well, /dshc-round-well/u)
+  assert.match(well, /dshc-round-well-label/u)
+  assert.match(well, /data-role="round-switch"/u)
+  assert.match(well, /data-role="round-well"/u)
+  assert.match(well, /dshc-round-state/u)
+  assert.match(well, /board\.round\.label/u)
+  assert.match(well, /board\.round\.stateCurrent/u)
+  const identity = between(body, 'dshc-board-card-identity', '{hasRoundSwitch ? (')
+  assert.equal(identity.includes('data-role="round-switch"'), false)
+  assert.match(identity, /hasRoundSwitch \? null : \(/u)
+  assert.match(identity, /data-kind="round"/u)
+})
+
+test('top row carries the workspace chip; property grid has only requirement/session with label + text + status', () => {
+  const body = cardBody()
+  const top = between(body, 'dshc-board-card-top', 'dshc-board-card-head')
+  assert.match(top, /className="dshc-board-card-top-workspace" title=\{workspaceTitle\}/u)
+  assert.match(top, /\{workspaceChip\}/u)
+  assert.match(top, /dshc-board-card-flags/u)
+
+  const identity = between(body, 'dshc-board-card-identity', '{hasRoundSwitch ? (')
+  assert.equal(identity.includes('data-kind="workspace"'), false)
   const requirement = identity.indexOf('data-kind="requirement"')
   const session = identity.indexOf('data-kind="session"')
-  assert.ok(workspace >= 0 && requirement > workspace && session > requirement, 'identity row order')
-  assert.equal((identity.match(/className="dshc-board-card-identity-row"/gu) ?? []).length, 3)
+  assert.ok(requirement >= 0 && session > requirement, 'property grid row order')
+  assert.equal((identity.match(/className="dshc-board-card-identity-row"/gu) ?? []).length, 2)
 
-  const wsRow = identity.slice(workspace, requirement)
   const reqRow = identity.slice(requirement, session)
   const sessRow = identity.slice(session)
-  // 工作区 chip 提到卡片外构建（两种密度共用），身份行里只剩挂载点。
-  assert.match(wsRow, /\{workspaceChip\}/u)
-  const wsChip = workspaceChipSource()
   for (const row of [reqRow, sessRow]) {
-    assert.match(row, /dshc-board-card-identity-icon/u)
+    assert.match(row, /dshc-board-card-identity-label/u)
     assert.match(row, /dshc-board-card-identity-text/u)
     assert.match(row, /dshc-board-card-identity-status/u)
+    assert.equal(row.includes('dshc-board-card-identity-icon'), false)
   }
+  const wsChip = workspaceChipSource()
   assert.match(wsChip, /className="dshc-ws-chip"/u)
   assert.match(wsChip, /dshc-board-card-identity-icon/u)
   assert.match(wsChip, /dshc-board-card-identity-text/u)
   assert.match(wsChip, /<BoardIdentityIcon name="workspace"/u)
-  // 工作区行不保留状态节点；chip 宽度随文本自适应，超出全板上限 196px / 行宽−30px 才截断。
-  assert.equal(wsRow.includes('dshc-board-card-identity-status'), false)
-  assert.match(reqRow, /<BoardIdentityIcon name="requirement"/u)
+  assert.match(wsChip, /data-tone=/u)
+  assert.match(reqRow, /board\.card\.requirement/u)
   assert.match(reqRow, /data-kind="priority"/u)
-  assert.match(sessRow, /<BoardIdentityIcon name="session"/u)
+  assert.match(sessRow, /board\.card\.session/u)
   assert.match(sessRow, /data-kind="round"/u)
 })
 
 test('identity fields are filter toggle buttons that never open the drawer', () => {
   const body = cardBody()
-  const identity = between(body, 'dshc-board-card-identity', 'dshc-board-card-block')
+  const identity = between(body, 'dshc-board-card-identity', '{hasRoundSwitch ? (')
   const wsChip = workspaceChipSource()
   // 三处字段都是可点击元素，带独立筛选字段名与激活态（再点取消由 toggle 同一维度实现）。
   for (const field of ['requirement', 'session']) {
@@ -108,22 +143,27 @@ test('identity fields are filter toggle buttons that never open the drawer', () 
   assert.match(SOURCE, /BOARD_FILTER_UNSET : sessionId/u)
 })
 
-test('identity rows use the fixed status column and ellipsizing text', () => {
+test('property grid rows keep titles, ellipsizing text, and right status nodes', () => {
   const body = cardBody()
-  const identity = between(body, 'dshc-board-card-identity', 'dshc-board-card-block')
-  // 文本区 flex:1 由样式锁定；这里锁定右侧状态使用固定类，不跟文本一起收缩。
+  const identity = between(body, 'dshc-board-card-identity', '{hasRoundSwitch ? (')
+  const top = between(body, 'dshc-board-card-top', 'dshc-board-card-head')
   assert.match(identity, /className="dshc-board-card-identity-status"/u)
   assert.match(identity, /title=\{requirementTitle\}/u)
-  assert.match(identity, /title=\{workspaceTitle\}/u)
   assert.match(identity, /title=\{sessionRowTitle\}/u)
+  assert.match(top, /title=\{workspaceTitle\}/u)
   // 会话命中时才追加 ×N，静止态不渲染计数。
   assert.match(identity, /sessionMatch && sessionGroupSize > 1/u)
 })
 
-test('title row carries action badges only', () => {
+test('top row carries action badges; head carries only the title (+ compact ownerTag)', () => {
   const body = cardBody()
-  const head = between(body, 'dshc-board-card-head', 'dshc-board-card-identity')
-  assert.match(head, /dshc-board-card-flags/u)
+  const top = between(body, 'dshc-board-card-top', 'dshc-board-card-head')
+  const head = between(body, 'dshc-board-card-head', 'dshc-board-card-compact-workspace')
+  assert.match(top, /dshc-board-card-flags/u)
+  assert.match(top, /\{ownerTag\}/u)
+  assert.match(top, /\{cardBadges\}/u)
+  assert.doesNotMatch(head, /cardBadges/u)
+  assert.match(head, /compact && ownerTag !== null/u)
   for (const tone of ['pending', 'continue', 'queued']) {
     assert.ok(SOURCE.includes(`className="dshc-board-badge" data-tone="${tone}"`), `missing ${tone} badge`)
   }

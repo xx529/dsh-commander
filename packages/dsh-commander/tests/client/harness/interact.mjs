@@ -976,22 +976,24 @@ check('stopped-turn running card freezes the run timer', (() => {
   return run?.getAttribute('data-running') === 'false'
 })(), String(boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-run')?.getAttribute('data-running')))
 const cardById = id => boardContainer.querySelector(`.dshc-board-card[data-task-id="${id}"]`)
-check('cards render three identity rows: requirement / workspace / session',
-  boardContainer.querySelectorAll('.dshc-board-card-identity-row').length === 18
+check('cards render unified top row + two-row property grid: requirement / session',
+  boardContainer.querySelectorAll('.dshc-board-card-top').length === 6
+  && boardContainer.querySelectorAll('.dshc-board-card-top .dshc-ws-chip').length === 6
+  && boardContainer.querySelectorAll('.dshc-board-card-identity-row').length === 12
   && boardContainer.querySelectorAll('.dshc-board-card-identity-row[data-kind="requirement"]').length === 6
-  && boardContainer.querySelectorAll('.dshc-board-card-identity-row[data-kind="workspace"]').length === 6
+  && boardContainer.querySelectorAll('.dshc-board-card-identity-row[data-kind="workspace"]').length === 0
   && boardContainer.querySelectorAll('.dshc-board-card-identity-row[data-kind="session"]').length === 6)
 check('identity rows carry fixed right status: priority / round, workspace uses the full row',
   cardById('task_p').querySelector('.dshc-board-card-identity-status[data-kind="priority"]')?.textContent === 'board.priority.high'
   && cardById('task_p').querySelector('.dshc-board-card-identity-status[data-kind="round"]')?.textContent === 'board.round.badge'
   && cardById('task_p').querySelector('.dshc-board-card-identity-row[data-kind="workspace"] .dshc-board-card-identity-status') === null)
-check('identity row titles are wired to full-info locale keys',
+check('identity row titles are wired to full-info locale keys (workspace title moved to top row)',
   cardById('task_p').querySelector('.dshc-board-card-identity-row[data-kind="requirement"]')?.getAttribute('title') === 'board.card.requirementGroupHint'
-  && cardById('task_p').querySelector('.dshc-board-card-identity-row[data-kind="workspace"]')?.getAttribute('title') === 'board.card.workspaceCountHint'
+  && cardById('task_p').querySelector('.dshc-board-card-top-workspace')?.getAttribute('title') === 'board.card.workspaceCountHint'
   && cardById('task_p').querySelector('.dshc-board-card-identity-row[data-kind="session"]')?.getAttribute('title') === 'board.card.sessionGroupHint',
   JSON.stringify({
     req: cardById('task_p').querySelector('.dshc-board-card-identity-row[data-kind="requirement"]')?.getAttribute('title'),
-    workspace: cardById('task_p').querySelector('.dshc-board-card-identity-row[data-kind="workspace"]')?.getAttribute('title'),
+    workspace: cardById('task_p').querySelector('.dshc-board-card-top-workspace')?.getAttribute('title'),
     session: cardById('task_p').querySelector('.dshc-board-card-identity-row[data-kind="session"]')?.getAttribute('title'),
   }))
 check('rail and card-level relation attributes are gone',
@@ -1741,7 +1743,8 @@ check('requirement renders as a full identity row on the card, not a relation ma
 check('requirement cards stay static until hover/focus',
   reqBoardContainer.querySelectorAll('.dshc-board-card[data-req-match="true"]').length === 0
   && reqBoardContainer.querySelectorAll('.dshc-board-card[data-card-dim="true"]').length === 0
-  && reqBoardContainer.querySelectorAll('.dshc-board-card-identity-row').length === reqTasks.length * 3)
+  && reqBoardContainer.querySelectorAll('.dshc-board-card-identity-row').length === reqTasks.length * 2
+  && reqBoardContainer.querySelectorAll('.dshc-board-card-top').length === reqTasks.length)
 await act(async () => { reqCard('req_a').focus() })
 check('two same-requirement tasks highlight as one group and dim the non-members',
   reqCard('req_a').getAttribute('data-req-match') === 'true'

@@ -215,7 +215,7 @@ for (const [id, expected] of Object.entries(statusExpected)) {
   check(`${id} 卡：时间在能力计数之前，且无运行时长/步数`, follows(whenOf(id), card?.querySelector('.dshc-board-card-cap')) && card?.querySelector('.dshc-board-card-run') === null && card?.querySelector('.dshc-board-card-steps') === null, `${textOf(whenOf(id))} → ${textOf(card?.querySelector('.dshc-board-card-cap'))}`)
 }
 check('CSS：review 轮次时间仍可在窄卡显示（data-round-time 规则 display:inline 覆盖旧隐藏）', STYLES.includes(".dshc-board-card-when[data-round-time='true'] { display: inline; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 14px; }"))
-check('CSS：旧窄卡隐藏绝对时间规则仍在（未改，其它卡保持原行为）', STYLES.includes(".dshc-board-card-when, .dshc-board-card-sep[data-when-sep='true'] { display: none; }"))
+check('CSS：窄卡不再隐藏绝对时间；所有列 footer/run-group 都可换行', !STYLES.includes(".dshc-board-card-when, .dshc-board-card-sep[data-when-sep='true'] { display: none; }") && STYLES.includes('display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 14px; padding-top: 8px;') && STYLES.includes('display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; min-width: 0;'))
 
 // 4) 其它脚注元素未坏：能力计数仍在、无 tooltip 提示节点；CSS 新规则存在
 check('review 卡脚注仍有能力计数', textOf(footOf('t-24')?.querySelector('.dshc-board-card-cap')).includes('能力 (3/5)'), textOf(footOf('t-24')?.querySelector('.dshc-board-card-cap')))

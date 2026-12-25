@@ -1926,6 +1926,17 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                         onClick={() => { toggleCardDensity(task.id) }}
                       />
                     ) : null}
+                    {compact ? null : (
+                      <div className="dshc-board-card-top">
+                        <div className="dshc-board-card-top-workspace" title={workspaceTitle}>{workspaceChip}</div>
+                        {ownerTag === null && cardBadges.length === 0 ? null : (
+                          <span className="dshc-board-card-flags">
+                            {ownerTag}
+                            {cardBadges}
+                          </span>
+                        )}
+                      </div>
+                    )}
                     <div className="dshc-board-card-head">
                       <button
                         type="button"
@@ -1937,12 +1948,9 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                           copyTaskReference(task)
                         }}
                       ><BoardKeywordText text={task.title ?? task.id} keyword={filter.keyword} /></button>
-                      {ownerTag === null && (compact || cardBadges.length === 0) ? null : (
-                        <span className="dshc-board-card-flags">
-                          {ownerTag}
-                          {compact ? null : cardBadges}
-                        </span>
-                      )}
+                      {compact && ownerTag !== null ? (
+                        <span className="dshc-board-card-flags">{ownerTag}</span>
+                      ) : null}
                     </div>
                     {compact ? (
                       // 紧凑卡：只留标题 + 工作区两行；筛选/详情/键盘交互仍在外层 article 上。
@@ -1960,10 +1968,8 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                     ) : (
                     <>
                     <div className="dshc-board-card-identity">
-                      <div className="dshc-board-card-identity-row" data-kind="workspace" title={workspaceTitle}>
-                        {workspaceChip}
-                      </div>
                       <div className="dshc-board-card-identity-row" data-kind="requirement" title={requirementTitle}>
+                        <span className="dshc-board-card-identity-label">{t('board.card.requirement')}</span>
                         <button
                           type="button"
                           className="dshc-board-card-field"
@@ -1975,7 +1981,6 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                             toggleCardFilter('requirement', requirementFilterValue)
                           }}
                         >
-                          <span className="dshc-board-card-identity-icon" data-icon="requirement"><BoardIdentityIcon name="requirement" /></span>
                           <span className="dshc-board-card-identity-text" data-empty={requirement === undefined ? 'true' : 'false'}><BoardKeywordText text={requirementText} keyword={filter.keyword} /></span>
                         </button>
                         <span
@@ -1988,6 +1993,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                         </span>
                       </div>
                       <div className="dshc-board-card-identity-row" data-kind="session" title={sessionRowTitle}>
+                        <span className="dshc-board-card-identity-label">{t('board.card.session')}</span>
                         <button
                           type="button"
                           className="dshc-board-card-field"
@@ -1999,7 +2005,6 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                             toggleCardFilter('sessionId', sessionFilterValue)
                           }}
                         >
-                          <span className="dshc-board-card-identity-icon" data-icon="session"><BoardIdentityIcon name="session" /></span>
                           <span
                             className="dshc-board-card-identity-text"
                             data-empty={sessionId === undefined || sessionId === '' ? 'true' : 'false'}
@@ -2007,50 +2012,57 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                           ><BoardKeywordText text={sessionName} keyword={filter.keyword} /></span>
                           {sessionMatch && sessionGroupSize > 1 ? <em className="dshc-board-card-identity-count">{t('board.card.sessionCountShort', { n: sessionGroupSize })}</em> : null}
                         </button>
-                        {hasRoundSwitch ? (
-                          <span
-                            className="dshc-round-switch"
-                            data-role="round-switch"
-                            data-view-round={viewRound}
-                            data-current-round={currentRoundNumber}
-                          >
-                            <button
-                              type="button"
-                              className="dshc-round-step"
-                              data-action="round-prev"
-                              aria-label={t('board.round.prev')}
-                              title={t('board.round.prev')}
-                              disabled={viewRound <= 1}
-                              onClick={event => { event.stopPropagation(); changeRound(task, -1) }}
-                            >
-                              <svg viewBox="0 0 24 24" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5" /></svg>
-                            </button>
-                            <button
-                              type="button"
-                              className="dshc-round-label"
-                              data-action="round-locate"
-                              data-viewing={viewingHistory ? 'true' : 'false'}
-                              title={t('board.round.locateTitle', { round: String(viewRound) })}
-                              aria-label={t('board.round.locateAria', { round: String(viewRound) })}
-                              onClick={event => { event.stopPropagation(); locateRound(task, viewRound) }}
-                            >{formatRound(t, viewRound)}</button>
-                            <button
-                              type="button"
-                              className="dshc-round-step"
-                              data-action="round-next"
-                              aria-label={t('board.round.next')}
-                              title={t('board.round.next')}
-                              disabled={viewRound >= currentRoundNumber}
-                              onClick={event => { event.stopPropagation(); changeRound(task, 1) }}
-                            >
-                              <svg viewBox="0 0 24 24" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false"><path d="m9.5 5.5 6.5 6.5-6.5 6.5" /></svg>
-                            </button>
-                          </span>
-                        ) : (
+                        {hasRoundSwitch ? null : (
                           <span className="dshc-board-card-identity-status" data-kind="round" title={roundText}>{roundText}</span>
                         )}
                       </div>
                     </div>
+                    {hasRoundSwitch ? (
+                      <div className="dshc-round-well" data-role="round-well">
+                        <span className="dshc-round-well-label">{t('board.round.label')}</span>
+                        <span
+                          className="dshc-round-switch"
+                          data-role="round-switch"
+                          data-view-round={viewRound}
+                          data-current-round={currentRoundNumber}
+                        >
+                          <button
+                            type="button"
+                            className="dshc-round-step"
+                            data-action="round-prev"
+                            aria-label={t('board.round.prev')}
+                            title={t('board.round.prev')}
+                            disabled={viewRound <= 1}
+                            onClick={event => { event.stopPropagation(); changeRound(task, -1) }}
+                          >
+                            <svg viewBox="0 0 24 24" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5" /></svg>
+                          </button>
+                          <button
+                            type="button"
+                            className="dshc-round-label"
+                            data-action="round-locate"
+                            data-viewing={viewingHistory ? 'true' : 'false'}
+                            title={t('board.round.locateTitle', { round: String(viewRound) })}
+                            aria-label={t('board.round.locateAria', { round: String(viewRound) })}
+                            onClick={event => { event.stopPropagation(); locateRound(task, viewRound) }}
+                          >{formatRound(t, viewRound)}</button>
+                          <button
+                            type="button"
+                            className="dshc-round-step"
+                            data-action="round-next"
+                            aria-label={t('board.round.next')}
+                            title={t('board.round.next')}
+                            disabled={viewRound >= currentRoundNumber}
+                            onClick={event => { event.stopPropagation(); changeRound(task, 1) }}
+                          >
+                            <svg viewBox="0 0 24 24" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false"><path d="m9.5 5.5 6.5 6.5-6.5 6.5" /></svg>
+                          </button>
+                        </span>
+                        <span className="dshc-round-state" data-history={viewingHistory ? 'true' : 'false'}>
+                          {t(viewingHistory ? 'board.round.stateHistory' : 'board.round.stateCurrent')}
+                        </span>
+                      </div>
+                    ) : null}
                     {viewingHistory ? (
                       <div className="dshc-round-hint" data-role="round-history-hint">
                         <span className="dshc-round-hint-dot" aria-hidden />
@@ -2098,27 +2110,33 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                         role="group"
                         aria-label={t('board.conclusion.groupAria', { count: String(conclusionTags.length) })}
                       >
-                        {conclusionTags.map((tag, index) => {
-                          const toneLabel = t(`board.conclusion.tone.${tag.tone}`)
-                          return (
-                            <button
-                              key={`${task.id}:concl:${String(index)}`}
-                              type="button"
-                              className="dshc-concl-kw-chip"
-                              data-tone={tag.tone}
-                              aria-label={t('board.conclusion.tagAria', { text: tag.text, tone: toneLabel })}
-                              onClick={event => {
-                                // 关键词点击只打开详情并定位该词；不冒泡成普通整卡点击。
-                                // 第 5 轮：关键词不再有 hover/focus tooltip；第 6 轮角标也没有；仍是原生 button，键盘可达。
-                                event.stopPropagation()
-                                openDrawer(task.id, tag.text)
-                              }}
-                            >
-                              <ConclusionToneIcon tone={tag.tone} />
-                              <span className="dshc-concl-kw-text">{tag.text}</span>
-                            </button>
-                          )
-                        })}
+                        <div className="dshc-concl-kw-head">
+                          <span className="dshc-concl-kw-title">{t('board.conclusion.detail.title')}</span>
+                          <span className="dshc-concl-kw-count">{t('board.conclusion.countShort', { count: String(conclusionTags.length) })}</span>
+                        </div>
+                        <div className="dshc-concl-kw-list">
+                          {conclusionTags.map((tag, index) => {
+                            const toneLabel = t(`board.conclusion.tone.${tag.tone}`)
+                            return (
+                              <button
+                                key={`${task.id}:concl:${String(index)}`}
+                                type="button"
+                                className="dshc-concl-kw-chip"
+                                data-tone={tag.tone}
+                                aria-label={t('board.conclusion.tagAria', { text: tag.text, tone: toneLabel })}
+                                onClick={event => {
+                                  // 关键词点击只打开详情并定位该词；不冒泡成普通整卡点击。
+                                  // 第 5 轮：关键词不再有 hover/focus tooltip；第 6 轮角标也没有；仍是原生 button，键盘可达。
+                                  event.stopPropagation()
+                                  openDrawer(task.id, tag.text)
+                                }}
+                              >
+                                <ConclusionToneIcon tone={tag.tone} />
+                                <span className="dshc-concl-kw-text">{tag.text}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
                       </div>
                     )}
                     {historyKeywordHint === undefined ? null : (

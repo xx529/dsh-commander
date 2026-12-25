@@ -63,8 +63,16 @@ test('第 11 轮：icon→text 间距 +2 且总宽不变；positive 文字用 to
 test('第 12 轮：待验收卡关键词区外框（--board）与运行中工具框同规格，仅 board 加框', () => {
   assert.ok(BOARD.includes('className="dshc-concl-kw dshc-concl-kw--board"'), 'BoardPage adds the --board modifier to the keyword group')
   assert.equal(MODAL.includes('dshc-concl-kw--board'), false, 'TaskModal keeps the unboxed shared chips')
-  assert.match(STYLES, /\.dshc-concl-kw--board \{\n  padding: 4px 7px; border-radius: 7px;\n  border: 1px solid color-mix\(in srgb, var\(--dsw-alias-label-primary\) 10%, var\(--dsw-alias-border-l1\)\);\n  background: color-mix\(in srgb, var\(--dsw-alias-label-primary\) 3%, var\(--dsw-alias-bg-layer-1\)\);\n\}/u)
-  // 基础规则仍是纯 flex-wrap，边框/浅底只在 --board 上；旧记录/空记录不渲染，不会出现空框。
+  assert.match(STYLES, /\.dshc-concl-kw--board \{\n  flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px;\n  padding: 7px 9px 8px; border-radius: 8px;\n  border: 1px solid color-mix\(in srgb, var\(--dsw-alias-label-primary\) 10%, var\(--dsw-alias-border-l1\)\);\n  background: color-mix\(in srgb, var\(--dsw-alias-label-primary\) 3%, var\(--dsw-alias-bg-layer-1\)\);\n\}/u)
+  // 基础规则仍是纯 flex-wrap（TaskModal 详情无框）；边框/浅底只在 --board 上。
   assert.match(STYLES, /\.dshc-concl-kw \{ display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 5px; min-width: 0; \}/u)
+  // 看板关键词区：微标题 + 数量 + 内层 chips list；旧记录/空记录仍不渲染空框。
+  assert.match(STYLES, /\.dshc-concl-kw-list \{ display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 5px; min-width: 0; \}/u)
+  assert.match(BOARD, /className="dshc-concl-kw-head"/u)
+  assert.match(BOARD, /className="dshc-concl-kw-list"/u)
+  assert.match(BOARD, /board\.conclusion\.detail\.title/u)
+  assert.match(BOARD, /board\.conclusion\.countShort/u)
   assert.match(BOARD, /conclusionTags\.length === 0 \? null :/u)
+  // chip 无内描边：外框只画在 well 上。
+  assert.equal(STYLES.includes('box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary) 8.5%, transparent)'), false)
 })

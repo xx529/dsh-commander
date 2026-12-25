@@ -275,17 +275,21 @@ check('工作区行有同色胶囊与文本', (() => {
     && text?.textContent === 'Research'
 })())
 
-// ── 三行身份：工作区 → 需求 → 会话；需求/会话右侧状态固定 ─────────────
-check('卡片三行身份按工作区/需求/会话排列', (() => {
-  const rows = [...doc.querySelectorAll('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-identity-row')]
-  return rows.length === 3
-    && rows[0].getAttribute('data-kind') === 'workspace'
-    && rows[1].getAttribute('data-kind') === 'requirement'
-    && rows[2].getAttribute('data-kind') === 'session'
-    && rows[0].querySelector('.dshc-ws-chip') !== null
-    && rows[0].querySelector('.dshc-board-card-identity-status') === null
-    && rows[1].querySelector('.dshc-board-card-identity-status[data-kind="priority"]') !== null
-    && rows[2].querySelector('.dshc-board-card-identity-status[data-kind="round"]') !== null
+// ── 全列统一（v0.5.13）：顶行工作区 chip + 角标；属性网格为需求 → 会话两行 ─────────────
+check('卡片顶行=工作区 chip（颜色底+文件夹 icon+文本）；属性网格按需求/会话两行排列', (() => {
+  const card = doc.querySelector('.dshc-board-card[data-task-id="t_v"]')
+  const top = card?.querySelector('.dshc-board-card-top')
+  const chip = top?.querySelector('.dshc-ws-chip')
+  const rows = [...(card?.querySelectorAll('.dshc-board-card-identity-row') ?? [])]
+  return top !== null && chip !== null && chip.querySelector('.dshc-board-card-identity-icon[data-icon="workspace"]') !== null
+    && rows.length === 2
+    && rows[0].getAttribute('data-kind') === 'requirement'
+    && rows[1].getAttribute('data-kind') === 'session'
+    && card?.querySelector('.dshc-board-card-identity-row[data-kind="workspace"]') === null
+    && rows[0].querySelector('.dshc-board-card-identity-status[data-kind="priority"]') !== null
+    && rows[1].querySelector('.dshc-board-card-identity-status[data-kind="round"]') !== null
+    && rows[0].querySelector('.dshc-board-card-identity-label')?.textContent === '需求'
+    && rows[1].querySelector('.dshc-board-card-identity-label')?.textContent === '会话'
 })())
 check('卡片不再渲染旧的 meta 行/状态节点', (() => {
   const card = doc.querySelector('.dshc-board-card[data-task-id="t_v"]')

@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+/**
+ * 全列统一任务卡 · 真实 Chrome 几何验证 + 截图。
+ *
+ * 输入：board-unified-card.mjs --html=<file> 导出的真实 lib/client.js 渲染结果（8 卡 / 5 列 / 7 状态）。
+ * 对 252 / 220 / 196 / 164 四档卡宽 × 暗 / 亮主题：
+ *   - 把列宽调到「卡宽 + 16px body padding + 2px border」，整板同屏；
+ *   - 量每张卡 scrollWidth <= clientWidth、chip/round-well/footer 是否在卡内、时间/能力/步骤是否可见；
+ *   - 检查工作区 chip 的 computed background 非透明、folder icon 存在；
+ *   - 输出 full-page 截图 + 几何 JSON。
+ *
+ * 用法：node tools/dev/board-unified-shot.mjs --html /tmp/dshc-unified-html/unified.html \
+ *         --out-dir docs/validation/board-card-unified-2026-12-25/evidence/unified-shots
+ * 只读本地文件；Chrome 用临时 user-data-dir，结束即关闭；不碰 live。
+ */
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { spawn } from 'node:child_process'
+import { dirname, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+const argOf = (flag, fallback) => { const i = process.argv.indexOf(flag); return i >= 0 && process.argv[i + 1] !== undefined ? process.argv[i + 1] : fallback }
+const htmlPath = argOf('--html')
+const outDir = argOf('--out-dir', resolve('docs/validation/board-card-unified-2026-12-25/evidence/unified-shots'))
+const width = Number(argOf('--width', '1440'))
+const height = Number(argOf('--height', '1180'))
+const port = Number(argOf('--port', '9541'))
+const chromePath = argOf('--chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+if (htmlPath === undefined) throw new Error('usage: --html <html> [--out-dir <dir>]')
+mkdirSync(outDir, { recursive: true })
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+const chrome = spawn(chromePath, [
+  '--headless=new', `--remote-debugging-port=${String(port)}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'dshc-unified-shot-'))}`,
+  '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars',
+  `--window-size=${String(width)},${String(height)}`, '--remote-allow-origins=*',
+  '--no-sandbox', '--disable-dev-shm-usage', '--disable-breakpad', '--disable-crash-reporter', 'about:blank',
+], { stdio: ['ignore', 'pipe', 'pipe'] })
+let chromeStderr = ''
+chrome.stderr.on('data', c => { chromeStderr += String(c) })
+let report = null
+try {
+  let version
+  for (let i = 0; i < 80; i += 1) { try { version = await (await fetch(`http://127.0.0.1:${String(port)}/json/version`)).json(); break } catch { await sleep(250) } }
+  if (version === undefined) throw new Error('chrome did not start: ' + chromeStderr.slice(-1000))
+  const target = await (await fetch(`http://127.0.0.1:${String(port)}/json/new?about:blank`, { method: 'PUT' })).json()
+  const ws = new WebSocket(target.webSocketDebuggerUrl)
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej })
+  let seq = 0
+  const pending = new Map()
+  ws.onmessage = message => { const data = JSON.parse(String(message.data)); const w = pending.get(data.id); if (w !== undefined) { pending.delete(data.id); w(data) } }
+  const send = (method, params = {}) => new Promise(resolve => { const id = ++seq; pending.set(id, resolve); ws.send(JSON.stringify({ id, method, params })) })
+  const evaluate = async (expression) => {
+    const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+    if (r.result?.exceptionDetails) throw new Error(String(r.result.exceptionDetails.text) + ' ' + JSON.stringify(r.result.exceptionDetails).slice(0, 500))
+    return r.result?.result?.value
+  }
+  await send('Page.enable'); await send('Runtime.enable')
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
+  report = { html: htmlPath, viewport: [width, height], at: new Date().toISOString(), cases: {} }
+
+  for (const dark of [true, false]) {
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }] })
+    const theme = dark ? 'dark' : 'light'
+    for (const cw of [252, 220, 196, 164]) {
+      await send('Page.navigate', { url: pathToFileURL(htmlPath).href })
+      await sleep(700)
+      // 统一注入：让 5 列同屏且每卡正好 cw 宽。
+      await evaluate(`(() => {
+        const st = document.createElement('style'); st.id = 'unified-shot-override';
+        st.textContent = \`
+          .dshc-board-columns { display: flex !important; overflow: visible !important; gap: 8px !important; padding: 8px 12px 14px !important; align-items: flex-start !important; }
+          .dshc-board-column { flex: none !important; width: \${${cw} + 18}px !important; height: auto !important; max-height: none !important; }
+          .dshc-board-column-body { overflow: visible !important; padding: 8px !important; }
+          .dshc-board { overflow: visible !important; height: auto !important; }
+          body { overflow: visible !important; }
+          .dshc-deps-layer, .dshc-board-columns-wrap > svg { display: none !important; }
+        \`;
+        document.head.appendChild(st);
+        // 隐藏筛选工具条/列头按钮只在测量中不隐藏（保持原结构），只缩掉大块头部高度。
+        for (const e of document.querySelectorAll('.dshc-board-filters, .dshc-board-tabs')) e.style.display = 'none';
+      })()`)
+      await sleep(150)
+      const metrics = await evaluate(`(() => {
+        const r = n => Math.round(n * 10) / 10
+        const rect = el => { const b = el.getBoundingClientRect(); return { left: r(b.left), right: r(b.right), top: r(b.top), bottom: r(b.bottom), width: r(b.width), height: r(b.height) } }
+        const cards = [...document.querySelectorAll('.dshc-board-card')]
+        const body = document.querySelector('.dshc-board-column-body')
+        const inner = cards.map(card => {
+          const cb = card.getBoundingClientRect()
+          const cs = [...card.querySelectorAll('.dshc-concl-kw-chip, .dshc-round-well, .dshc-board-card-foot, .dshc-board-card-actions, .dshc-board-card-top')]
+          const out = cs.filter(el => { const b = el.getBoundingClientRect(); return b.left < cb.left - 0.6 || b.right > cb.right + 0.6 }).length
+          const ws = card.querySelector('.dshc-ws-chip'); const wst = ws ? getComputedStyle(ws) : null
+          const icon = ws?.querySelector('.dshc-board-card-identity-icon[data-icon="workspace"]')
+          const when = card.querySelector('.dshc-board-card-when'); const cap = card.querySelector('.dshc-board-card-cap'); const run = card.querySelector('.dshc-board-card-run'); const steps = card.querySelector('.dshc-board-card-steps')
+          const vis = el => { if (!el) return true; const st = getComputedStyle(el); const b = el.getBoundingClientRect(); return st.display !== 'none' && st.visibility !== 'hidden' && b.width > 0 && b.height > 0 }
+          const cv = card.querySelector('.dshc-concl-kw-chip')
+          return {
+            id: card.dataset.taskId, status: card.dataset.status, width: r(cb.width), height: r(cb.height),
+            scrollW: card.scrollWidth, clientW: card.clientWidth,
+            childOut: out, overflowX: card.scrollWidth > card.clientWidth + 1,
+            title: card.querySelector('.dshc-board-card-title')?.textContent ?? '',
+            wsTone: ws?.getAttribute('data-tone') ?? null,
+            wsBg: wst?.backgroundColor ?? null, wsColor: wst?.color ?? null,
+            wsHasFolder: !!icon, wsText: (ws?.textContent ?? '').trim(),
+            when: when?.textContent?.trim() ?? '', whenVisible: vis(when), cap: cap?.textContent?.trim() ?? '', capVisible: vis(cap),
+            runVisible: vis(run), stepsVisible: vis(steps), steps: steps?.textContent?.trim() ?? '',
+            hasVerdict: !!card.querySelector('.dshc-concl-verdict'), hasRoundWell: !!card.querySelector('.dshc-round-well'),
+            chips: card.querySelectorAll('.dshc-concl-kw-chip').length,
+            chipWidths: cv ? [...card.querySelectorAll('.dshc-concl-kw-chip')].map(c => r(c.getBoundingClientRect().width)) : [],
+            chipFont: cv ? getComputedStyle(cv).fontSize : null, titleFont: getComputedStyle(card.querySelector('.dshc-board-card-title')).fontSize,
+          }
+        })
+        return {
+          theme: getComputedStyle(document.documentElement).getPropertyValue('color-scheme').trim() || null,
+          bodyBg: getComputedStyle(document.body).backgroundColor,
+          cardBg: getComputedStyle(cards[0]).backgroundColor,
+          pageW: innerWidth, pageScrollW: document.documentElement.scrollWidth, pageScrollH: document.documentElement.scrollHeight,
+          columns: document.querySelectorAll('.dshc-board-column').length, cards: cards.length,
+          bodyRect: body ? rect(body) : null,
+          cardsInfo: inner,
+        }
+      })()`)
+      await sleep(100)
+      const clipTop = await evaluate(`Math.max(0, Math.min(...[...document.querySelectorAll('.dshc-board-column')].map(c => c.getBoundingClientRect().top)) - 10)`)
+      const clipHeight = Math.min(4000, Math.max(200, Math.ceil(metrics.pageScrollH - clipTop)))
+      const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: clipTop, width, height: clipHeight, scale: 1 } })
+      const file = `unified-${theme}-${cw}.png`
+      writeFileSync(join(outDir, file), Buffer.from(shot.result.data, 'base64'))
+      report.cases[`${theme}-${cw}`] = { ...metrics, screenshot: file }
+      const bad = metrics.cardsInfo.filter(c => c.overflowX || c.childOut > 0 || !c.whenVisible || !c.capVisible || !c.wsHasFolder || c.wsBg === 'rgba(0, 0, 0, 0)')
+      console.log(`${theme} ${cw}: cards=${metrics.cardsInfo.length} pageScrollW=${metrics.pageScrollW}/${metrics.pageW} bad=${bad.length} heights=${metrics.cardsInfo.map(c => c.height).join(',')}`)
+      if (bad.length) console.log('  BAD: ' + JSON.stringify(bad.map(c => ({ id: c.id, overflowX: c.overflowX, childOut: c.childOut, whenVisible: c.whenVisible, capVisible: c.capVisible, wsHasFolder: c.wsHasFolder, wsBg: c.wsBg }))))
+    }
+  }
+  writeFileSync(join(outDir, 'unified-geometry.json'), JSON.stringify(report, null, 2) + '\n')
+  console.log('wrote ' + join(outDir, 'unified-geometry.json'))
+  ws.close()
+} finally {
+  chrome.kill('SIGTERM')
+  await sleep(200)
+  try { chrome.kill('SIGKILL') } catch { /* noop */ }
+}
