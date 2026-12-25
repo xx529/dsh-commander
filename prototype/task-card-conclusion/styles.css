@@ -505,14 +505,6 @@ button.tc-field:hover { color: var(--text); background: var(--lab-control-bg); }
   background: var(--lab-control-bg); color: var(--muted); font-size: 9px; white-space: nowrap; flex: none;
 }
 
-/* ---------- 悬浮提示（tooltip）：hover / focus 关键词或徽章 ---------- */
-.tip {
-  position: fixed; z-index: 1200; max-width: 280px; padding: 6px 8px; border-radius: 7px;
-  background: var(--pop-bg); border: 1px solid var(--pop-border); color: var(--text-2);
-  box-shadow: var(--pop-shadow); font-size: 10px; line-height: 15px; pointer-events: none;
-  overflow-wrap: anywhere;
-}
-
 /* ---------- 详情抽屉（模拟现有任务详情） ---------- */
 .drawer-scrim { position: fixed; inset: 0; z-index: 1000; background: var(--scrim); }
 .drawer {

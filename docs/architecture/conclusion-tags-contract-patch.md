@@ -83,3 +83,11 @@ export interface ReportSummary {
 - 客户端展示规则：结论关键词 chip **不再有 hover/focus tooltip**（原 `{关键词} · {tone 含义}（点击查看完整结论）` 提示框移除）；`board.conclusion.tagTip` 与 `toneDesc.*` 文案（zh/en）一并删除。关键词仍为原生 `<button type="button">`，保留 `aria-label`（`结论关键词：{text}（{tone}）`，不含含义/点击提示）、`aria-label` 组名、点击 → 详情并定位高亮、`focus-visible` outline、Enter/Space 原生触发。
 - **角标 verdict 的 tooltip 保留**（hover/focus 角标仍显示验收结论 + 证据口径）；`board.conclusion.verdictTip` / `tip.*` 不变。
 - Host 契约、快照/SSE 字段、`conclusionTags` 存储、关键词样式/位置/上限均不变；不改状态机/审批。
+
+
+## 9. 第 6 轮补丁（v0.5.3 · 2026-12-25）——去除角标 verdict 悬停提示
+
+- 用户批注：「这个悬停提示也不需要了」（角标 verdict 的 hover/focus tooltip）。
+- 客户端展示规则：所有 verdict 角标（证据 n/n、缺 N 项、部分交付、无验收项）**不再有任何 hover/focus tooltip**。删除 `BoardPage` 的 `conclusionTip` state、`showConclusionTip` / `hideConclusionTip`、滚动/缩放收起 effect、verdict button 的 `onMouseEnter/onMouseLeave/onFocus/onBlur` 与 `.dshc-concl-tip` 节点；删除 `ConclusionVerdictView.tipKey`；删除 `locales.ts` 的 `board.conclusion.tip.*` 与 `board.conclusion.verdictTip`（zh/en）；删除 `styles.ts` 的 `.dshc-concl-tip`。关键词仍无 tooltip（第 5 轮）。
+- 保留：角标视觉/语义/显示条件（含待报卡不显示角标）；仍为原生 `<button type="button">`，`aria-label` 精简为 `board.conclusion.verdictAria` = `验收结论：{label}`（不含旧解释文案）；点击角标/整卡开详情、Esc/遮罩关闭、键盘可达不变；关键词点击定位高亮、TaskModal 静态标签、旧记录无关键词、待报卡只留「待报」徽标均不变。
+- Host 契约、快照/SSE 字段、`conclusionTags` 存储、关键词样式/位置/上限均不变；不改状态机/审批。

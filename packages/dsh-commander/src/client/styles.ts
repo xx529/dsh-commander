@@ -1068,15 +1068,6 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 .dshc-concl-kw-chip[data-highlight='true'] .dshc-concl-kw-text { color: var(--dsw-alias-label-primary); }
 @keyframes dshc-concl-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dshc-concl-tone) 48%, transparent); } 100% { box-shadow: 0 0 0 7px transparent; } }
 
-/* 共享 tooltip（BoardPage 根部 fixed）：hover / focus 关键词或角标时出现。 */
-.dshc-concl-tip {
-  position: fixed; z-index: 60; max-width: min(300px, calc(100vw - 16px));
-  padding: 6px 8px; border-radius: 7px; border: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary);
-  box-shadow: 0 12px 30px var(--dsw-alias-bg-mask-2);
-  font-size: 10px; line-height: 15px; pointer-events: none; overflow-wrap: anywhere;
-}
-
 /* 窄屏 / 触屏：关键词点击高度 ≥24px（桌面保持约 20px 紧凑）。 */
 @media (max-width: 700px) {
   .dshc-concl-kw-chip { min-height: 24px; padding-top: 4px; padding-bottom: 4px; align-items: center; }

@@ -220,7 +220,7 @@ const kwRuleAt = STYLES.indexOf('.dshc-concl-kw {')
 const kwRule = STYLES.slice(kwRuleAt, STYLES.indexOf('}', kwRuleAt))
 check('CSS：footer 保留 border-top（发丝分割线）；关键词块不画 border-top', footRule.includes('border-top:') && !kwRule.includes('border-top'), `${footRule.includes('border-top:')} / ${kwRule.includes('border-top')}`)
 
-// 4) 第 5 轮：关键词不再有 hover/focus tooltip；verdict 角标 tooltip 保留
+// 4) 第 6 轮：关键词与角标 verdict 都不再有 hover/focus tooltip（共享 .dshc-concl-tip 已删除）
 await hover(chipsOf('t-five')[0])
 check('hover 关键词 → 不出现 tooltip（无 .dshc-concl-tip）', q('.dshc-concl-tip') === null)
 check('关键词 chip 无 title / data-tip，aria-label 不含 tone 含义或点击提示', chipsOf('t-five').every(node => !node.hasAttribute('title') && !node.hasAttribute('data-tip') && !String(node.getAttribute('aria-label') || '').includes('点击查看') && !String(node.getAttribute('aria-label') || '').includes('事实、范围')))
@@ -231,11 +231,21 @@ check('键盘 focus 关键词 → 不出现 tooltip，且焦点仍在该 chip �
 await act(async () => { chipsOf('t-five')[0].blur() })
 await flush()
 check('blur 后无残留 tooltip', q('.dshc-concl-tip') === null)
+
 await hover(verdictOf('t-five'))
-let tip = q('.dshc-concl-tip')
-check('hover 角标 → verdict tooltip 保留（说明验收结论，含证据口径）', tip !== null && textOf(tip).includes('验收结论') && textOf(tip).includes('证据 5/5') && textOf(tip).includes('不等于已验收'), textOf(tip))
+check('hover 角标 → 也不出现 tooltip（无 .dshc-concl-tip）', q('.dshc-concl-tip') === null)
+check('角标 verdict 无 title / data-tip / aria-describedby（无悬停提示残留）', reviewIds.every(id => { const n = verdictOf(id); return n !== null && !n.hasAttribute('title') && !n.hasAttribute('data-tip') && !n.hasAttribute('aria-describedby') }))
 await unhover(verdictOf('t-five'))
-check('移出角标 → tooltip 收起', q('.dshc-concl-tip') === null)
+await act(async () => { verdictOf('t-five').focus() })
+await flush()
+check('键盘 focus 角标 → 不出现 tooltip，且焦点仍在角标上', q('.dshc-concl-tip') === null && document.activeElement === verdictOf('t-five'))
+check('角标 aria-label 简洁：验收结论：证据 5/5；不含旧 tip 文案', verdictOf('t-five').getAttribute('aria-label') === '验收结论：证据 5/5' && !String(verdictOf('t-five').getAttribute('aria-label')).includes('不等于已验收'))
+check('其它 verdict aria-label 简洁：缺 1 项 / 部分交付', verdictOf('t-gap').getAttribute('aria-label') === '验收结论：1 项缺证据' && verdictOf('t-partial').getAttribute('aria-label') === '验收结论：部分交付', `${verdictOf('t-gap').getAttribute('aria-label')} | ${verdictOf('t-partial').getAttribute('aria-label')}`)
+await act(async () => { verdictOf('t-five').blur() })
+await flush()
+check('blur 角标后无残留 tooltip', q('.dshc-concl-tip') === null)
+check('CSS 不再包含 .dshc-concl-tip 共享提示样式', !STYLES.includes('.dshc-concl-tip'))
+check('页面无旧 tip 文案残留（不等于已验收 / state=evidence_present）', !textOf(document.body).includes('不等于已验收') && !textOf(document.body).includes('state=evidence_present'))
 check('关键词仍是原生 button 且保留 :focus-visible 可见样式（Enter/Space 原生触发 click）', chipsOf('t-five').every(node => node.tagName === 'BUTTON' && node.getAttribute('type') === 'button' && !node.disabled) && STYLES.includes('.dshc-concl-kw-chip:focus-visible {'))
 
 // 5) 点关键词 → 详情 + 高亮该词；详情展示 5 个标签

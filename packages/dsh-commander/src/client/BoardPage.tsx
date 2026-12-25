@@ -736,8 +736,7 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
   const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [tab, setTab] = React.useState<'board' | 'trash'>('board')
   const [drawer, setDrawer] = React.useState<DrawerState | null>(null)
-  // 待验收结论角标 verdict 的 tooltip（hover/focus 角标；关键词不再有 tooltip，第 5 轮）与点击关键词后的详情高亮。
-  const [conclusionTip, setConclusionTip] = React.useState<{ text: string; left: number; top: number } | null>(null)
+  // 点击关键词后的详情高亮（第 6 轮起角标与关键词都没有 tooltip）。
   const [conclusionFocus, setConclusionFocus] = React.useState<string | null>(null)
   // 工作会话 Timeline 详情（C 进度徽章）：锚点 + taskId；只允许一张卡浮层，渲染在列滚动容器外。
   const [workTimelineOpen, setWorkTimelineOpen] = React.useState<{ taskId: string; anchor: HTMLButtonElement } | null>(null)
@@ -1138,31 +1137,8 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
     storeColumnFr(next)
   }
 
-  const showConclusionTip = (anchor: HTMLElement | null, text: string): void => {
-    if (anchor === null || text === '' || typeof window === 'undefined') return
-    const rect = anchor.getBoundingClientRect()
-    const left = Math.max(8, Math.min(rect.left, Math.max(8, window.innerWidth - 300 - 8)))
-    const below = rect.bottom + 6
-    const top = below + 72 > window.innerHeight ? Math.max(8, rect.top - 72) : below
-    setConclusionTip({ text, left, top })
-  }
-  const hideConclusionTip = (): void => { setConclusionTip(null) }
-
-  // 滚动/缩放后 tooltip 位置会失效：直接收起（不跟随指针）。
-  React.useEffect(() => {
-    if (typeof window === 'undefined') return undefined
-    const hide = (): void => { setConclusionTip(null) }
-    window.addEventListener('scroll', hide, true)
-    window.addEventListener('resize', hide)
-    return () => {
-      window.removeEventListener('scroll', hide, true)
-      window.removeEventListener('resize', hide)
-    }
-  }, [])
-
   const openDrawer = (taskId: string, tagFocus?: string): void => {
     setWorkTimelineOpen(null)
-    setConclusionTip(null)
     setConclusionFocus(tagFocus ?? null)
     // 打开详情即视为「查看」：记录 lastSeenAt，未读卡立即转为已读并回到已读分组。
     const row = state.tasks.find(item => item.id === taskId)
@@ -1196,7 +1172,6 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
    */
   const closeDrawer = (): void => {
     drawerRequestRef.current += 1
-    setConclusionTip(null)
     setConclusionFocus(null)
     setDrawer(null)
   }
@@ -1512,26 +1487,18 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                   // 待报卡已有既有「待报」徽标：conclusionVerdictOf 返回 undefined，不再显示「待整理」角标（第 4 轮去重）。
                   const conclusion = column.id === 'review' ? conclusionVerdictOf(task) : undefined
                   const conclusionTags = column.id === 'review' ? conclusionTagsOf(task) : []
-                  const conclusionTipText = conclusion === undefined
-                    ? ''
-                    : t('board.conclusion.verdictTip', {
-                        label: t(conclusion.labelKey, conclusion.vars),
-                        tip: t(conclusion.tipKey, conclusion.vars),
-                      })
                   const cardBadges: ReactNode[] = []
                   if (conclusion !== undefined) {
+                    // 第 6 轮：角标 verdict 也不再有 hover/focus tooltip（无 handler/title/共享提示节点）；
+                    // 仍是原生 button，aria-label 只保留简洁的「验收结论：{label}」，点击/键盘开详情。
                     cardBadges.push(
                       <button
                         key="conclusion"
                         type="button"
                         className="dshc-concl-verdict"
                         data-tone={conclusion.tone}
-                        aria-label={conclusionTipText}
-                        onMouseEnter={event => { showConclusionTip(event.currentTarget, conclusionTipText) }}
-                        onMouseLeave={hideConclusionTip}
-                        onFocus={event => { showConclusionTip(event.currentTarget, conclusionTipText) }}
-                        onBlur={hideConclusionTip}
-                        onClick={event => { event.stopPropagation(); hideConclusionTip(); openDrawer(task.id) }}
+                        aria-label={t('board.conclusion.verdictAria', { label: t(conclusion.labelKey, conclusion.vars) })}
+                        onClick={event => { event.stopPropagation(); openDrawer(task.id) }}
                       >
                         <ConclusionIcon name={conclusion.icon} />
                         <span className="dshc-concl-verdict-text">{t(conclusion.shortKey, conclusion.vars)}</span>
@@ -1719,9 +1686,8 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                               aria-label={t('board.conclusion.tagAria', { text: tag.text, tone: toneLabel })}
                               onClick={event => {
                                 // 关键词点击只打开详情并定位该词；不冒泡成普通整卡点击。
-                                // 第 5 轮：关键词不再有 hover/focus tooltip（tone 含义/点击提示已去除）；仍为原生 button，键盘可达。
+                                // 第 5 轮：关键词不再有 hover/focus tooltip；第 6 轮角标也没有；仍是原生 button，键盘可达。
                                 event.stopPropagation()
-                                hideConclusionTip()
                                 openDrawer(task.id, tag.text)
                               }}
                             >
@@ -1889,16 +1855,6 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
           t={t}
           onClose={closeWorkTimeline}
         />
-      )}
-
-      {conclusionTip === null ? null : (
-        <div
-          className="dshc-concl-tip"
-          role="tooltip"
-          style={{ left: `${String(conclusionTip.left)}px`, top: `${String(conclusionTip.top)}px` }}
-        >
-          {conclusionTip.text}
-        </div>
       )}
 
       {drawer === null ? null : (

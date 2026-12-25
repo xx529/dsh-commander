@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-24T17:12:14.669Z",
+  "generatedAt": "2026-12-25T02:03:25.953Z",
   "round": "R2 · 按用户批注：C 方案角标 + 底部关键词，最多 5 个全部直列，不可收起",
   "viewport": "1440x960, headless Chrome via CDP",
   "summary": {
-    "total": 61,
-    "passed": 61,
+    "total": 63,
+    "passed": 63,
     "failed": []
   },
   "measurements": {
@@ -192,7 +192,6 @@
       "pendHint": "报告整理中，暂无结论可展示",
       "pendChips": 0,
       "gapBadge": "缺 1 项",
-      "gapTip": "验收结论 · 1 项缺证据：5 条验收项里有 1 条没有写 evidence（state=insufficient）。",
       "gapChips": 4,
       "partBadge": "部分交付",
       "partChips": 5,
@@ -396,7 +395,7 @@
     },
     "待报样例：不再显示「待整理」角标（无角标），只保留既有「待报」徽标 + 说明文字，无关键词": {
       "pass": true,
-      "detail": "{\"count\":12,\"pendBadge\":\"\",\"pendCornerCount\":0,\"pendReport\":true,\"pendHint\":\"报告整理中，暂无结论可展示\",\"pendChips\":0,\"gapBadge\":\"缺 1 项\",\"gapTip\":\"验收结论 · 1 项缺证据：5 条验收项里有 1 条没有写 evidence（state=insufficient）。\",\"gapChips\":4,\"partBadge\":\"部分交付\",\"partChips\":5,\"legacyBadge\":\"4/4\",\"legacyHint\":\"暂无结论标签（旧记录或未产出）\",\"longChips\":5,\"longTexts\":[\"v0.4.18 三资产 SHA 全部一致\",\"desktop 安装返回 restart-required\",\"待手动完全退出 DSH 后复验\",\"1231/1231 单测通过\",\"pnpm-lock 残留引用已清理\"],\"sixthShown\":false,\"longHasDidNot\":true,\"plus\":0}"
+      "detail": "{\"count\":12,\"pendBadge\":\"\",\"pendCornerCount\":0,\"pendReport\":true,\"pendHint\":\"报告整理中，暂无结论可展示\",\"pendChips\":0,\"gapBadge\":\"缺 1 项\",\"gapChips\":4,\"partBadge\":\"部分交付\",\"partChips\":5,\"legacyBadge\":\"4/4\",\"legacyHint\":\"暂无结论标签（旧记录或未产出）\",\"longChips\":5,\"longTexts\":[\"v0.4.18 三资产 SHA 全部一致\",\"desktop 安装返回 restart-required\",\"待手动完全退出 DSH 后复验\",\"1231/1231 单测通过\",\"pnpm-lock 残留引用已清理\"],\"sixthShown\":false,\"longHasDidNot\":true,\"plus\":0}"
     },
     "缺证据样例：角标「缺 1 项」+ 4 个关键词仍在": {
       "pass": true,
@@ -426,9 +425,9 @@
       "pass": true,
       "detail": "5"
     },
-    "第 5 轮：hover/focus 关键词不再显示 tooltip，chip 无 data-tip/title": {
+    "第 6 轮：提示元素已删除（无 #tip / [role=tooltip]），hover/focus 关键词无 tooltip": {
       "pass": true,
-      "detail": "{\"hoverOpen\":false,\"focusOpen\":false,\"hasDataTip\":false,\"hoverText\":\"\"}"
+      "detail": "{\"noTipEl\":true,\"hasDataTip\":false,\"focusActive\":true}"
     },
     "关键词 aria-label 不再含 tone 含义或「点击查看完整结论」": {
       "pass": true,
@@ -436,15 +435,23 @@
     },
     "点击关键词 → 详情抽屉 + 高亮该标签 + 定位提示": {
       "pass": true,
-      "detail": "{\"hoverOpen\":false,\"hoverText\":\"\",\"focusOpen\":false,\"hasDataTip\":false,\"aria\":\"结论关键词：美东未上架（风险）\",\"drawer\":true,\"highlight\":\"美东未上架风险\",\"locator\":\"已定位标签：美东未上架\",\"accRows\":5,\"hadNoDrawerBefore\":true}"
+      "detail": "{\"noTipEl\":true,\"focusActive\":true,\"hasDataTip\":false,\"aria\":\"结论关键词：美东未上架（风险）\",\"drawer\":true,\"highlight\":\"美东未上架风险\",\"locator\":\"已定位标签：美东未上架\",\"accRows\":5,\"hadNoDrawerBefore\":true}"
     },
     "Esc 关闭详情": {
       "pass": true,
       "detail": ""
     },
-    "角标 verdict 的 hover 说明保留（含验收结论）": {
+    "第 6 轮：角标 verdict 无 hover/focus tooltip（无 #tip / data-tip / title / aria-describedby）": {
       "pass": true,
-      "detail": "{\"open\":true,\"text\":\"验收结论 · 证据 5/5：5 条验收项都写了 evidence（state=e\",\"hiddenAfter\":true}"
+      "detail": "{\"focused\":true,\"noTipEl\":true,\"aria\":\"验收结论：证据 5/5\",\"hasTipAttr\":false,\"before\":false,\"drawer\":true,\"highlight\":false,\"closed\":true}"
+    },
+    "角标 aria-label 仅简洁「验收结论：证据 5/5」，不含旧解释文案": {
+      "pass": true,
+      "detail": "验收结论：证据 5/5"
+    },
+    "点击角标仍打开详情（不高亮关键词）且 Esc 可关闭": {
+      "pass": true,
+      "detail": "{\"focused\":true,\"noTipEl\":true,\"aria\":\"验收结论：证据 5/5\",\"hasTipAttr\":false,\"before\":false,\"drawer\":true,\"highlight\":false,\"closed\":true}"
     },
     "键盘 Enter 聚焦关键词可触发详情并高亮该词": {
       "pass": true,

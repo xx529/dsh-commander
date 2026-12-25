@@ -56,7 +56,6 @@ const SHOTS = [
   { file: 'C-boundary-top', q: 'theme=dark&width=252&mode=structured&viewport=desktop&boundary=1', after: scrollReviewTo('synthetic-pending') },
   { file: 'C-boundary-bottom', q: 'theme=dark&width=252&mode=structured&viewport=desktop&boundary=1', after: scrollReviewTo('synthetic-long') },
   { file: 'C-boundary-w164', q: 'theme=dark&width=164&mode=structured&viewport=desktop&boundary=1', after: scrollReviewTo('synthetic-long') },
-  { file: 'C-tooltip', q: 'theme=dark&width=252&mode=structured&viewport=desktop', after: `(() => { const c=document.querySelector('.tc-card[data-task="task_my1kwpqu8c32bd"] .tc-flags .rc-verdict'); if(c) c.dispatchEvent(new PointerEvent('pointerover',{bubbles:true})); return true })()` },
   { file: 'C-drawer-tag', q: 'theme=dark&width=252&mode=structured&viewport=desktop', after: `(() => { const c=document.querySelector('.tc-card[data-task="task_my1kwpqu8c32bd"] .rc-kw-chip'); if(c) c.click(); return true })()` },
   { file: 'C-light-drawer', q: 'theme=light&width=252&mode=structured&viewport=desktop', after: `(() => { const c=document.querySelectorAll('.tc-card[data-task="task_my1kwpak58cfd5"] .rc-kw-chip')[1]; if(c) c.click(); return true })()` },
   { file: 'detail-mode', q: 'theme=dark&width=252&mode=detail&viewport=desktop' },

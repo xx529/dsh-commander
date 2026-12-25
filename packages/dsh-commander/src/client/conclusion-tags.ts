@@ -14,12 +14,10 @@ export interface ConclusionVerdictView {
   key: ConclusionVerdictKey
   tone: ConclusionVerdictTone
   icon: ConclusionVerdictIcon
-  /** i18n key：完整文案（详情/无障碍） */
+  /** i18n key：完整文案（aria-label 用） */
   labelKey: string
   /** i18n key：角标短文案 */
   shortKey: string
-  /** i18n key：证据口径说明（tooltip） */
-  tipKey: string
   /** 文案占位：n = 缺证据条数，total = 验收项总数 */
   vars: Record<string, string>
 }
@@ -66,7 +64,6 @@ export function conclusionVerdictOf(
       key: 'empty', tone: 'neutral', icon: 'dash',
       labelKey: 'board.conclusion.verdict.empty',
       shortKey: 'board.conclusion.verdict.emptyShort',
-      tipKey: 'board.conclusion.tip.empty',
       vars: {},
     }
   }
@@ -78,7 +75,6 @@ export function conclusionVerdictOf(
       key: 'gap', tone: 'risk', icon: 'bang',
       labelKey: 'board.conclusion.verdict.gap',
       shortKey: 'board.conclusion.verdict.gapShort',
-      tipKey: 'board.conclusion.tip.gap',
       vars: { n: String(missing), total: String(total) },
     }
   }
@@ -87,7 +83,6 @@ export function conclusionVerdictOf(
       key: 'partial', tone: 'warn', icon: 'half',
       labelKey: 'board.conclusion.verdict.partial',
       shortKey: 'board.conclusion.verdict.partialShort',
-      tipKey: 'board.conclusion.tip.partial',
       vars: {},
     }
   }
@@ -95,7 +90,6 @@ export function conclusionVerdictOf(
     key: 'ok', tone: 'positive', icon: 'check',
     labelKey: 'board.conclusion.verdict.ok',
     shortKey: 'board.conclusion.verdict.okShort',
-    tipKey: 'board.conclusion.tip.ok',
     vars: { total: String(total) },
   }
 }

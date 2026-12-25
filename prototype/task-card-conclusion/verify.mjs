@@ -222,7 +222,7 @@ const bd = await ev(`(() => {
   return {
     count:cards.length,
     pendBadge:pend.querySelector('.tc-flags .rc-verdict-text')?.textContent.trim()||'', pendCornerCount:pend.querySelectorAll('.tc-flags .rc-verdict').length, pendReport:!!pend.querySelector('.tc-badge[data-tone="report"]'), pendHint:pend.querySelector('.rc-kw-empty')?.textContent.trim()||'', pendChips:pend.querySelectorAll('.rc-kw-chip').length,
-    gapBadge:gap.querySelector('.tc-flags .rc-verdict-text').textContent.trim(), gapTip:gap.querySelector('.tc-flags .rc-verdict').dataset.tip||'', gapChips:gap.querySelectorAll('.rc-kw-chip').length,
+    gapBadge:gap.querySelector('.tc-flags .rc-verdict-text').textContent.trim(), gapChips:gap.querySelectorAll('.rc-kw-chip').length,
     partBadge:part.querySelector('.tc-flags .rc-verdict-text').textContent.trim(), partChips:part.querySelectorAll('.rc-kw-chip').length,
     legacyBadge:legacy.querySelector('.tc-flags .rc-verdict-text').textContent.trim(), legacyHint:legacy.querySelector('.rc-kw-empty')?.textContent.trim()||'',
     longChips:longChips.length, longTexts, sixthShown:/主进程未重启/.test(long.innerText),
@@ -232,7 +232,7 @@ const bd = await ev(`(() => {
 })()`)
 eq('边界样例后 12 张待验收卡', bd.count, 12)
 assert('待报样例：不再显示「待整理」角标（无角标），只保留既有「待报」徽标 + 说明文字，无关键词', bd.pendCornerCount === 0 && bd.pendBadge === '' && bd.pendReport && bd.pendChips === 0 && bd.pendHint.includes('报告整理中'), JSON.stringify(bd))
-assert('缺证据样例：角标「缺 1 项」+ 4 个关键词仍在', bd.gapBadge === '缺 1 项' && bd.gapChips === 4 && /1 项缺证据/.test(bd.gapTip), JSON.stringify([bd.gapBadge, bd.gapChips]))
+assert('缺证据样例：角标「缺 1 项」+ 4 个关键词仍在', bd.gapBadge === '缺 1 项' && bd.gapChips === 4, JSON.stringify([bd.gapBadge, bd.gapChips]))
 assert('部分交付样例：角标「部分交付」+ 5 个关键词', bd.partBadge === '部分交付' && bd.partChips === 5, JSON.stringify([bd.partBadge, bd.partChips]))
 assert('旧记录样例：角标「4/4」+ 暂无结论标签', bd.legacyBadge === '4/4' && bd.legacyHint.includes('暂无结论标签'), JSON.stringify([bd.legacyBadge, bd.legacyHint]))
 assert('上限样例：数据 6 个标签 → 只渲染前 5 个（第 6 个不出现）', bd.longChips === 5 && bd.sixthShown === false && bd.longTexts[0] === 'v0.4.18 三资产 SHA 全部一致', JSON.stringify([bd.longChips, bd.sixthShown]))
@@ -249,36 +249,49 @@ const long164 = await ev(`(() => {
 assert('164 宽 + 长词：超长标签在 chip 内折成 2 行展示完整文字（不省略）', long164.wrapped >= 2 && long164.allIn && !long164.hScroll, JSON.stringify({ wrapped: long164.wrapped, allIn: long164.allIn }))
 assert('164 宽 + 长词：5 个标签仍全部可见', long164.chips.length === 5, String(long164.chips.length))
 
-// ------------------------------------------------------------------ 4. 交互：关键词无 tooltip / 角标 tooltip 保留 / 详情 / Esc / 整卡
+// ------------------------------------------------------------------ 4. 交互：关键词/角标均无 tooltip / 详情 / Esc / 整卡
 await open('theme=dark&width=252&mode=structured&viewport=desktop')
 const tip = await ev(`(() => {
   const chip=document.querySelector('.tc-card[data-task="task_my1kwpqu8c32bd"] .rc-kw-chip')
   chip.dispatchEvent(new PointerEvent('pointerover',{bubbles:true}))
-  const el=document.querySelector('#tip'); const hoverOpen=!el.hidden; const hoverText=el.textContent
   chip.focus()
-  const focusOpen=!el.hidden
+  const focusActive=document.activeElement===chip
   chip.blur()
   const hasDataTip=chip.hasAttribute('data-tip') || chip.hasAttribute('title')
   const aria=chip.getAttribute('aria-label')||''
+  const noTipEl=document.querySelector('#tip')===null && document.querySelector('[role="tooltip"]')===null
   const before=document.querySelector('.drawer')===null
   chip.click()
   const d=document.querySelector('.drawer'); const hl=document.querySelector('.dw-tag[data-highlight="true"]')
-  return { hoverOpen, hoverText, focusOpen, hasDataTip, aria, drawer:!!d, highlight:hl?hl.textContent.trim():null, locator:document.querySelector('[data-locator="true"]')?.textContent.trim()||'', accRows:document.querySelectorAll('.dw-acc-row').length, hadNoDrawerBefore:before }
+  return { noTipEl, focusActive, hasDataTip, aria, drawer:!!d, highlight:hl?hl.textContent.trim():null, locator:document.querySelector('[data-locator="true"]')?.textContent.trim()||'', accRows:document.querySelectorAll('.dw-acc-row').length, hadNoDrawerBefore:before }
 })()`)
-assert('第 5 轮：hover/focus 关键词不再显示 tooltip，chip 无 data-tip/title', !tip.hoverOpen && !tip.focusOpen && !tip.hasDataTip, JSON.stringify({hoverOpen:tip.hoverOpen,focusOpen:tip.focusOpen,hasDataTip:tip.hasDataTip,hoverText:tip.hoverText}))
+assert('第 6 轮：提示元素已删除（无 #tip / [role=tooltip]），hover/focus 关键词无 tooltip', tip.noTipEl && !tip.hasDataTip && tip.focusActive, JSON.stringify({noTipEl:tip.noTipEl,hasDataTip:tip.hasDataTip,focusActive:tip.focusActive}))
 assert('关键词 aria-label 不再含 tone 含义或「点击查看完整结论」', !tip.aria.includes('点击查看') && !tip.aria.includes('事实、范围'), tip.aria)
 assert('点击关键词 → 详情抽屉 + 高亮该标签 + 定位提示', tip.drawer && tip.highlight === '美东未上架风险' && tip.locator.includes('美东未上架') && tip.accRows === 5, JSON.stringify(tip))
 await ev(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`)
 assert('Esc 关闭详情', await ev(`document.querySelector('.drawer')===null`))
 
-const verdictTip = await ev(`(() => {
+const verdictCheck = await ev(`(() => {
   const v=document.querySelector('.tc-card[data-task="task_my1kwpqu8c32bd"] .tc-flags .rc-verdict')
   v.dispatchEvent(new PointerEvent('pointerover',{bubbles:true}))
-  const el=document.querySelector('#tip'); const open=!el.hidden; const text=el.textContent
+  v.focus()
+  const focused=document.activeElement===v
+  const noTipEl=document.querySelector('#tip')===null && document.querySelector('[role="tooltip"]')===null
+  const aria=v.getAttribute('aria-label')||''
+  const hasTipAttr=v.hasAttribute('data-tip')||v.hasAttribute('title')||v.hasAttribute('aria-describedby')
   v.dispatchEvent(new PointerEvent('pointerout',{bubbles:true}))
-  return { open, text, hiddenAfter:document.querySelector('#tip').hidden }
+  v.blur()
+  const before=!!document.querySelector('.drawer')
+  v.click()
+  const d=!!document.querySelector('.drawer')
+  const hl=!!document.querySelector('.dw-tag[data-highlight="true"]')
+  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))
+  const after=!!document.querySelector('.drawer')
+  return { focused, noTipEl, aria, hasTipAttr, before, drawer:d, highlight:hl, closed:!after }
 })()`)
-assert('角标 verdict 的 hover 说明保留（含验收结论）', verdictTip.open && verdictTip.text.includes('验收结论') && verdictTip.hiddenAfter, JSON.stringify({open:verdictTip.open,text:verdictTip.text.slice(0,40),hiddenAfter:verdictTip.hiddenAfter}))
+assert('第 6 轮：角标 verdict 无 hover/focus tooltip（无 #tip / data-tip / title / aria-describedby）', verdictCheck.noTipEl && verdictCheck.focused && !verdictCheck.hasTipAttr, JSON.stringify(verdictCheck))
+assert('角标 aria-label 仅简洁「验收结论：证据 5/5」，不含旧解释文案', verdictCheck.aria === '验收结论：证据 5/5', verdictCheck.aria)
+assert('点击角标仍打开详情（不高亮关键词）且 Esc 可关闭', !verdictCheck.before && verdictCheck.drawer && !verdictCheck.highlight && verdictCheck.closed, JSON.stringify(verdictCheck))
 
 // 键盘可达：focus 关键词后 Enter / Space 触发原生 button 点击 → 详情 + 高亮该词
 for (const key of ['Enter', ' ']) {

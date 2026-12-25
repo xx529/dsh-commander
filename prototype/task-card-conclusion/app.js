@@ -71,13 +71,11 @@
     if (task.reportPending) {
       return {
         key: 'pending', tone: 'pending', icon: 'clock', label: '待整理结论', short: '待整理',
-        tip: '回合结束已自动进入待验收，commander_task_report 还没到；暂无结论可展示。'
       }
     }
     if (!task.acceptanceCount) {
       return {
         key: 'empty', tone: 'neutral', icon: 'dash', label: '无验收项', short: '无验收项',
-        tip: '当前轮没有验收项（旧记录或尚未整理）。'
       }
     }
     var bad = task.evidenceInsufficientCount || 0
@@ -90,7 +88,6 @@
     if (state.mode === 'structured' && task.reportOutcome === 'partial') {
       return {
         key: 'partial', tone: 'warn', icon: 'half', label: '部分交付', short: '部分交付',
-        tip: '报告 outcome=partial：只交付了一部分，其余尚未完成。'
       }
     }
     return {
@@ -101,9 +98,9 @@
 
   // 角标（C 方案）：标题右上角的短 verdict 徽章。
   function verdictCorner(v) {
+    // 第 6 轮：角标也不再有任何 hover/focus tooltip（无悬停提示属性 / 旧解释文案）；仍可点击/聚焦。
     return '<button type="button" class="rc-verdict rc-verdict--c" data-tone="' + v.tone + '" data-act="verdict"'
-      + ' data-tip="' + esc('验收结论 · ' + v.label + '：' + v.tip) + '"'
-      + ' aria-label="' + esc('验收结论：' + v.label + '。' + v.tip) + '">'
+      + ' aria-label="' + esc('验收结论：' + v.label) + '">'
       + icon(v.icon) + '<span class="rc-verdict-text">' + esc(v.short) + '</span></button>'
   }
 
@@ -112,8 +109,7 @@
     var tag = asSpan ? 'span' : 'button'
     var attrs = asSpan ? '' : ' type="button" data-act="verdict"'
     return '<' + tag + attrs + ' class="rc-verdict' + (asSpan ? '' : ' rc-verdict--pill') + '" data-tone="' + v.tone + '"'
-      + ' data-tip="' + esc('验收结论 · ' + v.label + '：' + v.tip) + '"'
-      + ' aria-label="' + esc('验收结论：' + v.label + '。' + v.tip) + '">'
+      + ' aria-label="' + esc('验收结论：' + v.label) + '">'
       + icon(v.icon) + '<span class="rc-verdict-text"><span class="rv-full">' + esc(v.label) + '</span><span class="rv-short">' + esc(v.short) + '</span></span></' + tag + '>'
   }
 
@@ -314,30 +310,6 @@
     try { history.replaceState(null, '', '?' + q.toString()) } catch (e) { /* file:// 某些环境不允许 */ }
   }
 
-  /* ------------------------------------------------------------------- tooltip */
-
-  var tipEl = $('#tip')
-  var tipTarget = null
-
-  function showTip(target) {
-    if (!target || !target.dataset.tip) return
-    tipTarget = target
-    tipEl.textContent = target.dataset.tip
-    tipEl.hidden = false
-    positionTip(target)
-  }
-  function positionTip(target) {
-    var r = target.getBoundingClientRect()
-    var tw = tipEl.offsetWidth
-    var th = tipEl.offsetHeight
-    var x = Math.max(4, Math.min(r.left, window.innerWidth - tw - 6))
-    var y = r.bottom + 6
-    if (y + th > window.innerHeight - 6) y = r.top - th - 6
-    tipEl.style.left = x + 'px'
-    tipEl.style.top = Math.max(4, y) + 'px'
-  }
-  function hideTip() { tipEl.hidden = true; tipTarget = null }
-
   /* ------------------------------------------------------------------ drawer */
 
   var lastFocus = null
@@ -397,7 +369,6 @@
   function openDrawer(taskId, highlightTag) {
     var task = taskById[taskId]
     if (!task) return
-    hideTip()
     lastFocus = document.activeElement
     var root = $('#drawer-root')
     root.innerHTML = drawerHtml(task, highlightTag || null)
@@ -431,7 +402,6 @@
   /* ------------------------------------------------------------------- render */
 
   function render() {
-    hideTip()
     syncChrome()
     renderLanes()
     syncUrl()
@@ -512,27 +482,6 @@
     }
   })
 
-  // tooltip：hover / 键盘 focus 关键词或角标徽章
-  document.addEventListener('pointerover', function (event) {
-    var target = event.target.closest ? event.target.closest('[data-tip]') : null
-    if (!target) return
-    if (event.relatedTarget && target.contains(event.relatedTarget)) return
-    showTip(target)
-  })
-  document.addEventListener('pointerout', function (event) {
-    var target = event.target.closest ? event.target.closest('[data-tip]') : null
-    if (!target) return
-    if (event.relatedTarget && target.contains(event.relatedTarget)) return
-    if (tipTarget === target) hideTip()
-  })
-  document.addEventListener('focusin', function (event) {
-    var target = event.target.closest ? event.target.closest('[data-tip]') : null
-    if (target) showTip(target)
-  })
-  document.addEventListener('focusout', function () {
-    if (tipTarget) hideTip()
-  })
-
   var modeSelect = $('#mode-select')
   modeSelect.addEventListener('change', function () {
     state.mode = modeSelect.value
@@ -543,12 +492,6 @@
     state.boundary = !state.boundary
     closeDrawer()
     render()
-  })
-
-  var resizeTimer = null
-  window.addEventListener('resize', function () {
-    clearTimeout(resizeTimer)
-    resizeTimer = setTimeout(function () { hideTip() }, 80)
   })
 
   render()
