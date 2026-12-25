@@ -21,6 +21,7 @@ import { listRegisteredWorkspaces } from '../workspace-registry.ts'
 import { ACTIVE_TASK_STATUSES } from '../query/tasks.ts'
 import type { WorkTimelineView } from '../work-timeline.ts'
 import { showsWorkTimeline, workTimelineShouldRender } from '../work-timeline.ts'
+import { buildTaskRoundsSummary, type TaskRoundSummaryView } from '../query/task-rounds.ts'
 
 export interface WorkspaceView {
   id: string
@@ -117,6 +118,11 @@ export interface TaskView {
   sessionRunning?: boolean
   /** 工作会话 Timeline 的只读摘要（仅 running/blocked 且 DSH timeline 插件启用且有树时才有）。 */
   workTimeline?: WorkTimelineView
+  /**
+   * 待验收卡每轮摘要（仅 status='review'；加法字段，旧 Host 缺省）。
+   * 切换只读这一份：历史轮关键词/session/时间/verdict/回报锚点；不改任务当前态。
+   */
+  rounds?: TaskRoundSummaryView[]
 }
 
 export interface CommanderSnapshot {
@@ -253,7 +259,7 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
 }
 
 /** 任务记录 → 看板行（snapshot 与 SSE `task.updated` 共用，保证两端字段一致）。 */
-export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime; sessionState?: TaskSessionState; workTimeline?: WorkTimelineView }): TaskView {
+export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime; sessionState?: TaskSessionState; workTimeline?: WorkTimelineView; rounds?: TaskRoundSummaryView[] }): TaskView {
   const lookup = dependencies?.lookup ?? (() => undefined)
   const waiting = waitingFor(task, lookup)
   const gatedWaiting = gatingWaitingFor(task, lookup)
@@ -330,6 +336,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
       && workTimelineShouldRender(dependencies.workTimeline)
       ? { workTimeline: dependencies.workTimeline }
       : {}),
+    ...(dependencies?.rounds !== undefined && dependencies.rounds.length > 0 ? { rounds: dependencies.rounds } : {}),
   }
 }
 
@@ -520,12 +527,26 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
     .list()
     .filter((link) => link.role === 'work' && link.taskId !== '')
     .slice(0, WORK_SESSIONS_MAX)
+  // 待验收卡每轮摘要：dispatches 一次取全量后按 task 分组（避免每张卡重复扫表）；
+  // 每轮 session 以 dispatch.finalTarget.sessionId 为准（sessions 表同一会话多轮只留最新 round）。
+  const reviewDispatches = new Map<string, import('../schema.ts').DispatchRecord[]>()
+  const reviewDispatchSessionIds = new Set<string>()
+  for (const dispatch of deps.stores.dispatches.list()) {
+    if (dispatch.taskId === '') continue
+    const task = tasks.find((item) => item.id === dispatch.taskId)
+    if (task === undefined || task.status !== 'review') continue
+    const list = reviewDispatches.get(dispatch.taskId) ?? []
+    list.push(dispatch)
+    reviewDispatches.set(dispatch.taskId, list)
+    const sessionId = dispatch.finalTarget?.sessionId
+    if (sessionId !== undefined && sessionId !== '') reviewDispatchSessionIds.add(sessionId)
+  }
   // 看板悬停提示要「人读得懂」的会话标题：快照期一次批量解析（命中预热/内容缓存则不读日志），
   // Client 悬停只查快照字段，不按 hover 发请求。读不到时字段缺省，Client 兜底「未命名会话」。
   const resolvedTitles = await resolveSessionTitles(
     deps.ctx,
     tasks.map((task) => task.primarySessionId ?? ''),
-    workLinks.map((link) => link.sessionId),
+    [...workLinks.map((link) => link.sessionId), ...reviewDispatchSessionIds],
     deps.allowTitleColdRead === true,
     deps.onTitlesWarmed,
     deps.suppressTitleWarm === true,
@@ -573,6 +594,9 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
       ...(task.status === 'running' && deps.runtime?.get(task.id) !== undefined && deps.runtime.get(task.id)?.round === (task.round ?? 1) ? { runtime: deps.runtime.get(task.id) as TaskRoundRuntime } : {}),
       ...(sessionStates.get(task.id) !== undefined ? { sessionState: sessionStates.get(task.id) as TaskSessionState } : {}),
       ...(workTimelines.get(task.id) !== undefined ? { workTimeline: workTimelines.get(task.id) as WorkTimelineView } : {}),
+      ...(task.status === 'review'
+        ? { rounds: buildTaskRoundsSummary(task, reviewDispatches.get(task.id) ?? [], sessionTitles) ?? [] }
+        : {}),
     })),
     archiveSummary,
     workSessions: workLinks.map((link) => {

@@ -26,6 +26,8 @@ export interface CreateBoardCardDeps {
   openSession?: ((sessionId: string) => void) | undefined
   /** 卡片「预览会话」：先弹只读会话预览，弹层内再真正打开。 */
   previewSession?: ((target: { sessionId: string; title?: string; subtitle?: string }) => boolean) | undefined
+  /** 点击「第 N 轮」文本定位回报时切回主对话面板（右侧栏看板也能切主区）。 */
+  showConversation?: (() => void) | undefined
 }
 
 /**
@@ -37,7 +39,7 @@ export interface CreateBoardCardDeps {
  * @returns 可直接传给 `registerTab` 的描述符。
  */
 export function createBoardCard(deps: CreateBoardCardDeps): BoardCardDescriptor {
-  const { store, t, openSession, previewSession } = deps
+  const { store, t, openSession, previewSession, showConversation } = deps
   // BoardPage 的 main 面板版本用 closeBoard 回退主区；侧栏页签没有主区可回退，
   // 这里只提供类型所需的空实现（页签自身由 × 关闭）。
   const closeBoard = (): void => {}
@@ -57,6 +59,7 @@ export function createBoardCard(deps: CreateBoardCardDeps): BoardCardDescriptor 
           store={store}
           t={t}
           closeBoard={closeBoard}
+          {...(showConversation === undefined ? {} : { showConversation })}
           {...(openSession === undefined ? {} : { openSession })}
           {...(previewSession === undefined ? {} : { previewSession })}
         />

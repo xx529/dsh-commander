@@ -47,6 +47,8 @@ import { resolveTaskSessionState, type TaskSessionState } from './query/session-
 import { createWorkTimelineReader, showsWorkTimeline } from './work-timeline.ts'
 import type { WorkTimelineView } from './work-timeline.ts'
 import { backfillStatusEnteredAt } from './tasks/status-entered.ts'
+import { buildTaskRoundsSummary } from './query/task-rounds.ts'
+import { createRoundAnchorRecorder } from './tasks/round-anchors.ts'
 import { createSessionReconciler } from './tasks/session-reconcile.ts'
 import { createSessionStoppedNotifier, type SessionStoppedNotifier } from './tasks/session-stopped-notice.ts'
 import { createRotationService } from './rotation/service.ts'
@@ -213,6 +215,9 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     const workTimeline = workTimelineOverride === undefined
       ? workTimelineReader.readSync(task)
       : (workTimelineOverride ?? undefined)
+    const rounds = task.status === 'review'
+      ? buildTaskRoundsSummary(task, stores.dispatches.list().filter((dispatch) => dispatch.taskId === task.id), sessionTitleMemo)
+      : undefined
     sse.broadcast('task.updated', {
       task: buildTaskView(task, {
         lookup: (id) => stores.tasks.get(id),
@@ -222,6 +227,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
         ...(currentRuntime !== undefined ? { runtime: currentRuntime } : {}),
         ...(sessionState !== undefined ? { sessionState } : {}),
         ...(workTimeline !== undefined ? { workTimeline } : {}),
+        ...(rounds !== undefined ? { rounds } : {}),
         ...(sessionId !== undefined && title !== undefined
           ? { sessionTitles: new Map([[sessionId, title]]), sessionTitleStates: new Map([[sessionId, 'ready' as const]]) }
           : {}),
@@ -583,6 +589,11 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       const result = await deliverer.deliverContextMessage(text, requestId, {
         kind: 'commander-session-reply',
         senderSessionId: context.sessionId,
+        metadata: {
+          taskId: context.taskId,
+          round: task?.round ?? 1,
+          anchorKind: 'report',
+        },
         previewTitle: buildTaskReplyPreviewTitle(
           task === undefined ? { id: context.taskId } : { title: task.title, id: task.id },
           task?.round ?? 1,
@@ -640,6 +651,18 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       emitStatus: (next) => sse.broadcast('commander.status', { ...next, rev: sse.rev }),
     }),
   )
+  // 6b) 轮次回报锚点：指挥官会话收到带 metadata 的上下文注入（user/message）后，
+  // 把 messageId/turn/seq 记到任务 roundAnchors（不改 version/状态机；只供 Client 点击轮次文本定位）。
+  ctx.effect(() => {
+    const recorder = createRoundAnchorRecorder({
+      ctx,
+      stores,
+      commanderSessionId: () => binding.view().binding.sessionId,
+      onChanged: (taskId) => broadcastTaskRow(taskId),
+      logger,
+    })
+    return recorder.attach()
+  })
 
   // 7) M1：trigger 机械状态 + system prompt（tools 已在 apply 时全局注册）
   ctx.effect(() => workStatusTracker.subscribe())

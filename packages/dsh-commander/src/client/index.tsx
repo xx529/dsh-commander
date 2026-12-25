@@ -86,6 +86,7 @@ function applyClient(ctx: ClientContext): void {
   const layout = readLayout(ctx)
   const openBoard = layout === undefined ? undefined : (): void => { layout.selectPanel(BOARD_PANEL_ID) }
   const closeBoard = layout === undefined ? (): void => {} : (): void => { layout.selectPanel('conversation') }
+  const showConversation = layout === undefined ? undefined : (): void => { layout.selectPanel('conversation') }
   // 软依赖服务可能晚于本插件激活：入口在点击时解析，sessionStatus 在首次读取时解析。
   const openSession = createOpenSession(ctx)
   const sessionStatus = createLazySessionStatus(ctx)
@@ -243,6 +244,7 @@ function applyClient(ctx: ClientContext): void {
         store,
         t,
         closeBoard,
+        showConversation,
         openSession,
         previewSession: preview.open,
       }),
@@ -295,7 +297,7 @@ function applyClient(ctx: ClientContext): void {
   let boardCardInstalled = false
   try {
     ctx.effect(
-      () => installBoardCard({ ctx, store, descriptor: createBoardCard({ store, t, openSession, previewSession: preview.open }) }),
+      () => installBoardCard({ ctx, store, descriptor: createBoardCard({ store, t, openSession, previewSession: preview.open, showConversation }) }),
       'commander: better-sidebar board card',
     )
     boardCardInstalled = true

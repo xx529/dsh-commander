@@ -45,6 +45,8 @@ import { copyMaterialText } from './Materials'
 import { WorkTimelineBadge, WorkTimelinePopover } from './TaskWorkTimeline'
 import { workTimelineForCard } from './work-timeline'
 import { conclusionTagsOf, conclusionVerdictOf } from './conclusion-tags'
+import type { TaskRoundSummaryView } from './types'
+import { locateRoundReport } from './round-locate'
 
 /** 标题 pending 兜底：首次看到未就绪标题后，隔多久补一次 board 快照（每会话只一次）。 */
 const TITLE_PENDING_RETRY_MS = 4_000
@@ -154,7 +156,7 @@ function BoardIdentityIcon({ name }: { name: BoardIdentityIconName }): ReactNode
 }
 
 /** 卡片操作图标：只做装饰，语义由按钮的 aria-label/title 提供。 */
-type BoardCardIconName = 'open' | 'pause' | 'repair' | 'cancel' | 'accept' | 'archive' | 'collapse' | 'expand'
+type BoardCardIconName = 'open' | 'pause' | 'repair' | 'cancel' | 'accept' | 'archive' | 'collapse' | 'expand' | 'continue'
 
 function BoardCardIcon({ name }: { name: BoardCardIconName }): ReactNode {
   const paths: Record<BoardCardIconName, ReactNode> = {
@@ -164,6 +166,8 @@ function BoardCardIcon({ name }: { name: BoardCardIconName }): ReactNode {
     cancel: <><path d="M6 6l12 12" /><path d="M18 6L6 18" /></>,
     accept: <path d="M5 12l4 4L19 6" />,
     archive: <><path d="M4 7h16" /><path d="M6 7v12h12V7" /><path d="M9 11h6" /></>,
+    // 继续派发：循环箭头（与设置页 refresh 同一套 24 栅格路径，和相邻操作同尺寸/描边/颜色）。
+    continue: <><path d="M20 11a8 8 0 0 0-14.8-3.6L3.5 10" /><path d="M3.5 5.5V10H8" /><path d="M4 13a8 8 0 0 0 14.8 3.6l1.7-2.6" /><path d="M20.5 18.5V14H16" /></>,
     // 折叠 / 展开：双箭头方向比「卡片形状」更容易在 14px 下辨认。
     collapse: <><path d="m6 11 6-6 6 6" /><path d="m6 17 6-6 6 6" /></>,
     expand: <><path d="m6 7 6 6 6-6" /><path d="m6 13 6 6 6-6" /></>,
@@ -194,23 +198,152 @@ function ConclusionIcon({ name }: { name: ConclusionIconName }): ReactNode {
 }
 
 /** 悬停操作按钮：图标 + 中文 title/aria-label；纯图标，不渲染可见文字。 */
-function BoardCardAction({ action, icon, label, onClick }: {
+function BoardCardAction({ action, icon, label, onClick, ariaLabel, title, tip, expanded }: {
   action: string
   icon: BoardCardIconName
   label: string
   onClick: () => void
+  /** 可选覆盖：aria-label / title（默认 label）。 */
+  ariaLabel?: string
+  title?: string
+  /** hover/focus-visible 的 CSS 短提示（data-tip；不改变原生 title）。 */
+  tip?: string
+  expanded?: boolean
 }): ReactNode {
   return (
     <button
       type="button"
       className="dshc-board-card-icon"
       data-action={action}
-      title={label}
-      aria-label={label}
+      title={title ?? label}
+      aria-label={ariaLabel ?? label}
+      {...(tip === undefined ? {} : { 'data-tip': tip })}
+      {...(expanded === undefined ? {} : { 'aria-expanded': expanded })}
       onClick={event => { event.stopPropagation(); onClick() }}
     >
       <BoardCardIcon name={icon} />
     </button>
+  )
+}
+
+/** 待验收卡底部「继续派发」输入区（卡内 composer；只写批注并通知指挥官，不改状态/轮次）。 */
+function BoardContinueComposer({ taskId, draft, nextRound, sessionName, t, onChange, onSubmit, onDismissConfirm, onCancel }: {
+  taskId: string
+  draft: ContinueDraft
+  nextRound: number
+  sessionName: string
+  t: Translate
+  onChange: (text: string) => void
+  onSubmit: (confirmedEmpty: boolean) => void
+  onDismissConfirm: () => void
+  onCancel: () => void
+}): ReactNode {
+  const inputRef = React.useRef<HTMLTextAreaElement | null>(null)
+  React.useEffect(() => {
+    const node = inputRef.current
+    if (node === null) return
+    node.focus()
+    try { node.setSelectionRange(node.value.length, node.value.length) } catch { /* 某些环境不支持 */ }
+  }, [])
+  const length = draft.text.length
+  const over = length > 1000
+  return (
+    <div
+      className="dshc-board-continue"
+      data-role="continue-composer"
+      data-task-id={taskId}
+      data-next-round={nextRound}
+      data-confirm-empty={draft.confirmEmpty ? 'true' : 'false'}
+      onClick={event => { event.stopPropagation() }}
+    >
+      <div className="dshc-board-continue-head">
+        <svg viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+          <path d="M4 12h14" /><path d="m13 6 6 6-6 6" />
+        </svg>
+        <b>{t('board.continue.title')}</b>
+        <span className="dshc-board-continue-to">{t('board.continue.toRound', { round: String(nextRound) })}</span>
+        <span className="dshc-board-continue-same">{t('board.continue.sameAsDetail')}</span>
+      </div>
+      <textarea
+        ref={inputRef}
+        className="dshc-board-continue-input"
+        data-role="continue-input"
+        value={draft.text}
+        maxLength={1000}
+        disabled={draft.submitting}
+        placeholder={t('board.continue.placeholder')}
+        aria-label={t('board.continue.inputAria')}
+        onChange={event => { onChange(event.target.value) }}
+        onKeyDown={event => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            event.stopPropagation()
+            onCancel()
+            return
+          }
+          if (event.key !== 'Enter' || event.shiftKey) return
+          if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
+          event.preventDefault()
+          onSubmit(draft.confirmEmpty)
+        }}
+      />
+      <div className="dshc-board-continue-meta">
+        <span className="dshc-board-continue-session">{t('board.continue.session', { name: sessionName })}</span>
+        <span className="dshc-board-continue-count" data-over={over ? 'true' : 'false'}>{length}/1000</span>
+      </div>
+      {draft.confirmEmpty ? (
+        <div className="dshc-board-continue-hint" data-kind="confirm-empty">
+          <b>{t('board.continue.emptyTitle')}</b>{t('board.continue.emptyHint', { round: String(nextRound) })}
+        </div>
+      ) : (
+        <div className="dshc-board-continue-hint">{t('board.continue.hint', { round: String(nextRound) })}</div>
+      )}
+      <div className="dshc-board-continue-actions">
+        {draft.confirmEmpty ? (
+          <>
+            <button
+              type="button"
+              className="dshc-button"
+              data-variant="primary"
+              data-size="sm"
+              data-action="continue-confirm-empty"
+              disabled={draft.submitting}
+              onClick={() => { onSubmit(true) }}
+            >{draft.submitting ? t('board.continue.submitting') : t('board.continue.confirmSubmit')}</button>
+            <button
+              type="button"
+              className="dshc-button"
+              data-variant="ghost"
+              data-size="sm"
+              data-action="continue-dismiss-confirm"
+              disabled={draft.submitting}
+              onClick={onDismissConfirm}
+            >{t('board.continue.back')}</button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="dshc-button"
+              data-variant="primary"
+              data-size="sm"
+              data-action="continue-submit"
+              disabled={draft.submitting || over}
+              onClick={() => { onSubmit(false) }}
+            >{draft.submitting ? t('board.continue.submitting') : t('board.continue.submit')}</button>
+            <button
+              type="button"
+              className="dshc-button"
+              data-variant="ghost"
+              data-size="sm"
+              data-action="continue-cancel"
+              disabled={draft.submitting}
+              onClick={onCancel}
+            >{t('board.continue.cancel')}</button>
+          </>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -715,6 +848,8 @@ export interface BoardInjected {
   t: Translate
   /** Switch the main panel back to the conversation. */
   closeBoard: () => void
+  /** 切到主对话面板（点击「第 N 轮」文本定位回报时用；右侧栏看板也能切主区）。 */
+  showConversation?: () => void
   /** Open a DSH session from a card/drawer; absent when the service is unavailable. */
   openSession?: (sessionId: string) => void
   /**
@@ -728,11 +863,19 @@ export interface BoardInjected {
 /** Props received by the slot entry. */
 export type BoardPageProps = BoardInjected
 
+/** 卡内「继续派发」草稿：取消只收起并保留 text；提交成功才清空。 */
+interface ContinueDraft {
+  open: boolean
+  text: string
+  confirmEmpty: boolean
+  submitting: boolean
+}
+
 /** Detail load state for one task (shared with the centered modal). */
 type DrawerState = TaskDetailLoad
 
 /** Render the full board page. */
-export function BoardPage({ store, t, openSession, previewSession }: BoardPageProps): ReactNode {
+export function BoardPage({ store, t, closeBoard, openSession, previewSession, showConversation }: BoardPageProps): ReactNode {
   const state = React.useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [tab, setTab] = React.useState<'board' | 'trash'>('board')
   const [drawer, setDrawer] = React.useState<DrawerState | null>(null)
@@ -859,6 +1002,36 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
     if (gateToastTimer.current !== undefined) window.clearTimeout(gateToastTimer.current)
     gateToastTimer.current = window.setTimeout(() => { setGateToast(null); gateToastTimer.current = undefined }, durationMs)
   }
+  /** 待验收卡「正在看第 N 轮」本地显示态（缺省 = 当前最新轮；不改任务数据）。 */
+  const [roundViews, setRoundViews] = React.useState<Record<string, number>>({})
+  const previousTaskRoundsRef = React.useRef<Record<string, number>>({})
+  /** 卡内「继续派发」草稿（取消保留文本；提交成功才清空）。 */
+  const [continueDrafts, setContinueDrafts] = React.useState<Record<string, ContinueDraft>>({})
+  const continueDraftsRef = React.useRef<Record<string, ContinueDraft>>(continueDrafts)
+  continueDraftsRef.current = continueDrafts
+  const boardMountedRef = React.useRef(true)
+  React.useEffect(() => () => { boardMountedRef.current = false }, [])
+  const roundSignature = state.tasks.map(task => `${task.id}:${taskRoundOf(task)}:${task.status ?? ''}`).join('|')
+  // 轮次推进（初始 / 确认派发 / 重置）→ 回当前最新轮：清掉本地「正在看历史轮」覆盖。
+  React.useEffect(() => {
+    const previous = previousTaskRoundsRef.current
+    const next: Record<string, number> = {}
+    const changed: string[] = []
+    for (const task of state.tasks) {
+      const round = taskRoundOf(task)
+      next[task.id] = round
+      if (previous[task.id] !== undefined && previous[task.id] !== round) changed.push(task.id)
+      if (task.status !== 'review') changed.push(task.id)
+    }
+    previousTaskRoundsRef.current = next
+    if (changed.length === 0) return
+    setRoundViews(current => {
+      let touched = false
+      const copy = { ...current }
+      for (const id of changed) if (id in copy) { delete copy[id]; touched = true }
+      return touched ? copy : current
+    })
+  }, [roundSignature])
   /** 标题 pending 超过兜底窗口的会话：显示短 id，避免永远停在「标题加载中」。 */
   const [titleGraceOver, setTitleGraceOver] = React.useState<ReadonlySet<string>>(() => new Set())
   const boardWrapRef = React.useRef<HTMLDivElement | null>(null)
@@ -1306,6 +1479,94 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
     refreshDrawer(drawer.taskId)
   }, [drawer, drawerSnapshotTask?.updatedAt])
 
+  // ------------------------------------------------------------ 待验收卡：轮次切换 / 文本定位 / 图标继续派发
+  const roundsOfTask = (task: TaskView): TaskRoundSummaryView[] =>
+    Array.isArray(task.rounds) ? task.rounds : []
+  const currentRoundOfTask = (task: TaskView): number => taskRoundOf(task)
+  const viewRoundOfTask = (task: TaskView): number => {
+    const current = currentRoundOfTask(task)
+    const picked = roundViews[task.id]
+    return typeof picked === 'number' && Number.isFinite(picked)
+      ? Math.max(1, Math.min(Math.trunc(picked), current))
+      : current
+  }
+  const setRoundViewOf = (task: TaskView, round: number): void => {
+    const current = currentRoundOfTask(task)
+    if (round === current) {
+      setRoundViews(prev => {
+        if (!(task.id in prev)) return prev
+        const next = { ...prev }
+        delete next[task.id]
+        return next
+      })
+      return
+    }
+    setRoundViews(prev => ({ ...prev, [task.id]: round }))
+  }
+  const changeRound = (task: TaskView, delta: number): void => {
+    const current = currentRoundOfTask(task)
+    const next = Math.max(1, Math.min(current, viewRoundOfTask(task) + delta))
+    if (next !== viewRoundOfTask(task)) setRoundViewOf(task, next)
+  }
+  const locateRound = (task: TaskView, round: number): void => {
+    const summary = roundsOfTask(task).find(item => item.round === round)
+    void locateRoundReport({
+      round,
+      ...(task.title === undefined ? {} : { title: task.title }),
+      ...(summary?.anchor === undefined ? {} : { anchor: summary.anchor }),
+      ...(summary?.fallbackAnchor === undefined ? {} : { fallbackAnchor: summary.fallbackAnchor }),
+      showConversation: showConversation ?? closeBoard,
+    })
+  }
+  const patchContinueDraft = (taskId: string, patch: Partial<ContinueDraft>): void => {
+    setContinueDrafts(current => {
+      const base: ContinueDraft = current[taskId] ?? { open: false, text: '', confirmEmpty: false, submitting: false }
+      return { ...current, [taskId]: { ...base, ...patch } }
+    })
+  }
+  const openContinueDraft = (task: TaskView): void => {
+    if (task.status !== 'review') return
+    const nextRound = currentRoundOfTask(task) + 1
+    if (task.pendingContinue === true) {
+      showGateToast(t('board.continue.pendingToast', { round: String(nextRound) }))
+      return
+    }
+    const existing = continueDraftsRef.current[task.id]
+    if (existing?.open === true) return
+    patchContinueDraft(task.id, {
+      open: true,
+      confirmEmpty: false,
+      submitting: false,
+      ...(existing === undefined ? { text: '' } : {}),
+    })
+  }
+  const closeContinueDraft = (taskId: string, toast?: string): void => {
+    patchContinueDraft(taskId, { open: false, confirmEmpty: false, submitting: false })
+    if (toast !== undefined) showGateToast(toast)
+  }
+  const submitContinueDraft = async (task: TaskView, confirmedEmpty: boolean): Promise<void> => {
+    const draft = continueDraftsRef.current[task.id]
+    if (draft === undefined || draft.submitting) return
+    const text = draft.text
+    if (text.trim() === '' && !confirmedEmpty) {
+      patchContinueDraft(task.id, { confirmEmpty: true })
+      return
+    }
+    patchContinueDraft(task.id, { submitting: true })
+    const result = await store.continueTask(task.id, text.trim() === '' ? undefined : text)
+    if (!boardMountedRef.current) return
+    if (result.ok) {
+      patchContinueDraft(task.id, { open: false, text: '', confirmEmpty: false, submitting: false })
+      showGateToast(t('board.continue.pendingToast', { round: String(currentRoundOfTask(task) + 1) }))
+    } else {
+      patchContinueDraft(task.id, { submitting: false })
+      showGateToast(result.failure.message)
+    }
+  }
+  const updateContinueText = (taskId: string, text: string): void => {
+    patchContinueDraft(taskId, { text, confirmEmpty: false })
+  }
+
   return (
     <div
       className="dshc-board dshc-root"
@@ -1403,11 +1664,25 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                   const requirementText = requirement ?? t('board.card.noRequirement')
                   const workspace = workspaceName(task.workspaceId, task.workspaceName)
                   const workspaceToneValue = workspaceTone(task.workspaceId)
-                  const sessionId = task.primarySessionId
+                  // 待验收卡：本地显示轮次（缺省 = 当前最新轮）；其它列保持原样。
+                  const isReviewColumn = column.id === 'review'
+                  const roundSummaries = isReviewColumn ? roundsOfTask(task) : []
+                  const hasRoundSwitch = isReviewColumn && roundSummaries.length > 0
+                  const currentRoundNumber = currentRoundOfTask(task)
+                  const viewRound = isReviewColumn ? viewRoundOfTask(task) : currentRoundNumber
+                  const roundView = hasRoundSwitch ? roundSummaries.find(item => item.round === viewRound) : undefined
+                  const viewingHistory = isReviewColumn && viewRound !== currentRoundNumber
+                  const continueDraft = isReviewColumn ? continueDrafts[task.id] : undefined
+                  const continueOpen = continueDraft?.open === true
+                  const sessionId = roundView?.sessionId ?? (viewingHistory ? undefined : task.primarySessionId)
+                  const isPrimarySession = sessionId !== undefined && sessionId === task.primarySessionId
                   const sessionTitle = sessionId === undefined || sessionId === ''
                     ? ''
-                    : (task.primarySessionTitle?.trim() || sessionIndex.titles.get(sessionId)?.trim() || '')
-                  const sessionTitleLoading = sessionId !== undefined && sessionId !== ''
+                    : ((isPrimarySession ? task.primarySessionTitle?.trim() : '')
+                      || sessionIndex.titles.get(sessionId)?.trim()
+                      || roundView?.sessionTitle?.trim()
+                      || '')
+                  const sessionTitleLoading = !viewingHistory && sessionId !== undefined && sessionId !== ''
                     && sessionTitle === '' && task.primarySessionTitleState !== 'missing'
                   // 兜底窗口内显示「标题加载中」；超时仍无标题则退回短 id（避免永远占位）。
                   const sessionTitlePending = sessionTitleLoading && !titleGraceOver.has(sessionId ?? '')
@@ -1442,7 +1717,7 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                     ? t('board.card.noSession')
                     : sessionTitleLoading
                       ? t('board.card.sessionTitlePendingHint', { id: sessionId })
-                      : task.primarySessionTitleState === 'missing'
+                      : isPrimarySession && task.primarySessionTitleState === 'missing'
                         ? t('board.card.sessionMissingHint', { name: sessionName, id: sessionId })
                         : sessionGroupSize > 1
                           ? t('board.card.sessionGroupHint', { name: sessionName, n: sessionGroupSize, id: sessionId })
@@ -1478,7 +1753,10 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                   const priorityText = t(priorityLabelKey(task.priority))
                   const roundText = formatRound(t, task.round)
                   // 第 7 轮：待验收卡脚注 = 最后一轮开始 → 结束 · 时长；旧 Host 无字段时回退旧版单时间。
-                  const roundTimeText = column.id === 'review' ? formatRoundWindow(task.roundStartedAt, task.roundEndedAt, { todayLabel: t('board.time.today') }) : ''
+                  // 看历史轮时脚注也换成该轮时间窗（仅显示，不改任务）。
+                  const viewedRoundStart = viewingHistory ? roundView?.startedAt : (task.roundStartedAt ?? roundView?.startedAt)
+                  const viewedRoundEnd = viewingHistory ? roundView?.endedAt : (task.roundEndedAt ?? roundView?.endedAt)
+                  const roundTimeText = isReviewColumn ? formatRoundWindow(viewedRoundStart, viewedRoundEnd, { todayLabel: t('board.time.today') }) : ''
                   const cardTime = roundTimeText !== '' ? roundTimeText : formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt, { todayLabel: t('board.time.today') })
                   const hasRoundTime = roundTimeText !== ''
                   // 轮次时间在「→」后拆成两段非断行文本：窄列优先在这里换行，不把「· 时长」单独丢到下一行。
@@ -1492,8 +1770,19 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                   const reportPending = isReportPendingTask(task)
                   // C 方案（待验收专属）：右上角结论徽章 + 底部结论关键词（≤5 个全部直列；旧记录无字段 → 不显示）。
                   // 待报卡已有既有「待报」徽标：conclusionVerdictOf 返回 undefined，不再显示「待整理」角标（第 4 轮去重）。
-                  const conclusion = column.id === 'review' ? conclusionVerdictOf(task) : undefined
-                  const conclusionTags = column.id === 'review' ? conclusionTagsOf(task) : []
+                  const historyVerdict = viewingHistory && roundView !== undefined
+                    ? conclusionVerdictOf({
+                        acceptanceCount: roundView.acceptanceTotal ?? 0,
+                        evidenceInsufficientCount: Math.max(0, (roundView.acceptanceTotal ?? 0) - (roundView.acceptanceEvidence ?? 0)),
+                      })
+                    : undefined
+                  const conclusion = isReviewColumn ? (viewingHistory ? historyVerdict : conclusionVerdictOf(task)) : undefined
+                  const conclusionTags = isReviewColumn
+                    ? (viewingHistory ? conclusionTagsOf({ conclusionTags: roundView?.conclusionTags ?? [] }) : conclusionTagsOf(task))
+                    : []
+                  const historyKeywordHint = viewingHistory && conclusionTags.length === 0
+                    ? (roundView?.hasReport === false ? 'missing' : 'legacy')
+                    : undefined
                   const cardBadges: ReactNode[] = []
                   if (conclusion !== undefined) {
                     // 第 6 轮：角标 verdict 也不再有 hover/focus tooltip（无 handler/title/共享提示节点）；
@@ -1534,6 +1823,10 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                     data-overlap={reqMatch && sessionMatch ? 'true' : 'false'}
                     data-card-dim={dimmed ? 'true' : 'false'}
                     data-anchor={isAnchor ? 'true' : 'false'}
+                    data-round-view={isReviewColumn ? viewRound : undefined}
+                    data-current-round={isReviewColumn ? currentRoundNumber : undefined}
+                    data-viewing-history={viewingHistory ? 'true' : 'false'}
+                    data-continue-open={continueOpen ? 'true' : undefined}
                     tabIndex={0}
                     role="button"
                     aria-label={task.title ?? task.id}
@@ -1640,13 +1933,66 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                           <span
                             className="dshc-board-card-identity-text"
                             data-empty={sessionId === undefined || sessionId === '' ? 'true' : 'false'}
-                            data-session-title-state={sessionTitlePending ? 'pending' : task.primarySessionTitleState === 'missing' ? 'missing' : 'ready'}
+                            data-session-title-state={sessionTitlePending ? 'pending' : isPrimarySession && task.primarySessionTitleState === 'missing' ? 'missing' : 'ready'}
                           ><BoardKeywordText text={sessionName} keyword={filter.keyword} /></span>
                           {sessionMatch && sessionGroupSize > 1 ? <em className="dshc-board-card-identity-count">{t('board.card.sessionCountShort', { n: sessionGroupSize })}</em> : null}
                         </button>
-                        <span className="dshc-board-card-identity-status" data-kind="round" title={roundText}>{roundText}</span>
+                        {hasRoundSwitch ? (
+                          <span
+                            className="dshc-round-switch"
+                            data-role="round-switch"
+                            data-view-round={viewRound}
+                            data-current-round={currentRoundNumber}
+                          >
+                            <button
+                              type="button"
+                              className="dshc-round-step"
+                              data-action="round-prev"
+                              aria-label={t('board.round.prev')}
+                              title={t('board.round.prev')}
+                              disabled={viewRound <= 1}
+                              onClick={event => { event.stopPropagation(); changeRound(task, -1) }}
+                            >
+                              <svg viewBox="0 0 24 24" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5" /></svg>
+                            </button>
+                            <button
+                              type="button"
+                              className="dshc-round-label"
+                              data-action="round-locate"
+                              data-viewing={viewingHistory ? 'true' : 'false'}
+                              title={t('board.round.locateTitle', { round: String(viewRound) })}
+                              aria-label={t('board.round.locateAria', { round: String(viewRound) })}
+                              onClick={event => { event.stopPropagation(); locateRound(task, viewRound) }}
+                            >{formatRound(t, viewRound)}</button>
+                            <button
+                              type="button"
+                              className="dshc-round-step"
+                              data-action="round-next"
+                              aria-label={t('board.round.next')}
+                              title={t('board.round.next')}
+                              disabled={viewRound >= currentRoundNumber}
+                              onClick={event => { event.stopPropagation(); changeRound(task, 1) }}
+                            >
+                              <svg viewBox="0 0 24 24" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false"><path d="m9.5 5.5 6.5 6.5-6.5 6.5" /></svg>
+                            </button>
+                          </span>
+                        ) : (
+                          <span className="dshc-board-card-identity-status" data-kind="round" title={roundText}>{roundText}</span>
+                        )}
                       </div>
                     </div>
+                    {viewingHistory ? (
+                      <div className="dshc-round-hint" data-role="round-history-hint">
+                        <span className="dshc-round-hint-dot" aria-hidden />
+                        <span className="dshc-round-hint-text">{t('board.round.history', { round: String(viewRound), current: String(currentRoundNumber) })}</span>
+                        <button
+                          type="button"
+                          className="dshc-round-hint-back"
+                          data-action="round-current"
+                          onClick={event => { event.stopPropagation(); setRoundViewOf(task, currentRoundNumber) }}
+                        >{t('board.round.backCurrent')}</button>
+                      </div>
+                    ) : null}
                     <BoardDependencyStrip
                       task={task}
                       taskById={taskById}
@@ -1705,6 +2051,23 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                         })}
                       </div>
                     )}
+                    {historyKeywordHint === undefined ? null : (
+                      <div
+                        className="dshc-round-empty"
+                        data-role="round-keyword-empty"
+                        data-reason={historyKeywordHint}
+                      >
+                        {t(historyKeywordHint === 'missing' ? 'board.round.noKeywords.missing' : 'board.round.noKeywords.legacy')}
+                      </div>
+                    )}
+                    {isReviewColumn && task.pendingContinue === true ? (
+                      <div className="dshc-board-continue-pending" data-role="continue-pending">
+                        <svg viewBox="0 0 24 24" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+                          <circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" />
+                        </svg>
+                        <span>{t('board.continue.pendingRow', { round: String(currentRoundNumber + 1) })}</span>
+                      </div>
+                    ) : null}
                     <div className="dshc-board-card-foot" data-round-time={hasRoundTime ? 'true' : undefined}>
                       {/* 所有状态统一的脚注字段顺序：时间在最前 → 运行时长/步数（仅有 runtime 的 running）→ 能力计数（最右）。 */}
                       <span className="dshc-board-card-run-group">
@@ -1735,6 +2098,19 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                         return <span className="dshc-board-card-cap" data-field="capability" title={`${t('task.capabilityHint')}${skipped}`}>{`${label} (${count})`}</span>
                       })()}
                     </div>
+                    {continueOpen && continueDraft !== undefined ? (
+                      <BoardContinueComposer
+                        taskId={task.id}
+                        draft={continueDraft}
+                        nextRound={currentRoundNumber + 1}
+                        sessionName={sessionName}
+                        t={t}
+                        onChange={text => { updateContinueText(task.id, text) }}
+                        onSubmit={confirmedEmpty => { void submitContinueDraft(task, confirmedEmpty) }}
+                        onDismissConfirm={() => { patchContinueDraft(task.id, { confirmEmpty: false }) }}
+                        onCancel={() => { closeContinueDraft(task.id, t('board.continue.cancelledToast')) }}
+                      />
+                    ) : null}
                     <div className="dshc-board-card-actions" role="group" aria-label={t('board.card.actions')}>
                       {/* 视图动作排第一，与任务动作用 1px 分隔线隔开。 */}
                       <BoardCardDensityToggle
@@ -1743,16 +2119,14 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                         onClick={() => { toggleCardDensity(task.id) }}
                       />
                       <span className="dshc-board-card-action-sep" aria-hidden />
-                      {task.primarySessionId === undefined || (openSession === undefined && previewSession === undefined) ? null : (
+                      {sessionId === undefined || (openSession === undefined && previewSession === undefined) ? null : (
                         <BoardCardAction
                           action="open-session"
                           icon="open"
                           label={t('board.action.previewSession')}
                           onClick={() => {
-                            const sessionId = task.primarySessionId ?? ''
                             if (sessionId === '') return
-                            // 当前轮主会话：任务卡只认 primarySessionId，绝不回退到
-                            // assignments 里的旧轮会话。预览不可用时保持原来的直接跳转。
+                            // 预览当前显示的轮次会话（当前轮 = primarySessionId；历史轮 = 该轮 dispatch 的 session）。
                             const opened = previewSession?.({
                               sessionId,
                               title: sessionName,
@@ -1762,6 +2136,18 @@ export function BoardPage({ store, t, openSession, previewSession }: BoardPagePr
                           }}
                         />
                       )}
+                      {isReviewColumn ? (
+                        <BoardCardAction
+                          action="continue"
+                          icon="continue"
+                          label={t('board.continue.actionLabel')}
+                          ariaLabel={t('board.continue.actionAria', { round: String(currentRoundNumber + 1) })}
+                          title={t('board.continue.actionTitle', { round: String(currentRoundNumber + 1) })}
+                          tip={t('board.continue.actionTitle', { round: String(currentRoundNumber + 1) })}
+                          expanded={continueOpen}
+                          onClick={() => { openContinueDraft(task) }}
+                        />
+                      ) : null}
                       {canPauseTask(task) ? (
                         <BoardCardAction
                           action="pause"

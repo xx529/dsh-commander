@@ -427,6 +427,8 @@ export interface TaskView {
   reportPending?: { since?: number; sessionId?: string }
   /** 当前轮报告的结论关键词（≤5 个；旧记录/旧 Host 缺省 → 不显示关键词行）。 */
   conclusionTags?: ConclusionTagView[]
+  /** 待验收卡每轮摘要（Host 加法；旧 Host 缺省 → Client 回退旧静态轮次显示）。 */
+  rounds?: TaskRoundSummaryView[]
   /** 最近一次报告 outcome（旧 Host 缺省）；客户端用于派生「部分交付」角标。 */
   reportOutcome?: 'delivered' | 'partial' | 'blocked' | 'no_progress'
   /** 当前轮运行统计（仅 running；Host 加法字段）。 */
@@ -746,6 +748,8 @@ export interface TaskDispatchDetailView {
   /** M5: round / kind / actual prompt sent to the working session / user's original words. */
   round?: number
   kind?: 'initial' | 'continue'
+  /** 新建工作会话时固化的标题（仅 mode=new；旧记录缺省）。 */
+  sessionTitle?: string
   /** 工作会话收到的消息原文（= commander_task_dispatch.prompt，Host 原样投递）。 */
   brief?: string
   userRequest?: { text?: string; at?: number; source?: 'chat' | 'board' }
@@ -802,6 +806,8 @@ export interface TaskDetailView {
   reportSummary?: ReportSummaryView
   /** 方案 A：当前轮报告的材料（本地图片带 imageUrl）。 */
   reportMaterials?: ReportMaterialView[]
+  /** 每轮回报锚点（加法字段；旧 Host 缺省）。 */
+  roundAnchors?: TaskRoundAnchorView[]
   capabilities?: TaskCapabilityDetailView | null
   dispatch?: TaskDispatchDetailView | null
   /** M5: every dispatch record of this task (one per round). */
@@ -817,6 +823,37 @@ export interface TaskDetailView {
   ready?: boolean
   pendingDispatch?: boolean
   rev?: number
+}
+
+/** 轮次 → 指挥官会话消息锚点（Host TaskRecord.roundAnchors / TaskView.rounds[].anchor）。 */
+export interface TaskRoundAnchorView {
+  kind: 'report' | 'continue'
+  round: number
+  commanderSessionId: string
+  messageId?: string
+  turnId?: number
+  seq?: number
+  requestId?: string
+  at: number
+}
+
+/** 待验收卡每轮摘要（Host TaskView.rounds；旧 Host 缺省 → Client 回退旧静态轮次显示）。 */
+export interface TaskRoundSummaryView {
+  round: number
+  isCurrent: boolean
+  sessionId?: string
+  sessionTitle?: string
+  sessionMode?: 'new' | 'attach'
+  conclusionTags?: ConclusionTagView[]
+  startedAt?: number
+  endedAt?: number
+  acceptanceTotal?: number
+  acceptanceEvidence?: number
+  hasReport?: boolean
+  reportPending?: boolean
+  reportOutcome?: TaskView['reportOutcome']
+  anchor?: TaskRoundAnchorView
+  fallbackAnchor?: TaskRoundAnchorView
 }
 
 /** Body of `PATCH /commander/board/tasks/:id` (m2m3 patch §2.4). */

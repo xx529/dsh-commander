@@ -93,6 +93,10 @@ test('POST continue: 写批注+timeline，状态保持 review，通知指挥官�
   assert.equal(injected?.source.kind, 'commander-task-continue')
   assert.equal(injected?.source.form, 'notice')
   assert.equal(injected?.source.previewTitle, '任务续派 · M3 任务')
+  // 轮次锚点 metadata：续派请求是给下一轮的降级定位目标。
+  assert.equal(injected?.source.anchorKind, 'continue')
+  assert.equal(injected?.source.taskId, 'task_m3_1')
+  assert.equal(injected?.source.round, 2)
   const text = String(injected?.content[0]?.text ?? '')
   assert.match(text, /边界用例没覆盖/)
   assert.match(text, /task_m3_1/)
@@ -151,6 +155,10 @@ test('session/event turn/end 经 apply 装配的 injector 注入 [session-reply]
   assert.equal(message?.source.kind, 'commander-session-reply')
   assert.equal(message?.source.form, 'relay')
   assert.equal(message?.source.senderSessionId, 'session-work-1')
+  // 轮次锚点 metadata：Client 据此记录回报锚点（messageId/turn/seq 由会话事件补全）。
+  assert.equal(message?.source.anchorKind, 'report')
+  assert.equal(message?.source.taskId, 'task_m3_1')
+  assert.equal(message?.source.round, 1)
   const text = String(message?.content[0]?.text ?? '')
   assert.match(text, /\[session-reply\] 工作完成，证据见 commit。/)
   assert.match(text, /taskId=task_m3_1 sessionId=session-work-1 turnId=3 seq=5/)

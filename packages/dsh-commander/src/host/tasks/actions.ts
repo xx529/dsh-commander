@@ -283,6 +283,11 @@ export function createTaskActions(deps: TaskActionDeps) {
           kind: 'commander-task-continue',
           summary: '任务继续派发请求',
           previewTitle: buildInjectionPreviewTitle('task-continue', { title: updated.title, id: updated.id }),
+          metadata: {
+            taskId: updated.id,
+            round: (updated.round ?? 1) + 1,
+            anchorKind: 'continue',
+          },
         })
       } catch (error) {
         deps.logger?.warn?.(`[commander] continue request delivery failed: ${String((error as Error)?.message ?? error)}`)

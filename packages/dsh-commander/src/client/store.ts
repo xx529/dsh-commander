@@ -135,6 +135,11 @@ export interface CommanderStore extends HostObservable<CommanderView> {
   repairTaskReply(taskId: string): Promise<WriteResult<RepairReplyResult>>
   /** `POST /commander/tasks/:id/rework` — human-only review→running with a comment. */
   reworkTask(taskId: string, comment?: string): Promise<WriteResult<TaskView>>
+  /**
+   * `POST /commander/tasks/:id/continue` — 看板卡片快捷继续派发：只写批注并通知指挥官，不改状态/轮次。
+   * 响应是 taskSummary（缺关键词/时间等投影字段），这里只合并 pendingContinue 并补一次快照，不整行覆盖。
+   */
+  continueTask(taskId: string, comment?: string): Promise<WriteResult<TaskView>>
   /** `POST /commander/tasks/:id/dependencies/:depId/unlock` — human-only 逐边改档（reset=恢复默认）。 */
   setDependencyUnlock(taskId: string, dependencyId: string, unlock: 'done' | 'report', options?: { reset?: boolean }): Promise<WriteResult<TaskView>>
   /** `POST /commander/tasks/:id/dependencies` — human-only 全量替换依赖（补/删边；开工后也可用，只影响下一次派发）。 */
@@ -828,6 +833,27 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     return { ok: true, data: result.data }
   }
 
+  async function continueTask(taskId: string, comment?: string): Promise<WriteResult<TaskView>> {
+    const result = await requestReworkTask(baseUrl, taskId, comment)
+    if (result.ok === false) {
+      notice('error', result.failure.message, result.failure)
+      return result
+    }
+    const previous = state.tasks.find(task => task.id === taskId)
+    const merged: TaskView = previous === undefined
+      ? { ...result.data, pendingContinue: true }
+      : {
+          ...previous,
+          pendingContinue: true,
+          ...(result.data.updatedAt === undefined ? {} : { updatedAt: result.data.updatedAt }),
+        }
+    publish({ ...state, tasks: upsertTask(state.tasks, merged) })
+    notice('ok', '已通知指挥官继续派发')
+    // taskSummary 响应不含 rounds/conclusionTags 等投影；用一次快照对齐（SSE task.updated 也会到）。
+    void refresh()
+    return { ok: true, data: merged }
+  }
+
   function clearNotice(): void {
     if (extra.notice === null) return
     extra = { ...extra, notice: null }
@@ -905,6 +931,7 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     pauseTask,
     repairTaskReply,
     reworkTask,
+    continueTask,
     setDependencyUnlock,
     setTaskDependencies,
     rotateCommander,

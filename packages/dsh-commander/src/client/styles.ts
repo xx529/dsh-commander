@@ -3587,4 +3587,104 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   color: var(--dsw-alias-label-secondary); font: inherit; font-size: 10px; padding: 3px 9px; cursor: pointer;
 }
 .dshc-preview-fallback-actions button:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+
+/* ------------------------------------------------- 待验收卡：轮次切换 / 文本定位 / 图标继续派发 */
+.dshc-round-switch {
+  flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 0;
+  height: 16px; padding: 0 1px; border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 999px; background: var(--dsw-alias-bg-layer-2, transparent);
+}
+.dshc-round-step {
+  flex: none; width: 15px; height: 14px; padding: 0; border: 0; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--dsw-alias-label-tertiary); cursor: pointer;
+}
+.dshc-round-step:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.dshc-round-step:disabled { opacity: .32; cursor: default; }
+.dshc-round-step:focus-visible, .dshc-round-label:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
+.dshc-round-label {
+  flex: none; height: 14px; padding: 0 4px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--dsw-alias-label-secondary);
+  font: inherit; font-size: 9px; font-weight: 600; line-height: 14px; white-space: nowrap; cursor: pointer;
+}
+.dshc-round-label:hover { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent); color: var(--dsw-alias-label-primary); }
+.dshc-round-label[data-viewing='true'] { color: var(--dsw-alias-brand-primary); }
+/* 历史轮提示条：只改显示；任务当前轮/状态/验收不动。 */
+.dshc-round-hint {
+  display: flex; align-items: center; gap: 5px; min-width: 0;
+  padding: 3px 6px; border-radius: 6px; font-size: 9.5px; line-height: 1.35;
+  color: var(--dsw-alias-label-secondary);
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 34%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 9%, transparent);
+}
+.dshc-round-hint-dot { flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--dsw-alias-brand-primary); }
+.dshc-round-hint-text { min-width: 0; overflow-wrap: anywhere; }
+.dshc-round-hint-back {
+  flex: none; margin-left: auto; padding: 0; border: 0; background: transparent;
+  color: var(--dsw-alias-brand-primary); font: inherit; font-size: 9.5px; cursor: pointer;
+}
+.dshc-round-hint-back:hover { text-decoration: underline; }
+.dshc-round-hint-back:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; border-radius: 3px; }
+.dshc-round-empty {
+  font-size: 9.5px; color: var(--dsw-alias-label-quaternary);
+  border: 1px dashed var(--dsw-alias-border-l2); border-radius: 5px; padding: 2px 6px;
+}
+.dshc-board-continue-pending {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  padding: 4px 6px; border-radius: 6px; font-size: 9.5px; line-height: 1.4;
+  color: var(--dsw-alias-label-secondary);
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 46%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 10%, transparent);
+}
+.dshc-board-continue-pending svg { flex: none; color: var(--dsw-alias-state-warn-primary); }
+/* 继续派发：与相邻 .dshc-board-card-icon 同款纯图标按钮；hover/focus 用 data-tip 浮出短提示。 */
+.dshc-board-card-icon[data-tip] { position: relative; }
+.dshc-board-card-icon[data-tip]::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%);
+  white-space: nowrap; font-size: 9px; line-height: 1; color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-2, #171b21); border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 4px; padding: 3px 5px; opacity: 0; pointer-events: none;
+  transition: opacity .1s ease; z-index: 6;
+}
+.dshc-board-card-icon[data-tip]:hover::after,
+.dshc-board-card-icon[data-tip]:focus-visible::after { opacity: 1; }
+.dshc-board-card-icon[aria-expanded='true'] {
+  color: var(--dsw-alias-brand-primary);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
+}
+/* 输入区打开时操作行回到文档流（否则绝对定位会压住 composer）；仍与相邻按钮同规格。 */
+.dshc-board-card[data-continue-open='true'] .dshc-board-card-actions {
+  position: static; align-self: flex-end; margin-top: 1px;
+  opacity: 1; pointer-events: auto; padding-left: 0; background: none;
+}
+.dshc-board-continue {
+  display: flex; flex-direction: column; gap: 5px; padding: 7px; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, var(--dsw-alias-card-fill));
+  cursor: default;
+}
+.dshc-board-continue-head { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 10px; color: var(--dsw-alias-label-secondary); }
+.dshc-board-continue-head b { font-weight: 600; color: var(--dsw-alias-label-primary); }
+.dshc-board-continue-to { color: var(--dsw-alias-brand-primary); font-weight: 600; white-space: nowrap; }
+.dshc-board-continue-same { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; color: var(--dsw-alias-label-quaternary); }
+.dshc-board-continue-input {
+  width: 100%; min-height: 48px; resize: vertical; box-sizing: border-box;
+  border-radius: 6px; border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base, var(--dsw-alias-card-fill)); color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 11px; line-height: 1.5; padding: 6px 7px;
+}
+.dshc-board-continue-input:focus { outline: 2px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 60%, transparent); outline-offset: 1px; border-color: var(--dsw-alias-brand-primary); }
+.dshc-board-continue-meta { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 9.5px; color: var(--dsw-alias-label-quaternary); }
+.dshc-board-continue-session { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dshc-board-continue-count { margin-left: auto; flex: none; font-variant-numeric: tabular-nums; }
+.dshc-board-continue-count[data-over='true'] { color: var(--dsw-alias-state-error-primary); }
+.dshc-board-continue-hint { font-size: 9px; line-height: 1.45; color: var(--dsw-alias-label-tertiary); }
+.dshc-board-continue-hint b { color: var(--dsw-alias-label-secondary); font-weight: 600; }
+.dshc-board-continue-hint[data-kind='confirm-empty'] {
+  padding: 4px 6px; border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent);
+  color: var(--dsw-alias-label-secondary);
+}
+.dshc-board-continue-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 `

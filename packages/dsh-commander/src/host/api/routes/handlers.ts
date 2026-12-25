@@ -208,6 +208,7 @@ export async function handleTaskGet(deps: ApiDeps, taskId: string): Promise<Json
       ...(task.reportMaterials !== undefined && task.reportMaterials.length > 0
         ? { reportMaterials: task.reportMaterials.map((material) => materialViewOf(deps, task.id, material)) }
         : {}),
+      ...(task.roundAnchors !== undefined && task.roundAnchors.length > 0 ? { roundAnchors: task.roundAnchors } : {}),
       ...(task.capabilities !== undefined ? { capabilities: task.capabilities } : { capabilities: null }),
       dispatch: dispatch ?? null,
       dispatches,

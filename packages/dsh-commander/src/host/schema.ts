@@ -336,6 +336,25 @@ export interface ReportPending {
   sessionId?: string
 }
 
+/** 每轮回报锚点：轮次 → 指挥官会话里那条注入消息（messageId / turn / seq）。 */
+export type TaskRoundAnchorKind = 'report' | 'continue'
+
+export interface TaskRoundAnchor {
+  /** report = 任务回报注入；continue = 同轮续派请求注入（无回报时的降级定位目标）。 */
+  kind: TaskRoundAnchorKind
+  round: number
+  commanderSessionId: string
+  /** DSH user/message 的 data.id；Client 用它拼 data-chat-node-key 定位。 */
+  messageId?: string
+  turnId?: number
+  seq?: number
+  requestId?: string
+  at: number
+}
+
+/** 每任务最多保留的轮次锚点数（加法字段，旧记录缺省）。 */
+export const ROUND_ANCHOR_MAX = 30
+
 export interface TaskRecord {
   v: 1
   id: string
@@ -359,6 +378,11 @@ export interface TaskRecord {
   acceptedBy?: 'user' | 'commander'
   /** 历史轮次的验收（最近 5 轮）；当前轮验收始终在 `acceptance`。 */
   acceptanceHistory?: AcceptanceRound[]
+  /**
+   * 2026-12-25：轮次 → 指挥官会话消息锚点（加法字段；旧记录缺省）。
+   * 回报注入成功后由 Host 从指挥官会话 user/message 事件记录；不参与状态机，不改验收/审批。
+   */
+  roundAnchors?: TaskRoundAnchor[]
   /** 看板「继续派发」批注；下一次 commander_task_dispatch 成功后删除。 */
   pendingInstruction?: PendingInstruction
   /** 本任务派发过的全部工作区（去重，按首次出现顺序）。 */
@@ -742,6 +766,18 @@ export const isReportPending: Validator<ReportPending> = (value) =>
   isNumber(value.since) &&
   isOptional(isString)(value.sessionId)
 
+export const isTaskRoundAnchor: Validator<TaskRoundAnchor> = (value) =>
+  isObject(value) &&
+  (value.kind === 'report' || value.kind === 'continue') &&
+  isInt(value.round) &&
+  value.round >= 1 &&
+  isString(value.commanderSessionId, 1, 200) &&
+  isOptional(isString)(value.messageId) &&
+  isOptional((item: unknown) => isInt(item) && item >= 0)(value.turnId) &&
+  isOptional((item: unknown) => isInt(item) && item >= 0)(value.seq) &&
+  isOptional(isString)(value.requestId) &&
+  isNumber(value.at)
+
 export const isAcceptanceRound: Validator<AcceptanceRound> = (value) =>
   isObject(value) &&
   isInt(value.round) &&
@@ -795,6 +831,7 @@ export const isTaskRecord: Validator<TaskRecord> = (value) =>
   isOptional(isAcceptNote)(value.acceptNote) &&
   (value.acceptedBy === undefined || value.acceptedBy === 'user' || value.acceptedBy === 'commander') &&
   isOptional(isArrayOf(isAcceptanceRound))(value.acceptanceHistory) &&
+  isOptional((item: unknown) => isArrayOf(isTaskRoundAnchor)(item) && (item as unknown[]).length <= ROUND_ANCHOR_MAX)(value.roundAnchors) &&
   isOptional(isPendingInstruction)(value.pendingInstruction) &&
   isOptional(isArrayOf(isString))(value.workspaceIds) &&
   isOptional(isReportSummary)(value.reportSummary) &&
