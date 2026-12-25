@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.15 — 2026-12-26
+
+### 修复（待验收卡轮次定位提示重复）
+
+- **问题**（用户：「这个提示之前不是修了不需要，只保留下面那个吗，为什么还会出现」＋v0.5.13 截图）：点「第 1 轮」时顶部说明条「第 1 轮回报当前不在已加载的会话消息中：请先在对话里加载更早消息（不会伪造回报）。」与底部 toast「未能定位第 1 轮会话消息（不会伪造回报）」同时出现。
+- **根因**：v0.5.9（`31983c1`）只删掉了 `target === undefined`（无锚点）分支的 `showLocateNote`；「锚点存在但消息不在已加载窗口 / 有界加载后仍找不到」「无回报轮续派降级」「窄屏未显示会话面板」等分支仍是 `showLocateNote + showLocateToast`。不是后来改动带回来，而是上次只修了一条路径。
+- **修复（仅 Client `src/client/round-locate.ts`）**：删除 `showLocateNote` / `noteEl` / `noteTimer` / `NOTE_MS` 与 `round-locate-note` DOM；所有分支只调用 `showLocateToast` 一次，全次操作最多 1 个 `data-role="round-locate-toast"`、不再有 `data-role="round-locate-note"`：
+  - 锚点存在但消息未加载：toast「未能定位第 N 轮会话消息：请先在对话里加载更早消息（不会伪造回报）」（无回报轮降级锚点也加载不到时：「未能定位第 N 轮续派记录：请先在对话里加载更早消息（不会伪造回报）」）——必要指引并入唯一 toast；
+  - 无回报轮已定位同轮续派记录：toast「第 N 轮没有回报：已定位到同轮续派记录（标题）；不会伪造回报」；
+  - 窄屏未显示会话面板：toast「当前未显示会话面板；为保持当前布局未自动切换，请先打开会话面板（第 N 轮未定位）」——仍不调用 selectPanel、不收起左右栏；指引保留在 toast（若希望此路径例外保留顶部说明条请告知）；
+  - 无锚点 / 成功定位回报：沿用 v0.5.9 的 toast-only。
+- **测试**：`tests/client/harness/board-round-switch.mjs` 更新无回报降级/窄屏断言为「仅 1 条 toast、无 note」；新增截图分支回归「锚点存在但消息未加载 → 仅 1 条 toast（含请先在对话里加载更早消息 / 不会伪造回报）、无顶部说明条、不滚动」；50/50。全量 **1283/1283** tests、typecheck / build / verify-bundle / 全量 client harness / m23-e2e 32/32 PASS。修复后截图 `docs/validation/round-locate-toast-only-2026-12-26/assets/after-not-found-toast.png`。
+- **部署**：仅 Client（现有 `lib/client.js`）→ 安装后先硬刷新 ⌘R；若仍显示旧提示再 ⌘Q 重开 DSH。未自动重启。
+
+
 ## 0.5.14 — 2026-12-26
 
 ### 修复 / 微调（待验收任务卡 UI · 第 3 轮实装反馈）
