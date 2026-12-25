@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.7 — 2026-12-25
+
+### 新增
+
+- **待验收卡轮次切换**（按 `prototype/task-card-round-switch/` 实现）：会话行右端 `‹ 第 N 轮 ›`，只有左右切换（无下拉菜单），边界禁用，默认当前最新轮；切换只改显示——该轮 session 标题、结论关键词、时间脚注、verdict 一起换，不改任务当前态/状态/验收；历史轮显示「正在看第 N 轮（历史）· 任务当前第 M 轮」+「回到当前轮」；确认派发（round+1）后自动回最新轮。仅 review 列详细密度启用，其它列保持原样。
+- **Host 每轮摘要（加法，无 DDL）**：`TaskView.rounds?: TaskRoundSummaryView[]`（仅 `status='review'`），`src/host/query/task-rounds.ts` 从 `dispatches[].round + finalTarget.sessionId`（不依赖 `sessions[].round`）、`acceptanceHistory[].reportSummary.conclusionTags`、timeline、acceptance 派生 `sessionId/sessionTitle/sessionMode/conclusionTags/startedAt/endedAt/acceptanceTotal/acceptanceEvidence/hasReport/reportPending/reportOutcome/anchor/fallbackAnchor`；快照与 SSE `task.updated` 共用；旧记录/旧 Host 缺省 → Client 回退旧静态轮次文本，无关键词不渲染占位 chip（仅显示原因条）。
+- **点击「第 N 轮」文本 = 定位回报**：删除独立「定位回报」按钮与轮次轨；文本本身是原生 button；`src/client/round-locate.ts` 调 `layout.selectPanel('conversation')`（右侧栏看板亦可切主区），按 Host 锚点找 DSH Chat 节点 `[data-chat-node-key="13:input-message<messageId>"]`（无 messageId 回退 `data-chat-turn`），`scrollIntoView` + 短暂高亮；消息未加载时有界尝试 Chat「加载更早消息」；无回报轮降级到同轮续派锚点 + 说明条「不会伪造回报」+ toast；无锚点只说明不滚动。说明条/toast/高亮为模块级 DOM，切面板后仍生效。
+- **Host 轮次回报锚点**：`TaskRecord.roundAnchors?: TaskRoundAnchor[]`（加法字段，落 `extra_json`，最多 30 条）；回报/续派注入 source 带 `anchorKind/taskId/round` metadata，`src/host/tasks/round-anchors.ts` 监听指挥官 `session/event` 的 `user/message`，记录 `messageId/turnId/seq/commanderSessionId`；写入用 Host 事务 + `tasks.put` 保留 `version/updatedAt`（不推进 expectedRevision）。`GET /commander/tasks/:id` 详情同步返回 `roundAnchors`。
+- **底部快捷继续派发（纯图标）**：待验收卡 `.dshc-board-card-actions` 新增 `data-action="continue"` 按钮，与相邻操作同一 `.dshc-board-card-icon` 规格（沿用生产既有 22×20 / 14px / 1.8 描边 / currentColor / 1px gap；未按原型独立 demo 手写的 24×22 等数值改动其它列）；`aria-label`/`title`/`data-tip` 写明「继续派发 → 第 N+1 轮」，hover/focus-visible 出提示；点开卡内 composer（1000 字、计数、自动聚焦、Enter 提交 / Shift+Enter 换行 / Esc 取消、空输入先「无批注」确认、取消/Esc 保留草稿）；提交走 Host 现有 `/commander/tasks/:id/continue`（只写批注并通知指挥官，不改状态/轮次），成功后清空收起并显示等待确认行；`pendingContinue` 时不重开只提示。`store.continueTask` 只合并 `pendingContinue` 并 refresh，不整行覆盖 taskSummary。
+- **i18n/样式**：`locales.ts` zh/en 新增 `board.round.*` / `board.continue.*`；`styles.ts` 新增轮次切换/提示条/composer/tooltip 规则（新类名避开旧 `.dshc-board-round` 前缀）。
+- **测试/文档**：新增 `tests/unit/task-rounds.test.ts`、`tests/integration/task-rounds.test.ts`、`tests/client/round-locate.test.ts`、`tests/client/harness/board-round-switch.mjs`（47 checks，注册 run-harness）；契约 `docs/architecture/task-card-rounds-contract-patch.md`；验证 `docs/validation/task-card-rounds-2026-12-25/REPORT.md`。
+- **验证**：typecheck / **1266/1266** 测试 / build / verify-bundle PASS / 全量 client harness PASS（含新 board-round-switch 47/47）/ m23-e2e 回归；Host+Client 均改 → 安装 0.5.7 后需 **⌘Q 完全退出并重新打开 DSH**（仅硬刷新不够）；不自动重启。
+
+
 ## 0.5.6 — 2026-12-25
 
 ### 修复
