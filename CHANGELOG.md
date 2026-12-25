@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.17 — 2026-12-26
+
+### 变更（DSH 0.3.0-rc.5 兼容声明）
+
+- 运行宿主实读为 `0.3.0-rc.5`：`include:commander` 行 active，client `main` slot 的 `commander-board` occupant active；上游 rc.5 第 3 轮实机 UI 冒烟任务看板正常、`/commander/health|state` 200。
+- `engines.dsh` 显式补 `>=0.3.0-rc.5 <0.4.0` 段：`>=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0`。原范围在 DSH 的 `semver.satisfies(..., { includePrerelease: true })` 门禁下已经接受 `0.3.0-rc.5`；显式补段后默认 semver 语义（npm/pnpm peer 检查等）也接受 rc.5，并留下明确的 rc.5 支持声明。上界仍 `<0.4.0`，0.2.x 下界保留，未放宽到 0.4。
+- 仅元数据改动，无运行时行为变化。
+
 ## 0.5.16 — 2026-12-26
 
 ### 修复（运行中列看不到非 commander 会话；v0.5.12 起一直未真正生效）

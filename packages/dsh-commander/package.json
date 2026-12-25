@@ -1,11 +1,11 @@
 {
   "name": "dsh-commander",
-  "version": "0.5.16",
+  "version": "0.5.17",
   "private": true,
   "type": "module",
   "description": "Commander plugin for DeepSeek Harness: dispatch tasks to workspaces and sessions from a commander conversation.",
   "engines": {
-    "dsh": ">=0.2.0-rc.2 <0.4.0"
+    "dsh": ">=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0"
   },
   "exports": {
     ".": "./lib/host/index.js",
