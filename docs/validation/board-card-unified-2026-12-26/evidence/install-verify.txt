@@ -1,0 +1,5 @@
+installed dsh-commander 0.5.14
+desktop dep: https://github.com/xx529/dsh-commander/releases/download/v0.5.14/dsh-commander-0.5.14-release.tgz
+6f3692ad14031d36927d1e72cea562ec9bed329d512cc08ae6448e25c570e2d4  lib/client.js
+1c4772ad58a2b9774ddc634846988593086921a76a04da0ab5602e14ec40d638  lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  native/dist/darwin-arm64/dsh-commander-shell
