@@ -1,0 +1,5 @@
+DSH main processes after install (not restarted by this session):
+32419 Sat Dec 26 00:29:30 2026     /Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness
+32449 Sat Dec 26 00:29:31 2026     /Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness --expose-internals /Applications/DeepS
+32503 Sat Dec 26 00:29:37 2026     /Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness --expose-internals /Users/lzx/.dsh/pro
+39021 Sat Dec 26 00:42:22 2026     /Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness --max-old-space-size=512 --experimenta

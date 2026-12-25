@@ -1,0 +1,8 @@
+plugin_manager remove_bundle dsh-commander
+  stage: remove, changed: true, application: restart-required, removed 0.5.14
+plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.15/dsh-commander-0.5.15-release.tgz
+  stage: enable, enabled: true, changed: true, version: 0.5.15
+  application: restart-required, restartReason: unmanaged-plugin, warnings: []
+  pnpm exitCode 0, 11.1s, logPath: .../operation-0auUWU/pnpm.log
+
+Not restarted by this session. DSH main process pid 32419 started Sat Dec 26 00:29:30 2026 (before the 01:32 install; see process-state.txt).

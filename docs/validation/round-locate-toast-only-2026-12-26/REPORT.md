@@ -60,7 +60,24 @@
 
 ## 5. 发布与安装
 
-（发布后补：commit / tag / Release 资产 SHA / desktop profile 安装状态 / 生效方式。）
+- 版本：**0.5.15**（patch；仅 Client `round-locate.ts` + harness）。
+- 提交：
+  - 修复 `96549780128ba2494dd5d81f241ef96afc8057b6`（`fix(board): 轮次定位所有降级分支只保留底部 toast，删除顶部说明条（task_my38v0yf7e0941）`）
+  - 发布 `e8bbe43ecf59b18809512c1f94ed554d14aa7f61`（`chore: release v0.5.15`）
+  - annotated tag `v0.5.15` 对象 `16556415f1fe1698d1c17cbf47161b11cf5b3afe` → `e8bbe43…`；已 push master 与 tag。
+- GitHub Release：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.15>（非 draft / 非 prerelease；published `2026-12-25T17:31:20Z`）。
+
+| 资产 | 大小 (bytes) | SHA-256 |
+|---|---:|---|
+| `dsh-commander-0.5.15-release.tgz` | 3,167,030 | `5ba8dcb127aa583f7b160de04ef5f12c0bdf038c90dbccc1060c4a0a2c342338` |
+| `dsh-commander-shell-darwin-arm64` | 5,799,808 | `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（未变） |
+| `dsh-commander-shell-darwin-arm64.sha256` | 99 | `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`（未变） |
+
+- 回下载核对：三文件 SHA 与暂存一致；tarball 113 files、`package.json` 0.5.15 无 `prepare`（`evidence/assets-download-sha256.txt`、`gh-release-view.json`）。
+- 构建产物 SHA（`evidence/built-sha256.txt`）：client `3e75ca834990b97fd56649c0cbc17d47e2b3f146dccac8d3ff3be585c72cf699`、window `4c49bb30b849787e6ba0314eaa40197534da4387625b1f0a2c5e023042636f1f`；Host index/state、native shell 与 0.5.14 相同（未改 Host）。
+- 安装（desktop profile）：备份 0.5.14 在 `/tmp/dsh-commander-before-0.5.15-20261226-013207/`；`plugin_manager` remove 0.5.14 → install v0.5.15 tarball → `version: 0.5.15, application: restart-required`（`restartReason: unmanaged-plugin`, warnings `[]`, pnpm exit 0 11.1s）。安装后 `package.json` 0.5.15 无 prepare、specifier 指向 v0.5.15、lock integrity `sha512-fXHvvlEV38F43l0/ECuiOGHCV0bWVfzZdjsNtABg8BdNMsiLOjQaLau9N2GwpPs17OrUhc9JTLxJtpQzONR9g==` 与本地 tarball 实算一致；安装副本 client/window SHA 与仓库构建一致（`evidence/install-verify.txt`、`integrity-check.txt`）。
+- **未自动重启**：DSH 主进程 pid 32419 启动于 `Sat Dec 26 00:29:30 2026`（早于本次 01:32 安装；`evidence/process-state.txt`）。
+- 生效方式：仅 Client（`lib/client.js`）改动 → 安装后先 **硬刷新页面 ⌘R**；若仍显示旧提示再 **⌘Q 完全退出重开 DSH**。由用户决定重启时机。
 
 ## 6. 证据
 

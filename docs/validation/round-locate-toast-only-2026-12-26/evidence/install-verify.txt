@@ -1,0 +1,6 @@
+installed version: 0.5.15
+prepare present: False
+specifier: https://github.com/xx529/dsh-commander/releases/download/v0.5.15/dsh-commander-0.5.15-release.tgz
+--- installed hashes
+3e75ca834990b97fd56649c0cbc17d47e2b3f146dccac8d3ff3be585c72cf699  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+4c49bb30b849787e6ba0314eaa40197534da4387625b1f0a2c5e023042636f1f  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js

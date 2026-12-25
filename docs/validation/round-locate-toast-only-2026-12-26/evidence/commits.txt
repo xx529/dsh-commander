@@ -1,0 +1,4 @@
+e8bbe43ecf59b18809512c1f94ed554d14aa7f61 chore: release v0.5.15
+96549780128ba2494dd5d81f241ef96afc8057b6 fix(board): 轮次定位所有降级分支只保留底部 toast，删除顶部说明条（task_my38v0yf7e0941）
+c9325be8ab9fae13ab673a2a12f462cd19e7881b docs(validation): v0.5.14 第3轮微调发布/安装证据与 before-after 对照（task_my30jy0e1c01fe）
+5234aeb825a527d28dd1b50d254fe452c0224909 feat(board): 第3轮统一卡UI微调 — chip放大/角标统一换行/去关键词微标题/属性ICON（task_my30jy0e1c01fe）
