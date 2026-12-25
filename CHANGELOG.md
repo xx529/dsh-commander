@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.4 — 2026-12-25
+
+### 新增
+
+- 待验收卡底部脚注时间改为「**最后一轮开始 → 结束 · 时长**」（task_my1lwn15249860 第 7 轮）：不再用任务 `createdAt`（第 3 轮的卡仍显示前一天）；本地时区短格式，如同日 `12/25 10:20 → 10:44 · 24m`、跨天 `12/24 23:50 → 12/25 00:10 · 20m`、`<1m` / `1h` / `1h 40m`。仅 review 列；其它列仍用旧单时间。
+- Host 加法（无 DDL/迁移，纯派生）：`TaskView` 新增可选 `roundStartedAt`（当前轮 `timeline` 最新 dispatch/continue 的 `at`；缺则 `createdAt`）与 `roundEndedAt`（`deriveStatusEnteredAt` = 进入待验收/回合结束自动进 review 的 `statusEnteredAt`，旧记录 `reportPending.since`/`updatedAt`），仅 `status==='review'` 投影；`src/host/query/round-timing.ts` 的 `roundTimingOf`；快照与 SSE `task.updated` 共用 `buildTaskView`。
+- Client：`board.ts` 新增 `formatRoundWindow` / `formatRoundDuration`；`BoardPage` 只在 review 用轮次时间，旧 Host 缺字段 → 旧 `formatBoardTime` 回退；结束时间缺失 → 只显示开始（无箭头/时长）；`→` 处拆两段非断行文本（`.dshc-board-card-when-part`），窄列优先在箭头后换行；`data-round-time='true'` 的脚注允许换行、能力计数空间不足时换行右对齐（仅新脚注 CSS 规则，旧脚注不受影响）。
+- 原型：新增 `prototype/task-card-round-time/`（8 场景、四档卡宽 252/220/196/164、无头 Chrome verify **113/113**、4 张截图）；README 记录字段来源/格式/布局指标。契约：`docs/architecture/round-time-contract-patch.md`；`task-state-machine-final.md` 注记。
+- 测试：新增 `tests/unit/round-timing.test.ts`、`tests/client/round-time.test.ts`（10 条）、`tests/client/harness/board-round-time.mjs`（26 checks，注册 run-harness）；全量 1251/1251。
+- 验证：typecheck / 1251 测试 / build / build:native / verify-bundle PASS / 全量 harness PASS / m23-e2e 32/32 PASS；证据见 `docs/validation/round-time-2026-12-25/REPORT.md`。Host + Client 均改，需安装 0.5.4 并完全退出重开 DSH（仅硬刷新不够）；不自动重启。
+
+
 ## 0.5.3 — 2026-12-25
 
 ### 修复
