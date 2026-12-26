@@ -428,6 +428,15 @@ export interface TaskRecord {
   archivedAt?: number
 }
 
+/**
+ * 任务依赖 / 变更广播的轻量事实（不含 timeline 与 acceptance/reportMaterials 等大字段）。
+ * 与 TaskRecord 兼容（TaskRecord 可直接当事实用）；只用于只读派生，不写回存储。
+ */
+export type TaskDependencyFact = Pick<
+  TaskRecord,
+  'id' | 'title' | 'status' | 'dependsOn' | 'unlock' | 'archivedFrom' | 'reportPending' | 'reportOutcome' | 'reportSummary' | 'primarySessionId'
+>
+
 export interface DispatchCandidate {
   workspaceId?: string
   sessionId?: string

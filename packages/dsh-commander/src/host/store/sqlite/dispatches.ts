@@ -31,5 +31,8 @@ export function createSqliteDispatchStore(db: CommanderDatabase): DispatchStore 
     list() {
       return (db.stmt('SELECT * FROM dispatches ORDER BY created_at, id').all() as SqlRow[]).map(rowToDispatch)
     },
+    listByTask(taskId) {
+      return (db.stmt('SELECT * FROM dispatches WHERE task_id = ? ORDER BY created_at, id').all(taskId) as SqlRow[]).map(rowToDispatch)
+    },
   }
 }

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.20 — 2026-12-26
+
+### 修复（任务变更广播不再阻塞 Host 主线程 · task_my4l0ifs8f5b8c 第 1 轮）
+
+- **根因（诊断已证实）**：`emitTaskChange` 每收到一批运行中会话 runtime 事件，就同步执行两次 `stores.tasks.list()`（一次直接、一次 `countTaskStatuses`），读 695 个任务 + 5130 条时间线并逐条 `JSON.parse`，再广播 `task.updated` / `tasks.changed`；线上单次 0.4–0.8s（隔离副本实测 `emitTaskChange` 同步路径 p50 139ms / p90 152ms），Inspector 抓包 `emitTaskChange` 21.7%、`tasks.list` 20.6%。
+- **轻量内存索引**：新增 `host/query/task-index.ts`；`TaskStore` 增加 `listDependencyFacts()`（SQLite 只取依赖派生所需列 + `json_extract` 小字段，**不读 task_timeline、不解析整份 extra_json**）、`revision()` 与 `subscribe()`。索引维护 `TaskDependencyFact`（`buildTaskView` 的依赖/门控/阻塞/待办后继只看这些字段）、**增量状态计数**、主会话 → 任务、依赖反向关系；`buildTaskView` / `dependencies.ts` 改用轻量事实类型，`emitTaskChange` 不再传 `stores.tasks.list()`；`session/title` 与 `plugin:timeline/*` 处理器不再全量扫任务。
+- **失效/重建**：写入成功后 `subscribe` 增量更新；`revision()` 单调递增，若检测到绕过订阅的写入（版本跳跃 / 另一 store 实例 / 测试直写）则下次读取整份重建——不读陈旧计数。启动时构建一次（隔离副本 15.12ms，695 条事实）。
+- **广播节流合并**：新增 `host/query/task-broadcast-scheduler.ts`（leading + trailing）：窗口内首个变更立即发（交互不延迟），同一 taskId 后续只留最新视图、窗口结束统一发；每批末尾用索引 `counts()` 发一次 `tasks.changed`；pending 只在 trailing 发出后清空，最后状态不丢。默认窗口 **300ms**，`DSH_COMMANDER_TASK_BROADCAST_WINDOW_MS` 可覆盖；`node --test` 下默认 0 保持既有集成用例时序（节流语义由专门用例覆盖）。
+- **同一路径的另一处全表读**：`emitTaskChange` 为 review 任务构建轮次摘要时原来调用 `stores.dispatches.list()`（1006 条，实测 96–114ms）；新增 `dispatches.listByTask(taskId)`（走既有 `idx_dispatches_task_created` 索引，~1ms）替换之；`roundStartAtOf`（runtime 水合）、快照的 review 派发摘要、任务详情也改用按任务查询。未改 DSH 宿主核心。
+- **验证**：新增 13 条回归（索引增量 counts / 轻量事实与全量 truth 及 `buildTaskView` 逐字段一致、外部直写 revision 重建、节流合并/最后状态/计数每批一次/环境变量、Host 集成：广播不触发 tasks 表 entries()、turn/end 计数一致、依赖/归档派生字段正确）；全量 **1299/1299**、typecheck PASS。
+- **性能（同一 live 库副本、同一组探针、隔离进程）**：`emitTaskChange` 同步路径 **139.01ms → 0.12ms（p50，约 1160×）**、p90 151.81ms → 0.22ms；20 次运行中 runtime 事件：`tasks.list()` 40 次 → **0 次**、时间线全扫 40 次 → **0 次**；事件循环 lag p99 **141–167ms → 3.06–3.17ms**、max 141–179ms → 3.26–3.71ms、>100ms stall 20 → 0；HTTP 探针 p99 139–172ms → 4.0–4.89ms；`task.updated` 20 → 4 帧（合并，含最后状态）。review 任务标题广播（8 次）：旧 p99 322–324ms、24 次 list → 新 p99 1.36–1.59ms、0 次 list。详见 `docs/validation/task-broadcast-index-2026-12-26/REPORT.md`。
+- **残留**：`buildSnapshot` 仍按设计全量读一次 `tasks.list()`（打开看板 / 重连快照，非每条 runtime 事件）；`session-controller.list` 冷投影（宿主核心）未改；环境 CPU 争抢未变。需 ⌘Q 完全退出重开 DSH 才加载新 Host 代码（不自动重启）。
+- **部署**：Host 侧插件改动 → 安装 v0.5.20 后 **⌘Q 完全退出并重开 DSH** 生效；`engines.dsh` 保持 `>=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0`；包含并行会话 v0.5.19 的 Client 运行中卡计时/步数右上角改动。
+
 ## 0.5.19 — 2026-12-26
 
 ### 变更（运行中卡计时 + 步数移至右上角 · task_my4jz1lj77ecc8 第 1 轮）

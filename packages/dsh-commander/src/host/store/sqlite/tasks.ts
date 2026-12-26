@@ -1,5 +1,5 @@
 // tasks / task_timeline / task_dependencies 的 SQLite 仓储。
-import type { TaskRecord, TaskTimelineItem } from '../../schema.ts'
+import type { ReportPending, TaskDependencyFact, TaskRecord, TaskTimelineItem } from '../../schema.ts'
 import type { TaskStore } from '../tasks.ts'
 import { appendTimeline } from '../base.ts'
 import { MissingKeyError, VersionConflictError } from '../base.ts'
@@ -62,6 +62,73 @@ function decodeTask(row: SqlRow, timeline: TaskTimelineItem[], deps: DependencyR
   )
 }
 
+/** `json_extract` 返回的 JSON 文本 → 值；非字符串 / 空 / 非法 JSON → undefined。 */
+function parseJsonValue(value: unknown): unknown {
+  if (typeof value !== 'string' || value === '') return undefined
+  try {
+    return JSON.parse(value) as unknown
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * 轻量事实：只从 tasks 行 + task_dependencies 读取依赖派生需要的字段。
+ * 不读 task_timeline、不把整份 extra_json（acceptance/reportMaterials 等）解析到 JS。
+ */
+function dependencyFactFromRow(row: SqlRow, dependencies: readonly DependencyRow[]): TaskDependencyFact {
+  const dependsOn = dependencies.map((dep) => dep.depends_on)
+  const parsedUnlock = parseJsonValue(row.unlock_json)
+  let unlock: Record<string, 'done' | 'report'> | undefined
+  if (parsedUnlock !== null && typeof parsedUnlock === 'object' && !Array.isArray(parsedUnlock)) {
+    unlock = parsedUnlock as Record<string, 'done' | 'report'>
+  } else {
+    const reconstructed: Record<string, 'done' | 'report'> = {}
+    for (const dep of dependencies) {
+      if (dep.unlock_mode === 'report') reconstructed[dep.depends_on] = 'report'
+    }
+    if (Object.keys(reconstructed).length > 0) unlock = reconstructed
+  }
+  let reportPending: ReportPending | undefined
+  if (row.report_pending !== null && row.report_pending !== undefined) {
+    const parsedPending = parseJsonValue(row.report_pending)
+    reportPending = parsedPending !== null && typeof parsedPending === 'object'
+      ? parsedPending as ReportPending
+      : { since: 0 }
+  }
+  const summaryText = typeof row.report_summary_text === 'string' ? row.report_summary_text : undefined
+  return {
+    id: String(row.id),
+    title: String(row.title),
+    status: String(row.status) as TaskRecord['status'],
+    ...(dependsOn.length > 0 ? { dependsOn } : {}),
+    ...(unlock !== undefined ? { unlock } : {}),
+    ...(row.archived_from !== null && row.archived_from !== undefined
+      ? { archivedFrom: String(row.archived_from) as TaskRecord['status'] }
+      : {}),
+    ...(reportPending !== undefined ? { reportPending } : {}),
+    ...(row.report_outcome !== null && row.report_outcome !== undefined
+      ? { reportOutcome: String(row.report_outcome) as NonNullable<TaskRecord['reportOutcome']> }
+      : {}),
+    ...(summaryText !== undefined ? { reportSummary: { text: summaryText, at: 0 } } : {}),
+    ...(row.primary_session_id !== null && row.primary_session_id !== undefined
+      ? { primarySessionId: String(row.primary_session_id) }
+      : {}),
+  }
+}
+
+/** 同一 db 上的多个 task store 实例共享写版本（测试里可能另建 store 直写）。 */
+const sqliteTaskRevisions = new WeakMap<object, { epoch: number }>()
+function revisionStateOf(db: CommanderDatabase): { epoch: number } {
+  const key = db as unknown as object
+  let state = sqliteTaskRevisions.get(key)
+  if (state === undefined) {
+    state = { epoch: 0 }
+    sqliteTaskRevisions.set(key, state)
+  }
+  return state
+}
+
 /** 调用方必须已在事务内。 */
 function writeRecord(db: CommanderDatabase, record: TaskRecord): void {
   const write = taskToWrite(record)
@@ -95,6 +162,18 @@ function writeRecord(db: CommanderDatabase, record: TaskRecord): void {
 }
 
 export function createSqliteTaskStore(db: CommanderDatabase): TaskStore {
+  const revisionState = revisionStateOf(db)
+  const listeners = new Set<(task: TaskRecord) => void>()
+  const notify = (task: TaskRecord): void => {
+    revisionState.epoch += 1
+    for (const listener of [...listeners]) {
+      try {
+        listener(task)
+      } catch {
+        // 监听器失败不影响写入结果。
+      }
+    }
+  }
   const read = (taskId: string): TaskRecord | undefined => {
     const row = db.stmt('SELECT * FROM tasks WHERE id = ?').get(taskId) as SqlRow | undefined
     if (row === undefined) return undefined
@@ -113,9 +192,10 @@ export function createSqliteTaskStore(db: CommanderDatabase): TaskStore {
     },
     async put(record) {
       await db.transaction(() => writeRecord(db, record))
+      notify(record)
     },
     async appendTimeline(taskId, item, expectedVersion = null) {
-      return db.transaction(() => {
+      const next = await db.transaction(() => {
         const current = read(taskId)
         if (current === undefined) throw new MissingKeyError(taskId)
         if (expectedVersion !== null && current.version !== expectedVersion) {
@@ -131,9 +211,11 @@ export function createSqliteTaskStore(db: CommanderDatabase): TaskStore {
         writeRecord(db, next)
         return next
       })
+      notify(next)
+      return next
     },
     async update(taskId, mutate, expectedVersion = null) {
-      return db.transaction(() => {
+      const next = await db.transaction(() => {
         const current = read(taskId)
         if (current === undefined) throw new MissingKeyError(taskId)
         if (expectedVersion !== null && current.version !== expectedVersion) {
@@ -144,6 +226,26 @@ export function createSqliteTaskStore(db: CommanderDatabase): TaskStore {
         writeRecord(db, next)
         return next
       })
+      notify(next)
+      return next
+    },
+    listDependencyFacts() {
+      const rows = db.stmt(`SELECT id, title, status, archived_from, report_outcome, primary_session_id,
+        json_extract(extra_json, '$.reportPending') AS report_pending,
+        json_extract(extra_json, '$.reportSummary.text') AS report_summary_text,
+        json_extract(extra_json, '$.unlock') AS unlock_json
+        FROM tasks ORDER BY created_at, id`).all() as SqlRow[]
+      const dependencies = allDependencies(db)
+      return rows.map((row) => dependencyFactFromRow(row, dependencies.get(String(row.id)) ?? []))
+    },
+    revision() {
+      return revisionState.epoch
+    },
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
     },
   }
 }

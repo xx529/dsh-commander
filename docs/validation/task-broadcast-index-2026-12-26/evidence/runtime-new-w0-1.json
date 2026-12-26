@@ -1,0 +1,39 @@
+{
+  "label": "new-w0",
+  "hostLib": "/Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/host/index.js",
+  "mode": "runtime",
+  "events": 20,
+  "intervalMs": 30,
+  "windowMs": 0,
+  "db": {
+    "tasks": 695,
+    "timelines": 5130,
+    "targetTaskId": "task_my4jz1lj77ecc8"
+  },
+  "applyMs": 272.65,
+  "durationMs": 860.46,
+  "taskListCalls": 0,
+  "allTimelineScans": 0,
+  "frames": {
+    "taskUpdated": 20,
+    "tasksChanged": 20
+  },
+  "eventLoopLagMs": {
+    "n": 149,
+    "p50": 0.69,
+    "p90": 2.05,
+    "p99": 5.04,
+    "max": 5.66,
+    "over50ms": 0,
+    "over100ms": 0
+  },
+  "httpMs": {
+    "n": 55,
+    "p50": 0.1,
+    "p90": 0.22,
+    "p99": 3.87,
+    "max": 3.87,
+    "over50ms": 0,
+    "over100ms": 0
+  }
+}

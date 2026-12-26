@@ -138,8 +138,7 @@ export async function handleTaskGet(deps: ApiDeps, taskId: string): Promise<Json
   if (task === undefined) throw new ApiError('not_found', `task '${taskId}' not found`)
   const dependencyView = dependencyViewOf(deps, task)
   const dispatch = task.dispatchId !== undefined ? deps.stores.dispatches.get(task.dispatchId) : undefined
-  const dispatches = deps.stores.dispatches.list()
-    .filter((record) => record.taskId === task.id)
+  const dispatches = deps.stores.dispatches.listByTask(task.id)
     .sort((left, right) => (left.createdAt ?? 0) - (right.createdAt ?? 0))
   const links = deps.stores.sessions.list().filter((link) => link.taskId === task.id)
   // 抽屉「关联会话」要显示 工作区 · 会话标题（只给 id 人读不出来）：批量读会话标题快照，工作区名取配置/注册表解析。

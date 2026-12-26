@@ -29,7 +29,7 @@ import { createMessageRing } from './session/messages.ts'
 import { backfillCommanderMessages, subscribeCommanderEvents, type CommanderStatusState } from './session/commander-events.ts'
 import { readSessionEvents, readSessionHeaders, readSessionTitles, readSessionsByIds } from './session/session-records.ts'
 import { createSseHub } from './api/sse.ts'
-import { buildTaskView, countTaskStatuses } from './api/state.ts'
+import { buildTaskView, type TaskView } from './api/state.ts'
 import { workspaceNameOfTaskSync } from './workspace-names.ts'
 import { resolvePanel } from './api/panel.ts'
 import { createCommanderApi, registerCommanderApi } from './api/server.ts'
@@ -43,6 +43,8 @@ import type { DependencyNotifier } from './tasks/notifications.ts'
 import { agentSessionIdOf, createCommanderTools } from './tools/index.ts'
 import { createWorkStatusTracker } from './trigger/status.ts'
 import { createTaskRuntimeTracker, type TaskRuntimeTracker } from './query/task-runtime.ts'
+import { createTaskIndex } from './query/task-index.ts'
+import { createTaskBroadcastScheduler, resolveTaskBroadcastWindowMs } from './query/task-broadcast-scheduler.ts'
 import { resolveTaskSessionState, type TaskSessionState } from './query/session-state.ts'
 import { createWorkTimelineReader, showsWorkTimeline } from './work-timeline.ts'
 import type { WorkTimelineView } from './work-timeline.ts'
@@ -181,6 +183,11 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     stores = createSqliteStores(domain, database)
   }
 
+  // 1.9) 任务变更广播内存索引（轻量依赖事实 + 增量 counts）：初始构建一次（不读时间线），之后随写入增量更新。
+  const taskIndex = createTaskIndex(stores.tasks)
+  taskIndex.sync()
+  ctx.effect(() => () => taskIndex.dispose())
+
   // 2) store + config 默认（不建会话）
   const { initialized } = await stores.config.ensureInitialized()
   // 2.1) 存量任务回填列内排序键 statusEnteredAt（缺字段才写；不阻塞启动，投影侧另有近似兜底）。
@@ -206,6 +213,12 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   /** 只为未知会话尝试一次 cacheOnly 标题读取，避免每条 task.updated 都 stat 会话。 */
   const titleLookupAttempted = new Set<string>()
 
+  /**
+   * 任务变更下发（sse hub 创建后接线，见下方 createTaskBroadcastScheduler）：
+   * 节流窗口内同一 taskId 只保留最新视图，窗口结束统一发；计数在每批末尾用索引 counts 发一次。
+   */
+  let scheduleTaskBroadcast: (taskId: string, view: TaskView) => void = () => {}
+
   const emitTaskChange = (task: TaskRecord, sessionState?: TaskSessionState, workTimelineOverride?: WorkTimelineView | null): void => {
     const runtime = task.status === 'running' ? taskRuntime?.get(task.id) : undefined
     const currentRuntime = runtime !== undefined && runtime.round === (task.round ?? 1) ? runtime : undefined
@@ -216,25 +229,23 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       ? workTimelineReader.readSync(task)
       : (workTimelineOverride ?? undefined)
     const rounds = task.status === 'review'
-      ? buildTaskRoundsSummary(task, stores.dispatches.list().filter((dispatch) => dispatch.taskId === task.id), sessionTitleMemo)
+      ? buildTaskRoundsSummary(task, stores.dispatches.listByTask(task.id), sessionTitleMemo)
       : undefined
-    sse.broadcast('task.updated', {
-      task: buildTaskView(task, {
-        lookup: (id) => stores.tasks.get(id),
-        tasks: stores.tasks.list(),
-        ...(workspaceName !== undefined ? { workspaceNames: new Map([[task.workspaceId, workspaceName]]) } : {}),
-        ...(dispatchService.currentPending()?.taskId !== undefined ? { pendingDispatchTaskId: dispatchService.currentPending()?.taskId as string } : {}),
-        ...(currentRuntime !== undefined ? { runtime: currentRuntime } : {}),
-        ...(sessionState !== undefined ? { sessionState } : {}),
-        ...(workTimeline !== undefined ? { workTimeline } : {}),
-        ...(rounds !== undefined ? { rounds } : {}),
-        ...(sessionId !== undefined && title !== undefined
-          ? { sessionTitles: new Map([[sessionId, title]]), sessionTitleStates: new Map([[sessionId, 'ready' as const]]) }
-          : {}),
-      }),
-      rev: sse.rev,
+    // 轻量内存索引：不再为每条广播同步读全量 tasks.list()（含全部 timeline）两次。
+    const view = buildTaskView(task, {
+      lookup: (id) => taskIndex.lookup(id),
+      tasks: taskIndex.all(),
+      ...(workspaceName !== undefined ? { workspaceNames: new Map([[task.workspaceId, workspaceName]]) } : {}),
+      ...(dispatchService.currentPending()?.taskId !== undefined ? { pendingDispatchTaskId: dispatchService.currentPending()?.taskId as string } : {}),
+      ...(currentRuntime !== undefined ? { runtime: currentRuntime } : {}),
+      ...(sessionState !== undefined ? { sessionState } : {}),
+      ...(workTimeline !== undefined ? { workTimeline } : {}),
+      ...(rounds !== undefined ? { rounds } : {}),
+      ...(sessionId !== undefined && title !== undefined
+        ? { sessionTitles: new Map([[sessionId, title]]), sessionTitleStates: new Map([[sessionId, 'ready' as const]]) }
+        : {}),
     })
-    sse.broadcast('tasks.changed', { counts: countTaskStatuses(stores.tasks.list()), rev: sse.rev })
+    scheduleTaskBroadcast(task.id, view)
     // 未知会话：异步试探一次标题缓存（不阻塞广播、不冷读），命中后补推一行。
     if (sessionId !== undefined && title === undefined && !titleLookupAttempted.has(sessionId)) {
       titleLookupAttempted.add(sessionId)
@@ -312,9 +323,10 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       sessionTitleMemo.set(sessionId, title)
       // 同步标题缓存：后续快照/断线重连直接命中（只读这一个会话，标题事件很稀疏）。
       void readSessionTitlesCached(ctx, [sessionId]).catch(() => undefined)
-      for (const task of stores.tasks.list()) {
-        if (task.primarySessionId !== sessionId) continue
-        broadcastTaskChange(task)
+      // 内存索引按主会话查任务，不再全量 tasks.list()。
+      for (const taskId of taskIndex.idsByPrimarySession(sessionId)) {
+        const task = stores.tasks.get(taskId)
+        if (task !== undefined) broadcastTaskChange(task)
       }
     }
     const disposable = ctx.on('session/event', handler)
@@ -335,10 +347,12 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       const ids = pendingSessions
       pendingSessions = undefined
       if (ids === undefined || ids.size === 0) return
-      for (const task of stores.tasks.list()) {
-        const sessionId = task.primarySessionId
-        if (sessionId !== undefined && ids.has(sessionId) && showsWorkTimeline(task.status)) {
-          broadcastTaskChange(task)
+      for (const sessionId of ids) {
+        for (const taskId of taskIndex.idsByPrimarySession(sessionId)) {
+          const task = stores.tasks.get(taskId)
+          if (task !== undefined && showsWorkTimeline(task.status)) {
+            broadcastTaskChange(task)
+          }
         }
       }
     }
@@ -408,6 +422,21 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   }
   const status: CommanderStatusState = { busy: false, lastTurnId: null, activity: null }
   const sse = createSseHub()
+  // 任务变更广播合并：窗口内首个变更立即发（leading），后续同 taskId 只留最新视图、窗口结束统一发（trailing）；
+  // 每批末尾用内存索引的 counts 发一次 tasks.changed。窗口默认 300ms（DSH_COMMANDER_TASK_BROADCAST_WINDOW_MS 可覆盖）。
+  const taskBroadcastScheduler = createTaskBroadcastScheduler<TaskView>({
+    windowMs: resolveTaskBroadcastWindowMs(),
+    onTask: (_taskId, view) => {
+      sse.broadcast('task.updated', { task: view, rev: sse.rev })
+    },
+    onCounts: () => {
+      sse.broadcast('tasks.changed', { counts: taskIndex.counts(), rev: sse.rev })
+    },
+  })
+  scheduleTaskBroadcast = (taskId, view) => {
+    taskBroadcastScheduler.push(taskId, view)
+  }
+  ctx.effect(() => () => taskBroadcastScheduler.dispose())
   // 工作会话 Timeline 摘要（C 进度徽章）：只有 running/blocked 才读取，读的是 live Session 的
   // sessionProjections `timeline` 视图；插件未开启/无树 → undefined，看板卡整块省略。
   const workTimelineReader = createWorkTimelineReader({ ctx })

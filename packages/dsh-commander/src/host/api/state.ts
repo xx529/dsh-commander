@@ -5,12 +5,12 @@ import type { CommanderActivity } from '../session/commander-events.ts'
 import type { BindingView, CommanderStatus } from '../session/binding.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { CordisContext, SessionsQueryService } from '../dsh-types.ts'
-import type { BoardReadMap, ConclusionTag, ReportOutcome, TaskRecord, WorkspacePermissionPreset, WorkspaceRecord } from '../schema.ts'
+import type { BoardReadMap, ConclusionTag, ReportOutcome, TaskDependencyFact, TaskRecord, WorkspacePermissionPreset, WorkspaceRecord } from '../schema.ts'
 import { WORK_SESSIONS_MAX } from '../config.ts'
 import { panelPresence } from './panel.ts'
 import { capabilitySummary } from '../dispatch/capability.ts'
 import type { FormerCommander, RotationView } from '../rotation/service.ts'
-import { isReady, waitingFor, hasPendingDependents, gatingWaitingFor, edgeMode, edgeExplicit, edgeState, blockingDownstreamCount, dependentsOf, unlockableDownstreamCount } from '../tasks/dependencies.ts'
+import { isReady, waitingFor, hasPendingDependents, gatingWaitingFor, edgeMode, edgeExplicit, edgeState, blockingDownstreamCount, dependentsOf, unlockableDownstreamCount, type TaskDependencyLookup } from '../tasks/dependencies.ts'
 import { readSessionTitlesCached } from '../session/session-content.ts'
 import type { TaskRoundRuntime } from '../query/task-runtime.ts'
 import { resolveTaskSessionState, type TaskSessionState } from '../query/session-state.ts'
@@ -186,7 +186,7 @@ export interface SnapshotDeps {
   workTimeline?: (task: TaskRecord) => Promise<WorkTimelineView | undefined>
 }
 
-const STATUS_KEYS = ['draft', 'proposed', 'queued', 'running', 'blocked', 'review', 'done', 'cancelled', 'archived'] as const
+export const TASK_STATUS_KEYS = ['draft', 'proposed', 'queued', 'running', 'blocked', 'review', 'done', 'cancelled', 'archived'] as const
 
 /**
  * 快照 workspaces = 注册表全部工作区 × 已存配置（未存 → 默认：allowed=false/summary=''/policy=inherit），按 name 升序。
@@ -259,7 +259,7 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
 }
 
 /** 任务记录 → 看板行（snapshot 与 SSE `task.updated` 共用，保证两端字段一致）。 */
-export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: string) => TaskRecord | undefined; pendingDispatchTaskId?: string; tasks?: readonly TaskRecord[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime; sessionState?: TaskSessionState; workTimeline?: WorkTimelineView; rounds?: TaskRoundSummaryView[] }): TaskView {
+export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: TaskDependencyLookup; pendingDispatchTaskId?: string; tasks?: readonly TaskDependencyFact[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime; sessionState?: TaskSessionState; workTimeline?: WorkTimelineView; rounds?: TaskRoundSummaryView[] }): TaskView {
   const lookup = dependencies?.lookup ?? (() => undefined)
   const waiting = waitingFor(task, lookup)
   const gatedWaiting = gatingWaitingFor(task, lookup)
@@ -341,8 +341,8 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: (id: s
 }
 
 /** 任务状态计数（快照与 SSE `tasks.changed` 共用；含 archived，口径一致）。 */
-export function countTaskStatuses(tasks: readonly TaskRecord[]): Record<string, number> {
-  const counts: Record<string, number> = Object.fromEntries(STATUS_KEYS.map((key) => [key, 0]))
+export function countTaskStatuses(tasks: readonly Pick<TaskRecord, 'status'>[]): Record<string, number> {
+  const counts: Record<string, number> = Object.fromEntries(TASK_STATUS_KEYS.map((key) => [key, 0]))
   for (const task of tasks) counts[task.status] = (counts[task.status] ?? 0) + 1
   return counts
 }
@@ -527,19 +527,19 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
     .list()
     .filter((link) => link.role === 'work' && link.taskId !== '')
     .slice(0, WORK_SESSIONS_MAX)
-  // 待验收卡每轮摘要：dispatches 一次取全量后按 task 分组（避免每张卡重复扫表）；
+  // 待验收卡每轮摘要：只对活跃的 review 任务按 task_id 查派发（不再全表扫 1000+ 条 dispatch）；
   // 每轮 session 以 dispatch.finalTarget.sessionId 为准（sessions 表同一会话多轮只留最新 round）。
   const reviewDispatches = new Map<string, import('../schema.ts').DispatchRecord[]>()
   const reviewDispatchSessionIds = new Set<string>()
-  for (const dispatch of deps.stores.dispatches.list()) {
-    if (dispatch.taskId === '') continue
-    const task = tasks.find((item) => item.id === dispatch.taskId)
-    if (task === undefined || task.status !== 'review') continue
-    const list = reviewDispatches.get(dispatch.taskId) ?? []
-    list.push(dispatch)
-    reviewDispatches.set(dispatch.taskId, list)
-    const sessionId = dispatch.finalTarget?.sessionId
-    if (sessionId !== undefined && sessionId !== '') reviewDispatchSessionIds.add(sessionId)
+  for (const task of tasks) {
+    if (task.status !== 'review') continue
+    const list = deps.stores.dispatches.listByTask(task.id)
+    if (list.length === 0) continue
+    reviewDispatches.set(task.id, list)
+    for (const dispatch of list) {
+      const sessionId = dispatch.finalTarget?.sessionId
+      if (sessionId !== undefined && sessionId !== '') reviewDispatchSessionIds.add(sessionId)
+    }
   }
   // 看板悬停提示要「人读得懂」的会话标题：快照期一次批量解析（命中预热/内容缓存则不读日志），
   // Client 悬停只查快照字段，不按 hover 发请求。读不到时字段缺省，Client 兜底「未命名会话」。

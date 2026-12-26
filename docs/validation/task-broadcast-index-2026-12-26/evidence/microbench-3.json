@@ -1,0 +1,28 @@
+{
+  "db": {
+    "taskId": "task_my4jz1lj77ecc8"
+  },
+  "old": {
+    "samples": {
+      "n": 6,
+      "min": 134.03,
+      "p50": 135,
+      "p90": 149.13,
+      "max": 149.13
+    },
+    "listCallsPerEmit": 2,
+    "listCallsTotal": 12
+  },
+  "new": {
+    "samples": {
+      "n": 30,
+      "min": 0.11,
+      "p50": 0.14,
+      "p90": 0.34,
+      "max": 1.07
+    },
+    "initialBuildMs": 14.62,
+    "indexedFacts": 695,
+    "listCallsPerEmit": 0
+  }
+}

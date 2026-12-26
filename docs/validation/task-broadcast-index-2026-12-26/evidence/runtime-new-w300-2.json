@@ -1,0 +1,39 @@
+{
+  "label": "new-w300",
+  "hostLib": "/Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/host/index.js",
+  "mode": "runtime",
+  "events": 20,
+  "intervalMs": 30,
+  "windowMs": 300,
+  "db": {
+    "tasks": 695,
+    "timelines": 5130,
+    "targetTaskId": "task_my4jz1lj77ecc8"
+  },
+  "applyMs": 272.29,
+  "durationMs": 1159.78,
+  "taskListCalls": 0,
+  "allTimelineScans": 0,
+  "frames": {
+    "taskUpdated": 4,
+    "tasksChanged": 4
+  },
+  "eventLoopLagMs": {
+    "n": 206,
+    "p50": 0.67,
+    "p90": 0.82,
+    "p99": 3.32,
+    "max": 3.54,
+    "over50ms": 0,
+    "over100ms": 0
+  },
+  "httpMs": {
+    "n": 75,
+    "p50": 0.08,
+    "p90": 0.12,
+    "p99": 4.26,
+    "max": 4.26,
+    "over50ms": 0,
+    "over100ms": 0
+  }
+}

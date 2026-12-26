@@ -37,7 +37,7 @@ function fakeStores(task: TaskRecord, dispatches: DispatchRecord[] = [], links: 
       get: (id: string) => (id === task.id ? task : undefined),
       list: () => [task],
     },
-    dispatches: { list: () => dispatches },
+    dispatches: { list: () => dispatches, listByTask: (taskId: string) => dispatches.filter((dispatch) => dispatch.taskId === taskId) },
     sessions: { list: () => links },
   } as unknown as StoreSet
 }

@@ -1,0 +1,7 @@
+(node:45927) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+tasks.list() 75.07 / 79.62 / 67.07 / 68.03 / 66.48 ms
+tasks.get() x20 (various) 1.32 / 0.92 / 0.94 ms
+lightweight list (no timeline) 51.6 / 54.22 / 56.29 / 52.75 / 51.85 ms
+rows 695 timeline total 5130
+(node:45927) ExperimentalWarning: SQLite is an experimental feature and might change at any time

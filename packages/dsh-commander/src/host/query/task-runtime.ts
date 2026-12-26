@@ -92,7 +92,7 @@ const eventSeq = (event: SessionEventLike): number => (typeof event.seq === 'num
 /** 当前轮起点：优先本轮 dispatch，其次任务创建时间。 */
 export function roundStartAtOf(stores: StoreSet, task: TaskRecord): number {
   const round = task.round ?? 1
-  const matched = stores.dispatches.list()
+  const matched = stores.dispatches.listByTask(task.id)
     .filter((dispatch) => dispatch.taskId === task.id && (dispatch.round ?? 1) === round)
     .sort((left, right) => (right.createdAt ?? 0) - (left.createdAt ?? 0))
   const current = matched[0]

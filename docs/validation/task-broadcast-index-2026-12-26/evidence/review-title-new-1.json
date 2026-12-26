@@ -1,0 +1,39 @@
+{
+  "label": "new-title",
+  "hostLib": "/Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/host/index.js",
+  "mode": "title-review",
+  "events": 8,
+  "intervalMs": 30,
+  "windowMs": 300,
+  "db": {
+    "tasks": 695,
+    "timelines": 5130,
+    "targetTaskId": "task_my2e1utx769c36"
+  },
+  "applyMs": 274.17,
+  "durationMs": 817.77,
+  "taskListCalls": 0,
+  "allTimelineScans": 0,
+  "frames": {
+    "taskUpdated": 2,
+    "tasksChanged": 2
+  },
+  "eventLoopLagMs": {
+    "n": 149,
+    "p50": 0.68,
+    "p90": 0.81,
+    "p99": 1.71,
+    "max": 2.98,
+    "over50ms": 0,
+    "over100ms": 0
+  },
+  "httpMs": {
+    "n": 52,
+    "p50": 0.17,
+    "p90": 0.25,
+    "p99": 3.72,
+    "max": 3.72,
+    "over50ms": 0,
+    "over100ms": 0
+  }
+}

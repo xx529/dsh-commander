@@ -1,0 +1,39 @@
+{
+  "label": "old",
+  "hostLib": "/tmp/dsh-broadcast-bench/old-lib/host/index.js",
+  "mode": "runtime",
+  "events": 20,
+  "intervalMs": 30,
+  "windowMs": 300,
+  "db": {
+    "tasks": 695,
+    "timelines": 5130,
+    "targetTaskId": "task_my4jz1lj77ecc8"
+  },
+  "applyMs": 262.15,
+  "durationMs": 3338.45,
+  "taskListCalls": 40,
+  "allTimelineScans": 40,
+  "frames": {
+    "taskUpdated": 20,
+    "tasksChanged": 20
+  },
+  "eventLoopLagMs": {
+    "n": 117,
+    "p50": 0.68,
+    "p90": 132.15,
+    "p99": 139.49,
+    "max": 141.16,
+    "over50ms": 20,
+    "over100ms": 20
+  },
+  "httpMs": {
+    "n": 54,
+    "p50": 0.1,
+    "p90": 0.29,
+    "p99": 142.77,
+    "max": 142.77,
+    "over50ms": 1,
+    "over100ms": 1
+  }
+}

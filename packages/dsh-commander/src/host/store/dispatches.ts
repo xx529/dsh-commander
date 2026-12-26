@@ -7,6 +7,8 @@ export interface DispatchStore {
   get(decisionId: string): DispatchRecord | undefined
   put(record: DispatchRecord): Promise<void>
   list(): DispatchRecord[]
+  /** 某任务的派发记录（按 created_at, id 升序）；广播/快照只读这一份，不再全表扫 1000+ 条。 */
+  listByTask(taskId: string): DispatchRecord[]
 }
 
 export function createDispatchStore(domain: DomainHandle): DispatchStore {
@@ -20,6 +22,11 @@ export function createDispatchStore(domain: DomainHandle): DispatchStore {
     },
     list() {
       return [...table.entries()].map(([, value]) => value)
+    },
+    listByTask(taskId) {
+      return [...table.entries()].map(([, value]) => value)
+        .filter((record) => record.taskId === taskId)
+        .sort((left, right) => (left.createdAt ?? 0) - (right.createdAt ?? 0) || String(left.id).localeCompare(String(right.id)))
     },
   }
 }

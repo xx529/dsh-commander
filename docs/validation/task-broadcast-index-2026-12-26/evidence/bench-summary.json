@@ -1,0 +1,332 @@
+{
+  "probes": "tests/perf/task-broadcast-bench.mjs + tests/perf/task-emit-microbench.mjs（同一 live 库副本：695 任务 / 5130 时间线；隔离 Node 进程）",
+  "runtimeEvents20": {
+    "old": {
+      "runs": 3,
+      "events": 20,
+      "framesTaskUpdated": [
+        20,
+        20,
+        20
+      ],
+      "taskListCalls": [
+        40,
+        40,
+        40
+      ],
+      "timelineScans": [
+        40,
+        40,
+        40
+      ],
+      "lagP50": [
+        0.69,
+        0.68,
+        0.71
+      ],
+      "lagP90": [
+        132.67,
+        132.15,
+        131.28
+      ],
+      "lagP99": [
+        142.36,
+        139.49,
+        140.39
+      ],
+      "lagMax": [
+        144.5,
+        141.16,
+        141.87
+      ],
+      "lagOver100": [
+        20,
+        20,
+        20
+      ],
+      "httpP99": [
+        142.43,
+        142.77,
+        146.59
+      ],
+      "httpMax": [
+        142.43,
+        142.77,
+        146.59
+      ],
+      "durationMs": [
+        3342.27,
+        3338.45,
+        3323.38
+      ],
+      "medianLagP99": 140.39,
+      "medianLagMax": 141.87,
+      "medianHttpP99": 142.77,
+      "medianDuration": 3338.45
+    },
+    "newW300": {
+      "runs": 3,
+      "events": 20,
+      "framesTaskUpdated": [
+        4,
+        4,
+        4
+      ],
+      "taskListCalls": [
+        0,
+        0,
+        0
+      ],
+      "timelineScans": [
+        0,
+        0,
+        0
+      ],
+      "lagP50": [
+        0.71,
+        0.67,
+        0.71
+      ],
+      "lagP90": [
+        1.04,
+        0.82,
+        1
+      ],
+      "lagP99": [
+        3.78,
+        3.32,
+        3.88
+      ],
+      "lagMax": [
+        4.57,
+        3.54,
+        5.14
+      ],
+      "lagOver100": [
+        0,
+        0,
+        0
+      ],
+      "httpP99": [
+        4.02,
+        4.26,
+        4.08
+      ],
+      "httpMax": [
+        4.02,
+        4.26,
+        4.08
+      ],
+      "durationMs": [
+        1158.57,
+        1159.78,
+        1159.02
+      ],
+      "medianLagP99": 3.78,
+      "medianLagMax": 4.57,
+      "medianHttpP99": 4.08,
+      "medianDuration": 1159.02
+    },
+    "newW0": {
+      "runs": 2,
+      "events": 20,
+      "framesTaskUpdated": [
+        20,
+        20
+      ],
+      "taskListCalls": [
+        0,
+        0
+      ],
+      "timelineScans": [
+        0,
+        0
+      ],
+      "lagP50": [
+        0.69,
+        0.72
+      ],
+      "lagP90": [
+        2.05,
+        2.22
+      ],
+      "lagP99": [
+        5.04,
+        4.86
+      ],
+      "lagMax": [
+        5.66,
+        5.23
+      ],
+      "lagOver100": [
+        0,
+        0
+      ],
+      "httpP99": [
+        3.87,
+        3.93
+      ],
+      "httpMax": [
+        3.87,
+        3.93
+      ],
+      "durationMs": [
+        860.46,
+        861.98
+      ],
+      "medianLagP99": 4.95,
+      "medianLagMax": 5.45,
+      "medianHttpP99": 3.9,
+      "medianDuration": 861.22
+    }
+  },
+  "reviewTitleEvents8": {
+    "old": {
+      "runs": 2,
+      "events": 8,
+      "framesTaskUpdated": [
+        8,
+        8
+      ],
+      "taskListCalls": [
+        24,
+        24
+      ],
+      "timelineScans": [
+        24,
+        24
+      ],
+      "lagP50": [
+        0.67,
+        0.68
+      ],
+      "lagP90": [
+        0.89,
+        0.94
+      ],
+      "lagP99": [
+        322.39,
+        330.6
+      ],
+      "lagMax": [
+        335.59,
+        357.35
+      ],
+      "lagOver100": [
+        8,
+        8
+      ],
+      "httpP99": [
+        340.4,
+        335.41
+      ],
+      "httpMax": [
+        340.4,
+        335.41
+      ],
+      "durationMs": [
+        3288.6,
+        3337.65
+      ],
+      "medianLagP99": 326.5,
+      "medianLagMax": 346.47,
+      "medianHttpP99": 337.9,
+      "medianDuration": 3313.13
+    },
+    "newW300": {
+      "runs": 2,
+      "events": 8,
+      "framesTaskUpdated": [
+        2,
+        2
+      ],
+      "taskListCalls": [
+        0,
+        0
+      ],
+      "timelineScans": [
+        0,
+        0
+      ],
+      "lagP50": [
+        0.68,
+        0.69
+      ],
+      "lagP90": [
+        0.81,
+        0.87
+      ],
+      "lagP99": [
+        1.71,
+        2.7
+      ],
+      "lagMax": [
+        2.98,
+        3.91
+      ],
+      "lagOver100": [
+        0,
+        0
+      ],
+      "httpP99": [
+        3.72,
+        3.73
+      ],
+      "httpMax": [
+        3.72,
+        3.73
+      ],
+      "durationMs": [
+        817.77,
+        819.6
+      ],
+      "medianLagP99": 2.21,
+      "medianLagMax": 3.45,
+      "medianHttpP99": 3.73,
+      "medianDuration": 818.68
+    }
+  },
+  "emitMicrobench": {
+    "oldP50": [
+      134.69,
+      134.45,
+      135
+    ],
+    "oldP90": [
+      147.68,
+      148.38,
+      149.13
+    ],
+    "oldMax": [
+      147.68,
+      148.38,
+      149.13
+    ],
+    "oldListCallsPerEmit": [
+      2,
+      2,
+      2
+    ],
+    "newP50": [
+      0.13,
+      0.12,
+      0.14
+    ],
+    "newP90": [
+      0.21,
+      0.21,
+      0.34
+    ],
+    "newMax": [
+      0.92,
+      0.93,
+      1.07
+    ],
+    "newInitialBuildMs": [
+      13.9,
+      14.19,
+      14.62
+    ],
+    "indexedFacts": 695
+  }
+}
