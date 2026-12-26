@@ -19,7 +19,7 @@ import { badgeLabelKey } from '../../src/client/approval.ts'
 import { reasonLabelKey, taskStatusLabelKey } from '../../src/client/dispatch.ts'
 
 const CLIENT_DIR = fileURLToPath(new URL('../../src/client/', import.meta.url))
-const KEY_PREFIXES = ['board.', 'approval.', 'system.', 'badge.', 'dispatch.', 'task.', 'conn.', 'status.', 'panel.', 'settings.', 'jev.', 'message.', 'ball.']
+const KEY_PREFIXES = ['board.', 'approval.', 'system.', 'badge.', 'dispatch.', 'task.', 'conn.', 'status.', 'panel.', 'settings.', 'jev.', 'message.', 'ball.', 'genui.']
 /** Slot names / event names / transport identifiers that only look like i18n keys. */
 const NON_I18N = new Set([
   'settings.section', 'task.updated', 'dispatch.updated', 'tasks.changed', 'binding.updated', 'board.read.updated',

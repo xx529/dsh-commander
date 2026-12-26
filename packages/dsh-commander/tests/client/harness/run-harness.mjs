@@ -81,6 +81,8 @@ const scripts = [
   { name: 'injection-titles.mjs', args: [clientPath] },
   { name: 'window-ball.mjs', args: [] },
   { name: 'hover-trigger.mjs', args: [] },
+  { name: 'dsh-ui.mjs', args: [] },
+  { name: 'dsh-ui-overlay.mjs', args: [] },
 ]
 let failed = 0
 for (const script of scripts) {

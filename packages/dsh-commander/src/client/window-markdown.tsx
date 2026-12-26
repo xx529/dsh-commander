@@ -2,15 +2,20 @@
 // 包括标题、段落、有序/无序列表（含续行）、GFM 表格、代码块、引用、链接与行内标记。
 import type { ReactNode } from 'react'
 import { WindowImage, isLocalImagePath } from './window-image'
+import { DshUiFence } from './dsh-ui'
+import { createTranslate } from './locales'
 
 const LIST_ITEM = /^\s*([-*+]|\d+[.)])\s+(.*)$/
 const HEADING = /^(#{1,4})\s+(.*)$/
 const FENCE = /^```([A-Za-z0-9_+-]*)\s*$/
 const TABLE_SEPARATOR = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/
 
-/** 把 commander assistant 消息渲染为 Markdown。`sessionId` 用于解析本地/相对图片路径。 */
-export function WindowMarkdown({ text, sessionId = '' }: { text: string; sessionId?: string }): ReactNode {
-  return <div className="dshcn-md">{parseBlocks(preprocess(text), sessionId)}</div>
+/**
+ * 把 commander assistant 消息渲染为 Markdown。`sessionId` 用于解析本地/相对图片路径。
+ * `locale` 只影响 ```dsh-ui 围栏降级提示的语言（默认 zh）。
+ */
+export function WindowMarkdown({ text, sessionId = '', locale = 'zh' }: { text: string; sessionId?: string; locale?: string }): ReactNode {
+  return <div className="dshcn-md">{parseBlocks(preprocess(text), sessionId, createTranslate(locale))}</div>
 }
 
 function preprocess(input: string): string {
@@ -29,7 +34,7 @@ function splitTableRow(line: string): string[] {
     .map((cell) => cell.trim())
 }
 
-function parseBlocks(input: string, sessionId: string): ReactNode[] {
+function parseBlocks(input: string, sessionId: string, t: (key: string, vars?: Record<string, string | number>) => string): ReactNode[] {
   const lines = input.split('\n')
   const nodes: ReactNode[] = []
   let index = 0
@@ -42,18 +47,41 @@ function parseBlocks(input: string, sessionId: string): ReactNode[] {
     }
     const fence = FENCE.exec(line.trim())
     if (fence !== null) {
+      const lang = fence[1] ?? ''
       const body: string[] = []
       index += 1
+      let closed = false
       while (index < lines.length && !/^```\s*$/.test(lines[index]?.trim() ?? '')) {
         body.push(lines[index] ?? '')
         index += 1
       }
-      if (index < lines.length) index += 1
-      nodes.push(
-        <pre key={key++} className="dshcn-md-pre" data-lang={fence[1] ?? ''}>
-          <code>{body.join('\n')}</code>
-        </pre>,
-      )
+      if (index < lines.length) {
+        closed = true
+        index += 1
+      }
+      const code = body.join('\n')
+      if (lang.toLowerCase() === 'dsh-ui') {
+        // dsh-ui 围栏：能解析就渲染组件；非法 JSON / 未闭合 / 未知组件等回退原文 + 提示。
+        nodes.push(
+          <DshUiFence
+            key={key++}
+            code={code}
+            closed={closed}
+            t={t}
+            renderRaw={() => (
+              <pre className="dshcn-md-pre" data-lang={lang}>
+                <code>{code}</code>
+              </pre>
+            )}
+          />,
+        )
+      } else {
+        nodes.push(
+          <pre key={key++} className="dshcn-md-pre" data-lang={lang}>
+            <code>{code}</code>
+          </pre>,
+        )
+      }
       continue
     }
     const heading = HEADING.exec(line)

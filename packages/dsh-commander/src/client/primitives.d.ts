@@ -27,6 +27,31 @@ declare module '@deepseek-ai/dsh-client-ui-primitives' {
   /** 普通会话 assistant 文本的 Markdown 渲染器。 */
   export const MarkdownText: ComponentType<MarkdownTextProps>
 
+  /** 普通会话 ChatView 用来给围栏挂自定义渲染器的上下文（DSH 0.3.x）。 */
+  export interface MarkdownFenceInfo {
+    lang: string
+    code: string
+    streaming: boolean
+    meta?: string
+  }
+
+  export interface MarkdownDelegateProviderProps {
+    children?: ReactNode
+    renderCode?: (info: MarkdownFenceInfo) => ReactNode
+  }
+
+  export const MarkdownDelegateProvider: ComponentType<MarkdownDelegateProviderProps>
+
+  export interface FenceCodeBlockProps {
+    lang?: string
+    code: string
+    streaming?: boolean
+    labels: MarkdownLabels['code']
+  }
+
+  export const FenceCodeBlock: ComponentType<FenceCodeBlockProps>
+  export const FenceMathBlock: ComponentType<{ code: string }>
+
   /** 官方按钮（预览弹层 footer）。 */
   export interface ButtonProps {
     variant?: 'primary' | 'outline' | 'ghost'

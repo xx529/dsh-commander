@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.21 — 2026-12-27
+
+### 新增（指挥官聊天框渲染 `dsh-ui` 围栏）
+
+- **根因（实读）**：指挥官有两个不走 DSH ChatView 的聊天渲染面——① DSH 页内浮层 `Overlay.tsx` 直接用 primitives 的 `MarkdownText`，没传 `renderCode`；② 原生壳窗口 `WindowApp.tsx` 用零依赖 `WindowMarkdown`，FENCE 分支把任何语言都吐成 `<pre data-lang>`。dsh-genui 的原生 HOC 槽位 `conversation.chat.markdown.fence` 只在 ChatView 内生效，所以两个聊天框都把 `dsh-ui` 当普通代码块/纯文本显示。
+- **选型**：不引入 `@changfenhuang/dsh-genui`（npm 0.22.0）运行时依赖。它的 `./client` 是 Cordis 插件入口，靠 ChatView HOC 槽位 + DOM observer；原生壳 WKWebView 没有 DSH module loader/Cordis。`./embed` 的 GenuiBlock 可打包，但会新增 1.39MB bundle 及 echarts/mermaid/three 资源，违背两半零运行时依赖约束。改为在 commander 内做**零依赖最小渲染器**，复用宿主 primitives 的 `MarkdownDelegateProvider.renderCode` 作为页内浮层的挂载点。
+- **渲染**：新增 `dsh-ui-spec.ts`（解析/校验）+ `dsh-ui.tsx`（组件）+ `dsh-ui-styles.ts`（共享样式）。支持 `callout / table / keyvalue / steps / list / card / stat / badge / progress / chart`，另含 `text / row / col / grid / divider / hero` 常用容器；chart 支持 bars/line/donut。页内浮层与会话预览经 `CommanderMarkdown`（`MarkdownDelegateProvider`）接入，原生壳经 `WindowMarkdown` 接入。
+- **健壮性**：非法 JSON、未知 type（提示含类型名）、未闭合围栏、超长（>64KB）、嵌套过深、节点过多、字段缺失 → 原文代码块 + 可读提示；每条围栏独立 `ErrorBoundary`，渲染异常回退原文，一条坏围栏不影响整条消息其它内容。普通 Markdown / js 代码块 / math 围栏 / 非 dsh-ui 围栏保持原样。
+- **验证**：typecheck PASS；全量 **1309/1309**（新增 10 条解析校验）；build / build:native PASS；verify-bundle ok；全量 client harness 37 脚本 PASS（新增 `dsh-ui.mjs` 28/28、`dsh-ui-overlay.mjs` 11/11）。真实截图：原生壳窗口 `dsh-ui-native-components.png`（callout+table+list）与 `dsh-ui-native-degraded.png`（非法 JSON 降级）；Chrome 420px 面板页另覆盖全部组件与 Markdown 回归。证据见 `docs/validation/dsh-ui-fence-2026-12-27/REPORT.md`。
+- **部署**：仅 Client 改动（`lib/client.js` / `lib/window.js`），未改 Host 逻辑与 DSH 宿主核心。安装 v0.5.21 后：**页内浮层 ⌘R 硬刷新即可**；原生壳窗口的 window 页由 Host 启动时缓存 `lib/window.js`，需用户 **⌘Q 完全退出并重开 DSH** 才加载新窗口 bundle（未自动重启）。
+
 ## 0.5.20 — 2026-12-26
 
 ### 修复（任务变更广播不再阻塞 Host 主线程 · task_my4l0ifs8f5b8c 第 1 轮）

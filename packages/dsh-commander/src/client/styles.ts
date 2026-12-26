@@ -8,6 +8,7 @@
  * are fixed values consistent with the host's controls.
  */
 import { BOARD_COLOR_CSS_DARK, BOARD_COLOR_CSS_LIGHT, WORKSPACE_COLOR_CSS_DARK, WORKSPACE_COLOR_CSS_LIGHT } from './board-colors.ts'
+import { DSH_UI_STYLES } from './dsh-ui-styles.ts'
 
 export const STYLES = `
 .dshc-root { font-family: inherit; color: var(--dsw-alias-label-primary); pointer-events: none; }
@@ -3800,4 +3801,5 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   color: var(--dsw-alias-label-secondary);
 }
 .dshc-board-continue-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+${DSH_UI_STYLES}
 `

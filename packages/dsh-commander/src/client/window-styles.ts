@@ -1,5 +1,6 @@
 // 原生壳窗口页样式（与 DSH 页内浮窗视觉同口径，但不依赖宿主 CSS 变量）。
 import { BOARD_COLOR_CSS_DARK, BOARD_COLOR_CSS_LIGHT } from './board-colors.ts'
+import { DSH_UI_STYLES } from './dsh-ui-styles.ts'
 
 export const WINDOW_STYLES = `
 :root {
@@ -1414,4 +1415,5 @@ ${BOARD_COLOR_CSS_LIGHT}
 ${BOARD_COLOR_CSS_DARK}
   }
 }
+${DSH_UI_STYLES}
 `

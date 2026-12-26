@@ -27,7 +27,8 @@ import { QuestionCard } from './QuestionCard'
 import { selectPendingQuestions, type PendingQuestionItem, type QuestionAnswerPayload } from './questions'
 import type { PendingApprovalItem, SessionStatusSource } from './approval'
 import { interpretCommanderMessage, parseMetadata } from './system-message'
-import { MarkdownText, markdownLabels } from './markdown'
+import { markdownLabels } from './markdown'
+import { CommanderMarkdown } from './commander-markdown'
 import { shortSessionId } from './session-display'
 
 /** Face the plugin injects into the overlay entry. */
@@ -262,7 +263,7 @@ function MessageRow({ message, t }: { message: ChatMessage; t: (key: string) => 
           ? <div className="dshc-system-card-body">{body}</div>
           : interpreted.kind === 'session-reply'
             // 注入的最后一轮回复本身就是 Markdown：展开后与普通会话同款渲染（折叠态仍按纯文本截断）。
-            ? <div className="dshc-system-card-body dshc-system-card-body--markdown"><MarkdownText text={interpreted.body} labels={labels} /></div>
+            ? <div className="dshc-system-card-body dshc-system-card-body--markdown"><CommanderMarkdown text={interpreted.body} labels={labels} t={t} /></div>
             : <div className="dshc-system-card-body">{body}</div>}
         {foldable ? (
           <button type="button" className="dshc-msg-toggle" onClick={() => { setExpanded(value => !value) }}>
@@ -276,7 +277,7 @@ function MessageRow({ message, t }: { message: ChatMessage; t: (key: string) => 
     <div className="dshc-msg" data-role={message.role} data-pending={message.pending === true ? 'true' : undefined}>
       {message.role === 'assistant' ? <span className="dshc-msg-author">{t('panel.assistant')}</span> : null}
       {message.role === 'assistant'
-        ? <div className="dshc-bubble dshc-bubble--markdown"><MarkdownText text={message.text} labels={labels} /></div>
+        ? <div className="dshc-bubble dshc-bubble--markdown"><CommanderMarkdown text={message.text} labels={labels} t={t} /></div>
         : <div className="dshc-bubble">{message.text}</div>}
       <span className="dshc-msg-time">
         {message.pending === true ? t('panel.pending') : formatTime(message.at)}

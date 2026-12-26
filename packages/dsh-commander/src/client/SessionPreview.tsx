@@ -13,8 +13,9 @@
  *    避免只剩 loading +「深度求索中」的空白。
  */
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { Button, MarkdownText, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
 import { markdownLabels } from './markdown'
+import { CommanderMarkdown } from './commander-markdown'
 import { STYLES } from './styles'
 import type { SessionPreviewController, SessionPreviewState } from './session-preview'
 import type { SessionReferenceLike } from './types'
@@ -193,7 +194,7 @@ export function SessionPreviewBody({
                   </div>
                 ) : null}
                 {message.text === '' ? null : message.role === 'assistant'
-                  ? <div className="dshc-preview-fallback-assistant"><MarkdownText text={message.text} labels={markdownLabels(label)} /></div>
+                  ? <div className="dshc-preview-fallback-assistant"><CommanderMarkdown text={message.text} labels={markdownLabels(label)} t={label} /></div>
                   : <div className="dshc-preview-fallback-user">{message.text}</div>}
               </div>
             ))}

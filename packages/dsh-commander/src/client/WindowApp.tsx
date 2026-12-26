@@ -527,7 +527,7 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
                     </div>
                     <div className="dshc-system-card-body">
                       {interpreted.kind === 'session-reply'
-                        ? <WindowMarkdown text={interpreted.body} sessionId={sessionId} />
+                        ? <WindowMarkdown text={interpreted.body} sessionId={sessionId} locale={bridge.locale} />
                         : interpreted.body}
                     </div>
                   </article>
@@ -536,7 +536,7 @@ function FloatingApp({ boot }: { boot: ReturnType<typeof shellBoot> }) {
               return (
                 <article key={message.id} className={`dshcn-msg dshcn-msg-${message.role}`} data-pending={message.pending === true}>
                   {message.role === 'assistant'
-                    ? <WindowMarkdown text={message.text} sessionId={sessionId} />
+                    ? <WindowMarkdown text={message.text} sessionId={sessionId} locale={bridge.locale} />
                     : <div className="dshcn-msg-text">{message.text}</div>}
                 </article>
               )
@@ -715,6 +715,7 @@ export function transcriptSticksToBottom(scrollHeight: number, scrollTop: number
 /** 壳内只读会话窗口：显示该 session 的真实 user/assistant 文本。
  * 打开默认贴底；数据/渲染异步完成后再贴一次；用户主动上滚后不再强制拉回。 */
 function SessionTranscriptApp({ sessionId }: { sessionId: string }) {
+  const locale = useMemo(() => getShellBridge().locale, [])
   const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading')
   const [messages, setMessages] = useState<TranscriptMessage[]>([])
   const bodyRef = useRef<HTMLDivElement | null>(null)
@@ -794,7 +795,7 @@ function SessionTranscriptApp({ sessionId }: { sessionId: string }) {
             {message.text === ''
               ? null
               : message.role === 'assistant'
-                ? <WindowMarkdown text={message.text} sessionId={sessionId} />
+                ? <WindowMarkdown text={message.text} sessionId={sessionId} locale={locale} />
                 : <div className="dshcn-msg-text">{message.text}</div>}
           </article>
         ))}

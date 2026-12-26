@@ -1,0 +1,63 @@
+{
+  "capturedAt": "2026-12-26T17:53:28.948Z",
+  "scenarios": {
+    "components": {
+      "blocks": 1,
+      "fallbacks": 0,
+      "callouts": 1,
+      "tableRows": 3,
+      "listItems": 3,
+      "badges": 0,
+      "charts": 0,
+      "rawCodeBlocks": [],
+      "hints": [],
+      "panelText": "指挥官\n已绑定 · sess_1 · IPC off\n设置\n看板\n–\n发布检查\ndsh-ui 组件\n✓\n结论\ncallout / table / list 三种组件全部渲染成功。\n组件\t状态\t备注\ncallout\t✓\t提示卡\ntable\t✓\t表格\nlist\t✓\t列表\ncallout 提示卡\ntable 表格\n含表头与两行数据\nlist 列表\n发送\n实时同步\n空闲"
+    },
+    "more": {
+      "blocks": 1,
+      "fallbacks": 0,
+      "callouts": 0,
+      "tableRows": 0,
+      "listItems": 0,
+      "badges": 2,
+      "charts": 3,
+      "rawCodeBlocks": [],
+      "hints": [],
+      "panelText": "指挥官\n已绑定 · sess_1 · IPC off\n设置\n看板\n–\n其余展示组件\n负责人\nHang\n版本\n0.5.21\n1\n调研\n实读渲染链路\n2\n实现\n3\n发布\n发布卡片\n已通过\n测试通过\n10/10\n+2\n进行中\n完成率\n82%\n98\n112\n128\n一月\n二月\n三月\nA\nB\nC\n100\n通过\n72\n其余\n28\n发送\n实时同步\n空闲"
+    },
+    "degraded": {
+      "blocks": 0,
+      "fallbacks": 3,
+      "callouts": 0,
+      "tableRows": 0,
+      "listItems": 0,
+      "badges": 0,
+      "charts": 0,
+      "rawCodeBlocks": [
+        "dsh-ui",
+        "dsh-ui",
+        "dsh-ui"
+      ],
+      "hints": [
+        "!dsh-ui JSON 解析失败：Expected ',' or ']' after array element in JSON at position 45 (line 1 column 46)；已按原文显示",
+        "!不支持的 dsh-ui 组件类型：hologram；已按原文显示",
+        "!dsh-ui 围栏未闭合，已按原文显示"
+      ],
+      "panelText": "指挥官\n已绑定 · sess_1 · IPC off\n设置\n看板\n–\n\n非法 JSON 降级\n\n!\ndsh-ui JSON 解析失败：Expected ',' or ']' after array element in JSON at position 45 (line 1 column 46)；已按原文显示\n{\"items\":[{\"type\":\"callout\",\"content\":\"缺少收尾\"}\n\n这一行在坏围栏之后仍正常渲染。\n\n未知组件降级\n\n!\n不支持的 dsh-ui 组件类型：hologram；已按原文显示\n{\"items\":[{\"type\":\"hologram\",\"label\":\"x\"}]}\n\n未闭合围栏降级\n\n!\ndsh-ui 围栏未闭合，已按原文显示\n{\"items\":[{\"type\":\"badge\",\"label\":\"未闭合\"}]}\n发送\n实时同步\n空闲"
+    },
+    "regression": {
+      "blocks": 0,
+      "fallbacks": 0,
+      "callouts": 0,
+      "tableRows": 0,
+      "listItems": 0,
+      "badges": 0,
+      "charts": 0,
+      "rawCodeBlocks": [
+        "js"
+      ],
+      "hints": [],
+      "panelText": "指挥官\n已绑定 · sess_1 · IPC off\n设置\n看板\n–\n普通 Markdown 回归\n\n加粗、行内代码 与 示例链接。\n\n列 A\t列 B\n值 1\t值 2\n\nconst ok = true\n发送\n实时同步\n空闲"
+    }
+  }
+}
