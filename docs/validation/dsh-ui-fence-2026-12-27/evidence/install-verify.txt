@@ -1,0 +1,12 @@
+desktop profile after install:
+name: dsh-commander
+version: 0.5.21
+engines: {"dsh":">=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0"}
+prepare: absent
+20:    "dsh-commander": "https://github.com/xx529/dsh-commander/releases/download/v0.5.21/dsh-commander-0.5.21-release.tgz",
+88:        "dsh-commander"
+shasum -a 256 installed:
+98f4f9c197631e0a2cdeae437a87f1cf3d238c632e3f86578b115e0c8769769e  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/index.js
+735d1d510e55de3eb0230aee857b6e794632aaa3af358bf8e3a6eb4e0761e185  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+04e42d972b8eb001fe5066c31e2679a26f33f3875b8acb1cbecf7fbcea0d0aaf  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell

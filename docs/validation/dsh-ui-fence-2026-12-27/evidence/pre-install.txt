@@ -1,0 +1,4 @@
+pre-install desktop dsh-commander:
+0.5.20
+20:    "dsh-commander": "https://github.com/xx529/dsh-commander/releases/download/v0.5.20/dsh-commander-0.5.20-release.tgz",
+88:        "dsh-commander"

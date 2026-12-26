@@ -127,7 +127,16 @@
 
 ## 7. 发布与安装
 
-> 本节在发布/安装完成后回填（见下方「发布核对」）。
+- **版本**：`0.5.20 → 0.5.21`；发布前 `git fetch origin` 对齐 `origin/master` = `9132d44`（v0.5.20），无并行改动。
+- **实现提交**：`580df9a46d5b155847a4c55e7fc55d24157d3559`；**annotated tag** `v0.5.21`（tag object `ff865e02ad71bc54605de724a402a12b843303b2` → `580df9a…`，`git cat-file -t` = `tag`）；已 push `master` 与 tag（`evidence/refs.txt`）。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.21>（`gh release view v0.5.21` 读回 `evidence/gh-release-view.json`）。
+- **Release 资产**（下载回读 SHA 与本地一致，`evidence/assets-sha256.txt` / `assets-download-sha256.txt`）：
+  - `dsh-commander-0.5.21-release.tgz` — SHA256 `3d4b5e3aadf881f8b4faebd7faab58b3a35c7451b0141b84710c5c129a37abb9`（3,298,464 B）；
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（5,799,808 B）；
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`（99 B）。
+- **tarball 校验**：解包后 `package.json` version=0.5.21、**无 `scripts.prepare`**、`engines.dsh` 保持 `>=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0`；tarball 内 `lib/client.js` `735d1d51…` / `lib/window.js` `04e42d97…` / native shell `ad975b38…` 与仓库构建（`built-sha256.txt`）逐项一致。
+- **安装 desktop profile**：先备份旧包（0.5.20）到 `/tmp/dsh-commander-before-release-v0.5.21/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（`applied`）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.21/dsh-commander-0.5.21-release.tgz` → **version 0.5.21，application `restart-required`，warnings []**（`nextStep` 提示重启 DSH；未自动重启）。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.21`、`prepare` 缺失、profile 依赖指向 v0.5.21 release tarball；安装后的 `lib/client.js` / `lib/window.js` / native shell SHA 与仓库构建及 Release 逐项一致。`lib/host/index.js` 仅随包更新（Host 源码未改）。
 
 ## 8. 生效方式（实读确认）
 

@@ -1,0 +1,6 @@
+735d1d510e55de3eb0230aee857b6e794632aaa3af358bf8e3a6eb4e0761e185  verify/package/lib/client.js
+04e42d972b8eb001fe5066c31e2679a26f33f3875b8acb1cbecf7fbcea0d0aaf  verify/package/lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  verify/package/native/dist/darwin-arm64/dsh-commander-shell
+3d4b5e3aadf881f8b4faebd7faab58b3a35c7451b0141b84710c5c129a37abb9  dsh-commander-0.5.21-release.tgz
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  dsh-commander-shell-darwin-arm64
+4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe  dsh-commander-shell-darwin-arm64.sha256
