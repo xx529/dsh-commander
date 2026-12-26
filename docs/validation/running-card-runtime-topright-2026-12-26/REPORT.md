@@ -107,8 +107,16 @@ fixture 同 v0.5.18：10 卡（draft/proposed/queued/running/**t-timeline = runn
 - `typecheck.log`、`test.log`、`build.log`、`build-native.log`、`verify-bundle.json`、`harness.log`
 - `built-sha256.txt`（client `5ef5628e…`、window `b5d556b6…`、native `1b06760a…`）
 
-## 7. 发布与安装（回填，见 `release-notes.md`）
+## 7. 发布与安装
 
-- 版本 **0.5.19**；实现提交 `（待回填）`；annotated tag `v0.5.19`；GitHub Release `https://github.com/xx529/dsh-commander/releases/tag/v0.5.19`。
-- 资产 / SHA / desktop 安装后版本见 `evidence/gh-release-view.json`、`assets*.txt`、`install-verify.txt`、`refs.txt`。
-- 仅 Client（`lib/client.js`）→ 先硬刷新 **⌘R**，仍无效再 **⌘Q** 重开 DSH。未自动重启。
+- 版本 **0.5.19**；实现提交 **`1a10e45`**（`1a10e4560392c244ba7f4b70f608f6db7bf46c80`）；annotated tag **`v0.5.19`**（tag object `85fb1a7f53fac1cfd249ef0f30fb1e543d598032` → commit `1a10e45`）；已 `git push origin HEAD:master`，远端 master = 本提交；GitHub Release：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.19>。
+- 资产（`gh release view --json assets` digest / 下载后本地 shasum 一致）：
+  | 资产 | 大小 | sha256 |
+  |---|---:|---|
+  | `dsh-commander-0.5.19-release.tgz` | 3,171,990 | `49e5a10b9ce1cc4aee7b131107bb829451cd8a462444b05f765794c5fc747ebd` |
+  | `dsh-commander-shell-darwin-arm64` | 5,816,224 | `1b06760a72c971d39d893bdb8752daf13abfcd4f11d17a111f2882a84649aab4` |
+  | `dsh-commander-shell-darwin-arm64.sha256` | 99 | `b7de29ea01d57548015f9412be4dc568611efb2b2f89a24ae9fda88050f7512a` |
+- 包内 `package.json` = 0.5.19，`scripts.prepare` 已删（解包后验证 `prepare? False`），`engines.dsh` 保持 `>=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0`；tgz 解包后 `lib/client.js` = `5ef5628e…`、`lib/window.js` = `b5d556b6…`、native = `1b06760a…`，与仓库构建一致。
+- **desktop profile 已安装**：`plugin_manager remove_bundle`（applied）+ `install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.19/dsh-commander-0.5.19-release.tgz`（stage enable、enabled true、version 0.5.19、warnings []、**application `restart-required`**、`nextStep` 要求告知用户重启）。读回 `~/.dsh/profiles/desktop/node_modules/dsh-commander/package.json`：**0.5.19**、engines 同前、`prepare? False`；三个产物 SHA 与仓库/Release 完全一致（`evidence/install-verify.txt`、`pre-install-verify.txt`、`assets-download-sha.txt`、`assets-local-sha.txt`、`assets-gh-digest.txt`、`built-sha256.txt`）。安装前 v0.5.18 旧包已备份到 `/tmp/dshc-topright-before-install-v0.5.19/dsh-commander`；`~/.dsh/profiles/desktop/package.json` 依赖指向 v0.5.19 Release URL。
+- **生效方式（仅 Client）**：不自动重启。先 **⌘R** 硬刷新当前 DSH Web GUI；仍无效再 **⌘Q** 完全退出并重开 DSH。未自动重启 DSH、未创建定时任务。
+- 证据：`evidence/gh-release-view.json`、`refs.txt`、`install-verify.txt`、`pre-install-verify.txt`、`assets*.txt`、`git status`/`git ls-remote` 输出。

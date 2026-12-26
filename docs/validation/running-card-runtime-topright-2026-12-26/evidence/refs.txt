@@ -1,0 +1,7 @@
+base_before=21111f82fb5326eaa2e4ea905ce6aae06165fe83 (v0.5.18 + plugin-market docs)
+release_commit=1a10e4560392c244ba7f4b70f608f6db7bf46c80
+release_tag_object=85fb1a7f53fac1cfd249ef0f30fb1e543d598032
+release_tag_target=1a10e4560392c244ba7f4b70f608f6db7bf46c80
+remote_master=1a10e4560392c244ba7f4b70f608f6db7bf46c80
+remote_tag_target=1a10e4560392c244ba7f4b70f608f6db7bf46c80
+release_url=https://github.com/xx529/dsh-commander/releases/tag/v0.5.19
