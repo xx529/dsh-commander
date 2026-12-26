@@ -1,0 +1,6 @@
+implementation_commit=59f9a5a5f6871b34e00c0f638eaf08ac11e75bde
+tag_object=47dd656d49229116127a462038ba83a131a86d53
+tag_target=59f9a5a5f6871b34e00c0f638eaf08ac11e75bde
+59f9a5a5f6871b34e00c0f638eaf08ac11e75bde	refs/heads/master
+47dd656d49229116127a462038ba83a131a86d53	refs/tags/v0.5.20
+59f9a5a5f6871b34e00c0f638eaf08ac11e75bde	refs/tags/v0.5.20^{}

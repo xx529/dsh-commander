@@ -117,7 +117,15 @@
 
 ## 5. 发布与安装
 
-（发布/安装后回填）
+- **版本**：`0.5.19 → 0.5.20`（发布前 fetch 对齐 `origin/master` = 1069e28 v0.5.19，已含并行任务 `task_my4jz1lj77ecc8` 的 Client 改动；未覆盖）。实现提交 `59f9a5a5f6871b34e00c0f638eaf08ac11e75bde`；annotated tag `v0.5.20`（tag object `47dd656d49229116127a462038ba83a131a86d53` → `59f9a5a…`）；GitHub Release：`https://github.com/xx529/dsh-commander/releases/tag/v0.5.20`。
+- **Release 资产**（`gh release view v0.5.20` 读回；下载回读 SHA 与本地一致）：
+  - `dsh-commander-0.5.20-release.tgz` — SHA256 `4d35c818d1085030d0856a506c3ae2b5223150e744af1abe3dc88895a09d5c4a`（3,280,178 B）；
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（5,799,808 B）；
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`（99 B）。
+- **tarball 校验**：解包后 `package.json` version=0.5.20、**无 `scripts.prepare`**、`engines.dsh` 保持 `>=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0`；tarball 内 `lib/window.js` `b5d556b6…` / `lib/client.js` `5ef5628e…` / native shell `ad975b38…`，与仓库构建（`built-sha256.txt`）一致。
+- **安装**：先备份旧包（desktop profile 0.5.19）到 `/tmp/dshc-broadcast-before-install-v0.5.20/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（applied, `restart-required`）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.20/dsh-commander-0.5.20-release.tgz` → **成功，version 0.5.20，application `restart-required`，warnings []**（未自动重启）。安装后 desktop `dsh-commander@0.5.20`、prepare 缺失、三产物 SHA 与仓库构建/Release 一致、profile 依赖指向 v0.5.20 release tarball（`evidence/install-verify.txt`）。
+- **生效方式**：本轮是 **Host 侧插件代码**（新增 `lib/host/query/task-index.js`、`task-broadcast-scheduler.js` 等），安装是快照式：需用户 **⌘Q 完全退出 DSH 并重开** 才会加载 v0.5.20 Host；仅 ⌘R 硬刷新不换 Host 代码。本轮未调用 osascript、未杀 DSH 进程、未自动重启。
+- **安装后 live 复测边界**：安装完成后确认 51013 端口仍由 **同一 Host 进程 PID 3548**（启动于 22:53:46，与诊断基线相同）监听，说明当前 live 进程内存里仍是旧 0.5.19 Host 代码（`restart-required`）；因此**无法在未重启的 live 进程上验证新代码的 stall 改善**。上面的 before/after 对照来自同一 live 库副本的隔离进程基准；用户 ⌘Q 重开后建议复测（Inspector `emitTaskChange` 占比、事件循环 lag、HTTP p99）并回填。
 
 ## 6. 残留风险 / 下一步建议
 

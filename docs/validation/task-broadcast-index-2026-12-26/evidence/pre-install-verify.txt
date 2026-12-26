@@ -1,0 +1,7 @@
+desktop profile before install: dsh-commander 0.5.19
+engines: {"dsh":">=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0"}
+5ef5628e0df91673664c117e109ed5a774d382a35d12f5aebfac7403374c44c3  lib/client.js
+b5d556b67f95170d9f9614ea97cde028d956d47eb2b7c0ddbb8292d95df3c0b6  lib/window.js
+1b06760a72c971d39d893bdb8752daf13abfcd4f11d17a111f2882a84649aab4  native/dist/darwin-arm64/dsh-commander-shell
+backup: /tmp/dshc-broadcast-before-install-v0.5.20/dsh-commander
+profile package.json dependency: https://github.com/xx529/dsh-commander/releases/download/v0.5.19/dsh-commander-0.5.19-release.tgz

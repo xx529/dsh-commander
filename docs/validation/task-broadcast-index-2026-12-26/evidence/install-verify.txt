@@ -1,0 +1,11 @@
+desktop profile after install:
+name: dsh-commander
+version: 0.5.20
+engines: {"dsh":">=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0"}
+prepare: absent
+dependency spec in ~/.dsh/profiles/desktop/package.json: https://github.com/xx529/dsh-commander/releases/download/v0.5.20/dsh-commander-0.5.20-release.tgz
+shasum -a 256 installed:
+5ef5628e0df91673664c117e109ed5a774d382a35d12f5aebfac7403374c44c3  lib/client.js
+b5d556b67f95170d9f9614ea97cde028d956d47eb2b7c0ddbb8292d95df3c0b6  lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  native/dist/darwin-arm64/dsh-commander-shell
+repo build (v0.5.20) == release tarball == installed: all three match (see built-sha256.txt, assets-*.txt)

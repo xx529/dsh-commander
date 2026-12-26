@@ -1,0 +1,1 @@
+backup: /tmp/dshc-broadcast-before-install-v0.5.20/dsh-commander
