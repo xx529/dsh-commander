@@ -126,6 +126,7 @@
 - **安装**：先备份旧包（desktop profile 0.5.19）到 `/tmp/dshc-broadcast-before-install-v0.5.20/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（applied, `restart-required`）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.20/dsh-commander-0.5.20-release.tgz` → **成功，version 0.5.20，application `restart-required`，warnings []**（未自动重启）。安装后 desktop `dsh-commander@0.5.20`、prepare 缺失、三产物 SHA 与仓库构建/Release 一致、profile 依赖指向 v0.5.20 release tarball（`evidence/install-verify.txt`）。
 - **生效方式**：本轮是 **Host 侧插件代码**（新增 `lib/host/query/task-index.js`、`task-broadcast-scheduler.js` 等），安装是快照式：需用户 **⌘Q 完全退出 DSH 并重开** 才会加载 v0.5.20 Host；仅 ⌘R 硬刷新不换 Host 代码。本轮未调用 osascript、未杀 DSH 进程、未自动重启。
 - **安装后 live 复测边界**：安装完成后确认 51013 端口仍由 **同一 Host 进程 PID 3548**（启动于 22:53:46，与诊断基线相同）监听，说明当前 live 进程内存里仍是旧 0.5.19 Host 代码（`restart-required`）；因此**无法在未重启的 live 进程上验证新代码的 stall 改善**。上面的 before/after 对照来自同一 live 库副本的隔离进程基准；用户 ⌘Q 重开后建议复测（Inspector `emitTaskChange` 占比、事件循环 lag、HTTP p99）并回填。
+- **安装后 live 探针（未重启，旧代码仍在内存）**：`GET http://127.0.0.1:51013/` 每 300ms × 45 次 → p50 4.3ms、p90 6.3ms、p95 11.6ms、p99 **198.2ms**、max 198.2ms、>100ms 1/45（`evidence/post-install-live-probe.txt`）。这是未重启旧代码的预期结果（仍会偶发广播 stall）；**不是**新代码的效果。需用户 ⌘Q 重开后再复测。
 
 ## 6. 残留风险 / 下一步建议
 

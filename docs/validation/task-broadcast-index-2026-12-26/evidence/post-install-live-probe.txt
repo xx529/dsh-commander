@@ -1,0 +1,3 @@
+(node:48062) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"url":"http://127.0.0.1:51013/","n":45,"p50":4.3,"p90":6.3,"p95":11.6,"p99":198.2,"max":198.2,"over100":1,"over200":0,"samples":[13.3,3.2,6.2,6,6.3,6.7,198.2,2.3,3.1,2.5,5.1,2.3,1.4,1.8,5.4,5.7,4.1,1.3,1.6,5.2,4.8,5.2,4.8,4.5,4.8,4.6,11.6,4.2,3.3,5.5,1.9,5.5,2.7,4.8,2.1,1.6,1.6,4.5,5.1,1.8,2.3,3.2,2.1,4,4.3]}
