@@ -1,0 +1,62 @@
+[
+ {
+  "cw": 252,
+  "cardH": 123,
+  "topH": 24,
+  "chipW": 128.7,
+  "chipTextClipped": false,
+  "chipClipped": false,
+  "flagsW": 88.6,
+  "flagsRows": [
+   1
+  ],
+  "orphan": false,
+  "sameLine": true,
+  "overflowX": false
+ },
+ {
+  "cw": 220,
+  "cardH": 144,
+  "topH": 45,
+  "chipW": 123.8,
+  "chipTextClipped": false,
+  "chipClipped": false,
+  "flagsW": 75.2,
+  "flagsRows": [
+   1
+  ],
+  "orphan": false,
+  "sameLine": false,
+  "overflowX": false
+ },
+ {
+  "cw": 196,
+  "cardH": 142.9,
+  "topH": 45,
+  "chipW": 120.8,
+  "chipTextClipped": false,
+  "chipClipped": false,
+  "flagsW": 75.2,
+  "flagsRows": [
+   1
+  ],
+  "orphan": false,
+  "sameLine": false,
+  "overflowX": false
+ },
+ {
+  "cw": 164,
+  "cardH": 142.9,
+  "topH": 45,
+  "chipW": 120.8,
+  "chipTextClipped": false,
+  "chipClipped": false,
+  "flagsW": 75.2,
+  "flagsRows": [
+   1
+  ],
+  "orphan": false,
+  "sameLine": false,
+  "overflowX": false
+ }
+]

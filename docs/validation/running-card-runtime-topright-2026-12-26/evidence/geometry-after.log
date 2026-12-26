@@ -1,0 +1,12 @@
+(node:36836) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+dark 252: cards=10 pageScrollW=1440/1440 bad=0 heights=123,123,123,197,123,123,123,177,223.8,123
+dark 220: cards=10 pageScrollW=1440/1440 bad=0 heights=121,121,121,217,121,121,144,197,233.8,121
+dark 196: cards=10 pageScrollW=1440/1440 bad=0 heights=119.9,119.9,142.9,237.8,119.9,119.9,142.9,211.9,284.5,119.9
+dark 164: cards=10 pageScrollW=1440/1440 bad=0 heights=119.9,136.8,142.9,235.8,142.9,119.9,142.9,211.9,284.5,119.9
+light 252: cards=10 pageScrollW=1440/1440 bad=0 heights=123,123,123,197,123,123,123,177,223.8,123
+light 220: cards=10 pageScrollW=1440/1440 bad=0 heights=121,121,121,217,121,121,144,197,233.8,121
+light 196: cards=10 pageScrollW=1440/1440 bad=0 heights=119.9,119.9,142.9,237.8,119.9,119.9,142.9,211.9,284.5,119.9
+light 164: cards=10 pageScrollW=1440/1440 bad=0 heights=119.9,136.8,142.9,235.8,142.9,119.9,142.9,211.9,284.5,119.9
+geometry checks: 136/136 passed
+wrote /tmp/r5-shots-after-final/unified-geometry.json

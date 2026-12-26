@@ -126,3 +126,29 @@
 - 典型详细卡（252）**161.4 → 123px（−38.4px / −23.8%）**，与 v0.5.11 的 123px 持平；733px 列体 / gap 8 口径下 **4 → 5 张**（v0.5.11 为 5）。
 - 重卡同幅下降：review 276.4→177（−36.0%，同屏 2→4）、review-four 309.7→223.8（−27.7%，2→3）、Timeline 276.8→197（−28.8%，2→3）、legacy 189.4→123（−35.1%，3→5）。
 - 220/196/164 标准卡 121 / 119.9 / 119.9px，同屏均为 5 张（before 4 张）。v0.5.11 在 ≤220 曾隐藏 footer 的绝对时间，本轮**不隐藏**（`whenVisible=true`）；这正是窄宽下比旧卡略高（如 running 136.9 vs 旧 123）的来源，属于保留信息的代价而非回归。
+
+
+## 8. 运行中卡计时 + 步数移至右上角（v0.5.19 · 2026-12-26 · task_my4jz1lj77ecc8）
+
+> 用户：「dsh-commander 运行中的时间计时和步数，我想换到右上角的地方展示」＋运行中卡截图（顶行 chip 右侧空白，footer「今日 23:01 · ⏱ 3:36 · 20 步」）。
+> 只改 Client `BoardPage.tsx` / `styles.ts`（+ tests / shot 脚本 / docs）；不改 Host、状态机、审批、权限、DDL、路由、DSH 宿主；v0.5.18 的紧凑密度、foreign-sessions、手动紧凑卡不动。
+
+### 8.1 语义
+
+- 只有 **`showsRun`**（`task.status === 'running' && task.runtime !== undefined && task.runtime.round === taskRoundOf(task)`）的详细卡出现 runtime 角标；queued / draft / proposed / blocked / review / done 一律没有；紧凑卡（`data-density=compact`）不渲染 top/flags，仍无 runtime 角标。
+- 只移动 **计时 + 步数**：`<BoardRunStat>` 从 footer 的 run-group 移到 `.dshc-board-card-top .dshc-board-card-flags` 末尾。footer 保留 `<span className="dshc-board-card-run-group">` 内的起始时间（review 的 `data-round-time` 时间区间分支仍在）与 `.dshc-board-card-cap` 能力计数；运行中 footer 删除 `data-when-sep` 与 `<BoardRunStat>`。
+- `flagCount = cardBadges.length + (ownerTag===null?0:1) + (runStat===null?0:1)`；top flags 只在 `ownerTag / cardBadges / runStat` 全空时为 null。`data-flag-count` 因此含 runtime（running=1，running+owner=2）。原 v0.5.14 的整组换行、4 个 ≤185 2×2、5 个 3+2 规则沿用；新增 3 个 ≤185 3 列 grid（gap 2）以防 owner+2 角标在 164 宽 2+1 orphan。
+
+### 8.2 DOM / CSS
+
+- 外层 `span.dshc-board-badge.dshc-board-card-run-badge`（直接子项 → 吃 `flags > *` 统一壳）；内层 `span.dshc-board-card-run[data-running]` 仍为**纯时长**（interact 正则保留），加 `span.dshc-board-card-run-sep`（·）与 `span.dshc-board-card-steps`（N 步）。
+- 外层 `title = board.card.runStat`（「已运行 … · … 步」）；1s tick 与 `data-running` 逻辑未改。CSS：`run-badge` color=label-secondary；sep=label-tertiary；steps=inherit；`.dshc-board-card-run` tabular-nums 保留、color 改 inherit。删除 `.dshc-board-card-sep`。
+- 规格：252 与统一壳完全相同（22px / 圆角6 / padding 0 7 / gap3 / 10px 650 / icon10）；≤208 高20、字号9.5、圆角6、padding 0 6/gap3/icon9.5 仍与其它角标一致，**runtime 例外**为 padding 0 3 / gap2 / icon9（宽 75.2 vs 83.7）→ 220 宽 `dsh-commander` chip(117.2)+gap5+runtime(75.2)=197.4 ≤ 内容区198，仍同行。196/164 整组换行（top 45）。不隐藏字符。
+- 信息可见性：四宽 `whenVisible`/`capVisible` 全 true；running/timeline `runVisible`/`stepsVisible` true 且 `runInTop`/`stepsInTop` true、`runInFoot`/`stepsInFoot` false；chip `textClipped=false`/`chipClipped=false`；无 `overflowX`/`childOut`。
+
+### 8.3 验证
+
+- 真实 Chrome（10 卡 fixture，暗/亮 × 252/220/196/164）：after **136/136**；before v0.5.18 112/136（差的 24 = 8 组×3 条 runtime 断言）。`board-unified-card` 19→**24/24**（run/steps 顶行统一壳、`data-flag-count=1`、footer when+cap 无 run/steps、非 running 无 runtime、Timeline+activity 保留、owner+runtime count=2）；`board-round-time` 42/42；`board-styles`/`card-layout` 更新。
+- 卡高：252/220 不变（running 123/121，timeline 197/217）；196/164 running 136.9→142.9、timeline 231.8→237.8 / 229.8→235.8（+6，footer 2→1 行，top 1→2 行）；其它 8 张卡高全不变；733px 列体同屏数全部不变（标准5、timeline3、review 4/3/3/3、review-four 3/3/2/2）。
+- owner 模式（showAllSessions）：running flags=[2] 四宽无 orphan、无 overflow、chip 不截断；review 3→4、4→5 按既有网格；legacy 3 角标因新增 grid 不再 orphan。长工作区 `companion-life-ui`：252 同行，220/196/164 整组换行，chip 不截断。
+- 单测 **1286/1286**、typecheck、build、build:native（复用 v0.5.18 cargo 缓存；在线 crates 首次 504）、verify-bundle、全量 harness 全 PASS。

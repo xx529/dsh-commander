@@ -1,0 +1,694 @@
+{
+ "dark-252": {
+  "bad": [],
+  "cards": {
+   "t-draft": {
+    "flags": [
+     1
+    ],
+    "topH": 24,
+    "height": 123,
+    "chipTextClipped": false
+   },
+   "t-proposed": {
+    "flags": [
+     1
+    ],
+    "topH": 24,
+    "height": 123,
+    "chipTextClipped": false
+   },
+   "t-running": {
+    "flags": [
+     2
+    ],
+    "topH": 49,
+    "height": 148,
+    "chipTextClipped": false
+   },
+   "t-timeline": {
+    "flags": [
+     2
+    ],
+    "topH": 49,
+    "height": 222,
+    "chipTextClipped": false
+   },
+   "t-queued": {
+    "flags": [
+     2
+    ],
+    "topH": 49,
+    "height": 148,
+    "chipTextClipped": false
+   },
+   "t-blocked": {
+    "flags": [
+     1
+    ],
+    "topH": 24,
+    "height": 123,
+    "chipTextClipped": false
+   },
+   "t-legacy": {
+    "flags": [
+     3
+    ],
+    "topH": 49,
+    "height": 148,
+    "chipTextClipped": false
+   },
+   "t-review": {
+    "flags": [
+     4
+    ],
+    "topH": 49,
+    "height": 202,
+    "chipTextClipped": false
+   },
+   "t-review-four": {
+    "flags": [
+     3,
+     2
+    ],
+    "topH": 74,
+    "height": 248.8,
+    "chipTextClipped": false
+   },
+   "t-done": {
+    "flags": [
+     1
+    ],
+    "topH": 24,
+    "height": 123,
+    "chipTextClipped": false
+   }
+  }
+ },
+ "dark-220": {
+  "bad": [],
+  "cards": {
+   "t-draft": {
+    "flags": [
+     1
+    ],
+    "topH": 22,
+    "height": 121,
+    "chipTextClipped": false
+   },
+   "t-proposed": {
+    "flags": [
+     1
+    ],
+    "topH": 22,
+    "height": 121,
+    "chipTextClipped": false
+   },
+   "t-running": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 144,
+    "chipTextClipped": false
+   },
+   "t-timeline": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 240,
+    "chipTextClipped": false
+   },
+   "t-queued": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 144,
+    "chipTextClipped": false
+   },
+   "t-blocked": {
+    "flags": [
+     1
+    ],
+    "topH": 22,
+    "height": 121,
+    "chipTextClipped": false
+   },
+   "t-legacy": {
+    "flags": [
+     3
+    ],
+    "topH": 45,
+    "height": 144,
+    "chipTextClipped": false
+   },
+   "t-review": {
+    "flags": [
+     4
+    ],
+    "topH": 45,
+    "height": 197,
+    "chipTextClipped": false
+   },
+   "t-review-four": {
+    "flags": [
+     3,
+     2
+    ],
+    "topH": 68,
+    "height": 256.8,
+    "chipTextClipped": false
+   },
+   "t-done": {
+    "flags": [
+     1
+    ],
+    "topH": 22,
+    "height": 121,
+    "chipTextClipped": false
+   }
+  }
+ },
+ "dark-196": {
+  "bad": [],
+  "cards": {
+   "t-draft": {
+    "flags": [
+     1
+    ],
+    "topH": 22,
+    "height": 119.9,
+    "chipTextClipped": false
+   },
+   "t-proposed": {
+    "flags": [
+     1
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-running": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-timeline": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 237.8,
+    "chipTextClipped": false
+   },
+   "t-queued": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-blocked": {
+    "flags": [
+     1
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-legacy": {
+    "flags": [
+     3
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-review": {
+    "flags": [
+     2,
+     2
+    ],
+    "topH": 68,
+    "height": 234.9,
+    "chipTextClipped": false
+   },
+   "t-review-four": {
+    "flags": [
+     3,
+     2
+    ],
+    "topH": 68,
+    "height": 284.5,
+    "chipTextClipped": false
+   },
+   "t-done": {
+    "flags": [
+     1
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   }
+  }
+ },
+ "dark-164": {
+  "bad": [],
+  "cards": {
+   "t-draft": {
+    "flags": [
+     1
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-proposed": {
+    "flags": [
+     1
+    ],
+    "topH": 45,
+    "height": 159.8,
+    "chipTextClipped": false
+   },
+   "t-running": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-timeline": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 235.8,
+    "chipTextClipped": false
+   },
+   "t-queued": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-blocked": {
+    "flags": [
+     1
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-legacy": {
+    "flags": [
+     3
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-review": {
+    "flags": [
+     2,
+     2
+    ],
+    "topH": 68,
+    "height": 234.9,
+    "chipTextClipped": false
+   },
+   "t-review-four": {
+    "flags": [
+     3,
+     2
+    ],
+    "topH": 68,
+    "height": 284.5,
+    "chipTextClipped": false
+   },
+   "t-done": {
+    "flags": [
+     1
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   }
+  }
+ },
+ "light-252": {
+  "bad": [],
+  "cards": {
+   "t-draft": {
+    "flags": [
+     1
+    ],
+    "topH": 24,
+    "height": 123,
+    "chipTextClipped": false
+   },
+   "t-proposed": {
+    "flags": [
+     1
+    ],
+    "topH": 24,
+    "height": 123,
+    "chipTextClipped": false
+   },
+   "t-running": {
+    "flags": [
+     2
+    ],
+    "topH": 49,
+    "height": 148,
+    "chipTextClipped": false
+   },
+   "t-timeline": {
+    "flags": [
+     2
+    ],
+    "topH": 49,
+    "height": 222,
+    "chipTextClipped": false
+   },
+   "t-queued": {
+    "flags": [
+     2
+    ],
+    "topH": 49,
+    "height": 148,
+    "chipTextClipped": false
+   },
+   "t-blocked": {
+    "flags": [
+     1
+    ],
+    "topH": 24,
+    "height": 123,
+    "chipTextClipped": false
+   },
+   "t-legacy": {
+    "flags": [
+     3
+    ],
+    "topH": 49,
+    "height": 148,
+    "chipTextClipped": false
+   },
+   "t-review": {
+    "flags": [
+     4
+    ],
+    "topH": 49,
+    "height": 202,
+    "chipTextClipped": false
+   },
+   "t-review-four": {
+    "flags": [
+     3,
+     2
+    ],
+    "topH": 74,
+    "height": 248.8,
+    "chipTextClipped": false
+   },
+   "t-done": {
+    "flags": [
+     1
+    ],
+    "topH": 24,
+    "height": 123,
+    "chipTextClipped": false
+   }
+  }
+ },
+ "light-220": {
+  "bad": [],
+  "cards": {
+   "t-draft": {
+    "flags": [
+     1
+    ],
+    "topH": 22,
+    "height": 121,
+    "chipTextClipped": false
+   },
+   "t-proposed": {
+    "flags": [
+     1
+    ],
+    "topH": 22,
+    "height": 121,
+    "chipTextClipped": false
+   },
+   "t-running": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 144,
+    "chipTextClipped": false
+   },
+   "t-timeline": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 240,
+    "chipTextClipped": false
+   },
+   "t-queued": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 144,
+    "chipTextClipped": false
+   },
+   "t-blocked": {
+    "flags": [
+     1
+    ],
+    "topH": 22,
+    "height": 121,
+    "chipTextClipped": false
+   },
+   "t-legacy": {
+    "flags": [
+     3
+    ],
+    "topH": 45,
+    "height": 144,
+    "chipTextClipped": false
+   },
+   "t-review": {
+    "flags": [
+     4
+    ],
+    "topH": 45,
+    "height": 197,
+    "chipTextClipped": false
+   },
+   "t-review-four": {
+    "flags": [
+     3,
+     2
+    ],
+    "topH": 68,
+    "height": 256.8,
+    "chipTextClipped": false
+   },
+   "t-done": {
+    "flags": [
+     1
+    ],
+    "topH": 22,
+    "height": 121,
+    "chipTextClipped": false
+   }
+  }
+ },
+ "light-196": {
+  "bad": [],
+  "cards": {
+   "t-draft": {
+    "flags": [
+     1
+    ],
+    "topH": 22,
+    "height": 119.9,
+    "chipTextClipped": false
+   },
+   "t-proposed": {
+    "flags": [
+     1
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-running": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-timeline": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 237.8,
+    "chipTextClipped": false
+   },
+   "t-queued": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-blocked": {
+    "flags": [
+     1
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-legacy": {
+    "flags": [
+     3
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-review": {
+    "flags": [
+     2,
+     2
+    ],
+    "topH": 68,
+    "height": 234.9,
+    "chipTextClipped": false
+   },
+   "t-review-four": {
+    "flags": [
+     3,
+     2
+    ],
+    "topH": 68,
+    "height": 284.5,
+    "chipTextClipped": false
+   },
+   "t-done": {
+    "flags": [
+     1
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   }
+  }
+ },
+ "light-164": {
+  "bad": [],
+  "cards": {
+   "t-draft": {
+    "flags": [
+     1
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-proposed": {
+    "flags": [
+     1
+    ],
+    "topH": 45,
+    "height": 159.8,
+    "chipTextClipped": false
+   },
+   "t-running": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-timeline": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 235.8,
+    "chipTextClipped": false
+   },
+   "t-queued": {
+    "flags": [
+     2
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-blocked": {
+    "flags": [
+     1
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-legacy": {
+    "flags": [
+     3
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   },
+   "t-review": {
+    "flags": [
+     2,
+     2
+    ],
+    "topH": 68,
+    "height": 234.9,
+    "chipTextClipped": false
+   },
+   "t-review-four": {
+    "flags": [
+     3,
+     2
+    ],
+    "topH": 68,
+    "height": 284.5,
+    "chipTextClipped": false
+   },
+   "t-done": {
+    "flags": [
+     1
+    ],
+    "topH": 45,
+    "height": 142.9,
+    "chipTextClipped": false
+   }
+  }
+ }
+}

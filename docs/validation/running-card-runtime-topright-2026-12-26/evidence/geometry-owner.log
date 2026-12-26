@@ -1,0 +1,57 @@
+(node:36999) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+dark 252: cards=10 pageScrollW=1440/1440 bad=0 heights=123,123,148,222,148,123,148,202,248.8,123
+dark 220: cards=10 pageScrollW=1440/1440 bad=0 heights=121,121,144,240,144,121,144,197,256.8,121
+dark 196: cards=10 pageScrollW=1440/1440 bad=0 heights=119.9,142.9,142.9,237.8,142.9,142.9,142.9,234.9,284.5,142.9
+dark 164: cards=10 pageScrollW=1440/1440 bad=0 heights=142.9,159.8,142.9,235.8,142.9,142.9,142.9,234.9,284.5,142.9
+light 252: cards=10 pageScrollW=1440/1440 bad=0 heights=123,123,148,222,148,123,148,202,248.8,123
+light 220: cards=10 pageScrollW=1440/1440 bad=0 heights=121,121,144,240,144,121,144,197,256.8,121
+light 196: cards=10 pageScrollW=1440/1440 bad=0 heights=119.9,142.9,142.9,237.8,142.9,142.9,142.9,234.9,284.5,142.9
+light 164: cards=10 pageScrollW=1440/1440 bad=0 heights=142.9,159.8,142.9,235.8,142.9,142.9,142.9,234.9,284.5,142.9
+FAIL dark-252 3 角标同排
+FAIL dark-252 4 角标规则：单排或 2×2，不掉单
+FAIL dark-252 verdict/未读/待确认 统一角标壳 — [["指挥官派发",22,"6px","7px","7px","10px","650","3px","1px"],["1/1",22,"6px","7px","7px","10px","650","3px","1px"],["未读",22,"6px","7px","7px","10px","650","3px","1px"],["待确认",22,"6px","7px","7px","10px","650","3px","1px"]]
+FAIL dark-252 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",true,true,false,false,"2","指挥官派发"],["t-timeline",true,true,false,false,"2","指挥官派发"]]
+FAIL dark-252 runtime 角标排布：252/220 与 chip 同行；196/164 整组换行（单行 badge 不 orphan，chip 不截断）
+FAIL dark-220 3 角标同排
+FAIL dark-220 4 角标规则：单排或 2×2，不掉单
+FAIL dark-220 verdict/未读/待确认 统一角标壳 — [["指挥官派发",20,"6px","6px","6px","9.5px","650","3px","1px"],["1/1",20,"6px","6px","6px","9.5px","650","3px","1px"],["未读",20,"6px","6px","6px","9.5px","650","3px","1px"],["待确认",20,"6px","6px","6px","9.5px","650","3px","1px"]]
+FAIL dark-220 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",true,true,false,false,"2","指挥官派发"],["t-timeline",true,true,false,false,"2","指挥官派发"]]
+FAIL dark-220 runtime 角标排布：252/220 与 chip 同行；196/164 整组换行（单行 badge 不 orphan，chip 不截断）
+FAIL dark-220 runtime 角标复用统一壳：高=20 / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）
+FAIL dark-196 3 角标同排
+FAIL dark-196 4 角标规则：单排或 2×2，不掉单
+FAIL dark-196 verdict/未读/待确认 统一角标壳 — [["指挥官派发",20,"6px","6px","6px","9.5px","650","3px","1px"],["1/1",20,"6px","6px","6px","9.5px","650","3px","1px"],["未读",20,"6px","6px","6px","9.5px","650","3px","1px"],["待确认",20,"6px","6px","6px","9.5px","650","3px","1px"]]
+FAIL dark-196 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",true,true,false,false,"2","指挥官派发"],["t-timeline",true,true,false,false,"2","指挥官派发"]]
+FAIL dark-196 runtime 角标复用统一壳：高=20 / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）
+FAIL dark-164 3 角标同排
+FAIL dark-164 4 角标规则：单排或 2×2，不掉单
+FAIL dark-164 verdict/未读/待确认 统一角标壳 — [["指挥官派发",20,"6px","6px","6px","9.5px","650","3px","1px"],["1/1",20,"6px","6px","6px","9.5px","650","3px","1px"],["未读",20,"6px","6px","6px","9.5px","650","3px","1px"],["待确认",20,"6px","6px","6px","9.5px","650","3px","1px"]]
+FAIL dark-164 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",true,true,false,false,"2","指挥官派发"],["t-timeline",true,true,false,false,"2","指挥官派发"]]
+FAIL dark-164 runtime 角标复用统一壳：高=20 / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）
+FAIL dark-164 典型详细卡 ≤ 124px（回到 v0.5.11 的 123px 节奏） — 142.9
+FAIL dark-164 733px 列体同屏标准卡 ≥ 5 张（v0.5.11=5；v0.5.17=4） — 142.9px → 4 张
+FAIL light-252 3 角标同排
+FAIL light-252 4 角标规则：单排或 2×2，不掉单
+FAIL light-252 verdict/未读/待确认 统一角标壳 — [["指挥官派发",22,"6px","7px","7px","10px","650","3px","1px"],["1/1",22,"6px","7px","7px","10px","650","3px","1px"],["未读",22,"6px","7px","7px","10px","650","3px","1px"],["待确认",22,"6px","7px","7px","10px","650","3px","1px"]]
+FAIL light-252 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",true,true,false,false,"2","指挥官派发"],["t-timeline",true,true,false,false,"2","指挥官派发"]]
+FAIL light-252 runtime 角标排布：252/220 与 chip 同行；196/164 整组换行（单行 badge 不 orphan，chip 不截断）
+FAIL light-220 3 角标同排
+FAIL light-220 4 角标规则：单排或 2×2，不掉单
+FAIL light-220 verdict/未读/待确认 统一角标壳 — [["指挥官派发",20,"6px","6px","6px","9.5px","650","3px","1px"],["1/1",20,"6px","6px","6px","9.5px","650","3px","1px"],["未读",20,"6px","6px","6px","9.5px","650","3px","1px"],["待确认",20,"6px","6px","6px","9.5px","650","3px","1px"]]
+FAIL light-220 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",true,true,false,false,"2","指挥官派发"],["t-timeline",true,true,false,false,"2","指挥官派发"]]
+FAIL light-220 runtime 角标排布：252/220 与 chip 同行；196/164 整组换行（单行 badge 不 orphan，chip 不截断）
+FAIL light-220 runtime 角标复用统一壳：高=20 / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）
+FAIL light-196 3 角标同排
+FAIL light-196 4 角标规则：单排或 2×2，不掉单
+FAIL light-196 verdict/未读/待确认 统一角标壳 — [["指挥官派发",20,"6px","6px","6px","9.5px","650","3px","1px"],["1/1",20,"6px","6px","6px","9.5px","650","3px","1px"],["未读",20,"6px","6px","6px","9.5px","650","3px","1px"],["待确认",20,"6px","6px","6px","9.5px","650","3px","1px"]]
+FAIL light-196 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",true,true,false,false,"2","指挥官派发"],["t-timeline",true,true,false,false,"2","指挥官派发"]]
+FAIL light-196 runtime 角标复用统一壳：高=20 / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）
+FAIL light-164 3 角标同排
+FAIL light-164 4 角标规则：单排或 2×2，不掉单
+FAIL light-164 verdict/未读/待确认 统一角标壳 — [["指挥官派发",20,"6px","6px","6px","9.5px","650","3px","1px"],["1/1",20,"6px","6px","6px","9.5px","650","3px","1px"],["未读",20,"6px","6px","6px","9.5px","650","3px","1px"],["待确认",20,"6px","6px","6px","9.5px","650","3px","1px"]]
+FAIL light-164 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",true,true,false,false,"2","指挥官派发"],["t-timeline",true,true,false,false,"2","指挥官派发"]]
+FAIL light-164 runtime 角标复用统一壳：高=20 / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）
+FAIL light-164 典型详细卡 ≤ 124px（回到 v0.5.11 的 123px 节奏） — 142.9
+FAIL light-164 733px 列体同屏标准卡 ≥ 5 张（v0.5.11=5；v0.5.17=4） — 142.9px → 4 张
+wrote /tmp/r5-shots-owner-final/unified-geometry.json

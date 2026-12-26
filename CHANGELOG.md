@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.19 — 2026-12-26
+
+### 变更（运行中卡计时 + 步数移至右上角 · task_my4jz1lj77ecc8 第 1 轮）
+
+- **用户反馈**：「dsh-commander 运行中的时间计时和步数，我想换到右上角的地方展示」。只移动计时 + 步数，footer 的起始时间与能力计数保留。
+- **顶行新增 runtime 角标**：仅 `status='running'` 且 runtime 为当前轮（原 `showsRun`）的详细卡，在 `.dshc-board-card-flags` 末尾渲染 `<BoardRunStat>`：单个 badge `⏱ 1:50 · 38 步`（时钟 icon + 紧凑时长 + `·` + `N 步`）。外层 `dshc-board-badge dshc-board-card-run-badge`，内层 `dshc-board-card-run` 仍为纯时长（`data-running`、1s tick、interact 正则保留）。`title` 仍为「已运行 {duration} · {steps} 步」。
+- **复用顶行统一壳**：`flagCount` 计入 runtime（普通 running `data-flag-count=1`；owner 同时存在 =2）；壳高 22/≤208 20、圆角 6、padding 0 7/6、10/9.5px 650、currentColor 34% 描边 + 13% 浅底、icon 10/9.5px 与其它顶行角标一致；颜色为中性 label-secondary。**仅 ≤208 将 runtime 内部 padding 0 3 / gap 2 / icon 9**（其它角标 0 6 / 3 / 9.5），让 220 宽与 117px chip 同行（197.4 ≤ 198）。
+- **排布**：252 / 220（`dsh-commander` chip）runtime 与 chip 同行；196/164 放不下时**整个 runtime 角标换到下一行右对齐**（top 22→45），不 orphan、chip 不截断。`companion-life-ui` 长 chip：252 同行；220/196/164 整组换行；四宽 chip 都不截断。owner + runtime（2 角标）四宽无 orphan。
+- **footer 变化**：运行中 footer 去掉 `⏱ 时长`、`N 步` 以及它们前面的 `·` 分隔符（`data-when-sep`），只留左「今日 23:01」+ 右「能力 (2/5)」；其它列 footer（含 review 时间区间）完全不变。删除已无引用的 `.dshc-board-card-sep`。
+- **≤185 3 角标网格**：owner 开启时 review legacy 的 3 角标（owner+verdict+未读）在 164 宽旧 flex 会 2+1 orphan（v0.5.18 既有）；新增 `[data-flag-count='3']` 3 列 grid / gap 2，3 角标 142px 内单排，owner 模式四宽全部无 orphan。
+- **未隐藏任何信息**：四宽 `whenVisible` / `capVisible` / `runVisible` / `stepsVisible` 全部 true；`Timeline100%` / `全部 8 个阶段已完成` / `read_image` / `200m` 仍在；10 卡 fixture 的典型/ review 卡高完全不变；running / timeline 在 252/220 高度不变，在 196/164 **+6px**（footer 2 行→1 行，top 1 行→2 行；非隐藏换矮）。
+- **验证**：typecheck PASS；全量 **1286/1286**；build PASS；build:native PASS（首次在线下载 crates 遇 rsproxy 504，复用 v0.5.18 worktree 的 CARGO_HOME/target 缓存后通过，native 源未改）；verify-bundle ok；全量 client harness PASS（`board-unified-card` 19→**24/24**、`board-round-time` 42/42、`board-conclusion-tags` 84/84、`foreign-sessions` 35/35、`interact` 139/139）；真实 Chrome 暗/亮 × 252/220/196/164：before v0.5.18 112/136 → after **136/136**。证据见 `docs/validation/running-card-runtime-topright-2026-12-26/REPORT.md`。
+- **部署**：仅 Client（`lib/client.js`）→ 安装后先硬刷新 ⌘R；仍无效再 ⌘Q 重开 DSH。未自动重启。版本 0.5.19，`engines.dsh` 保持 `>=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0`。
+
 ## 0.5.18 — 2026-12-26
 
 ### 变更（任务卡恢复紧凑密度 · task_my39hpv46d9a59 第 1 轮）

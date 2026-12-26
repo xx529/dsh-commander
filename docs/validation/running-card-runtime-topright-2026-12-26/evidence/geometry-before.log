@@ -1,0 +1,35 @@
+(node:32393) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+dark 252: cards=10 pageScrollW=1440/1440 bad=0 heights=123,123,123,197,123,123,123,177,223.8,123
+dark 220: cards=10 pageScrollW=1440/1440 bad=0 heights=121,121,121,217,121,121,144,197,233.8,121
+dark 196: cards=10 pageScrollW=1440/1440 bad=0 heights=119.9,119.9,136.9,231.8,119.9,119.9,142.9,211.9,284.5,119.9
+dark 164: cards=10 pageScrollW=1440/1440 bad=0 heights=119.9,136.8,136.9,229.8,142.9,119.9,142.9,211.9,284.5,119.9
+light 252: cards=10 pageScrollW=1440/1440 bad=0 heights=123,123,123,197,123,123,123,177,223.8,123
+light 220: cards=10 pageScrollW=1440/1440 bad=0 heights=121,121,121,217,121,121,144,197,233.8,121
+light 196: cards=10 pageScrollW=1440/1440 bad=0 heights=119.9,119.9,136.9,231.8,119.9,119.9,142.9,211.9,284.5,119.9
+light 164: cards=10 pageScrollW=1440/1440 bad=0 heights=119.9,136.8,136.9,229.8,142.9,119.9,142.9,211.9,284.5,119.9
+FAIL dark-252 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",false,false,true,true,null,null],["t-timeline",false,false,true,true,null,null]]
+FAIL dark-252 runtime 角标排布：252/220 与 chip 同行；196/164 整组换行（单行 badge 不 orphan，chip 不截断）
+FAIL dark-252 runtime 角标复用统一壳：高=22 / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）
+FAIL dark-220 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",false,false,true,true,null,null],["t-timeline",false,false,true,true,null,null]]
+FAIL dark-220 runtime 角标排布：252/220 与 chip 同行；196/164 整组换行（单行 badge 不 orphan，chip 不截断）
+FAIL dark-220 runtime 角标复用统一壳：高=20 / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）
+FAIL dark-196 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",false,false,true,true,null,null],["t-timeline",false,false,true,true,null,null]]
+FAIL dark-196 runtime 角标排布：252/220 与 chip 同行；196/164 整组换行（单行 badge 不 orphan，chip 不截断）
+FAIL dark-196 runtime 角标复用统一壳：高=20 / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）
+FAIL dark-164 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",false,false,true,true,null,null],["t-timeline",false,false,true,true,null,null]]
+FAIL dark-164 runtime 角标排布：252/220 与 chip 同行；196/164 整组换行（单行 badge 不 orphan，chip 不截断）
+FAIL dark-164 runtime 角标复用统一壳：高=20 / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）
+FAIL light-252 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",false,false,true,true,null,null],["t-timeline",false,false,true,true,null,null]]
+FAIL light-252 runtime 角标排布：252/220 与 chip 同行；196/164 整组换行（单行 badge 不 orphan，chip 不截断）
+FAIL light-252 runtime 角标复用统一壳：高=22 / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）
+FAIL light-220 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",false,false,true,true,null,null],["t-timeline",false,false,true,true,null,null]]
+FAIL light-220 runtime 角标排布：252/220 与 chip 同行；196/164 整组换行（单行 badge 不 orphan，chip 不截断）
+FAIL light-220 runtime 角标复用统一壳：高=20 / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）
+FAIL light-196 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",false,false,true,true,null,null],["t-timeline",false,false,true,true,null,null]]
+FAIL light-196 runtime 角标排布：252/220 与 chip 同行；196/164 整组换行（单行 badge 不 orphan，chip 不截断）
+FAIL light-196 runtime 角标复用统一壳：高=20 / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）
+FAIL light-164 v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps — [["t-running",false,false,true,true,null,null],["t-timeline",false,false,true,true,null,null]]
+FAIL light-164 runtime 角标排布：252/220 与 chip 同行；196/164 整组换行（单行 badge 不 orphan，chip 不截断）
+FAIL light-164 runtime 角标复用统一壳：高=20 / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）
+wrote /tmp/r5-shots-before-final/unified-geometry.json

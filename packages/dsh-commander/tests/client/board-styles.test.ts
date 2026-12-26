@@ -294,6 +294,7 @@ test('narrow containers shrink type and controls without hiding any time info', 
   assert.match(narrow, /\.dshc-board-card-top \.dshc-board-card-flags > \* \{ height: 20px; padding: 0 6px; gap: 3px; font-size: 9\.5px; \}/u)
   assert.match(tight, /\.dshc-board-card-top \.dshc-ws-chip \{ height: 22px; padding: 0 7px 0 6px; gap: 4px; font-size: 10px; \}/u)
   assert.match(tight, /\.dshc-board-card-top \.dshc-board-card-flags\[data-flag-count='4'\] \{ display: grid; grid-template-columns: repeat\(2, auto\); justify-content: end; \}/u)
+  assert.match(tight, /\.dshc-board-card-top \.dshc-board-card-flags\[data-flag-count='3'\] \{ display: grid; grid-template-columns: repeat\(3, auto\); gap: 2px; justify-content: end; \}/u)
   assert.match(tight, /\.dshc-concl-kw--board \{ padding: 3px 5px; \}/u)
   assert.equal(STYLES.includes('dshc-concl-kw-list'), false)
   assert.equal(STYLES.includes('dshc-concl-kw-head'), false)
@@ -582,7 +583,7 @@ test('card actions overlay the foot right side without reserving height', () => 
   assert.match(block(STYLES, '.dshc-board-card-run'), /font-variant-numeric:\s*tabular-nums;/u)
 })
 
-test('card foot wraps and keeps time + duration + steps + capability at every width', () => {
+test('foot keeps time + capability; runtime badge (time+duration+steps) stays visible at every width', () => {
   const foot = block(STYLES, '.dshc-board-card-foot')
   assert.match(foot, /display:\s*flex;/u)
   assert.match(foot, /flex-wrap:\s*wrap;/u)
@@ -602,9 +603,17 @@ test('card foot wraps and keeps time + duration + steps + capability at every wi
   assert.ok(at >= 0, 'missing narrow container query')
   const narrow = STYLES.slice(at, STYLES.indexOf('@container card (max-width: 185px)'))
   assert.doesNotMatch(narrow, /\.dshc-board-card-when/u)
-  assert.doesNotMatch(narrow, /data-when-sep='true'/u)
-  assert.doesNotMatch(narrow, /\.dshc-board-card-run\b/u)
-  assert.doesNotMatch(narrow, /\.dshc-board-card-steps\b/u)
+  assert.doesNotMatch(narrow, /data-when-sep/u)
+  // v0.5.19：运行时长/步数在顶行 flags 里，窄卡不隐藏，只在 208 容器内收 runtime 内部 padding/gap/icon。
+  assert.match(narrow, /\.dshc-board-card-top \.dshc-board-card-flags > \.dshc-board-card-run-badge \{ padding: 0 3px; gap: 2px; \}/u)
+  assert.match(narrow, /\.dshc-board-card-top \.dshc-board-card-flags > \.dshc-board-card-run-badge svg \{ width: 9px; height: 9px; \}/u)
+  assert.doesNotMatch(narrow, /\.dshc-board-card-run-badge[^{]*\{[^}]*display:\s*none/u)
+  assert.doesNotMatch(narrow, /\.dshc-board-card-steps[^{]*\{[^}]*display:\s*none/u)
+  // 顶行统一壳直接作用于 runtime 角标（不再另立一套 height/padding/font）。
+  assert.match(block(STYLES, '.dshc-board-card-top .dshc-board-card-flags > *'), /height:\s*22px; padding: 0 7px; border-radius: 6px;/u)
+  assert.ok(STYLES.includes('.dshc-board-card-run-badge { color: var(--dsw-alias-label-secondary); }'))
+  assert.match(block(STYLES, '.dshc-board-card-run-badge .dshc-board-card-steps'), /color:\s*inherit;/u)
+  assert.equal(STYLES.includes('.dshc-board-card-sep'), false)
 })
 
 test('card renders no static status text or left status bar', () => {

@@ -183,32 +183,38 @@ test('card never renders a status word or status node', () => {
   assert.match(SOURCE, /task\.status === 'queued'\).*dshc-board-badge/u)
 })
 
-test('foot merges compact duration + steps + time and keeps capability on the right', () => {
+test('top flags carry the running runtime badge; foot keeps time and capability only', () => {
   const body = cardBody()
+  const top = between(body, 'dshc-board-card-top', 'dshc-board-card-head')
   const foot = between(body, 'dshc-board-card-foot', 'dshc-board-card-actions')
+  assert.match(top, /\{runStat\}/u)
+  assert.match(top, /data-flag-count=\{flagCount\}/u)
   assert.match(foot, /dshc-board-card-run-group/u)
-  assert.match(foot, /<BoardRunStat/u)
-  assert.match(foot, /data-when-sep="true"/u)
   assert.match(foot, /dshc-board-card-when/u)
   assert.match(foot, /dshc-board-card-cap/u)
+  assert.equal(foot.includes('<BoardRunStat'), false)
+  assert.equal(foot.includes('data-when-sep'), false)
+  assert.equal(foot.includes('dshc-board-card-steps'), false)
+  assert.doesNotMatch(foot, /className="dshc-board-card-run"/u)
   assert.ok(foot.indexOf('dshc-board-card-run-group') < foot.indexOf('dshc-board-card-cap'))
 
   const runStat = between(SOURCE, 'function BoardRunStat', 'function BoardFilterBar')
   assert.match(runStat, /formatRunDurationCompact\(elapsed\)/u)
   assert.match(runStat, /board\.card\.steps/u)
   assert.match(runStat, /title=\{t\('board\.card\.runStat'/u)
+  assert.match(runStat, /className="dshc-board-badge dshc-board-card-run-badge"/u)
+  assert.match(runStat, /className="dshc-board-card-run"/u)
+  assert.match(runStat, /dshc-board-card-run-sep/u)
 })
 
-test('foot unified field order: time first → when-sep → BoardRunStat (duration/steps) → capability', () => {
+test('v0.5.19: runtime flag is counted in flagCount; footer order is time → capability', () => {
   const body = cardBody()
   const foot = between(body, 'dshc-board-card-foot', 'dshc-board-card-actions')
-  const whenAt = foot.indexOf('dshc-board-card-when')
-  const sepAt = foot.indexOf('data-when-sep="true"')
-  const runAt = foot.indexOf('<BoardRunStat')
-  const capAt = foot.indexOf('dshc-board-card-cap')
-  assert.ok(whenAt >= 0 && sepAt > whenAt && runAt > sepAt && capAt > runAt, 'order: time → sep → run stats → capability')
-  assert.equal(foot.split('<BoardRunStat').length - 1, 1, 'shared footer: one BoardRunStat render point only')
-  assert.match(foot, /所有状态统一的脚注字段顺序/u)
+  assert.ok(foot.indexOf('dshc-board-card-when') < foot.indexOf('dshc-board-card-cap'))
+  assert.match(SOURCE, /const runStat = showsRun/u)
+  assert.match(SOURCE, /const flagCount = cardBadges\.length \+ \(ownerTag === null \? 0 : 1\) \+ \(runStat === null \? 0 : 1\)/u)
+  assert.match(body, /\{ownerTag\}\s*\{cardBadges\}\s*\{runStat\}/u)
+  assert.match(body, /ownerTag === null && cardBadges\.length === 0 && runStat === null/u)
 })
 
 test('card capability line shows only the count, never the degradation reason', () => {

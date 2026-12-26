@@ -1,0 +1,532 @@
+{
+ "v0.5.18": {
+  "checksPassed": 112,
+  "checksTotal": 136,
+  "cases": {
+   "dark-252": {
+    "heights": {
+     "t-draft": 123,
+     "t-proposed": 123,
+     "t-running": 123,
+     "t-timeline": 197,
+     "t-queued": 123,
+     "t-blocked": 123,
+     "t-legacy": 123,
+     "t-review": 177,
+     "t-review-four": 223.8,
+     "t-done": 123
+    },
+    "density": {
+     "standardCardHeight": 123,
+     "standardCardsFit": 5,
+     "reviewHeight": 177,
+     "reviewCardsFit": 4,
+     "reviewFourHeight": 223.8,
+     "reviewFourCardsFit": 3,
+     "timelineHeight": 197,
+     "timelineCardsFit": 3
+    },
+    "runTop": {
+     "t-running": {
+      "topH": 24,
+      "flagsRows": null,
+      "sameLine": null,
+      "runInTop": false,
+      "runInFoot": true
+     },
+     "t-timeline": {
+      "topH": 24,
+      "flagsRows": null,
+      "sameLine": null,
+      "runInTop": false,
+      "runInFoot": true
+     }
+    }
+   },
+   "dark-220": {
+    "heights": {
+     "t-draft": 121,
+     "t-proposed": 121,
+     "t-running": 121,
+     "t-timeline": 217,
+     "t-queued": 121,
+     "t-blocked": 121,
+     "t-legacy": 144,
+     "t-review": 197,
+     "t-review-four": 233.8,
+     "t-done": 121
+    },
+    "density": {
+     "standardCardHeight": 121,
+     "standardCardsFit": 5,
+     "reviewHeight": 197,
+     "reviewCardsFit": 3,
+     "reviewFourHeight": 233.8,
+     "reviewFourCardsFit": 3,
+     "timelineHeight": 217,
+     "timelineCardsFit": 3
+    },
+    "runTop": {
+     "t-running": {
+      "topH": 22,
+      "flagsRows": null,
+      "sameLine": null,
+      "runInTop": false,
+      "runInFoot": true
+     },
+     "t-timeline": {
+      "topH": 22,
+      "flagsRows": null,
+      "sameLine": null,
+      "runInTop": false,
+      "runInFoot": true
+     }
+    }
+   },
+   "dark-196": {
+    "heights": {
+     "t-draft": 119.9,
+     "t-proposed": 119.9,
+     "t-running": 136.9,
+     "t-timeline": 231.8,
+     "t-queued": 119.9,
+     "t-blocked": 119.9,
+     "t-legacy": 142.9,
+     "t-review": 211.9,
+     "t-review-four": 284.5,
+     "t-done": 119.9
+    },
+    "density": {
+     "standardCardHeight": 119.9,
+     "standardCardsFit": 5,
+     "reviewHeight": 211.9,
+     "reviewCardsFit": 3,
+     "reviewFourHeight": 284.5,
+     "reviewFourCardsFit": 2,
+     "timelineHeight": 231.8,
+     "timelineCardsFit": 3
+    },
+    "runTop": {
+     "t-running": {
+      "topH": 22,
+      "flagsRows": null,
+      "sameLine": null,
+      "runInTop": false,
+      "runInFoot": true
+     },
+     "t-timeline": {
+      "topH": 22,
+      "flagsRows": null,
+      "sameLine": null,
+      "runInTop": false,
+      "runInFoot": true
+     }
+    }
+   },
+   "dark-164": {
+    "heights": {
+     "t-draft": 119.9,
+     "t-proposed": 136.8,
+     "t-running": 136.9,
+     "t-timeline": 229.8,
+     "t-queued": 142.9,
+     "t-blocked": 119.9,
+     "t-legacy": 142.9,
+     "t-review": 211.9,
+     "t-review-four": 284.5,
+     "t-done": 119.9
+    },
+    "density": {
+     "standardCardHeight": 119.9,
+     "standardCardsFit": 5,
+     "reviewHeight": 211.9,
+     "reviewCardsFit": 3,
+     "reviewFourHeight": 284.5,
+     "reviewFourCardsFit": 2,
+     "timelineHeight": 229.8,
+     "timelineCardsFit": 3
+    },
+    "runTop": {
+     "t-running": {
+      "topH": 22,
+      "flagsRows": null,
+      "sameLine": null,
+      "runInTop": false,
+      "runInFoot": true
+     },
+     "t-timeline": {
+      "topH": 22,
+      "flagsRows": null,
+      "sameLine": null,
+      "runInTop": false,
+      "runInFoot": true
+     }
+    }
+   }
+  }
+ },
+ "v0.5.19": {
+  "checksPassed": 136,
+  "checksTotal": 136,
+  "cases": {
+   "dark-252": {
+    "heights": {
+     "t-draft": 123,
+     "t-proposed": 123,
+     "t-running": 123,
+     "t-timeline": 197,
+     "t-queued": 123,
+     "t-blocked": 123,
+     "t-legacy": 123,
+     "t-review": 177,
+     "t-review-four": 223.8,
+     "t-done": 123
+    },
+    "density": {
+     "standardCardHeight": 123,
+     "standardCardsFit": 5,
+     "reviewHeight": 177,
+     "reviewCardsFit": 4,
+     "reviewFourHeight": 223.8,
+     "reviewFourCardsFit": 3,
+     "timelineHeight": 197,
+     "timelineCardsFit": 3
+    },
+    "runTop": {
+     "t-running": {
+      "topH": 24,
+      "flagsRows": [
+       1
+      ],
+      "sameLine": true,
+      "runInTop": true,
+      "runInFoot": false
+     },
+     "t-timeline": {
+      "topH": 24,
+      "flagsRows": [
+       1
+      ],
+      "sameLine": true,
+      "runInTop": true,
+      "runInFoot": false
+     }
+    }
+   },
+   "dark-220": {
+    "heights": {
+     "t-draft": 121,
+     "t-proposed": 121,
+     "t-running": 121,
+     "t-timeline": 217,
+     "t-queued": 121,
+     "t-blocked": 121,
+     "t-legacy": 144,
+     "t-review": 197,
+     "t-review-four": 233.8,
+     "t-done": 121
+    },
+    "density": {
+     "standardCardHeight": 121,
+     "standardCardsFit": 5,
+     "reviewHeight": 197,
+     "reviewCardsFit": 3,
+     "reviewFourHeight": 233.8,
+     "reviewFourCardsFit": 3,
+     "timelineHeight": 217,
+     "timelineCardsFit": 3
+    },
+    "runTop": {
+     "t-running": {
+      "topH": 22,
+      "flagsRows": [
+       1
+      ],
+      "sameLine": true,
+      "runInTop": true,
+      "runInFoot": false
+     },
+     "t-timeline": {
+      "topH": 22,
+      "flagsRows": [
+       1
+      ],
+      "sameLine": true,
+      "runInTop": true,
+      "runInFoot": false
+     }
+    }
+   },
+   "dark-196": {
+    "heights": {
+     "t-draft": 119.9,
+     "t-proposed": 119.9,
+     "t-running": 142.9,
+     "t-timeline": 237.8,
+     "t-queued": 119.9,
+     "t-blocked": 119.9,
+     "t-legacy": 142.9,
+     "t-review": 211.9,
+     "t-review-four": 284.5,
+     "t-done": 119.9
+    },
+    "density": {
+     "standardCardHeight": 119.9,
+     "standardCardsFit": 5,
+     "reviewHeight": 211.9,
+     "reviewCardsFit": 3,
+     "reviewFourHeight": 284.5,
+     "reviewFourCardsFit": 2,
+     "timelineHeight": 237.8,
+     "timelineCardsFit": 3
+    },
+    "runTop": {
+     "t-running": {
+      "topH": 45,
+      "flagsRows": [
+       1
+      ],
+      "sameLine": false,
+      "runInTop": true,
+      "runInFoot": false
+     },
+     "t-timeline": {
+      "topH": 45,
+      "flagsRows": [
+       1
+      ],
+      "sameLine": false,
+      "runInTop": true,
+      "runInFoot": false
+     }
+    }
+   },
+   "dark-164": {
+    "heights": {
+     "t-draft": 119.9,
+     "t-proposed": 136.8,
+     "t-running": 142.9,
+     "t-timeline": 235.8,
+     "t-queued": 142.9,
+     "t-blocked": 119.9,
+     "t-legacy": 142.9,
+     "t-review": 211.9,
+     "t-review-four": 284.5,
+     "t-done": 119.9
+    },
+    "density": {
+     "standardCardHeight": 119.9,
+     "standardCardsFit": 5,
+     "reviewHeight": 211.9,
+     "reviewCardsFit": 3,
+     "reviewFourHeight": 284.5,
+     "reviewFourCardsFit": 2,
+     "timelineHeight": 235.8,
+     "timelineCardsFit": 3
+    },
+    "runTop": {
+     "t-running": {
+      "topH": 45,
+      "flagsRows": [
+       1
+      ],
+      "sameLine": false,
+      "runInTop": true,
+      "runInFoot": false
+     },
+     "t-timeline": {
+      "topH": 45,
+      "flagsRows": [
+       1
+      ],
+      "sameLine": false,
+      "runInTop": true,
+      "runInFoot": false
+     }
+    }
+   }
+  }
+ },
+ "v0.5.19+owner": {
+  "checksPassed": 90,
+  "checksTotal": 136,
+  "cases": {
+   "dark-252": {
+    "heights": {
+     "t-draft": 123,
+     "t-proposed": 123,
+     "t-running": 148,
+     "t-timeline": 222,
+     "t-queued": 148,
+     "t-blocked": 123,
+     "t-legacy": 148,
+     "t-review": 202,
+     "t-review-four": 248.8,
+     "t-done": 123
+    },
+    "density": {
+     "standardCardHeight": 123,
+     "standardCardsFit": 5,
+     "reviewHeight": 202,
+     "reviewCardsFit": 3,
+     "reviewFourHeight": 248.8,
+     "reviewFourCardsFit": 2,
+     "timelineHeight": 222,
+     "timelineCardsFit": 3
+    },
+    "runTop": {
+     "t-running": {
+      "topH": 49,
+      "flagsRows": [
+       2
+      ],
+      "sameLine": false,
+      "runInTop": true,
+      "runInFoot": false
+     },
+     "t-timeline": {
+      "topH": 49,
+      "flagsRows": [
+       2
+      ],
+      "sameLine": false,
+      "runInTop": true,
+      "runInFoot": false
+     }
+    }
+   },
+   "dark-220": {
+    "heights": {
+     "t-draft": 121,
+     "t-proposed": 121,
+     "t-running": 144,
+     "t-timeline": 240,
+     "t-queued": 144,
+     "t-blocked": 121,
+     "t-legacy": 144,
+     "t-review": 197,
+     "t-review-four": 256.8,
+     "t-done": 121
+    },
+    "density": {
+     "standardCardHeight": 121,
+     "standardCardsFit": 5,
+     "reviewHeight": 197,
+     "reviewCardsFit": 3,
+     "reviewFourHeight": 256.8,
+     "reviewFourCardsFit": 2,
+     "timelineHeight": 240,
+     "timelineCardsFit": 2
+    },
+    "runTop": {
+     "t-running": {
+      "topH": 45,
+      "flagsRows": [
+       2
+      ],
+      "sameLine": false,
+      "runInTop": true,
+      "runInFoot": false
+     },
+     "t-timeline": {
+      "topH": 45,
+      "flagsRows": [
+       2
+      ],
+      "sameLine": false,
+      "runInTop": true,
+      "runInFoot": false
+     }
+    }
+   },
+   "dark-196": {
+    "heights": {
+     "t-draft": 119.9,
+     "t-proposed": 142.9,
+     "t-running": 142.9,
+     "t-timeline": 237.8,
+     "t-queued": 142.9,
+     "t-blocked": 142.9,
+     "t-legacy": 142.9,
+     "t-review": 234.9,
+     "t-review-four": 284.5,
+     "t-done": 142.9
+    },
+    "density": {
+     "standardCardHeight": 119.9,
+     "standardCardsFit": 5,
+     "reviewHeight": 234.9,
+     "reviewCardsFit": 3,
+     "reviewFourHeight": 284.5,
+     "reviewFourCardsFit": 2,
+     "timelineHeight": 237.8,
+     "timelineCardsFit": 3
+    },
+    "runTop": {
+     "t-running": {
+      "topH": 45,
+      "flagsRows": [
+       2
+      ],
+      "sameLine": false,
+      "runInTop": true,
+      "runInFoot": false
+     },
+     "t-timeline": {
+      "topH": 45,
+      "flagsRows": [
+       2
+      ],
+      "sameLine": false,
+      "runInTop": true,
+      "runInFoot": false
+     }
+    }
+   },
+   "dark-164": {
+    "heights": {
+     "t-draft": 142.9,
+     "t-proposed": 159.8,
+     "t-running": 142.9,
+     "t-timeline": 235.8,
+     "t-queued": 142.9,
+     "t-blocked": 142.9,
+     "t-legacy": 142.9,
+     "t-review": 234.9,
+     "t-review-four": 284.5,
+     "t-done": 142.9
+    },
+    "density": {
+     "standardCardHeight": 142.9,
+     "standardCardsFit": 4,
+     "reviewHeight": 234.9,
+     "reviewCardsFit": 3,
+     "reviewFourHeight": 284.5,
+     "reviewFourCardsFit": 2,
+     "timelineHeight": 235.8,
+     "timelineCardsFit": 3
+    },
+    "runTop": {
+     "t-running": {
+      "topH": 45,
+      "flagsRows": [
+       2
+      ],
+      "sameLine": false,
+      "runInTop": true,
+      "runInFoot": false
+     },
+     "t-timeline": {
+      "topH": 45,
+      "flagsRows": [
+       2
+      ],
+      "sameLine": false,
+      "runInTop": true,
+      "runInFoot": false
+     }
+    }
+   }
+  }
+ }
+}

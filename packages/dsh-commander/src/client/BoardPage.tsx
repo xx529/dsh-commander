@@ -393,22 +393,24 @@ function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }
   }, [ticking, runtime.round, runtime.startedAt])
   const end = runtime.endedAt ?? (ticking ? now : undefined)
   const elapsed = end === undefined ? runtime.elapsedMs : Math.max(0, end - runtime.startedAt)
+  // v0.5.19：计时 + 步数移入顶行右侧角标组，复用顶行统一角标壳（flags > *）。
+  // 单个紧凑角标：⏱ 3:36 · 20 步；外层是统一壳，内层 .dshc-board-card-run 仍是纯时长
+  // （interact harness 的时长正则与 data-running / title 语义保留）。
   return (
-    <React.Fragment>
-      <span
-        className="dshc-board-card-run"
-        data-running={ticking ? 'true' : 'false'}
-        title={t('board.card.runStat', { duration: formatRunDuration(elapsed, t), steps: runtime.steps })}
-      >
+    <span
+      className="dshc-board-badge dshc-board-card-run-badge"
+      title={t('board.card.runStat', { duration: formatRunDuration(elapsed, t), steps: runtime.steps })}
+    >
+      <span className="dshc-board-card-run" data-running={ticking ? 'true' : 'false'}>
         <svg viewBox="0 0 24 24" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
           <circle cx="12" cy="12" r="8.5" />
           <path d="M12 7.5V12l3 2" />
         </svg>
         <span>{formatRunDurationCompact(elapsed)}</span>
       </span>
-      <span className="dshc-board-card-sep" aria-hidden>·</span>
+      <span className="dshc-board-card-run-sep" aria-hidden>·</span>
       <span className="dshc-board-card-steps">{t('board.card.steps', { steps: runtime.steps })}</span>
-    </React.Fragment>
+    </span>
   )
 }
 
@@ -1824,7 +1826,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                   const roundArrowAt = hasRoundTime ? cardTime.indexOf(' → ') : -1
                   const roundTimeFirst = roundArrowAt >= 0 ? cardTime.slice(0, roundArrowAt + 2) : ''
                   const roundTimeSecond = roundArrowAt >= 0 ? cardTime.slice(roundArrowAt + 3) : ''
-                  // 只有当前轮的运行数据才进底行；旧轮 runtime 不冒充本轮。
+                  // 只有当前轮的运行数据才显示：计时/步数进顶行右侧角标组，activity 仍进卡片主体；旧轮 runtime 不冒充本轮。
                   const showsRun = task.status === 'running' && task.runtime !== undefined && task.runtime.round === taskRoundOf(task)
                   // 未读标识只属于待验收列：本次进入 review 后还没打开过详情。
                   const unread = column.id === 'review' && isReviewTaskUnread(task, readState[task.id])
@@ -1873,7 +1875,11 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                   const ownerTag = filter.showAllSessions
                     ? <span key="owner" className="dshc-board-badge" data-tone="commander">{t('board.card.commanderTag')}</span>
                     : null
-                  const flagCount = cardBadges.length + (ownerTag === null ? 0 : 1)
+                  // v0.5.19：运行中卡的计时/步数进入同一顶行角标组（统一壳、整组换行、计入 data-flag-count）。
+                  const runStat = showsRun
+                    ? <BoardRunStat runtime={task.runtime as TaskRuntimeView} t={t} />
+                    : null
+                  const flagCount = cardBadges.length + (ownerTag === null ? 0 : 1) + (runStat === null ? 0 : 1)
                   return (
                   <article
                     key={task.id}
@@ -1930,10 +1936,11 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                     {compact ? null : (
                       <div className="dshc-board-card-top">
                         <div className="dshc-board-card-top-workspace" title={workspaceTitle}>{workspaceChip}</div>
-                        {ownerTag === null && cardBadges.length === 0 ? null : (
+                        {ownerTag === null && cardBadges.length === 0 && runStat === null ? null : (
                           <span className="dshc-board-card-flags" data-flag-count={flagCount}>
                             {ownerTag}
                             {cardBadges}
+                            {runStat}
                           </span>
                         )}
                       </div>
@@ -2152,7 +2159,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                       </div>
                     ) : null}
                     <div className="dshc-board-card-foot" data-round-time={hasRoundTime ? 'true' : undefined}>
-                      {/* 所有状态统一的脚注字段顺序：时间在最前 → 运行时长/步数（仅有 runtime 的 running）→ 能力计数（最右）。 */}
+                      {/* 脚注字段顺序：时间在最前 → 能力计数（最右）。运行中卡的计时/步数在顶行右侧角标组（v0.5.19）。 */}
                       <span className="dshc-board-card-run-group">
                         {cardTime === '' ? null : roundArrowAt >= 0 ? (
                           <span className="dshc-board-card-when" data-round-time="true">
@@ -2162,8 +2169,6 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                         ) : (
                           <span className="dshc-board-card-when" data-round-time={hasRoundTime ? 'true' : undefined}>{cardTime}</span>
                         )}
-                        {showsRun && cardTime !== '' ? <span className="dshc-board-card-sep" data-when-sep="true" aria-hidden>·</span> : null}
-                        {showsRun ? <BoardRunStat runtime={task.runtime as TaskRuntimeView} t={t} /> : null}
                       </span>
                       {(() => {
                         // 运行中/待验收共用同一数据源（task.capability enabled/total）；缺失则隐藏。

@@ -200,12 +200,13 @@ const follows = (a, b) => a !== null && a !== undefined && b !== null && b !== u
 // 3b) 第 9 轮：所有状态脚注统一「时间在最前 → 运行时长/步数 → 能力计数」
 const runCard = cardOf('t-running')
 const runWhen = runCard?.querySelector('.dshc-board-card-when')
-const runSep = runCard?.querySelector('.dshc-board-card-sep[data-when-sep="true"]')
 const runDur = runCard?.querySelector('.dshc-board-card-run')
 const runSteps = runCard?.querySelector('.dshc-board-card-steps')
 const runCap = runCard?.querySelector('.dshc-board-card-cap')
-check('running 卡：字段顺序 = 今日 11:37 · 13:59 · 38 步 · 能力 (3/5)', textOf(runWhen) === '今日 11:37' && textOf(runDur) === '13:59' && textOf(runSteps).includes('38') && textOf(runCap).includes('能力 (3/5)'), `${textOf(runWhen)} | ${textOf(runDur)} | ${textOf(runSteps)} | ${textOf(runCap)}`)
-check('running 卡：DOM 顺序 when < when-sep < run < steps < cap', follows(runWhen, runSep) && follows(runSep, runDur) && follows(runDur, runSteps) && follows(runSteps, runCap))
+const runFlags = runCard?.querySelector('.dshc-board-card-top .dshc-board-card-flags')
+const runBadge = runFlags?.querySelector('.dshc-board-card-run-badge')
+check('running 卡：footer 仍保留今日 11:37 + 能力 (3/5)；计时 13:59 + 38 步在顶行 flags', textOf(runWhen) === '今日 11:37' && textOf(runDur) === '13:59' && textOf(runSteps).includes('38') && textOf(runCap).includes('能力 (3/5)') && runFlags?.dataset.flagCount === '1' && runBadge?.contains(runDur) === true && runBadge?.contains(runSteps) === true, `${textOf(runWhen)} | ${textOf(runDur)} | ${textOf(runSteps)} | ${textOf(runCap)}`)
+check('running 卡：runtime badge 内 run < steps；footer 只有 when < cap，不含 run/steps', follows(runDur, runSteps) && runBadge?.contains(runDur) === true && runBadge?.contains(runSteps) === true && runCard?.querySelector('.dshc-board-card-foot .dshc-board-card-run') === null && runCard?.querySelector('.dshc-board-card-foot .dshc-board-card-steps') === null && follows(runWhen, runCap))
 check('review 卡：时间区间在能力计数之前（when < cap）', follows(whenOf('t-24'), footOf('t-24')?.querySelector('.dshc-board-card-cap')) && cardOf('t-24')?.querySelector('.dshc-board-card-run') === null)
 
 const statusExpected = { 't-draft': '今日 10:15', 't-queued': '今日 10:15', 't-blocked': '今日 10:15', 't-proposed': legacyExpected, 't-done': legacyExpected }

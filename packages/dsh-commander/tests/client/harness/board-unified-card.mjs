@@ -32,6 +32,7 @@ function load(name) {
 const { JSDOM } = load('jsdom')
 const clientPath = process.argv[2] ?? resolve(here, '../../../lib/client.js')
 const htmlOut = process.argv.find(a => a.startsWith('--html='))?.slice('--html='.length)
+const htmlOwnerOut = process.argv.find(a => a.startsWith('--html-owner='))?.slice('--html-owner='.length)
 const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', { url: 'http://localhost/', pretendToBeVisual: true })
 const { window } = dom
 globalThis.window = window
@@ -153,7 +154,11 @@ document.head.appendChild(style)
 const container = document.createElement('div')
 document.body.appendChild(container)
 const root = createRoot(container)
-await act(async () => { root.render(React.createElement(board.component, { ...board.options.inject(), store, t })) })
+// v0.5.19：owner 角标与 runtime 角标可能同时出现。提供最小 foreignSessions owner 快照（无 foreign 卡），
+// 先默认筛选（showAllSessions=false），最后再切「显示全部对话」验证组合布局。
+const foreignSnapshot = { available: true, owner: true, cards: [] }
+const fakeForeignSessions = { getSnapshot: () => foreignSnapshot, subscribe: () => () => {}, dismiss() {}, markRead: async () => {}, refresh() {}, dispose() {} }
+await act(async () => { root.render(React.createElement(board.component, { ...board.options.inject(), store, t, foreignSessions: fakeForeignSessions })) })
 await act(async () => { await Promise.resolve(); await Promise.resolve() })
 
 const cardOf = (id) => container.querySelector(`.dshc-board-card[data-task-id="${id}"]`)
@@ -233,16 +238,38 @@ check('旧记录无 conclusionTags：无关键词块、无空框，但仍有顶�
     && c.querySelector('.dshc-board-card-top .dshc-ws-chip') !== null && c.querySelector('.dshc-concl-verdict') !== null
     && c.querySelectorAll('.dshc-board-card-identity-row').length === 2
 })())
-check('各列原有脚注/能力/运行信息保留：所有卡有 when + cap；running 仍有 run + steps', cards.every(card => card.querySelector('.dshc-board-card-when') !== null && card.querySelector('.dshc-board-card-cap') !== null) && (() => {
-  const run = cardOf('t-running')
-  return run?.querySelector('.dshc-board-card-run') !== null && run?.querySelector('.dshc-board-card-steps') !== null && textOf(run?.querySelector('.dshc-board-card-steps')).length > 0
-})())
+check('各列原有脚注/能力保留：所有卡有 when + cap；running 的 run + steps 不再在 footer', cards.every(card => card.querySelector('.dshc-board-card-when') !== null && card.querySelector('.dshc-board-card-cap') !== null) && ['t-running', 't-timeline'].every(id => {
+  const f = footOf(id)
+  return f?.querySelector('.dshc-board-card-when') !== null && f?.querySelector('.dshc-board-card-cap') !== null && f?.querySelector('.dshc-board-card-run') === null && f?.querySelector('.dshc-board-card-steps') === null
+}))
+check('v0.5.19 运行中卡：计时 + 步数在顶行 flags（单个统一壳 badge，data-flag-count=1）', ['t-running', 't-timeline'].every(id => {
+  const flags = topOf(id)?.querySelector('.dshc-board-card-flags')
+  const badge = flags?.querySelector('.dshc-board-card-run-badge')
+  const run = badge?.querySelector('.dshc-board-card-run')
+  const steps = badge?.querySelector('.dshc-board-card-steps')
+  return flags?.dataset.flagCount === '1' && flags.children.length === 1 && badge?.classList.contains('dshc-board-badge') === true
+    && run !== null && /^\d+:\d{2}(?::\d{2})?$/u.test(textOf(run)) && steps !== null && /\d+\s*步/u.test(textOf(steps))
+    && badge?.getAttribute('title') !== null && badge?.querySelector('.dshc-board-card-run-sep') !== null
+}))
+check('v0.5.19：非 running 卡不出现 runtime 角标；t-timeline 的 Timeline + activity 仍保留', cards.filter(card => !['t-running', 't-timeline'].includes(card.dataset.taskId)).every(card => card.querySelector('.dshc-board-card-run-badge') === null && card.querySelector('.dshc-board-card-run') === null && card.querySelector('.dshc-board-card-steps') === null) && cardOf('t-timeline')?.querySelector('.dshc-wtl-badge') !== null && cardOf('t-timeline')?.querySelector('.dshc-activity') !== null)
+check('v0.5.19：runtime badge 走同一顶行统一壳（无独立 height/padding/font 规则）', styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('height: 22px; padding: 0 7px; border-radius: 6px;') && STYLES.includes('.dshc-board-card-run-badge { color: var(--dsw-alias-label-secondary); }') && STYLES.includes('.dshc-board-card-top .dshc-board-card-flags > .dshc-board-card-run-badge { padding: 0 3px; gap: 2px; }'))
 check('非 review 列保留 round 状态在会话行右侧；review 使用 round-well', rowsOf('t-done')[1]?.querySelector('.dshc-board-card-identity-status[data-kind="round"]') !== null && rowsOf('t-review')[1]?.querySelector('.dshc-board-card-identity-status[data-kind="round"]') === null)
 check('窄卡 CSS：不再隐藏时间；208/185 收字号/控件但不丢信息', !STYLES.includes(".dshc-board-card-when, .dshc-board-card-sep[data-when-sep='true'] { display: none; }") && STYLES.includes('.dshc-board-card-title { font-size: 13.5px; }') && STYLES.includes('.dshc-round-step { width: 20px; height: 20px; }') && STYLES.includes('.dshc-board-card-icon { width: 20px; height: 20px; }'))
-check('footer/run-group 全列可换行，time → run → cap DOM 顺序未变', styleBlock('.dshc-board-card-foot').includes('flex-wrap: wrap;') && styleBlock('.dshc-board-card-run-group').includes('flex-wrap: wrap;') && (() => {
-  const f = footOf('t-running'); const nodes = [...(f?.querySelectorAll('.dshc-board-card-when, .dshc-board-card-run, .dshc-board-card-steps, .dshc-board-card-cap') ?? [])]
-  return nodes.length === 4 && nodes[0].classList.contains('dshc-board-card-when') && nodes[3].classList.contains('dshc-board-card-cap')
+check('footer/run-group 全列可换行，time → cap DOM 顺序；run 计时/步数已在顶行 flags', styleBlock('.dshc-board-card-foot').includes('flex-wrap: wrap;') && styleBlock('.dshc-board-card-run-group').includes('flex-wrap: wrap;') && (() => {
+  const f = footOf('t-running'); const nodes = [...(f?.querySelectorAll('.dshc-board-card-when, .dshc-board-card-cap') ?? [])]
+  return nodes.length === 2 && nodes[0].classList.contains('dshc-board-card-when') && nodes[1].classList.contains('dshc-board-card-cap') && f.querySelector('.dshc-board-card-run') === null && f.querySelector('.dshc-board-card-steps') === null
 })())
+
+// v0.5.19：切「显示全部对话」→ owner 角标 + runtime 角标同时在运行中卡顶行；只多一个 owner（共 2 个），不能变 orphan。
+const filterToggle = container.querySelector('.dshc-board-filter-toggle')
+await act(async () => { filterToggle?.click() })
+const showAllInput = container.querySelector('.dshc-board-filter-show-all input[type="checkbox"]')
+await act(async () => { showAllInput?.click() })
+await act(async () => { await Promise.resolve(); await Promise.resolve() })
+const ownerRunFlags = topOf('t-running')?.querySelector('.dshc-board-card-flags')
+check('v0.5.19 owner+runtime 组合：同一个 flags 组 count=2（owner + runtime），owner 是首个、runtime 仍是统一壳 badge', ownerRunFlags?.dataset.flagCount === '2' && ownerRunFlags?.children.length === 2 && ownerRunFlags?.children[0]?.getAttribute('data-tone') === 'commander' && ownerRunFlags?.querySelector('.dshc-board-card-run-badge') !== null && textOf(ownerRunFlags?.querySelector('.dshc-board-card-run')) !== '' && textOf(ownerRunFlags?.querySelector('.dshc-board-card-steps')).includes('38'))
+check('v0.5.19 owner+runtime 组合：review 卡仍正常加 owner 角标（3→4 / 4→5，网格规则由 flagCount 驱动）', cardOf('t-review')?.querySelector('.dshc-board-card-flags')?.dataset.flagCount === '4' && cardOf('t-review-four')?.querySelector('.dshc-board-card-flags')?.dataset.flagCount === '5')
+if (htmlOwnerOut !== undefined) { (await import('node:fs')).writeFileSync(htmlOwnerOut, '<!doctype html>\n' + document.documentElement.outerHTML); console.log('html owner → ' + htmlOwnerOut) }
 
 const failed = checks.filter(c => !c.ok)
 console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`)

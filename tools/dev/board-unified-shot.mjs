@@ -121,6 +121,9 @@ try {
             wsHasFolder: !!icon, wsText: (ws?.textContent ?? '').trim(),
             when: when?.textContent?.trim() ?? '', whenVisible: vis(when), cap: cap?.textContent?.trim() ?? '', capVisible: vis(cap),
             runVisible: vis(run), stepsVisible: vis(steps), steps: steps?.textContent?.trim() ?? '',
+            runInTop: topEl?.contains(run) === true, stepsInTop: topEl?.contains(steps) === true,
+            runInFoot: card.querySelector('.dshc-board-card-foot')?.contains(run) === true, stepsInFoot: card.querySelector('.dshc-board-card-foot')?.contains(steps) === true,
+            runBadge: card.querySelector('.dshc-board-card-run-badge') !== null,
             hasVerdict: !!card.querySelector('.dshc-concl-verdict'), hasRoundWell: !!card.querySelector('.dshc-round-well'),
             chips: card.querySelectorAll('.dshc-concl-kw-chip').length,
             chipWidths: cv ? [...card.querySelectorAll('.dshc-concl-kw-chip')].map(c => r(c.getBoundingClientRect().width)) : [],
@@ -187,6 +190,14 @@ try {
     check(`${key} verdict/未读/待确认 统一角标壳`, items3.length === 3 && same, JSON.stringify(items3.map(i => [i.text, i.height, i.radius, i.padL, i.padR, i.fontSize, i.fontWeight, i.gap, i.borderTop])))
     const expectedFlagH = key.endsWith('-252') ? 22 : 20
     check(`${key} 顶行角标高度=${expectedFlagH}px`, items3.every(i => Math.abs(i.height - expectedFlagH) < 0.6))
+    const runningCards = items.filter(x => x.id === 't-running' || x.id === 't-timeline')
+    check(`${key} v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps`, runningCards.length === 2 && runningCards.every(x => x.runInTop && x.stepsInTop && x.runInFoot === false && x.stepsInFoot === false && x.runBadge && x.flags?.dataCount === '1' && x.flags?.count === 1 && x.flags?.rowCount === 1 && x.flags?.orphan === false && x.flags?.items?.[0]?.text?.includes('步') === true && x.flags?.items?.[0]?.text?.includes(':') === true && x.whenVisible && x.capVisible), JSON.stringify(runningCards.map(x => [x.id, x.runInTop, x.stepsInTop, x.runInFoot, x.stepsInFoot, x.flags?.dataCount, x.flags?.items?.[0]?.text])))
+    const sameLineExpected = key.endsWith('-252') || key.endsWith('-220')
+    check(`${key} runtime 角标排布：252/220 与 chip 同行；196/164 整组换行（单行 badge 不 orphan，chip 不截断）`, runningCards.every(x => x.chip?.textClipped === false && x.chip?.chipClipped === false && (sameLineExpected ? x.flags?.sameLineAsChip === true : (x.flags?.sameLineAsChip === false && x.flags?.rowCount === 1 && x.flags?.orphan === false))))
+    const runStyles = runningCards.map(x => x.flags?.items?.[0]).filter(Boolean)
+    const narrowRuntime = !key.endsWith('-252')
+    check(`${key} runtime 角标复用统一壳：高=${expectedFlagH} / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）`, runStyles.length === 2 && runStyles.every(i => Math.abs(i.height - expectedFlagH) < 0.6 && i.radius === '6px' && i.fontWeight === '650' && i.fontSize === items3[0]?.fontSize && i.borderTop === items3[0]?.borderTop && /0\.13\)$/u.test(i.bg) && (narrowRuntime ? (i.padL === '3px' && i.padR === '3px' && i.gap === '2px') : (i.padL === items3[0]?.padL && i.padR === items3[0]?.padR && i.gap === items3[0]?.gap))))
+    check(`${key} 非 running 卡没有 runtime 角标（仅 running 的 2 张）`, items.filter(x => x.id !== 't-running' && x.id !== 't-timeline').every(x => x.runInTop === false && x.stepsInTop === false && x.runBadge === false && x.runInFoot === false && x.stepsInFoot === false))
     check(`${key} 典型详细卡 ≤ 124px（回到 v0.5.11 的 123px 节奏）`, c.density.standardCardHeight !== null && c.density.standardCardHeight <= 124, String(c.density.standardCardHeight))
     check(`${key} 733px 列体同屏标准卡 ≥ 5 张（v0.5.11=5；v0.5.17=4）`, c.density.standardCardsFit >= 5, `${c.density.standardCardHeight}px → ${c.density.standardCardsFit} 张`)
     check(`${key} Timeline+activity 信息仍完整（100% / 全部 8 个阶段已完成 / read_image 行 / footer 保留）`, (() => { const t = items.find(x => x.id === 't-timeline'); return t !== undefined && (t.cardText ?? '').includes('Timeline100%') && (t.cardText ?? '').includes('全部 8 个阶段已完成') && (t.cardText ?? '').includes('read_image') && (t.cardText ?? '').includes('200m') && t.stepsVisible === true && t.whenVisible === true && t.wsHasFolder === true })())

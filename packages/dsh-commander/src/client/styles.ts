@@ -1304,7 +1304,6 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
 .dshc-board-card-foot[data-round-time='true'] .dshc-board-card-run-group { flex: 1 1 auto; white-space: normal; overflow: visible; }
 .dshc-board-card-when[data-round-time='true'] { display: inline; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 14px; }
 .dshc-board-card-when[data-round-time='true'] .dshc-board-card-when-part { display: inline-block; white-space: nowrap; }
-.dshc-board-card-sep { color: var(--dsw-alias-label-quaternary); }
 .dshc-board-card-cap {
   margin-left: auto; flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 4px;
   overflow: hidden; white-space: nowrap; transition: opacity .12s ease;
@@ -1353,6 +1352,10 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   .dshc-board-card-top .dshc-board-card-flags { min-height: 20px; gap: 3px; }
   .dshc-board-card-top .dshc-board-card-flags > * { height: 20px; padding: 0 6px; gap: 3px; font-size: 9.5px; }
   .dshc-board-card-top .dshc-board-card-flags svg { width: 9.5px; height: 9.5px; }
+  /* v0.5.19：220 宽时 runtime 角标（⏱ 1:50 · 38 步）要与 117px chip 同行，单独收内部 padding/gap/icon；
+     9.5px/650 字号与 20px 壳高不变（信息不隐藏、chip 不截断）。 */
+  .dshc-board-card-top .dshc-board-card-flags > .dshc-board-card-run-badge { padding: 0 3px; gap: 2px; }
+  .dshc-board-card-top .dshc-board-card-flags > .dshc-board-card-run-badge svg { width: 9px; height: 9px; }
   .dshc-concl-kw--board { padding: 3px 6px; }
   .dshc-concl-kw-chip { font-size: 9.5px; line-height: 13px; padding: 1px 4px 1px 7px; }
   .dshc-concl-kw-icon { width: 8.5px; height: 8.5px; margin: 2px 3px 0 -3.5px; }
@@ -1370,6 +1373,8 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   .dshc-board-card-top .dshc-board-card-flags > * { height: 20px; padding: 0 6px; font-size: 9.5px; }
   .dshc-board-card-top .dshc-board-card-flags svg { width: 9.5px; height: 9.5px; }
   .dshc-board-card-top .dshc-board-card-flags[data-flag-count='4'] { display: grid; grid-template-columns: repeat(2, auto); justify-content: end; }
+  /* v0.5.19：3 个角标（如 owner + verdict + 未读）在 164 宽也单排；避免旧 flex 在 142px 内容宽下 2+1 孤立。 */
+  .dshc-board-card-top .dshc-board-card-flags[data-flag-count='3'] { display: grid; grid-template-columns: repeat(3, auto); gap: 2px; justify-content: end; }
   .dshc-round-well { gap: 3px; padding: 1px 3px 1px 5px; }
   .dshc-round-well-label { display: none; }
   .dshc-round-step { width: 20px; height: 20px; }
@@ -1585,9 +1590,15 @@ ${WORKSPACE_COLOR_CSS_LIGHT}
   .dshc-wtl-seg[data-part='active']::after { animation: none; opacity: 0; }
 }
 
+/* v0.5.19：运行中卡的计时 + 步数移入顶行右侧 flags 组。外层 .dshc-board-card-run-badge 是
+   统一角标壳的直接子项（22/20px、圆角 6、padding 0 7/6、10/9.5px 650、currentColor 浅底/描边），
+   内层 .dshc-board-card-run 仍是纯时长（data-running / tabular-nums / interact 正则语义）。 */
+.dshc-board-card-run-badge { color: var(--dsw-alias-label-secondary); }
+.dshc-board-card-run-badge .dshc-board-card-run-sep { color: var(--dsw-alias-label-tertiary); }
+.dshc-board-card-run-badge .dshc-board-card-steps { color: inherit; }
 .dshc-board-card-run {
   display: inline-flex; align-items: center; gap: 3px; min-width: 0;
-  color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums;
+  color: inherit; font-variant-numeric: tabular-nums;
 }
 .dshc-board-card-run svg { flex: none; opacity: .7; }
 .dshc-board-card-run span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
