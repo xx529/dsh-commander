@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.23 — 2026-12-28
+
+### 新增（任务卡工作区色轨 + header 工作区淡底）
+
+- **左轨按工作区着色**：`.dshc-board-card::before` 3px 色轨（`inset:-1px auto -1px -1px; border-radius:10px 0 0 10px`，复刻 v0.2.31 的 `border-left: 3px` 几何），颜色 `--dshc-ws-rail` 来自既有工作区 tone 的 `fg`；绝对定位，不参与盒模型，卡片外框尺寸 / 内边距 / 换行不变。
+- **header 工作区淡底**：顶行 + 标题行（紧凑卡为标题行 + 工作区行）由绝对定位伪元素铺 `--dshc-ws-band: color-mix(in srgb, tone.fg 14%, transparent)`；工作区名称沿用既有 `dshc-ws-chip`，**没有新增第二处名称**，也没有搬动优先级等任何字段。
+- **色映射复用既有机制**：新增 `data-workspace-tone`（`BoardPage.tsx:1890`，与 chip 的 `data-tone` 同一个 `workspaceToneValue`，均来自 `assignWorkspaceTones`）；`workspaceCardToneCss(theme)`（`board-colors.ts:102`）按 12 个槽位生成浅/深主题的 `--dshc-ws-rail` / `--dshc-ws-band`，与 chip 同源同索引。同一工作区跨状态 / 泳道 / 刷新恒定；未知工作区不渲染色（保持原外观）；12 组 tone 色值未改。
+- **深色主题可读性**：色轨对卡片底 `#1b1e23` 最低 8.52:1（最高 12.20:1）；淡底与卡片底最小 1.32:1，淡底上正文最低 9.02:1；浅色主题色轨对白最低 4.99:1。样例三工作区（cyan/indigo/rose）两两 ΔE76 50.7 / 42.7 / 25.4。
+- **其余一律未动**：未删改任何文本 / 字段 / 字号 / 行高 / 间距 / 层级顺序 / 交互；未动 Host、native、DSH 宿主核心。前后像素差分：仅 2,373 个色轨像素 + 59,092 个 header 像素变化，卡内其余 0 像素变化；5 状态 × 详细/紧凑的 text / 子元素顺序 / className 全等；卡片高度 123/123/141/208/139 两侧一致。
+- **验证**：typecheck PASS；全量 **1326/1326**（新增 `board-workspace-tone.test.ts` 6 条，改 `board-styles.test.ts` 2 条）；build PASS；verify-bundle ok；全量 client harness 37 脚本 PASS。新增夹具 `board-workspace-tone-shot.mjs`（真实 `lib/client.js` + jsdom）产出前后对照。证据见 `docs/validation/task-card-workspace-tone-2026-12-27/REPORT.md`。
+- **部署**：仅 Client 改动（`lib/client.js` 变了；`lib/window.js` 也随构建更新，native 未改）。安装 v0.5.23 后需用户**手动重启 DSH**（或至少硬刷新）加载新 client；未自动重启。`engines.dsh` 保持 `>=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0`。
+
 ## 0.5.22 — 2026-12-27
 
 ### 新增（「截断最大字符数」做成指挥官配置项）

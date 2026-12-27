@@ -1,0 +1,27 @@
+{
+  "before": {
+    "libSha256": "8d4e6086b3c2d3ffc9c8127a821cccee5cb4ace55653af945c681bcc5118a275"
+  },
+  "after": {
+    "libSha256": "eb87ced5e2afe725ee7a6d8a7307a99c3786dd486e48b907b9a234f6a90c5ccc"
+  },
+  "cards": "5 states (proposed,running,blocked,review,done), detailed + compact density",
+  "diffPixels": {
+    "rail": 2373,
+    "header": 59092,
+    "bodyOrOther": 0
+  },
+  "textOrderClassesIdentical": true,
+  "heights": {
+    "ws_proposed": 123,
+    "ws_running": 123,
+    "ws_blocked": 141,
+    "ws_review": 208,
+    "ws_done": 139
+  },
+  "tonesMapping": {
+    "voice-gateway(ws_gateway)": 6,
+    "companion-life-ui(ws_life)": 10,
+    "dsh-commander(ws_cmd)": 4
+  }
+}

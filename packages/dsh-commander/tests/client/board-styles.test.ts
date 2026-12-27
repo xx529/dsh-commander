@@ -547,9 +547,19 @@ test('card hover lifts without recoloring; anchor and focus ring stay separate',
   assert.equal(STYLES.includes(".dshc-board-card[data-session-match='true']::after"), false)
 })
 
-test('hover left status bar is removed; status stays in the column header', () => {
-  assert.equal(STYLES.includes('.dshc-board-card::before {'), false)
+test('left rail is a static workspace-coloured accent; status stays in the column header', () => {
+  // v0.5.23：左缘 ::before 从 hover 状态色条改为常驻的 3px 工作区色轨（绝对定位、不占布局）。
+  // 状态语义仍由泳道列头承担：轨道颜色只读工作区变量，与 data-status / 列色无关。
+  const rail = block(STYLES, '.dshc-board-card::before')
+  assert.match(rail, /position:\s*absolute;/u)
+  assert.match(rail, /width:\s*3px;/u)
+  assert.match(rail, /border-radius:\s*10px 0 0 10px;/u)
+  assert.match(rail, /background:\s*var\(--dshc-ws-rail\);/u)
+  assert.doesNotMatch(rail, /opacity:\s*0;/u)
+  assert.doesNotMatch(rail, /var\(--dshc-card-status/u)
+  assert.doesNotMatch(rail, /var\(--dshc-col-/u)
   assert.equal(STYLES.includes('linear-gradient(90deg, var(--dshc-card-status'), false)
+  // 卡片本体仍是 1px 边框，色轨不参与盒模型（不改卡片外框尺寸）。
   const card = block(STYLES, '.dshc-board-card')
   assert.match(card, /border:\s*1px solid var\(--dsw-alias-border-l1\);/u)
   assert.doesNotMatch(card, /border-left:\s*3px/u)
@@ -616,11 +626,14 @@ test('foot keeps time + capability; runtime badge (time+duration+steps) stays vi
   assert.equal(STYLES.includes('.dshc-board-card-sep'), false)
 })
 
-test('card renders no static status text or left status bar', () => {
-  // 状态词与常驻色条已删除；色条只在 hover/focus 的 ::before 里出现（见上一条用例）。
+test('card renders no static status text; the only left accent is the workspace rail', () => {
+  // 卡内仍不写状态词；左缘唯一的常驻色是工作区色轨（见上一条用例），不是状态色条。
   assert.equal(STYLES.includes('.dshc-board-card-status'), false)
   assert.equal(STYLES.includes('.dshc-board-card-badges'), false)
   assert.doesNotMatch(block(STYLES, '.dshc-board-card'), /border-left/u)
+  // 工作区色轨规则只出现在 base ::before，且不是按状态选择器着色。
+  assert.equal(STYLES.includes(".dshc-board-card[data-status='blocked']::before"), false)
+  assert.equal(STYLES.includes(".dshc-board-card[data-status='review']::before"), false)
 })
 
 test('unread review marker is a small badge plus a subtle card outline', () => {
@@ -643,6 +656,7 @@ test('top row (v0.5.18 compact): 24px chip + 22px flag shell; whole flag group w
   assert.match(title, /line-height:\s*var\(--dshc-board-title-line\);/u)
 
   const top = block(STYLES, '.dshc-board-card-top')
+  assert.match(top, /position:\s*relative;/u)
   assert.match(top, /display:\s*flex;/u)
   assert.match(top, /flex-wrap:\s*wrap;/u)
   assert.match(top, /align-items:\s*center;/u)

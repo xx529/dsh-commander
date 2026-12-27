@@ -1885,6 +1885,9 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                     key={task.id}
                     className="dshc-board-card"
                     data-task-id={task.id}
+                    // 工作区色轨与顶行淡底的唯一来源：与工作区 chip 共用同一份 tone 分配，
+                    // 同一工作区跨状态 / 泳道 / 刷新恒定；未知工作区不写该属性（保持原外观）。
+                    data-workspace-tone={workspaceToneValue === undefined ? undefined : String(workspaceToneValue)}
                     data-density={cardDensity}
                     data-status={task.status ?? ''}
                     data-unread={unread ? 'true' : 'false'}
