@@ -116,9 +116,18 @@ Client：
 
 - `docs/validation/injection-max-chars-config-2026-12-27/settings-injection-8192.png` — 真实 `lib/client.js` 设置页（jsdom 挂载后序列化 DOM + 实际 STYLES + 主题变量，无头 Chrome 1440×1200 截图）：可见「回复注入截断」卡、输入值 8192、当前生效 8192、默认值 8192、单位 Unicode 字符（码点）、范围/建议范围、管什么/不管什么、保存按钮。
 
-## 7. 发布与安装（待补）
+## 7. 发布与安装
 
-（见后续更新：commit / tag / Release / desktop profile 安装核对。）
+- **版本**：`0.5.21 → 0.5.22`；发布前 `git fetch origin` 对齐 `origin/master` = `a1f37a2`（v0.5.21），无并行改动。
+- **实现提交**：`c833cb31188912b2d13a62dc411109ce7af4304a`；**annotated tag** `v0.5.22`（tag object `9636485a74480eb66ab108a720f95e7b0e8a95e7` → `c833cb3…`，`git cat-file -t` = `tag`）；已 push `master` 与 tag（`evidence/refs.txt`）。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.22>（`evidence/gh-release-view.json`）。
+- **Release 资产**（回下载 SHA 与本地一致，`evidence/assets-download-sha256.txt`）：
+  - `dsh-commander-0.5.22-release.tgz` — SHA256 `42d289a5a7f10fe91ed7a494b5c25100aef34bfdc7f99513c53264e5f8879c2c`（3,199,335 B，117 files）；
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（5,799,808 B，与 v0.5.21 相同）；
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`（99 B）。
+- **tarball 校验**：解包后 `package.json` version=0.5.22、**无 `scripts.prepare`**、`engines.dsh` 保持 `>=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0`；tarball 内 `lib/client.js` `8d4e6086…` / `lib/window.js` `03c5303c…` / native shell `ad975b38…` 与仓库构建（`evidence/built-sha256.txt`）逐项一致。
+- **安装 desktop profile**：先备份旧包（0.5.21）到 `/tmp/dsh-commander-before-release-v0.5.22-20261227-111131/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（`application: restart-required`，warnings []）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.22/dsh-commander-0.5.22-release.tgz` → **version 0.5.22，application `restart-required`，warnings []**（`nextStep` 提示重启 DSH；未自动重启）。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.22`、`prepare` 缺失、profile 依赖指向 v0.5.22 release tarball；安装后的 `lib/client.js` / `lib/window.js` / native shell SHA 与仓库构建及 Release 逐项一致；安装后的 `lib/host/config.js` 含 `resolveInjectionMaxChars` / `INJECTION_TEXT_MAX_LIMIT`，`lib/host/index.js` 含 `getInjectionTextMax` / `getInjectionMaxChars`。
 
 ## 8. 未验证项
 

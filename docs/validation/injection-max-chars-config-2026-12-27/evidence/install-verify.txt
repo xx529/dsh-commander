@@ -1,0 +1,15 @@
+desktop profile after install:
+name: dsh-commander
+version: 0.5.22
+engines: {"dsh":">=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0"}
+prepare: absent
+profile dependency spec:
+"https://github.com/xx529/dsh-commander/releases/download/v0.5.22/dsh-commander-0.5.22-release.tgz"
+installed sha256:
+8d4e6086b3c2d3ffc9c8127a821cccee5cb4ace55653af945c681bcc5118a275  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+03c5303cf1e3d2ae5213dcc0d6ab3c27a6b75577422a617e00bc3f1ca1a79767  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+installed host config marker:
+3
+installed host index marker:
+3
