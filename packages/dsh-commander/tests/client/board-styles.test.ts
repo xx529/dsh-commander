@@ -656,7 +656,6 @@ test('top row (v0.5.18 compact): 24px chip + 22px flag shell; whole flag group w
   assert.match(title, /line-height:\s*var\(--dshc-board-title-line\);/u)
 
   const top = block(STYLES, '.dshc-board-card-top')
-  assert.match(top, /position:\s*relative;/u)
   assert.match(top, /display:\s*flex;/u)
   assert.match(top, /flex-wrap:\s*wrap;/u)
   assert.match(top, /align-items:\s*center;/u)

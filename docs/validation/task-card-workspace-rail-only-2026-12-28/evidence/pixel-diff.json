@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-28",
+  "before_version": "v0.5.23 (lib/client.js sha eb87ced5e2afe725ee7a6d8a7307a99c3786dd486e48b907b9a234f6a90c5ccc)",
+  "after_version": "v0.5.24 (lib/client.js sha de340311791dcc65d75c0a1c58c0626d8e7bd3adb9c81d8e89b7aea59b72cc21)",
+  "fiveStates_1440x1534": {
+    "v0523_to_v0524": {
+      "total": 59820,
+      "rail_zone_edge": 728,
+      "header_zone": 59092,
+      "body_and_rest": 0,
+      "outside": 0
+    },
+    "v0522_to_v0524": {
+      "total": 2202,
+      "rail": 2202,
+      "header": 0,
+      "body": 0,
+      "outside": 0
+    },
+    "v0522_to_v0523": {
+      "total": 61465,
+      "rail": 2373,
+      "header": 59092,
+      "body": 0,
+      "outside": 0
+    }
+  },
+  "compact_1440x1534_v0523_to_v0524": {
+    "total": 52008,
+    "bbox": [
+      30,
+      157,
+      1410,
+      206
+    ],
+    "note": "全部在紧凑卡 header 带内（卡高 51）"
+  },
+  "cardHeights": {
+    "ws_proposed": 123,
+    "ws_running": 123,
+    "ws_blocked": 141,
+    "ws_review": 208,
+    "ws_done": 139,
+    "compact": 51
+  },
+  "textOrderClassesIdentical": true,
+  "checks": 10
+}

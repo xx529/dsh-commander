@@ -1,0 +1,135 @@
+{
+  "clientPath": "lib/client.js",
+  "report": [
+    {
+      "label": "detailed",
+      "cards": [
+        {
+          "id": "ws_proposed",
+          "status": "proposed",
+          "density": "detailed",
+          "tone": "6",
+          "chipTone": "6",
+          "chipText": "voice-gateway",
+          "titleText": "拆分 Qwen 流式转写的灰度准入清单",
+          "text": "voice-gateway拆分 Qwen 流式转写的灰度准入清单Qwen 实时语音受控集成普通灰度准入清单梳理第 1 轮今日 14:00",
+          "classes": "dshc-board-card-top|dshc-board-card-top-workspace|dshc-ws-chip|dshc-board-card-identity-icon|dshc-board-card-identity-text|dshc-board-card-head|dshc-board-card-title|dshc-board-card-identity|dshc-board-card-identity-row|dshc-board-card-identity-icon|dshc-board-card-field|dshc-board-card-identity-text|dshc-board-card-identity-status|dshc-board-card-identity-row|dshc-board-card-identity-icon|dshc-board-card-field|dshc-board-card-identity-text|dshc-board-card-identity-status|dshc-board-card-foot|dshc-board-card-run-group|dshc-board-card-when|dshc-board-card-actions|dshc-board-card-icon|dshc-board-card-action-sep|dshc-board-card-icon|dshc-board-card-icon",
+          "order": "dshc-board-card-top>dshc-board-card-head>dshc-board-card-identity>dshc-board-card-foot>dshc-board-card-actions"
+        },
+        {
+          "id": "ws_running",
+          "status": "running",
+          "density": "detailed",
+          "tone": "10",
+          "chipTone": "10",
+          "chipText": "companion-life-ui",
+          "titleText": "修复语音链断句后状态未复位",
+          "text": "companion-life-ui12:42·34 步修复语音链断句后状态未复位Qwen 实时语音受控集成高Qwen 取代 ASR 语义链改造第 3 轮今日 14:45能力 (3/5)",
+          "classes": "dshc-board-card-top|dshc-board-card-top-workspace|dshc-ws-chip|dshc-board-card-identity-icon|dshc-board-card-identity-text|dshc-board-card-flags|dshc-board-badge dshc-board-card-run-badge|dshc-board-card-run|dshc-board-card-run-sep|dshc-board-card-steps|dshc-board-card-head|dshc-board-card-title|dshc-board-card-identity|dshc-board-card-identity-row|dshc-board-card-identity-icon|dshc-board-card-field|dshc-board-card-identity-text|dshc-board-card-identity-status|dshc-board-card-identity-row|dshc-board-card-identity-icon|dshc-board-card-field|dshc-board-card-identity-text|dshc-board-card-identity-status|dshc-board-card-foot|dshc-board-card-run-group|dshc-board-card-when|dshc-board-card-cap|dshc-board-card-actions|dshc-board-card-icon|dshc-board-card-action-sep|dshc-board-card-icon|dshc-board-card-icon|dshc-board-card-icon",
+          "order": "dshc-board-card-top>dshc-board-card-head>dshc-board-card-identity>dshc-board-card-foot>dshc-board-card-actions"
+        },
+        {
+          "id": "ws_blocked",
+          "status": "blocked",
+          "density": "detailed",
+          "tone": "4",
+          "chipTone": "4",
+          "chipText": "dsh-commander",
+          "titleText": "恢复 Qwen 流式转写断线重连",
+          "text": "dsh-commander恢复 Qwen 流式转写断线重连Qwen 实时语音受控集成紧急流式转写断线重连第 2 轮受阻：delivery_failed今日 14:15能力 (2/5)",
+          "classes": "dshc-board-card-top|dshc-board-card-top-workspace|dshc-ws-chip|dshc-board-card-identity-icon|dshc-board-card-identity-text|dshc-board-card-head|dshc-board-card-title|dshc-board-card-identity|dshc-board-card-identity-row|dshc-board-card-identity-icon|dshc-board-card-field|dshc-board-card-identity-text|dshc-board-card-identity-status|dshc-board-card-identity-row|dshc-board-card-identity-icon|dshc-board-card-field|dshc-board-card-identity-text|dshc-board-card-identity-status|dshc-board-card-block|dshc-board-card-foot|dshc-board-card-run-group|dshc-board-card-when|dshc-board-card-cap|dshc-board-card-actions|dshc-board-card-icon|dshc-board-card-action-sep|dshc-board-card-icon|dshc-board-card-icon",
+          "order": "dshc-board-card-top>dshc-board-card-head>dshc-board-card-identity>dshc-board-card-block>dshc-board-card-foot>dshc-board-card-actions"
+        },
+        {
+          "id": "ws_review",
+          "status": "review",
+          "density": "detailed",
+          "tone": "10",
+          "chipTone": "10",
+          "chipText": "companion-life-ui",
+          "titleText": "按 Qwen 取代 ASR 口径改造实时语音语义链",
+          "text": "companion-life-ui12/12未读按 Qwen 取代 ASR 口径改造实时语音语义链Qwen 实时语音受控集成高Qwen 取代 ASR 语义链改造第 2 轮Qwen转写即语义准入不靠置信度回复仍要三关真实Qwen已闭环真机未验收今日 14:55能力 (4/5)",
+          "classes": "dshc-board-card-top|dshc-board-card-top-workspace|dshc-ws-chip|dshc-board-card-identity-icon|dshc-board-card-identity-text|dshc-board-card-flags|dshc-concl-verdict|dshc-concl-verdict-text|dshc-board-badge|dshc-board-card-head|dshc-board-card-title|dshc-board-card-identity|dshc-board-card-identity-row|dshc-board-card-identity-icon|dshc-board-card-field|dshc-board-card-identity-text|dshc-board-card-identity-status|dshc-board-card-identity-row|dshc-board-card-identity-icon|dshc-board-card-field|dshc-board-card-identity-text|dshc-board-card-identity-status|dshc-concl-kw dshc-concl-kw--board|dshc-concl-kw-chip|dshc-concl-kw-text|dshc-concl-kw-chip|dshc-concl-kw-text|dshc-concl-kw-chip|dshc-concl-kw-text|dshc-concl-kw-chip|dshc-concl-kw-text|dshc-concl-kw-chip|dshc-concl-kw-text|dshc-board-card-foot|dshc-board-card-run-group|dshc-board-card-when|dshc-board-card-cap|dshc-board-card-actions|dshc-board-card-icon|dshc-board-card-action-sep|dshc-board-card-icon|dshc-board-card-icon|dshc-board-card-icon|dshc-board-card-icon|dshc-board-card-icon",
+          "order": "dshc-board-card-top>dshc-board-card-head>dshc-board-card-identity>dshc-concl-kw dshc-concl-kw--board>dshc-board-card-foot>dshc-board-card-actions"
+        },
+        {
+          "id": "ws_done",
+          "status": "done",
+          "density": "detailed",
+          "tone": "10",
+          "chipTone": "10",
+          "chipText": "companion-life-ui",
+          "titleText": "实现 companion-life-ui 千问实时语音受控集成",
+          "text": "companion-life-ui实现 companion-life-ui 千问实时语音受控集成Qwen 实时语音受控集成普通Qwen 取代 ASR 语义链改造第 10 轮12/26, 03:00 PM",
+          "classes": "dshc-board-card-top|dshc-board-card-top-workspace|dshc-ws-chip|dshc-board-card-identity-icon|dshc-board-card-identity-text|dshc-board-card-head|dshc-board-card-title|dshc-board-card-identity|dshc-board-card-identity-row|dshc-board-card-identity-icon|dshc-board-card-field|dshc-board-card-identity-text|dshc-board-card-identity-status|dshc-board-card-identity-row|dshc-board-card-identity-icon|dshc-board-card-field|dshc-board-card-identity-text|dshc-board-card-identity-status|dshc-board-card-foot|dshc-board-card-run-group|dshc-board-card-when|dshc-board-card-actions|dshc-board-card-icon|dshc-board-card-action-sep|dshc-board-card-icon|dshc-board-card-icon",
+          "order": "dshc-board-card-top>dshc-board-card-head>dshc-board-card-identity>dshc-board-card-foot>dshc-board-card-actions"
+        }
+      ]
+    },
+    {
+      "label": "compact-or-mixed",
+      "cards": [
+        {
+          "id": "ws_proposed",
+          "status": "proposed",
+          "density": "compact",
+          "tone": "6",
+          "chipTone": "6",
+          "chipText": "voice-gateway",
+          "titleText": "拆分 Qwen 流式转写的灰度准入清单",
+          "text": "拆分 Qwen 流式转写的灰度准入清单voice-gateway",
+          "classes": "dshc-board-card-icon dshc-board-card-density-toggle|dshc-board-card-head|dshc-board-card-title|dshc-board-card-compact-workspace|dshc-ws-chip|dshc-board-card-identity-icon|dshc-board-card-identity-text",
+          "order": "dshc-board-card-icon dshc-board-card-density-toggle>dshc-board-card-head>dshc-board-card-compact-workspace"
+        },
+        {
+          "id": "ws_running",
+          "status": "running",
+          "density": "compact",
+          "tone": "10",
+          "chipTone": "10",
+          "chipText": "companion-life-ui",
+          "titleText": "修复语音链断句后状态未复位",
+          "text": "修复语音链断句后状态未复位companion-life-ui",
+          "classes": "dshc-board-card-icon dshc-board-card-density-toggle|dshc-board-card-head|dshc-board-card-title|dshc-board-card-compact-workspace|dshc-ws-chip|dshc-board-card-identity-icon|dshc-board-card-identity-text",
+          "order": "dshc-board-card-icon dshc-board-card-density-toggle>dshc-board-card-head>dshc-board-card-compact-workspace"
+        },
+        {
+          "id": "ws_blocked",
+          "status": "blocked",
+          "density": "compact",
+          "tone": "4",
+          "chipTone": "4",
+          "chipText": "dsh-commander",
+          "titleText": "恢复 Qwen 流式转写断线重连",
+          "text": "恢复 Qwen 流式转写断线重连dsh-commander",
+          "classes": "dshc-board-card-icon dshc-board-card-density-toggle|dshc-board-card-head|dshc-board-card-title|dshc-board-card-compact-workspace|dshc-ws-chip|dshc-board-card-identity-icon|dshc-board-card-identity-text",
+          "order": "dshc-board-card-icon dshc-board-card-density-toggle>dshc-board-card-head>dshc-board-card-compact-workspace"
+        },
+        {
+          "id": "ws_review",
+          "status": "review",
+          "density": "compact",
+          "tone": "10",
+          "chipTone": "10",
+          "chipText": "companion-life-ui",
+          "titleText": "按 Qwen 取代 ASR 口径改造实时语音语义链",
+          "text": "按 Qwen 取代 ASR 口径改造实时语音语义链companion-life-ui",
+          "classes": "dshc-board-card-icon dshc-board-card-density-toggle|dshc-board-card-head|dshc-board-card-title|dshc-board-card-compact-workspace|dshc-ws-chip|dshc-board-card-identity-icon|dshc-board-card-identity-text",
+          "order": "dshc-board-card-icon dshc-board-card-density-toggle>dshc-board-card-head>dshc-board-card-compact-workspace"
+        },
+        {
+          "id": "ws_done",
+          "status": "done",
+          "density": "compact",
+          "tone": "10",
+          "chipTone": "10",
+          "chipText": "companion-life-ui",
+          "titleText": "实现 companion-life-ui 千问实时语音受控集成",
+          "text": "实现 companion-life-ui 千问实时语音受控集成companion-life-ui",
+          "classes": "dshc-board-card-icon dshc-board-card-density-toggle|dshc-board-card-head|dshc-board-card-title|dshc-board-card-compact-workspace|dshc-ws-chip|dshc-board-card-identity-icon|dshc-board-card-identity-text",
+          "order": "dshc-board-card-icon dshc-board-card-density-toggle>dshc-board-card-head>dshc-board-card-compact-workspace"
+        }
+      ]
+    }
+  ]
+}

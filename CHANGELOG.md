@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.24 — 2026-12-28
+
+### 调整（任务卡：去掉 header 工作区淡底，只保留 3px 工作区色轨）
+
+- **用户反馈**：「现在这个样子太丑了 ① 保留轨道色条，但是吧 header 的背景色去掉」。v0.5.23 加的 header 工作区色淡底整体移除，header 回到 v0.5.22 的中性底色（卡片底 `--dsw-alias-card-fill`），无替代色。
+- **保留**：左缘 3px 工作区色轨（`styles.ts:891` `.dshc-board-card::before`、`--dshc-ws-rail`、`board-colors.ts:101` `workspaceCardToneCss`、`BoardPage.tsx:1890` `data-workspace-tone`）不动；header 的工作区 chip（`dshc-ws-chip`：icon + 工作区名 + 原 chip 配色）原位原样。
+- **删除**：`--dshc-ws-band` 变量与 `color-mix(...14%, transparent)` 输出；`.dshc-board-card-top::before` / `.dshc-board-card-head::before`（详细卡）与紧凑卡 `head::before` / `compact-workspace::before` 淡底伪元素；连带撤销 v0.5.23 为淡底加的 `position: relative` 与 `> * { position:relative; z-index:1 }`。
+- **其余一律未动**：布局、内容、排序、字号、行高、内边距、圆角、边框、间距、DOM 顺序、交互、五状态与紧凑密度、tone 分配与 12 色值、`assignWorkspaceTones` 均未改。
+- **验证**：typecheck PASS；全量 **1326/1326**（测试同步收窄：断言 header 无淡底、`var(--dshc-ws-rail)` 全表只 1 处、`workspaceCardToneCss` 无 color-mix）；build PASS；verify-bundle ok；37 个 client harness 全 PASS。以 v0.5.23 为 before：像素差分 **59,820** 全部在 header 行内（淡底主体 59,092 + 紧邻轨道边缘 728），body/底行/操作行 0，卡外 0；回看 v0.5.22→v0.5.24 仅 2,202 个轨道像素（header 0、body 0）。10 张卡（detailed+compact）text/order/classes 全等；高度 123/123/141/208/139（紧凑 51）两侧一致。证据见 `docs/validation/task-card-workspace-rail-only-2026-12-28/REPORT.md`。
+- **部署**：仅 Client 改动（`lib/client.js` 与 `lib/window.js` 更新、native 未改）；安装 v0.5.24 后需用户**手动重启 DSH 或硬刷新页面**加载新 client；未自动重启。`engines.dsh` 不变。
+
 ## 0.5.23 — 2026-12-28
 
 ### 新增（任务卡工作区色轨 + header 工作区淡底）

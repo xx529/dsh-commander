@@ -89,19 +89,18 @@ export const WORKSPACE_COLOR_CSS_LIGHT = workspaceToneCss('light')
 export const WORKSPACE_COLOR_CSS_DARK = workspaceToneCss('dark')
 
 /**
- * 卡片级工作区色（2026-12-27 v0.5.23）：左侧 3px 色轨 + 顶行淡底共用同一份色调。
+ * 卡片级工作区色（2026-12-27 v0.5.23；v0.5.24 只保留色轨）：左侧 3px 工作区色轨。
  *
  * 与 chip 规则同源同索引：同一个 workspaceId 在 `assignWorkspaceTones` 里拿到的槽位
- * 同时决定 chip 的前景/底色与卡片的轨道/淡底，因此同一工作区在任何泳道、任何状态、
+ * 同时决定 chip 的前景/底色与卡片的轨道色，因此同一工作区在任何泳道、任何状态、
  * 刷新后都是同一色。规则只写 CSS 变量，卡片尺寸/文字/层级一概不参与。
  *
- * 色轨取调色板前景色（深色主题下对卡片底色 ≥8.5:1，浅色主题下 ≥4.9:1）；
- * 顶行淡底取同一色的 14% 叠加（color-mix 现算，深浅主题各自动适配），
- * 与卡片底色保持可见差，同时卡内正文对比度仍 ≥9:1。
+ * 色轨取调色板前景色（深色主题下对卡片底色 ≥8.5:1，浅色主题下 ≥4.9:1）。
+ * v0.5.24 按用户要求去掉了 header 淡底，因此只输出色轨变量。
  */
 export function workspaceCardToneCss(theme: 'light' | 'dark'): string {
   return WORKSPACE_TONES
-    .map((tone, index) => `.dshc-board-card[data-workspace-tone='${String(index)}'] { --dshc-ws-rail: ${tone[theme].fg}; --dshc-ws-band: color-mix(in srgb, ${tone[theme].fg} 14%, transparent); }`)
+    .map((tone, index) => `.dshc-board-card[data-workspace-tone='${String(index)}'] { --dshc-ws-rail: ${tone[theme].fg}; }`)
     .join('\n')
 }
 

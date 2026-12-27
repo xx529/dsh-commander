@@ -878,15 +878,15 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-card[data-status='review'] { --dshc-card-status: var(--dshc-col-review); }
 .dshc-board-card[data-status='done'] { --dshc-card-status: var(--dshc-col-done); }
 .dshc-board-card[data-pending-dispatch='true'] { box-shadow: inset 0 0 0 1px var(--dsw-alias-border-selected); }
-/* ---------------------------------------------------------------- 工作区色（v0.5.23）
- * 只做两处视觉：左缘 3px 工作区色轨 + 顶行工作区淡底。两者都只读 CSS 变量
- * （由 board-colors.ts 按 data-workspace-tone 注入，与工作区 chip 同源同槽位），
- * 不参与布局：色轨与淡底都是绝对定位伪元素，卡片尺寸、字号、间距、层级顺序与文案
- * 都保持原样。未知工作区不渲染色轨/淡底（保持原外观）。
+/* ---------------------------------------------------------------- 工作区色轨（v0.5.24）
+ * 只保留左缘 3px 工作区色轨（绝对定位 ::before，不参与盒模型）：颜色来自
+ * board-colors.ts 按 data-workspace-tone 注入的 --dshc-ws-rail，与工作区 chip 同源同槽位，
+ * 同一工作区跨状态 / 泳道 / 刷新恒定。未知工作区不渲染色轨（保持原外观）。
+ * v0.5.24 按用户要求去掉了 header 的工作区淡底（淡底变量及所有 header ::before），
+ * header 恢复 v0.5.22 的中性底色；工作区 chip 保持原位原样。
  */
 .dshc-board-card {
   --dshc-ws-rail: transparent;
-  --dshc-ws-band: transparent;
 }
 .dshc-board-card::before {
   /* 几何复刻 v0.2.31 的 border-left: 3px：越过 1px 卡框压在卡外缘，宽度/圆角一致，
@@ -900,27 +900,10 @@ ${BOARD_COLOR_CSS_DARK}
 /* 顶行（所有状态列统一）：工作区 chip（保留颜色底 + 文件夹 icon + 文本）与右侧角标同行；
    标题单独下一行，不再与角标争抢首行宽度。 */
 .dshc-board-card-top {
-  position: relative;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 3px 6px; min-width: 0; min-height: 24px;
   /* 顶行是独立 flex 容器：chip 用满行内剩余宽度（由 wrapper 约束），不再为角标预留 30px。 */
   --dshc-board-ws-chip-reserve: 0px;
 }
-/* header 工作区淡底（v0.5.23 第二处改动）：只覆盖 header 区＝顶行（工作区 chip / 角标）
-   + 标题行，用绝对定位伪元素画在卡片内边缘上方，不参与任何盒模型计算，行高 / 间距 /
-   字号 / 文案位置与改动前完全一致（卡高零变化）。颜色取工作区淡底。 */
-.dshc-board-card-top::before {
-  content: ''; position: absolute; inset: -8px -10px -3px;
-  background: var(--dshc-ws-band);
-  border-radius: 9px 9px 0 0;
-  pointer-events: none; z-index: 0;
-}
-.dshc-board-card-head::before {
-  content: ''; position: absolute; inset: 0 -10px 0;
-  background: var(--dshc-ws-band);
-  pointer-events: none; z-index: 0;
-}
-.dshc-board-card-top > *,
-.dshc-board-card-head > * { position: relative; z-index: 1; }
 .dshc-board-card-top-workspace { flex: 0 1 auto; min-width: 0; max-width: 100%; display: flex; align-items: center; }
 /* 角标组是整体：一行放不下时整组换到下一行（右对齐），不再由内部 flex-wrap 把单个角标拆出去。
    4/5 个角标时用确定性网格（2×2 / 3+2）保持行对齐；1–3 个在四档宽度都能单行。 */
@@ -930,7 +913,7 @@ ${BOARD_COLOR_CSS_DARK}
 }
 .dshc-board-card-top .dshc-board-card-flags[data-flag-count='5'] { display: grid; grid-template-columns: repeat(3, auto); justify-content: end; }
 /* 标题行：独立主标题（详细卡）；紧凑卡仍与 ownerTag 共用。 */
-.dshc-board-card-head { position: relative; display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.dshc-board-card-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .dshc-board-card-title {
   flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; line-height: var(--dshc-board-title-line);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
@@ -1740,21 +1723,6 @@ ${WORKSPACE_CARD_TONE_CSS_LIGHT}
   white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal;
 }
 .dshc-board-card-compact-workspace { display: flex; align-items: center; min-width: 0; height: 16px; }
-/* 紧凑卡：header 区 = 标题行 + 工作区行（chip 所在行）。淡底由两段伪元素拼成连续色带，
-   同样不参与盒模型；chip、标题、活动指示器的位置与尺寸保持原样。 */
-.dshc-board-card[data-density='compact'] .dshc-board-card-head::before {
-  content: ''; position: absolute; inset: -7px -10px -3px;
-  background: var(--dshc-ws-band); border-radius: 9px 9px 0 0;
-  pointer-events: none; z-index: 0;
-}
-.dshc-board-card[data-density='compact'] .dshc-board-card-head > * { position: relative; z-index: 1; }
-.dshc-board-card[data-density='compact'] .dshc-board-card-compact-workspace { position: relative; }
-.dshc-board-card[data-density='compact'] .dshc-board-card-compact-workspace::before {
-  content: ''; position: absolute; inset: 0 -10px -7px;
-  background: var(--dshc-ws-band); border-radius: 0 0 9px 9px;
-  pointer-events: none; z-index: 0;
-}
-.dshc-board-card[data-density='compact'] .dshc-board-card-compact-workspace > * { position: relative; z-index: 1; }
 /* 与工作区行同选择器、放在后面的覆盖：即使行内还有活动指示器，也让 chip 先按内容
    取宽，再由同一 flex 行按需收缩（覆盖更早的「预留 74px」静态上限）。 */
 .dshc-board-card[data-density='compact'] .dshc-board-card-compact-workspace .dshc-ws-chip {

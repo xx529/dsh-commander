@@ -1,11 +1,11 @@
 /**
- * 任务卡「工作区色」两处改动（2026-12-27，v0.5.23）的回归约束。
+ * 任务卡「工作区色轨」的回归约束（v0.5.23 加、v0.5.24 收窄为只留色轨）。
  *
- * 用户只批准两处：① 左侧色轨按工作区着色；② header 区加工作区色淡底 + 显示工作区名称。
- * 其余布局 / 内容 / 排版一律不动。这里锁住四条：
+ * 用户 v0.5.24 的决定：保留左侧 3px 工作区色轨，**去掉 header 的工作区色淡底**；
+ * header 里的工作区 chip 保持原位原样；其余布局 / 内容 / 排版一律不动。这里锁住：
  *   1) 卡片色只来自工作区色调（与 data-status 无关），同一工作区在任何状态/泳道恒定；
- *   2) 色轨与淡底都是绝对定位伪元素，不参与盒模型（不改卡片外框、不改 padding/字号）；
- *   3) 深色主题下色轨对卡片底 ≥4.5:1、淡底对卡片底可见（≥1.25:1），正文仍 ≥7:1；
+ *   2) 只剩一个绝对定位 ::before 色轨（不参与盒模型）；header 上没有任何淡底规则/变量；
+ *   3) 深色主题下色轨对卡片底 ≥4.5:1，浅色主题 ≥4.5:1；
  *   4) 卡片信息结构（工作区 chip / 标题 / 需求 / 会话 / 轮次 / 底行）与改动前一致。
  */
 import test from 'node:test'
@@ -53,14 +53,6 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-/** 淡底是 fg 14% 叠加在卡片底色上：把它合成为实际像素再做对比度。 */
-function mixOver(fg: string, base: string, alpha: number): string {
-  const f = hexToRgb(fg)
-  const b = hexToRgb(base)
-  const out = f.map((channel, index) => Math.round(alpha * channel + (1 - alpha) * b[index]!))
-  return `#${out.map(channel => channel.toString(16).padStart(2, '0')).join('')}`
-}
-
 const DARK_CARD = '#1b1e23'
 const LIGHT_CARD = '#ffffff'
 
@@ -102,7 +94,7 @@ test('same workspace keeps the same tone across states and lanes', () => {
   assert.equal(repeated.size, 2)
 })
 
-test('rail and header tint are absolutely positioned and change no geometry', () => {
+test('only the rail remains: absolutely positioned, no geometry change, header tint gone', () => {
   const rail = block(STYLES, '.dshc-board-card::before')
   assert.match(rail, /position:\s*absolute;/u)
   assert.match(rail, /inset:\s*-1px auto -1px -1px;/u)
@@ -112,52 +104,60 @@ test('rail and header tint are absolutely positioned and change no geometry', ()
   const card = block(STYLES, '.dshc-board-card')
   assert.match(card, /padding:\s*8px 10px;/u)
   assert.doesNotMatch(card, /border-left:\s*3px/u)
-  // 变量默认值单独一段，不与基础盒模型块混写（避免改动原有声明）。
-  assert.match(STYLES, /\.dshc-board-card \{\s*--dshc-ws-rail: transparent;\s*--dshc-ws-band: transparent;\s*\}/u)
-  // 淡底同样是伪元素：顶行只加 position:relative 定位上下文，display/gap/min-height 原样。
+  // 只剩一个工作区色变量（--dshc-ws-rail）；淡底变量/规则彻底删除。
+  assert.match(STYLES, /\.dshc-board-card \{\s*--dshc-ws-rail: transparent;\s*\}/u)
+  assert.equal(STYLES.includes('dshc-ws-band'), false)
+  assert.equal(STYLES.includes('color-mix(in srgb, var(--dshc-ws-rail)'), false)
+  // header 区（顶行 / 标题行 / 紧凑卡工作区行）没有任何着色伪元素。
+  assert.equal(STYLES.includes('.dshc-board-card-top::before'), false)
+  assert.equal(STYLES.includes('.dshc-board-card-head::before'), false)
+  assert.equal(STYLES.includes(".dshc-board-card[data-density='compact'] .dshc-board-card-head::before"), false)
+  assert.equal(STYLES.includes(".dshc-board-card[data-density='compact'] .dshc-board-card-compact-workspace::before"), false)
+  assert.equal(STYLES.includes('[data-workspace-tone] .dshc-board-card-top'), false)
+  assert.equal(STYLES.includes('[data-workspace-tone] .dshc-board-card-head'), false)
+  // 渲染出来的工作区色只用在 ::before 色轨上（全表仅此一处 var 引用）。
+  assert.equal((STYLES.match(/var\(--dshc-ws-rail\)/gu) ?? []).length, 1)
+  // 顶行 / 标题行 / 紧凑卡工作区行恢复 v0.5.22 的中性布局（无 position:relative 定位上下文）。
   const top = block(STYLES, '.dshc-board-card-top')
-  assert.match(top, /position:\s*relative;/u)
+  assert.doesNotMatch(top, /position:\s*relative;/u)
   assert.match(top, /display:\s*flex;/u)
   assert.match(top, /gap:\s*3px 6px;/u)
   assert.match(top, /min-height:\s*24px;/u)
   assert.doesNotMatch(top, /(?:^|[\s;])(?:margin|padding):/u)
-  const tint = block(STYLES, '.dshc-board-card-top::before')
-  assert.match(tint, /position:\s*absolute;/u)
-  assert.match(tint, /background:\s*var\(--dshc-ws-band\);/u)
-  assert.match(tint, /pointer-events:\s*none;/u)
+  const head = block(STYLES, '.dshc-board-card-head')
+  assert.doesNotMatch(head, /position:\s*relative;/u)
+  assert.match(head, /align-items:\s*flex-start;/u)
+  assert.match(block(STYLES, '.dshc-board-card-compact-workspace'), /height:\s*16px;/u)
   // 标题行继续沿用原来的字号与行高。
   assert.match(block(STYLES, '.dshc-board-card-title'), /font-size:\s*13\.5px;/u)
 })
 
-test('dark theme: rail and tint stay readable and are not green/red-only signals', () => {
+test('dark and light theme rails stay readable and are not green/red-only signals', () => {
   let minRail = Number.POSITIVE_INFINITY
-  let minBand = Number.POSITIVE_INFINITY
-  let minText = Number.POSITIVE_INFINITY
   for (const tone of WORKSPACE_TONES) {
     minRail = Math.min(minRail, contrast(tone.dark.fg, DARK_CARD))
-    const band = mixOver(tone.dark.fg, DARK_CARD, 0.14)
-    minBand = Math.min(minBand, contrast(band, DARK_CARD))
-    minText = Math.min(minText, contrast('#e6e8eb', band))
     // 浅色主题也不能低于 4.5:1（轨道在近白卡片上）。
     assert.ok(contrast(tone.light.fg, LIGHT_CARD) >= 4.5, `light rail too low for ${tone.light.fg}`)
   }
   assert.ok(minRail >= 4.5, `dark rail contrast ${String(minRail)} below 4.5`)
-  assert.ok(minBand >= 1.25, `dark header tint contrast ${String(minBand)} too low to see`)
-  assert.ok(minText >= 7, `card text on tint ${String(minText)} below 7:1`)
   // 色相不只靠红绿：调色板里绿系（green/lime）与红系（rose/orange）各只有两席，其余 8 席为冷/中性色。
   const hues = WORKSPACE_TONES.map(tone => tone.dark.fg)
   assert.equal(new Set(hues).size, hues.length, 'tones must be distinct')
 })
 
-test('tint CSS keeps a single colour source and 14% strength on both themes', () => {
+test('workspaceCardToneCss emits the rail variable only (no band, no colour-mix)', () => {
   const dark = workspaceCardToneCss('dark')
   const light = workspaceCardToneCss('light')
   assert.equal(dark.split('\n').length, WORKSPACE_TONE_COUNT)
   assert.equal(light.split('\n').length, WORKSPACE_TONE_COUNT)
-  for (const tone of WORKSPACE_TONES) {
-    assert.ok(dark.includes(`--dshc-ws-band: color-mix(in srgb, ${tone.dark.fg} 14%, transparent);`))
-    assert.ok(light.includes(`--dshc-ws-band: color-mix(in srgb, ${tone.light.fg} 14%, transparent);`))
+  for (let tone = 0; tone < WORKSPACE_TONE_COUNT; tone += 1) {
+    assert.ok(dark.includes(`--dshc-ws-rail: ${WORKSPACE_TONES[tone]!.dark.fg}; }`))
+    assert.ok(light.includes(`--dshc-ws-rail: ${WORKSPACE_TONES[tone]!.light.fg}; }`))
   }
+  assert.equal(dark.includes('dshc-ws-band'), false)
+  assert.equal(light.includes('dshc-ws-band'), false)
+  assert.equal(dark.includes('color-mix'), false)
+  assert.equal(light.includes('color-mix'), false)
 })
 
 test('card information structure is unchanged (workspace chip, title, requirement, session, round, foot)', () => {
