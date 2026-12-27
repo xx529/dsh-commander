@@ -88,3 +88,22 @@
 ## 6. 发布与安装
 
 见下节（发布后回填）。
+
+- **版本**：`0.5.23 → 0.5.24`；发布前 `git fetch origin` 对齐 `origin/master` = `e71b77d`（v0.5.23），无并行改动。
+- **实现提交**：`de0a6abe99c39900887800182d1f164785b06c0c`；**annotated tag** `v0.5.24`（tag object `a181a120…` → `de0a6ab…`，`git cat-file -t` = `tag`）；已 push `master` 与 tag（`evidence/refs.txt`）。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.24>（`evidence/gh-release-view.json`）。
+- **Release 资产**（回下载 SHA 与本地一致，`evidence/assets.sha256`）：
+  - `dsh-commander-0.5.24-release.tgz` — SHA256 `d8c1eebf801af66d410432e5d1370b900226f8f9868cbfe8d7087f447526bb82`（3,200,701 B；117 files；解包后无 `scripts.prepare`、version=0.5.24；`lib/client.js` `de340311…` / `lib/window.js` `ca12b929…` / native `ad975b38…` 与仓库构建一致）；
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38…`（5,799,808 B，native 未改）；
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`（99 B）。
+- **安装 desktop profile**：先备份旧包（0.5.23）到 `/tmp/dsh-commander-before-release-v0.5.24-20261228-015126/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（`application: applied`）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.24/dsh-commander-0.5.24-release.tgz` → **version 0.5.24，application `restart-required`**（`restartReason: unmanaged-plugin`，warnings []）；**未自动重启**。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.24`、无 `prepare`、profile 依赖指向 v0.5.24 release tarball；安装后的 `lib/client.js` / `lib/window.js` / native shell SHA 与仓库构建逐项一致；已装 `client.js` 内 `dshc-ws-band` 出现 0 次、`dshc-ws-rail` 仍在。
+- **生效方式**：仅 Client 改动 → 用户**手动重启 DSH**（或页面硬刷新 / ⌘R）加载新 client；未自动重启、未创建任何重启任务。
+
+## 7. 结论关键词（≤16 字）
+
+- `positive` 淡底已删，轨道仍在
+- `neutral` header 回到中性底色
+- `positive` 其余像素零变化
+- `positive` 1326 测试全绿
+- `risk` 已装未重启，待手动生效
