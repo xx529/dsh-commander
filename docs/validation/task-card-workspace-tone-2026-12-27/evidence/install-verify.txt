@@ -1,0 +1,5 @@
+installed: dsh-commander 0.5.23 prepare=False
+profile dep: "dsh-commander": "https://github.com/xx529/dsh-commander/releases/download/v0.5.23/dsh-commander-0.5.23-release.tgz"
+eb87ced5e2afe725ee7a6d8a7307a99c3786dd486e48b907b9a234f6a90c5ccc  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+07597eafe8a487c1ad8ee1408475b0df3879eff9b23860cde680425a70a63f49  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
