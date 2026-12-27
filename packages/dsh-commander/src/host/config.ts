@@ -291,11 +291,18 @@ export const BOARD_TITLE_MAX = 200
 export const REQUIREMENT_MAX = 80
 /** 任务依赖数量上限（dependsOn；≤20，仍保留无环/自依赖/重复/终态校验）。 */
 export const DEPENDS_ON_MAX = 20
-/** M3：turn/end 注入文本上限（整条，含元数据行与截断标记；不得超投递上限 PROMPT_TEXT_MAX=8192）。 */
+/**
+ * M3：turn/end 注入文本上限的**默认值**（整条，含元数据行与截断标记）。
+ * 运行期实际值走 ConfigRecord.injection.maxChars（缺省/非法回退此默认 8192）。
+ */
 export const INJECTION_TEXT_MAX = 8_192
-/** M3：截断保留的头部上限；尾部用剩余预算（约 2KB 减去标记与元数据行）。 */
+/** 可配置范围：过小会只剩标记/无意义，过大易挤爆上下文与 token；建议 2048–16384。 */
+export const INJECTION_TEXT_MAX_MIN = 1_024
+export const INJECTION_TEXT_MAX_LIMIT = 32_768
+export const INJECTION_TEXT_MAX_RECOMMENDED_MIN = 2_048
+export const INJECTION_TEXT_MAX_RECOMMENDED_MAX = 16_384
+/** M3：截断保留的头部上限；尾部用剩余预算（max - head - 标记预留）。 */
 export const INJECTION_HEAD_MAX = 6_144
-export const INJECTION_TAIL_MAX = 2_048
 /** M3：注入投递失败补一次（之后无论成败写 lastInjected，避免风暴）。 */
 export const INJECTION_RETRY_MAX = 1
 /** M3：允许注入的 turn/end reason。 */
@@ -344,10 +351,22 @@ export const REWORK_COMMENT_MAX = 1_000
 export const WORK_SESSIONS_MAX = 200
 /** M1 不启用 turn/end 注入（M3）；只做 turn/start 的 queued→running 机械状态更新。 */
 export const INJECTION_ENABLED = false
-/** turn-end 注入文本截断（沿用 plan §7.2；M3 使用，M1 仅保留纯函数与测试）。 */
-export const INJECTION_MAX_BYTES = 8192
-export const INJECTION_HEAD_BYTES = 6144
-export const INJECTION_TAIL_BYTES = 2048
+
+/**
+ * 可选的注入配置（ConfigRecord.injection；旧配置缺省 = 8192）。
+ * maxChars 是 [session-reply] 注入整条文本的截断预算（Unicode 码点，含元数据行与截断标记）。
+ */
+export interface InjectionConfig {
+  maxChars?: number
+}
+
+/** 读取截断最大字符数：缺省/非法/越界回退默认 8192（写入侧已校验；这里只兜底旧数据）。 */
+export function resolveInjectionMaxChars(injection: { maxChars?: unknown } | undefined): number {
+  const raw = injection?.maxChars
+  if (typeof raw !== 'number' || !Number.isInteger(raw)) return INJECTION_TEXT_MAX
+  if (raw < INJECTION_TEXT_MAX_MIN || raw > INJECTION_TEXT_MAX_LIMIT) return INJECTION_TEXT_MAX
+  return raw
+}
 
 // ---------------------------------------------------------------- R1 会话轮换 / 交接简报
 /** 轮换周期（天）允许范围与默认值。 */

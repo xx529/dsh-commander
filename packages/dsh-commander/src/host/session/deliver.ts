@@ -112,6 +112,12 @@ export interface DeliverDeps {
   binding: BindingService
   isBusy: () => boolean
   logger?: { warn?: (message: string) => void }
+  /**
+   * 读取「截断最大字符数」（ConfigRecord.injection.maxChars，缺省 8192）。
+   * 只用于放宽**上下文注入**的投递准入上限：max(PROMPT_TEXT_MAX, 该值)；
+   * 指挥官聊天手动消息（deliverUserMessage）始终卡 PROMPT_TEXT_MAX=8192，不随该配置变。
+   */
+  getInjectionMaxChars?: () => number
 }
 
 export function createDeliverer(deps: DeliverDeps) {
@@ -172,17 +178,23 @@ export function createDeliverer(deps: DeliverDeps) {
     return (found as { agent?: AgentLike }).agent
   }
 
-  /** 绑定/长度校验（两条投递路径共用）。 */
-  const admit = (text: string): { trimmed: string; sessionId: string } => {
+  /** 绑定/长度校验（两条投递路径共用；limit 由调用方决定）。 */
+  const admit = (text: string, limit = PROMPT_TEXT_MAX): { trimmed: string; sessionId: string } => {
     const trimmed = String(text ?? '').trim()
     if (trimmed.length === 0) throw new DeliverError('invalid_request', 'text must not be empty')
-    if (Array.from(trimmed).length > PROMPT_TEXT_MAX) throw new DeliverError('invalid_request', `text exceeds ${PROMPT_TEXT_MAX} characters`)
+    if (Array.from(trimmed).length > limit) throw new DeliverError('invalid_request', `text exceeds ${limit} characters`)
     const view = deps.binding.view()
     if (view.status === 'unbound' || view.binding.sessionId === '') throw new DeliverError('binding_required', 'commander is not bound')
     if (view.status === 'broken') throw new DeliverError('binding_broken', view.brokenReason ?? 'commander session is missing')
     if (deps.binding.getStatus() === 'broken') throw new DeliverError('binding_broken', 'commander session is missing')
     return { trimmed, sessionId: view.binding.sessionId }
   }
+
+  /**
+   * 上下文注入的投递准入上限：底限 PROMPT_TEXT_MAX（8192），配置调大时同步放宽到该值。
+   * 这样 [session-reply] 按新上限截断后的整条文本不会被投递校验拒绝；调小配置不会收紧其它注入。
+   */
+  const contextTextLimit = (): number => Math.max(PROMPT_TEXT_MAX, deps.getInjectionMaxChars?.() ?? PROMPT_TEXT_MAX)
 
   /**
    * 投递一条用户消息。校验顺序（m0-contract-patch §1.3 固定）：
@@ -227,7 +239,7 @@ export function createDeliverer(deps: DeliverDeps) {
    * 只有宿主没有可恢复 Agent（旧版本/测试桩）才回退 prompt，并在日志里标明 source 会退化为 user。
    */
   async function deliverContextMessage(text: string, requestId: string, options: ContextDeliveryOptions): Promise<DeliverResult> {
-    const { trimmed, sessionId } = admit(text)
+    const { trimmed, sessionId } = admit(text, contextTextLimit())
     if (requestId !== '' && alreadyDelivered(requestId)) {
       return { accepted: true, queued: false, busy: deps.isBusy(), sessionId }
     }

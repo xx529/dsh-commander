@@ -202,6 +202,44 @@ test('PUT /commander/config persists dispatch confirm timeout and GET exposes it
   disposeAll(host.ctx)
 })
 
+test('PUT /commander/config persists injection.maxChars (default 8192) and rejects invalid values', async () => {
+  const host = await createHost()
+  const initial = await invoke(host, 'GET', '/commander/config')
+  assert.equal((initial.body as { config: { injection: { maxChars: number } } }).config.injection.maxChars, 8192)
+
+  const saved = await invoke(host, 'PUT', '/commander/config', { injection: { maxChars: 2000 }, requestId: 'req_cfg_inj_1' })
+  assert.equal(saved.status, 200)
+  assert.equal((saved.body as { config: { injection: { maxChars: number } } }).config.injection.maxChars, 2000)
+  const stored = tableOf(host.storage, 'config').get('singleton') as { injection?: { maxChars?: number } }
+  assert.equal(stored.injection?.maxChars, 2000)
+  const after = await invoke(host, 'GET', '/commander/config')
+  assert.equal((after.body as { config: { injection: { maxChars: number } } }).config.injection.maxChars, 2000)
+
+  const badValues: unknown[] = [1023, 32769, 1.5, 0, -1, '2000', null]
+  for (const [index, value] of badValues.entries()) {
+    const bad = await invoke(host, 'PUT', '/commander/config', { injection: { maxChars: value }, requestId: `req_cfg_inj_bad_${index}` })
+    assert.equal(bad.status, 400, `value=${String(value)}`)
+    const failure = bad.body as { code: string; field: string; message: string }
+    assert.equal(failure.code, 'invalid_request')
+    assert.equal(failure.field, 'injection.maxChars')
+    assert.match(failure.message, /1024\.\.32768/u)
+  }
+  const unknown = await invoke(host, 'PUT', '/commander/config', { injection: { foo: 1 }, requestId: 'req_cfg_inj_unknown' })
+  assert.equal(unknown.status, 400)
+
+  // 被拒的写入不落库：仍保持上一次合法值。
+  const unchanged = await invoke(host, 'GET', '/commander/config')
+  assert.equal((unchanged.body as { config: { injection: { maxChars: number } } }).config.injection.maxChars, 2000)
+
+  // 边界值可保存，并可改大/改小。
+  const min = await invoke(host, 'PUT', '/commander/config', { injection: { maxChars: 1024 }, requestId: 'req_cfg_inj_min' })
+  assert.equal(min.status, 200)
+  const max = await invoke(host, 'PUT', '/commander/config', { injection: { maxChars: 32768 }, requestId: 'req_cfg_inj_max' })
+  assert.equal(max.status, 200)
+  assert.equal((max.body as { config: { injection: { maxChars: number } } }).config.injection.maxChars, 32768)
+  disposeAll(host.ctx)
+})
+
 test('GET /commander/config returns display view and reflects PUT (client settings bootstrap)', async () => {
   const host = await createHost()
   const initial = await invoke(host, 'GET', '/commander/config')
@@ -613,4 +651,3 @@ test('legacy domain spec declares 6 JSON tables incl board_edits; runtime is con
   assert.equal(commanderDomainSpec.layout, 'per-record') // ARCHITECTURE §3.1/plan §4.1：缺省会被按 single 打开
   assert.deepEqual(Object.keys(commanderConfigSpec.tables), ['config'])
 })
-

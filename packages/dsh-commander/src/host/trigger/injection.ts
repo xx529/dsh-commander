@@ -2,7 +2,7 @@
 // 触发：work 会话 + 有任务绑定 + reason 允许集 + 无未配对 approval/asked + userQuestions.active 为空。
 // 归属：同一会话可承载多个任务（sessions link 只存最后一个），按 prompt/turn 解析到正确 task
 //（source.rpcId → DispatchRecord.requestId；旧记录兜底 brief 原文；再兜底唯一活跃任务/link）。
-// 去重按 taskId（link 正好指向该任务时仍写 lastInjected）；头 6KB + 尾 2KB 截断；忙时同 session 按 turn 排队；
+// 去重按 taskId（link 正好指向该任务时仍写 lastInjected）；头 6KB + 剩余预算给尾的截断（上限可配置）；忙时同 session 按 turn 排队；
 // 不写任务记录、不轮询、不注入审批内容。
 import { INJECTION_HEAD_MAX, INJECTION_REASONS, INJECTION_RETRY_MAX, INJECTION_TEXT_MAX } from '../config.ts'
 import type { SessionLinkRecord } from '../schema.ts'
@@ -47,6 +47,8 @@ export interface TurnReplyInjectorDeps {
   logger?: { warn?: (message: string) => void }
   /** 合并窗口（忙时同 session 连续停止合并；测试可缩短/置 0）。 */
   mergeWindowMs?: number
+  /** 读取当前 [session-reply] 截断上限（每次注入时读，配置热更新对下一轮生效；缺省 8192）。 */
+  getInjectionTextMax?: () => number
 }
 
 export type InjectionOutcome =
@@ -70,13 +72,17 @@ const INJECTED_TASK_MAX = 256
 const TRUNCATION_MARKER_RESERVE = 32
 
 /**
- * 头尾截断到 `max` 字符（含截断标记），默认 INJECTION_TEXT_MAX。
- * 整段注入必须 ≤ 投递上限（PROMPT_TEXT_MAX，同为 8192）：正文 + 元数据行一起算，否则长回复永远投递失败。
+ * 头尾截断到 `max` 字符（含截断标记），默认 INJECTION_TEXT_MAX（8192）。
+ * 预算：head = min(6144, max - 32)，tail = max - head - 32；标记预留 32 保证整段不超 `max`。
+ * 默认 8192 时与旧实现完全一致（max 足够大：head 6144，tail = max - 6144 - 32）。
+ * 整段注入（正文 + 元数据行）由 buildInjectionText 按同一上限扣减，保证 ≤ max。
  */
 export function truncateInjectionText(text: string, max = INJECTION_TEXT_MAX): { text: string; truncated: boolean } {
   const chars = Array.from(text)
   if (chars.length <= max) return { text, truncated: false }
-  const headLen = Math.min(INJECTION_HEAD_MAX, Math.max(0, max - 1))
+  // 旧实现 head = min(6144, max - 1)：当 max 小于 6144+32 时 head 会挤掉标记预算导致输出超过 max。
+  // 现在 head 同样给截断标记让出 32；max 足够大时仍是 6144，默认行为不变。
+  const headLen = Math.min(INJECTION_HEAD_MAX, Math.max(0, max - TRUNCATION_MARKER_RESERVE))
   const tailLen = Math.max(0, max - headLen - TRUNCATION_MARKER_RESERVE)
   const head = chars.slice(0, headLen).join('')
   const tail = tailLen === 0 ? '' : chars.slice(chars.length - tailLen).join('')
@@ -84,13 +90,14 @@ export function truncateInjectionText(text: string, max = INJECTION_TEXT_MAX): {
   return { text: tail === '' ? `${head}${marker}` : `${head}${marker}\n${tail}`, truncated: true }
 }
 
-export function buildInjectionText(input: { text: string; taskId: string; sessionId: string; turnId: string; seq: number }): { text: string; truncated: boolean } {
+export function buildInjectionText(input: { text: string; taskId: string; sessionId: string; turnId: string; seq: number; maxChars?: number }): { text: string; truncated: boolean } {
   const stripped = String(input.text ?? '').trim()
   const body = stripped === '' ? EMPTY_REPLY_TEXT : `[session-reply] ${stripped}`
   const trailer = (truncated: boolean): string =>
     `\n---\ntaskId=${input.taskId} sessionId=${input.sessionId} turnId=${input.turnId} seq=${input.seq} truncated=${truncated}`
-  // 元数据行占掉的字符要从正文预算里扣，保证整条注入 ≤ INJECTION_TEXT_MAX（投递校验同样卡 8192）。
-  const bodyMax = Math.max(1, INJECTION_TEXT_MAX - Array.from(trailer(true)).length)
+  // 元数据行占掉的字符要从正文预算里扣，保证整条注入 ≤ maxChars（上下文投递上限 = max(8192, maxChars)）。
+  const maxChars = input.maxChars ?? INJECTION_TEXT_MAX
+  const bodyMax = Math.max(1, maxChars - Array.from(trailer(true)).length)
   const truncated = truncateInjectionText(body, bodyMax)
   return { text: `${truncated.text}${trailer(truncated.truncated)}`, truncated: truncated.truncated }
 }
@@ -274,7 +281,10 @@ export function createTurnReplyInjector(deps: TurnReplyInjectorDeps) {
       return { status: 'deduped', sessionId }
     }
     const text = lastAssistant !== undefined ? textOfAssistantEvent(lastAssistant) : ''
-    const built = buildInjectionText({ text, taskId: task.id, sessionId, turnId, seq: lastSeq })
+    const built = buildInjectionText({
+      text, taskId: task.id, sessionId, turnId, seq: lastSeq,
+      maxChars: deps.getInjectionTextMax?.() ?? INJECTION_TEXT_MAX,
+    })
     const requestId = `inject-${task.id}-${turnId}-${lastSeq}`
     const delivered = await attemptDelivery(built.text, requestId, { sessionId, taskId: task.id })
     const at = now()
@@ -398,7 +408,10 @@ export function createTurnReplyInjector(deps: TurnReplyInjectorDeps) {
       if (!found.ended) return { status: 'skipped', taskId, reason: 'turn_running' }
       const link = workLinkOf(sessionId)
       if (alreadyInjected(taskId, found.turnId, found.seq, link)) return { status: 'skipped', taskId, reason: 'duplicate' }
-      const built = buildInjectionText({ text: found.text, taskId, sessionId, turnId: found.turnId, seq: found.seq })
+      const built = buildInjectionText({
+        text: found.text, taskId, sessionId, turnId: found.turnId, seq: found.seq,
+        maxChars: deps.getInjectionTextMax?.() ?? INJECTION_TEXT_MAX,
+      })
       // 确定性 requestId：deliverer 对上下文注入按 requestId 10 分钟内幂等，重复点击不会刷屏。
       const requestId = `repair-${taskId}-${found.turnId}-${found.seq}`
       const delivered = await attemptDelivery(built.text, requestId, { sessionId, taskId })

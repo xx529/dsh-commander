@@ -984,12 +984,19 @@ export interface BoardConfig {
   dependencyDefaultMode?: 'done' | 'report'
 }
 
+/** `injection` segment of `PUT /commander/config`. */
+export interface InjectionConfig {
+  /** [session-reply] 注入整条文本的截断上限（Unicode 码点，含元数据行与截断标记）；缺省 8192。 */
+  maxChars?: number
+}
+
 /** Partial `PUT /commander/config` request body. */
 export interface ConfigPatch {
   requestId?: string
   commander?: { model?: CommanderModel; agentPreset?: string; rotation?: RotationPatch }
   jev?: JevConfig
   board?: BoardConfig
+  injection?: InjectionConfig
   ui?: UiConfig
 }
 
@@ -1005,6 +1012,7 @@ export interface ConfigView {
   }
   jev?: JevConfig
   board?: BoardConfig
+  injection?: InjectionConfig
   ui?: UiConfig
   updatedAt?: number
 }

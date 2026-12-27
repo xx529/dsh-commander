@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.22 — 2026-12-27
+
+### 新增（「截断最大字符数」做成指挥官配置项）
+
+- **配置**：`ConfigRecord.injection.maxChars`（默认 **8192**，合法范围 **1024–32768** 的整数，建议 2048–16384；单位 Unicode 码点）。旧配置缺省按 8192 处理；`PUT /commander/config` 新增 `injection` 段，非法/越界/非整数返回 `400 invalid_request`（`field='injection.maxChars'`）。`GET /commander/config` 回显解析后的值。
+- **截断预算**：`[session-reply]` 注入每次调用 `buildInjectionText` 时读当前配置。元数据行先扣减，正文 `headLen = min(6144, bodyMax - 32)`、`tailLen = bodyMax - headLen - 32`；默认 8192 仍为头 6144 + 尾 1897（L=119 时），与旧行为一致。修复旧公式在 `max < 6176` 时不给截断标记留预算导致超限的问题；`…[truncated N chars]…` 的 N 仍按实际保留头尾精确计算。删除 `config.ts` 中未引用的 `INJECTION_MAX_BYTES / INJECTION_HEAD_BYTES / INJECTION_TAIL_BYTES` 死常量。
+- **与投递上限的关系（明确不合并）**：`PROMPT_TEXT_MAX = 8192` 保持独立，继续约束指挥官聊天框手动消息；上下文注入的投递准入上限取 `max(8192, maxChars)`——调大时同步放宽到该值，调小不会收紧其它注入/用户消息的 8192 底限。`[task-session-stopped]` 1200/7000、轮换简报 4096、消息环 8192、steer 4000 等各有固定上限，不受此配置影响。
+- **设置页**：指挥官 tab 新增「回复注入截断」卡：输入「截断最大字符数」，显示当前生效值/默认值 8192/单位 Unicode 字符（码点）、可填与建议范围，并写明「管什么 / 不管什么」；客户端先校验非整数与越界并显示可读中文提示、拒绝发 PUT；Host 同样校验。zh/en 字典同步。
+- **生效**：热更新，无需重启；`turn/end` 注入与上下文投递在每次调用时读 `stores.config.get()`，进行中的会话下一轮 `turn/end` 即用新值，已注入消息不回溯。持久化在 `commander` 域 `config` 表 singleton 的 `injection.maxChars`。
+- **验证**：typecheck PASS；全量测试 **1320/1320**（新增 1 个单测文件 9 条 + schema 1 条 + host 集成 1 条）；build PASS；verify-bundle ok；全量 harness PASS（`settings-v4` **63/63**、`smoke` **59/59**、`interact` **277/277**）。实测 20000 字回复：2000 → 整条 1994、头 1878、尾 0、省略 18138；8192 → 整条 8187、头 6144、尾 1926、省略 11946；16384 → 整条 16378、头 6144、尾 10118、省略 3754（元数据行 90 码点）。证据见 `docs/validation/injection-max-chars-config-2026-12-27/REPORT.md`。
+- **部署**：Host 逻辑 + Client 设置页均有改动；安装 v0.5.22 后需用户手动重启 DSH 才加载新 Host 代码（未自动重启）。版本 0.5.22，`engines.dsh` 保持 `>=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0`。
+
 ## 0.5.21 — 2026-12-27
 
 ### 新增（指挥官聊天框渲染 `dsh-ui` 围栏）

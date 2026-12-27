@@ -1181,6 +1181,16 @@ export function mergeUiConfig(current: UiConfig, next: ConfigView | undefined): 
 }
 
 /** Default view of the Jev segment used to seed the settings form. */
+/**
+ * 「截断最大字符数」默认值与可填范围。
+ * 与 Host `src/host/config.ts` 的 INJECTION_TEXT_MAX* 同值；Host 写入校验为最终权威，Client 先拦一次给可读提示。
+ */
+export const INJECTION_TEXT_MAX_DEFAULT = 8192
+export const INJECTION_TEXT_MAX_MIN = 1024
+export const INJECTION_TEXT_MAX_LIMIT = 32768
+export const INJECTION_TEXT_MAX_RECOMMENDED_MIN = 2048
+export const INJECTION_TEXT_MAX_RECOMMENDED_MAX = 16384
+
 export function defaultJevConfig(): { endpoint: string; model: string; apiKeyEnv: string; workspaceThreshold: number; sessionThreshold: number; timeoutMs: number; autoDispatch: boolean; confirmTimeoutMinutes: number } {
   return {
     endpoint: 'https://api.typesafe.ai/v1/systemone',

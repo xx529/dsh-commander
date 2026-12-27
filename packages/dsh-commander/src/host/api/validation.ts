@@ -6,6 +6,9 @@ import {
   JEVA_THRESHOLD_MIN,
   JEV_TIMEOUT_MAX,
   JEV_TIMEOUT_MIN,
+  INJECTION_TEXT_MAX_LIMIT,
+  INJECTION_TEXT_MAX_MIN,
+  PROMPT_TEXT_MAX,
   REQUEST_ID_MAX,
   REQUEST_ID_MIN,
   ROTATION_PERIOD_MAX_DAYS,
@@ -63,7 +66,7 @@ export function validateMessageBody(body: unknown): MessageBody {
   rejectUnknown(record, ['text', 'requestId', 'clientTs', 'injection'], 'body')
   const text = typeof record.text === 'string' ? record.text.trim() : ''
   if (text.length === 0) throw invalid('text is required', 'text')
-  if (Array.from(text).length > 8192) throw invalid('text exceeds 8192 characters', 'text')
+  if (Array.from(text).length > PROMPT_TEXT_MAX) throw invalid(`text exceeds ${PROMPT_TEXT_MAX} characters`, 'text')
   const requestId = requireRequestId(record.requestId)
   if (record.clientTs !== undefined && !isNumber(record.clientTs)) throw invalid('clientTs must be a number', 'clientTs')
   if (record.injection !== undefined && (typeof record.injection !== 'string' || !(MESSAGE_INJECTIONS as readonly string[]).includes(record.injection))) {
@@ -87,6 +90,8 @@ export interface ConfigPatch {
   jev?: { endpoint?: string; model?: string; apiKeyEnv?: string; threshold?: number; workspaceThreshold?: number; sessionThreshold?: number; timeoutMs?: number; autoDispatch?: boolean; confirmTimeoutMinutes?: number }
   board?: { dependencyDefaultMode?: 'done' | 'report' }
   sessionCache?: SessionCacheConfig
+  /** [session-reply] 注入截断预算（Unicode 码点）；只接受范围内的整数。 */
+  injection?: { maxChars?: number }
   ui?: {
     theme?: 'follow' | 'light' | 'dark'
     entryPosition?: 'br' | 'bl'
@@ -104,7 +109,7 @@ export interface ConfigPatch {
 }
 export function validateConfigPatch(body: unknown): ConfigPatch {
   const record = requireObject(body)
-  rejectUnknown(record, ['requestId', 'commander', 'jev', 'board', 'ui', 'sessionCache'], 'body')
+  rejectUnknown(record, ['requestId', 'commander', 'jev', 'board', 'ui', 'sessionCache', 'injection'], 'body')
   const patch: ConfigPatch = {}
   const requestId = parseRequestId(record.requestId)
   if (requestId !== null) patch.requestId = requestId
@@ -250,6 +255,21 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
     }
     patch.sessionCache = out
   }
+  if (record.injection !== undefined) {
+    const injection = requireObject(record.injection)
+    rejectUnknown(injection, ['maxChars'], 'injection')
+    const out: NonNullable<ConfigPatch['injection']> = {}
+    if (injection.maxChars !== undefined) {
+      if (!isInt(injection.maxChars) || injection.maxChars < INJECTION_TEXT_MAX_MIN || injection.maxChars > INJECTION_TEXT_MAX_LIMIT) {
+        throw invalid(
+          `maxChars must be an integer ${INJECTION_TEXT_MAX_MIN}..${INJECTION_TEXT_MAX_LIMIT} (Unicode code points)`,
+          'injection.maxChars',
+        )
+      }
+      out.maxChars = injection.maxChars
+    }
+    patch.injection = out
+  }
   if (record.ui !== undefined) {
     const ui = requireObject(record.ui)
     rejectUnknown(ui, ['theme', 'entryPosition', 'entryEnabled', 'entryPos', 'nativeShell', 'orbActivity', 'orbIncludeQueued'], 'ui')
@@ -291,7 +311,7 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
     }
     patch.ui = out
   }
-  if (patch.commander === undefined && patch.jev === undefined && patch.board === undefined && patch.ui === undefined && patch.sessionCache === undefined) throw invalid('empty config patch')
+  if (patch.commander === undefined && patch.jev === undefined && patch.board === undefined && patch.ui === undefined && patch.sessionCache === undefined && patch.injection === undefined) throw invalid('empty config patch')
   return patch
 }
 

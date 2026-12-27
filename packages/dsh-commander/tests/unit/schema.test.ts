@@ -35,6 +35,21 @@ test('config record validates dispatch confirmation timeout bounds', () => {
   }
 })
 
+test('config record validates injection.maxChars bounds (default 8192, 1024..32768)', () => {
+  const base = defaultConfigRecord(1)
+  assert.equal(base.injection?.maxChars, 8192)
+  for (const value of [1024, 8192, 32768]) {
+    assert.equal(isConfigRecord({ ...base, injection: { maxChars: value } }), true, String(value))
+  }
+  for (const value of [0, 1023, 32769, 1.5, '8192']) {
+    assert.equal(isConfigRecord({ ...base, injection: { maxChars: value } }), false, String(value))
+  }
+  // 旧配置没有 injection 字段仍然合法（读取时按默认 8192 处理）。
+  const legacy = { ...base } as Record<string, unknown>
+  delete legacy.injection
+  assert.equal(isConfigRecord(legacy), true)
+})
+
 test('workspace record validator bounds summary and policy', () => {
   const record = { v: 1, id: 'ws', name: 'WS', path: '/tmp/ws', allowed: true, summary: 'x', summarySource: 'manual', capabilityPolicy: { mode: 'inherit' } }
   assert.equal(isWorkspaceRecord(record), true)

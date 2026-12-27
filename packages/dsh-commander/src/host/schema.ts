@@ -11,6 +11,9 @@ import {
   JEVA_THRESHOLD_MIN,
   JEV_TIMEOUT_MAX,
   JEV_TIMEOUT_MIN,
+  INJECTION_TEXT_MAX,
+  INJECTION_TEXT_MAX_LIMIT,
+  INJECTION_TEXT_MAX_MIN,
   CONCLUSION_TAGS_MAX,
   CONCLUSION_TAG_TEXT_MAX,
   REPORT_MATERIAL_DESCRIPTION_MAX,
@@ -23,6 +26,7 @@ import {
   ROTATION_PERIOD_MAX_DAYS,
   ROTATION_PERIOD_MIN_DAYS,
   resolveSessionCacheConfig,
+  type InjectionConfig,
   type SessionCacheConfig,
 } from './config.ts'
 
@@ -146,6 +150,8 @@ export interface ConfigRecord {
   }
   /** v0.2.15：会话读取缓存/预热配置；缺省走 resolveSessionCacheConfig(undefined)。 */
   sessionCache?: SessionCacheConfig
+  /** 回复注入截断预算；缺省 = 8192（旧配置兼容）。 */
+  injection?: InjectionConfig
   /** 看板待验收已读表；缺省 = 空表（旧配置兼容）。 */
   boardRead?: BoardReadMap
   ui: {
@@ -617,6 +623,13 @@ export const isSessionCacheConfig: Validator<SessionCacheConfig> = (value) =>
   (value.prewarmConcurrency === undefined || isInt(value.prewarmConcurrency)) &&
   (value.prewarmBudgetMs === undefined || isInt(value.prewarmBudgetMs))
 
+export const isInjectionConfig: Validator<InjectionConfig> = (value) =>
+  isObject(value) &&
+  (value.maxChars === undefined ||
+    (isInt(value.maxChars) &&
+      value.maxChars >= INJECTION_TEXT_MAX_MIN &&
+      value.maxChars <= INJECTION_TEXT_MAX_LIMIT))
+
 export const isBoardTaskReadRecord: Validator<BoardTaskReadRecord> = (value) =>
   isObject(value) &&
   (value.lastSeenAt === undefined || isNumber(value.lastSeenAt)) &&
@@ -633,6 +646,7 @@ export const isConfigRecord: Validator<ConfigRecord> = (value) =>
   isCommanderConfig(value.commander) &&
   isJevConfig(value.jev) &&
   (value.sessionCache === undefined || isSessionCacheConfig(value.sessionCache)) &&
+  (value.injection === undefined || isInjectionConfig(value.injection)) &&
   (value.boardRead === undefined || isBoardReadMap(value.boardRead)) &&
   isObject(value.board) &&
   isInt(value.board.archiveAfterDays) &&
@@ -922,6 +936,7 @@ export function defaultConfigRecord(now = Date.now()): ConfigRecord {
     jev: { ...DEFAULT_JEV, keySource: 'env', envVar: DEFAULT_JEV.apiKeyEnv, confirmTimeoutMinutes: DISPATCH_CONFIRM_TIMEOUT_MINUTES_DEFAULT },
     board: { archiveAfterDays: 30, syncUserEdits: true, dependencyDefaultMode: 'done' },
     sessionCache: resolveSessionCacheConfig(undefined),
+    injection: { maxChars: INJECTION_TEXT_MAX },
     ui: { ...DEFAULT_UI, hotkey: '' },
     updatedAt: now,
   }

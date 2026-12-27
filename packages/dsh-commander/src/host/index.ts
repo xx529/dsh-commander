@@ -9,6 +9,7 @@
  *   storageDomain.open → store → config 默认 → binding → api/SSE → session/event 订阅
  */
 import { resolveCommanderConfigSpec, resolveCommanderDomainSpec } from './domain.ts'
+import { resolveInjectionMaxChars } from './config.ts'
 import { fileURLToPath } from 'node:url'
 import { mkdtempSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
@@ -475,7 +476,8 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   ctx.effect(() => () => sessionReconciler.dispose())
 
   // 5) 投递器（懒 resume 由 sessionController.prompt 完成；失败 markBroken）
-  const deliverer = createDeliverer({ ctx, binding, isBusy: () => status.busy, logger })
+  const getInjectionMaxChars = (): number => resolveInjectionMaxChars(stores.config.get().injection)
+  const deliverer = createDeliverer({ ctx, binding, isBusy: () => status.busy, logger, getInjectionMaxChars })
   // 5a-1) 工作会话停止/消失（对账补 review）的指挥官专用注入：背景同步，不复用 [session-reply]。
   sessionStoppedNotice = createSessionStoppedNotifier({ deliverer, logger })
   const stoppedNotice = sessionStoppedNotice
@@ -642,6 +644,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     commanderSessionId: () => stores.config.get().commander.sessionId,
     isBusy: () => status.busy,
     logger,
+    getInjectionTextMax: getInjectionMaxChars,
   })
   ctx.effect(() => {
     const disposable = ctx.on('session/event', (...args: unknown[]) => {

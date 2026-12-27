@@ -14,7 +14,7 @@ import { buildInjectionPreviewTitle } from '../../session/preview-title.ts'
 import { defaultWorkspaceRecord, type ConfigRecord, type WorkspaceRecord } from '../../schema.ts'
 import { resolveJevKey, callJev } from '../../jev/client.ts'
 import { capabilitySummary } from '../../dispatch/capability.ts'
-import { resolveDependencyDefaultMode, resolveDispatchConfirmTimeoutMinutes, resolveJevThresholds, resolveSessionCacheConfig } from '../../config.ts'
+import { resolveDependencyDefaultMode, resolveDispatchConfirmTimeoutMinutes, resolveInjectionMaxChars, resolveJevThresholds, resolveSessionCacheConfig } from '../../config.ts'
 import { resolveRotation, patchRotation } from '../../rotation/config.ts'
 import { RotationError } from '../../rotation/service.ts'
 import { migrateCommanderSchedules, scheduleMigrationFailure, type ScheduleMigrationResult } from '../../schedule/migration.ts'
@@ -539,6 +539,7 @@ export function configView(config: ConfigRecord): Record<string, unknown> {
       dependencyDefaultMode: resolveDependencyDefaultMode(config.board),
     },
     sessionCache: resolveSessionCacheConfig(config.sessionCache),
+    injection: { maxChars: resolveInjectionMaxChars(config.injection) },
     ui: config.ui,
     updatedAt: config.updatedAt,
   }
@@ -594,6 +595,9 @@ export async function handleConfigPut(deps: ApiDeps, body: unknown): Promise<Jso
     }
     if (patch.sessionCache !== undefined) {
       next.sessionCache = { ...current.sessionCache, ...patch.sessionCache }
+    }
+    if (patch.injection !== undefined) {
+      next.injection = { ...current.injection, ...patch.injection }
     }
     return next
   }, nowOf(deps))

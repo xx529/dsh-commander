@@ -142,6 +142,7 @@ const baseView = {
       confirmTimeoutMinutes: 30,
     },
     board: { dependencyDefaultMode: 'done' },
+    injection: { maxChars: 8192 },
     ui: { theme: 'follow', entryEnabled: true, nativeShell: true, orbActivity: 'f', orbIncludeQueued: false },
   },
   configLoaded: true,
@@ -244,6 +245,58 @@ check('changing default enables its save button', depSave?.disabled === false)
 await click(depSave)
 check('dependency default save posts board patch', configPatches.length === 1 && configPatches[0]?.board?.dependencyDefaultMode === 'report', JSON.stringify(configPatches[0] ?? null))
 check('dependency default save shows saved text', panel?.textContent?.includes('依赖默认档位已保存') === true)
+
+// 2026-12-27：指挥官模块新增「截断最大字符数」（injection.maxChars）。
+const injectionCard = [...container.querySelectorAll('.dshc-settings-panel section.dshc-card')]
+  .find(node => node.textContent?.includes('截断最大字符数') === true)
+check('commander module exposes truncation max chars card', injectionCard !== undefined)
+const injectionInput = injectionCard?.querySelector('[data-role="injection-max-chars"]')
+check('truncation max input reads back 8192', injectionInput?.value === '8192', injectionInput?.value)
+check('truncation card shows effective value, default and code-point unit',
+  injectionCard?.textContent?.includes('当前生效 8192') === true
+  && injectionCard?.textContent?.includes('当前生效值：8192') === true
+  && injectionCard?.textContent?.includes('默认值：8192') === true
+  && injectionCard?.textContent?.includes('Unicode 字符（码点）') === true)
+check('truncation hint shows configurable and recommended ranges',
+  injectionCard?.textContent?.includes('1024–32768') === true
+  && injectionCard?.textContent?.includes('2048–16384') === true)
+check('truncation card explains what it controls and what it does not',
+  injectionCard?.textContent?.includes('管什么：') === true
+  && injectionCard?.textContent?.includes('不管什么：') === true
+  && injectionCard?.textContent?.includes('仍限 8192 字符') === true)
+const injectionSave = injectionCard?.querySelector('[data-role="injection-max-save"]')
+check('truncation save is disabled while unchanged', injectionSave?.disabled === true)
+const injectionNumberSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+await act(async () => {
+  injectionNumberSetter.call(injectionInput, '512')
+  injectionInput.dispatchEvent(new window.Event('input', { bubbles: true }))
+})
+check('out-of-range truncation value shows readable error before saving',
+  injectionCard?.querySelector('[data-role="injection-error"]')?.textContent?.includes('1024–32768') === true)
+await click(injectionSave)
+check('out-of-range truncation value is rejected without a config request', configPatches.length === 1, JSON.stringify(configPatches))
+await act(async () => {
+  injectionNumberSetter.call(injectionInput, '2000.5')
+  injectionInput.dispatchEvent(new window.Event('input', { bubbles: true }))
+})
+await click(injectionSave)
+check('non-integer truncation value is rejected without a config request', configPatches.length === 1)
+await act(async () => {
+  injectionNumberSetter.call(injectionInput, '2000')
+  injectionInput.dispatchEvent(new window.Event('input', { bubbles: true }))
+})
+check('valid truncation value clears inline error', injectionCard?.querySelector('[data-role="injection-error"]') === null)
+await click(injectionSave)
+check('truncation save posts injection.maxChars=2000',
+  configPatches.length === 2 && configPatches.at(-1)?.injection?.maxChars === 2000,
+  JSON.stringify(configPatches.at(-1) ?? null))
+check('truncation save shows saved text', injectionCard?.textContent?.includes('截断最大字符数已保存') === true)
+await act(async () => {
+  store.notify({ config: { ...view.config, injection: { maxChars: 2000 } } })
+})
+check('effective badge follows the saved config value',
+  [...container.querySelectorAll('.dshc-settings-panel section.dshc-card')]
+    .find(node => node.textContent?.includes('截断最大字符数') === true)?.textContent?.includes('当前生效 2000') === true)
 
 // 工作区：插件 absent，两个 option + select 禁用；auto 原值保留只读。
 await click(tab('workspace'))

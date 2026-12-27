@@ -17,13 +17,21 @@
  */
 import * as React from 'react'
 import type { ReactNode } from 'react'
-import type { BindingRequest, ConfigView, SessionOptionView, UiConfig, WorkspacePermissionPreset, WorkspaceView, WriteResult } from './types'
+import type { BindingRequest, ConfigPatch, ConfigView, SessionOptionView, UiConfig, WorkspacePermissionPreset, WorkspaceView, WriteResult } from './types'
 import {
   describeBindingFailure, formatRelativeActivity, formatSessionCreatedAt, isUnnamedSession, sessionDisplayTitle,
   shortSessionId,
 } from './session-display'
 import type { CommanderStore } from './store'
-import { defaultJevConfig, normalizeWorkspacePermissionPreset } from './state'
+import {
+  INJECTION_TEXT_MAX_DEFAULT,
+  INJECTION_TEXT_MAX_LIMIT,
+  INJECTION_TEXT_MAX_MIN,
+  INJECTION_TEXT_MAX_RECOMMENDED_MAX,
+  INJECTION_TEXT_MAX_RECOMMENDED_MIN,
+  defaultJevConfig,
+  normalizeWorkspacePermissionPreset,
+} from './state'
 import { STYLES } from './styles'
 
 /** Face the plugin injects into the settings section entry. */
@@ -91,6 +99,11 @@ interface BoardForm {
   dependencyDefaultMode: 'done' | 'report'
 }
 
+/** 「截断最大字符数」草稿（injection 段；Unicode 码点）。 */
+interface InjectionForm {
+  maxChars: number
+}
+
 /** R1：轮换草稿（generation/generationStartedAt 由 Host 管理，不在这里编辑）。 */
 interface RotationForm {
   enabled: boolean
@@ -104,6 +117,7 @@ interface Baselines {
   jev: JevForm
   ui: UiForm
   board: BoardForm
+  injection: InjectionForm
   workspaces: WorkspaceDraft[]
 }
 
@@ -138,6 +152,7 @@ function initialJevForm(): JevForm {
 const DEFAULT_ROTATION: RotationForm = { enabled: false, periodDays: 1, includeUserTail: true, toolAudit: true }
 const DEFAULT_UI: UiForm = { theme: 'follow', entryEnabled: true, nativeShell: true, orbActivity: 'f', orbIncludeQueued: false }
 const DEFAULT_BOARD: BoardForm = { dependencyDefaultMode: 'done' }
+const DEFAULT_INJECTION: InjectionForm = { maxChars: INJECTION_TEXT_MAX_DEFAULT }
 
 /** Render the v4 commander settings page. */
 export function CommanderSettingsSection({ store, t, openSession }: CommanderSettingsProps): ReactNode {
@@ -148,6 +163,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
   const [jevForm, setJevForm] = React.useState<JevForm>(initialJevForm)
   const [uiForm, setUiForm] = React.useState<UiForm>(DEFAULT_UI)
   const [boardForm, setBoardForm] = React.useState<BoardForm>(DEFAULT_BOARD)
+  const [injectionForm, setInjectionForm] = React.useState<InjectionForm>(DEFAULT_INJECTION)
   const [rotationForm, setRotationForm] = React.useState<RotationForm>(DEFAULT_ROTATION)
   const [workspaces, setWorkspaces] = React.useState<WorkspaceDraft[]>([])
   const [expandedWorkspaces, setExpandedWorkspaces] = React.useState<Record<string, boolean>>({})
@@ -156,11 +172,13 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
     jev: initialJevForm(),
     ui: { ...DEFAULT_UI },
     board: { ...DEFAULT_BOARD },
+    injection: { ...DEFAULT_INJECTION },
     workspaces: [],
   }))
 
   const [savingGroup, setSavingGroup] = React.useState('')
   const [results, setResults] = React.useState<Record<string, GroupResult>>({})
+  const [injectionResult, setInjectionResult] = React.useState<GroupResult | undefined>(undefined)
   const [savedAt, setSavedAt] = React.useState<Partial<Record<SettingsModule, number>>>({})
   const [testingJev, setTestingJev] = React.useState(false)
   const [testResult, setTestResult] = React.useState<JevTestState | null>(null)
@@ -220,14 +238,18 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
     const nextBoard: BoardForm = {
       dependencyDefaultMode: config?.board?.dependencyDefaultMode === 'report' ? 'report' : 'done',
     }
+    const nextInjection: InjectionForm = {
+      maxChars: typeof config?.injection?.maxChars === 'number' ? config.injection.maxChars : INJECTION_TEXT_MAX_DEFAULT,
+    }
     setJevForm(nextJev)
     setUiForm(nextUi)
     setRotationForm(nextRotation)
     setBoardForm(nextBoard)
+    setInjectionForm(nextInjection)
     setCommanderWorkspaceId(current => current !== ''
       ? current
       : (config?.commander?.workspaceId ?? state.binding?.workspaceId ?? ''))
-    setBaselines(current => ({ rotation: nextRotation, jev: nextJev, ui: nextUi, board: nextBoard, workspaces: current.workspaces }))
+    setBaselines(current => ({ rotation: nextRotation, jev: nextJev, ui: nextUi, board: nextBoard, injection: nextInjection, workspaces: current.workspaces }))
   }, [state.configLoaded, state.config, state.binding?.workspaceId, jevForm, uiForm.theme])
 
   React.useEffect(() => {
@@ -268,9 +290,14 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
   const dispatchDirty = !sameJson(jevForm, baselines.jev)
   const appearanceDirty = !sameJson(uiForm, baselines.ui)
   const boardDirty = !sameJson(boardForm, baselines.board)
+  const injectionDirty = !sameJson(injectionForm, baselines.injection)
+  /** 当前生效值：以 Host GET/PUT 回来的配置为准；未加载时回退默认 8192。 */
+  const effectiveInjectionMax = typeof state.config?.injection?.maxChars === 'number'
+    ? state.config.injection.maxChars
+    : INJECTION_TEXT_MAX_DEFAULT
   const dirtyByModule: Record<SettingsModule, boolean> = {
-    // 指挥官模块唯一可保存字段：依赖默认档位；绑定动作各自即时提交。
-    commander: boardDirty,
+    // 指挥官模块可保存字段：依赖默认档位 + 截断最大字符数；绑定动作各自即时提交。
+    commander: boardDirty || injectionDirty,
     rotation: rotationDirty,
     workspace: workspaceDirty,
     dispatch: dispatchDirty,
@@ -345,6 +372,71 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
       () => store.saveConfig({ board: { dependencyDefaultMode: boardForm.dependencyDefaultMode } }),
       () => { markSaved({ board: { ...boardForm } }) },
       t('settings.deps.saved'),
+    )
+  }
+
+  const injectionValidationError = (): string | null => {
+    const value = injectionForm.maxChars
+    if (!Number.isFinite(value) || !Number.isInteger(value)) return t('settings.injection.error.integer')
+    if (value < INJECTION_TEXT_MAX_MIN || value > INJECTION_TEXT_MAX_LIMIT) {
+      return t('settings.injection.error.range')
+        .replace('{min}', String(INJECTION_TEXT_MAX_MIN))
+        .replace('{max}', String(INJECTION_TEXT_MAX_LIMIT))
+        .replace('{recMin}', String(INJECTION_TEXT_MAX_RECOMMENDED_MIN))
+        .replace('{recMax}', String(INJECTION_TEXT_MAX_RECOMMENDED_MAX))
+    }
+    return null
+  }
+
+  const saveInjection = async (): Promise<void> => {
+    const error = injectionValidationError()
+    if (error !== null) {
+      setInjectionResult({ kind: 'error', text: error })
+      return
+    }
+    const payload: InjectionForm = { maxChars: Math.round(injectionForm.maxChars) }
+    setSavingGroup('commander')
+    try {
+      const result = await store.saveConfig({ injection: payload })
+      if (result.ok === false) {
+        setInjectionResult({ kind: 'error', text: `${t('settings.save.failed')}：${result.failure.code} · ${result.failure.message}` })
+        return
+      }
+      setInjectionForm(payload)
+      markSaved({ injection: { ...payload } })
+      stampSaved('commander')
+      setInjectionResult({ kind: 'ok', text: t('settings.injection.saved') })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      setInjectionResult({ kind: 'error', text: `${t('settings.save.failed')}：${message}` })
+    } finally {
+      setSavingGroup('')
+    }
+  }
+
+  /** 指挥官模块底部保存：把「依赖默认档位」与「截断最大字符数」里已改的字段一次 PUT。 */
+  const saveModuleCommander = (): void => {
+    if (!boardDirty && !injectionDirty) return
+    const error = injectionDirty ? injectionValidationError() : null
+    if (error !== null) {
+      setInjectionResult({ kind: 'error', text: error })
+      return
+    }
+    const patch: ConfigPatch = {}
+    if (boardDirty) patch.board = { dependencyDefaultMode: boardForm.dependencyDefaultMode }
+    if (injectionDirty) patch.injection = { maxChars: Math.round(injectionForm.maxChars) }
+    void runSave(
+      'commander',
+      () => store.saveConfig(patch),
+      () => {
+        if (boardDirty) markSaved({ board: { ...boardForm } })
+        if (injectionDirty) {
+          const saved: InjectionForm = { maxChars: Math.round(injectionForm.maxChars) }
+          setInjectionForm(saved)
+          markSaved({ injection: { ...saved } })
+          setInjectionResult({ kind: 'ok', text: t('settings.injection.saved') })
+        }
+      },
     )
   }
 
@@ -425,7 +517,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
     if (activeModule === 'rotation') saveRotation()
     else if (activeModule === 'workspace') saveWorkspaces()
     else if (activeModule === 'dispatch') saveDispatch()
-    else if (activeModule === 'commander') saveDependencyDefault()
+    else if (activeModule === 'commander') saveModuleCommander()
     else saveAppearance()
   }
 
@@ -434,7 +526,11 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
     if (activeModule === 'rotation') setRotationForm({ ...baselines.rotation })
     else if (activeModule === 'dispatch') setJevForm({ ...baselines.jev })
     else if (activeModule === 'appearance') setUiForm({ ...baselines.ui })
-    else if (activeModule === 'commander') setBoardForm({ ...baselines.board })
+    else if (activeModule === 'commander') {
+      setBoardForm({ ...baselines.board })
+      setInjectionForm({ ...baselines.injection })
+      setInjectionResult(undefined)
+    }
     else {
       workspacesDirty.current = false
       setWorkspaces(baselines.workspaces.map(row => ({ ...row })))
@@ -621,6 +717,7 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
           ? `${formatDateTime(rotation.dueAt)} · ${t('settings.rotation.pending')}`
           : formatDateTime(rotation.dueAt))
       : t('settings.rotation.off')
+  const injectionDraftError = injectionValidationError()
 
   return (
     <div className="dshc-settings">
@@ -874,6 +971,62 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
                   </button>
                 </div>
                 <ResultLine result={results.commander} />
+              </Card>
+
+              <Card
+                title={t('settings.injection.title')}
+                desc={t('settings.injection.desc')}
+                icon="send"
+                extra={<span className="dshc-badge" data-tone="brand">{t('settings.injection.effectiveBadge').replace('{n}', String(effectiveInjectionMax))}</span>}
+              >
+                <Field
+                  label={t('settings.injection.maxChars')}
+                  hint={t('settings.injection.maxCharsHint')
+                    .replace('{min}', String(INJECTION_TEXT_MAX_MIN))
+                    .replace('{max}', String(INJECTION_TEXT_MAX_LIMIT))
+                    .replace('{recMin}', String(INJECTION_TEXT_MAX_RECOMMENDED_MIN))
+                    .replace('{recMax}', String(INJECTION_TEXT_MAX_RECOMMENDED_MAX))
+                    .replace('{default}', String(INJECTION_TEXT_MAX_DEFAULT))}
+                >
+                  <input
+                    type="number"
+                    className="dshc-field-input"
+                    data-role="injection-max-chars"
+                    min={INJECTION_TEXT_MAX_MIN}
+                    max={INJECTION_TEXT_MAX_LIMIT}
+                    step={1}
+                    value={injectionForm.maxChars}
+                    disabled={savingGroup === 'commander'}
+                    onChange={event => {
+                      setInjectionForm({ maxChars: Number(event.target.value) })
+                      if (injectionResult?.kind === 'error') setInjectionResult(undefined)
+                    }}
+                  />
+                </Field>
+                <div className="dshc-note dshc-note-subtle" data-role="injection-effective">
+                  {t('settings.injection.effectiveNote')
+                    .replace('{effective}', String(effectiveInjectionMax))
+                    .replace('{default}', String(INJECTION_TEXT_MAX_DEFAULT))}
+                </div>
+                <div className="dshc-note dshc-note-subtle">{t('settings.injection.scope')}</div>
+                <div className="dshc-note dshc-note-subtle">{t('settings.injection.notGoverned')}</div>
+                {injectionDraftError === null ? null : (
+                  <div className="dshc-result" data-kind="error" data-role="injection-error">{injectionDraftError}</div>
+                )}
+                <div className="dshc-row-actions dshc-row-actions-start">
+                  <button
+                    type="button"
+                    className="dshc-button"
+                    data-variant="primary"
+                    data-size="sm"
+                    data-role="injection-max-save"
+                    disabled={savingGroup !== '' || !injectionDirty}
+                    onClick={() => { void saveInjection() }}
+                  >
+                    {savingGroup === 'commander' ? t('settings.save.saving') : t('settings.save.button')}
+                  </button>
+                </div>
+                <ResultLine result={injectionResult} />
               </Card>
             </>
           ) : null}
