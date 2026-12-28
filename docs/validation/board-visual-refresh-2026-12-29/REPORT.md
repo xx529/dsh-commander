@@ -52,7 +52,7 @@
 ## 发布记录
 
 - 版本：0.5.28
-- 实现提交：`9585b5251cba2dc6bbcfb54eba1f7cfa6de7802f`（`feat(board): 任务看板视觉优化 — v0.5.28`）。
+- 实现提交：`9585b5251cba2dc6bbcfb54eba1f7cfa6de7802f`（`feat(board): 任务看板视觉优化 — v0.5.28`）；发布后文档提交：`420931a`。
 - annotated tag：`v0.5.28`（tag object `9b7eba4a0674d4a7bc453bf16174bbbcd588e915` → `9585b52…`，已 push master + tag，`evidence/refs.txt`）。
 - GitHub Release：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.28>，三个资产已上传并核对 digest（`evidence/gh-release-view.json`、`assets-sha256.txt`、`download-sha256.txt`）。
 - tarball：`dsh-commander-0.5.28-release.tgz`，sha256 `81782cd2957c5772ab8069d571981355327f13a9b9326b6adeaa1f1274f44d7c`；`scripts.prepare` 已移除，version 0.5.28（`evidence/package-check.txt`）。
