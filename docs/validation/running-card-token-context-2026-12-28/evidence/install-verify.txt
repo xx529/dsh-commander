@@ -1,0 +1,14 @@
+installed dsh-commander 0.5.25 prepare? False engines.dsh >=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0
+profile deps {'dsh-commander': 'https://github.com/xx529/dsh-commander/releases/download/v0.5.25/dsh-commander-0.5.25-release.tgz'}
+---- installed SHA256
+d4a59b0ab78d93ce6aa520292fa584807dade9d398b064ae2a8a7f9d0f7b9650  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+ebf9aec8f81eb9e407ed359c6a1e4169f38fa1e7c503cc26b846bd826e3b8f6c  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+d1c1e65d7e4077d7ca1465197d3fb5650fcd608241f30fdcb2c0464fbbb097c2  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/query/task-runtime.js
+---- repo build SHA256
+d4a59b0ab78d93ce6aa520292fa584807dade9d398b064ae2a8a7f9d0f7b9650  packages/dsh-commander/lib/window.js
+ebf9aec8f81eb9e407ed359c6a1e4169f38fa1e7c503cc26b846bd826e3b8f6c  packages/dsh-commander/lib/client.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+d1c1e65d7e4077d7ca1465197d3fb5650fcd608241f30fdcb2c0464fbbb097c2  packages/dsh-commander/lib/host/query/task-runtime.js
+---- installed runtime fold marker
+7
