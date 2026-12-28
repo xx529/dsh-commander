@@ -3,8 +3,7 @@
 ## 结论
 
 - 第 4 轮 after 设计已落地到 dsh-commander 生产 Client；**Host / 状态机 / native 未改**。
-- 版本 **0.5.28**；本轮仍不自动重启 DSH，安装后由用户手动刷新（⌘R）或重启生效。
-- 发布记录见文末（发布完成后补 commit / tag / Release / install 证据）。
+- 版本 **0.5.28** 已发布并安装到 desktop profile（application=restart-required，未自动重启 DSH）；生效方式：先硬刷新（⌘R），若未加载新 Client 则手动 ⌘Q 重开 DSH。
 
 ## 用户反馈与落地
 
@@ -53,7 +52,9 @@
 ## 发布记录
 
 - 版本：0.5.28
-- 实现提交：待补
-- annotated tag：待补
-- GitHub Release：待补
-- desktop profile 安装：待补（未自动重启）
+- 实现提交：`9585b5251cba2dc6bbcfb54eba1f7cfa6de7802f`（`feat(board): 任务看板视觉优化 — v0.5.28`）。
+- annotated tag：`v0.5.28`（tag object `9b7eba4a0674d4a7bc453bf16174bbbcd588e915` → `9585b52…`，已 push master + tag，`evidence/refs.txt`）。
+- GitHub Release：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.28>，三个资产已上传并核对 digest（`evidence/gh-release-view.json`、`assets-sha256.txt`、`download-sha256.txt`）。
+- tarball：`dsh-commander-0.5.28-release.tgz`，sha256 `81782cd2957c5772ab8069d571981355327f13a9b9326b6adeaa1f1274f44d7c`；`scripts.prepare` 已移除，version 0.5.28（`evidence/package-check.txt`）。
+- desktop profile：`plugin_manager install_bundle` 成功，installed `dsh-commander 0.5.28`、`application=restart-required`、`restartReason=unmanaged-plugin`；安装后的 client/window/native 哈希与构建产物一致（`evidence/install-verify.txt`）。
+- **未自动重启 DSH**；安装后需要用户手动硬刷新（⌘R），若仍加载旧 Client 再手动完全退出重开 DSH。
