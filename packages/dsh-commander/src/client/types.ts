@@ -441,6 +441,8 @@ export interface TaskView {
   reportOutcome?: 'delivered' | 'partial' | 'blocked' | 'no_progress'
   /** 当前轮运行统计（仅 running；Host 加法字段）。 */
   runtime?: TaskRuntimeView
+  /** 当前主会话的上下文占用（任意状态、有 primarySessionId 时；Host 加法字段，旧 Host 缺省）。 */
+  sessionContext?: TaskSessionContextView
   /** 主会话是否仍挂在宿主 sessions 服务（running/queued/blocked；旧 Host 缺省）。 */
   sessionLive?: boolean
   /** 主会话当前是否仍在执行回合（running/queued/blocked；旧 Host 缺省）。 */
@@ -448,6 +450,16 @@ export interface TaskView {
   /** 工作会话 Timeline 摘要（仅 running/blocked 且 DSH timeline 插件启用且有树时才有）。 */
   workTimeline?: WorkTimelineView
   [key: string]: unknown
+}
+
+/** 主会话上下文占用（Host 从 DSH contextPressure 投影派生；与 runtime.contextPct 同口径）。 */
+export interface TaskSessionContextView {
+  /** 0..100：min(100, round(usedTokens / windowTokens * 100))。 */
+  pct: number
+  /** 最近一次 provider usage 的 prompt 侧 token（input + cache read/write）。 */
+  usedTokens: number
+  /** 最近一条 request/context 的上下文窗口 token 数。 */
+  windowTokens: number
 }
 
 /** 单任务看板已读记录（Host config.boardRead；旧 Host 缺省时本地降级）。 */

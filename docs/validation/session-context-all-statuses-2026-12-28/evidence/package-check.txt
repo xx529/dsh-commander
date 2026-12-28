@@ -1,0 +1,18 @@
+v0.5.27 release tarball check (local pre-build)
+================================================
+file: dsh-commander-0.5.27-release.tgz
+files: 117 entries
+package version: 0.5.27
+scripts.prepare present: false
+
+SHA256:
+eac3e5e0d311b61ab0e2bbe0a366c69ac8deb5fb35d61e8c46accb6aaad74299  dsh-commander-0.5.27-release.tgz
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  dsh-commander-shell-darwin-arm64
+4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe  dsh-commander-shell-darwin-arm64.sha256
+
+Artifact SHA match (tarball member vs repo build):
+  lib/client.js                                      843e8fd5cef2b499a8a482ecfbbd7edee2c84639b5304bcf265fd8bc57490e41 match
+  lib/window.js                                      e493de57c0a681f1c5197e9f8b572dbbca125a3ed3a662ad5cdf5b1194d0eb80 match
+  lib/host/query/session-context.js                  862431ad1839535731a125df18aeeb4cb439139149f689d38aecc2146d3db9ce match
+  lib/host/query/task-runtime.js                     d1c1e65d7e4077d7ca1465197d3fb5650fcd608241f30fdcb2c0464fbbb097c2 match
+  native/dist/darwin-arm64/dsh-commander-shell       ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05 match

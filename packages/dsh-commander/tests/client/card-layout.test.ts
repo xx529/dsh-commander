@@ -220,7 +220,7 @@ test('v0.5.19: runtime flag is counted in flagCount; footer order is time → ca
   assert.match(body, /ownerTag === null && cardBadges\.length === 0 && runStat === null/u)
 })
 
-test('v0.5.26: context chip follows the session title in the identity row and stays out of compact', () => {
+test('v0.5.27: context chip follows the session title for every status with a current session', () => {
   const body = cardBody()
   const head = between(body, 'dshc-board-card-head', 'dshc-board-card-identity')
   assert.equal(head.includes('<BoardContextUsage'), false, 'context chip must not sit after the task title')
@@ -228,11 +228,17 @@ test('v0.5.26: context chip follows the session title in the identity row and st
   const fieldCloseAt = sessionRow.indexOf('</button>')
   const contextAt = sessionRow.indexOf('<BoardContextUsage')
   assert.ok(fieldCloseAt >= 0 && contextAt > fieldCloseAt, 'context chip must follow the session title field')
-  assert.match(sessionRow, /\{showsRun \? \(\s*<BoardContextUsage runtime=\{task\.runtime as TaskRuntimeView\} t=\{t\} \/>\s*\) : null\}/u)
+  assert.match(sessionRow, /\{showsContext && contextUsage !== undefined \? \(\s*<BoardContextUsage usage=\{contextUsage\} t=\{t\} \/>\s*\) : null\}/u)
+  // 全状态生效：不再由 showsRun 限定；待派发/受阻/待验收/已验收走 Host 的 sessionContext。
+  assert.match(SOURCE, /const showsContext = isPrimarySession && \(sessionId \?\? ''\) !== '' && contextUsage !== undefined/u)
+  assert.match(SOURCE, /task\.sessionContext === undefined/u)
+  assert.match(SOURCE, /task\.sessionContext\.pct/u)
+  assert.match(SOURCE, /showsRun && task\.runtime !== undefined/u)
+  assert.match(SOURCE, /sessionContextView \?\? runtimeContext/u)
   const context = between(SOURCE, 'function BoardContextUsage', 'function BoardWorkspaceMultiSelect')
-  assert.match(context, /runtime\.contextPct/u)
-  assert.match(context, /runtime\.contextUsedTokens/u)
-  assert.match(context, /runtime\.contextWindowTokens/u)
+  assert.match(context, /usage\.pct/u)
+  assert.match(context, /usage\.usedTokens/u)
+  assert.match(context, /usage\.windowTokens/u)
   assert.match(context, /t\('board\.card\.contextUsage'/u)
   assert.match(context, /t\('board\.card\.contextUsageEmpty'\)/u)
   assert.match(context, /t\('board\.card\.contextUsageHint'/u)

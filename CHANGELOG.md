@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.27 — 2026-12-28
+
+### 新增（全状态任务卡：会话标题后显示当前会话上下文占比）
+
+- **用户反馈**：「待派发（如果已经有会话信息），运行中，受阻，待验收，已验收也都显示当前会话的上下文占比」。
+- **Host**：`TaskView` 新增可选 `sessionContext`（`{ pct, usedTokens, windowTokens }`），任意活跃状态只要任务有 `primarySessionId` 就携带；无主会话不带，`runtime` 仍只属于 running。数据源为 DSH `sessionProjections` 的 `contextPressure` 投影（live 用 `getProjections(session, ['contextPressure'])`，冷会话用 `listSessions()` header 走 `getProjectionsFromCache`），口径同 `runtime.contextPct`（`pressureTokens / contextWindow`，`min(100, round)`，不使用 `projectedTokens`）。snapshot 对全部带主会话的活跃任务批量 refresh；`session/event` 的 `assistant/message`、`assistant/attempt`、`request/context` 后微任务刷新，值有变化才重推该会话绑定任务的整行 `task.updated`；无投影/无数据 → 字段缺省。
+- **Client**：详细卡当前显示主会话且有上下文数据时，在会话标题字段后显示 `NN%` chip —— 待派发（有会话才显示）、运行中（含 queued）、受阻、待验收、已验收；运行中优先 `runtime.context*`（同事件更新），其它状态用 `sessionContext`；旧 Host 无 `sessionContext` 的非运行中卡不显示；待验收看历史轮不显示当前会话占比；紧凑卡不变。
+- **测试**：新增 `tests/unit/task-session-context.test.ts`（5 条：投影解析/取整/封顶/忽略 projectedTokens、live+冷读取、降级、事件刷新与去重）与 `tests/integration/session-context-host.test.ts`（2 条：快照全状态、SSE 刷新、无投影降级）；更新 `card-layout`、`board-unified-card`（32/32）、`board-unified-shot`（144/144）。
+- **验证**：typecheck PASS；全量 **1341/1341**；build/build:native/verify-bundle PASS（client 1,295,707 B / window 1,178,511 B / native 未改）；全量 client harness 37 脚本 **1427/1427**；真实 Chrome 暗/亮 × 252/220/196/164 几何 **144/144**、无横向溢出；隔离真实 Host DSH 0.3.0-rc.5 `m1-e2e`（临时鉴权适配）**57/57 PASS**，review 任务 `sessionContext={pct:0, usedTokens:12, windowTokens:128000}`。证据见 `docs/validation/session-context-all-statuses-2026-12-28/REPORT.md`。
+- **部署**：Host + Client 均改（`lib/client.js` / `lib/window.js` / `lib/host/query/session-context.js` / `lib/host/index.js` 等更新，native 未改）；安装 v0.5.27 后需用户手动 **⌘Q 完全退出并重开 DSH** 生效（未自动重启）。`engines.dsh` 不变。
+
 ## 0.5.26 — 2026-12-28
 
 ### 调整（运行中任务卡：token 与上下文只显示数值，上下文移到会话标题后）

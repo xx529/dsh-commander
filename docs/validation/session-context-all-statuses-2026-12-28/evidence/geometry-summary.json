@@ -1,0 +1,786 @@
+{
+ "dark-252": {
+  "cards": 10,
+  "overflow": false,
+  "heights": [
+   123,
+   123,
+   148,
+   222,
+   123,
+   123,
+   123,
+   177,
+   223.8,
+   123
+  ],
+  "contexts": {
+   "t-draft": {
+    "text": "35%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-proposed": {
+    "text": "",
+    "visible": false,
+    "inSessionRow": false,
+    "afterSessionTitle": false,
+    "inRow": false,
+    "height": null
+   },
+   "t-running": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-timeline": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-queued": {
+    "text": "12%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-blocked": {
+    "text": "52%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-legacy": {
+    "text": "44%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-review": {
+    "text": "61%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-review-four": {
+    "text": "23%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-done": {
+    "text": "71%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   }
+  }
+ },
+ "dark-220": {
+  "cards": 10,
+  "overflow": false,
+  "heights": [
+   121,
+   121,
+   144,
+   240,
+   121,
+   121,
+   144,
+   197,
+   233.8,
+   121
+  ],
+  "contexts": {
+   "t-draft": {
+    "text": "35%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-proposed": {
+    "text": "",
+    "visible": false,
+    "inSessionRow": false,
+    "afterSessionTitle": false,
+    "inRow": false,
+    "height": null
+   },
+   "t-running": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-timeline": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-queued": {
+    "text": "12%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-blocked": {
+    "text": "52%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-legacy": {
+    "text": "44%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-review": {
+    "text": "61%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-review-four": {
+    "text": "23%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-done": {
+    "text": "71%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   }
+  }
+ },
+ "dark-196": {
+  "cards": 10,
+  "overflow": false,
+  "heights": [
+   119.9,
+   119.9,
+   142.9,
+   237.8,
+   119.9,
+   119.9,
+   142.9,
+   211.9,
+   284.5,
+   119.9
+  ],
+  "contexts": {
+   "t-draft": {
+    "text": "35%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-proposed": {
+    "text": "",
+    "visible": false,
+    "inSessionRow": false,
+    "afterSessionTitle": false,
+    "inRow": false,
+    "height": null
+   },
+   "t-running": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-timeline": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-queued": {
+    "text": "12%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-blocked": {
+    "text": "52%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-legacy": {
+    "text": "44%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-review": {
+    "text": "61%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-review-four": {
+    "text": "23%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-done": {
+    "text": "71%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   }
+  }
+ },
+ "dark-164": {
+  "cards": 10,
+  "overflow": false,
+  "heights": [
+   119.9,
+   136.8,
+   142.9,
+   235.8,
+   142.9,
+   119.9,
+   142.9,
+   211.9,
+   284.5,
+   119.9
+  ],
+  "contexts": {
+   "t-draft": {
+    "text": "35%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-proposed": {
+    "text": "",
+    "visible": false,
+    "inSessionRow": false,
+    "afterSessionTitle": false,
+    "inRow": false,
+    "height": null
+   },
+   "t-running": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-timeline": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-queued": {
+    "text": "12%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-blocked": {
+    "text": "52%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-legacy": {
+    "text": "44%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-review": {
+    "text": "61%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-review-four": {
+    "text": "23%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-done": {
+    "text": "71%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   }
+  }
+ },
+ "light-252": {
+  "cards": 10,
+  "overflow": false,
+  "heights": [
+   123,
+   123,
+   148,
+   222,
+   123,
+   123,
+   123,
+   177,
+   223.8,
+   123
+  ],
+  "contexts": {
+   "t-draft": {
+    "text": "35%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-proposed": {
+    "text": "",
+    "visible": false,
+    "inSessionRow": false,
+    "afterSessionTitle": false,
+    "inRow": false,
+    "height": null
+   },
+   "t-running": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-timeline": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-queued": {
+    "text": "12%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-blocked": {
+    "text": "52%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-legacy": {
+    "text": "44%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-review": {
+    "text": "61%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-review-four": {
+    "text": "23%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   },
+   "t-done": {
+    "text": "71%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 16
+   }
+  }
+ },
+ "light-220": {
+  "cards": 10,
+  "overflow": false,
+  "heights": [
+   121,
+   121,
+   144,
+   240,
+   121,
+   121,
+   144,
+   197,
+   233.8,
+   121
+  ],
+  "contexts": {
+   "t-draft": {
+    "text": "35%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-proposed": {
+    "text": "",
+    "visible": false,
+    "inSessionRow": false,
+    "afterSessionTitle": false,
+    "inRow": false,
+    "height": null
+   },
+   "t-running": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-timeline": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-queued": {
+    "text": "12%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-blocked": {
+    "text": "52%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-legacy": {
+    "text": "44%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-review": {
+    "text": "61%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-review-four": {
+    "text": "23%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-done": {
+    "text": "71%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   }
+  }
+ },
+ "light-196": {
+  "cards": 10,
+  "overflow": false,
+  "heights": [
+   119.9,
+   119.9,
+   142.9,
+   237.8,
+   119.9,
+   119.9,
+   142.9,
+   211.9,
+   284.5,
+   119.9
+  ],
+  "contexts": {
+   "t-draft": {
+    "text": "35%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-proposed": {
+    "text": "",
+    "visible": false,
+    "inSessionRow": false,
+    "afterSessionTitle": false,
+    "inRow": false,
+    "height": null
+   },
+   "t-running": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-timeline": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-queued": {
+    "text": "12%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-blocked": {
+    "text": "52%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-legacy": {
+    "text": "44%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-review": {
+    "text": "61%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-review-four": {
+    "text": "23%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-done": {
+    "text": "71%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   }
+  }
+ },
+ "light-164": {
+  "cards": 10,
+  "overflow": false,
+  "heights": [
+   119.9,
+   136.8,
+   142.9,
+   235.8,
+   142.9,
+   119.9,
+   142.9,
+   211.9,
+   284.5,
+   119.9
+  ],
+  "contexts": {
+   "t-draft": {
+    "text": "35%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-proposed": {
+    "text": "",
+    "visible": false,
+    "inSessionRow": false,
+    "afterSessionTitle": false,
+    "inRow": false,
+    "height": null
+   },
+   "t-running": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-timeline": {
+    "text": "47%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-queued": {
+    "text": "12%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-blocked": {
+    "text": "52%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-legacy": {
+    "text": "44%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-review": {
+    "text": "61%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-review-four": {
+    "text": "23%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   },
+   "t-done": {
+    "text": "71%",
+    "visible": true,
+    "inSessionRow": true,
+    "afterSessionTitle": true,
+    "inRow": true,
+    "height": 15
+   }
+  }
+ }
+}

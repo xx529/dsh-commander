@@ -22,6 +22,7 @@ import { ACTIVE_TASK_STATUSES } from '../query/tasks.ts'
 import type { WorkTimelineView } from '../work-timeline.ts'
 import { showsWorkTimeline, workTimelineShouldRender } from '../work-timeline.ts'
 import { buildTaskRoundsSummary, type TaskRoundSummaryView } from '../query/task-rounds.ts'
+import type { TaskSessionContext } from '../query/session-context.ts'
 
 export interface WorkspaceView {
   id: string
@@ -112,6 +113,11 @@ export interface TaskView {
   reportOutcome?: ReportOutcome
   /** 当前轮运行统计（running 任务才有；加法字段）。 */
   runtime?: TaskRoundRuntime
+  /**
+   * 当前主会话的上下文占用（任意状态，有 primarySessionId 时；加法字段，旧 Host 缺省）。
+   * 与 runtime.contextPct 同口径；供待派发/受阻/待验收/已验收等非运行中卡显示会话上下文占比。
+   */
+  sessionContext?: TaskSessionContext
   /** 主会话是否仍挂在宿主 sessions 服务（running/queued/blocked；旧 Host 缺省）。 */
   sessionLive?: boolean
   /** 主会话当前是否仍在执行回合（running/queued/blocked；旧 Host 缺省）。 */
@@ -181,6 +187,11 @@ export interface SnapshotDeps {
   runtime?: {
     ensure(task: TaskRecord): Promise<TaskRoundRuntime | undefined>
     get(taskId: string): TaskRoundRuntime | undefined
+  }
+  /** 主会话上下文占用（可选；所有绑定主会话的活跃任务都读，缺省不输出该字段）。 */
+  sessionContext?: {
+    refresh(sessionIds: readonly string[]): Promise<Map<string, TaskSessionContext>>
+    get(sessionId: string): TaskSessionContext | undefined
   }
   /** 可选：读工作会话 timeline 投影给 running/blocked 卡（缺省不输出该字段）。 */
   workTimeline?: (task: TaskRecord) => Promise<WorkTimelineView | undefined>
@@ -259,7 +270,7 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
 }
 
 /** 任务记录 → 看板行（snapshot 与 SSE `task.updated` 共用，保证两端字段一致）。 */
-export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: TaskDependencyLookup; pendingDispatchTaskId?: string; tasks?: readonly TaskDependencyFact[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime; sessionState?: TaskSessionState; workTimeline?: WorkTimelineView; rounds?: TaskRoundSummaryView[] }): TaskView {
+export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: TaskDependencyLookup; pendingDispatchTaskId?: string; tasks?: readonly TaskDependencyFact[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime; sessionContext?: TaskSessionContext; sessionState?: TaskSessionState; workTimeline?: WorkTimelineView; rounds?: TaskRoundSummaryView[] }): TaskView {
   const lookup = dependencies?.lookup ?? (() => undefined)
   const waiting = waitingFor(task, lookup)
   const gatedWaiting = gatingWaitingFor(task, lookup)
@@ -328,6 +339,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: TaskDe
       : {}),
     ...(task.reportOutcome !== undefined ? { reportOutcome: task.reportOutcome } : {}),
     ...(dependencies?.runtime !== undefined ? { runtime: dependencies.runtime } : {}),
+    ...(dependencies?.sessionContext !== undefined ? { sessionContext: dependencies.sessionContext } : {}),
     ...(dependencies?.sessionState !== undefined
       ? { sessionLive: dependencies.sessionState.live, sessionRunning: dependencies.sessionState.running }
       : {}),
@@ -491,6 +503,16 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
         .map((task) => deps.runtime?.ensure(task)),
     )
   }
+  // 主会话上下文占用：所有带主会话的活跃任务（待派发/运行中/受阻/待验收/已验收）都读一次
+  // contextPressure 投影；失败/无投影不影响快照（sessionContext 缺省）。
+  let sessionContexts: Map<string, TaskSessionContext> | undefined
+  if (deps.sessionContext !== undefined) {
+    try {
+      sessionContexts = await deps.sessionContext.refresh(tasks.map((task) => task.primarySessionId ?? '').filter((id) => id !== ''))
+    } catch {
+      sessionContexts = undefined
+    }
+  }
   // 会话运行态：暂停按钮按 session 实际状态显示（blocked keepSession / 默认已停、queued 等）。
   const sessionStates = new Map<string, TaskSessionState>()
   await Promise.allSettled(tasks.map(async (task) => {
@@ -592,6 +614,9 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
       workspaceNames: workspaceResolution.names,
       ...(pendingTaskId !== undefined ? { pendingDispatchTaskId: pendingTaskId } : {}),
       ...(task.status === 'running' && deps.runtime?.get(task.id) !== undefined && deps.runtime.get(task.id)?.round === (task.round ?? 1) ? { runtime: deps.runtime.get(task.id) as TaskRoundRuntime } : {}),
+      ...(sessionContexts !== undefined && task.primarySessionId !== undefined && sessionContexts.get(task.primarySessionId) !== undefined
+        ? { sessionContext: sessionContexts.get(task.primarySessionId) as TaskSessionContext }
+        : {}),
       ...(sessionStates.get(task.id) !== undefined ? { sessionState: sessionStates.get(task.id) as TaskSessionState } : {}),
       ...(workTimelines.get(task.id) !== undefined ? { workTimeline: workTimelines.get(task.id) as WorkTimelineView } : {}),
       ...(task.status === 'review'

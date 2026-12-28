@@ -44,6 +44,7 @@ import type { DependencyNotifier } from './tasks/notifications.ts'
 import { agentSessionIdOf, createCommanderTools } from './tools/index.ts'
 import { createWorkStatusTracker } from './trigger/status.ts'
 import { createTaskRuntimeTracker, type TaskRuntimeTracker } from './query/task-runtime.ts'
+import { createSessionContextTracker } from './query/session-context.ts'
 import { createTaskIndex } from './query/task-index.ts'
 import { createTaskBroadcastScheduler, resolveTaskBroadcastWindowMs } from './query/task-broadcast-scheduler.ts'
 import { resolveTaskSessionState, type TaskSessionState } from './query/session-state.ts'
@@ -224,6 +225,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     const runtime = task.status === 'running' ? taskRuntime?.get(task.id) : undefined
     const currentRuntime = runtime !== undefined && runtime.round === (task.round ?? 1) ? runtime : undefined
     const sessionId = task.primarySessionId
+    const sessionContext = sessionId === undefined ? undefined : sessionContextTracker.get(sessionId)
     const title = sessionId === undefined ? undefined : sessionTitleMemo.get(sessionId)
     const workspaceName = workspaceNameOfTaskSync(task, stores)
     const workTimeline = workTimelineOverride === undefined
@@ -239,6 +241,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       ...(workspaceName !== undefined ? { workspaceNames: new Map([[task.workspaceId, workspaceName]]) } : {}),
       ...(dispatchService.currentPending()?.taskId !== undefined ? { pendingDispatchTaskId: dispatchService.currentPending()?.taskId as string } : {}),
       ...(currentRuntime !== undefined ? { runtime: currentRuntime } : {}),
+      ...(sessionContext !== undefined ? { sessionContext } : {}),
       ...(sessionState !== undefined ? { sessionState } : {}),
       ...(workTimeline !== undefined ? { workTimeline } : {}),
       ...(rounds !== undefined ? { rounds } : {}),
@@ -453,6 +456,19 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   })
   ctx.effect(() => taskRuntime?.subscribe() ?? (() => {}))
   ctx.effect(() => () => taskRuntime?.dispose())
+  // 主会话上下文占用（看板「会话标题后 NN%」）：所有绑定主会话的活跃任务都读 contextPressure 投影，
+  // 不受 running 限制；usage 结算 / request/context 后刷新并重推受影响任务（含非运行中卡）。
+  const sessionContextTracker = createSessionContextTracker({
+    ctx,
+    onContextChange: (sessionId) => {
+      for (const taskId of taskIndex.idsByPrimarySession(sessionId)) {
+        const task = stores.tasks.get(taskId)
+        if (task !== undefined) broadcastTaskChange(task)
+      }
+    },
+  })
+  ctx.effect(() => sessionContextTracker.subscribe())
+  ctx.effect(() => () => sessionContextTracker.dispose())
 
   // 会话停止/消失兜底：running 任务的工作会话已不再执行回合（无 turn/end 送达）时补 review + reportPending。
   // 用户 2026-12-11 报告：手动停止会话后看板仍 running；根因之一是 recoverTo=running 只查会话 id 存在。
@@ -904,6 +920,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     boardService,
     taskActions,
     ...(taskRuntime !== undefined ? { taskRuntime } : {}),
+    sessionContext: sessionContextTracker,
     workTimeline: (task) => workTimelineReader.read(task),
     repairTaskReply: (taskId) => injector.repair(taskId),
     materialAssets,

@@ -1,0 +1,257 @@
+{
+  "ok": true,
+  "rev": 42,
+  "serverTime": 1798461084172,
+  "binding": {
+    "workspaceId": "3a1fdf2a-0aea-47ea-9ba8-a891db6dfd56",
+    "workspacePath": "/Users/lzx/Documents/GitHub/dsh-commander/tests/artifacts/m1/e2e/s1/ws",
+    "sessionId": "session-3b0ab2fc-3820-454c-ad8e-5e3f2aec5761",
+    "model": {
+      "provider": "probe-stub",
+      "model": "stub-1"
+    }
+  },
+  "commanderStatus": "bound",
+  "panel": "present",
+  "capabilityPanel": "present",
+  "counts": {
+    "draft": 0,
+    "proposed": 0,
+    "queued": 0,
+    "running": 0,
+    "blocked": 0,
+    "review": 1,
+    "done": 0,
+    "cancelled": 0,
+    "archived": 0
+  },
+  "tasks": [
+    {
+      "id": "task_my79ait575a6d8",
+      "title": "M1 e2e 任务",
+      "status": "review",
+      "workspaceId": "3a1fdf2a-0aea-47ea-9ba8-a891db6dfd56",
+      "workspaceName": "m1-e2e-ws-0",
+      "workspaceIds": [
+        "3a1fdf2a-0aea-47ea-9ba8-a891db6dfd56"
+      ],
+      "priority": "normal",
+      "round": 1,
+      "roundStartedAt": 1798461081192,
+      "roundEndedAt": 1798461083057,
+      "pendingContinue": false,
+      "primarySessionId": "session-63178350-f358-4971-8391-06b22936e9c1",
+      "primarySessionTitleState": "pending",
+      "createdAt": 1798461080249,
+      "statusEnteredAt": 1798461083057,
+      "sessionCount": 1,
+      "acceptanceCount": 0,
+      "evidenceInsufficientCount": 0,
+      "lastActivityAt": 1798461083057,
+      "capability": {
+        "status": "applied",
+        "enabledCount": 1,
+        "disabledCount": 0,
+        "durationMs": 7
+      },
+      "updatedAt": 1798461083057,
+      "dependsOn": [],
+      "waitingFor": [],
+      "gatingWaitingFor": [],
+      "dependencyEdges": [],
+      "blockingDownstream": 0,
+      "ready": false,
+      "hasPendingDependents": false,
+      "pendingDispatch": false,
+      "reportPending": {
+        "since": 1798461083057,
+        "sessionId": "session-63178350-f358-4971-8391-06b22936e9c1"
+      },
+      "sessionContext": {
+        "pct": 0,
+        "usedTokens": 12,
+        "windowTokens": 128000
+      },
+      "rounds": [
+        {
+          "round": 1,
+          "isCurrent": true,
+          "sessionId": "session-63178350-f358-4971-8391-06b22936e9c1",
+          "sessionTitle": "M1 e2e 派发标题",
+          "sessionMode": "new",
+          "startedAt": 1798461081192,
+          "endedAt": 1798461083057,
+          "acceptanceTotal": 0,
+          "acceptanceEvidence": 0,
+          "hasReport": false,
+          "reportPending": true,
+          "anchor": {
+            "kind": "report",
+            "round": 1,
+            "commanderSessionId": "session-3b0ab2fc-3820-454c-ad8e-5e3f2aec5761",
+            "messageId": "f12ab555-20b0-475f-8581-b3c0c79c9993",
+            "seq": 56,
+            "requestId": "inject-task_my79ait575a6d8-1-17",
+            "at": 1798461083095
+          }
+        }
+      ]
+    }
+  ],
+  "archiveSummary": {
+    "archivedCount": 0,
+    "cancelledCount": 0
+  },
+  "workSessions": [
+    {
+      "sessionId": "session-63178350-f358-4971-8391-06b22936e9c1",
+      "taskId": "task_my79ait575a6d8"
+    }
+  ],
+  "workspaces": [
+    {
+      "id": "3a1fdf2a-0aea-47ea-9ba8-a891db6dfd56",
+      "name": "m1-e2e-ws-0",
+      "path": "/Users/lzx/Documents/GitHub/dsh-commander/tests/artifacts/m1/e2e/s1/ws",
+      "allowed": true,
+      "summary": "M1 e2e 工作区（隔离）",
+      "policy": "auto",
+      "permissionPreset": "",
+      "lastSelection": null
+    }
+  ],
+  "pendingDispatch": null,
+  "metrics": {
+    "injections": 1,
+    "deduped": 0,
+    "pendingSkipped": 0,
+    "injectFailures": 0,
+    "projectionUnavailable": 0,
+    "sessionCache": {
+      "titleBatches": 2,
+      "titleReads": 2,
+      "titleSkipped": 0,
+      "contentReads": 0,
+      "handleReads": 0,
+      "handleFallbacks": 0,
+      "freshHits": 0,
+      "titleHits": 0,
+      "contentHits": 0,
+      "staleHits": 0,
+      "refreshes": 0,
+      "refreshFailures": 0,
+      "refreshQueued": 0,
+      "refreshDeferred": 0,
+      "refreshSkippedDuringDispatch": 0,
+      "refreshesInterrupted": 0,
+      "sizeMisses": 0,
+      "memoryRejected": 0,
+      "unstableReads": 0,
+      "evictions": 0,
+      "cacheEntries": 0,
+      "cacheBytes": 0,
+      "refreshQueueDepth": 0,
+      "refreshActive": 0,
+      "prewarm": {
+        "enabled": false,
+        "status": "disabled",
+        "runId": "",
+        "runs": 0,
+        "successes": 0,
+        "failures": 0,
+        "skipped": 0,
+        "candidates": 0,
+        "sessions": 0,
+        "target": 0,
+        "scope": "all",
+        "attempted": 0,
+        "loaded": 0,
+        "skippedNoStat": 0,
+        "readFailures": 0,
+        "budgetMs": 300000,
+        "scheduledAt": 0,
+        "delayMs": 0,
+        "endedAt": 0,
+        "truncated": false,
+        "durationMs": 0,
+        "lastAt": 0,
+        "retries": 0
+      }
+    }
+  },
+  "commanderBusy": false,
+  "commanderActivity": null,
+  "messages": [
+    {
+      "messageId": "req_m1_e2e_create",
+      "role": "user",
+      "text": "M1E2E_CREATE 请为 M1 e2e 创建任务",
+      "at": 1798461079043,
+      "order": 1
+    },
+    {
+      "messageId": "asst_1_23",
+      "role": "assistant",
+      "text": "m1-e2e-task-created",
+      "at": 1798461080282,
+      "order": 2,
+      "turnId": 1,
+      "seq": 23
+    },
+    {
+      "messageId": "req_m1_e2e_dispatch",
+      "role": "user",
+      "text": "M1E2E_DISPATCH:task_my79ait575a6d8 请派发",
+      "at": 1798461080332,
+      "order": 3
+    },
+    {
+      "messageId": "asst_2_36",
+      "role": "assistant",
+      "text": "m1-e2e-needs-confirmation",
+      "at": 1798461080745,
+      "order": 4,
+      "turnId": 2,
+      "seq": 36
+    },
+    {
+      "messageId": "req_m1_e2e_confirm",
+      "role": "user",
+      "text": "M1E2E_CONFIRM:task_my79ait575a6d8:dec_c8cced396175e4369b5b6d99:3a1fdf2a-0aea-47ea-9ba8-a891db6dfd56:new 确认派发",
+      "at": 1798461080847,
+      "order": 5
+    },
+    {
+      "messageId": "asst_3_49",
+      "role": "assistant",
+      "text": "m1-e2e-confirmed",
+      "at": 1798461081450,
+      "order": 6,
+      "turnId": 3,
+      "seq": 49
+    },
+    {
+      "messageId": "asst_4_57",
+      "role": "assistant",
+      "text": "m1-e2e-confirmed",
+      "at": 1798461083102,
+      "order": 7,
+      "turnId": 4,
+      "seq": 57
+    }
+  ],
+  "rotation": {
+    "enabled": false,
+    "periodDays": 1,
+    "includeUserTail": true,
+    "generation": 1,
+    "startedAt": 1798461070720,
+    "dueAt": 1798473600000,
+    "due": false,
+    "rotating": false
+  },
+  "formerCommanders": [],
+  "dependencyDefaultMode": "done",
+  "boardRead": {},
+  "nativeShell": "disabled"
+}

@@ -99,6 +99,7 @@ const runtime = (() => {
     roundTokens: 12_345, contextPct: 47, contextUsedTokens: 60_000, contextWindowTokens: 128_000,
   }
 })()
+const context = (pct) => ({ pct, usedTokens: Math.round(128_000 * pct / 100), windowTokens: 128_000 })
 const reviewRound = {
   round: 1, isCurrent: true, sessionId: 'sess-t-review', sessionTitle: '会话 t-review', sessionMode: 'new',
   conclusionTags: [{ text: '当前结论', tone: 'positive' }], startedAt: at(20), endedAt: at(10),
@@ -115,16 +116,17 @@ const ACTIVITY = {
   lastEventAt: now - 2_000, turnStartedAt: now - 60_000, lastReplyAt: now - 20_000, toolCalls: 1,
 }
 const baseTasks = () => [
-  task('t-draft', 'draft', { title: '待派发：先确认范围', priority: 'high', workspaceId: 'ws-b', primarySessionId: 'sess-t-draft' }),
-  task('t-proposed', 'proposed', { title: '待派发：等待确认的提案', priority: 'low' }),
-  task('t-queued', 'queued', { title: '排队中的任务' }),
-  task('t-running', 'running', { title: '运行中的任务', runtime, roundStartedAt: at(30), roundEndedAt: at(10), createdAt: at(40) }),
-  task('t-timeline', 'running', { title: '修复定位回报时重复出现的顶部说明条', runtime: { ...runtime, sessionRunning: true, sessionLive: true, activity: ACTIVITY }, workTimeline: TIMELINE, roundStartedAt: at(30), roundEndedAt: at(10), createdAt: at(40) }),
-  task('t-blocked', 'blocked', { title: '受阻的任务', priority: 'urgent' }),
-  task('t-review', 'review', { title: '待验收的统一卡', workspaceId: 'ws-b', round: 1, roundStartedAt: at(20), roundEndedAt: at(10), conclusionTags: [{ text: '当前结论', tone: 'positive' }], acceptanceCount: 1, reportOutcome: 'delivered', pendingDispatch: true, rounds: [reviewRound] }),
-  task('t-review-four', 'review', { title: '待验收的四角标', round: 1, roundStartedAt: at(20), roundEndedAt: at(10), conclusionTags: [{ text: '四角标', tone: 'positive' }], acceptanceCount: 1, reportOutcome: 'delivered', pendingDispatch: true, pendingContinue: true, rounds: [{ ...reviewRound, sessionId: 'sess-t-review-four', sessionTitle: '会话 t-review-four' }] }),
-  task('t-legacy', 'review', { title: '旧记录没有关键词', acceptanceCount: 2, reportOutcome: 'delivered', rounds: [] }),
-  task('t-done', 'done', { title: '已验收的任务', acceptanceCount: 2, reportOutcome: 'delivered' }),
+  task('t-draft', 'draft', { title: '待派发：先确认范围', priority: 'high', workspaceId: 'ws-b', primarySessionId: 'sess-t-draft', sessionContext: context(35) }),
+  // 待派发且没有会话信息：不显示上下文占比（用户：「待派发（如果已经有会话信息）」）。
+  task('t-proposed', 'proposed', { title: '待派发：等待确认的提案', priority: 'low', primarySessionId: undefined, primarySessionTitle: undefined }),
+  task('t-queued', 'queued', { title: '排队中的任务', sessionContext: context(12) }),
+  task('t-running', 'running', { title: '运行中的任务', runtime, sessionContext: context(47), roundStartedAt: at(30), roundEndedAt: at(10), createdAt: at(40) }),
+  task('t-timeline', 'running', { title: '修复定位回报时重复出现的顶部说明条', runtime: { ...runtime, sessionRunning: true, sessionLive: true, activity: ACTIVITY }, sessionContext: context(47), workTimeline: TIMELINE, roundStartedAt: at(30), roundEndedAt: at(10), createdAt: at(40) }),
+  task('t-blocked', 'blocked', { title: '受阻的任务', priority: 'urgent', sessionContext: context(52) }),
+  task('t-review', 'review', { title: '待验收的统一卡', workspaceId: 'ws-b', round: 1, roundStartedAt: at(20), roundEndedAt: at(10), conclusionTags: [{ text: '当前结论', tone: 'positive' }], acceptanceCount: 1, reportOutcome: 'delivered', pendingDispatch: true, rounds: [reviewRound], sessionContext: context(61) }),
+  task('t-review-four', 'review', { title: '待验收的四角标', round: 1, roundStartedAt: at(20), roundEndedAt: at(10), conclusionTags: [{ text: '四角标', tone: 'positive' }], acceptanceCount: 1, reportOutcome: 'delivered', pendingDispatch: true, pendingContinue: true, rounds: [{ ...reviewRound, sessionId: 'sess-t-review-four', sessionTitle: '会话 t-review-four' }], sessionContext: context(23) }),
+  task('t-legacy', 'review', { title: '旧记录没有关键词', acceptanceCount: 2, reportOutcome: 'delivered', rounds: [], sessionContext: context(44) }),
+  task('t-done', 'done', { title: '已验收的任务', acceptanceCount: 2, reportOutcome: 'delivered', sessionContext: context(71) }),
 ]
 let state = {
   rev: 1, connection: 'live',
@@ -273,7 +275,24 @@ check('v0.5.26 运行中卡：顶行角标只追加本轮数值 12.3k，会话�
     && (sessionField.compareDocumentPosition(context) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
     && head?.querySelector('.dshc-board-card-context') === null
 }))
-check('v0.5.26：非运行中卡不渲染本轮 token 或上下文占用', cards.filter(card => !['t-running', 't-timeline'].includes(card.dataset.taskId)).every(card => card.querySelector('.dshc-board-card-tokens') === null && card.querySelector('.dshc-board-card-context') === null))
+const expectedContexts = {
+  't-draft': '35%', 't-queued': '12%', 't-running': '47%', 't-timeline': '47%',
+  't-blocked': '52%', 't-review': '61%', 't-review-four': '23%', 't-legacy': '44%', 't-done': '71%',
+}
+check('v0.5.27 全状态有会话的卡：会话标题后显示当前会话上下文占比（待派发/运行中/受阻/待验收/已验收）', cards.every(card => {
+  const id = card.dataset.taskId
+  const context = card.querySelector('.dshc-board-card-identity-row[data-kind="session"] .dshc-board-card-context')
+  const field = card.querySelector('.dshc-board-card-identity-row[data-kind="session"] .dshc-board-card-field')
+  if (id === 't-proposed') return context === null
+  const expected = expectedContexts[id]
+  return expected !== undefined && textOf(context) === expected && context?.dataset.known === 'true'
+    && context?.getAttribute('title')?.includes('最近一次请求') === true
+    && context?.getAttribute('aria-label')?.includes(`会话上下文已用 ${expected.slice(0, -1)}%`) === true
+    && field !== null && context !== null
+    && (field.compareDocumentPosition(context) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+}))
+check('v0.5.27：待派发无会话信息不显示上下文占比；非运行中卡仍不渲染本轮 token', cardOf('t-proposed')?.querySelector('.dshc-board-card-context') === null
+  && cards.filter(card => !['t-running', 't-timeline'].includes(card.dataset.taskId)).every(card => card.querySelector('.dshc-board-card-tokens') === null))
 check('非 review 列保留 round 状态在会话行右侧；review 使用 round-well', rowsOf('t-done')[1]?.querySelector('.dshc-board-card-identity-status[data-kind="round"]') !== null && rowsOf('t-review')[1]?.querySelector('.dshc-board-card-identity-status[data-kind="round"]') === null)
 check('窄卡 CSS：不再隐藏时间；208/185 收字号/控件但不丢信息', !STYLES.includes(".dshc-board-card-when, .dshc-board-card-sep[data-when-sep='true'] { display: none; }") && STYLES.includes('.dshc-board-card-title { font-size: 13.5px; }') && STYLES.includes('.dshc-round-step { width: 20px; height: 20px; }') && STYLES.includes('.dshc-board-card-icon { width: 20px; height: 20px; }'))
 check('footer/run-group 全列可换行，time → cap DOM 顺序；run 计时/步数已在顶行 flags', styleBlock('.dshc-board-card-foot').includes('flex-wrap: wrap;') && styleBlock('.dshc-board-card-run-group').includes('flex-wrap: wrap;') && (() => {
@@ -306,9 +325,16 @@ await pushTasks(state.tasks.map(t => t.id === 't-running' && t.runtime !== undef
 check('v0.5.26 实时刷新：步骤 39 / 本轮 13.1k / 上下文 48% 随 store 更新立即重绘', textOf(cardOf('t-running')?.querySelector('.dshc-board-card-steps')).includes('39')
   && textOf(cardOf('t-running')?.querySelector('.dshc-board-card-tokens')) === '13.1k'
   && textOf(cardOf('t-running')?.querySelector('.dshc-board-card-context')) === '48%')
+await pushTasks(state.tasks.map(t => t.id === 't-review' && t.sessionContext !== undefined
+  ? { ...t, sessionContext: { ...t.sessionContext, pct: 62 } }
+  : t))
+check('v0.5.27 实时刷新：非运行中卡随 sessionContext 整行更新立即重绘', textOf(cardOf('t-review')?.querySelector('.dshc-board-card-context')) === '62%')
+await pushTasks(state.tasks.map(t => t.id === 't-done' ? { ...t, sessionContext: undefined } : t))
+check('v0.5.27 旧 Host / 无 sessionContext：非运行中卡不显示占位', cardOf('t-done')?.querySelector('.dshc-board-card-context') === null)
 await pushTasks(state.tasks.map(t => t.id === 't-timeline' && t.runtime !== undefined
   ? {
       ...t,
+      sessionContext: undefined,
       runtime: {
         round: t.runtime.round, startedAt: t.runtime.startedAt, endedAt: t.runtime.endedAt, elapsedMs: t.runtime.elapsedMs, steps: 38,
         sessionRunning: true, sessionLive: true, turnStateKnown: true,

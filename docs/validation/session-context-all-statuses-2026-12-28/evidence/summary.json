@@ -1,0 +1,72 @@
+{
+ "date": "2026-12-28",
+ "scope": "dsh-commander board cards: show current session context pct in all statuses with a session",
+ "typecheck": "PASS",
+ "unitIntegrationClientTests": {
+  "passed": 1341,
+  "total": 1341
+ },
+ "clientHarnessScripts": {
+  "passed": 37,
+  "total": 37
+ },
+ "clientHarnessChecks": {
+  "passed": 1427,
+  "total": 1427
+ },
+ "boardUnifiedCardHarness": {
+  "passed": 32,
+  "total": 32
+ },
+ "chromeGeometry": {
+  "passed": 144,
+  "total": 144,
+  "themes": [
+   "dark",
+   "light"
+  ],
+  "cardWidths": [
+   252,
+   220,
+   196,
+   164
+  ]
+ },
+ "rc5IsolatedE2e": {
+  "passed": 57,
+  "total": 57
+ },
+ "fixture": {
+  "contextPct": {
+   "t-draft": 35,
+   "t-queued": 12,
+   "t-running": 47,
+   "t-timeline": 47,
+   "t-blocked": 52,
+   "t-review": 61,
+   "t-review-four": 23,
+   "t-legacy": 44,
+   "t-done": 71,
+   "t-proposed": null
+  }
+ },
+ "artifacts": {
+  "clientJs": {
+   "bytes": 1295707,
+   "sha256": "843e8fd5cef2b499a8a482ecfbbd7edee2c84639b5304bcf265fd8bc57490e41"
+  },
+  "windowJs": {
+   "bytes": 1178511,
+   "sha256": "e493de57c0a681f1c5197e9f8b572dbbca125a3ed3a662ad5cdf5b1194d0eb80"
+  },
+  "hostSessionContext": {
+   "sha256": "862431ad1839535731a125df18aeeb4cb439139149f689d38aecc2146d3db9ce"
+  },
+  "hostTaskRuntime": {
+   "sha256": "d1c1e65d7e4077d7ca1465197d3fb5650fcd608241f30fdcb2c0464fbbb097c2"
+  },
+  "nativeShell": {
+   "sha256": "ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05"
+  }
+ }
+}

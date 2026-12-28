@@ -426,17 +426,24 @@ function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }
   )
 }
 
+/** 卡片上展示上下文占用所需的最小字段集（来自 runtime 或 Host 下发的 sessionContext）。 */
+interface ContextUsageView {
+  pct?: number | undefined
+  usedTokens?: number | undefined
+  windowTokens?: number | undefined
+}
+
 /** 会话标题后的上下文占用 chip（只显示百分比）；最近请求用量或窗口缺失时显示「—」。 */
-function BoardContextUsage({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }): ReactNode {
-  const pct = runtime.contextPct
+function BoardContextUsage({ usage, t }: { usage: ContextUsageView; t: Translate }): ReactNode {
+  const pct = usage.pct
   const label = pct === undefined ? t('board.card.contextUsageEmpty') : t('board.card.contextUsage', { percent: pct })
   const hint = pct === undefined
     ? t('board.card.contextUsageHintEmpty')
-    : runtime.contextUsedTokens !== undefined && runtime.contextWindowTokens !== undefined
+    : usage.usedTokens !== undefined && usage.windowTokens !== undefined
       ? t('board.card.contextUsageHint', {
           percent: pct,
-          used: formatTokenCount(runtime.contextUsedTokens),
-          window: formatTokenCount(runtime.contextWindowTokens),
+          used: formatTokenCount(usage.usedTokens),
+          window: formatTokenCount(usage.windowTokens),
         })
       : t('board.card.contextUsageHintNoWindow', { percent: pct })
   return (
@@ -1860,6 +1867,20 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                   const roundTimeSecond = roundArrowAt >= 0 ? cardTime.slice(roundArrowAt + 3) : ''
                   // 只有当前轮的运行数据才显示：计时/步数进顶行右侧角标组，activity 仍进卡片主体；旧轮 runtime 不冒充本轮。
                   const showsRun = task.status === 'running' && task.runtime !== undefined && task.runtime.round === taskRoundOf(task)
+                  // v0.5.27：会话上下文占比对所有列生效（待派发/运行中/受阻/待验收/已验收）。
+                  // 运行中卡优先用同事件更新的 runtime（缺失时回退 Host 的 sessionContext）；
+                  // 其它状态用 Host 从 contextPressure 投影派生的 sessionContext（旧 Host 无该字段 → 不显示）。
+                  const runtimeContext: ContextUsageView | undefined = showsRun && task.runtime !== undefined
+                    ? { pct: task.runtime.contextPct, usedTokens: task.runtime.contextUsedTokens, windowTokens: task.runtime.contextWindowTokens }
+                    : undefined
+                  const sessionContextView: ContextUsageView | undefined = task.sessionContext === undefined
+                    ? undefined
+                    : { pct: task.sessionContext.pct, usedTokens: task.sessionContext.usedTokens, windowTokens: task.sessionContext.windowTokens }
+                  const contextUsage: ContextUsageView | undefined = runtimeContext !== undefined && runtimeContext.pct !== undefined
+                    ? runtimeContext
+                    : sessionContextView ?? runtimeContext
+                  // 只给当前主会话显示；待验收看历史轮（sessionId 非主会话）时不把当前会话的占比冒充历史轮。
+                  const showsContext = isPrimarySession && (sessionId ?? '') !== '' && contextUsage !== undefined
                   // 未读标识只属于待验收列：本次进入 review 后还没打开过详情。
                   const unread = column.id === 'review' && isReviewTaskUnread(task, readState[task.id])
                   const reportPending = isReportPendingTask(task)
@@ -2055,8 +2076,8 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                           ><BoardKeywordText text={sessionName} keyword={filter.keyword} /></span>
                           {sessionMatch && sessionGroupSize > 1 ? <em className="dshc-board-card-identity-count">{t('board.card.sessionCountShort', { n: sessionGroupSize })}</em> : null}
                         </button>
-                        {showsRun ? (
-                          <BoardContextUsage runtime={task.runtime as TaskRuntimeView} t={t} />
+                        {showsContext && contextUsage !== undefined ? (
+                          <BoardContextUsage usage={contextUsage} t={t} />
                         ) : null}
                         {hasRoundSwitch ? null : (
                           <span className="dshc-board-card-identity-status" data-kind="round" title={roundText}>{roundText}</span>
