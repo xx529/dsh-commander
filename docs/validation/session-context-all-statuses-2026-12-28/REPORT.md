@@ -99,7 +99,18 @@
 
 ## 6. 发布与安装
 
-（发布后回填；本节提交前的实现版本 = `0.5.27`。）
+见下节（发布后回填）。
+
+- **版本**：`0.5.26 → 0.5.27`；发布前 `git fetch origin` 对齐 `origin/master` = `a84e5e2`（v0.5.26），无并行改动；push 覆盖 `a84e5e2..b8a96a7`。
+- **实现提交**：`b8a96a7b2a977a92e1262f63f5e932ea73a2575e`；**annotated tag** `v0.5.27`（tag object `69be53e0275809b2816ac24bf310dc24fe950d9e` → `b8a96a7…`，`git cat-file -t` = `tag`）；已 push `master` 与 tag（`evidence/refs.txt`）。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.27>（`evidence/gh-release-view.json`）。
+- **Release 资产**（回下载 SHA 与本地一致，`evidence/assets-sha256.txt`、`evidence/download-sha256.txt`）：
+  - `dsh-commander-0.5.27-release.tgz` — SHA256 `eac3e5e0d311b61ab0e2bbe0a366c69ac8deb5fb35d61e8c46accb6aaad74299`（3,311,854 B；117 files；解包后无 `scripts.prepare`、version=0.5.27；`lib/client.js` `843e8fd5…` / `lib/window.js` `e493de57…` / `lib/host/query/session-context.js` `862431ad…` / `lib/host/query/task-runtime.js` `d1c1e65d…` / native `ad975b38…` 与仓库构建一致；`evidence/package-check.txt`）；
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38…`（5,799,808 B，native 未改）；
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`（99 B）。
+- **安装 desktop profile**：先备份旧包（0.5.26）到 `/tmp/dsh-commander-before-release-v0.5.27-20261228-204055/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（application `applied`）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.27/dsh-commander-0.5.27-release.tgz` → **version 0.5.27，application `restart-required`**（`restartReason: unmanaged-plugin`，warnings []）；**未自动重启**。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.27`、无 `prepare`、profile 依赖指向 v0.5.27 release tarball；安装后的 `lib/client.js` / `lib/window.js` / `lib/host/query/session-context.js` / `lib/host/query/task-runtime.js` / native shell SHA 与仓库构建逐项一致。
+- **生效方式**：Host + Client 均改（新增 `lib/host/query/session-context.js`）→ 用户**手动 ⌘Q 完全退出并重开 DSH** 才加载新 Host/Client；未自动重启、未创建任何重启任务。
 
 ## 7. 结论关键词（≤16 字）
 
