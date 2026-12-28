@@ -1,3 +1,4 @@
-420931a494937e65c8963d548ba95ef419c8ed1a	refs/heads/master
+# refs at v0.5.28 release time (master later advances with post-release docs commits)
+9585b5251cba2dc6bbcfb54eba1f7cfa6de7802f	refs/heads/master
 9b7eba4a0674d4a7bc453bf16174bbbcd588e915	refs/tags/v0.5.28
 9585b5251cba2dc6bbcfb54eba1f7cfa6de7802f	refs/tags/v0.5.28^{}
