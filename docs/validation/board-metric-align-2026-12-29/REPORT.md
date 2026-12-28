@@ -35,5 +35,9 @@
 - typecheck PASS；全量单测 **1348/1348**（新增 v0.5.29 样式断言 1 条）。
 - build / verify-bundle PASS；client **1,310,043 B**，window **1,191,402 B**；native 未改。
 - 全量 client harness **40 脚本 PASS**（37 份汇总 **1430/1430** checks；`board-unified-card` 34/34）。
-- 实现提交：待补；annotated tag：待补；GitHub Release：待补；desktop profile 安装：待补（未自动重启）。
+- 实现提交：`8de5b4f3cb4163751ed149ed43829f357d09a751`（`fix(board): 指标胶囊图标与文字垂直居中 — v0.5.29`）；annotated tag：`v0.5.29`（tag object `af7427a2e93955df40e4ff05794f605a99886aef` → `8de5b4f…`）；master 已 push。
+- GitHub Release：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.29>；三个资产已上传并核对 digest（`evidence/gh-release-view.json`、`assets-sha256.txt`、`download-sha256.txt`）。
+- tarball：`dsh-commander-0.5.29-release.tgz`，sha256 `d66d1caf8960c6721f3d1e2eb21c1914bc9dc3c74efaeaf0792003d578020c44`；`scripts.prepare` 已移除，version 0.5.29（`evidence/package-check.txt`）。
+- desktop profile：`plugin_manager install_bundle` 成功，installed `dsh-commander 0.5.29`、`application=restart-required`、`restartReason=unmanaged-plugin`；安装后 client/window/native 哈希与构建产物一致（`evidence/install-verify.txt`）。
+- **未自动重启 DSH**；安装后需要用户手动硬刷新（⌘R），若仍加载旧 Client 再手动完全退出重开 DSH。
 - 仅 Client 半改动；Host / 状态机 / 路由 / native 未改。未在重启后的 live desktop 逐项点击验收；hover/focus/展开、触屏、FLIP、紧凑密度、空态实拍、多状态角标组合未额外截图验证；1x 像素测量允许 ±0.5px，字体渲染差异可能影响单像素级结果。

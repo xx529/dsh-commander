@@ -1,0 +1,4 @@
+# local refs after push (git ls-remote hit a transient HTTP/2 framing error)
+8de5b4f3cb4163751ed149ed43829f357d09a751	refs/heads/master
+af7427a2e93955df40e4ff05794f605a99886aef	refs/tags/v0.5.29
+8de5b4f3cb4163751ed149ed43829f357d09a751	refs/tags/v0.5.29^{}
