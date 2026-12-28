@@ -1,0 +1,54 @@
+{
+  "light-1440": {
+    "cardHeights": [
+      178,
+      178,
+      258,
+      178,
+      305,
+      178
+    ],
+    "cardsWithHorizontalOverflow": [],
+    "documentScrollWidth": 1440,
+    "innerWidth": 1440
+  },
+  "dark-1440": {
+    "cardHeights": [
+      178,
+      178,
+      258,
+      178,
+      305,
+      178
+    ],
+    "cardsWithHorizontalOverflow": [],
+    "documentScrollWidth": 1440,
+    "innerWidth": 1440
+  },
+  "light-1024": {
+    "cardHeights": [
+      195,
+      195,
+      280,
+      195,
+      357,
+      195
+    ],
+    "cardsWithHorizontalOverflow": [],
+    "documentScrollWidth": 1024,
+    "innerWidth": 1024
+  },
+  "dark-1024": {
+    "cardHeights": [
+      195,
+      195,
+      280,
+      195,
+      357,
+      195
+    ],
+    "cardsWithHorizontalOverflow": [],
+    "documentScrollWidth": 1024,
+    "innerWidth": 1024
+  }
+}

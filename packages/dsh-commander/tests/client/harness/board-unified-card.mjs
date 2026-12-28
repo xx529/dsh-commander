@@ -228,76 +228,83 @@ check('queued：既有「排队中」角标在顶行 flags；非 review 不渲�
   return queued !== null && textOf(queued) === '排队中'
     && ['t-draft', 't-proposed', 't-queued', 't-running', 't-blocked', 't-done'].every(id => cardOf(id)?.querySelector('.dshc-concl-verdict') === null)
 })())
-check('标题独立：每张卡 title 在 head 内，紧凑版 font-size 13.5px/600；卡 gap 3 / padding 8 10', cards.every(card => card.querySelector('.dshc-board-card-head .dshc-board-card-title') !== null && card.querySelector('.dshc-board-card-head .dshc-board-badge') === null) && styleBlock('.dshc-board-card-title').includes('font-size: 13.5px; font-weight: 600;') && styleBlock('.dshc-board-card').includes('gap: 3px; padding: 8px 10px;'))
+check('v0.5.28 标题独立：title 15/600/20 + balance；卡 padding 12 / gap 6', cards.every(card => card.querySelector('.dshc-board-card-head .dshc-board-card-title') !== null && card.querySelector('.dshc-board-card-head .dshc-board-badge') === null) && STYLES.includes('font-size: 15px;') && STYLES.includes('text-wrap: balance;') && STYLES.includes('padding: 12px;') && STYLES.includes('gap: 6px;'))
 check('review 关键词 well：微标题/计数/list 已移除，chips 直接在外围框内；chip 无内描边', (() => {
   const kw = cardOf('t-review')?.querySelector('.dshc-concl-kw--board')
   return kw !== null && kw.querySelector('.dshc-concl-kw-head, .dshc-concl-kw-title, .dshc-concl-kw-count, .dshc-concl-kw-list') === null
     && kw.querySelectorAll(':scope > .dshc-concl-kw-chip').length === kw.querySelectorAll('.dshc-concl-kw-chip').length
     && !textOf(kw).includes('结论关键词')
-    && styleBlock('.dshc-concl-kw--board').includes('padding: 3px 6px;') && !STYLES.includes('dshc-concl-kw-head')
+    && styleBlock('.dshc-review-panel > .dshc-concl-kw--board').includes('padding: 0;') && !STYLES.includes('dshc-concl-kw-head')
     && !styleBlock('.dshc-concl-kw-chip').includes('box-shadow')
 })())
-check('review round-well 与关键词 well 同款 8px / 1px / 3% 表面', styleBlock('.dshc-round-well').includes('border-radius: 8px;') && styleBlock('.dshc-round-well').includes('var(--dsw-alias-label-primary) 3%') && styleBlock('.dshc-concl-kw--board').includes('border-radius: 8px;') && styleBlock('.dshc-concl-kw--board').includes('var(--dsw-alias-label-primary) 3%'))
+check('v0.5.28 review panel 统一承载 round-well + 关键词（8px / 1px / 3% 表面）', styleBlock('.dshc-review-panel').includes('border-radius: 8px;') && styleBlock('.dshc-review-panel').includes('var(--dsw-alias-label-primary) 3%') && cardOf('t-review')?.querySelector('.dshc-review-panel .dshc-round-well') !== null)
 check('旧记录无 conclusionTags：无关键词块、无空框，但仍有顶行 / 标题 / 两行属性 / verdict', (() => {
   const c = cardOf('t-legacy')
   return c !== null && c.querySelector('.dshc-concl-kw') === null && c.querySelector('.dshc-concl-kw--board') === null
     && c.querySelector('.dshc-board-card-top .dshc-ws-chip') !== null && c.querySelector('.dshc-concl-verdict') !== null
     && c.querySelectorAll('.dshc-board-card-identity-row').length === 2
 })())
-check('各列原有脚注/能力保留：所有卡有 when + cap；running 的 run + steps 不再在 footer', cards.every(card => card.querySelector('.dshc-board-card-when') !== null && card.querySelector('.dshc-board-card-cap') !== null) && ['t-running', 't-timeline'].every(id => {
-  const f = footOf(id)
-  return f?.querySelector('.dshc-board-card-when') !== null && f?.querySelector('.dshc-board-card-cap') !== null && f?.querySelector('.dshc-board-card-run') === null && f?.querySelector('.dshc-board-card-steps') === null
-}))
-check('v0.5.19 运行中卡：计时 + 步数在顶行 flags（单个统一壳 badge，data-flag-count=1）', ['t-running', 't-timeline'].every(id => {
-  const flags = topOf(id)?.querySelector('.dshc-board-card-flags')
-  const badge = flags?.querySelector('.dshc-board-card-run-badge')
-  const run = badge?.querySelector('.dshc-board-card-run')
-  const steps = badge?.querySelector('.dshc-board-card-steps')
-  return flags?.dataset.flagCount === '1' && flags.children.length === 1 && badge?.classList.contains('dshc-board-badge') === true
-    && run !== null && /^\d+:\d{2}(?::\d{2})?$/u.test(textOf(run)) && steps !== null && /\d+\s*步/u.test(textOf(steps))
-    && badge?.getAttribute('title') !== null && badge?.querySelector('.dshc-board-card-run-sep') !== null
-}))
-check('v0.5.19：非 running 卡不出现 runtime 角标；t-timeline 的 Timeline + activity 仍保留', cards.filter(card => !['t-running', 't-timeline'].includes(card.dataset.taskId)).every(card => card.querySelector('.dshc-board-card-run-badge') === null && card.querySelector('.dshc-board-card-run') === null && card.querySelector('.dshc-board-card-steps') === null) && cardOf('t-timeline')?.querySelector('.dshc-wtl-badge') !== null && cardOf('t-timeline')?.querySelector('.dshc-activity') !== null)
-check('v0.5.19：runtime badge 走同一顶行统一壳（无独立 height/padding/font 规则）', styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('height: 22px; padding: 0 7px; border-radius: 6px;') && STYLES.includes('.dshc-board-card-run-badge { color: var(--dsw-alias-label-secondary); }') && STYLES.includes('.dshc-board-card-top .dshc-board-card-flags > .dshc-board-card-run-badge { padding: 0 3px; gap: 2px; }'))
-check('v0.5.26 运行中卡：顶行角标只追加本轮数值 12.3k，会话标题之后是 47%', ['t-running', 't-timeline'].every(id => {
+const metricsOf = (id) => cardOf(id)?.querySelector('.dshc-card-metrics')
+const metricOf = (id, kind) => cardOf(id)?.querySelector(`.dshc-card-metrics .dshc-card-metric[data-metric="${kind}"]`)
+check('各列 footer 保留 when；正常能力计数不再常驻', cards.every(card => card.querySelector('.dshc-board-card-when') !== null) && cards.every(card => card.querySelector('.dshc-board-card-cap') === null))
+check('v0.5.28 运行中卡：body 指标带五项（时间/步数/用量/上下文/优先级），无旧顶行角标', ['t-running', 't-timeline'].every(id => {
   const card = cardOf(id)
-  const token = card?.querySelector('.dshc-board-card-run-badge .dshc-board-card-tokens')
-  const runBadge = card?.querySelector('.dshc-board-card-run-badge')
-  const context = card?.querySelector('.dshc-board-card-identity-row[data-kind="session"] .dshc-board-card-context')
-  const sessionField = card?.querySelector('.dshc-board-card-identity-row[data-kind="session"] .dshc-board-card-field')
+  const metrics = metricsOf(id)
   const head = card?.querySelector('.dshc-board-card-head')
-  return textOf(token) === '12.3k' && token?.dataset.known === 'true'
-    && runBadge?.getAttribute('title')?.includes('本轮 12,345 tokens') === true
-    && textOf(context) === '47%' && context?.dataset.known === 'true'
-    && context?.getAttribute('title')?.includes('最近一次请求 60k / 128k tokens') === true
-    && context?.getAttribute('aria-label')?.includes('会话上下文已用 47%') === true
-    && sessionField !== null && sessionField !== undefined && context !== null && context !== undefined
-    && (sessionField.compareDocumentPosition(context) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
-    && head?.querySelector('.dshc-board-card-context') === null
+  const identity = card?.querySelector('.dshc-board-card-identity')
+  const run = metricOf(id, 'duration')?.querySelector('.dshc-board-card-run')
+  const steps = metricOf(id, 'steps')?.querySelector('.dshc-board-card-steps')
+  const token = metricOf(id, 'tokens')?.querySelector('.dshc-board-card-tokens')
+  const context = metricOf(id, 'context')
+  const priority = metricOf(id, 'priority')
+  return metrics !== null && metrics !== undefined && head !== null && identity !== null
+    && (head.compareDocumentPosition(metrics) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+    && (metrics.compareDocumentPosition(identity) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+    && run !== null && run !== undefined && /^\d+:\d{2}(?::\d{2})?$/u.test(textOf(run)) && run.getAttribute('data-running') === 'false'
+    && steps !== null && steps !== undefined && textOf(steps) === '38'
+    && metricOf(id, 'steps')?.getAttribute('title')?.includes('38 步') === true
+    && token !== null && token !== undefined && textOf(token) === '12.3k'
+    && metricOf(id, 'tokens')?.getAttribute('title')?.includes('12,345 tokens') === true
+    && metricOf(id, 'tokens')?.getAttribute('title')?.includes('128,000 tokens') === true
+    && textOf(context) === '47%' && context?.getAttribute('title')?.includes('最近一次请求 60k / 128k tokens') === true
+    && textOf(priority) === '普通' && priority?.getAttribute('title') === '优先级：普通'
+    && metricOf(id, 'tokens')?.querySelector('svg') !== null && metricOf(id, 'priority')?.querySelector('svg') !== null
+    && card?.querySelector('.dshc-board-card-top .dshc-board-card-run-badge') === null
+    && footOf(id)?.querySelector('.dshc-board-card-run') === null && footOf(id)?.querySelector('.dshc-board-card-steps') === null
 }))
+check('v0.5.28：非 running 卡无 runtime 指标；Timeline + activity 仍保留', cards.filter(card => !['t-running', 't-timeline'].includes(card.dataset.taskId)).every(card => card.querySelector('.dshc-board-card-run') === null && card.querySelector('.dshc-board-card-steps') === null) && cardOf('t-timeline')?.querySelector('.dshc-wtl-badge') !== null && cardOf('t-timeline')?.querySelector('.dshc-activity') !== null)
+check('v0.5.28：顶行 flags 不再包含 runtime badge', cards.every(card => card.querySelector('.dshc-board-card-top .dshc-board-card-run-badge') === null))
+check('v0.5.28 优先级四档：data-level 与文案/tooltip 对应', [
+  ['t-draft', 'high', '高'], ['t-proposed', 'low', '低'], ['t-blocked', 'urgent', '紧急'], ['t-running', 'normal', '普通'],
+].every(([id, level, label]) => {
+  const metric = metricOf(id, 'priority')
+  return metric?.dataset.level === level && metric?.dataset.priority === level && textOf(metric) === label && metric?.getAttribute('title') === `优先级：${label}`
+}))
+check('v0.5.28 tokens 用堆叠令牌图标（ellipse），上下文仍是双圆环', metricOf('t-running', 'tokens')?.querySelector('ellipse') !== null && metricOf('t-running', 'context')?.querySelectorAll('circle').length === 2)
 const expectedContexts = {
   't-draft': '35%', 't-queued': '12%', 't-running': '47%', 't-timeline': '47%',
   't-blocked': '52%', 't-review': '61%', 't-review-four': '23%', 't-legacy': '44%', 't-done': '71%',
 }
-check('v0.5.27 全状态有会话的卡：会话标题后显示当前会话上下文占比（待派发/运行中/受阻/待验收/已验收）', cards.every(card => {
+check('v0.5.28 全状态有会话的卡：上下文圆环指标在 body 指标带内', cards.every(card => {
   const id = card.dataset.taskId
-  const context = card.querySelector('.dshc-board-card-identity-row[data-kind="session"] .dshc-board-card-context')
-  const field = card.querySelector('.dshc-board-card-identity-row[data-kind="session"] .dshc-board-card-field')
+  const context = metricOf(id, 'context')
+  const metrics = metricsOf(id)
   if (id === 't-proposed') return context === null
   const expected = expectedContexts[id]
-  return expected !== undefined && textOf(context) === expected && context?.dataset.known === 'true'
+  return expected !== undefined && textOf(context) === expected
     && context?.getAttribute('title')?.includes('最近一次请求') === true
     && context?.getAttribute('aria-label')?.includes(`会话上下文已用 ${expected.slice(0, -1)}%`) === true
-    && field !== null && context !== null
-    && (field.compareDocumentPosition(context) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+    && metrics !== null && metrics !== undefined && context !== null && context !== undefined
+    && metrics.contains(context)
 }))
-check('v0.5.27：待派发无会话信息不显示上下文占比；非运行中卡仍不渲染本轮 token', cardOf('t-proposed')?.querySelector('.dshc-board-card-context') === null
-  && cards.filter(card => !['t-running', 't-timeline'].includes(card.dataset.taskId)).every(card => card.querySelector('.dshc-board-card-tokens') === null))
-check('非 review 列保留 round 状态在会话行右侧；review 使用 round-well', rowsOf('t-done')[1]?.querySelector('.dshc-board-card-identity-status[data-kind="round"]') !== null && rowsOf('t-review')[1]?.querySelector('.dshc-board-card-identity-status[data-kind="round"]') === null)
-check('窄卡 CSS：不再隐藏时间；208/185 收字号/控件但不丢信息', !STYLES.includes(".dshc-board-card-when, .dshc-board-card-sep[data-when-sep='true'] { display: none; }") && STYLES.includes('.dshc-board-card-title { font-size: 13.5px; }') && STYLES.includes('.dshc-round-step { width: 20px; height: 20px; }') && STYLES.includes('.dshc-board-card-icon { width: 20px; height: 20px; }'))
-check('footer/run-group 全列可换行，time → cap DOM 顺序；run 计时/步数已在顶行 flags', styleBlock('.dshc-board-card-foot').includes('flex-wrap: wrap;') && styleBlock('.dshc-board-card-run-group').includes('flex-wrap: wrap;') && (() => {
-  const f = footOf('t-running'); const nodes = [...(f?.querySelectorAll('.dshc-board-card-when, .dshc-board-card-cap') ?? [])]
-  return nodes.length === 2 && nodes[0].classList.contains('dshc-board-card-when') && nodes[1].classList.contains('dshc-board-card-cap') && f.querySelector('.dshc-board-card-run') === null && f.querySelector('.dshc-board-card-steps') === null
+check('v0.5.28：待派发无会话不渲染上下文；非运行中不渲染本轮 token；所有卡有优先级指标', cardOf('t-proposed')?.querySelector('.dshc-card-metrics [data-metric="context"]') === null
+  && cards.filter(card => !['t-running', 't-timeline'].includes(card.dataset.taskId)).every(card => card.querySelector('.dshc-card-metrics [data-metric="tokens"]') === null)
+  && cards.every(card => card.querySelector('.dshc-card-metrics [data-metric="priority"]') !== null))
+check('v0.5.28：round 状态不在会话行；第 1 轮默认隐藏；review 用 review-panel 的 round-well', rowsOf('t-done')[1]?.querySelector('.dshc-board-card-identity-status[data-kind="round"]') === null && footOf('t-done')?.querySelector('.dshc-board-card-identity-status[data-kind="round"]') === null && cardOf('t-review')?.querySelector('.dshc-review-panel .dshc-round-well') !== null)
+check('v0.5.28：body 指标带/胶囊样式存在，窄卡不再靠旧 13.5 标题规则', STYLES.includes('.dshc-card-metrics {') && STYLES.includes('.dshc-card-metric {') && STYLES.includes('.dshc-review-panel {') && STYLES.includes('.dshc-card-metric[data-metric=\'tokens\']') && STYLES.includes('.dshc-card-metric[data-metric=\'priority\'][data-level=\'urgent\']'))
+check('v0.5.28：footer 仍可换行，时间在能力之前；运行指标已移入 body', styleBlock('.dshc-board-card-foot').includes('flex-wrap: wrap;') && (() => {
+  const f = footOf('t-running'); const when = f?.querySelector('.dshc-board-card-when')
+  return when !== null && when !== undefined && f?.querySelector('.dshc-board-card-cap') === null && f?.querySelector('.dshc-board-card-run') === null && f?.querySelector('.dshc-board-card-steps') === null
 })())
 
 // v0.5.19：切「显示全部对话」→ owner 角标 + runtime 角标同时在运行中卡顶行；只多一个 owner（共 2 个），不能变 orphan。
@@ -307,7 +314,7 @@ const showAllInput = container.querySelector('.dshc-board-filter-show-all input[
 await act(async () => { showAllInput?.click() })
 await act(async () => { await Promise.resolve(); await Promise.resolve() })
 const ownerRunFlags = topOf('t-running')?.querySelector('.dshc-board-card-flags')
-check('v0.5.19 owner+runtime 组合：同一个 flags 组 count=2（owner + runtime），owner 是首个、runtime 仍是统一壳 badge', ownerRunFlags?.dataset.flagCount === '2' && ownerRunFlags?.children.length === 2 && ownerRunFlags?.children[0]?.getAttribute('data-tone') === 'commander' && ownerRunFlags?.querySelector('.dshc-board-card-run-badge') !== null && textOf(ownerRunFlags?.querySelector('.dshc-board-card-run')) !== '' && textOf(ownerRunFlags?.querySelector('.dshc-board-card-steps')).includes('38'))
+check('v0.5.28 owner 仍可加到运行中卡 flags；runtime 不再占用 flags', ownerRunFlags?.dataset.flagCount === '1' && ownerRunFlags?.children.length === 1 && ownerRunFlags?.children[0]?.getAttribute('data-tone') === 'commander' && ownerRunFlags?.querySelector('.dshc-board-card-run-badge') === null)
 check('v0.5.19 owner+runtime 组合：review 卡仍正常加 owner 角标（3→4 / 4→5，网格规则由 flagCount 驱动）', cardOf('t-review')?.querySelector('.dshc-board-card-flags')?.dataset.flagCount === '4' && cardOf('t-review-four')?.querySelector('.dshc-board-card-flags')?.dataset.flagCount === '5')
 if (htmlOwnerOut !== undefined) { (await import('node:fs')).writeFileSync(htmlOwnerOut, '<!doctype html>\n' + document.documentElement.outerHTML); console.log('html owner → ' + htmlOwnerOut) }
 
@@ -322,15 +329,15 @@ const pushTasks = async (tasks) => {
 await pushTasks(state.tasks.map(t => t.id === 't-running' && t.runtime !== undefined
   ? { ...t, runtime: { ...t.runtime, steps: 39, roundTokens: 13_100, contextPct: 48, contextUsedTokens: 61_440, contextWindowTokens: 128_000 } }
   : t))
-check('v0.5.26 实时刷新：步骤 39 / 本轮 13.1k / 上下文 48% 随 store 更新立即重绘', textOf(cardOf('t-running')?.querySelector('.dshc-board-card-steps')).includes('39')
-  && textOf(cardOf('t-running')?.querySelector('.dshc-board-card-tokens')) === '13.1k'
-  && textOf(cardOf('t-running')?.querySelector('.dshc-board-card-context')) === '48%')
+check('v0.5.28 实时刷新：步骤 39 / 本轮 13.1k / 上下文 48% 随 store 更新立即重绘', textOf(cardOf('t-running')?.querySelector('.dshc-card-metric[data-metric="steps"] .dshc-board-card-steps')) === '39'
+  && textOf(cardOf('t-running')?.querySelector('.dshc-card-metric[data-metric="tokens"] .dshc-board-card-tokens')) === '13.1k'
+  && textOf(cardOf('t-running')?.querySelector('.dshc-card-metric[data-metric="context"]')) === '48%')
 await pushTasks(state.tasks.map(t => t.id === 't-review' && t.sessionContext !== undefined
   ? { ...t, sessionContext: { ...t.sessionContext, pct: 62 } }
   : t))
-check('v0.5.27 实时刷新：非运行中卡随 sessionContext 整行更新立即重绘', textOf(cardOf('t-review')?.querySelector('.dshc-board-card-context')) === '62%')
+check('v0.5.28 实时刷新：非运行中卡随 sessionContext 整行更新立即重绘', textOf(cardOf('t-review')?.querySelector('.dshc-card-metric[data-metric="context"]')) === '62%')
 await pushTasks(state.tasks.map(t => t.id === 't-done' ? { ...t, sessionContext: undefined } : t))
-check('v0.5.27 旧 Host / 无 sessionContext：非运行中卡不显示占位', cardOf('t-done')?.querySelector('.dshc-board-card-context') === null)
+check('v0.5.28 旧 Host / 无 sessionContext：非运行中卡不渲染上下文指标', cardOf('t-done')?.querySelector('.dshc-card-metric[data-metric="context"]') === null)
 await pushTasks(state.tasks.map(t => t.id === 't-timeline' && t.runtime !== undefined
   ? {
       ...t,
@@ -342,22 +349,21 @@ await pushTasks(state.tasks.map(t => t.id === 't-timeline' && t.runtime !== unde
       },
     }
   : t))
-check('v0.5.26 无数据分支：旧 Host / 缺字段只显示 — 占位，运行信息仍完整', (() => {
+check('v0.5.28 无数据分支：缺 token/context 不渲染，时间/步数/Timeline/activity 仍完整', (() => {
   const card = cardOf('t-timeline')
-  const token = card?.querySelector('.dshc-board-card-tokens')
-  const context = card?.querySelector('.dshc-board-card-context')
-  return card !== null && card !== undefined && textOf(token) === '—' && token?.dataset.known === 'false'
-    && textOf(context) === '—' && context?.dataset.known === 'false'
-    && context?.getAttribute('title')?.includes('会话上下文占用暂不可用') === true
-    && card.querySelector('.dshc-board-card-run') !== null && card.querySelector('.dshc-board-card-steps') !== null
+  return card !== null && card !== undefined
+    && card.querySelector('.dshc-card-metric[data-metric="tokens"]') === null
+    && card.querySelector('.dshc-card-metric[data-metric="context"]') === null
+    && card.querySelector('.dshc-card-metric[data-metric="duration"] .dshc-board-card-run') !== null
+    && card.querySelector('.dshc-card-metric[data-metric="steps"] .dshc-board-card-steps') !== null
+    && card.querySelector('.dshc-card-metric[data-metric="priority"]') !== null
     && card.querySelector('.dshc-wtl-badge') !== null && card.querySelector('.dshc-activity') !== null
 })())
 if (htmlMissingOut !== undefined) { (await import('node:fs')).writeFileSync(htmlMissingOut, '<!doctype html>\n' + document.documentElement.outerHTML); console.log('html missing → ' + htmlMissingOut) }
 const compactToggle = cardOf('t-running')?.querySelector('[data-action="toggle-density"]')
 await act(async () => { compactToggle?.click() })
-check('v0.5.26 compact 保持原样：仍只有标题 + 工作区，不渲染本轮 token 或上下文占用', cardOf('t-running')?.dataset.density === 'compact'
-  && cardOf('t-running')?.querySelector('.dshc-board-card-tokens') === null
-  && cardOf('t-running')?.querySelector('.dshc-board-card-context') === null
+check('v0.5.28 compact 保持原样：仍只有标题 + 工作区，不渲染 body 指标带', cardOf('t-running')?.dataset.density === 'compact'
+  && cardOf('t-running')?.querySelector('.dshc-card-metrics') === null
   && cardOf('t-running')?.querySelector('.dshc-board-card-run-badge') === null)
 
 const failed = checks.filter(c => !c.ok)

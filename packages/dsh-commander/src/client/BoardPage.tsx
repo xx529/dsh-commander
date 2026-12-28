@@ -381,51 +381,6 @@ function BoardCardDensityToggle({ target, label, onClick, floating = false }: {
   )
 }
 
-/** 顶行 runtime 角标：时钟 + 紧凑时长 + 步数，后接本轮 token 用量；完整文案只做 tooltip。 */
-function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }): ReactNode {
-  const ticking = runtime.sessionRunning && runtime.endedAt === undefined
-  const [now, setNow] = React.useState(() => Date.now())
-  React.useEffect(() => {
-    if (!ticking) return undefined
-    setNow(Date.now())
-    const timer = window.setInterval(() => { setNow(Date.now()) }, 1_000)
-    return () => { window.clearInterval(timer) }
-  }, [ticking, runtime.round, runtime.startedAt])
-  const end = runtime.endedAt ?? (ticking ? now : undefined)
-  const elapsed = end === undefined ? runtime.elapsedMs : Math.max(0, end - runtime.startedAt)
-  const tokens = runtime.roundTokens
-  const tokensText = tokens === undefined ? t('board.card.roundTokensEmpty') : formatTokenCount(tokens)
-  const tokensTitle = tokens === undefined ? '—' : tokens.toLocaleString('en-US')
-  // v0.5.19：计时 + 步数移入顶行右侧角标组，复用顶行统一角标壳（flags > *）。
-  // 单个紧凑角标：⏱ 3:36 · 20 步；外层是统一壳，内层 .dshc-board-card-run 仍是纯时长
-  // （interact harness 的时长正则与 data-running / title 语义保留）。
-  // 2026-12-28：角标末尾追加本轮 token 数值（只显示 12.3k）；两个分组使窄卡只在时间/步数与 token 之间换行。
-  return (
-    <span
-      className="dshc-board-badge dshc-board-card-run-badge"
-      title={t('board.card.runStatTokens', { duration: formatRunDuration(elapsed, t), steps: runtime.steps, tokens: tokensTitle })}
-    >
-      <span className="dshc-board-card-run-main">
-        <span className="dshc-board-card-run" data-running={ticking ? 'true' : 'false'}>
-          <svg viewBox="0 0 24 24" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-            <circle cx="12" cy="12" r="8.5" />
-            <path d="M12 7.5V12l3 2" />
-          </svg>
-          <span>{formatRunDurationCompact(elapsed)}</span>
-        </span>
-        <span className="dshc-board-card-run-sep" aria-hidden>·</span>
-        <span className="dshc-board-card-steps">{t('board.card.steps', { steps: runtime.steps })}</span>
-      </span>
-      <span className="dshc-board-card-run-tokens">
-        <span className="dshc-board-card-run-sep" aria-hidden>·</span>
-        <span className="dshc-board-card-tokens" data-known={tokens === undefined ? 'false' : 'true'}>
-          {t('board.card.roundTokens', { tokens: tokensText })}
-        </span>
-      </span>
-    </span>
-  )
-}
-
 /** 卡片上展示上下文占用所需的最小字段集（来自 runtime 或 Host 下发的 sessionContext）。 */
 interface ContextUsageView {
   pct?: number | undefined
@@ -433,23 +388,182 @@ interface ContextUsageView {
   windowTokens?: number | undefined
 }
 
-/** 会话标题后的上下文占用 chip（只显示百分比）；最近请求用量或窗口缺失时显示「—」。 */
-function BoardContextUsage({ usage, t }: { usage: ContextUsageView; t: Translate }): ReactNode {
-  const pct = usage.pct
-  const label = pct === undefined ? t('board.card.contextUsageEmpty') : t('board.card.contextUsage', { percent: pct })
-  const hint = pct === undefined
-    ? t('board.card.contextUsageHintEmpty')
-    : usage.usedTokens !== undefined && usage.windowTokens !== undefined
-      ? t('board.card.contextUsageHint', {
-          percent: pct,
-          used: formatTokenCount(usage.usedTokens),
-          window: formatTokenCount(usage.windowTokens),
-        })
-      : t('board.card.contextUsageHintNoWindow', { percent: pct })
+type BoardMetricKind = 'duration' | 'steps' | 'tokens' | 'context' | 'priority'
+
+function BoardMetricIcon({ kind, pct }: { kind: BoardMetricKind; pct?: number }): ReactNode {
+  if (kind === 'duration') {
+    return (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+        <circle cx="8" cy="8" r="5.4" />
+        <path d="M8 4.9V8l2.2 1.4" />
+      </svg>
+    )
+  }
+  if (kind === 'steps') {
+    return (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden focusable="false">
+        <circle cx="3.2" cy="4.2" r=".9" fill="currentColor" stroke="none" />
+        <path d="M5.4 4.2h7.2" />
+        <circle cx="3.2" cy="8" r=".9" fill="currentColor" stroke="none" />
+        <path d="M5.4 8h7.2" />
+        <circle cx="3.2" cy="11.8" r=".9" fill="currentColor" stroke="none" />
+        <path d="M5.4 11.8h7.2" />
+      </svg>
+    )
+  }
+  if (kind === 'tokens') {
+    return (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+        <ellipse cx="8" cy="4" rx="4.5" ry="1.8" />
+        <path d="M3.5 4v3.2c0 1 2 1.8 4.5 1.8s4.5-.8 4.5-1.8V4" />
+        <path d="M3.5 7.2v3.2c0 1 2 1.8 4.5 1.8s4.5-.8 4.5-1.8V7.2" />
+      </svg>
+    )
+  }
+  if (kind === 'context') {
+    const dash = Math.max(3, Math.min(100, Number.isFinite(pct) ? pct as number : 0))
+    return (
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden focusable="false">
+        <circle cx="8" cy="8" r="5" stroke="currentColor" strokeOpacity=".28" strokeWidth="1.6" />
+        <circle cx="8" cy="8" r="5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" pathLength={100} strokeDasharray={`${String(dash)} 100`} transform="rotate(-90 8 8)" />
+      </svg>
+    )
+  }
   return (
-    <span className="dshc-board-card-context" data-known={pct === undefined ? 'false' : 'true'} title={hint} aria-label={hint}>
-      {label}
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+      <path d="M3.6 2.5v11" />
+      <path d="M3.6 3.2c2.4-1 4.1.8 6.4.3 1.2-.3 2.2-.9 2.6-1.3v5.1c-.4.4-1.4 1-2.6 1.3-2.3.5-4-1.3-6.4-.3z" />
+    </svg>
+  )
+}
+
+function BoardMetric({ kind, value, title, level, icon, valueClassName, dataRunning, dataPriority }: {
+  kind: BoardMetricKind
+  value: string
+  title: string
+  level?: string
+  icon: ReactNode
+  valueClassName?: string
+  dataRunning?: string
+  dataPriority?: string
+}): ReactNode {
+  return (
+    <span
+      className="dshc-card-metric"
+      data-metric={kind}
+      data-level={level}
+      data-priority={dataPriority}
+      title={title}
+      aria-label={title}
+    >
+      <span className="dshc-card-metric-icon" aria-hidden>{icon}</span>
+      <span className={valueClassName === undefined ? 'dshc-card-metric-value' : `dshc-card-metric-value ${valueClassName}`} data-running={dataRunning}>
+        {value}
+      </span>
     </span>
+  )
+}
+
+/** 标题下的 body 指标带：时间 / 步数 / 本轮 tokens / 上下文 / 优先级。无数据的项不渲染。 */
+function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, priority, priorityText, t }: {
+  runtime: TaskRuntimeView | undefined
+  showsRun: boolean
+  contextUsage: ContextUsageView | undefined
+  showsContext: boolean
+  priority: string | undefined
+  priorityText: string
+  t: Translate
+}): ReactNode {
+  const ticking = showsRun && runtime !== undefined && runtime.sessionRunning && runtime.endedAt === undefined
+  const [now, setNow] = React.useState(() => Date.now())
+  React.useEffect(() => {
+    if (!ticking) return undefined
+    setNow(Date.now())
+    const timer = window.setInterval(() => { setNow(Date.now()) }, 1_000)
+    return () => { window.clearInterval(timer) }
+  }, [ticking, runtime?.round, runtime?.startedAt])
+
+  const metrics: ReactNode[] = []
+  if (showsRun && runtime !== undefined) {
+    const end = runtime.endedAt ?? (ticking ? now : undefined)
+    const elapsed = end === undefined ? runtime.elapsedMs : Math.max(0, end - runtime.startedAt)
+    const durationText = formatRunDurationCompact(elapsed)
+    metrics.push(
+      <BoardMetric
+        key="duration"
+        kind="duration"
+        value={durationText}
+        title={t('board.card.durationHint', { duration: formatRunDuration(elapsed, t) })}
+        icon={<BoardMetricIcon kind="duration" />}
+        valueClassName="dshc-board-card-run"
+        dataRunning={ticking ? 'true' : 'false'}
+      />,
+    )
+    metrics.push(
+      <BoardMetric
+        key="steps"
+        kind="steps"
+        value={String(runtime.steps)}
+        title={t('board.card.stepsHint', { steps: String(runtime.steps) })}
+        icon={<BoardMetricIcon kind="steps" />}
+        valueClassName="dshc-board-card-steps"
+      />,
+    )
+    if (runtime.roundTokens !== undefined) {
+      const tokensExact = runtime.roundTokens.toLocaleString('en-US')
+      const tokenTitle = runtime.contextWindowTokens === undefined
+        ? t('board.card.tokenHint', { tokens: tokensExact })
+        : t('board.card.tokenHintWindow', { tokens: tokensExact, window: runtime.contextWindowTokens.toLocaleString('en-US') })
+      metrics.push(
+        <BoardMetric
+          key="tokens"
+          kind="tokens"
+          value={formatTokenCount(runtime.roundTokens)}
+          title={tokenTitle}
+          icon={<BoardMetricIcon kind="tokens" />}
+          valueClassName="dshc-board-card-tokens"
+        />,
+      )
+    }
+  }
+  const contextPct = showsContext && contextUsage?.pct !== undefined ? contextUsage.pct : undefined
+  if (contextUsage !== undefined && contextPct !== undefined) {
+    const hint = contextUsage.usedTokens !== undefined && contextUsage.windowTokens !== undefined
+      ? t('board.card.contextUsageHint', {
+          percent: contextPct,
+          used: formatTokenCount(contextUsage.usedTokens),
+          window: formatTokenCount(contextUsage.windowTokens),
+        })
+      : t('board.card.contextUsageHintNoWindow', { percent: contextPct })
+    const level = contextPct < 50 ? 'low' : contextPct < 80 ? 'mid' : 'high'
+    metrics.push(
+      <BoardMetric
+        key="context"
+        kind="context"
+        value={t('board.card.contextUsage', { percent: contextPct })}
+        title={hint}
+        level={level}
+        icon={<BoardMetricIcon kind="context" pct={contextPct} />}
+      />,
+    )
+  }
+  const priorityLevel = priority === 'low' || priority === 'high' || priority === 'urgent' ? priority : 'normal'
+  metrics.push(
+    <BoardMetric
+      key="priority"
+      kind="priority"
+      value={priorityText}
+      title={t('board.card.priorityHint', { priority: priorityText })}
+      level={priorityLevel}
+      dataPriority={priorityLevel}
+      icon={<BoardMetricIcon kind="priority" />}
+    />,
+  )
+  if (metrics.length === 0) return null
+  return (
+    <div className="dshc-card-metrics" role="group" aria-label={t('board.card.metricsLabel')}>
+      {metrics}
+    </div>
   )
 }
 
@@ -1764,7 +1878,9 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                 {grouped[column.id].map(task => {
                   const requirement = boardRequirementKey(task.requirement)
                   const requirementText = requirement ?? t('board.card.noRequirement')
-                  const workspace = workspaceName(task.workspaceId, task.workspaceName)
+                  const workspace = (task.workspaceId ?? '') === ''
+                    ? t('board.card.unsetWorkspace')
+                    : workspaceName(task.workspaceId, task.workspaceName)
                   const workspaceToneValue = workspaceTone(task.workspaceId)
                   // 待验收卡：本地显示轮次（缺省 = 当前最新轮）；其它列保持原样。
                   const isReviewColumn = column.id === 'review'
@@ -1928,11 +2044,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                   const ownerTag = filter.showAllSessions
                     ? <span key="owner" className="dshc-board-badge" data-tone="commander">{t('board.card.commanderTag')}</span>
                     : null
-                  // v0.5.19：运行中卡的计时/步数进入同一顶行角标组（统一壳、整组换行、计入 data-flag-count）。
-                  const runStat = showsRun
-                    ? <BoardRunStat runtime={task.runtime as TaskRuntimeView} t={t} />
-                    : null
-                  const flagCount = cardBadges.length + (ownerTag === null ? 0 : 1) + (runStat === null ? 0 : 1)
+                  const flagCount = cardBadges.length + (ownerTag === null ? 0 : 1)
                   return (
                   <article
                     key={task.id}
@@ -1992,11 +2104,10 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                     {compact ? null : (
                       <div className="dshc-board-card-top">
                         <div className="dshc-board-card-top-workspace" title={workspaceTitle}>{workspaceChip}</div>
-                        {ownerTag === null && cardBadges.length === 0 && runStat === null ? null : (
+                        {ownerTag === null && cardBadges.length === 0 ? null : (
                           <span className="dshc-board-card-flags" data-flag-count={flagCount}>
                             {ownerTag}
                             {cardBadges}
-                            {runStat}
                           </span>
                         )}
                       </div>
@@ -2031,6 +2142,15 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                       </div>
                     ) : (
                     <>
+                    <BoardCardMetrics
+                      runtime={showsRun ? task.runtime as TaskRuntimeView : undefined}
+                      showsRun={showsRun}
+                      contextUsage={contextUsage}
+                      showsContext={showsContext}
+                      priority={task.priority}
+                      priorityText={priorityText}
+                      t={t}
+                    />
                     <div className="dshc-board-card-identity">
                       <div className="dshc-board-card-identity-row" data-kind="requirement" title={requirementTitle}>
                         <span className="dshc-board-card-identity-icon" data-icon="requirement" role="img" aria-label={t('board.card.requirement')}><BoardIdentityIcon name="requirement" /></span>
@@ -2047,14 +2167,6 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                         >
                           <span className="dshc-board-card-identity-text" data-empty={requirement === undefined ? 'true' : 'false'}><BoardKeywordText text={requirementText} keyword={filter.keyword} /></span>
                         </button>
-                        <span
-                          className="dshc-board-card-identity-status"
-                          data-kind="priority"
-                          data-priority={task.priority ?? 'normal'}
-                          title={t('board.card.priorityHint', { priority: priorityText })}
-                        >
-                          {priorityText}
-                        </span>
                       </div>
                       <div className="dshc-board-card-identity-row" data-kind="session" title={sessionRowTitle}>
                         <span className="dshc-board-card-identity-icon" data-icon="session" role="img" aria-label={t('board.card.session')}><BoardIdentityIcon name="session" /></span>
@@ -2076,70 +2188,106 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                           ><BoardKeywordText text={sessionName} keyword={filter.keyword} /></span>
                           {sessionMatch && sessionGroupSize > 1 ? <em className="dshc-board-card-identity-count">{t('board.card.sessionCountShort', { n: sessionGroupSize })}</em> : null}
                         </button>
-                        {showsContext && contextUsage !== undefined ? (
-                          <BoardContextUsage usage={contextUsage} t={t} />
-                        ) : null}
-                        {hasRoundSwitch ? null : (
-                          <span className="dshc-board-card-identity-status" data-kind="round" title={roundText}>{roundText}</span>
-                        )}
                       </div>
                     </div>
-                    {hasRoundSwitch ? (
-                      <div className="dshc-round-well" data-role="round-well">
-                        <span className="dshc-round-well-label">{t('board.round.label')}</span>
-                        <span
-                          className="dshc-round-switch"
-                          data-role="round-switch"
-                          data-view-round={viewRound}
-                          data-current-round={currentRoundNumber}
-                        >
-                          <button
-                            type="button"
-                            className="dshc-round-step"
-                            data-action="round-prev"
-                            aria-label={t('board.round.prev')}
-                            title={t('board.round.prev')}
-                            disabled={viewRound <= 1}
-                            onClick={event => { event.stopPropagation(); changeRound(task, -1) }}
+                    {hasRoundSwitch || viewingHistory || conclusionTags.length > 0 || historyKeywordHint !== undefined ? (
+                      <div className="dshc-review-panel" data-role="review-panel">
+                        {hasRoundSwitch ? (
+                          <div className="dshc-round-well" data-role="round-well">
+                            <span className="dshc-round-well-label">{t('board.round.label')}</span>
+                            <span
+                              className="dshc-round-switch"
+                              data-role="round-switch"
+                              data-view-round={viewRound}
+                              data-current-round={currentRoundNumber}
+                            >
+                              <button
+                                type="button"
+                                className="dshc-round-step"
+                                data-action="round-prev"
+                                aria-label={t('board.round.prev')}
+                                title={t('board.round.prev')}
+                                disabled={viewRound <= 1}
+                                onClick={event => { event.stopPropagation(); changeRound(task, -1) }}
+                              >
+                                <svg viewBox="0 0 24 24" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5" /></svg>
+                              </button>
+                              <button
+                                type="button"
+                                className="dshc-round-label"
+                                data-action="round-locate"
+                                data-viewing={viewingHistory ? 'true' : 'false'}
+                                title={t('board.round.locateTitle', { round: String(viewRound) })}
+                                aria-label={t('board.round.locateAria', { round: String(viewRound) })}
+                                onClick={event => { event.stopPropagation(); locateRound(task, viewRound) }}
+                              >{formatRound(t, viewRound)}</button>
+                              <button
+                                type="button"
+                                className="dshc-round-step"
+                                data-action="round-next"
+                                aria-label={t('board.round.next')}
+                                title={t('board.round.next')}
+                                disabled={viewRound >= currentRoundNumber}
+                                onClick={event => { event.stopPropagation(); changeRound(task, 1) }}
+                              >
+                                <svg viewBox="0 0 24 24" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false"><path d="m9.5 5.5 6.5 6.5-6.5 6.5" /></svg>
+                              </button>
+                            </span>
+                            <span className="dshc-round-state" data-history={viewingHistory ? 'true' : 'false'}>
+                              {t(viewingHistory ? 'board.round.stateHistory' : 'board.round.stateCurrent')}
+                            </span>
+                          </div>
+                        ) : null}
+                        {viewingHistory ? (
+                          <div className="dshc-round-hint" data-role="round-history-hint">
+                            <span className="dshc-round-hint-dot" aria-hidden />
+                            <span className="dshc-round-hint-text">{t('board.round.history', { round: String(viewRound), current: String(currentRoundNumber) })}</span>
+                            <button
+                              type="button"
+                              className="dshc-round-hint-back"
+                              data-action="round-current"
+                              onClick={event => { event.stopPropagation(); setRoundViewOf(task, currentRoundNumber) }}
+                            >{t('board.round.backCurrent')}</button>
+                          </div>
+                        ) : null}
+                        {conclusionTags.length === 0 ? null : (
+                          <div
+                            className="dshc-concl-kw dshc-concl-kw--board"
+                            role="group"
+                            aria-label={t('board.conclusion.groupAria', { count: String(conclusionTags.length) })}
                           >
-                            <svg viewBox="0 0 24 24" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5" /></svg>
-                          </button>
-                          <button
-                            type="button"
-                            className="dshc-round-label"
-                            data-action="round-locate"
-                            data-viewing={viewingHistory ? 'true' : 'false'}
-                            title={t('board.round.locateTitle', { round: String(viewRound) })}
-                            aria-label={t('board.round.locateAria', { round: String(viewRound) })}
-                            onClick={event => { event.stopPropagation(); locateRound(task, viewRound) }}
-                          >{formatRound(t, viewRound)}</button>
-                          <button
-                            type="button"
-                            className="dshc-round-step"
-                            data-action="round-next"
-                            aria-label={t('board.round.next')}
-                            title={t('board.round.next')}
-                            disabled={viewRound >= currentRoundNumber}
-                            onClick={event => { event.stopPropagation(); changeRound(task, 1) }}
+                            {conclusionTags.map((tag, index) => {
+                              const toneLabel = t(`board.conclusion.tone.${tag.tone}`)
+                              return (
+                                <button
+                                  key={`${task.id}:concl:${String(index)}`}
+                                  type="button"
+                                  className="dshc-concl-kw-chip"
+                                  data-tone={tag.tone}
+                                  aria-label={t('board.conclusion.tagAria', { text: tag.text, tone: toneLabel })}
+                                  onClick={event => {
+                                    // 关键词点击只打开详情并定位该词；不冒泡成普通整卡点击。
+                                    // 第 5 轮：关键词不再有 hover/focus tooltip；第 6 轮角标也没有；仍是原生 button，键盘可达。
+                                    event.stopPropagation()
+                                    openDrawer(task.id, tag.text)
+                                  }}
+                                >
+                                  <ConclusionToneIcon tone={tag.tone} />
+                                  <span className="dshc-concl-kw-text">{tag.text}</span>
+                                </button>
+                              )
+                            })}
+                          </div>
+                        )}
+                        {historyKeywordHint === undefined ? null : (
+                          <div
+                            className="dshc-round-empty"
+                            data-role="round-keyword-empty"
+                            data-reason={historyKeywordHint}
                           >
-                            <svg viewBox="0 0 24 24" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false"><path d="m9.5 5.5 6.5 6.5-6.5 6.5" /></svg>
-                          </button>
-                        </span>
-                        <span className="dshc-round-state" data-history={viewingHistory ? 'true' : 'false'}>
-                          {t(viewingHistory ? 'board.round.stateHistory' : 'board.round.stateCurrent')}
-                        </span>
-                      </div>
-                    ) : null}
-                    {viewingHistory ? (
-                      <div className="dshc-round-hint" data-role="round-history-hint">
-                        <span className="dshc-round-hint-dot" aria-hidden />
-                        <span className="dshc-round-hint-text">{t('board.round.history', { round: String(viewRound), current: String(currentRoundNumber) })}</span>
-                        <button
-                          type="button"
-                          className="dshc-round-hint-back"
-                          data-action="round-current"
-                          onClick={event => { event.stopPropagation(); setRoundViewOf(task, currentRoundNumber) }}
-                        >{t('board.round.backCurrent')}</button>
+                            {t(historyKeywordHint === 'missing' ? 'board.round.noKeywords.missing' : 'board.round.noKeywords.legacy')}
+                          </div>
+                        )}
                       </div>
                     ) : null}
                     <BoardDependencyStrip
@@ -2171,44 +2319,6 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                         t={t}
                       />
                     ) : null}
-                    {conclusionTags.length === 0 ? null : (
-                      <div
-                        className="dshc-concl-kw dshc-concl-kw--board"
-                        role="group"
-                        aria-label={t('board.conclusion.groupAria', { count: String(conclusionTags.length) })}
-                      >
-                        {conclusionTags.map((tag, index) => {
-                          const toneLabel = t(`board.conclusion.tone.${tag.tone}`)
-                          return (
-                            <button
-                              key={`${task.id}:concl:${String(index)}`}
-                              type="button"
-                              className="dshc-concl-kw-chip"
-                              data-tone={tag.tone}
-                              aria-label={t('board.conclusion.tagAria', { text: tag.text, tone: toneLabel })}
-                              onClick={event => {
-                                // 关键词点击只打开详情并定位该词；不冒泡成普通整卡点击。
-                                // 第 5 轮：关键词不再有 hover/focus tooltip；第 6 轮角标也没有；仍是原生 button，键盘可达。
-                                event.stopPropagation()
-                                openDrawer(task.id, tag.text)
-                              }}
-                            >
-                              <ConclusionToneIcon tone={tag.tone} />
-                              <span className="dshc-concl-kw-text">{tag.text}</span>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    )}
-                    {historyKeywordHint === undefined ? null : (
-                      <div
-                        className="dshc-round-empty"
-                        data-role="round-keyword-empty"
-                        data-reason={historyKeywordHint}
-                      >
-                        {t(historyKeywordHint === 'missing' ? 'board.round.noKeywords.missing' : 'board.round.noKeywords.legacy')}
-                      </div>
-                    )}
                     {isReviewColumn && task.pendingContinue === true ? (
                       <div className="dshc-board-continue-pending" data-role="continue-pending">
                         <svg viewBox="0 0 24 24" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
@@ -2229,20 +2339,23 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                           <span className="dshc-board-card-when" data-round-time={hasRoundTime ? 'true' : undefined}>{cardTime}</span>
                         )}
                       </span>
+                      {!hasRoundSwitch && currentRoundNumber > 1 ? (
+                        <span className="dshc-board-card-identity-status dshc-round-metric" data-kind="round" title={roundText}>{roundText}</span>
+                      ) : null}
                       {(() => {
                         // 运行中/待验收共用同一数据源（task.capability enabled/total）；缺失则隐藏。
                         const capability = boardCapabilityBadge(task)
-                        if (capability === null) return null
+                        if (capability === null || !capability.noSelection) return null
                         // 卡片只展示数量；降级/原因仍留在任务 state 与明细里，不在这里露出。
                         // 降级回退时数量可能为 0（未增删），用「—」占位，避免底行空白导致布局跳动。
                         const count = capability.degraded && capability.total === 0
                           ? '—'
                           : `${capability.enabled}/${capability.total}`
-                        const label = capability.noSelection ? t('task.capabilityNoSelection') : t('task.capability')
+                        const label = t('task.capabilityNoSelection')
                         const skipped = capability.unclosableCount !== undefined && capability.unclosableCount > 0
                           ? ` · ${t('task.capabilitySkipped', { count: String(capability.unclosableCount) })}`
                           : ''
-                        return <span className="dshc-board-card-cap" data-field="capability" title={`${t('task.capabilityHint')}${skipped}`}>{`${label} (${count})`}</span>
+                        return <span className="dshc-board-card-cap" data-field="capability" title={`${t('task.capabilityHint')}${skipped}`}>{`${label} ${count}`}</span>
                       })()}
                     </div>
                     {continueOpen && continueDraft !== undefined ? (

@@ -160,21 +160,22 @@ test('workspaceCardToneCss emits the rail variable only (no band, no colour-mix)
   assert.equal(light.includes('color-mix'), false)
 })
 
-test('card information structure is unchanged (workspace chip, title, requirement, session, round, foot)', () => {
+test('card information structure follows the v0.5.28 metrics strip (workspace chip, title, metrics, identity, foot)', () => {
   const start = SOURCE.indexOf('<article')
   const end = SOURCE.indexOf('</article>', start)
   const card = SOURCE.slice(start, end)
-  const order = ['dshc-board-card-top', 'dshc-board-card-head', 'dshc-board-card-identity', 'dshc-board-card-foot', 'dshc-board-card-actions']
+  const order = ['dshc-board-card-top', 'dshc-board-card-head', 'BoardCardMetrics', 'dshc-board-card-identity', 'dshc-board-card-foot', 'dshc-board-card-actions']
   let cursor = -1
   for (const token of order) {
     const at = card.indexOf(token, cursor + 1)
     assert.ok(at > cursor, `${token} missing or out of order`)
     cursor = at
   }
-  // 名称与优先级仍在原处：工作区 chip 在顶行、优先级在需求行右侧。
+  // 工作区 chip 仍在顶行；优先级/轮次/上下文/运行指标已移到 body 指标带与 review panel。
   assert.match(card, /className="dshc-board-card-top-workspace" title=\{workspaceTitle\}>\{workspaceChip\}<\/div>/u)
-  assert.match(card, /className="dshc-board-card-identity-status"\s+data-kind="priority"/u)
-  assert.match(card, /className="dshc-board-card-identity-status" data-kind="round"/u)
+  assert.match(card, /<BoardCardMetrics/u)
+  assert.match(SOURCE, /className="dshc-card-metric"/u)
+  assert.match(SOURCE, /data-metric=\{kind\}/u)
   // 未新增任何文案键（名称来自原有 workspaceDisplayName）。
   assert.equal(SOURCE.includes('board.card.workspaceRail'), false)
   assert.equal(SOURCE.includes('board.card.workspaceTint'), false)

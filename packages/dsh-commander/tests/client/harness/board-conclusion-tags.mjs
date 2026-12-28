@@ -241,7 +241,7 @@ for (const [id] of ordered) {
     && (foot.compareDocumentPosition(kw) & window.Node.DOCUMENT_POSITION_PRECEDING) !== 0
   check(`关键词 ${id}：在身份区之后`, followsIdentity === true)
   check(`关键词 ${id}：在 .dshc-board-card-foot（发丝分割线）之前`, beforeFoot === true)
-  check(`关键词 ${id}：紧贴（前一个兄弟）是 .dshc-board-card-foot（分割线在关键词下方）`, kw?.nextElementSibling === foot && foot !== null, `next=${kw?.nextElementSibling?.className ?? 'none'}`)
+  check(`关键词 ${id}：位于 .dshc-review-panel 内（有轮次时同组件）`, kw?.parentElement?.classList.contains('dshc-review-panel') === true && (card?.querySelector('.dshc-round-well') === null || kw?.parentElement?.querySelector('.dshc-round-well') !== null), `parent=${kw?.parentElement?.className ?? 'none'}`)
   check(`关键词 ${id}：不在 footer 内（未被分隔线隔到脚标侧）`, foot?.contains(kw) === false && card?.contains(kw) === true)
 }
 const footRule = STYLES.slice(STYLES.indexOf('.dshc-board-card-foot {'), STYLES.indexOf('}', STYLES.indexOf('.dshc-board-card-foot {')))
@@ -251,10 +251,16 @@ check('CSS：footer 保留 border-top（发丝分割线）；关键词块不画 
 
 // ------------------------------------------------------------ 第 12 轮：待验收卡关键词区外围框
 const boxedKw = qa('.dshc-concl-kw--board')
-const boxRuleAt = STYLES.indexOf('.dshc-concl-kw--board {')
-const boxRule = boxRuleAt >= 0 ? STYLES.slice(boxRuleAt, STYLES.indexOf('}', boxRuleAt)) : ''
-check('第 12 轮：非空 review 关键词块 = 外框容器（原 role=group 容器，非新增内层；共 5 卡）', boxedKw.length === 5 && boxedKw.length === qa('.dshc-concl-kw').length && boxedKw.every(node => node.classList.contains('dshc-concl-kw') && node.getAttribute('role') === 'group' && String(node.getAttribute('aria-label')).includes('结论关键词') && node.querySelectorAll('.dshc-concl-kw-chip').length > 0), `boxes=${boxedKw.length} kws=${qa('.dshc-concl-kw').length}`)
-check('第 3 轮 + v0.5.18：外框保留 8px well / 1px 描边 / 3% 浅底，padding 收紧到 3 6', boxRule.includes('padding: 3px 6px; border-radius: 8px;') && boxRule.includes('border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-border-l1));') && boxRule.includes('background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, var(--dsw-alias-bg-layer-1));') && !boxRule.includes('flex-direction') && !boxRule.includes('gap:'), boxRule.slice(0, 300))
+const panelRuleAt = STYLES.indexOf('.dshc-review-panel {')
+const panelRule = panelRuleAt >= 0 ? STYLES.slice(panelRuleAt, STYLES.indexOf('}', panelRuleAt)) : ''
+const innerKwRuleAt = STYLES.indexOf('.dshc-review-panel > .dshc-concl-kw--board {')
+const innerKwRule = innerKwRuleAt >= 0 ? STYLES.slice(innerKwRuleAt, STYLES.indexOf('}', innerKwRuleAt)) : ''
+check('v0.5.28：非空 review 关键词块仍在原 role=group 容器内（共 5 卡）', boxedKw.length === 5 && boxedKw.length === qa('.dshc-concl-kw').length && boxedKw.every(node => node.classList.contains('dshc-concl-kw') && node.getAttribute('role') === 'group' && String(node.getAttribute('aria-label')).includes('结论关键词') && node.querySelectorAll('.dshc-concl-kw-chip').length > 0), `boxes=${boxedKw.length} kws=${qa('.dshc-concl-kw').length}`)
+check('v0.5.28：轮次与关键词共用一个 review-panel 外框（8px well / 1px 描边 / 3% 浅底）', panelRule.includes('border-radius: 8px;') && panelRule.includes('border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-border-l1));') && panelRule.includes('background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, var(--dsw-alias-bg-layer-1));') && boxedKw.every(node => {
+  const panel = node.closest('.dshc-review-panel')
+  const round = node.closest('.dshc-board-card')?.querySelector('.dshc-round-well')
+  return panel !== null && (round === null || panel.contains(round))
+}), panelRule.slice(0, 300))
 check('第 12 轮：基础 .dshc-concl-kw 仍是纯 flex-wrap（无 border/background），外框只加在 --board 上', kwRule.includes('display: flex; flex-wrap: wrap;') && !kwRule.includes('border') && !kwRule.includes('background'))
 check('第 3 轮：关键词区不再有「结论关键词 / N 个」微标题与 list 包装，chips 直接在外围框内', boxedKw.every(node => {
   const removed = node.querySelector('.dshc-concl-kw-head, .dshc-concl-kw-title, .dshc-concl-kw-count, .dshc-concl-kw-list')
@@ -264,7 +270,12 @@ check('第 3 轮：关键词区不再有「结论关键词 / N 个」微标题�
 const chipRuleAt = STYLES.indexOf('.dshc-concl-kw-chip {')
 const chipRule = chipRuleAt >= 0 ? STYLES.slice(chipRuleAt, STYLES.indexOf('}', chipRuleAt)) : ''
 check('统一后：chip 无内描边（无 box-shadow），只留 4.5% 淡底 + tone ICON', !chipRule.includes('box-shadow') && chipRule.includes('background: color-mix(in srgb, var(--dsw-alias-label-primary) 4.5%, transparent);'))
-check('第 12 轮：外框仍紧邻 footer 之前（中间不新增节点）；若存在能力计数，它不在外框内（仍留在 footer）', boxedKw.every(node => node.nextElementSibling?.classList.contains('dshc-board-card-foot') === true && (node.closest('.dshc-board-card')?.querySelector('.dshc-board-card-cap')?.contains(node) ?? false) === false), JSON.stringify(boxedKw.map(n=>({id:n.closest('.dshc-board-card')?.dataset.taskId,next:n.nextElementSibling?.className,capInBox:n.closest('.dshc-board-card')?.querySelector('.dshc-board-card-cap')?.contains(n) ?? null}))))
+check('v0.5.28：关键词区不再自己带边框/底色（外框只由 review-panel 提供）', innerKwRule.includes('border: 0;') && innerKwRule.includes('background: transparent;') && innerKwRule.includes('padding: 0;'), innerKwRule.slice(0, 300))
+check('v0.5.28：review-panel 在 footer 之前，且不含能力计数', boxedKw.every(node => {
+  const panel = node.closest('.dshc-review-panel')
+  const foot = node.closest('.dshc-board-card')?.querySelector('.dshc-board-card-foot')
+  return panel !== null && foot !== null && panel.compareDocumentPosition(foot) !== 0 && (panel.compareDocumentPosition(foot) & window.Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && (panel.querySelector('.dshc-board-card-cap') === null)
+}), JSON.stringify(boxedKw.map(n => n.closest('.dshc-review-panel')?.className)))
 check('第 12 轮：旧记录/待报/非 review 无关键词时不渲染空框（无 --board empty frame）', cardOf('t-legacy')?.querySelector('.dshc-concl-kw, .dshc-concl-kw--board') == null && cardOf('t-pending')?.querySelector('.dshc-concl-kw, .dshc-concl-kw--board') == null && cardOf('t-running')?.querySelector('.dshc-concl-kw--board') == null && qa('.dshc-concl-kw--empty').length === 0)
 
 // 4) 第 6 轮：关键词与角标 verdict 都不再有 hover/focus tooltip（共享 .dshc-concl-tip 已删除）

@@ -200,26 +200,25 @@ const follows = (a, b) => a !== null && a !== undefined && b !== null && b !== u
 // 3b) 第 9 轮：所有状态脚注统一「时间在最前 → 运行时长/步数 → 能力计数」
 const runCard = cardOf('t-running')
 const runWhen = runCard?.querySelector('.dshc-board-card-when')
-const runDur = runCard?.querySelector('.dshc-board-card-run')
-const runSteps = runCard?.querySelector('.dshc-board-card-steps')
-const runCap = runCard?.querySelector('.dshc-board-card-cap')
+const runMetrics = runCard?.querySelector('.dshc-card-metrics')
+const runDur = runCard?.querySelector('.dshc-card-metric[data-metric="duration"] .dshc-board-card-run')
+const runSteps = runCard?.querySelector('.dshc-card-metric[data-metric="steps"] .dshc-board-card-steps')
 const runFlags = runCard?.querySelector('.dshc-board-card-top .dshc-board-card-flags')
-const runBadge = runFlags?.querySelector('.dshc-board-card-run-badge')
-check('running 卡：footer 仍保留今日 11:37 + 能力 (3/5)；计时 13:59 + 38 步在顶行 flags', textOf(runWhen) === '今日 11:37' && textOf(runDur) === '13:59' && textOf(runSteps).includes('38') && textOf(runCap).includes('能力 (3/5)') && runFlags?.dataset.flagCount === '1' && runBadge?.contains(runDur) === true && runBadge?.contains(runSteps) === true, `${textOf(runWhen)} | ${textOf(runDur)} | ${textOf(runSteps)} | ${textOf(runCap)}`)
-check('running 卡：runtime badge 内 run < steps；footer 只有 when < cap，不含 run/steps', follows(runDur, runSteps) && runBadge?.contains(runDur) === true && runBadge?.contains(runSteps) === true && runCard?.querySelector('.dshc-board-card-foot .dshc-board-card-run') === null && runCard?.querySelector('.dshc-board-card-foot .dshc-board-card-steps') === null && follows(runWhen, runCap))
-check('review 卡：时间区间在能力计数之前（when < cap）', follows(whenOf('t-24'), footOf('t-24')?.querySelector('.dshc-board-card-cap')) && cardOf('t-24')?.querySelector('.dshc-board-card-run') === null)
+check('v0.5.28 running 卡：footer 保留今日 11:37；计时 13:59 + 步数 38 在 body 指标带；正常能力计数隐藏', textOf(runWhen) === '今日 11:37' && textOf(runDur) === '13:59' && textOf(runSteps) === '38' && runCard?.querySelector('.dshc-board-card-cap') === null && runFlags === null, `${textOf(runWhen)} | ${textOf(runDur)} | ${textOf(runSteps)}`)
+check('v0.5.28 running 卡：duration < steps 同在 body 指标带；footer 只有 when，不含 run/steps', follows(runDur, runSteps) && runMetrics?.contains(runDur) === true && runMetrics?.contains(runSteps) === true && runCard?.querySelector('.dshc-board-card-foot .dshc-board-card-run') === null && runCard?.querySelector('.dshc-board-card-foot .dshc-board-card-steps') === null)
+check('v0.5.28 review 卡：footer 只有时间区间；正常能力计数隐藏；无 runtime', footOf('t-24')?.querySelector('.dshc-board-card-cap') === null && cardOf('t-24')?.querySelector('.dshc-board-card-run') === null)
 
 const statusExpected = { 't-draft': '今日 10:15', 't-queued': '今日 10:15', 't-blocked': '今日 10:15', 't-proposed': legacyExpected, 't-done': legacyExpected }
 for (const [id, expected] of Object.entries(statusExpected)) {
   const card = cardOf(id)
   check(`${id} 卡：脚注时间 = ${expected}（今日/日期沿用）`, textOf(whenOf(id)) === expected, textOf(whenOf(id)))
-  check(`${id} 卡：时间在能力计数之前，且无运行时长/步数`, follows(whenOf(id), card?.querySelector('.dshc-board-card-cap')) && card?.querySelector('.dshc-board-card-run') === null && card?.querySelector('.dshc-board-card-steps') === null, `${textOf(whenOf(id))} → ${textOf(card?.querySelector('.dshc-board-card-cap'))}`)
+  check(`${id} 卡：正常能力计数隐藏，且无运行时长/步数`, card?.querySelector('.dshc-board-card-cap') === null && card?.querySelector('.dshc-board-card-run') === null && card?.querySelector('.dshc-board-card-steps') === null)
 }
 check('CSS：review 轮次时间仍可在窄卡显示（data-round-time 规则 display:inline 覆盖旧隐藏）', STYLES.includes(".dshc-board-card-when[data-round-time='true'] { display: inline; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 14px; }"))
 check('CSS：窄卡不再隐藏绝对时间；所有列 footer/run-group 都可换行', !STYLES.includes(".dshc-board-card-when, .dshc-board-card-sep[data-when-sep='true'] { display: none; }") && STYLES.includes('display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; min-height: 14px; padding-top: 5px;') && STYLES.includes('display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; min-width: 0;'))
 
 // 4) 其它脚注元素未坏：能力计数仍在、无 tooltip 提示节点；CSS 新规则存在
-check('review 卡脚注仍有能力计数', textOf(footOf('t-24')?.querySelector('.dshc-board-card-cap')).includes('能力 (3/5)'), textOf(footOf('t-24')?.querySelector('.dshc-board-card-cap')))
+check('v0.5.28 review 卡脚注不再常驻正常能力计数', footOf('t-24')?.querySelector('.dshc-board-card-cap') === null)
 check('CSS 含 data-round-time 的 footer 换行 / run-group 可换行 / when-part 不断行规则', STYLES.includes(".dshc-board-card-foot[data-round-time='true'] { flex-wrap: wrap; row-gap: 2px; }") && STYLES.includes(".dshc-board-card-when[data-round-time='true']") && STYLES.includes('.dshc-board-card-when-part { display: inline-block; white-space: nowrap; }'))
 check('没有结论 tooltip 残留在 DOM（.dshc-concl-tip）', q('.dshc-concl-tip') === null)
 

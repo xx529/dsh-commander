@@ -101,13 +101,13 @@ runtime?: {
 - **分子**：最近一次有效 provider usage 样本的 prompt 侧 token：`inputTokens + cacheReadTokens + cacheWriteTokens`（不含 output；与 DSH `contextPressure.pressureTokens` 同义），跨整个会话取最后一条，不按任务轮裁剪。
 - **分母**：最近一条 `request/context.data.contextWindow`（正整数；路由没有提供时清除，与 DSH `contextPressure.contextWindow` 的 last-wins 一致）。
 - **百分比**：`Math.min(100, Math.round(contextUsedTokens / contextWindowTokens * 100))`，即 DSH `contextOccupancy()` 的百分比算法。取最近一次已请求的上下文用量；不使用 `contextPressure.projectedTokens` 的下一请求预估值。
-- **缺失降级**：分子或分母任一缺失 → `contextPct` 缺省，Client 显示 `—`（tooltip/aria-label 说明原因）；不影响卡片其余内容或状态。
+- **缺失降级**：分子或分母任一缺失 → `contextPct` 缺省，Client 不渲染上下文指标（不显示 `—` 占位，也不影响卡片其余内容或状态）。
 
 ### 5.3 Client 展示（详细卡）
 
-- 顶行现有 runtime 角标保持 `⏱ 时长 · N 步` 原顺序，在其后追加 `· {tokens}`（**只显示数值**，如 `12.3k`，<1k 显示整数，≥1M 用 `M`；无数据 `—`）；完整说明（「本轮 12,345 tokens」等）只在 badge 的 `title` tooltip 中。窄容器内按时间/步数行与 token 行整组换行，不隐藏信息、不横向溢出（token 分组自身是一个 flex item）。
-- 会话标题（身份网格的会话行，紧跟会话标题字段）后追加轻量 `{pct}%` chip（**只显示百分比**，无数据 `—`）：v0.5.27 起对所有状态生效 —— 详细卡且当前显示的是主会话（`primarySessionId`）即渲染，待派发/运行中/受阻/待验收/已验收都可显示；完整口径（「会话上下文已用 47% · 最近一次请求 60k / 128k tokens」）在 `title`/`aria-label`。紧凑卡不渲染；待验收看历史轮（`roundView.sessionId !== primarySessionId`）时不把当前会话占比冒充历史轮。
-- 运行中卡优先用同事件更新的 `runtime.contextPct/contextUsedTokens/contextWindowTokens`（缺失时回退 `sessionContext`）；其它状态用 Host 的 `sessionContext`。旧 Host 没有 `sessionContext` 时，非运行中卡不显示；正在运行的卡在 `runtime` 也不含这些字段时显示两个 `—` 占位，不报错、不消失。
+- v0.5.28 起，标题下方、需求/会话行上方为统一的 body 指标带（淡色 tint 胶囊）：运行时长（时钟）、步数（列表，只显示数字）、本轮 tokens（三层堆叠令牌图标 + `414k` 这类紧凑数量，不用闪电、不显示百分比）、上下文（圆环 + `%`，按占用绿/琥珀/红，50/80 为界）、优先级（旗帜 + 低/普通/高/紧急）。运行时长/步数/本轮 tokens 仅 running 当前轮渲染；上下文对所有有主会话且当前轮可用的状态渲染；优先级所有详细卡渲染。完整数值（本轮 12,345 tokens、上下文窗口 128,000 tokens、会话上下文已用 47% 等）放在 `title`/`aria-label`。
+- 运行中卡优先用同事件更新的 `runtime.contextPct/contextUsedTokens/contextWindowTokens`（缺失时回退 `sessionContext`）；其它状态用 Host 的 `sessionContext`。旧 Host / 缺字段时对应指标不渲染（不再显示 `—` 占位），其余指标与状态不受影响；紧凑卡不渲染 body 指标带；待验收看历史轮（`roundView.sessionId !== primarySessionId`）时不把当前会话占比冒充历史轮。
+- 优先级从需求行右侧移到指标带（不重复）；第 1 轮与普通优先级默认隐藏。待验收的轮次切换与结论关键词合并到同一个 `dshc-review-panel`（浅底描边 + hairline 分隔）；正常能力计数不再常驻底栏，只保留“未选中能力”计数。
 
 ### 5.4 全状态 `sessionContext`（v0.5.27 加法）
 

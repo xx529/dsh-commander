@@ -1,0 +1,39 @@
+{
+  "version": "0.5.28",
+  "typecheck": "PASS",
+  "tests": {
+    "passed": 1347,
+    "total": 1347
+  },
+  "harness": {
+    "scripts": 40,
+    "allPass": true,
+    "summarizedScripts": 37,
+    "checksPassed": 1429,
+    "checksTotal": 1429
+  },
+  "build": "PASS",
+  "buildNative": "PASS",
+  "verifyBundle": "PASS",
+  "clientBytes": 1309861,
+  "windowBytes": 1191220,
+  "geometry": {
+    "passed": 40,
+    "total": 40,
+    "widths": [
+      252,
+      220,
+      196,
+      164
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "hashes": {
+    "client": "7d34d975bf9bb2572cced4a087511da0c29b0f59b51ac33b8dd9f33ff998f938",
+    "window": "7f824ebcf47f52248695f0755d9ac66a3d5f42b2e6a35c92d97fd4e5f861bd70",
+    "native": "ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05"
+  }
+}

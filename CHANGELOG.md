@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.28 — 2026-12-29
+
+### 调整（任务看板视觉与排版：第 4 轮效果图落地）
+
+- **字阶/间距/容器**：详细卡标题 15/600/20（`text-wrap: balance`），需求/会话 12/500/18，指标 11px/500/16；卡片 padding 12、gap 6；顶栏统一 22px；底栏 padding-top 8。卡片圆角保持 10，控件/工作区 chip/Timeline 圆角 6。窄卡（≤208px）标题降为 14/19、身份 11/17、指标 10.5。
+- **body 指标带**：标题下方新增统一 tint 胶囊行，含时钟+运行时长（中性）、列表+步数（蓝；只显示数字，无“步”）、**三层堆叠令牌/硬币圆柱 SVG + tokens 数量 `414k`（琥珀；不是百分比，不用闪电）**、上下文圆环+百分比（绿/琥珀/红，50/80 为界）、优先级旗帜+等级文字（低/普通中性，高琥珀，紧急红）。胶囊高 20、圆角 6、padding 0 3、gap 3、图标 10、文本 10.5/500/16，背景 accent 7%、描边 accent 16% + border-l1、数字 accent 62% + label-primary，tabular-nums；1024 下自动折行。数据直接取 `runtime.roundTokens` / `runtime.contextWindowTokens`；无数据的项不渲染。
+- **优先级归位**：从需求行右侧移除，改入指标带；tooltip 为“优先级：高”。`低/普通/高/紧急` 分别用 label-tertiary / label-secondary / state-warn-primary / state-error-primary。
+- **工作区胶囊恢复主题色**：使用 `--dshc-ws-bg` / `--dshc-ws-fg` / `--dshc-ws-bd` 淡底、文字、图标与描边；保留 3px 左轨。无工作区显示 `未关联工作区` 纯文本；未知工作区仍为中性 + tooltip。
+- **待验收 review panel**：轮次切换与结论关键词合并到同一个 `dshc-review-panel`（浅底 3%、1px 10% 描边、8px 圆角、6×8 内边距），上半区轮次/hairline、下半区关键词；保留 tone 图标、当前标记与右上 verdict。默认隐藏第 1 轮、普通优先级、正常能力计数；底栏只留任务时间/待验收时间窗与“未选中能力”计数。
+- **工具栏/空态**：搜索框上限 380px + 搜索图标；筛选徽标仅激活时显示；禁用清空隐藏；空列文案“暂无任务”12px tertiary。
+- **验证**：typecheck PASS；全量 **1347/1347**；build / build:native / verify-bundle PASS（client 1,309,861 B / window 1,191,220 B / native 未改）；全量 client harness 40 脚本 PASS（可汇总 37 份 **1429/1429** checks）；真实 Chrome 暗/亮 × 252/220/196/164 生产几何 **40/40** PASS、无横向溢出；1440/1024 同组 6 卡 before/after 截图见 `docs/validation/board-visual-refresh-2026-12-29/`。
+- **部署**：仅 Client 半改动（`lib/client.js` / `lib/window.js` 更新，Host / native 未改）；安装 v0.5.28 后需用户手动刷新（⌘R）或重启 DSH 生效（未自动重启）。`engines.dsh` 不变。
+
 ## 0.5.27 — 2026-12-28
 
 ### 新增（全状态任务卡：会话标题后显示当前会话上下文占比）

@@ -3858,5 +3858,258 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   .dshc-board-card-run-tokens { gap: 2px; }
   .dshc-board-card-context { height: 15px; padding: 0 4px; font-size: 8.5px; }
 }
+
+/* v0.5.28 看板视觉优化（第4轮定稿）：标题下指标带、主题色工作区胶囊、待验收合并面板。 */
+/* 1. Type hierarchy: title 15/600/20 · body 12/500/18 · meta 11/400/16 · micro 10/500 */
+.dshc-board-card {
+  padding: 12px;
+  gap: 6px;
+}
+.dshc-board-card-title {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.dshc-board-card-identity { gap: 4px; }
+.dshc-board-card-identity-row { height: 18px; gap: 6px; }
+.dshc-board-card-identity-text {
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary);
+}
+.dshc-board-card-field { border-radius: 4px; }
+
+/* 2. Workspace chip keeps its real theme-colour fill + text + icon; the left rail stays too. */
+.dshc-board-card-top { min-height: 22px; gap: 4px 8px; }
+.dshc-board-card-top .dshc-ws-chip {
+  height: 22px;
+  padding: 0 9px 0 7px;
+  gap: 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-text {
+  font-size: 11px;
+  line-height: 20px;
+  font-weight: 500;
+  color: inherit;
+}
+.dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-icon { color: currentColor; }
+.dshc-board-card-top .dshc-ws-chip:disabled {
+  background: transparent;
+  box-shadow: none;
+  padding-left: 0;
+  border-radius: 0;
+  cursor: default;
+  color: var(--dsw-alias-label-tertiary);
+}
+.dshc-board-card-top .dshc-ws-chip:disabled .dshc-board-card-identity-text {
+  color: var(--dsw-alias-label-tertiary);
+}
+/* Only actionable/status badges stay as pills. */
+.dshc-board-card-top .dshc-board-card-flags > * {
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 600;
+}
+.dshc-concl-verdict { font-weight: 600; }
+
+/* 3. Priority: plain text, not a second pill; normal is quiet by default. */
+.dshc-board-card-identity-status[data-kind='priority'] {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.dshc-board-card-identity-status[data-kind='priority'][data-priority='normal'] { display: none; }
+.dshc-board-card-identity-status[data-kind='priority'][data-priority='low'] { color: var(--dsw-alias-label-tertiary); }
+.dshc-board-card-identity-status[data-kind='priority'][data-priority='high'] {
+  color: var(--dsw-alias-state-warn-primary);
+  font-weight: 600;
+}
+.dshc-board-card-identity-status[data-kind='priority'][data-priority='urgent'] {
+  color: var(--dsw-alias-state-error-primary);
+  font-weight: 600;
+}
+
+/* 4. Body metrics strip: tinted metric chips. Token count, not a percentage; steps are bare numbers. */
+.dshc-card-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 0 1px;
+  font-size: 10.5px;
+  line-height: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.dshc-card-metric {
+  --dshc-metric-accent: var(--dsw-alias-label-tertiary);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  box-sizing: border-box;
+  height: 20px;
+  padding: 0 3px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--dshc-metric-accent) 16%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dshc-metric-accent) 7%, transparent);
+  color: var(--dshc-metric-accent);
+  min-width: 0;
+  white-space: nowrap;
+}
+.dshc-card-metric[data-metric='duration'] { --dshc-metric-accent: var(--dsw-alias-label-tertiary); }
+.dshc-card-metric[data-metric='steps'] { --dshc-metric-accent: var(--dshc-board-accent); }
+.dshc-card-metric[data-metric='tokens'] { --dshc-metric-accent: var(--dsw-alias-state-warn-primary); }
+.dshc-card-metric[data-metric='context'][data-level='low'] { --dshc-metric-accent: var(--dsw-alias-state-success-primary); }
+.dshc-card-metric[data-metric='context'][data-level='mid'] { --dshc-metric-accent: var(--dsw-alias-state-warn-primary); }
+.dshc-card-metric[data-metric='context'][data-level='high'] { --dshc-metric-accent: var(--dsw-alias-state-error-primary); }
+.dshc-card-metric[data-metric='priority'][data-level='low'] { --dshc-metric-accent: var(--dsw-alias-label-tertiary); }
+.dshc-card-metric[data-metric='priority'][data-level='normal'] { --dshc-metric-accent: var(--dsw-alias-label-secondary); }
+.dshc-card-metric[data-metric='priority'][data-level='high'] { --dshc-metric-accent: var(--dsw-alias-state-warn-primary); }
+.dshc-card-metric[data-metric='priority'][data-level='urgent'] { --dshc-metric-accent: var(--dsw-alias-state-error-primary); }
+.dshc-card-metric svg {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  color: var(--dshc-metric-accent);
+}
+.dshc-card-metric-value {
+  color: color-mix(in srgb, var(--dshc-metric-accent) 62%, var(--dsw-alias-label-primary));
+  font-weight: 500;
+}
+.dshc-card-metric[data-metric='duration'] .dshc-card-metric-value { color: var(--dsw-alias-label-secondary); }
+
+/* 5. Footer: task time + only the meaningful no-selection capability count. */
+.dshc-board-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-top: 8px;
+  gap: 4px 6px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.dshc-board-card-time-metric {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.dshc-board-card-when { font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.dshc-board-card-cap {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.dshc-round-metric {
+  margin-left: 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* 6. Review: one panel = round switcher header + conclusion keywords body. */
+.dshc-review-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 10%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 3%, var(--dsw-alias-bg-layer-1));
+}
+.dshc-review-panel > .dshc-round-well {
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 8%, var(--dsw-alias-border-l1));
+  border-radius: 0;
+  background: transparent;
+  padding: 0 0 6px;
+  min-height: 22px;
+  gap: 6px;
+}
+.dshc-review-panel > .dshc-concl-kw--board {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  gap: 4px 6px;
+}
+.dshc-round-well-label { font-size: 10px; font-weight: 500; letter-spacing: 0; color: var(--dsw-alias-label-tertiary); }
+.dshc-round-label { height: 22px; font-size: 11px; font-weight: 600; }
+.dshc-round-state { background: transparent; padding: 0; font-size: 10px; font-weight: 500; color: var(--dsw-alias-label-tertiary); }
+.dshc-concl-kw-chip {
+  padding: 1px 4px 1px 7px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 4.5%, transparent);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+/* 7. Lower-frequency controls: no extra boxes; activity stays a plain row. */
+.dshc-activity {
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+}
+.dshc-activity:hover {
+  border-color: transparent;
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+.dshc-activity-line { height: 24px; padding: 0 2px; }
+.dshc-activity-name { font-size: 10.5px; font-weight: 600; }
+.dshc-activity-detail,
+.dshc-activity-status,
+.dshc-activity-time { font-size: 10px; }
+/* Timeline keeps the existing interactive badge; only radius and key text sizes follow the scale. */
+.dshc-wtl-badge { border-radius: 6px; }
+.dshc-wtl-brand { font-size: 11px; font-weight: 600; }
+.dshc-wtl-focus-prefix { font-size: 10px; }
+.dshc-wtl-focus-title { font-size: 11px; font-weight: 500; }
+
+/* 8. Toolbar: cap search width; show only active filter badge / clear action. */
+.dshc-board-filter-keyword { flex: 0 1 380px; max-width: 380px; }
+.dshc-board-filter-input {
+  padding-left: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2394a3b8' stroke-width='1.4' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='m10.5 10.5 3 3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 8px center;
+  background-size: 12px;
+}
+.dshc-board-filter-active[data-empty='true'] { display: none; }
+.dshc-board-filter-clear:disabled { display: none; }
+.dshc-board-filter-toggle { gap: 6px; }
+.dshc-board-column-empty {
+  padding: 24px 0;
+  font-size: 12px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+/* Narrow board: step down one type size rather than adding more pills or clipping. */
+@container card (max-width: 208px) {
+  .dshc-board-card-title { font-size: 14px; line-height: 19px; }
+  .dshc-board-card-identity-text { font-size: 11px; line-height: 17px; }
+  .dshc-board-card-foot { gap: 4px 5px; font-size: 10.5px; }
+  .dshc-board-card-time-metric,
+  .dshc-board-card-when,
+  .dshc-board-card-cap,
+  .dshc-round-metric { font-size: 10.5px; }
+  .dshc-card-metrics { gap: 3px; font-size: 10.5px; }
+  .dshc-card-metric { height: 19px; padding: 0 3px; gap: 3px; border-radius: 5px; }
+  .dshc-card-metric svg { width: 10px; height: 10px; }
+  .dshc-review-panel { gap: 4px; padding: 5px 6px; }
+  .dshc-review-panel > .dshc-round-well { padding-bottom: 4px; }
+}
 ${DSH_UI_STYLES}
 `

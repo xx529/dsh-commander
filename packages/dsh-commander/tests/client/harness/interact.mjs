@@ -967,7 +967,7 @@ check('running card shows the compact elapsed time in the foot',
   /^\d+:\d{2}(?::\d{2})?$/u.test(boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-run')?.textContent ?? ''),
   String(boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-run')?.textContent))
 check('running card shows the step count in the same run group',
-  boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-steps')?.textContent === 'board.card.steps',
+  boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-card-metric[data-metric="steps"] .dshc-board-card-steps')?.textContent === '7',
   String(boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-steps')?.textContent))
 check('running card keeps the absolute time in the foot',
   boardContainer.querySelector('.dshc-board-card[data-task-id="task_a"] .dshc-board-card-when') !== null)
@@ -983,10 +983,10 @@ check('cards render unified top row + two-row property grid: requirement / sessi
   && boardContainer.querySelectorAll('.dshc-board-card-identity-row[data-kind="requirement"]').length === 6
   && boardContainer.querySelectorAll('.dshc-board-card-identity-row[data-kind="workspace"]').length === 0
   && boardContainer.querySelectorAll('.dshc-board-card-identity-row[data-kind="session"]').length === 6)
-check('identity rows carry fixed right status: priority / round, workspace uses the full row',
-  cardById('task_p').querySelector('.dshc-board-card-identity-status[data-kind="priority"]')?.textContent === 'board.priority.high'
-  && cardById('task_p').querySelector('.dshc-board-card-identity-status[data-kind="round"]')?.textContent === 'board.round.badge'
-  && cardById('task_p').querySelector('.dshc-board-card-identity-row[data-kind="workspace"] .dshc-board-card-identity-status') === null)
+check('priority is in the body metrics strip; identity rows no longer carry priority/round status',
+  cardById('task_p').querySelector('.dshc-card-metric[data-metric="priority"]')?.textContent === 'board.priority.high'
+  && cardById('task_p').querySelector('.dshc-board-card-identity-status[data-kind="priority"]') === null
+  && cardById('task_p').querySelector('.dshc-board-card-identity-status[data-kind="round"]') === null)
 check('identity row titles are wired to full-info locale keys (workspace title moved to top row)',
   cardById('task_p').querySelector('.dshc-board-card-identity-row[data-kind="requirement"]')?.getAttribute('title') === 'board.card.requirementGroupHint'
   && cardById('task_p').querySelector('.dshc-board-card-top-workspace')?.getAttribute('title') === 'board.card.workspaceCountHint'
@@ -1122,10 +1122,10 @@ check('long-silent running card shows no stall badge',
 check('board shows blocked code', boardContainer.textContent.includes('delivery_failed'))
 check('board hides the capability count when nothing was enabled (no 0/0 noise)',
   !boardContainer.textContent.includes('task.capability (0/0)'))
-check('board shows the capability count when capabilities were applied',
-  boardContainer.textContent.includes('task.capability (3/5)'))
+check('board hides the normal capability count when capabilities were applied',
+  !boardContainer.textContent.includes('task.capability (3/5)'))
 check('board shows high priority status',
-  boardContainer.querySelector('.dshc-board-card-identity-status[data-kind="priority"][data-priority="high"]')?.textContent.includes('board.priority.high') === true)
+  boardContainer.querySelector('.dshc-card-metric[data-metric="priority"][data-priority="high"]')?.textContent.includes('board.priority.high') === true)
 const sessionCard = boardContainer.querySelector('.dshc-board-card[data-status="proposed"]')
 const openSessionButton = sessionCard?.querySelector('.dshc-board-card-actions button[data-action="open-session"]')
 check('board card offers a preview-session action with a matching Chinese tooltip/aria label',

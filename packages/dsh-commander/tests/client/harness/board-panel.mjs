@@ -226,10 +226,10 @@ check('panel page never POSTs the old native board route', requests.every(row =>
 check('still exactly one EventSource after board-open', FakeEventSource.all.length === 1, String(FakeEventSource.all.length))
 
 // ── 轮次文案回归（曾渲染成「第 {round} 轮」）──────────────────────────────
-const cardRound = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-board-card-identity-status[data-kind="round"]`)?.textContent ?? ''
+const cardRound = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-board-card-foot [data-kind="round"]`)?.textContent ?? ''
 check('卡片轮次显示真实数字', await waitFor(() => cardRound('t_v') === '第 3 轮'), cardRound('t_v'))
 check('另一列的轮次也显示真实数字', await waitFor(() => cardRound('t_r') === '第 2 轮'), cardRound('t_r'))
-check('无轮次数据降级为「第 — 轮」而不是占位符', await waitFor(() => cardRound('t_q') === '第 — 轮'), cardRound('t_q'))
+check('无轮次数据/第 1 轮默认隐藏（不再显示「第 — 轮」）', await waitFor(() => cardRound('t_q') === ''), cardRound('t_q'))
 check('看板不出现在任何 {round} 字面量', !doc.body.textContent.includes('{round}'))
 
 // ── 待验收未读：首次进入 review 无已读记录 → 角标；打开详情后清除 ──────────
@@ -246,20 +246,16 @@ check('非待验收卡不显示未读角标', (() => {
 
 // ── 卡片三段结构：轮次进胶囊行，工作区/优先级/轮次同排 ───────────────────
 check('卡片轮次不再带 data-current 高亮', await waitFor(() =>
-  doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-identity-status[data-kind="round"]')?.getAttribute('data-current') === null))
+  doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-foot [data-kind="round"]')?.getAttribute('data-current') === null))
 const cardWsChip = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-ws-chip`)
-check('运行中卡片也显示能力 (3/5)', await waitFor(() =>
-  doc.querySelector('.dshc-board-card[data-task-id="t_r"] [data-field="capability"]')?.textContent === '能力 (3/5)'),
-  doc.querySelector('.dshc-board-card[data-task-id="t_r"] [data-field="capability"]')?.textContent ?? 'missing')
-check('待验收卡片仍显示能力 (1/2)', await waitFor(() =>
-  doc.querySelector('.dshc-board-card[data-task-id="t_v"] [data-field="capability"]')?.textContent === '能力 (1/2)'))
-// 降级数据仍在 task.capability 里，但卡片只显示数量。
-check('降级卡只显示能力数量（2/3）', await waitFor(() =>
-  doc.querySelector('.dshc-board-card[data-task-id="t_b"] [data-field="capability"]')?.textContent === '能力 (2/3)'),
-  doc.querySelector('.dshc-board-card[data-task-id="t_b"] [data-field="capability"]')?.textContent ?? 'missing')
-check('降级且数量为 0 时用「—」占位，不出现空底行', await waitFor(() =>
-  doc.querySelector('.dshc-board-card[data-task-id="t_q"] [data-field="capability"]')?.textContent === '能力 (—)'),
-  doc.querySelector('.dshc-board-card[data-task-id="t_q"] [data-field="capability"]')?.textContent ?? 'missing')
+check('v0.5.28：运行中卡不再常驻正常能力计数', await waitFor(() =>
+  doc.querySelector('.dshc-board-card[data-task-id="t_r"] [data-field="capability"]') === null))
+check('v0.5.28：待验收卡不再常驻正常能力计数', await waitFor(() =>
+  doc.querySelector('.dshc-board-card[data-task-id="t_v"] [data-field="capability"]') === null))
+check('v0.5.28：降级但非「未选中能力」也不常驻', await waitFor(() =>
+  doc.querySelector('.dshc-board-card[data-task-id="t_b"] [data-field="capability"]') === null))
+check('v0.5.28：降级且数量为 0 也不占底栏', await waitFor(() =>
+  doc.querySelector('.dshc-board-card[data-task-id="t_q"] [data-field="capability"]') === null))
 check('看板不出现能力降级/原因/错误码文案', (() => {
   const text = doc.querySelector('.dshc-board')?.textContent ?? ''
   return !text.includes('能力降级') && !text.includes('rank_failed') && !text.includes('bad-request')
@@ -276,7 +272,7 @@ check('工作区行有同色胶囊与文本', (() => {
 })())
 
 // ── 全列统一（v0.5.13）：顶行工作区 chip + 角标；属性网格为需求 → 会话两行 ─────────────
-check('卡片顶行=工作区 chip（颜色底+文件夹 icon+文本）；属性网格按需求/会话两行排列', (() => {
+check('v0.5.28：顶行=工作区 chip；body 指标带含优先级；属性网格按需求/会话两行排列', (() => {
   const card = doc.querySelector('.dshc-board-card[data-task-id="t_v"]')
   const top = card?.querySelector('.dshc-board-card-top')
   const chip = top?.querySelector('.dshc-ws-chip')
@@ -286,8 +282,9 @@ check('卡片顶行=工作区 chip（颜色底+文件夹 icon+文本）；属性
     && rows[0].getAttribute('data-kind') === 'requirement'
     && rows[1].getAttribute('data-kind') === 'session'
     && card?.querySelector('.dshc-board-card-identity-row[data-kind="workspace"]') === null
-    && rows[0].querySelector('.dshc-board-card-identity-status[data-kind="priority"]') !== null
-    && rows[1].querySelector('.dshc-board-card-identity-status[data-kind="round"]') !== null
+    && card?.querySelector('.dshc-card-metric[data-metric="priority"]') !== null
+    && rows[0].querySelector('.dshc-board-card-identity-status') === null
+    && rows[1].querySelector('.dshc-board-card-identity-status') === null
     && rows[0].querySelector('.dshc-board-card-identity-icon[data-icon="requirement"]')?.getAttribute('aria-label') === '需求'
     && rows[1].querySelector('.dshc-board-card-identity-icon[data-icon="session"]')?.getAttribute('aria-label') === '会话'
     && rows[0].querySelector('.dshc-board-card-identity-label') === null
