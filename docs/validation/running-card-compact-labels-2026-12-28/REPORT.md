@@ -74,6 +74,7 @@
 | typecheck（host + client） | PASS | `evidence/typecheck.log` |
 | 全量 `pnpm --filter dsh-commander test` | **1334/1334 PASS**（0 fail） | `evidence/test.log` |
 | `build`（host + client + window） | PASS | `evidence/build.log` |
+| `build:native` | PASS（0.60s，cargo 5 warnings；native 源未改，产物 SHA 同 v0.5.25） | `evidence/build-native.log` |
 | `verify-bundle` | `ok=true, failed=[]`，client.js 1,294,965 B | `evidence/verify-bundle.json` |
 | 全量 client harness | **37 脚本 / 1424 checks 全 PASS**（`board-unified-card` 29/29） | `evidence/harness.log`、`evidence/board-unified-card.log` |
 | 真实 Chrome 几何 | **144/144**（暗/亮 × 4 宽度；10 卡，无 overflow） | `evidence/after-chrome.log`、`evidence/after-chrome/unified-geometry.json` |
@@ -94,7 +95,18 @@
 
 ## 6. 发布与安装
 
-（发布后回填；本节提交前的实现版本 = `0.5.26`。）
+见下节（发布后回填）。
+
+- **版本**：`0.5.25 → 0.5.26`；发布前 `git fetch origin` 对齐 `origin/master` = `6448f80`（v0.5.25），本地先提交了 v0.5.25 发布证据回填 `703d626`；push 覆盖 `6448f80..15d38a7`，无并行改动。
+- **实现提交**：`15d38a7dccff0e6419fcc64e5f1ddca29c3d28ca`；**annotated tag** `v0.5.26`（tag object `7349aa750020be7daf28d03af2796682a7fed9d4` → `15d38a7…`，`git cat-file -t` = `tag`）；已 push `master` 与 tag（`evidence/refs.txt`）。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.26>（`evidence/gh-release-view.json`）。
+- **Release 资产**（回下载 SHA 与本地一致，`evidence/assets-sha256.txt`、`evidence/download-sha256.txt`）：
+  - `dsh-commander-0.5.26-release.tgz` — SHA256 `4f01f45bd874f7e48149f30c395b9b155eb9dcd9518a807cccd38fc4c8cd061b`（3,309,067 B；117 files；解包后无 `scripts.prepare`、version=0.5.26；`lib/client.js` `2a74ac69…` / `lib/window.js` `db8eb4b9…` / `lib/host/query/task-runtime.js` `d1c1e65d…` / native `ad975b38…` 与仓库构建一致；`evidence/package-check.txt`）；
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38…`（5,799,808 B，native 未改）；
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`（99 B）。
+- **安装 desktop profile**：先备份旧包（0.5.25）到 `/tmp/dsh-commander-before-release-v0.5.26-20261228-180428/dsh-commander` → `plugin_manager remove_bundle dsh-commander` → `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.26/dsh-commander-0.5.26-release.tgz` → **version 0.5.26，application `restart-required`**（`restartReason: unmanaged-plugin`，warnings []）；**未自动重启**。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.26`、无 `prepare`、profile 依赖指向 v0.5.26 release tarball；安装后的 `lib/client.js` / `lib/window.js` / `lib/host/query/task-runtime.js` / native shell SHA 与仓库构建逐项一致；已装 `lib/client.js` 含新显示文案（`{tokens}`、`{percent}%`、`contextUsageHintNoWindow`），旧的「本轮 … tokens」「上下文 …%」显示文案已消失（`runStatTokens` tooltip 保留）。
+- **生效方式**：仅 Client 半改动（Host / native 未改）→ 用户**手动 ⌘Q 完全退出并重开 DSH**（或页面硬刷新）加载新 Client；未自动重启、未创建任何重启任务。
 
 ## 7. 结论关键词（≤16 字）
 

@@ -1,0 +1,20 @@
+installed dsh-commander 0.5.26 prepare? False engines.dsh >=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0
+profile deps {'@changfenhuang/dsh-genui': '0.22.0', '@copylee/dsh-proxy': '0.4.7', '@deepseek-ai/dsh-dingtalk': '0.3.0-rc.5', '@deepseek-ai/dsh-im-bundle': '0.3.0-rc.5', '@deepseek-ai/dsh-subagent-claude-code': '0.3.0-rc.5', '@deepseek-ai/dsh-subagent-codex': '0.3.0-rc.5', '@hmkk/dsh-appearance': '0.1.0', '@local/dsh-group-chat': 'github:xx529/dsh-team-group#v0.1.5&path:plugins/dsh-group-chat', '@local/dsh-htdot-bridge': 'file:/Users/lzx/Library/Application Support/com.htdot.desktop/development/dsh/bridge/0.1.0/dsh-bridge-0.1.0.tgz', '@local/dsh-popout-window': 'github:AdarHZD/dsh-popout-window#d1244f82be242fc0c5119b193c114c01137eba1f', '@wxg-prc-cpg/browser-skill-dsh-plugin': '^0.7.1', 'cc-safety-net': '2.10.3', 'dsh-better-sidebar': '0.36.0', 'dsh-capability-settings': 'https://github.com/xx529/dsh-capability-settings/releases/download/v1.22.2/dsh-capability-settings-1.22.2.tgz', 'dsh-client-auto-continue': '0.24.1', 'dsh-commander': 'https://github.com/xx529/dsh-commander/releases/download/v0.5.26/dsh-commander-0.5.26-release.tgz', 'dsh-context': '0.100.0', 'dsh-diff-approval': '0.38.1', 'dsh-git-branch-plugin': '0.3.2', 'dsh-mermaid-smooth': '0.2.3', 'dsh-mobile-plugin': '0.5.209', 'dsh-notify-me': '1.28.16', 'dsh-quick-action': 'github:xx529/dsh-quick-action#v0.7.1', 'dsh-remote': '2.1.2', 'dsh-session-recycle-bin': '0.5.1', 'dsh-smooth-stream': '^0.8.0', 'dsh-task-gantt': 'https://codeload.github.com/xx529/dsh-task-gantt/tar.gz/v0.3.9', 'dsh-terminal-panel': 'https://codeload.github.com/xx529/dsh-terminal-panel/tar.gz/v0.1.4', 'dsh-to-figma': '0.5.0', 'dsh-trace-inspect': 'github:xx529/dsh-trace-inspect#v0.12.27', 'dsh-univer-office': '0.8.2', 'dsh-vnc-client': 'github:wilsonchengassistant/dsh-vnc-client#e2b4267e5af1c2c3bf76550ebbdacc715a591cf4', 'dshmarket': '1.88.8'}
+---- installed SHA256
+db8eb4b93222f83e51223dab4514abf0f728999bbb8100e058c282c2cd09de8b  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+2a74ac695921aab8bb51daf1752568a960ae39be3b012a74231516cc73d4727f  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+d1c1e65d7e4077d7ca1465197d3fb5650fcd608241f30fdcb2c0464fbbb097c2  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/query/task-runtime.js
+---- repo build SHA256
+db8eb4b93222f83e51223dab4514abf0f728999bbb8100e058c282c2cd09de8b  packages/dsh-commander/lib/window.js
+2a74ac695921aab8bb51daf1752568a960ae39be3b012a74231516cc73d4727f  packages/dsh-commander/lib/client.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+d1c1e65d7e4077d7ca1465197d3fb5650fcd608241f30fdcb2c0464fbbb097c2  packages/dsh-commander/lib/host/query/task-runtime.js
+---- installed client markers
+new roundTokens display "{tokens}": True
+new roundTokensEmpty "—": True
+new contextUsage display "{percent}%": True
+new contextUsageHintNoWindow present: True
+old roundTokens label gone: True
+old contextUsage label gone: True
+chip rendered after session field: True
