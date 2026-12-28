@@ -1,0 +1,37 @@
+{
+  "version": "0.5.29",
+  "typecheck": "PASS",
+  "tests": {
+    "passed": 1348,
+    "total": 1348
+  },
+  "harness": {
+    "scripts": 40,
+    "allPass": true,
+    "summarizedScripts": 37,
+    "checksPassed": 1430,
+    "checksTotal": 1430
+  },
+  "build": "PASS",
+  "verifyBundle": "PASS",
+  "clientBytes": 1310043,
+  "windowBytes": 1191402,
+  "geometry164to252": {
+    "passed": 40,
+    "total": 40
+  },
+  "alignment": {
+    "samples": 52,
+    "beforeMeanAbsPixelDelta": 1.058,
+    "beforeMaxAbsPixelDelta": 1.5,
+    "afterMeanAbsPixelDelta": 0.173,
+    "afterMaxAbsPixelDelta": 0.5,
+    "beforeGeometryDelta": -1,
+    "afterGeometryDelta": 0
+  },
+  "hashes": {
+    "client": "90af310fe11083dbaad2a5c1b0efe24f07918f384593024c269473a10086d415",
+    "window": "b4438ab2a03d737e2c1b085b9c3d768ae3032c9db98411285148e59346196f10",
+    "native": "ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05"
+  }
+}

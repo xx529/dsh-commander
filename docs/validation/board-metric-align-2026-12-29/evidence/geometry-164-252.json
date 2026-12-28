@@ -1,0 +1,1694 @@
+{
+  "html": "/tmp/dshc-prod-unified-align.html",
+  "viewport": [
+    1440,
+    1400
+  ],
+  "at": "2026-12-28T17:22:50.100Z",
+  "cases": {
+    "light-252": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-draft",
+          "width": 252,
+          "height": 178,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-proposed",
+          "width": 252,
+          "height": 178,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-running",
+          "width": 252,
+          "height": 201,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-timeline",
+          "width": 252,
+          "height": 301,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-queued",
+          "width": 252,
+          "height": 178,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-blocked",
+          "width": 252,
+          "height": 178,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-legacy",
+          "width": 252,
+          "height": 178,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review",
+          "width": 252,
+          "height": 245,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review-four",
+          "width": 252,
+          "height": 295.8,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-done",
+          "width": 252,
+          "height": 178,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        }
+      ],
+      "checks": {
+        "pageNoHorizontalOverflow": true,
+        "cardsNoHorizontalOverflow": true,
+        "runningHasFiveMetrics": true,
+        "reviewHasPanel": true,
+        "allCardsHavePriority": true
+      },
+      "heights": [
+        178,
+        178,
+        201,
+        301,
+        178,
+        178,
+        178,
+        245,
+        295.8,
+        178
+      ]
+    },
+    "light-220": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-draft",
+          "width": 220,
+          "height": 176,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-proposed",
+          "width": 220,
+          "height": 176,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-running",
+          "width": 220,
+          "height": 198,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-timeline",
+          "width": 220,
+          "height": 301,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-queued",
+          "width": 220,
+          "height": 176,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-blocked",
+          "width": 220,
+          "height": 176,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-legacy",
+          "width": 220,
+          "height": 202,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review",
+          "width": 220,
+          "height": 262,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review-four",
+          "width": 220,
+          "height": 301.8,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-done",
+          "width": 220,
+          "height": 176,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        }
+      ],
+      "checks": {
+        "pageNoHorizontalOverflow": true,
+        "cardsNoHorizontalOverflow": true,
+        "runningHasFiveMetrics": true,
+        "reviewHasPanel": true,
+        "allCardsHavePriority": true
+      },
+      "heights": [
+        176,
+        176,
+        198,
+        301,
+        176,
+        176,
+        202,
+        262,
+        301.8,
+        176
+      ]
+    },
+    "light-196": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-draft",
+          "width": 196,
+          "height": 176,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-proposed",
+          "width": 196,
+          "height": 176,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-running",
+          "width": 196,
+          "height": 198,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-timeline",
+          "width": 196,
+          "height": 301,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-queued",
+          "width": 196,
+          "height": 202,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-blocked",
+          "width": 196,
+          "height": 176,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-legacy",
+          "width": 196,
+          "height": 202,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review",
+          "width": 196,
+          "height": 262,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review-four",
+          "width": 196,
+          "height": 339.6,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-done",
+          "width": 196,
+          "height": 176,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        }
+      ],
+      "checks": {
+        "pageNoHorizontalOverflow": true,
+        "cardsNoHorizontalOverflow": true,
+        "runningHasFiveMetrics": true,
+        "reviewHasPanel": true,
+        "allCardsHavePriority": true
+      },
+      "heights": [
+        176,
+        176,
+        198,
+        301,
+        202,
+        176,
+        202,
+        262,
+        339.6,
+        176
+      ]
+    },
+    "light-164": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-draft",
+          "width": 164,
+          "height": 176,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-proposed",
+          "width": 164,
+          "height": 195,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-running",
+          "width": 164,
+          "height": 198,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-timeline",
+          "width": 164,
+          "height": 299,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-queued",
+          "width": 164,
+          "height": 202,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-blocked",
+          "width": 164,
+          "height": 176,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-legacy",
+          "width": 164,
+          "height": 202,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review",
+          "width": 164,
+          "height": 262,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review-four",
+          "width": 164,
+          "height": 339.6,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-done",
+          "width": 164,
+          "height": 176,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        }
+      ],
+      "checks": {
+        "pageNoHorizontalOverflow": true,
+        "cardsNoHorizontalOverflow": true,
+        "runningHasFiveMetrics": true,
+        "reviewHasPanel": true,
+        "allCardsHavePriority": true
+      },
+      "heights": [
+        176,
+        195,
+        198,
+        299,
+        202,
+        176,
+        202,
+        262,
+        339.6,
+        176
+      ]
+    },
+    "dark-252": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-draft",
+          "width": 252,
+          "height": 178,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-proposed",
+          "width": 252,
+          "height": 178,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-running",
+          "width": 252,
+          "height": 201,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-timeline",
+          "width": 252,
+          "height": 301,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-queued",
+          "width": 252,
+          "height": 178,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-blocked",
+          "width": 252,
+          "height": 178,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-legacy",
+          "width": 252,
+          "height": 178,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review",
+          "width": 252,
+          "height": 245,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review-four",
+          "width": 252,
+          "height": 295.8,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-done",
+          "width": 252,
+          "height": 178,
+          "scrollW": 250,
+          "clientW": 250,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        }
+      ],
+      "checks": {
+        "pageNoHorizontalOverflow": true,
+        "cardsNoHorizontalOverflow": true,
+        "runningHasFiveMetrics": true,
+        "reviewHasPanel": true,
+        "allCardsHavePriority": true
+      },
+      "heights": [
+        178,
+        178,
+        201,
+        301,
+        178,
+        178,
+        178,
+        245,
+        295.8,
+        178
+      ]
+    },
+    "dark-220": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-draft",
+          "width": 220,
+          "height": 176,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-proposed",
+          "width": 220,
+          "height": 176,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-running",
+          "width": 220,
+          "height": 198,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-timeline",
+          "width": 220,
+          "height": 301,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-queued",
+          "width": 220,
+          "height": 176,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-blocked",
+          "width": 220,
+          "height": 176,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-legacy",
+          "width": 220,
+          "height": 202,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review",
+          "width": 220,
+          "height": 262,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review-four",
+          "width": 220,
+          "height": 301.8,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-done",
+          "width": 220,
+          "height": 176,
+          "scrollW": 218,
+          "clientW": 218,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        }
+      ],
+      "checks": {
+        "pageNoHorizontalOverflow": true,
+        "cardsNoHorizontalOverflow": true,
+        "runningHasFiveMetrics": true,
+        "reviewHasPanel": true,
+        "allCardsHavePriority": true
+      },
+      "heights": [
+        176,
+        176,
+        198,
+        301,
+        176,
+        176,
+        202,
+        262,
+        301.8,
+        176
+      ]
+    },
+    "dark-196": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-draft",
+          "width": 196,
+          "height": 176,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-proposed",
+          "width": 196,
+          "height": 176,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-running",
+          "width": 196,
+          "height": 198,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-timeline",
+          "width": 196,
+          "height": 301,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-queued",
+          "width": 196,
+          "height": 202,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-blocked",
+          "width": 196,
+          "height": 176,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-legacy",
+          "width": 196,
+          "height": 202,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review",
+          "width": 196,
+          "height": 262,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review-four",
+          "width": 196,
+          "height": 339.6,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-done",
+          "width": 196,
+          "height": 176,
+          "scrollW": 194,
+          "clientW": 194,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        }
+      ],
+      "checks": {
+        "pageNoHorizontalOverflow": true,
+        "cardsNoHorizontalOverflow": true,
+        "runningHasFiveMetrics": true,
+        "reviewHasPanel": true,
+        "allCardsHavePriority": true
+      },
+      "heights": [
+        176,
+        176,
+        198,
+        301,
+        202,
+        176,
+        202,
+        262,
+        339.6,
+        176
+      ]
+    },
+    "dark-164": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-draft",
+          "width": 164,
+          "height": 176,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-proposed",
+          "width": 164,
+          "height": 195,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-running",
+          "width": 164,
+          "height": 198,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-timeline",
+          "width": 164,
+          "height": 299,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-queued",
+          "width": 164,
+          "height": 202,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-blocked",
+          "width": 164,
+          "height": 176,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-legacy",
+          "width": 164,
+          "height": 202,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review",
+          "width": 164,
+          "height": 262,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-review-four",
+          "width": 164,
+          "height": 339.6,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": true,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        },
+        {
+          "id": "t-done",
+          "width": 164,
+          "height": 176,
+          "scrollW": 162,
+          "clientW": 162,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "metricOut": 0,
+          "hasReviewPanel": false,
+          "panelHasRound": true,
+          "panelHasKeywords": true
+        }
+      ],
+      "checks": {
+        "pageNoHorizontalOverflow": true,
+        "cardsNoHorizontalOverflow": true,
+        "runningHasFiveMetrics": true,
+        "reviewHasPanel": true,
+        "allCardsHavePriority": true
+      },
+      "heights": [
+        176,
+        195,
+        198,
+        299,
+        202,
+        176,
+        202,
+        262,
+        339.6,
+        176
+      ]
+    }
+  },
+  "summary": {
+    "pass": 40,
+    "total": 40
+  }
+}

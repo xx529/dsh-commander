@@ -1,0 +1,644 @@
+{
+  "html": "/tmp/dshc-align-before.html",
+  "width": 1024,
+  "height": 1000,
+  "theme": "light",
+  "data": [
+    {
+      "id": "t-running",
+      "metrics": [
+        {
+          "kind": "duration",
+          "text": "3:06",
+          "chip": {
+            "x": 241.19,
+            "y": 222,
+            "w": 44.95,
+            "h": 19,
+            "cx": 263.66,
+            "cy": 231.5
+          },
+          "iconWrap": {
+            "x": 245.19,
+            "y": 223.5,
+            "w": 10,
+            "h": 16,
+            "cx": 250.19,
+            "cy": 231.5
+          },
+          "svg": {
+            "x": 245.19,
+            "y": 225.5,
+            "w": 10,
+            "h": 10,
+            "cx": 250.19,
+            "cy": 230.5
+          },
+          "value": {
+            "x": 258.19,
+            "y": 223.5,
+            "w": 23.95,
+            "h": 16,
+            "cx": 270.16,
+            "cy": 231.5
+          },
+          "svgVsValue": -1,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "block",
+            "lineHeight": "16px",
+            "height": "16px"
+          },
+          "svgStyle": {
+            "display": "inline",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "steps",
+          "text": "12",
+          "chip": {
+            "x": 289.14,
+            "y": 222,
+            "w": 34.7,
+            "h": 19,
+            "cx": 306.49,
+            "cy": 231.5
+          },
+          "iconWrap": {
+            "x": 293.14,
+            "y": 223.5,
+            "w": 10,
+            "h": 16,
+            "cx": 298.14,
+            "cy": 231.5
+          },
+          "svg": {
+            "x": 293.14,
+            "y": 225.5,
+            "w": 10,
+            "h": 10,
+            "cx": 298.14,
+            "cy": 230.5
+          },
+          "value": {
+            "x": 306.14,
+            "y": 223.5,
+            "w": 13.7,
+            "h": 16,
+            "cx": 312.99,
+            "cy": 231.5
+          },
+          "svgVsValue": -1,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "block",
+            "lineHeight": "16px",
+            "height": "16px"
+          },
+          "svgStyle": {
+            "display": "inline",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "tokens",
+          "text": "414k",
+          "chip": {
+            "x": 326.84,
+            "y": 222,
+            "w": 47.56,
+            "h": 19,
+            "cx": 350.63,
+            "cy": 231.5
+          },
+          "iconWrap": {
+            "x": 330.84,
+            "y": 223.5,
+            "w": 10,
+            "h": 16,
+            "cx": 335.84,
+            "cy": 231.5
+          },
+          "svg": {
+            "x": 330.84,
+            "y": 225.5,
+            "w": 10,
+            "h": 10,
+            "cx": 335.84,
+            "cy": 230.5
+          },
+          "value": {
+            "x": 343.84,
+            "y": 223.5,
+            "w": 26.56,
+            "h": 16,
+            "cx": 357.13,
+            "cy": 231.5
+          },
+          "svgVsValue": -1,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "block",
+            "lineHeight": "16px",
+            "height": "16px"
+          },
+          "svgStyle": {
+            "display": "inline",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "context",
+          "text": "4%",
+          "chip": {
+            "x": 241.19,
+            "y": 244,
+            "w": 38.05,
+            "h": 19,
+            "cx": 260.21,
+            "cy": 253.5
+          },
+          "iconWrap": {
+            "x": 245.19,
+            "y": 245.5,
+            "w": 10,
+            "h": 16,
+            "cx": 250.19,
+            "cy": 253.5
+          },
+          "svg": {
+            "x": 245.19,
+            "y": 247.5,
+            "w": 10,
+            "h": 10,
+            "cx": 250.19,
+            "cy": 252.5
+          },
+          "value": {
+            "x": 258.19,
+            "y": 245.5,
+            "w": 17.05,
+            "h": 16,
+            "cx": 266.71,
+            "cy": 253.5
+          },
+          "svgVsValue": -1,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "block",
+            "lineHeight": "16px",
+            "height": "16px"
+          },
+          "svgStyle": {
+            "display": "inline",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "priority",
+          "text": "普通",
+          "chip": {
+            "x": 282.23,
+            "y": 244,
+            "w": 42,
+            "h": 19,
+            "cx": 303.23,
+            "cy": 253.5
+          },
+          "iconWrap": {
+            "x": 286.23,
+            "y": 245.5,
+            "w": 10,
+            "h": 16,
+            "cx": 291.23,
+            "cy": 253.5
+          },
+          "svg": {
+            "x": 286.23,
+            "y": 247.5,
+            "w": 10,
+            "h": 10,
+            "cx": 291.23,
+            "cy": 252.5
+          },
+          "value": {
+            "x": 299.23,
+            "y": 245.5,
+            "w": 21,
+            "h": 16,
+            "cx": 309.73,
+            "cy": 253.5
+          },
+          "svgVsValue": -1,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "block",
+            "lineHeight": "16px",
+            "height": "16px"
+          },
+          "svgStyle": {
+            "display": "inline",
+            "verticalAlign": "baseline"
+          }
+        }
+      ]
+    },
+    {
+      "id": "t-blocked",
+      "metrics": [
+        {
+          "kind": "context",
+          "text": "3%",
+          "chip": {
+            "x": 440.39,
+            "y": 241,
+            "w": 38.05,
+            "h": 19,
+            "cx": 459.41,
+            "cy": 250.5
+          },
+          "iconWrap": {
+            "x": 444.39,
+            "y": 242.5,
+            "w": 10,
+            "h": 16,
+            "cx": 449.39,
+            "cy": 250.5
+          },
+          "svg": {
+            "x": 444.39,
+            "y": 244.5,
+            "w": 10,
+            "h": 10,
+            "cx": 449.39,
+            "cy": 249.5
+          },
+          "value": {
+            "x": 457.39,
+            "y": 242.5,
+            "w": 17.05,
+            "h": 16,
+            "cx": 465.91,
+            "cy": 250.5
+          },
+          "svgVsValue": -1,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "block",
+            "lineHeight": "16px",
+            "height": "16px"
+          },
+          "svgStyle": {
+            "display": "inline",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "priority",
+          "text": "低",
+          "chip": {
+            "x": 481.44,
+            "y": 241,
+            "w": 31.5,
+            "h": 19,
+            "cx": 497.19,
+            "cy": 250.5
+          },
+          "iconWrap": {
+            "x": 485.44,
+            "y": 242.5,
+            "w": 10,
+            "h": 16,
+            "cx": 490.44,
+            "cy": 250.5
+          },
+          "svg": {
+            "x": 485.44,
+            "y": 244.5,
+            "w": 10,
+            "h": 10,
+            "cx": 490.44,
+            "cy": 249.5
+          },
+          "value": {
+            "x": 498.44,
+            "y": 242.5,
+            "w": 10.5,
+            "h": 16,
+            "cx": 503.69,
+            "cy": 250.5
+          },
+          "svgVsValue": -1,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "block",
+            "lineHeight": "16px",
+            "height": "16px"
+          },
+          "svgStyle": {
+            "display": "inline",
+            "verticalAlign": "baseline"
+          }
+        }
+      ]
+    },
+    {
+      "id": "t-review",
+      "metrics": [
+        {
+          "kind": "context",
+          "text": "71%",
+          "chip": {
+            "x": 639.59,
+            "y": 267,
+            "w": 44.91,
+            "h": 19,
+            "cx": 662.05,
+            "cy": 276.5
+          },
+          "iconWrap": {
+            "x": 643.59,
+            "y": 268.5,
+            "w": 10,
+            "h": 16,
+            "cx": 648.59,
+            "cy": 276.5
+          },
+          "svg": {
+            "x": 643.59,
+            "y": 270.5,
+            "w": 10,
+            "h": 10,
+            "cx": 648.59,
+            "cy": 275.5
+          },
+          "value": {
+            "x": 656.59,
+            "y": 268.5,
+            "w": 23.91,
+            "h": 16,
+            "cx": 668.55,
+            "cy": 276.5
+          },
+          "svgVsValue": -1,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "block",
+            "lineHeight": "16px",
+            "height": "16px"
+          },
+          "svgStyle": {
+            "display": "inline",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "priority",
+          "text": "高",
+          "chip": {
+            "x": 687.5,
+            "y": 267,
+            "w": 31.5,
+            "h": 19,
+            "cx": 703.25,
+            "cy": 276.5
+          },
+          "iconWrap": {
+            "x": 691.5,
+            "y": 268.5,
+            "w": 10,
+            "h": 16,
+            "cx": 696.5,
+            "cy": 276.5
+          },
+          "svg": {
+            "x": 691.5,
+            "y": 270.5,
+            "w": 10,
+            "h": 10,
+            "cx": 696.5,
+            "cy": 275.5
+          },
+          "value": {
+            "x": 704.5,
+            "y": 268.5,
+            "w": 10.5,
+            "h": 16,
+            "cx": 709.75,
+            "cy": 276.5
+          },
+          "svgVsValue": -1,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "block",
+            "lineHeight": "16px",
+            "height": "16px"
+          },
+          "svgStyle": {
+            "display": "inline",
+            "verticalAlign": "baseline"
+          }
+        }
+      ]
+    },
+    {
+      "id": "t-done-high",
+      "metrics": [
+        {
+          "kind": "context",
+          "text": "41%",
+          "chip": {
+            "x": 838.8,
+            "y": 241,
+            "w": 44.91,
+            "h": 19,
+            "cx": 861.25,
+            "cy": 250.5
+          },
+          "iconWrap": {
+            "x": 842.8,
+            "y": 242.5,
+            "w": 10,
+            "h": 16,
+            "cx": 847.8,
+            "cy": 250.5
+          },
+          "svg": {
+            "x": 842.8,
+            "y": 244.5,
+            "w": 10,
+            "h": 10,
+            "cx": 847.8,
+            "cy": 249.5
+          },
+          "value": {
+            "x": 855.8,
+            "y": 242.5,
+            "w": 23.91,
+            "h": 16,
+            "cx": 867.75,
+            "cy": 250.5
+          },
+          "svgVsValue": -1,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "block",
+            "lineHeight": "16px",
+            "height": "16px"
+          },
+          "svgStyle": {
+            "display": "inline",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "priority",
+          "text": "高",
+          "chip": {
+            "x": 886.7,
+            "y": 241,
+            "w": 31.5,
+            "h": 19,
+            "cx": 902.45,
+            "cy": 250.5
+          },
+          "iconWrap": {
+            "x": 890.7,
+            "y": 242.5,
+            "w": 10,
+            "h": 16,
+            "cx": 895.7,
+            "cy": 250.5
+          },
+          "svg": {
+            "x": 890.7,
+            "y": 244.5,
+            "w": 10,
+            "h": 10,
+            "cx": 895.7,
+            "cy": 249.5
+          },
+          "value": {
+            "x": 903.7,
+            "y": 242.5,
+            "w": 10.5,
+            "h": 16,
+            "cx": 908.95,
+            "cy": 250.5
+          },
+          "svgVsValue": -1,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "block",
+            "lineHeight": "16px",
+            "height": "16px"
+          },
+          "svgStyle": {
+            "display": "inline",
+            "verticalAlign": "baseline"
+          }
+        }
+      ]
+    },
+    {
+      "id": "t-done-normal",
+      "metrics": [
+        {
+          "kind": "context",
+          "text": "23%",
+          "chip": {
+            "x": 838.8,
+            "y": 444,
+            "w": 44.91,
+            "h": 19,
+            "cx": 861.25,
+            "cy": 453.5
+          },
+          "iconWrap": {
+            "x": 842.8,
+            "y": 445.5,
+            "w": 10,
+            "h": 16,
+            "cx": 847.8,
+            "cy": 453.5
+          },
+          "svg": {
+            "x": 842.8,
+            "y": 447.5,
+            "w": 10,
+            "h": 10,
+            "cx": 847.8,
+            "cy": 452.5
+          },
+          "value": {
+            "x": 855.8,
+            "y": 445.5,
+            "w": 23.91,
+            "h": 16,
+            "cx": 867.75,
+            "cy": 453.5
+          },
+          "svgVsValue": -1,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "block",
+            "lineHeight": "16px",
+            "height": "16px"
+          },
+          "svgStyle": {
+            "display": "inline",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "priority",
+          "text": "普通",
+          "chip": {
+            "x": 886.7,
+            "y": 444,
+            "w": 42,
+            "h": 19,
+            "cx": 907.7,
+            "cy": 453.5
+          },
+          "iconWrap": {
+            "x": 890.7,
+            "y": 445.5,
+            "w": 10,
+            "h": 16,
+            "cx": 895.7,
+            "cy": 453.5
+          },
+          "svg": {
+            "x": 890.7,
+            "y": 447.5,
+            "w": 10,
+            "h": 10,
+            "cx": 895.7,
+            "cy": 452.5
+          },
+          "value": {
+            "x": 903.7,
+            "y": 445.5,
+            "w": 21,
+            "h": 16,
+            "cx": 914.2,
+            "cy": 453.5
+          },
+          "svgVsValue": -1,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "block",
+            "lineHeight": "16px",
+            "height": "16px"
+          },
+          "svgStyle": {
+            "display": "inline",
+            "verticalAlign": "baseline"
+          }
+        }
+      ]
+    }
+  ]
+}

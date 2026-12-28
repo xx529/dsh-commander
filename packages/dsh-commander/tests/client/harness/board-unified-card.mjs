@@ -281,6 +281,10 @@ check('v0.5.28 优先级四档：data-level 与文案/tooltip 对应', [
   return metric?.dataset.level === level && metric?.dataset.priority === level && textOf(metric) === label && metric?.getAttribute('title') === `优先级：${label}`
 }))
 check('v0.5.28 tokens 用堆叠令牌图标（ellipse），上下文仍是双圆环', metricOf('t-running', 'tokens')?.querySelector('ellipse') !== null && metricOf('t-running', 'context')?.querySelectorAll('circle').length === 2)
+check('v0.5.29 每个指标图标都包在 .dshc-card-metric-icon 居中 wrapper 内', cards.every(card => [...card.querySelectorAll('.dshc-card-metric')].every(metric => {
+  const icon = metric.querySelector(':scope > .dshc-card-metric-icon')
+  return icon !== null && icon.querySelector(':scope > svg') !== null
+})))
 const expectedContexts = {
   't-draft': '35%', 't-queued': '12%', 't-running': '47%', 't-timeline': '47%',
   't-blocked': '52%', 't-review': '61%', 't-review-four': '23%', 't-legacy': '44%', 't-done': '71%',

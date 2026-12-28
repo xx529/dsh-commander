@@ -52,11 +52,27 @@ test('v0.5.28 metric chips use the compact tint capsule spec', () => {
   assert.match(chip, /padding:\s*0 3px;/u)
   assert.match(chip, /border-radius:\s*6px;/u)
   assert.match(chip, /gap:\s*3px;/u)
+  assert.match(chip, /align-items:\s*center;/u)
   assert.match(chip, /border:\s*1px solid color-mix\(in srgb, var\(--dshc-metric-accent\) 16%, var\(--dsw-alias-border-l1\)\);/u)
   assert.match(chip, /background:\s*color-mix\(in srgb, var\(--dshc-metric-accent\) 7%, transparent\);/u)
   const value = block(V28, '.dshc-card-metric-value')
   assert.match(value, /color:\s*color-mix\(in srgb, var\(--dshc-metric-accent\) 62%, var\(--dsw-alias-label-primary\)\);/u)
   assert.match(value, /font-weight:\s*500;/u)
+})
+
+test('v0.5.29 metric icon wrapper is a centered flex box; SVG is block (no inline baseline offset)', () => {
+  const icon = block(V28, '.dshc-card-metric-icon')
+  assert.match(icon, /flex:\s*none;/u)
+  assert.match(icon, /display:\s*inline-flex;/u)
+  assert.match(icon, /align-items:\s*center;/u)
+  assert.match(icon, /justify-content:\s*center;/u)
+  assert.match(icon, /width:\s*10px;/u)
+  assert.match(icon, /height:\s*10px;/u)
+  assert.match(icon, /line-height:\s*0;/u)
+  const svg = block(V28, '.dshc-card-metric svg')
+  assert.match(svg, /display:\s*block;/u)
+  assert.match(svg, /width:\s*10px;/u)
+  assert.match(svg, /height:\s*10px;/u)
 })
 
 test('v0.5.28 metric accents keep semantics: neutral time, blue steps, amber tokens, context traffic light, priority four levels', () => {

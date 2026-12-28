@@ -1,0 +1,9 @@
+light-252 {"pageNoHorizontalOverflow":true,"cardsNoHorizontalOverflow":true,"runningHasFiveMetrics":true,"reviewHasPanel":true,"allCardsHavePriority":true} heights= 178,178,201,301,178,178,178,245,295.8,178
+light-220 {"pageNoHorizontalOverflow":true,"cardsNoHorizontalOverflow":true,"runningHasFiveMetrics":true,"reviewHasPanel":true,"allCardsHavePriority":true} heights= 176,176,198,301,176,176,202,262,301.8,176
+light-196 {"pageNoHorizontalOverflow":true,"cardsNoHorizontalOverflow":true,"runningHasFiveMetrics":true,"reviewHasPanel":true,"allCardsHavePriority":true} heights= 176,176,198,301,202,176,202,262,339.6,176
+light-164 {"pageNoHorizontalOverflow":true,"cardsNoHorizontalOverflow":true,"runningHasFiveMetrics":true,"reviewHasPanel":true,"allCardsHavePriority":true} heights= 176,195,198,299,202,176,202,262,339.6,176
+dark-252 {"pageNoHorizontalOverflow":true,"cardsNoHorizontalOverflow":true,"runningHasFiveMetrics":true,"reviewHasPanel":true,"allCardsHavePriority":true} heights= 178,178,201,301,178,178,178,245,295.8,178
+dark-220 {"pageNoHorizontalOverflow":true,"cardsNoHorizontalOverflow":true,"runningHasFiveMetrics":true,"reviewHasPanel":true,"allCardsHavePriority":true} heights= 176,176,198,301,176,176,202,262,301.8,176
+dark-196 {"pageNoHorizontalOverflow":true,"cardsNoHorizontalOverflow":true,"runningHasFiveMetrics":true,"reviewHasPanel":true,"allCardsHavePriority":true} heights= 176,176,198,301,202,176,202,262,339.6,176
+dark-164 {"pageNoHorizontalOverflow":true,"cardsNoHorizontalOverflow":true,"runningHasFiveMetrics":true,"reviewHasPanel":true,"allCardsHavePriority":true} heights= 176,195,198,299,202,176,202,262,339.6,176
+geometry: 40/40 passed → /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/board-visual-refresh-2026-12-29/geometry.json

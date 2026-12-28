@@ -3978,7 +3978,17 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 .dshc-card-metric[data-metric='priority'][data-level='normal'] { --dshc-metric-accent: var(--dsw-alias-label-secondary); }
 .dshc-card-metric[data-metric='priority'][data-level='high'] { --dshc-metric-accent: var(--dsw-alias-state-warn-primary); }
 .dshc-card-metric[data-metric='priority'][data-level='urgent'] { --dshc-metric-accent: var(--dsw-alias-state-error-primary); }
+.dshc-card-metric-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  height: 10px;
+  line-height: 0;
+}
 .dshc-card-metric svg {
+  display: block;
   flex: none;
   width: 10px;
   height: 10px;
