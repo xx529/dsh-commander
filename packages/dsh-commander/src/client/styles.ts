@@ -3829,17 +3829,17 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   color: var(--dsw-alias-label-secondary);
 }
 .dshc-board-continue-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-/* v0.5.25：运行中详细卡的上下文占用 chip（主标题行，紧跟 title 后）；未知值仍占位不抖动。 */
+/* v0.5.26：运行中详细卡的上下文占用 chip（会话标题行，紧跟会话标题后）；只显示百分比，未知值仍占位不抖动。 */
 .dshc-board-card-context {
-  flex: none; align-self: flex-start; display: inline-flex; align-items: center; justify-content: center;
-  height: 18px; padding: 0 5px; border-radius: 5px;
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  height: 16px; padding: 0 5px; border-radius: 4px;
   border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent);
   background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent);
   color: var(--dsw-alias-label-tertiary);
-  font-size: 9.5px; line-height: 1; font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap;
+  font-size: 9px; line-height: 1; font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .dshc-board-card-context[data-known='false'] { opacity: .78; }
-/* runtime 角标尾部追加「本轮 N tokens」：角标仍是顶行统一壳的直接子项；内部分两组，
+/* runtime 角标尾部追加本轮 token 数值（只显示 12.3k）：角标仍是顶行统一壳的直接子项；内部分两组，
    空间不足时整组 token 换到角标第二行（不截断、不省略步数或 token）。 */
 .dshc-board-card-top .dshc-board-card-flags > .dshc-board-card-run-badge {
   height: auto; min-height: 22px; max-width: 100%;
@@ -3856,7 +3856,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   }
   .dshc-board-card-run-main,
   .dshc-board-card-run-tokens { gap: 2px; }
-  .dshc-board-card-context { height: 17px; padding: 0 4px; font-size: 9px; }
+  .dshc-board-card-context { height: 15px; padding: 0 4px; font-size: 8.5px; }
 }
 ${DSH_UI_STYLES}
 `

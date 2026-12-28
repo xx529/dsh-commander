@@ -88,7 +88,7 @@ try {
         const body = document.querySelector('.dshc-board-column-body')
         const inner = cards.map(card => {
           const cb = card.getBoundingClientRect()
-          const cs = [...card.querySelectorAll('.dshc-concl-kw-chip, .dshc-round-well, .dshc-board-card-foot, .dshc-board-card-actions, .dshc-board-card-top')]
+          const cs = [...card.querySelectorAll('.dshc-concl-kw-chip, .dshc-round-well, .dshc-board-card-foot, .dshc-board-card-actions, .dshc-board-card-top, .dshc-board-card-context')]
           const out = cs.filter(el => { const b = el.getBoundingClientRect(); return b.left < cb.left - 0.6 || b.right > cb.right + 0.6 }).length
           const ws = card.querySelector('.dshc-ws-chip'); const wst = ws ? getComputedStyle(ws) : null
           const icon = ws?.querySelector('.dshc-board-card-identity-icon[data-icon="workspace"]')
@@ -100,6 +100,8 @@ try {
           const titleEl = card.querySelector('.dshc-board-card-title')
           const tokensEl = card.querySelector('.dshc-board-card-tokens')
           const contextEl = card.querySelector('.dshc-board-card-context')
+          const sessionRowEl = card.querySelector('.dshc-board-card-identity-row[data-kind="session"]')
+          const sessionFieldEl = sessionRowEl?.querySelector('.dshc-board-card-field')
           const follows = (a, b) => a !== null && a !== undefined && b !== null && b !== undefined && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
           const flags = topEl?.querySelector('.dshc-board-card-flags')
           const flagNodes = [...(flags?.children ?? [])]
@@ -139,8 +141,15 @@ try {
               return groups.length === 2 && rows.size === 2 && b.height > 0 ? 2 : groups.length === 2 ? 1 : 0
             })(),
             contextText: contextEl?.textContent?.trim() ?? '', contextVisible: contextEl ? vis(contextEl) : false,
-            contextInHead: headEl?.contains(contextEl) === true, contextAfterTitle: follows(titleEl, contextEl),
-            contextTitle: contextEl?.getAttribute('title') ?? '',
+            contextInHead: headEl?.contains(contextEl) === true,
+            contextInSessionRow: sessionRowEl?.contains(contextEl) === true, contextAfterSessionTitle: follows(sessionFieldEl, contextEl),
+            contextTitle: contextEl?.getAttribute('title') ?? '', contextAria: contextEl?.getAttribute('aria-label') ?? '',
+            contextHeight: contextEl ? r(contextEl.getBoundingClientRect().height) : null,
+            contextInRow: (() => {
+              if (!contextEl || !sessionRowEl) return false
+              const b = contextEl.getBoundingClientRect(); const rb = sessionRowEl.getBoundingClientRect()
+              return b.top >= rb.top - 0.6 && b.bottom <= rb.bottom + 0.6 && b.left >= rb.left - 0.6 && b.right <= rb.right + 0.6
+            })(),
             hasVerdict: !!card.querySelector('.dshc-concl-verdict'), hasRoundWell: !!card.querySelector('.dshc-round-well'),
             chips: card.querySelectorAll('.dshc-concl-kw-chip').length,
             chipWidths: cv ? [...card.querySelectorAll('.dshc-concl-kw-chip')].map(c => r(c.getBoundingClientRect().width)) : [],
@@ -212,10 +221,10 @@ try {
     check(`${key} runtime 角标排布：追加 token 后整组换到 chip 下一行（单 badge 不 orphan，chip 不截断）`, runningCards.every(x => x.chip?.textClipped === false && x.chip?.chipClipped === false && x.flags?.sameLineAsChip === false && x.flags?.rowCount === 1 && x.flags?.orphan === false))
     const runStyles = runningCards.map(x => x.flags?.items?.[0]).filter(Boolean)
     const narrowRuntime = !key.endsWith('-252')
-    const expectedRunHeight = key.endsWith('-252') ? 22 : key.endsWith('-164') ? 24 : 20
-    const expectedTokenLines = key.endsWith('-164') ? 2 : 1
+    const expectedRunHeight = key.endsWith('-252') ? 22 : 20
+    const expectedTokenLines = 1
     check(`${key} runtime 角标复用统一壳：高=${expectedRunHeight} / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）`, runStyles.length === 2 && runStyles.every(i => Math.abs(i.height - expectedRunHeight) < 0.6 && i.radius === '6px' && i.fontWeight === '650' && i.fontSize === items3[0]?.fontSize && i.borderTop === items3[0]?.borderTop && /0\.13\)$/u.test(i.bg) && (narrowRuntime ? (i.padL === '3px' && i.padR === '3px' && i.gap === '2px') : (i.padL === items3[0]?.padL && i.padR === items3[0]?.padR && i.gap === items3[0]?.gap))) && runningCards.every(x => x.tokenLines === expectedTokenLines), JSON.stringify({ styles: runStyles, tokenLines: runningCards.map(x => x.tokenLines) }))
-    check(`${key} v0.5.25 运行中卡：本轮 12.3k tokens 与标题后的上下文 47% 可见，非运行中卡不渲染`, runningCards.every(x => x.runTokenText === '本轮 12.3k tokens' && x.tokenVisible && x.tokenInTop && x.tokenInFoot === false && x.contextText === '上下文 47%' && x.contextVisible && x.contextInHead && x.contextAfterTitle && x.contextTitle.includes('最近一次请求 60k / 128k tokens')) && items.filter(x => x.id !== 't-running' && x.id !== 't-timeline').every(x => x.runTokenText === '' && x.contextText === '' && x.tokenVisible === false && x.contextVisible === false))
+    check(`${key} v0.5.26 运行中卡：只显示本轮数值 12.3k 与会话标题后的 47%，非运行中卡不渲染`, runningCards.every(x => x.runTokenText === '12.3k' && x.tokenVisible && x.tokenInTop && x.tokenInFoot === false && x.contextText === '47%' && x.contextVisible && x.contextInHead === false && x.contextInSessionRow && x.contextAfterSessionTitle && x.contextInRow && x.contextTitle.includes('最近一次请求 60k / 128k tokens') && x.contextAria.includes('会话上下文已用 47%')) && items.filter(x => x.id !== 't-running' && x.id !== 't-timeline').every(x => x.runTokenText === '' && x.contextText === '' && x.tokenVisible === false && x.contextVisible === false))
     check(`${key} 非 running 卡没有 runtime 角标（仅 running 的 2 张）`, items.filter(x => x.id !== 't-running' && x.id !== 't-timeline').every(x => x.runInTop === false && x.stepsInTop === false && x.runBadge === false && x.runInFoot === false && x.stepsInFoot === false))
     check(`${key} 典型详细卡 ≤ 124px（回到 v0.5.11 的 123px 节奏）`, c.density.standardCardHeight !== null && c.density.standardCardHeight <= 124, String(c.density.standardCardHeight))
     check(`${key} 733px 列体同屏标准卡 ≥ 5 张（v0.5.11=5；v0.5.17=4）`, c.density.standardCardsFit >= 5, `${c.density.standardCardHeight}px → ${c.density.standardCardsFit} 张`)

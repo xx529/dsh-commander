@@ -220,13 +220,15 @@ test('v0.5.19: runtime flag is counted in flagCount; footer order is time → ca
   assert.match(body, /ownerTag === null && cardBadges\.length === 0 && runStat === null/u)
 })
 
-test('v0.5.25: context chip follows the detailed running card title and stays out of compact', () => {
+test('v0.5.26: context chip follows the session title in the identity row and stays out of compact', () => {
   const body = cardBody()
-  const head = between(body, 'dshc-board-card-head', '{compact && ownerTag !== null ? (')
-  const titleAt = head.indexOf('<BoardKeywordText text={task.title')
-  const contextAt = head.indexOf('<BoardContextUsage')
-  assert.ok(titleAt >= 0 && contextAt > titleAt, 'context chip must follow the title in the head row')
-  assert.match(head, /\{!compact && showsRun \?/u)
+  const head = between(body, 'dshc-board-card-head', 'dshc-board-card-identity')
+  assert.equal(head.includes('<BoardContextUsage'), false, 'context chip must not sit after the task title')
+  const sessionRow = between(body, 'data-kind="session"', '{hasRoundSwitch ? null : (')
+  const fieldCloseAt = sessionRow.indexOf('</button>')
+  const contextAt = sessionRow.indexOf('<BoardContextUsage')
+  assert.ok(fieldCloseAt >= 0 && contextAt > fieldCloseAt, 'context chip must follow the session title field')
+  assert.match(sessionRow, /\{showsRun \? \(\s*<BoardContextUsage runtime=\{task\.runtime as TaskRuntimeView\} t=\{t\} \/>\s*\) : null\}/u)
   const context = between(SOURCE, 'function BoardContextUsage', 'function BoardWorkspaceMultiSelect')
   assert.match(context, /runtime\.contextPct/u)
   assert.match(context, /runtime\.contextUsedTokens/u)
@@ -235,7 +237,9 @@ test('v0.5.25: context chip follows the detailed running card title and stays ou
   assert.match(context, /t\('board\.card\.contextUsageEmpty'\)/u)
   assert.match(context, /t\('board\.card\.contextUsageHint'/u)
   assert.match(context, /t\('board\.card\.contextUsageHintEmpty'\)/u)
+  assert.match(context, /t\('board\.card\.contextUsageHintNoWindow'/u)
   assert.match(context, /data-known=\{pct === undefined \? 'false' : 'true'\}/u)
+  assert.match(context, /aria-label=\{hint\}/u)
 })
 
 test('card capability line shows only the count, never the degradation reason', () => {

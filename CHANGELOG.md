@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.26 — 2026-12-28
+
+### 调整（运行中任务卡：token 与上下文只显示数值，上下文移到会话标题后）
+
+- **用户反馈**：「本轮 12.3k tokens」只需要留「12.3k」；「47% 这个放到会话标题后面」。
+- **本轮 token**：顶行 runtime 角标由「⏱ 时长 · N 步 · 本轮 12.3k tokens」改为「⏱ 时长 · N 步 · 12.3k」；无数据只显示 `—`。完整说明保留在 badge 的 `title` tooltip（「已运行 … · N 步 · 本轮 12,345 tokens」）。
+- **上下文占用**：从卡片主标题行移到身份网格的会话行、紧跟会话标题字段之后；只显示 `47%`（无数据 `—`），完整口径保留在 `title` 与 `aria-label`。仅详细运行中卡渲染，非运行中卡 / 紧凑卡不变。
+- **样式**：上下文 chip 适配 16px 会话行高（窄容器 15px / 8.5px）；runtime 角标内部分组不变，token 文本变短后 164 宽恢复单行（角标高 20px）。
+- **验证**：typecheck PASS；全量 **1334/1334**；build PASS；verify-bundle ok（client 1,294,965 B / window 1,178,170 B / native 未改）；全量 client harness 37 脚本 **1424/1424**（`board-unified-card` 29/29）；真实 Chrome 暗/亮 × 252/220/196/164 几何断言 **144/144**、无横向溢出/截断。证据见 `docs/validation/running-card-compact-labels-2026-12-28/REPORT.md`。
+- **部署**：仅 Client 半改动（`lib/client.js` / `lib/window.js` 更新，Host / native 未改）；安装 v0.5.26 后需用户手动 **⌘Q 完全退出并重开 DSH** 生效（未自动重启）。`engines.dsh` 不变。
+
 ## 0.5.25 — 2026-12-28
 
 ### 新增（运行中任务卡：本轮 token 用量 + 会话上下文占用百分比）

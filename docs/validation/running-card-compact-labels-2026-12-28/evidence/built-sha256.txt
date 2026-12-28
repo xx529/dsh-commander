@@ -1,0 +1,4 @@
+2a74ac695921aab8bb51daf1752568a960ae39be3b012a74231516cc73d4727f  packages/dsh-commander/lib/client.js
+db8eb4b93222f83e51223dab4514abf0f728999bbb8100e058c282c2cd09de8b  packages/dsh-commander/lib/window.js
+d1c1e65d7e4077d7ca1465197d3fb5650fcd608241f30fdcb2c0464fbbb097c2  packages/dsh-commander/lib/host/query/task-runtime.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell

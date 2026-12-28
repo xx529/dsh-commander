@@ -1,0 +1,65 @@
+{
+ "date": "2026-12-28",
+ "scope": "dsh-commander running card: token value only + context percent after session title",
+ "typecheck": "PASS",
+ "unitIntegrationClientTests": {
+  "passed": 1334,
+  "total": 1334
+ },
+ "clientHarnessScripts": {
+  "passed": 37,
+  "total": 37
+ },
+ "clientHarnessChecks": {
+  "passed": 1424,
+  "total": 1424
+ },
+ "boardUnifiedCardHarness": {
+  "passed": 29,
+  "total": 29
+ },
+ "chromeGeometry": {
+  "passed": 144,
+  "total": 144,
+  "themes": [
+   "dark",
+   "light"
+  ],
+  "cardWidths": [
+   252,
+   220,
+   196,
+   164
+  ]
+ },
+ "fixture": {
+  "tokens": 12345,
+  "tokensDisplay": "12.3k",
+  "contextPct": 47,
+  "contextDisplay": "47%",
+  "update": {
+   "steps": 39,
+   "tokens": 13100,
+   "tokensDisplay": "13.1k",
+   "contextPct": 48,
+   "contextDisplay": "48%"
+  },
+  "missing": "— / —"
+ },
+ "artifacts": {
+  "clientJs": {
+   "bytes": 1294965,
+   "sha256": "2a74ac695921aab8bb51daf1752568a960ae39be3b012a74231516cc73d4727f"
+  },
+  "windowJs": {
+   "bytes": 1178170,
+   "sha256": "db8eb4b93222f83e51223dab4514abf0f728999bbb8100e058c282c2cd09de8b"
+  },
+  "hostTaskRuntime": {
+   "sha256": "d1c1e65d7e4077d7ca1465197d3fb5650fcd608241f30fdcb2c0464fbbb097c2"
+  },
+  "nativeShell": {
+   "sha256": "ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05"
+  }
+ }
+}

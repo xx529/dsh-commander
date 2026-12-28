@@ -101,10 +101,10 @@ runtime?: {
 - **分子**：最近一次有效 provider usage 样本的 prompt 侧 token：`inputTokens + cacheReadTokens + cacheWriteTokens`（不含 output；与 DSH `contextPressure.pressureTokens` 同义），跨整个会话取最后一条，不按任务轮裁剪。
 - **分母**：最近一条 `request/context.data.contextWindow`（正整数；路由没有提供时清除，与 DSH `contextPressure.contextWindow` 的 last-wins 一致）。
 - **百分比**：`Math.min(100, Math.round(contextUsedTokens / contextWindowTokens * 100))`，即 DSH `contextOccupancy()` 的百分比算法。取最近一次已请求的上下文用量；不使用 `contextPressure.projectedTokens` 的下一请求预估值。
-- **缺失降级**：分子或分母任一缺失 → `contextPct` 缺省，Client 显示 `上下文 —`；不影响卡片其余内容或状态。
+- **缺失降级**：分子或分母任一缺失 → `contextPct` 缺省，Client 显示 `—`（tooltip/aria-label 说明原因）；不影响卡片其余内容或状态。
 
 ### 5.3 Client 展示（仅详细运行中卡）
 
-- 顶行现有 runtime 角标保持 `⏱ 时长 · N 步` 原顺序，在其后追加 `· 本轮 {tokens} tokens`（如 `12.3k tokens`，<1k 显示整数，≥1M 用 `M`）；窄容器内按时间/步数行与 token 行整组换行，不隐藏信息、不横向溢出（token 分组自身是一个 flex item）。
-- 会话标题（卡片主标题）行后追加轻量 `上下文 {pct}%` chip（无数据 `上下文 —`），仅在 `showsRun` 且详细密度时渲染；紧凑卡/非运行中卡保持原样。
+- 顶行现有 runtime 角标保持 `⏱ 时长 · N 步` 原顺序，在其后追加 `· {tokens}`（**只显示数值**，如 `12.3k`，<1k 显示整数，≥1M 用 `M`；无数据 `—`）；完整说明（「本轮 12,345 tokens」等）只在 badge 的 `title` tooltip 中。窄容器内按时间/步数行与 token 行整组换行，不隐藏信息、不横向溢出（token 分组自身是一个 flex item）。
+- 会话标题（身份网格的会话行，紧跟会话标题字段）后追加轻量 `{pct}%` chip（**只显示百分比**，无数据 `—`），仅在 `showsRun` 且详细密度时渲染；完整口径（「会话上下文已用 47% · 最近一次请求 60k / 128k tokens」）在 `title`/`aria-label`。紧凑卡/非运行中卡保持原样。
 - 旧 Host 返回的 `runtime` 不含这些字段时，正在运行的卡显示两个 `—` 占位，不报错、不消失。

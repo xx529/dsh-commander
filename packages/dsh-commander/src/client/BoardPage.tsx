@@ -394,12 +394,12 @@ function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }
   const end = runtime.endedAt ?? (ticking ? now : undefined)
   const elapsed = end === undefined ? runtime.elapsedMs : Math.max(0, end - runtime.startedAt)
   const tokens = runtime.roundTokens
-  const tokensText = tokens === undefined ? '—' : formatTokenCount(tokens)
+  const tokensText = tokens === undefined ? t('board.card.roundTokensEmpty') : formatTokenCount(tokens)
   const tokensTitle = tokens === undefined ? '—' : tokens.toLocaleString('en-US')
   // v0.5.19：计时 + 步数移入顶行右侧角标组，复用顶行统一角标壳（flags > *）。
   // 单个紧凑角标：⏱ 3:36 · 20 步；外层是统一壳，内层 .dshc-board-card-run 仍是纯时长
   // （interact harness 的时长正则与 data-running / title 语义保留）。
-  // 2026-12-28：角标末尾追加「本轮 N tokens」；两个分组使窄卡只在时间/步数与 token 之间换行。
+  // 2026-12-28：角标末尾追加本轮 token 数值（只显示 12.3k）；两个分组使窄卡只在时间/步数与 token 之间换行。
   return (
     <span
       className="dshc-board-badge dshc-board-card-run-badge"
@@ -426,7 +426,7 @@ function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }
   )
 }
 
-/** 会话主标题后的上下文占用 chip；最近请求用量或窗口缺失时只显示「上下文 —」。 */
+/** 会话标题后的上下文占用 chip（只显示百分比）；最近请求用量或窗口缺失时显示「—」。 */
 function BoardContextUsage({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }): ReactNode {
   const pct = runtime.contextPct
   const label = pct === undefined ? t('board.card.contextUsageEmpty') : t('board.card.contextUsage', { percent: pct })
@@ -438,9 +438,9 @@ function BoardContextUsage({ runtime, t }: { runtime: TaskRuntimeView; t: Transl
           used: formatTokenCount(runtime.contextUsedTokens),
           window: formatTokenCount(runtime.contextWindowTokens),
         })
-      : t('board.card.contextUsage', { percent: pct })
+      : t('board.card.contextUsageHintNoWindow', { percent: pct })
   return (
-    <span className="dshc-board-card-context" data-known={pct === undefined ? 'false' : 'true'} title={hint}>
+    <span className="dshc-board-card-context" data-known={pct === undefined ? 'false' : 'true'} title={hint} aria-label={hint}>
       {label}
     </span>
   )
@@ -1991,9 +1991,6 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                           copyTaskReference(task)
                         }}
                       ><BoardKeywordText text={task.title ?? task.id} keyword={filter.keyword} /></button>
-                      {!compact && showsRun ? (
-                        <BoardContextUsage runtime={task.runtime as TaskRuntimeView} t={t} />
-                      ) : null}
                       {compact && ownerTag !== null ? (
                         <span className="dshc-board-card-flags">{ownerTag}</span>
                       ) : null}
@@ -2058,6 +2055,9 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                           ><BoardKeywordText text={sessionName} keyword={filter.keyword} /></span>
                           {sessionMatch && sessionGroupSize > 1 ? <em className="dshc-board-card-identity-count">{t('board.card.sessionCountShort', { n: sessionGroupSize })}</em> : null}
                         </button>
+                        {showsRun ? (
+                          <BoardContextUsage runtime={task.runtime as TaskRuntimeView} t={t} />
+                        ) : null}
                         {hasRoundSwitch ? null : (
                           <span className="dshc-board-card-identity-status" data-kind="round" title={roundText}>{roundText}</span>
                         )}
