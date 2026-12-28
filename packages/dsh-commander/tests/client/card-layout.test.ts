@@ -201,10 +201,13 @@ test('top flags carry the running runtime badge; foot keeps time and capability 
   const runStat = between(SOURCE, 'function BoardRunStat', 'function BoardFilterBar')
   assert.match(runStat, /formatRunDurationCompact\(elapsed\)/u)
   assert.match(runStat, /board\.card\.steps/u)
-  assert.match(runStat, /title=\{t\('board\.card\.runStat'/u)
+  assert.match(runStat, /title=\{t\('board\.card\.runStatTokens'/u)
   assert.match(runStat, /className="dshc-board-badge dshc-board-card-run-badge"/u)
   assert.match(runStat, /className="dshc-board-card-run"/u)
   assert.match(runStat, /dshc-board-card-run-sep/u)
+  assert.match(runStat, /runtime\.roundTokens/u)
+  assert.match(runStat, /formatTokenCount\(tokens\)/u)
+  assert.match(runStat, /className="dshc-board-card-tokens"/u)
 })
 
 test('v0.5.19: runtime flag is counted in flagCount; footer order is time → capability', () => {
@@ -215,6 +218,24 @@ test('v0.5.19: runtime flag is counted in flagCount; footer order is time → ca
   assert.match(SOURCE, /const flagCount = cardBadges\.length \+ \(ownerTag === null \? 0 : 1\) \+ \(runStat === null \? 0 : 1\)/u)
   assert.match(body, /\{ownerTag\}\s*\{cardBadges\}\s*\{runStat\}/u)
   assert.match(body, /ownerTag === null && cardBadges\.length === 0 && runStat === null/u)
+})
+
+test('v0.5.25: context chip follows the detailed running card title and stays out of compact', () => {
+  const body = cardBody()
+  const head = between(body, 'dshc-board-card-head', '{compact && ownerTag !== null ? (')
+  const titleAt = head.indexOf('<BoardKeywordText text={task.title')
+  const contextAt = head.indexOf('<BoardContextUsage')
+  assert.ok(titleAt >= 0 && contextAt > titleAt, 'context chip must follow the title in the head row')
+  assert.match(head, /\{!compact && showsRun \?/u)
+  const context = between(SOURCE, 'function BoardContextUsage', 'function BoardWorkspaceMultiSelect')
+  assert.match(context, /runtime\.contextPct/u)
+  assert.match(context, /runtime\.contextUsedTokens/u)
+  assert.match(context, /runtime\.contextWindowTokens/u)
+  assert.match(context, /t\('board\.card\.contextUsage'/u)
+  assert.match(context, /t\('board\.card\.contextUsageEmpty'\)/u)
+  assert.match(context, /t\('board\.card\.contextUsageHint'/u)
+  assert.match(context, /t\('board\.card\.contextUsageHintEmpty'\)/u)
+  assert.match(context, /data-known=\{pct === undefined \? 'false' : 'true'\}/u)
 })
 
 test('card capability line shows only the count, never the degradation reason', () => {

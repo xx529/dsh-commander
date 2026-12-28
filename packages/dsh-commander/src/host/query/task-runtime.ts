@@ -1,8 +1,12 @@
-// 当前轮运行统计（看板卡片「已运行 X · N 步」与「补投回报」可见性）。
+// 当前轮运行统计（看板卡片「已运行 X · N 步 · 本轮 token」、上下文占用与「补投回报」可见性）。
 //
 // 口径与数据来源：
 // - 轮次 = task.round（派发写入）；轮起点优先取该轮 dispatch.createdAt，缺省 task.createdAt。
 // - 步数 = 当前轮内 `step/start` 事件条数（跨该轮的全部 turn；与 trace 的「turn · step」不是同一口径）。
+// - token 用量：当前轮内 `assistant/message` / `assistant/attempt` 的 provider usage 之和
+//   （input + cache read/write + output；同 turn+step 替换、retry 后重新累加，与 DSH token-meter 同语义）。
+// - 上下文占用：最近一次 provider usage 的 prompt 侧 token（input + cache read/write）
+//   / 最近一条 `request/context.contextWindow`，与 DSH contextOccupancy 同一百分比算法。
 // - 会话是否仍在跑 = 当前轮最后一次 `turn/start` 晚于最后一次 `turn/end`，并用 sessions 服务是否仍持有
 //   live Session 交叉校验（重启/被停掉的会话不能只凭任务状态猜）。
 // - 时长由 Client 从 startedAt 自增；endedAt 存在时冻结。Host 只负责给出可信起点/终点与步数。
@@ -36,6 +40,14 @@ export interface TaskRoundRuntime {
   elapsedMs: number
   /** 当前轮累计 `step/start` 条数。 */
   steps: number
+  /** 当前轮累计 provider token 用量（input + cache read/write + output）；无有效 usage 样本时缺省。 */
+  roundTokens?: number
+  /** 当前会话上下文占用 0..100（最近请求 prompt / 最近 window）；缺分子或窗口时缺省。 */
+  contextPct?: number
+  /** 最近一次 provider usage 的 prompt 侧 token（input + cache read + cache write）。 */
+  contextUsedTokens?: number
+  /** 最近一条 `request/context` 的上下文窗口 token 数。 */
+  contextWindowTokens?: number
   /** 当前轮最后一个回合是否仍在执行（无事件时以 turnStateKnown=false 表示未知）。 */
   sessionRunning: boolean
   /** 主会话当前是否仍挂在宿主的 sessions 服务里（重启/停止后为 false）。 */
@@ -64,6 +76,8 @@ interface RuntimeState extends TaskRoundRuntime {
   /** 已水合事件的最后 seq / time，避免同一事件在水合后再计一次 step。 */
   lastSeq: number
   lastEventAt: number
+  /** 当前轮内上一次计入的 usage（用于同 turn+step 替换 / retry 重置）。 */
+  lastUsage?: RoundUsageRef
 }
 
 interface RuntimeDeps {
@@ -83,11 +97,128 @@ interface RuntimeDeps {
 /** 工具事件合并窗口：同一任务在一个窗口内最多推一次整行。 */
 export const RUNTIME_NOTIFY_WINDOW_MS = 150
 
-/** 活动折叠需要的事件集合（步骤事件也推进 lastEventAt，用于「多久没动静」判断）。 */
-const RUNTIME_EVENT_TYPES = new Set(['turn/start', 'step/start', 'turn/end', 'tool/call', 'tool/result', 'assistant/message'])
+/** 活动折叠、token 累计与上下文占用需要的事件集合（步骤事件也推进 lastEventAt，用于「多久没动静」判断）。 */
+const RUNTIME_EVENT_TYPES = new Set([
+  'turn/start', 'step/start', 'turn/end', 'tool/call', 'tool/result',
+  'assistant/message', 'assistant/attempt', 'llm/retry-started', 'request/context',
+])
 
 const eventTime = (event: SessionEventLike): number => (typeof event.time === 'number' && Number.isFinite(event.time) ? event.time : 0)
 const eventSeq = (event: SessionEventLike): number => (typeof event.seq === 'number' && Number.isFinite(event.seq) ? event.seq : 0)
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const nonNegativeNumber = (value: unknown): number | undefined => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined)
+const positiveNumber = (value: unknown): number | undefined => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined)
+
+interface TokenUsageSample {
+  /** 计入本轮 token 用量：uncached input + cache read/write + output。 */
+  total: number
+  /** 上下文 prompt 侧用量：uncached input + cache read/write（不含 output）。 */
+  prompt: number
+}
+
+interface RoundUsageRef {
+  turn?: number
+  step?: number
+  total: number
+}
+
+interface RoundUsageCarrier {
+  roundTokens?: number
+  lastUsage?: RoundUsageRef
+}
+
+interface ContextUsageCarrier {
+  contextPct?: number
+  contextUsedTokens?: number
+  contextWindowTokens?: number
+}
+
+/** 把 DSH `TokenUsage` 归一到两个口径；字段缺失/损坏返回 undefined（不报错、不伪造 0）。 */
+function tokenUsageSampleOf(raw: unknown): TokenUsageSample | undefined {
+  if (!isRecord(raw)) return undefined
+  const input = nonNegativeNumber(raw.inputTokens)
+  const output = nonNegativeNumber(raw.outputTokens)
+  if (input === undefined || output === undefined) return undefined
+  const cacheRead = raw.cacheReadTokens === undefined ? 0 : nonNegativeNumber(raw.cacheReadTokens)
+  const cacheWrite = raw.cacheWriteTokens === undefined ? 0 : nonNegativeNumber(raw.cacheWriteTokens)
+  if (cacheRead === undefined || cacheWrite === undefined) return undefined
+  const prompt = input + cacheRead + cacheWrite
+  const total = prompt + output
+  return Number.isFinite(prompt) && Number.isFinite(total) ? { total, prompt } : undefined
+}
+
+/** `assistant/attempt` 与旧事件的 usage 在 compact stream 的最后一个 usage chunk 里。 */
+function streamUsageSampleOf(data: Record<string, unknown> | undefined): TokenUsageSample | undefined {
+  if (data === undefined || !Array.isArray(data.stream)) return undefined
+  for (let index = data.stream.length - 1; index >= 0; index -= 1) {
+    const record = data.stream[index]
+    if (!isRecord(record) || record.type !== 'chunk') continue
+    const chunk = record.chunk
+    if (!isRecord(chunk) || chunk.type !== 'usage') continue
+    const sample = tokenUsageSampleOf(chunk.usage)
+    if (sample !== undefined) return sample
+  }
+  return undefined
+}
+
+function usageSampleOf(event: SessionEventLike): TokenUsageSample | undefined {
+  if (event.type !== 'assistant/message' && event.type !== 'assistant/attempt') return undefined
+  const data = isRecord(event.data) ? event.data : undefined
+  if (data === undefined) return undefined
+  if (event.type === 'assistant/message') {
+    const direct = tokenUsageSampleOf(data.usage)
+    if (direct !== undefined) return direct
+  }
+  return streamUsageSampleOf(data)
+}
+
+function usageRefOf(event: SessionEventLike, total: number): RoundUsageRef | undefined {
+  const data = isRecord(event.data) ? event.data : undefined
+  if (data === undefined) return undefined
+  const turn = typeof data.turn === 'number' && Number.isFinite(data.turn) ? data.turn : undefined
+  const step = typeof data.step === 'number' && Number.isFinite(data.step) ? data.step : undefined
+  if (turn === undefined || step === undefined) return undefined
+  return { turn, step, total }
+}
+
+/** 同 turn+step 的后续样本替换前一次；返回的 lastUsage 仅用于当前轮。 */
+function applyRoundUsage(target: RoundUsageCarrier, event: SessionEventLike, sample: TokenUsageSample): void {
+  const previous = target.lastUsage
+  const ref = usageRefOf(event, sample.total)
+  const replaced = ref !== undefined && previous !== undefined && previous.turn === ref.turn && previous.step === ref.step
+    ? previous.total
+    : 0
+  const base = target.roundTokens ?? 0
+  const next = base - replaced + sample.total
+  target.roundTokens = Number.isFinite(next) && next >= 0 ? next : base + sample.total
+  if (ref !== undefined) target.lastUsage = ref
+  else delete target.lastUsage
+}
+
+/** retry 结束替换槽：重试 attempt 的 usage 作为新样本累加，而不是替换首个失败 attempt。 */
+function clearRoundUsageOnRetry(target: RoundUsageCarrier, event: SessionEventLike): void {
+  const previous = target.lastUsage
+  const data = isRecord(event.data) ? event.data : undefined
+  if (previous === undefined || data === undefined) return
+  if (previous.turn === data.turn && previous.step === data.step) delete target.lastUsage
+}
+
+/** 上下文占用：最近一条 provider usage（session 级）与最近一条 request/context（last-wins）。 */
+function applyContextUsage(target: ContextUsageCarrier, event: SessionEventLike, sample: TokenUsageSample | undefined): void {
+  if (event.type === 'request/context') {
+    const data = isRecord(event.data) ? event.data : undefined
+    const window = positiveNumber(data?.contextWindow)
+    if (window !== undefined) target.contextWindowTokens = window
+    else delete target.contextWindowTokens
+  }
+  if (sample !== undefined) target.contextUsedTokens = sample.prompt
+  if (target.contextUsedTokens !== undefined && target.contextWindowTokens !== undefined && target.contextWindowTokens > 0) {
+    const pct = Math.max(0, Math.min(100, Math.round(target.contextUsedTokens / target.contextWindowTokens * 100)))
+    target.contextPct = pct
+  } else {
+    delete target.contextPct
+  }
+}
 
 /** 当前轮起点：优先本轮 dispatch，其次任务创建时间。 */
 export function roundStartAtOf(stores: StoreSet, task: TaskRecord): number {
@@ -106,6 +237,11 @@ interface ComputedRuntime {
   startedAt: number
   endedAt?: number
   steps: number
+  roundTokens?: number
+  contextPct?: number
+  contextUsedTokens?: number
+  contextWindowTokens?: number
+  lastUsage?: RoundUsageRef
   sessionRunning: boolean
   sessionLive: boolean
   turnStateKnown: boolean
@@ -123,7 +259,7 @@ export function computeRoundRuntime(input: {
   lastActivityAt?: number
 }): ComputedRuntime {
   const relevant = input.events
-    .filter((event) => RUNTIME_EVENT_TYPES.has(event.type ?? '') && eventTime(event) >= input.roundStartAt)
+    .filter((event) => RUNTIME_EVENT_TYPES.has(event.type ?? ''))
     .sort((left, right) => eventTime(left) - eventTime(right) || eventSeq(left) - eventSeq(right))
   let startedAt = 0
   let lastStartAt = 0
@@ -132,9 +268,15 @@ export function computeRoundRuntime(input: {
   let turnStateKnown = false
   let lastSeq = 0
   let lastEventAt = 0
+  const roundUsage: RoundUsageCarrier = {}
+  const contextUsage: ContextUsageCarrier = {}
   for (const event of relevant) {
     const at = eventTime(event)
     lastSeq = Math.max(lastSeq, eventSeq(event))
+    const sample = usageSampleOf(event)
+    // 上下文占用是 session 级的：即使本轮派发前的事件也要参与最近 usage/window 的最后值。
+    applyContextUsage(contextUsage, event, sample)
+    if (at < input.roundStartAt) continue
     lastEventAt = Math.max(lastEventAt, at)
     if (event.type === 'turn/start') {
       turnStateKnown = true
@@ -145,6 +287,10 @@ export function computeRoundRuntime(input: {
       lastEndAt = Math.max(lastEndAt, at)
     } else if (event.type === 'step/start') {
       steps += 1
+    } else if (event.type === 'llm/retry-started') {
+      clearRoundUsageOnRetry(roundUsage, event)
+    } else if (sample !== undefined) {
+      applyRoundUsage(roundUsage, event, sample)
     }
   }
   const runningFromEvents = lastStartAt > lastEndAt
@@ -159,6 +305,11 @@ export function computeRoundRuntime(input: {
     startedAt: startedAt > 0 ? startedAt : input.roundStartAt,
     ...(endedAt !== undefined ? { endedAt } : {}),
     steps,
+    ...(roundUsage.roundTokens !== undefined ? { roundTokens: roundUsage.roundTokens } : {}),
+    ...(contextUsage.contextPct !== undefined ? { contextPct: contextUsage.contextPct } : {}),
+    ...(contextUsage.contextUsedTokens !== undefined ? { contextUsedTokens: contextUsage.contextUsedTokens } : {}),
+    ...(contextUsage.contextWindowTokens !== undefined ? { contextWindowTokens: contextUsage.contextWindowTokens } : {}),
+    ...(roundUsage.lastUsage !== undefined ? { lastUsage: roundUsage.lastUsage } : {}),
     sessionRunning,
     sessionLive: input.sessionLive,
     turnStateKnown,
@@ -182,6 +333,10 @@ function viewOf(state: RuntimeState, now: number): TaskRoundRuntime {
     ...(state.endedAt !== undefined ? { endedAt: state.endedAt } : {}),
     elapsedMs,
     steps: state.steps,
+    ...(state.roundTokens !== undefined ? { roundTokens: state.roundTokens } : {}),
+    ...(state.contextPct !== undefined ? { contextPct: state.contextPct } : {}),
+    ...(state.contextUsedTokens !== undefined ? { contextUsedTokens: state.contextUsedTokens } : {}),
+    ...(state.contextWindowTokens !== undefined ? { contextWindowTokens: state.contextWindowTokens } : {}),
     sessionRunning: state.sessionRunning,
     sessionLive: state.sessionLive,
     turnStateKnown: state.turnStateKnown,
@@ -233,6 +388,11 @@ export function createTaskRuntimeTracker(deps: RuntimeDeps): TaskRuntimeTracker 
       ...(computed.endedAt !== undefined ? { endedAt: computed.endedAt } : {}),
       elapsedMs: Math.max(0, (computed.endedAt ?? at) - computed.startedAt),
       steps: computed.steps,
+      ...(computed.roundTokens !== undefined ? { roundTokens: computed.roundTokens } : {}),
+      ...(computed.contextPct !== undefined ? { contextPct: computed.contextPct } : {}),
+      ...(computed.contextUsedTokens !== undefined ? { contextUsedTokens: computed.contextUsedTokens } : {}),
+      ...(computed.contextWindowTokens !== undefined ? { contextWindowTokens: computed.contextWindowTokens } : {}),
+      ...(computed.lastUsage !== undefined ? { lastUsage: computed.lastUsage } : {}),
       sessionRunning: computed.sessionRunning,
       sessionLive: live,
       turnStateKnown: computed.turnStateKnown,
@@ -346,6 +506,12 @@ export function createTaskRuntimeTracker(deps: RuntimeDeps): TaskRuntimeTracker 
     if (seq > 0) state.lastSeq = seq
     state.lastEventAt = Math.max(state.lastEventAt, at)
     const activity = state.activity
+    const sample = usageSampleOf(event)
+    applyContextUsage(state, event, sample)
+    if (at >= state.roundStartAt) {
+      if (type === 'llm/retry-started') clearRoundUsageOnRetry(state, event)
+      else if (sample !== undefined) applyRoundUsage(state, event, sample)
+    }
     if (type === 'turn/start') {
       state.sessionRunning = true
       state.sessionLive = true

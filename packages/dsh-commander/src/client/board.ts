@@ -874,6 +874,25 @@ export function formatRunDurationCompact(ms: number): string {
 }
 
 /**
+ * 紧凑 token 数（卡片本轮用量）：<1000 用整数，千位起用一位小数的 k/M。
+ * 12,345 → `12.3k`，128,000 → `128k`，1,234,567 → `1.2M`。
+ */
+export function formatTokenCount(tokens: number): string {
+  if (typeof tokens !== 'number' || !Number.isFinite(tokens) || tokens < 0) return '—'
+  const value = Math.round(tokens)
+  if (value < 1000) return String(value)
+  const scaled = (candidate: number): string => {
+    const rounded = candidate >= 100 ? Math.round(candidate) : Math.round(candidate * 10) / 10
+    return String(rounded)
+  }
+  if (value < 1_000_000) {
+    const k = value / 1000
+    return k >= 999.5 ? `${scaled(value / 1_000_000)}M` : `${scaled(k)}k`
+  }
+  return `${scaled(value / 1_000_000)}M`
+}
+
+/**
  * 卡片当前轮统计的文案时长（已运行 X 分 Y 秒）。
  * 与 `formatBoardTime` 不同：这是相对时长，不是绝对时间。
  */

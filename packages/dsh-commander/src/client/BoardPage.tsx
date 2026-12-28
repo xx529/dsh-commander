@@ -18,7 +18,7 @@ import {
   boardColumnOf, boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS, workspaceDisplayName,
   createHoverHysteresis, boardVisibleTasks, boardWorkspaceFilterOptions, boardWorkspaceFilterSummary,
   filterBoardTasks, hasBoardFilter, boardFilterActiveCount, EMPTY_BOARD_FILTER,
-  formatBoardTime, formatRoundWindow, formatRunDuration, formatRunDurationCompact, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
+  formatBoardTime, formatRoundWindow, formatRunDuration, formatRunDurationCompact, formatTokenCount, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   archiveCount, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
   toggleBoardWorkspaceSelection,
@@ -381,7 +381,7 @@ function BoardCardDensityToggle({ target, label, onClick, floating = false }: {
   )
 }
 
-/** 底行运行时组：紧凑时长 `5:15` + `24 步`；完整文案只做 tooltip，窄列先收绝对时间。 */
+/** 顶行 runtime 角标：时钟 + 紧凑时长 + 步数，后接本轮 token 用量；完整文案只做 tooltip。 */
 function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }): ReactNode {
   const ticking = runtime.sessionRunning && runtime.endedAt === undefined
   const [now, setNow] = React.useState(() => Date.now())
@@ -393,23 +393,55 @@ function BoardRunStat({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }
   }, [ticking, runtime.round, runtime.startedAt])
   const end = runtime.endedAt ?? (ticking ? now : undefined)
   const elapsed = end === undefined ? runtime.elapsedMs : Math.max(0, end - runtime.startedAt)
+  const tokens = runtime.roundTokens
+  const tokensText = tokens === undefined ? '—' : formatTokenCount(tokens)
+  const tokensTitle = tokens === undefined ? '—' : tokens.toLocaleString('en-US')
   // v0.5.19：计时 + 步数移入顶行右侧角标组，复用顶行统一角标壳（flags > *）。
   // 单个紧凑角标：⏱ 3:36 · 20 步；外层是统一壳，内层 .dshc-board-card-run 仍是纯时长
   // （interact harness 的时长正则与 data-running / title 语义保留）。
+  // 2026-12-28：角标末尾追加「本轮 N tokens」；两个分组使窄卡只在时间/步数与 token 之间换行。
   return (
     <span
       className="dshc-board-badge dshc-board-card-run-badge"
-      title={t('board.card.runStat', { duration: formatRunDuration(elapsed, t), steps: runtime.steps })}
+      title={t('board.card.runStatTokens', { duration: formatRunDuration(elapsed, t), steps: runtime.steps, tokens: tokensTitle })}
     >
-      <span className="dshc-board-card-run" data-running={ticking ? 'true' : 'false'}>
-        <svg viewBox="0 0 24 24" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-          <circle cx="12" cy="12" r="8.5" />
-          <path d="M12 7.5V12l3 2" />
-        </svg>
-        <span>{formatRunDurationCompact(elapsed)}</span>
+      <span className="dshc-board-card-run-main">
+        <span className="dshc-board-card-run" data-running={ticking ? 'true' : 'false'}>
+          <svg viewBox="0 0 24 24" width={11} height={11} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 7.5V12l3 2" />
+          </svg>
+          <span>{formatRunDurationCompact(elapsed)}</span>
+        </span>
+        <span className="dshc-board-card-run-sep" aria-hidden>·</span>
+        <span className="dshc-board-card-steps">{t('board.card.steps', { steps: runtime.steps })}</span>
       </span>
-      <span className="dshc-board-card-run-sep" aria-hidden>·</span>
-      <span className="dshc-board-card-steps">{t('board.card.steps', { steps: runtime.steps })}</span>
+      <span className="dshc-board-card-run-tokens">
+        <span className="dshc-board-card-run-sep" aria-hidden>·</span>
+        <span className="dshc-board-card-tokens" data-known={tokens === undefined ? 'false' : 'true'}>
+          {t('board.card.roundTokens', { tokens: tokensText })}
+        </span>
+      </span>
+    </span>
+  )
+}
+
+/** 会话主标题后的上下文占用 chip；最近请求用量或窗口缺失时只显示「上下文 —」。 */
+function BoardContextUsage({ runtime, t }: { runtime: TaskRuntimeView; t: Translate }): ReactNode {
+  const pct = runtime.contextPct
+  const label = pct === undefined ? t('board.card.contextUsageEmpty') : t('board.card.contextUsage', { percent: pct })
+  const hint = pct === undefined
+    ? t('board.card.contextUsageHintEmpty')
+    : runtime.contextUsedTokens !== undefined && runtime.contextWindowTokens !== undefined
+      ? t('board.card.contextUsageHint', {
+          percent: pct,
+          used: formatTokenCount(runtime.contextUsedTokens),
+          window: formatTokenCount(runtime.contextWindowTokens),
+        })
+      : t('board.card.contextUsage', { percent: pct })
+  return (
+    <span className="dshc-board-card-context" data-known={pct === undefined ? 'false' : 'true'} title={hint}>
+      {label}
     </span>
   )
 }
@@ -1959,6 +1991,9 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                           copyTaskReference(task)
                         }}
                       ><BoardKeywordText text={task.title ?? task.id} keyword={filter.keyword} /></button>
+                      {!compact && showsRun ? (
+                        <BoardContextUsage runtime={task.runtime as TaskRuntimeView} t={t} />
+                      ) : null}
                       {compact && ownerTag !== null ? (
                         <span className="dshc-board-card-flags">{ownerTag}</span>
                       ) : null}

@@ -1,0 +1,33 @@
+DSH real-data readout (2026-12-28; read-only metadata only, message bodies never printed)
+=========================================================================================
+
+Installed DSH: @deepseek-ai/dsh 0.3.0-rc.5 (desktop app.asar)
+Source facts read:
+  - dsh-session/src/types.ts:331-349 — assistant/message carries turn, step, usage?, stream
+  - dsh-session/src/types.ts:396-402 — request/context carries contextWindow?
+  - dsh-llm/src/types.ts:174-196 — TokenUsage (inputTokens/outputTokens/cacheReadTokens?/cacheWriteTokens?/reasoningTokens?)
+  - dsh-token-meter/src/usage-projection.ts:111-144 — session-wide tokenUsage projection (replaces same turn/step, retry resets slot)
+  - dsh-token-meter/src/usage-projection.ts:167-213 — contextPressure (pressureTokens/projectedTokens/contextWindow)
+  - dsh-client-ui-conversation/src/client/context-occupancy.ts:15-24 — percent = min(100, round(used/window*100))
+
+A) Read-only sample from the most recent closed local DSH session (metadata only):
+  - assistant/message count 296; state-carrying usage fields present on all sampled assistant messages
+  - last assistant/message usage (seq 2185):
+      inputTokens=177, outputTokens=1866, cacheReadTokens=696192, cacheWriteTokens=0, totalTokens=698235
+      input+cacheRead+cacheWrite+output = 698235 == totalTokens  [1:1 match]
+  - request/context sequence contextWindow values: 1000000, 1000000, 1048576, 1000000, 1048576
+  - last prompt-side context tokens = 177 + 696192 + 0 = 696369
+  - latest window = 1048576; round(696369 / 1048576 * 100) = 66  (capped at 100)
+
+B) Isolated real-DSH e2e (m1-e2e, stub model; not live):
+  - summary: 56/56 PASS, 0 FAIL, 0 BLOCKED
+  - produced request/context contextWindow=128000 and assistant/message
+    usage={inputTokens:12, outputTokens:9010, totalTokens:9022}
+  - computeRoundRuntime replayed that exact durable event list (round starts at its first turn/start):
+      steps=1, roundTokens=9022, contextUsedTokens=12, contextWindowTokens=128000, contextPct=0
+
+Interpretation locked for this release:
+  - round token = current task round (time >= roundStartAt) sum of uncached input + cache read + cache write + output.
+    Same turn/step replaces the previous sample; llm/retry-started clears the replacement slot so retries accumulate.
+  - context % = latest committed provider usage's prompt side (input + cache read + cache write) /
+    latest request/context.contextWindow, rounded and capped at 100. Output is excluded from this numerator.

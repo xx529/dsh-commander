@@ -313,6 +313,14 @@ export interface TaskRuntimeView {
   endedAt?: number
   elapsedMs: number
   steps: number
+  /** 当前轮累计 provider token（input + cache read/write + output）；旧 Host / 无 usage 时缺省。 */
+  roundTokens?: number
+  /** 当前会话上下文占用 0..100；旧 Host / 缺分子或窗口时缺省。 */
+  contextPct?: number
+  /** 最近一次 provider usage 的 prompt 侧 token（input + cache read/write）。 */
+  contextUsedTokens?: number
+  /** 最近一条 request/context 的上下文窗口 token 数。 */
+  contextWindowTokens?: number
   /** 当前轮最后一个回合是否仍在执行。 */
   sessionRunning: boolean
   /** 主会话是否仍挂在宿主 sessions 服务里。 */

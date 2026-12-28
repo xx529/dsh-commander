@@ -96,6 +96,11 @@ try {
           const vis = el => { if (!el) return true; const st = getComputedStyle(el); const b = el.getBoundingClientRect(); return st.display !== 'none' && st.visibility !== 'hidden' && b.width > 0 && b.height > 0 }
           const cv = card.querySelector('.dshc-concl-kw-chip')
           const topEl = card.querySelector('.dshc-board-card-top')
+          const headEl = card.querySelector('.dshc-board-card-head')
+          const titleEl = card.querySelector('.dshc-board-card-title')
+          const tokensEl = card.querySelector('.dshc-board-card-tokens')
+          const contextEl = card.querySelector('.dshc-board-card-context')
+          const follows = (a, b) => a !== null && a !== undefined && b !== null && b !== undefined && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
           const flags = topEl?.querySelector('.dshc-board-card-flags')
           const flagNodes = [...(flags?.children ?? [])]
           const flagInfo = flagNodes.map(n => {
@@ -124,6 +129,18 @@ try {
             runInTop: topEl?.contains(run) === true, stepsInTop: topEl?.contains(steps) === true,
             runInFoot: card.querySelector('.dshc-board-card-foot')?.contains(run) === true, stepsInFoot: card.querySelector('.dshc-board-card-foot')?.contains(steps) === true,
             runBadge: card.querySelector('.dshc-board-card-run-badge') !== null,
+            runTokenText: tokensEl?.textContent?.trim() ?? '', tokenVisible: tokensEl ? vis(tokensEl) : false,
+            tokenInTop: topEl?.contains(tokensEl) === true, tokenInFoot: card.querySelector('.dshc-board-card-foot')?.contains(tokensEl) === true,
+            tokenLines: (() => {
+              if (!tokensEl) return 0
+              const b = tokensEl.getBoundingClientRect()
+              const groups = [...(topEl?.querySelectorAll('.dshc-board-card-run-main, .dshc-board-card-run-tokens') ?? [])]
+              const rows = new Set(groups.map(g => Math.round(g.getBoundingClientRect().top)))
+              return groups.length === 2 && rows.size === 2 && b.height > 0 ? 2 : groups.length === 2 ? 1 : 0
+            })(),
+            contextText: contextEl?.textContent?.trim() ?? '', contextVisible: contextEl ? vis(contextEl) : false,
+            contextInHead: headEl?.contains(contextEl) === true, contextAfterTitle: follows(titleEl, contextEl),
+            contextTitle: contextEl?.getAttribute('title') ?? '',
             hasVerdict: !!card.querySelector('.dshc-concl-verdict'), hasRoundWell: !!card.querySelector('.dshc-round-well'),
             chips: card.querySelectorAll('.dshc-concl-kw-chip').length,
             chipWidths: cv ? [...card.querySelectorAll('.dshc-concl-kw-chip')].map(c => r(c.getBoundingClientRect().width)) : [],
@@ -192,11 +209,13 @@ try {
     check(`${key} 顶行角标高度=${expectedFlagH}px`, items3.every(i => Math.abs(i.height - expectedFlagH) < 0.6))
     const runningCards = items.filter(x => x.id === 't-running' || x.id === 't-timeline')
     check(`${key} v0.5.19 运行中卡：计时+步数在顶行 flags（单壳 count=1），footer 无 run/steps`, runningCards.length === 2 && runningCards.every(x => x.runInTop && x.stepsInTop && x.runInFoot === false && x.stepsInFoot === false && x.runBadge && x.flags?.dataCount === '1' && x.flags?.count === 1 && x.flags?.rowCount === 1 && x.flags?.orphan === false && x.flags?.items?.[0]?.text?.includes('步') === true && x.flags?.items?.[0]?.text?.includes(':') === true && x.whenVisible && x.capVisible), JSON.stringify(runningCards.map(x => [x.id, x.runInTop, x.stepsInTop, x.runInFoot, x.stepsInFoot, x.flags?.dataCount, x.flags?.items?.[0]?.text])))
-    const sameLineExpected = key.endsWith('-252') || key.endsWith('-220')
-    check(`${key} runtime 角标排布：252/220 与 chip 同行；196/164 整组换行（单行 badge 不 orphan，chip 不截断）`, runningCards.every(x => x.chip?.textClipped === false && x.chip?.chipClipped === false && (sameLineExpected ? x.flags?.sameLineAsChip === true : (x.flags?.sameLineAsChip === false && x.flags?.rowCount === 1 && x.flags?.orphan === false))))
+    check(`${key} runtime 角标排布：追加 token 后整组换到 chip 下一行（单 badge 不 orphan，chip 不截断）`, runningCards.every(x => x.chip?.textClipped === false && x.chip?.chipClipped === false && x.flags?.sameLineAsChip === false && x.flags?.rowCount === 1 && x.flags?.orphan === false))
     const runStyles = runningCards.map(x => x.flags?.items?.[0]).filter(Boolean)
     const narrowRuntime = !key.endsWith('-252')
-    check(`${key} runtime 角标复用统一壳：高=${expectedFlagH} / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）`, runStyles.length === 2 && runStyles.every(i => Math.abs(i.height - expectedFlagH) < 0.6 && i.radius === '6px' && i.fontWeight === '650' && i.fontSize === items3[0]?.fontSize && i.borderTop === items3[0]?.borderTop && /0\.13\)$/u.test(i.bg) && (narrowRuntime ? (i.padL === '3px' && i.padR === '3px' && i.gap === '2px') : (i.padL === items3[0]?.padL && i.padR === items3[0]?.padR && i.gap === items3[0]?.gap))))
+    const expectedRunHeight = key.endsWith('-252') ? 22 : key.endsWith('-164') ? 24 : 20
+    const expectedTokenLines = key.endsWith('-164') ? 2 : 1
+    check(`${key} runtime 角标复用统一壳：高=${expectedRunHeight} / 圆角6 / 字重650 / 同字号 / 13% 底（≤208 仅 runtime 内部 padding/gap 更紧）`, runStyles.length === 2 && runStyles.every(i => Math.abs(i.height - expectedRunHeight) < 0.6 && i.radius === '6px' && i.fontWeight === '650' && i.fontSize === items3[0]?.fontSize && i.borderTop === items3[0]?.borderTop && /0\.13\)$/u.test(i.bg) && (narrowRuntime ? (i.padL === '3px' && i.padR === '3px' && i.gap === '2px') : (i.padL === items3[0]?.padL && i.padR === items3[0]?.padR && i.gap === items3[0]?.gap))) && runningCards.every(x => x.tokenLines === expectedTokenLines), JSON.stringify({ styles: runStyles, tokenLines: runningCards.map(x => x.tokenLines) }))
+    check(`${key} v0.5.25 运行中卡：本轮 12.3k tokens 与标题后的上下文 47% 可见，非运行中卡不渲染`, runningCards.every(x => x.runTokenText === '本轮 12.3k tokens' && x.tokenVisible && x.tokenInTop && x.tokenInFoot === false && x.contextText === '上下文 47%' && x.contextVisible && x.contextInHead && x.contextAfterTitle && x.contextTitle.includes('最近一次请求 60k / 128k tokens')) && items.filter(x => x.id !== 't-running' && x.id !== 't-timeline').every(x => x.runTokenText === '' && x.contextText === '' && x.tokenVisible === false && x.contextVisible === false))
     check(`${key} 非 running 卡没有 runtime 角标（仅 running 的 2 张）`, items.filter(x => x.id !== 't-running' && x.id !== 't-timeline').every(x => x.runInTop === false && x.stepsInTop === false && x.runBadge === false && x.runInFoot === false && x.stepsInFoot === false))
     check(`${key} 典型详细卡 ≤ 124px（回到 v0.5.11 的 123px 节奏）`, c.density.standardCardHeight !== null && c.density.standardCardHeight <= 124, String(c.density.standardCardHeight))
     check(`${key} 733px 列体同屏标准卡 ≥ 5 张（v0.5.11=5；v0.5.17=4）`, c.density.standardCardsFit >= 5, `${c.density.standardCardHeight}px → ${c.density.standardCardsFit} 张`)

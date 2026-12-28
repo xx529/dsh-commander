@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-28",
+  "scope": "dsh-commander running-card round tokens + context percentage",
+  "typecheck": "PASS",
+  "unitIntegrationClientTests": { "passed": 1334, "total": 1334 },
+  "clientHarnessScripts": { "passed": 37, "total": 37 },
+  "clientHarnessChecks": { "passed": 1424, "total": 1424 },
+  "boardUnifiedCardHarness": { "passed": 29, "total": 29 },
+  "chromeGeometry": { "passed": 144, "total": 144, "themes": ["dark", "light"], "cardWidths": [252, 220, 196, 164] },
+  "m1RealIsolatedE2e": { "passed": 56, "total": 56 },
+  "fixture": {
+    "tokens": 12345,
+    "tokensFormatted": "12.3k tokens",
+    "contextUsed": 60000,
+    "contextWindow": 128000,
+    "contextPct": 47,
+    "update": { "steps": 39, "tokens": 13100, "tokensFormatted": "13.1k tokens", "contextUsed": 61440, "contextPct": 48 },
+    "missing": "本轮 — tokens / 上下文 —"
+  },
+  "realReadout": { "lastTotalTokens": 698235, "promptTokens": 696369, "contextWindow": 1048576, "contextPct": 66 }
+}

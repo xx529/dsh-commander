@@ -74,3 +74,37 @@ Client 暂停按钮（`canPauseTask`，卡片与详情菜单共用）：
 - trace（dsh-trace-inspect）展示的是**当前 turn 内的 step 序号**（turn N / step M）；
 - 本卡片的「N 步」是**当前任务轮内所有 turn 的 `step/start` 总数**（含审批/续跑产生的后续 turn）。
 - 两者都不改状态机；卡片口径用于「这一轮已经做了多少步」，trace 口径用于「本回合第几步」。
+
+## 5. 当前轮 token 用量与上下文占用（2026-12-28 加法）
+
+`GET /commander/state` 的 `tasks[]`、SSE `task.updated` 的 `task.runtime` 增加以下可选只读字段（不新增路由、SSE 事件或存储字段）：
+
+```ts
+runtime?: {
+  // …既有字段不变…
+  roundTokens?: number          // 当前任务轮累计 token；无有效 usage 样本时缺省
+  contextPct?: number           // 当前会话上下文占用 0..100；缺分子/窗口时缺省
+  contextUsedTokens?: number    // 最近一次 provider usage 的 prompt 侧 token（input + cacheRead + cacheWrite）
+  contextWindowTokens?: number  // 最近一次 request/context 的 contextWindow
+}
+```
+
+### 5.1 当前轮 token 用量
+
+- **数据源**：主会话事件的 `assistant/message.data.usage`（或同一事件内嵌 `stream` 的最后一个 `usage` chunk），以及 `assistant/attempt` 内嵌 stream 的最后一个 `usage` chunk。字段为 DSH `TokenUsage`：`inputTokens`、`outputTokens`、可选 `cacheReadTokens` / `cacheWriteTokens`。
+- **口径**：`roundTokens = uncachedInputTokens + cacheReadTokens + cacheWriteTokens + outputTokens`（`reasoningTokens` 已含在 output 内，不重复加）。只累计当前任务轮事件，即 `event.time >= roundStartAt`（优先本轮 `dispatch.createdAt`，缺省 `task.createdAt`；与步数同源）。跨该轮全部 turn 累加，不取全会话 `tokenUsage` 投影的累计值。
+- **替换/重试**：同一 `turn + step` 的后续样本替换前一样本；收到 `llm/retry-started` 后清空替换槽，重试 attempt 的用量再次累加。与 DSH `@deepseek-ai/dsh-token-meter` 的 `tokenUsage` 投影 fold 同语义。
+- **实时刷新**：既有 `session/event` 订阅新增消费 `assistant/attempt`、`llm/retry-started`（以及既有 `assistant/message`）；结算事件到达即更新并走既有 `task.updated` 整行推送。步数在 `step/start` 立即 +1；token 在模型调用结算（`assistant/message` / `assistant/attempt`）时立即刷新。无有效样本（旧 Host / 无 usage / 流式未结算）时为 `undefined`，Client 显示 `—`。
+
+### 5.2 会话上下文占用百分比
+
+- **分子**：最近一次有效 provider usage 样本的 prompt 侧 token：`inputTokens + cacheReadTokens + cacheWriteTokens`（不含 output；与 DSH `contextPressure.pressureTokens` 同义），跨整个会话取最后一条，不按任务轮裁剪。
+- **分母**：最近一条 `request/context.data.contextWindow`（正整数；路由没有提供时清除，与 DSH `contextPressure.contextWindow` 的 last-wins 一致）。
+- **百分比**：`Math.min(100, Math.round(contextUsedTokens / contextWindowTokens * 100))`，即 DSH `contextOccupancy()` 的百分比算法。取最近一次已请求的上下文用量；不使用 `contextPressure.projectedTokens` 的下一请求预估值。
+- **缺失降级**：分子或分母任一缺失 → `contextPct` 缺省，Client 显示 `上下文 —`；不影响卡片其余内容或状态。
+
+### 5.3 Client 展示（仅详细运行中卡）
+
+- 顶行现有 runtime 角标保持 `⏱ 时长 · N 步` 原顺序，在其后追加 `· 本轮 {tokens} tokens`（如 `12.3k tokens`，<1k 显示整数，≥1M 用 `M`）；窄容器内按时间/步数行与 token 行整组换行，不隐藏信息、不横向溢出（token 分组自身是一个 flex item）。
+- 会话标题（卡片主标题）行后追加轻量 `上下文 {pct}%` chip（无数据 `上下文 —`），仅在 `showsRun` 且详细密度时渲染；紧凑卡/非运行中卡保持原样。
+- 旧 Host 返回的 `runtime` 不含这些字段时，正在运行的卡显示两个 `—` 占位，不报错、不消失。

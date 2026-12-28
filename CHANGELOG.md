@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.25 — 2026-12-28
+
+### 新增（运行中任务卡：本轮 token 用量 + 会话上下文占用百分比）
+
+- **右上角本轮 token**：运行中详细卡既有 runtime 角标「⏱ 时长 · N 步」后追加「· 本轮 12.3k tokens」。数据来自主会话事件 `assistant/message.data.usage`（缺失时回退其 compact stream 的最后一个 `usage` chunk）与 `assistant/attempt` stream 的 usage；`roundTokens = uncached input + cacheRead + cacheWrite + output`，只计当前任务轮（`event.time >= roundStartAt`，与步数同源，跨该轮全部 turn）。同 `turn+step` 样本替换前一次，`llm/retry-started` 清空替换槽使重试 attempt 重新累加（同 DSH `token-meter` 的 `tokenUsage` fold 语义）。`reasoningTokens` 已含在 output 内不重复加。
+- **会话标题后上下文占用**：详细运行中卡在卡片主标题后追加轻量 chip「上下文 47%」；无数据显示「上下文 —」。口径：分子取最近一次有效 provider usage 的 prompt 侧 token（`inputTokens + cacheReadTokens + cacheWriteTokens`，session 级 last-wins，不含 output），分母取最近一条 `request/context.contextWindow`（last-wins，缺失清除）；`min(100, round(used / window * 100))`，与 DSH `contextOccupancy()` 算法一致。**不使用** `contextPressure.projectedTokens` 的下一请求预估值。
+- **实时刷新**：复用 Host `session/event` 订阅与既有 SSE `task.updated` 整行推送，新增消费 `assistant/attempt`、`llm/retry-started`、`request/context`；`step/start` 使步数 +1，模型结算事件到达即带新 token/上下文数值推送，不新增接口或事件名。仅 HOST 改 `src/host/query/task-runtime.ts`，无 DDL/状态机变更；旧 Host 缺字段时客户端两处显示 `—`，运行中卡仍正常。
+- **样式/密度**：顶行角标仍是统一壳 direct child；内部拆 `run-main` / `run-tokens` 两组，252/220/196 单行、164 在角标内换到第二行（不截断、无横向溢出）；新角标组整体移到工作区 chip 下一行；非 running 卡零改动。紧凑卡保持原样（仍只有标题 + 工作区，不渲染两项新信息）。i18n zh/en 同步 6 个 key。
+- **验证**：typecheck PASS；全量 **1334/1334**（新增 6 条 host runtime 单测、1 条 token 格式化单测、1 条卡片结构用例）；build/build:native/verify-bundle PASS（client 1,294,775 B / window 1,177,946 B / native 未改）；全量 client harness 37 个脚本 **1424/1424**（`board-unified-card` **29/29** 含 12.3k/47% 展示、store 更新到 13.1k/48%、缺字段占位、compact 不变）；真实 Chrome 暗/亮 × 252/220/196/164 几何断言 **144/144**、无横向溢出/截断；隔离真实 Host `m1-e2e` **56/56 PASS**。只读抽查本机已结束会话：最后 usage `177+1866+696192+0=698235 == totalTokens`，prompt `696369 / 1048576 = 66%`。证据见 `docs/validation/running-card-token-context-2026-12-28/REPORT.md`。
+- **部署**：Host + Client 均改（`lib/client.js` / `lib/window.js` / `lib/host/query/task-runtime.js` 更新，native 未改）；安装 v0.5.25 后需要用户手动 **⌘Q 完全退出并重开 DSH** 生效（未自动重启）。`engines.dsh` 保持 `>=0.2.0-rc.2 <0.4.0 || >=0.3.0-rc.5 <0.4.0`。
+
 ## 0.5.24 — 2026-12-28
 
 ### 调整（任务卡：去掉 header 工作区淡底，只保留 3px 工作区色轨）

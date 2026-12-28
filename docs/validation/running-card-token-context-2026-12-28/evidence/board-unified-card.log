@@ -1,0 +1,54 @@
+(node:43592) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] ctx.inject unavailable; commander task @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false,
+  taskMention: false
+}
+html → /tmp/dshc-token-shots/after-final.html
+PASS 五列十卡（含 3/4 角标 review 与 Timeline+activity 的 running 卡）全部渲染 — 10
+PASS 所有状态列：顶行在工作区 chip 与角标，标题独立下一行
+PASS 所有状态列：属性网格只有需求 / 会话两行，用 ICON + aria-label，不再有文字标签
+PASS 工作区 chip 保留颜色底 + 文件夹 icon + 文本（全列）；紧凑版 24px、左内边距 7px、icon 16px
+PASS 顶行角标统一壳（紧凑版）：flags 与 verdict 同一 22px / radius6 / padding7 / 10px 650 / currentColor 13% 浅底
+PASS 待确认/未读/verdict 同时存在（3 个角标）且都在顶行 flags；data-flag-count=3
+PASS 4 角标 review：flags 组 data-flag-count=4，含 verdict/未读/待确认/继续派发
+PASS 顶行可整组换行（flex-wrap:wrap），flags 组带 margin-left:auto；不会拆成单个角标换行（4/5 个用网格）
+PASS 顶行工作区颜色随 workspace 变（两个 workspace tone 都非 unknown）
+PASS review：verdict 角标在顶行 flags，head 只有标题；round-well 在属性网格之后
+PASS queued：既有「排队中」角标在顶行 flags；非 review 不渲染 verdict
+PASS 标题独立：每张卡 title 在 head 内，紧凑版 font-size 13.5px/600；卡 gap 3 / padding 8 10
+PASS review 关键词 well：微标题/计数/list 已移除，chips 直接在外围框内；chip 无内描边
+PASS review round-well 与关键词 well 同款 8px / 1px / 3% 表面
+PASS 旧记录无 conclusionTags：无关键词块、无空框，但仍有顶行 / 标题 / 两行属性 / verdict
+PASS 各列原有脚注/能力保留：所有卡有 when + cap；running 的 run + steps 不再在 footer
+PASS v0.5.19 运行中卡：计时 + 步数在顶行 flags（单个统一壳 badge，data-flag-count=1）
+PASS v0.5.19：非 running 卡不出现 runtime 角标；t-timeline 的 Timeline + activity 仍保留
+PASS v0.5.19：runtime badge 走同一顶行统一壳（无独立 height/padding/font 规则）
+PASS v0.5.25 运行中卡：顶行角标追加「本轮 12.3k tokens」，标题之后是「上下文 47%」
+PASS v0.5.25：非运行中卡不渲染本轮 token 或上下文占用
+PASS 非 review 列保留 round 状态在会话行右侧；review 使用 round-well
+PASS 窄卡 CSS：不再隐藏时间；208/185 收字号/控件但不丢信息
+PASS footer/run-group 全列可换行，time → cap DOM 顺序；run 计时/步数已在顶行 flags
+PASS v0.5.19 owner+runtime 组合：同一个 flags 组 count=2（owner + runtime），owner 是首个、runtime 仍是统一壳 badge
+PASS v0.5.19 owner+runtime 组合：review 卡仍正常加 owner 角标（3→4 / 4→5，网格规则由 flagCount 驱动）
+PASS v0.5.25 实时刷新：步骤 39 / 本轮 13.1k tokens / 上下文 48% 随 store 更新立即重绘
+PASS v0.5.25 无数据分支：旧 Host / 缺字段显示 本轮 — tokens + 上下文 —，运行信息仍完整
+PASS v0.5.25 compact 保持原样：仍只有标题 + 工作区，不渲染本轮 token 或上下文占用
+
+29/29 checks passed
