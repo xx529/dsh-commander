@@ -483,11 +483,6 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-column[data-column='blocked'] { --dshc-col: var(--dshc-col-blocked); }
 .dshc-board-column[data-column='review'] { --dshc-col: var(--dshc-col-review); }
 .dshc-board-column[data-column='done'] { --dshc-col: var(--dshc-col-done); }
-.dshc-board-header {
-  position: relative; flex: none; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  padding: 8px 20px; border-bottom: 1px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-layer-1);
-}
 /* 顶部筛选区：头部行（筛选标题 + 关键词 + 清空/密度/计数）+ 自适应筛选字段网格。
  * 容器查询按看板自身宽度生效（主面板/右侧栏同一套规则），窄屏网格自动 3→2→1 列，
  * 不再靠零散 flex-wrap 产生不等宽控件与错位。 */
@@ -692,12 +687,14 @@ ${BOARD_COLOR_CSS_DARK}
 .dshc-board-density-option svg { display: block; flex: none; opacity: .82; }
 .dshc-board-density-option[data-active='true'] svg { opacity: 1; }
 .dshc-board-tabs {
-  display: flex; gap: 2px; padding: 3px; margin-right: auto; border-radius: 10px;
+  /* v0.5.42：移入筛选行最右侧后压到 24px 行高，与筛选/密度/清空按钮同高（原为 32px 顶部段）。 */
+  flex: none; box-sizing: border-box; height: 24px;
+  display: flex; gap: 2px; padding: 1px; border-radius: 7px;
   background: var(--dsw-alias-bg-base); border: 1px solid var(--dsw-alias-border-l1);
 }
 .dshc-board-tab {
-  display: flex; align-items: center; gap: 7px;
-  padding: 4px 11px; border-radius: 7px; font-family: inherit; font-size: 12px; cursor: pointer;
+  display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; white-space: nowrap;
+  border-radius: 5px; font-family: inherit; font-size: 12px; line-height: 18px; cursor: pointer;
   color: var(--dsw-alias-label-tertiary); background: transparent; border: 1px solid transparent;
   transition: background .14s ease, color .14s ease;
 }
@@ -706,9 +703,10 @@ ${BOARD_COLOR_CSS_DARK}
   color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2);
   border-color: var(--dsw-alias-border-l1);
 }
+.dshc-board-tab:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
 .dshc-board-tab-count {
-  min-width: 18px; padding: 0 5px; border-radius: 999px; text-align: center;
-  font-size: 10px; line-height: 16px; font-variant-numeric: tabular-nums;
+  min-width: 16px; padding: 0 4px; border-radius: 999px; text-align: center;
+  font-size: 9.5px; line-height: 14px; font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-tertiary); background: var(--dsw-alias-bg-base);
   border: 1px solid var(--dsw-alias-border-l1);
 }
@@ -4258,6 +4256,41 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   min-width: 0;
   overflow: visible;
   text-overflow: clip;
+}
+
+/* ---------------------------------------------------------------------------
+ * v0.5.42 · 「看板 / 回收站」视图切换移入筛选行最右侧（释放顶部独立一行）
+ *
+ * 结构：删掉顶部独立 header 行；.dshc-board-filters 在两种视图下都渲染。看板视图
+ * 左侧是原筛选行（筛选折叠按钮 + 搜索 + 清空 + 详细/紧凑），最右侧 filter-tail
+ * 的末项是视图切换；回收站视图同一行只保留右侧的视图切换（筛选/搜索/密度是看板
+ * 的控件，回收站有自己的筛选/搜索）。
+ *
+ * 布局：宽屏单行——关键词弹性收缩（70–380px），尾组（清空 / 密度 / 视图切换）
+ * 靠右紧挨。视图切换在基础样式里压到行高 24px（与筛选、密度、清空同高），
+ * 所以省下的就是整条顶部 header。≤500px：尾组整组换到第二行并右对齐（关键词
+ * 第一行吃满）；极窄时尾组内部可再换行。焦点：视图切换跨视图复用同一 DOM
+ * 节点，点击后焦点留在原按钮上。
+ * ------------------------------------------------------------------------- */
+.dshc-board-filter-head { flex-wrap: nowrap; }
+.dshc-board-filter-keyword { flex: 1 1 70px; min-width: 70px; max-width: 380px; }
+.dshc-board-filter-tail {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  flex: none; margin-left: auto; min-width: 0;
+}
+.dshc-board-filter-tail > .dshc-board-filter-actions { flex: none; flex-wrap: nowrap; margin-left: 0; }
+/* 旧规则在「筛选展开 + ≤600px」时把 actions 整行撑满；现在它在尾组里，不能再撑开。 */
+@container board-filters (max-width: 600px) {
+  .dshc-board-filters[data-open='true'] .dshc-board-filter-tail .dshc-board-filter-actions {
+    width: auto; margin-left: 0;
+  }
+}
+@container board-filters (max-width: 500px) {
+  .dshc-board-filter-head { flex-wrap: wrap; }
+  .dshc-board-filter-tail { flex: 1 1 100%; margin-left: 0; }
+}
+@container board-filters (max-width: 330px) {
+  .dshc-board-filter-tail { flex-wrap: wrap; row-gap: 6px; }
 }
 ${DSH_UI_STYLES}
 `

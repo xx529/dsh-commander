@@ -1,0 +1,8407 @@
+{
+  "at": "2026-12-29T15:03:06.440Z",
+  "mode": "before-geometry-only",
+  "clientPath": "/tmp/client-v0.5.41.js",
+  "clientSha256": "abba85c2c586dc7322e422d84a051cf70fffa27111fc95b5389a211e52bb9d3d",
+  "scenarios": {
+    "board-light-1440": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 1310,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 1440,
+      "theme": "light",
+      "id": "board-light-1440",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1534
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 1440,
+        "bottom": 53,
+        "w": 1440,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 1440,
+        "bottom": 94,
+        "w": 1440,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 1400,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 1310,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 1440,
+        "bottom": 900,
+        "w": 1440,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 1310,
+          "y": 61,
+          "right": 1420,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 1238.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-dark-1440": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 1310,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 1440,
+      "theme": "dark",
+      "id": "board-dark-1440",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1534
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 1440,
+        "bottom": 53,
+        "w": 1440,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 1440,
+        "bottom": 94,
+        "w": 1440,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 1400,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 1310,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 1440,
+        "bottom": 900,
+        "w": 1440,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 1310,
+          "y": 61,
+          "right": 1420,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 1238.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-light-1024": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 894,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 1024,
+      "theme": "light",
+      "id": "board-light-1024",
+      "viewport": {
+        "width": 1024,
+        "height": 900,
+        "scrollWidth": 1024,
+        "scrollHeight": 1118
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 1024,
+        "bottom": 53,
+        "w": 1024,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 1024,
+        "bottom": 94,
+        "w": 1024,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 984,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 894,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 1024,
+        "bottom": 900,
+        "w": 1024,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 894,
+          "y": 61,
+          "right": 1004,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 822.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-dark-1024": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 894,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 1024,
+      "theme": "dark",
+      "id": "board-dark-1024",
+      "viewport": {
+        "width": 1024,
+        "height": 900,
+        "scrollWidth": 1024,
+        "scrollHeight": 1118
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 1024,
+        "bottom": 53,
+        "w": 1024,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 1024,
+        "bottom": 94,
+        "w": 1024,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 984,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 894,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 1024,
+        "bottom": 900,
+        "w": 1024,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 894,
+          "y": 61,
+          "right": 1004,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 822.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-light-900": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 770,
+        "y": 61,
+        "right": 880,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 900,
+      "theme": "light",
+      "id": "board-light-900",
+      "viewport": {
+        "width": 900,
+        "height": 900,
+        "scrollWidth": 900,
+        "scrollHeight": 994
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 900,
+        "bottom": 53,
+        "w": 900,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 900,
+        "bottom": 94,
+        "w": 900,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 880,
+        "bottom": 85,
+        "w": 860,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 770,
+        "y": 61,
+        "right": 880,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 900,
+        "bottom": 900,
+        "w": 900,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 770,
+          "y": 61,
+          "right": 880,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 698.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-dark-900": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 770,
+        "y": 61,
+        "right": 880,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 900,
+      "theme": "dark",
+      "id": "board-dark-900",
+      "viewport": {
+        "width": 900,
+        "height": 900,
+        "scrollWidth": 900,
+        "scrollHeight": 994
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 900,
+        "bottom": 53,
+        "w": 900,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 900,
+        "bottom": 94,
+        "w": 900,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 880,
+        "bottom": 85,
+        "w": 860,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 770,
+        "y": 61,
+        "right": 880,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 900,
+        "bottom": 900,
+        "w": 900,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 770,
+          "y": 61,
+          "right": 880,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 698.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-light-800": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 670,
+        "y": 61,
+        "right": 780,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 800,
+      "theme": "light",
+      "id": "board-light-800",
+      "viewport": {
+        "width": 800,
+        "height": 900,
+        "scrollWidth": 800,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 800,
+        "bottom": 53,
+        "w": 800,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 800,
+        "bottom": 94,
+        "w": 800,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 780,
+        "bottom": 85,
+        "w": 760,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 670,
+        "y": 61,
+        "right": 780,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 800,
+        "bottom": 900,
+        "w": 800,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 670,
+          "y": 61,
+          "right": 780,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 598.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-dark-800": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 670,
+        "y": 61,
+        "right": 780,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 800,
+      "theme": "dark",
+      "id": "board-dark-800",
+      "viewport": {
+        "width": 800,
+        "height": 900,
+        "scrollWidth": 800,
+        "scrollHeight": 900
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 800,
+        "bottom": 53,
+        "w": 800,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 800,
+        "bottom": 94,
+        "w": 800,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 780,
+        "bottom": 85,
+        "w": 760,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 670,
+        "y": 61,
+        "right": 780,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 800,
+        "bottom": 900,
+        "w": 800,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 670,
+          "y": 61,
+          "right": 780,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 598.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-light-720": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 590,
+        "y": 61,
+        "right": 700,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 720,
+      "theme": "light",
+      "id": "board-light-720",
+      "viewport": {
+        "width": 720,
+        "height": 900,
+        "scrollWidth": 720,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 720,
+        "bottom": 53,
+        "w": 720,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 720,
+        "bottom": 94,
+        "w": 720,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 700,
+        "bottom": 85,
+        "w": 680,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 590,
+        "y": 61,
+        "right": 700,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 720,
+        "bottom": 900,
+        "w": 720,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 590,
+          "y": 61,
+          "right": 700,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 518.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-dark-720": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 590,
+        "y": 61,
+        "right": 700,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 720,
+      "theme": "dark",
+      "id": "board-dark-720",
+      "viewport": {
+        "width": 720,
+        "height": 900,
+        "scrollWidth": 720,
+        "scrollHeight": 900
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 720,
+        "bottom": 53,
+        "w": 720,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 720,
+        "bottom": 94,
+        "w": 720,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 700,
+        "bottom": 85,
+        "w": 680,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 590,
+        "y": 61,
+        "right": 700,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 720,
+        "bottom": 900,
+        "w": 720,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 590,
+          "y": 61,
+          "right": 700,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 518.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-light-640": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 510,
+        "y": 61,
+        "right": 620,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 640,
+      "theme": "light",
+      "id": "board-light-640",
+      "viewport": {
+        "width": 640,
+        "height": 900,
+        "scrollWidth": 640,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 640,
+        "bottom": 53,
+        "w": 640,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 640,
+        "bottom": 94,
+        "w": 640,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 620,
+        "bottom": 85,
+        "w": 600,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 510,
+        "y": 61,
+        "right": 620,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 640,
+        "bottom": 900,
+        "w": 640,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 510,
+          "y": 61,
+          "right": 620,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 438.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-dark-640": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 510,
+        "y": 61,
+        "right": 620,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 640,
+      "theme": "dark",
+      "id": "board-dark-640",
+      "viewport": {
+        "width": 640,
+        "height": 900,
+        "scrollWidth": 640,
+        "scrollHeight": 900
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 640,
+        "bottom": 53,
+        "w": 640,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 640,
+        "bottom": 94,
+        "w": 640,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 620,
+        "bottom": 85,
+        "w": 600,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 510,
+        "y": 61,
+        "right": 620,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 640,
+        "bottom": 900,
+        "w": 640,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 510,
+          "y": 61,
+          "right": 620,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 438.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-light-560": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 430,
+        "y": 93,
+        "right": 540,
+        "bottom": 117,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 560,
+      "theme": "light",
+      "id": "board-light-560",
+      "viewport": {
+        "width": 560,
+        "height": 900,
+        "scrollWidth": 560,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 560,
+        "bottom": 53,
+        "w": 560,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 560,
+        "bottom": 126,
+        "w": 560,
+        "h": 73
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 540,
+        "bottom": 117,
+        "w": 520,
+        "h": 56
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 430,
+        "y": 93,
+        "right": 540,
+        "bottom": 117,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 126,
+        "right": 560,
+        "bottom": 900,
+        "w": 560,
+        "h": 774
+      },
+      "contentHeight": 774,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 430,
+          "y": 93,
+          "right": 540,
+          "bottom": 117,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 2,
+      "headRowTops": [
+        61,
+        93
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 358.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-dark-560": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 430,
+        "y": 93,
+        "right": 540,
+        "bottom": 117,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 560,
+      "theme": "dark",
+      "id": "board-dark-560",
+      "viewport": {
+        "width": 560,
+        "height": 900,
+        "scrollWidth": 560,
+        "scrollHeight": 900
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 560,
+        "bottom": 53,
+        "w": 560,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 560,
+        "bottom": 126,
+        "w": 560,
+        "h": 73
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 540,
+        "bottom": 117,
+        "w": 520,
+        "h": 56
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 430,
+        "y": 93,
+        "right": 540,
+        "bottom": 117,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 126,
+        "right": 560,
+        "bottom": 900,
+        "w": 560,
+        "h": 774
+      },
+      "contentHeight": 774,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 430,
+          "y": 93,
+          "right": 540,
+          "bottom": 117,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 2,
+      "headRowTops": [
+        61,
+        93
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 358.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-light-480": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 350,
+        "y": 125,
+        "right": 460,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 480,
+      "theme": "light",
+      "id": "board-light-480",
+      "viewport": {
+        "width": 480,
+        "height": 900,
+        "scrollWidth": 480,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 480,
+        "bottom": 53,
+        "w": 480,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 480,
+        "bottom": 158,
+        "w": 480,
+        "h": 105
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 460,
+        "bottom": 149,
+        "w": 440,
+        "h": 88
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 20,
+        "y": 93,
+        "right": 400,
+        "bottom": 117,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 20,
+        "y": 93,
+        "right": 400,
+        "bottom": 117,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 350,
+        "y": 125,
+        "right": 460,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 158,
+        "right": 480,
+        "bottom": 900,
+        "w": 480,
+        "h": 742
+      },
+      "contentHeight": 742,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 20,
+          "y": 93,
+          "right": 400,
+          "bottom": 117,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 350,
+          "y": 125,
+          "right": 460,
+          "bottom": 149,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 3,
+      "headRowTops": [
+        61,
+        93,
+        125
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 278.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-dark-480": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 350,
+        "y": 125,
+        "right": 460,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 480,
+      "theme": "dark",
+      "id": "board-dark-480",
+      "viewport": {
+        "width": 480,
+        "height": 900,
+        "scrollWidth": 480,
+        "scrollHeight": 900
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 480,
+        "bottom": 53,
+        "w": 480,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 480,
+        "bottom": 158,
+        "w": 480,
+        "h": 105
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 460,
+        "bottom": 149,
+        "w": 440,
+        "h": 88
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 20,
+        "y": 93,
+        "right": 400,
+        "bottom": 117,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 20,
+        "y": 93,
+        "right": 400,
+        "bottom": 117,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 350,
+        "y": 125,
+        "right": 460,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 158,
+        "right": 480,
+        "bottom": 900,
+        "w": 480,
+        "h": 742
+      },
+      "contentHeight": 742,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 20,
+          "y": 93,
+          "right": 400,
+          "bottom": 117,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 350,
+          "y": 125,
+          "right": 460,
+          "bottom": 149,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 3,
+      "headRowTops": [
+        61,
+        93,
+        125
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 278.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-light-420": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 290,
+        "y": 125,
+        "right": 400,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 420,
+      "theme": "light",
+      "id": "board-light-420",
+      "viewport": {
+        "width": 420,
+        "height": 900,
+        "scrollWidth": 420,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 420,
+        "bottom": 53,
+        "w": 420,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 420,
+        "bottom": 158,
+        "w": 420,
+        "h": 105
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 400,
+        "bottom": 149,
+        "w": 380,
+        "h": 88
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 20,
+        "y": 93,
+        "right": 400,
+        "bottom": 117,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 20,
+        "y": 93,
+        "right": 400,
+        "bottom": 117,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 290,
+        "y": 125,
+        "right": 400,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 158,
+        "right": 420,
+        "bottom": 900,
+        "w": 420,
+        "h": 742
+      },
+      "contentHeight": 742,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 20,
+          "y": 93,
+          "right": 400,
+          "bottom": 117,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 290,
+          "y": 125,
+          "right": 400,
+          "bottom": 149,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 3,
+      "headRowTops": [
+        61,
+        93,
+        125
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 218.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-dark-420": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 290,
+        "y": 125,
+        "right": 400,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 420,
+      "theme": "dark",
+      "id": "board-dark-420",
+      "viewport": {
+        "width": 420,
+        "height": 900,
+        "scrollWidth": 420,
+        "scrollHeight": 900
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 420,
+        "bottom": 53,
+        "w": 420,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 420,
+        "bottom": 158,
+        "w": 420,
+        "h": 105
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 400,
+        "bottom": 149,
+        "w": 380,
+        "h": 88
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 20,
+        "y": 93,
+        "right": 400,
+        "bottom": 117,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 20,
+        "y": 93,
+        "right": 400,
+        "bottom": 117,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 290,
+        "y": 125,
+        "right": 400,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 158,
+        "right": 420,
+        "bottom": 900,
+        "w": 420,
+        "h": 742
+      },
+      "contentHeight": 742,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 20,
+          "y": 93,
+          "right": 400,
+          "bottom": 117,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 290,
+          "y": 125,
+          "right": 400,
+          "bottom": 149,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 3,
+      "headRowTops": [
+        61,
+        93,
+        125
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 218.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-light-360": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 230,
+        "y": 125,
+        "right": 340,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 360,
+      "theme": "light",
+      "id": "board-light-360",
+      "viewport": {
+        "width": 360,
+        "height": 900,
+        "scrollWidth": 360,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 360,
+        "bottom": 53,
+        "w": 360,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 360,
+        "bottom": 158,
+        "w": 360,
+        "h": 105
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 340,
+        "bottom": 149,
+        "w": 320,
+        "h": 88
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 20,
+        "y": 93,
+        "right": 340,
+        "bottom": 117,
+        "w": 320,
+        "h": 24
+      },
+      "input": {
+        "x": 20,
+        "y": 93,
+        "right": 340,
+        "bottom": 117,
+        "w": 320,
+        "h": 24
+      },
+      "actions": {
+        "x": 230,
+        "y": 125,
+        "right": 340,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 158,
+        "right": 360,
+        "bottom": 900,
+        "w": 360,
+        "h": 742
+      },
+      "contentHeight": 742,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 20,
+          "y": 93,
+          "right": 340,
+          "bottom": 117,
+          "w": 320,
+          "h": 24
+        },
+        "density": {
+          "x": 230,
+          "y": 125,
+          "right": 340,
+          "bottom": 149,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 3,
+      "headRowTops": [
+        61,
+        93,
+        125
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 158.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 320,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-dark-360": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 230,
+        "y": 125,
+        "right": 340,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 360,
+      "theme": "dark",
+      "id": "board-dark-360",
+      "viewport": {
+        "width": 360,
+        "height": 900,
+        "scrollWidth": 360,
+        "scrollHeight": 900
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 360,
+        "bottom": 53,
+        "w": 360,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 360,
+        "bottom": 158,
+        "w": 360,
+        "h": 105
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 340,
+        "bottom": 149,
+        "w": 320,
+        "h": 88
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 20,
+        "y": 93,
+        "right": 340,
+        "bottom": 117,
+        "w": 320,
+        "h": 24
+      },
+      "input": {
+        "x": 20,
+        "y": 93,
+        "right": 340,
+        "bottom": 117,
+        "w": 320,
+        "h": 24
+      },
+      "actions": {
+        "x": 230,
+        "y": 125,
+        "right": 340,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 158,
+        "right": 360,
+        "bottom": 900,
+        "w": 360,
+        "h": 742
+      },
+      "contentHeight": 742,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 20,
+          "y": 93,
+          "right": 340,
+          "bottom": 117,
+          "w": 320,
+          "h": 24
+        },
+        "density": {
+          "x": 230,
+          "y": 125,
+          "right": 340,
+          "bottom": 149,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 3,
+      "headRowTops": [
+        61,
+        93,
+        125
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 158.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 320,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-light-320": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 190,
+        "y": 125,
+        "right": 300,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 320,
+      "theme": "light",
+      "id": "board-light-320",
+      "viewport": {
+        "width": 320,
+        "height": 900,
+        "scrollWidth": 320,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 320,
+        "bottom": 53,
+        "w": 320,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 320,
+        "bottom": 158,
+        "w": 320,
+        "h": 105
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 300,
+        "bottom": 149,
+        "w": 280,
+        "h": 88
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 20,
+        "y": 93,
+        "right": 300,
+        "bottom": 117,
+        "w": 280,
+        "h": 24
+      },
+      "input": {
+        "x": 20,
+        "y": 93,
+        "right": 300,
+        "bottom": 117,
+        "w": 280,
+        "h": 24
+      },
+      "actions": {
+        "x": 190,
+        "y": 125,
+        "right": 300,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 158,
+        "right": 320,
+        "bottom": 900,
+        "w": 320,
+        "h": 742
+      },
+      "contentHeight": 742,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 20,
+          "y": 93,
+          "right": 300,
+          "bottom": 117,
+          "w": 280,
+          "h": 24
+        },
+        "density": {
+          "x": 190,
+          "y": 125,
+          "right": 300,
+          "bottom": 149,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 3,
+      "headRowTops": [
+        61,
+        93,
+        125
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 118.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 280,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-dark-320": {
+      "page": "board",
+      "view": "board",
+      "density": {
+        "x": 190,
+        "y": 125,
+        "right": 300,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 320,
+      "theme": "dark",
+      "id": "board-dark-320",
+      "viewport": {
+        "width": 320,
+        "height": 900,
+        "scrollWidth": 320,
+        "scrollHeight": 900
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 320,
+        "bottom": 53,
+        "w": 320,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 320,
+        "bottom": 158,
+        "w": 320,
+        "h": 105
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 300,
+        "bottom": 149,
+        "w": 280,
+        "h": 88
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 20,
+        "y": 93,
+        "right": 300,
+        "bottom": 117,
+        "w": 280,
+        "h": 24
+      },
+      "input": {
+        "x": 20,
+        "y": 93,
+        "right": 300,
+        "bottom": 117,
+        "w": 280,
+        "h": 24
+      },
+      "actions": {
+        "x": 190,
+        "y": 125,
+        "right": 300,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 158,
+        "right": 320,
+        "bottom": 900,
+        "w": 320,
+        "h": 742
+      },
+      "contentHeight": 742,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 20,
+          "y": 93,
+          "right": 300,
+          "bottom": 117,
+          "w": 280,
+          "h": 24
+        },
+        "density": {
+          "x": 190,
+          "y": 125,
+          "right": 300,
+          "bottom": 149,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 3,
+      "headRowTops": [
+        61,
+        93,
+        125
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 118.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 280,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-compact-light-1440": {
+      "page": "board-compact",
+      "view": "board",
+      "density": {
+        "x": 1310,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 1440,
+      "theme": "light",
+      "id": "board-compact-light-1440",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1534
+      },
+      "dark": false,
+      "boardDensity": "compact",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 1440,
+        "bottom": 53,
+        "w": 1440,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 1440,
+        "bottom": 94,
+        "w": 1440,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 1400,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 1310,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 1440,
+        "bottom": 900,
+        "w": 1440,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 1310,
+          "y": 61,
+          "right": 1420,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 1238.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-compact-light-1024": {
+      "page": "board-compact",
+      "view": "board",
+      "density": {
+        "x": 894,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 1024,
+      "theme": "light",
+      "id": "board-compact-light-1024",
+      "viewport": {
+        "width": 1024,
+        "height": 900,
+        "scrollWidth": 1024,
+        "scrollHeight": 1118
+      },
+      "dark": false,
+      "boardDensity": "compact",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 1024,
+        "bottom": 53,
+        "w": 1024,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 1024,
+        "bottom": 94,
+        "w": 1024,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 984,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 894,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 1024,
+        "bottom": 900,
+        "w": 1024,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 894,
+          "y": 61,
+          "right": 1004,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 822.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-compact-light-560": {
+      "page": "board-compact",
+      "view": "board",
+      "density": {
+        "x": 430,
+        "y": 93,
+        "right": 540,
+        "bottom": 117,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 560,
+      "theme": "light",
+      "id": "board-compact-light-560",
+      "viewport": {
+        "width": 560,
+        "height": 900,
+        "scrollWidth": 560,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "compact",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 560,
+        "bottom": 53,
+        "w": 560,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 560,
+        "bottom": 126,
+        "w": 560,
+        "h": 73
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 540,
+        "bottom": 117,
+        "w": 520,
+        "h": 56
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 430,
+        "y": 93,
+        "right": 540,
+        "bottom": 117,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 126,
+        "right": 560,
+        "bottom": 900,
+        "w": 560,
+        "h": 774
+      },
+      "contentHeight": 774,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 430,
+          "y": 93,
+          "right": 540,
+          "bottom": 117,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 2,
+      "headRowTops": [
+        61,
+        93
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 358.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-compact-light-360": {
+      "page": "board-compact",
+      "view": "board",
+      "density": {
+        "x": 230,
+        "y": 125,
+        "right": 340,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": false,
+      "width": 360,
+      "theme": "light",
+      "id": "board-compact-light-360",
+      "viewport": {
+        "width": 360,
+        "height": 900,
+        "scrollWidth": 360,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "compact",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 360,
+        "bottom": 53,
+        "w": 360,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 360,
+        "bottom": 158,
+        "w": 360,
+        "h": 105
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 340,
+        "bottom": 149,
+        "w": 320,
+        "h": 88
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 20,
+        "y": 93,
+        "right": 340,
+        "bottom": 117,
+        "w": 320,
+        "h": 24
+      },
+      "input": {
+        "x": 20,
+        "y": 93,
+        "right": 340,
+        "bottom": 117,
+        "w": 320,
+        "h": 24
+      },
+      "actions": {
+        "x": 230,
+        "y": 125,
+        "right": 340,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 158,
+        "right": 360,
+        "bottom": 900,
+        "w": 360,
+        "h": 742
+      },
+      "contentHeight": 742,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 20,
+          "y": 93,
+          "right": 340,
+          "bottom": 117,
+          "w": 320,
+          "h": 24
+        },
+        "density": {
+          "x": 230,
+          "y": 125,
+          "right": 340,
+          "bottom": 149,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 3,
+      "headRowTops": [
+        61,
+        93,
+        125
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 158.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 320,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-open-light-1440": {
+      "page": "board-open",
+      "view": "board",
+      "density": {
+        "x": 1310,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": true,
+      "active": false,
+      "width": 1440,
+      "theme": "light",
+      "id": "board-open-light-1440",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1638
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "true",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 1440,
+        "bottom": 53,
+        "w": 1440,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 1440,
+        "bottom": 198,
+        "w": 1440,
+        "h": 145
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 1400,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 1310,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 198,
+        "right": 1440,
+        "bottom": 900,
+        "w": 1440,
+        "h": 702
+      },
+      "contentHeight": 702,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 1310,
+          "y": 61,
+          "right": 1420,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 1238.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-open-light-1024": {
+      "page": "board-open",
+      "view": "board",
+      "density": {
+        "x": 894,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": true,
+      "active": false,
+      "width": 1024,
+      "theme": "light",
+      "id": "board-open-light-1024",
+      "viewport": {
+        "width": 1024,
+        "height": 900,
+        "scrollWidth": 1024,
+        "scrollHeight": 1222
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "true",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 1024,
+        "bottom": 53,
+        "w": 1024,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 1024,
+        "bottom": 198,
+        "w": 1024,
+        "h": 145
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 984,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 894,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 198,
+        "right": 1024,
+        "bottom": 900,
+        "w": 1024,
+        "h": 702
+      },
+      "contentHeight": 702,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 894,
+          "y": 61,
+          "right": 1004,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 822.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-open-light-720": {
+      "page": "board-open",
+      "view": "board",
+      "density": {
+        "x": 590,
+        "y": 61,
+        "right": 700,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": true,
+      "active": false,
+      "width": 720,
+      "theme": "light",
+      "id": "board-open-light-720",
+      "viewport": {
+        "width": 720,
+        "height": 900,
+        "scrollWidth": 720,
+        "scrollHeight": 967
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "true",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 720,
+        "bottom": 53,
+        "w": 720,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 720,
+        "bottom": 247,
+        "w": 720,
+        "h": 194
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 700,
+        "bottom": 85,
+        "w": 680,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 590,
+        "y": 61,
+        "right": 700,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 247,
+        "right": 720,
+        "bottom": 900,
+        "w": 720,
+        "h": 653
+      },
+      "contentHeight": 653,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 590,
+          "y": 61,
+          "right": 700,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 518.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-open-light-560": {
+      "page": "board-open",
+      "view": "board",
+      "density": {
+        "x": 20,
+        "y": 93,
+        "right": 130,
+        "bottom": 117,
+        "w": 110,
+        "h": 24
+      },
+      "open": true,
+      "active": false,
+      "width": 560,
+      "theme": "light",
+      "id": "board-open-light-560",
+      "viewport": {
+        "width": 560,
+        "height": 900,
+        "scrollWidth": 560,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "true",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 560,
+        "bottom": 53,
+        "w": 560,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 560,
+        "bottom": 279,
+        "w": 560,
+        "h": 226
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 540,
+        "bottom": 117,
+        "w": 520,
+        "h": 56
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 101,
+        "y": 61,
+        "right": 481,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 20,
+        "y": 93,
+        "right": 540,
+        "bottom": 117,
+        "w": 520,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 279,
+        "right": 560,
+        "bottom": 900,
+        "w": 560,
+        "h": 621
+      },
+      "contentHeight": 621,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 101,
+          "y": 61,
+          "right": 481,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 20,
+          "y": 93,
+          "right": 130,
+          "bottom": 117,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 2,
+      "headRowTops": [
+        61,
+        93
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 358.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-open-light-480": {
+      "page": "board-open",
+      "view": "board",
+      "density": {
+        "x": 20,
+        "y": 125,
+        "right": 130,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "open": true,
+      "active": false,
+      "width": 480,
+      "theme": "light",
+      "id": "board-open-light-480",
+      "viewport": {
+        "width": 480,
+        "height": 900,
+        "scrollWidth": 480,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "true",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 480,
+        "bottom": 53,
+        "w": 480,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 480,
+        "bottom": 311,
+        "w": 480,
+        "h": 258
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 460,
+        "bottom": 149,
+        "w": 440,
+        "h": 88
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 20,
+        "y": 93,
+        "right": 400,
+        "bottom": 117,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 20,
+        "y": 93,
+        "right": 400,
+        "bottom": 117,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 20,
+        "y": 125,
+        "right": 460,
+        "bottom": 149,
+        "w": 440,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 311,
+        "right": 480,
+        "bottom": 900,
+        "w": 480,
+        "h": 589
+      },
+      "contentHeight": 589,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 20,
+          "y": 93,
+          "right": 400,
+          "bottom": 117,
+          "w": 380,
+          "h": 24
+        },
+        "density": {
+          "x": 20,
+          "y": 125,
+          "right": 130,
+          "bottom": 149,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 3,
+      "headRowTops": [
+        61,
+        93,
+        125
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 278.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-open-light-360": {
+      "page": "board-open",
+      "view": "board",
+      "density": {
+        "x": 20,
+        "y": 125,
+        "right": 130,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "open": true,
+      "active": false,
+      "width": 360,
+      "theme": "light",
+      "id": "board-open-light-360",
+      "viewport": {
+        "width": 360,
+        "height": 900,
+        "scrollWidth": 360,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "true",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 360,
+        "bottom": 53,
+        "w": 360,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 360,
+        "bottom": 388,
+        "w": 360,
+        "h": 335
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 340,
+        "bottom": 149,
+        "w": 320,
+        "h": 88
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 93,
+        "bottom": 85,
+        "w": 73,
+        "h": 24
+      },
+      "keyword": {
+        "x": 20,
+        "y": 93,
+        "right": 340,
+        "bottom": 117,
+        "w": 320,
+        "h": 24
+      },
+      "input": {
+        "x": 20,
+        "y": 93,
+        "right": 340,
+        "bottom": 117,
+        "w": 320,
+        "h": 24
+      },
+      "actions": {
+        "x": 20,
+        "y": 125,
+        "right": 340,
+        "bottom": 149,
+        "w": 320,
+        "h": 24
+      },
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 388,
+        "right": 360,
+        "bottom": 900,
+        "w": 360,
+        "h": 512
+      },
+      "contentHeight": 512,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 93,
+          "bottom": 85,
+          "w": 73,
+          "h": 24
+        },
+        "input": {
+          "x": 20,
+          "y": 93,
+          "right": 340,
+          "bottom": 117,
+          "w": 320,
+          "h": 24
+        },
+        "density": {
+          "x": 20,
+          "y": 125,
+          "right": 130,
+          "bottom": 149,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 3,
+      "headRowTops": [
+        61,
+        93,
+        125
+      ],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 158.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 320,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-active-light-1440": {
+      "page": "board-active",
+      "view": "board",
+      "density": {
+        "x": 1310,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": true,
+      "width": 1440,
+      "theme": "light",
+      "id": "board-active-light-1440",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 1534
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 1440,
+        "bottom": 53,
+        "w": 1440,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 1440,
+        "bottom": 94,
+        "w": 1440,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 1400,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 159,
+        "bottom": 85,
+        "w": 139,
+        "h": 24
+      },
+      "keyword": {
+        "x": 167,
+        "y": 61,
+        "right": 547,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 167,
+        "y": 61,
+        "right": 547,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 1240,
+        "y": 61,
+        "right": 1420,
+        "bottom": 85,
+        "w": 180,
+        "h": 24
+      },
+      "clear": {
+        "x": 1240,
+        "y": 61,
+        "right": 1304,
+        "bottom": 85,
+        "w": 64,
+        "h": 24
+      },
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板1",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 1440,
+        "bottom": 900,
+        "w": 1440,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 159,
+          "bottom": 85,
+          "w": 139,
+          "h": 24
+        },
+        "input": {
+          "x": 167,
+          "y": 61,
+          "right": 547,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "clear": {
+          "x": 1240,
+          "y": 61,
+          "right": 1304,
+          "bottom": 85,
+          "w": 64,
+          "h": 24
+        },
+        "density": {
+          "x": 1310,
+          "y": 61,
+          "right": 1420,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板1回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 1238.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-active-light-1024": {
+      "page": "board-active",
+      "view": "board",
+      "density": {
+        "x": 894,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": true,
+      "width": 1024,
+      "theme": "light",
+      "id": "board-active-light-1024",
+      "viewport": {
+        "width": 1024,
+        "height": 900,
+        "scrollWidth": 1024,
+        "scrollHeight": 1118
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 1024,
+        "bottom": 53,
+        "w": 1024,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 1024,
+        "bottom": 94,
+        "w": 1024,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 984,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 159,
+        "bottom": 85,
+        "w": 139,
+        "h": 24
+      },
+      "keyword": {
+        "x": 167,
+        "y": 61,
+        "right": 547,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 167,
+        "y": 61,
+        "right": 547,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 824,
+        "y": 61,
+        "right": 1004,
+        "bottom": 85,
+        "w": 180,
+        "h": 24
+      },
+      "clear": {
+        "x": 824,
+        "y": 61,
+        "right": 888,
+        "bottom": 85,
+        "w": 64,
+        "h": 24
+      },
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板1",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 1024,
+        "bottom": 900,
+        "w": 1024,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 159,
+          "bottom": 85,
+          "w": 139,
+          "h": 24
+        },
+        "input": {
+          "x": 167,
+          "y": 61,
+          "right": 547,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "clear": {
+          "x": 824,
+          "y": 61,
+          "right": 888,
+          "bottom": 85,
+          "w": 64,
+          "h": 24
+        },
+        "density": {
+          "x": 894,
+          "y": 61,
+          "right": 1004,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板1回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 822.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-active-light-720": {
+      "page": "board-active",
+      "view": "board",
+      "density": {
+        "x": 590,
+        "y": 61,
+        "right": 700,
+        "bottom": 85,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": true,
+      "width": 720,
+      "theme": "light",
+      "id": "board-active-light-720",
+      "viewport": {
+        "width": 720,
+        "height": 900,
+        "scrollWidth": 720,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 720,
+        "bottom": 53,
+        "w": 720,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 720,
+        "bottom": 94,
+        "w": 720,
+        "h": 41
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 700,
+        "bottom": 85,
+        "w": 680,
+        "h": 24
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 117,
+        "bottom": 85,
+        "w": 97,
+        "h": 24
+      },
+      "keyword": {
+        "x": 125,
+        "y": 61,
+        "right": 505,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 125,
+        "y": 61,
+        "right": 505,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 560,
+        "y": 61,
+        "right": 700,
+        "bottom": 85,
+        "w": 140,
+        "h": 24
+      },
+      "clear": {
+        "x": 560,
+        "y": 61,
+        "right": 584,
+        "bottom": 85,
+        "w": 24,
+        "h": 24
+      },
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板1",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 94,
+        "right": 720,
+        "bottom": 900,
+        "w": 720,
+        "h": 806
+      },
+      "contentHeight": 806,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 117,
+          "bottom": 85,
+          "w": 97,
+          "h": 24
+        },
+        "input": {
+          "x": 125,
+          "y": 61,
+          "right": 505,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "clear": {
+          "x": 560,
+          "y": 61,
+          "right": 584,
+          "bottom": 85,
+          "w": 24,
+          "h": 24
+        },
+        "density": {
+          "x": 590,
+          "y": 61,
+          "right": 700,
+          "bottom": 85,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 1,
+      "headRowTops": [
+        61
+      ],
+      "tailRows": 0,
+      "tabsText": "看板1回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 518.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-active-light-560": {
+      "page": "board-active",
+      "view": "board",
+      "density": {
+        "x": 430,
+        "y": 93,
+        "right": 540,
+        "bottom": 117,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": true,
+      "width": 560,
+      "theme": "light",
+      "id": "board-active-light-560",
+      "viewport": {
+        "width": 560,
+        "height": 900,
+        "scrollWidth": 560,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 560,
+        "bottom": 53,
+        "w": 560,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 560,
+        "bottom": 126,
+        "w": 560,
+        "h": 73
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 540,
+        "bottom": 117,
+        "w": 520,
+        "h": 56
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 117,
+        "bottom": 85,
+        "w": 97,
+        "h": 24
+      },
+      "keyword": {
+        "x": 125,
+        "y": 61,
+        "right": 505,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 125,
+        "y": 61,
+        "right": 505,
+        "bottom": 85,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 400,
+        "y": 93,
+        "right": 540,
+        "bottom": 117,
+        "w": 140,
+        "h": 24
+      },
+      "clear": {
+        "x": 400,
+        "y": 93,
+        "right": 424,
+        "bottom": 117,
+        "w": 24,
+        "h": 24
+      },
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板1",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 126,
+        "right": 560,
+        "bottom": 900,
+        "w": 560,
+        "h": 774
+      },
+      "contentHeight": 774,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 117,
+          "bottom": 85,
+          "w": 97,
+          "h": 24
+        },
+        "input": {
+          "x": 125,
+          "y": 61,
+          "right": 505,
+          "bottom": 85,
+          "w": 380,
+          "h": 24
+        },
+        "clear": {
+          "x": 400,
+          "y": 93,
+          "right": 424,
+          "bottom": 117,
+          "w": 24,
+          "h": 24
+        },
+        "density": {
+          "x": 430,
+          "y": 93,
+          "right": 540,
+          "bottom": 117,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 2,
+      "headRowTops": [
+        61,
+        93
+      ],
+      "tailRows": 0,
+      "tabsText": "看板1回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 358.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-active-light-480": {
+      "page": "board-active",
+      "view": "board",
+      "density": {
+        "x": 350,
+        "y": 125,
+        "right": 460,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": true,
+      "width": 480,
+      "theme": "light",
+      "id": "board-active-light-480",
+      "viewport": {
+        "width": 480,
+        "height": 900,
+        "scrollWidth": 480,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 480,
+        "bottom": 53,
+        "w": 480,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 480,
+        "bottom": 158,
+        "w": 480,
+        "h": 105
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 460,
+        "bottom": 149,
+        "w": 440,
+        "h": 88
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 117,
+        "bottom": 85,
+        "w": 97,
+        "h": 24
+      },
+      "keyword": {
+        "x": 20,
+        "y": 93,
+        "right": 400,
+        "bottom": 117,
+        "w": 380,
+        "h": 24
+      },
+      "input": {
+        "x": 20,
+        "y": 93,
+        "right": 400,
+        "bottom": 117,
+        "w": 380,
+        "h": 24
+      },
+      "actions": {
+        "x": 320,
+        "y": 125,
+        "right": 460,
+        "bottom": 149,
+        "w": 140,
+        "h": 24
+      },
+      "clear": {
+        "x": 320,
+        "y": 125,
+        "right": 344,
+        "bottom": 149,
+        "w": 24,
+        "h": 24
+      },
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板1",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 158,
+        "right": 480,
+        "bottom": 900,
+        "w": 480,
+        "h": 742
+      },
+      "contentHeight": 742,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 117,
+          "bottom": 85,
+          "w": 97,
+          "h": 24
+        },
+        "input": {
+          "x": 20,
+          "y": 93,
+          "right": 400,
+          "bottom": 117,
+          "w": 380,
+          "h": 24
+        },
+        "clear": {
+          "x": 320,
+          "y": 125,
+          "right": 344,
+          "bottom": 149,
+          "w": 24,
+          "h": 24
+        },
+        "density": {
+          "x": 350,
+          "y": 125,
+          "right": 460,
+          "bottom": 149,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 3,
+      "headRowTops": [
+        61,
+        93,
+        125
+      ],
+      "tailRows": 0,
+      "tabsText": "看板1回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 278.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 380,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "board-active-light-360": {
+      "page": "board-active",
+      "view": "board",
+      "density": {
+        "x": 230,
+        "y": 125,
+        "right": 340,
+        "bottom": 149,
+        "w": 110,
+        "h": 24
+      },
+      "open": false,
+      "active": true,
+      "width": 360,
+      "theme": "light",
+      "id": "board-active-light-360",
+      "viewport": {
+        "width": 360,
+        "height": 900,
+        "scrollWidth": 360,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "false",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 360,
+        "bottom": 53,
+        "w": 360,
+        "h": 53
+      },
+      "filters": {
+        "x": 0,
+        "y": 53,
+        "right": 360,
+        "bottom": 158,
+        "w": 360,
+        "h": 105
+      },
+      "head": {
+        "x": 20,
+        "y": 61,
+        "right": 340,
+        "bottom": 149,
+        "w": 320,
+        "h": 88
+      },
+      "tail": null,
+      "toggle": {
+        "x": 20,
+        "y": 61,
+        "right": 117,
+        "bottom": 85,
+        "w": 97,
+        "h": 24
+      },
+      "keyword": {
+        "x": 20,
+        "y": 93,
+        "right": 340,
+        "bottom": 117,
+        "w": 320,
+        "h": 24
+      },
+      "input": {
+        "x": 20,
+        "y": 93,
+        "right": 340,
+        "bottom": 117,
+        "w": 320,
+        "h": 24
+      },
+      "actions": {
+        "x": 200,
+        "y": 125,
+        "right": 340,
+        "bottom": 149,
+        "w": 140,
+        "h": 24
+      },
+      "clear": {
+        "x": 200,
+        "y": 125,
+        "right": 224,
+        "bottom": 149,
+        "w": 24,
+        "h": 24
+      },
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板1",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 158,
+        "right": 360,
+        "bottom": 900,
+        "w": 360,
+        "h": 742
+      },
+      "contentHeight": 742,
+      "boxes": {
+        "toggle": {
+          "x": 20,
+          "y": 61,
+          "right": 117,
+          "bottom": 85,
+          "w": 97,
+          "h": 24
+        },
+        "input": {
+          "x": 20,
+          "y": 93,
+          "right": 340,
+          "bottom": 117,
+          "w": 320,
+          "h": 24
+        },
+        "clear": {
+          "x": 200,
+          "y": 125,
+          "right": 224,
+          "bottom": 149,
+          "w": 24,
+          "h": 24
+        },
+        "density": {
+          "x": 230,
+          "y": 125,
+          "right": 340,
+          "bottom": 149,
+          "w": 110,
+          "h": 24
+        },
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [
+        "tabs"
+      ],
+      "headRows": 3,
+      "headRowTops": [
+        61,
+        93,
+        125
+      ],
+      "tailRows": 0,
+      "tabsText": "看板1回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": 158.33,
+      "tabsIsRightmost": false,
+      "toggleHeight": 24,
+      "tabsHeight": 36,
+      "densityHeight": 24,
+      "inputWidth": 320,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "trash-light-1440": {
+      "page": "trash",
+      "view": "trash",
+      "density": null,
+      "open": false,
+      "active": false,
+      "width": 1440,
+      "theme": "light",
+      "id": "trash-light-1440",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 1440,
+        "bottom": 53,
+        "w": 1440,
+        "h": 53
+      },
+      "filters": null,
+      "head": null,
+      "tail": null,
+      "toggle": null,
+      "keyword": null,
+      "input": null,
+      "actions": null,
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 53,
+        "right": 1440,
+        "bottom": 900,
+        "w": 1440,
+        "h": 847
+      },
+      "contentHeight": 847,
+      "boxes": {
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [],
+      "headRows": 0,
+      "headRowTops": [],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": null,
+      "tabsIsRightmost": true,
+      "toggleHeight": null,
+      "tabsHeight": 36,
+      "densityHeight": null,
+      "inputWidth": null,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "trash-dark-1440": {
+      "page": "trash",
+      "view": "trash",
+      "density": null,
+      "open": false,
+      "active": false,
+      "width": 1440,
+      "theme": "dark",
+      "id": "trash-dark-1440",
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "scrollWidth": 1440,
+        "scrollHeight": 900
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 1440,
+        "bottom": 53,
+        "w": 1440,
+        "h": 53
+      },
+      "filters": null,
+      "head": null,
+      "tail": null,
+      "toggle": null,
+      "keyword": null,
+      "input": null,
+      "actions": null,
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 53,
+        "right": 1440,
+        "bottom": 900,
+        "w": 1440,
+        "h": 847
+      },
+      "contentHeight": 847,
+      "boxes": {
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [],
+      "headRows": 0,
+      "headRowTops": [],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": null,
+      "tabsIsRightmost": true,
+      "toggleHeight": null,
+      "tabsHeight": 36,
+      "densityHeight": null,
+      "inputWidth": null,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "trash-light-1024": {
+      "page": "trash",
+      "view": "trash",
+      "density": null,
+      "open": false,
+      "active": false,
+      "width": 1024,
+      "theme": "light",
+      "id": "trash-light-1024",
+      "viewport": {
+        "width": 1024,
+        "height": 900,
+        "scrollWidth": 1024,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 1024,
+        "bottom": 53,
+        "w": 1024,
+        "h": 53
+      },
+      "filters": null,
+      "head": null,
+      "tail": null,
+      "toggle": null,
+      "keyword": null,
+      "input": null,
+      "actions": null,
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 53,
+        "right": 1024,
+        "bottom": 900,
+        "w": 1024,
+        "h": 847
+      },
+      "contentHeight": 847,
+      "boxes": {
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [],
+      "headRows": 0,
+      "headRowTops": [],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": null,
+      "tabsIsRightmost": true,
+      "toggleHeight": null,
+      "tabsHeight": 36,
+      "densityHeight": null,
+      "inputWidth": null,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "trash-dark-1024": {
+      "page": "trash",
+      "view": "trash",
+      "density": null,
+      "open": false,
+      "active": false,
+      "width": 1024,
+      "theme": "dark",
+      "id": "trash-dark-1024",
+      "viewport": {
+        "width": 1024,
+        "height": 900,
+        "scrollWidth": 1024,
+        "scrollHeight": 900
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 1024,
+        "bottom": 53,
+        "w": 1024,
+        "h": 53
+      },
+      "filters": null,
+      "head": null,
+      "tail": null,
+      "toggle": null,
+      "keyword": null,
+      "input": null,
+      "actions": null,
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 53,
+        "right": 1024,
+        "bottom": 900,
+        "w": 1024,
+        "h": 847
+      },
+      "contentHeight": 847,
+      "boxes": {
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [],
+      "headRows": 0,
+      "headRowTops": [],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": null,
+      "tabsIsRightmost": true,
+      "toggleHeight": null,
+      "tabsHeight": 36,
+      "densityHeight": null,
+      "inputWidth": null,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "trash-light-640": {
+      "page": "trash",
+      "view": "trash",
+      "density": null,
+      "open": false,
+      "active": false,
+      "width": 640,
+      "theme": "light",
+      "id": "trash-light-640",
+      "viewport": {
+        "width": 640,
+        "height": 900,
+        "scrollWidth": 640,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 640,
+        "bottom": 53,
+        "w": 640,
+        "h": 53
+      },
+      "filters": null,
+      "head": null,
+      "tail": null,
+      "toggle": null,
+      "keyword": null,
+      "input": null,
+      "actions": null,
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 53,
+        "right": 640,
+        "bottom": 900,
+        "w": 640,
+        "h": 847
+      },
+      "contentHeight": 847,
+      "boxes": {
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [],
+      "headRows": 0,
+      "headRowTops": [],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": null,
+      "tabsIsRightmost": true,
+      "toggleHeight": null,
+      "tabsHeight": 36,
+      "densityHeight": null,
+      "inputWidth": null,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "trash-dark-640": {
+      "page": "trash",
+      "view": "trash",
+      "density": null,
+      "open": false,
+      "active": false,
+      "width": 640,
+      "theme": "dark",
+      "id": "trash-dark-640",
+      "viewport": {
+        "width": 640,
+        "height": 900,
+        "scrollWidth": 640,
+        "scrollHeight": 900
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 640,
+        "bottom": 53,
+        "w": 640,
+        "h": 53
+      },
+      "filters": null,
+      "head": null,
+      "tail": null,
+      "toggle": null,
+      "keyword": null,
+      "input": null,
+      "actions": null,
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 53,
+        "right": 640,
+        "bottom": 900,
+        "w": 640,
+        "h": 847
+      },
+      "contentHeight": 847,
+      "boxes": {
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [],
+      "headRows": 0,
+      "headRowTops": [],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": null,
+      "tabsIsRightmost": true,
+      "toggleHeight": null,
+      "tabsHeight": 36,
+      "densityHeight": null,
+      "inputWidth": null,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "trash-light-480": {
+      "page": "trash",
+      "view": "trash",
+      "density": null,
+      "open": false,
+      "active": false,
+      "width": 480,
+      "theme": "light",
+      "id": "trash-light-480",
+      "viewport": {
+        "width": 480,
+        "height": 900,
+        "scrollWidth": 480,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 480,
+        "bottom": 53,
+        "w": 480,
+        "h": 53
+      },
+      "filters": null,
+      "head": null,
+      "tail": null,
+      "toggle": null,
+      "keyword": null,
+      "input": null,
+      "actions": null,
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 53,
+        "right": 480,
+        "bottom": 900,
+        "w": 480,
+        "h": 847
+      },
+      "contentHeight": 847,
+      "boxes": {
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [],
+      "headRows": 0,
+      "headRowTops": [],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": null,
+      "tabsIsRightmost": true,
+      "toggleHeight": null,
+      "tabsHeight": 36,
+      "densityHeight": null,
+      "inputWidth": null,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "trash-dark-480": {
+      "page": "trash",
+      "view": "trash",
+      "density": null,
+      "open": false,
+      "active": false,
+      "width": 480,
+      "theme": "dark",
+      "id": "trash-dark-480",
+      "viewport": {
+        "width": 480,
+        "height": 900,
+        "scrollWidth": 480,
+        "scrollHeight": 900
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 480,
+        "bottom": 53,
+        "w": 480,
+        "h": 53
+      },
+      "filters": null,
+      "head": null,
+      "tail": null,
+      "toggle": null,
+      "keyword": null,
+      "input": null,
+      "actions": null,
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 53,
+        "right": 480,
+        "bottom": 900,
+        "w": 480,
+        "h": 847
+      },
+      "contentHeight": 847,
+      "boxes": {
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [],
+      "headRows": 0,
+      "headRowTops": [],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": null,
+      "tabsIsRightmost": true,
+      "toggleHeight": null,
+      "tabsHeight": 36,
+      "densityHeight": null,
+      "inputWidth": null,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "trash-light-360": {
+      "page": "trash",
+      "view": "trash",
+      "density": null,
+      "open": false,
+      "active": false,
+      "width": 360,
+      "theme": "light",
+      "id": "trash-light-360",
+      "viewport": {
+        "width": 360,
+        "height": 900,
+        "scrollWidth": 360,
+        "scrollHeight": 900
+      },
+      "dark": false,
+      "boardDensity": "detailed",
+      "filterOpen": "",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 360,
+        "bottom": 53,
+        "w": 360,
+        "h": 53
+      },
+      "filters": null,
+      "head": null,
+      "tail": null,
+      "toggle": null,
+      "keyword": null,
+      "input": null,
+      "actions": null,
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 53,
+        "right": 360,
+        "bottom": 900,
+        "w": 360,
+        "h": 847
+      },
+      "contentHeight": 847,
+      "boxes": {
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [],
+      "headRows": 0,
+      "headRowTops": [],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": null,
+      "tabsIsRightmost": true,
+      "toggleHeight": null,
+      "tabsHeight": 36,
+      "densityHeight": null,
+      "inputWidth": null,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    },
+    "trash-dark-360": {
+      "page": "trash",
+      "view": "trash",
+      "density": null,
+      "open": false,
+      "active": false,
+      "width": 360,
+      "theme": "dark",
+      "id": "trash-dark-360",
+      "viewport": {
+        "width": 360,
+        "height": 900,
+        "scrollWidth": 360,
+        "scrollHeight": 900
+      },
+      "dark": true,
+      "boardDensity": "detailed",
+      "filterOpen": "",
+      "header": {
+        "x": 0,
+        "y": 0,
+        "right": 360,
+        "bottom": 53,
+        "w": 360,
+        "h": 53
+      },
+      "filters": null,
+      "head": null,
+      "tail": null,
+      "toggle": null,
+      "keyword": null,
+      "input": null,
+      "actions": null,
+      "clear": null,
+      "tabs": {
+        "x": 20,
+        "y": 8,
+        "right": 201.67,
+        "bottom": 44,
+        "w": 181.67,
+        "h": 36
+      },
+      "tabButtons": [
+        {
+          "text": "看板6",
+          "selected": "false",
+          "title": "",
+          "rect": {
+            "x": 24,
+            "y": 12,
+            "right": 97.42,
+            "bottom": 40,
+            "w": 73.42,
+            "h": 28
+          },
+          "overflow": false
+        },
+        {
+          "text": "回收站752",
+          "selected": "true",
+          "title": "",
+          "rect": {
+            "x": 99.42,
+            "y": 12,
+            "right": 197.67,
+            "bottom": 40,
+            "w": 98.25,
+            "h": 28
+          },
+          "overflow": false
+        }
+      ],
+      "content": {
+        "x": 0,
+        "y": 53,
+        "right": 360,
+        "bottom": 900,
+        "w": 360,
+        "h": 847
+      },
+      "contentHeight": 847,
+      "boxes": {
+        "tabs": {
+          "x": 20,
+          "y": 8,
+          "right": 201.67,
+          "bottom": 44,
+          "w": 181.67,
+          "h": 36
+        }
+      },
+      "overlapPairs": [],
+      "maxPairOverlap": 0,
+      "scrollClipped": [],
+      "outsideViewport": [],
+      "outsideFilters": [],
+      "headRows": 0,
+      "headRowTops": [],
+      "tailRows": 0,
+      "tabsText": "看板6回收站752",
+      "headerPresent": true,
+      "tabsInsideFilters": false,
+      "tabsRightGapToFilters": null,
+      "tabsIsRightmost": true,
+      "toggleHeight": null,
+      "tabsHeight": 36,
+      "densityHeight": null,
+      "inputWidth": null,
+      "filterHorizontalOverflow": false,
+      "bodyHasHorizontalOverflow": false
+    }
+  },
+  "checks": {
+    "pass": 0,
+    "fail": 0
+  },
+  "failures": [],
+  "shots": [
+    "shots/board-light-1440.png",
+    "shots/board-dark-1440.png",
+    "shots/board-light-1024.png",
+    "shots/board-dark-1024.png",
+    "shots/board-light-640.png",
+    "shots/board-light-480.png",
+    "shots/board-dark-480.png",
+    "shots/board-light-360.png",
+    "shots/board-compact-light-1440.png",
+    "shots/board-open-light-1440.png",
+    "shots/board-active-light-1440.png",
+    "shots/board-active-light-1024.png",
+    "shots/trash-light-1440.png",
+    "shots/trash-dark-1440.png",
+    "shots/trash-dark-1024.png",
+    "shots/trash-light-480.png"
+  ],
+  "chrome": "Chrome/159.0.8154.113"
+}

@@ -1,0 +1,524 @@
+(node:25492) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] ctx.inject unavailable; commander task @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false,
+  taskMention: false
+}
+PASS 顶部独立“看板/回收站”行已移除（无 .dshc-board-header）
+PASS 视图切换位于筛选栏内部（.dshc-board-filters）
+PASS 视图切换是筛选行右侧尾组的最后一项（DOM 最右）
+PASS 筛选 / 搜索 / 详细紧凑仍在同一行，顺序为 筛选→搜索→尾组(清空+密度+视图切换) — tail=[dshc-board-filter-actions | dshc-board-tabs]
+PASS 看板视图无重复控件：只有一个 tablist / 两个 tab / 两个密度按钮 / 一个筛选折叠按钮
+PASS 两个视图 tab 名称、计数正确（看板 6 / 回收站 752） — 看板6 / 回收站752
+PASS 默认看板 tab active 且 aria-selected 正确
+PASS tablist 有可访问名称，tab 是原生 button 且带 hover 提示（title） — 看板 | 看板：按列查看当前任务 / 回收站：已归档或已取消的任务
+PASS 密度切换仍在（详细/紧凑各一枚、详细默认高亮）
+PASS 回收站 tab 可聚焦（键盘可达，tabIndex 0）
+PASS 点击回收站：切换到回收站视图，归档列表渲染（2 条）且看板列隐藏 — archiveCards=2
+PASS 回收站 tab active 切换（aria-selected / data-active 互斥）
+PASS 切换视图后焦点仍留在回收站 tab 上（同一个 DOM 节点，未重建） — active=dshc-board-tab
+PASS 回收站视图保留同一筛选行的右侧切换（看板专用筛选/搜索/密度控件不重复出现） — trash toolbar = filter row shell + view tabs only
+PASS 回收站自身的搜索与状态筛选仍在且可用 — chips=3
+PASS 回收站搜索仍可输入（受控 input 值同步） — 已归档
+PASS 回收站状态筛选仍向 Host 发 archived 查询 — {"limit":60,"status":"archived"}
+PASS 点击看板切回：看板列/卡片恢复且焦点留在看板 tab（同一节点） — cards=6 active=dshc-board-tab
+PASS 切回看板后筛选/搜索/密度控件恢复（无缺失）
+PASS 详细/紧凑仍可用：点紧凑 → data-density=compact、aria-pressed、卡片切紧凑 — density=compact
+PASS 回收站往返后全局密度保持不变（compact）且 tab 节点仍是原来的
+PASS 点详细恢复 detailed
+PASS 筛选折叠按钮仍可用：点击展开面板（aria-expanded=true，grid 可见） — grid=false
+PASS 再点收起筛选面板
+PASS 看板搜索仍可用：输入关键词后过滤卡片，输入框保持焦点 — cards=1
+PASS 看板计数在筛选后与可见卡片一致（沿用既有口径：看板计数=当前分组卡片数） — count=1 cards=1
+PASS 筛选激活后清空按钮出现且可用了、密度与视图切换仍在同一行 — clear enabled
+PASS 切到回收站再切回：关键词筛选状态与输入值保持
+PASS 清空筛选恢复全部 6 张卡，计数回到 6
+PASS 无重复 / 丢失入口：tablist 1 个、tab 2 个、密度选项 2 个、筛选折叠 1 个、搜索 1 个
+PASS 视图切换按钮的 focus-visible 样式写在 STYLES 中
+[view-tabs] Chrome: Chrome/159.0.8154.113 | mode=after | client=daf7dbe04b79
+[view-tabs] board-light-1440: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-light-1440: 页面无横向溢出 — doc=1440/1440 filtersOverflow=false
+PASS board-light-1440: 筛选行控件互不重叠 — overlap=0 
+PASS board-light-1440: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-light-1440: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-light-1440: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-light-1440: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-light-1440: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-light-1440: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-light-1440: 关键词仍可收缩（输入框宽度 70–380） — inputW=380
+PASS board-light-1440: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-dark-1440: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-dark-1440: 页面无横向溢出 — doc=1440/1440 filtersOverflow=false
+PASS board-dark-1440: 筛选行控件互不重叠 — overlap=0 
+PASS board-dark-1440: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-dark-1440: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-dark-1440: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-dark-1440: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-dark-1440: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-dark-1440: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-dark-1440: 关键词仍可收缩（输入框宽度 70–380） — inputW=380
+PASS board-dark-1440: 主题/密度/视图与场景一致 — dark=true density=detailed view=board
+[view-tabs] board-light-1024: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-light-1024: 页面无横向溢出 — doc=1024/1024 filtersOverflow=false
+PASS board-light-1024: 筛选行控件互不重叠 — overlap=0 
+PASS board-light-1024: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-light-1024: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-light-1024: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-light-1024: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-light-1024: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-light-1024: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-light-1024: 关键词仍可收缩（输入框宽度 70–380） — inputW=380
+PASS board-light-1024: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-dark-1024: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-dark-1024: 页面无横向溢出 — doc=1024/1024 filtersOverflow=false
+PASS board-dark-1024: 筛选行控件互不重叠 — overlap=0 
+PASS board-dark-1024: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-dark-1024: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-dark-1024: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-dark-1024: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-dark-1024: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-dark-1024: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-dark-1024: 关键词仍可收缩（输入框宽度 70–380） — inputW=380
+PASS board-dark-1024: 主题/密度/视图与场景一致 — dark=true density=detailed view=board
+[view-tabs] board-light-900: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-light-900: 页面无横向溢出 — doc=900/900 filtersOverflow=false
+PASS board-light-900: 筛选行控件互不重叠 — overlap=0 
+PASS board-light-900: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-light-900: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-light-900: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-light-900: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-light-900: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-light-900: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-light-900: 关键词仍可收缩（输入框宽度 70–380） — inputW=380
+PASS board-light-900: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-dark-900: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-dark-900: 页面无横向溢出 — doc=900/900 filtersOverflow=false
+PASS board-dark-900: 筛选行控件互不重叠 — overlap=0 
+PASS board-dark-900: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-dark-900: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-dark-900: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-dark-900: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-dark-900: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-dark-900: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-dark-900: 关键词仍可收缩（输入框宽度 70–380） — inputW=380
+PASS board-dark-900: 主题/密度/视图与场景一致 — dark=true density=detailed view=board
+[view-tabs] board-light-800: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-light-800: 页面无横向溢出 — doc=800/800 filtersOverflow=false
+PASS board-light-800: 筛选行控件互不重叠 — overlap=0 
+PASS board-light-800: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-light-800: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-light-800: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-light-800: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-light-800: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-light-800: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-light-800: 关键词仍可收缩（输入框宽度 70–380） — inputW=380
+PASS board-light-800: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-dark-800: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-dark-800: 页面无横向溢出 — doc=800/800 filtersOverflow=false
+PASS board-dark-800: 筛选行控件互不重叠 — overlap=0 
+PASS board-dark-800: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-dark-800: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-dark-800: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-dark-800: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-dark-800: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-dark-800: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-dark-800: 关键词仍可收缩（输入框宽度 70–380） — inputW=380
+PASS board-dark-800: 主题/密度/视图与场景一致 — dark=true density=detailed view=board
+[view-tabs] board-light-720: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-light-720: 页面无横向溢出 — doc=720/720 filtersOverflow=false
+PASS board-light-720: 筛选行控件互不重叠 — overlap=0 
+PASS board-light-720: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-light-720: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-light-720: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-light-720: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-light-720: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-light-720: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-light-720: 关键词仍可收缩（输入框宽度 70–380） — inputW=314.47
+PASS board-light-720: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-dark-720: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-dark-720: 页面无横向溢出 — doc=720/720 filtersOverflow=false
+PASS board-dark-720: 筛选行控件互不重叠 — overlap=0 
+PASS board-dark-720: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-dark-720: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-dark-720: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-dark-720: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-dark-720: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-dark-720: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-dark-720: 关键词仍可收缩（输入框宽度 70–380） — inputW=314.47
+PASS board-dark-720: 主题/密度/视图与场景一致 — dark=true density=detailed view=board
+[view-tabs] board-light-640: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-light-640: 页面无横向溢出 — doc=640/640 filtersOverflow=false
+PASS board-light-640: 筛选行控件互不重叠 — overlap=0 
+PASS board-light-640: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-light-640: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-light-640: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-light-640: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-light-640: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-light-640: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-light-640: 关键词仍可收缩（输入框宽度 70–380） — inputW=234.47
+PASS board-light-640: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-dark-640: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-dark-640: 页面无横向溢出 — doc=640/640 filtersOverflow=false
+PASS board-dark-640: 筛选行控件互不重叠 — overlap=0 
+PASS board-dark-640: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-dark-640: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-dark-640: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-dark-640: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-dark-640: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-dark-640: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-dark-640: 关键词仍可收缩（输入框宽度 70–380） — inputW=234.47
+PASS board-dark-640: 主题/密度/视图与场景一致 — dark=true density=detailed view=board
+[view-tabs] board-light-560: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-light-560: 页面无横向溢出 — doc=560/560 filtersOverflow=false
+PASS board-light-560: 筛选行控件互不重叠 — overlap=0 
+PASS board-light-560: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-light-560: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-light-560: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-light-560: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-light-560: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-light-560: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-light-560: 关键词仍可收缩（输入框宽度 70–380） — inputW=154.47
+PASS board-light-560: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-dark-560: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-dark-560: 页面无横向溢出 — doc=560/560 filtersOverflow=false
+PASS board-dark-560: 筛选行控件互不重叠 — overlap=0 
+PASS board-dark-560: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-dark-560: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-dark-560: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-dark-560: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-dark-560: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-dark-560: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-dark-560: 关键词仍可收缩（输入框宽度 70–380） — inputW=154.47
+PASS board-dark-560: 主题/密度/视图与场景一致 — dark=true density=detailed view=board
+[view-tabs] board-light-480: header=- filters=73 contentTop=73 headRows=2 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-light-480: 页面无横向溢出 — doc=480/480 filtersOverflow=false
+PASS board-light-480: 筛选行控件互不重叠 — overlap=0 
+PASS board-light-480: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-light-480: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-light-480: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-light-480: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-light-480: 窄宽（≤480）刻意整组换到第二行、尾组右对齐、仍无溢出/重叠 — rows=2 headH=56
+PASS board-light-480: 筛选行高 73px、内容起点 y=73（无顶部 header） — filtersH=73 contentTop=73
+PASS board-light-480: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-dark-480: header=- filters=73 contentTop=73 headRows=2 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-dark-480: 页面无横向溢出 — doc=480/480 filtersOverflow=false
+PASS board-dark-480: 筛选行控件互不重叠 — overlap=0 
+PASS board-dark-480: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-dark-480: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-dark-480: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-dark-480: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-dark-480: 窄宽（≤480）刻意整组换到第二行、尾组右对齐、仍无溢出/重叠 — rows=2 headH=56
+PASS board-dark-480: 筛选行高 73px、内容起点 y=73（无顶部 header） — filtersH=73 contentTop=73
+PASS board-dark-480: 主题/密度/视图与场景一致 — dark=true density=detailed view=board
+[view-tabs] board-light-420: header=- filters=73 contentTop=73 headRows=2 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-light-420: 页面无横向溢出 — doc=420/420 filtersOverflow=false
+PASS board-light-420: 筛选行控件互不重叠 — overlap=0 
+PASS board-light-420: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-light-420: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-light-420: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-light-420: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-light-420: 窄宽（≤480）刻意整组换到第二行、尾组右对齐、仍无溢出/重叠 — rows=2 headH=56
+PASS board-light-420: 筛选行高 73px、内容起点 y=73（无顶部 header） — filtersH=73 contentTop=73
+PASS board-light-420: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-dark-420: header=- filters=73 contentTop=73 headRows=2 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-dark-420: 页面无横向溢出 — doc=420/420 filtersOverflow=false
+PASS board-dark-420: 筛选行控件互不重叠 — overlap=0 
+PASS board-dark-420: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-dark-420: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-dark-420: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-dark-420: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-dark-420: 窄宽（≤480）刻意整组换到第二行、尾组右对齐、仍无溢出/重叠 — rows=2 headH=56
+PASS board-dark-420: 筛选行高 73px、内容起点 y=73（无顶部 header） — filtersH=73 contentTop=73
+PASS board-dark-420: 主题/密度/视图与场景一致 — dark=true density=detailed view=board
+[view-tabs] board-light-360: header=- filters=73 contentTop=73 headRows=2 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-light-360: 页面无横向溢出 — doc=360/360 filtersOverflow=false
+PASS board-light-360: 筛选行控件互不重叠 — overlap=0 
+PASS board-light-360: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-light-360: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-light-360: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-light-360: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-light-360: 窄宽（≤480）刻意整组换到第二行、尾组右对齐、仍无溢出/重叠 — rows=2 headH=56
+PASS board-light-360: 筛选行高 73px、内容起点 y=73（无顶部 header） — filtersH=73 contentTop=73
+PASS board-light-360: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-dark-360: header=- filters=73 contentTop=73 headRows=2 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-dark-360: 页面无横向溢出 — doc=360/360 filtersOverflow=false
+PASS board-dark-360: 筛选行控件互不重叠 — overlap=0 
+PASS board-dark-360: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-dark-360: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-dark-360: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-dark-360: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-dark-360: 窄宽（≤480）刻意整组换到第二行、尾组右对齐、仍无溢出/重叠 — rows=2 headH=56
+PASS board-dark-360: 筛选行高 73px、内容起点 y=73（无顶部 header） — filtersH=73 contentTop=73
+PASS board-dark-360: 主题/密度/视图与场景一致 — dark=true density=detailed view=board
+[view-tabs] board-light-320: header=- filters=73 contentTop=73 headRows=2 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-light-320: 页面无横向溢出 — doc=320/320 filtersOverflow=false
+PASS board-light-320: 筛选行控件互不重叠 — overlap=0 
+PASS board-light-320: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-light-320: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-light-320: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-light-320: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-light-320: 窄宽（≤480）刻意整组换到第二行、尾组右对齐、仍无溢出/重叠 — rows=2 headH=56
+PASS board-light-320: 筛选行高 73px、内容起点 y=73（无顶部 header） — filtersH=73 contentTop=73
+PASS board-light-320: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-dark-320: header=- filters=73 contentTop=73 headRows=2 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-dark-320: 页面无横向溢出 — doc=320/320 filtersOverflow=false
+PASS board-dark-320: 筛选行控件互不重叠 — overlap=0 
+PASS board-dark-320: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-dark-320: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-dark-320: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-dark-320: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-dark-320: 窄宽（≤480）刻意整组换到第二行、尾组右对齐、仍无溢出/重叠 — rows=2 headH=56
+PASS board-dark-320: 筛选行高 73px、内容起点 y=73（无顶部 header） — filtersH=73 contentTop=73
+PASS board-dark-320: 主题/密度/视图与场景一致 — dark=true density=detailed view=board
+[view-tabs] board-compact-light-1440: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-compact-light-1440: 页面无横向溢出 — doc=1440/1440 filtersOverflow=false
+PASS board-compact-light-1440: 筛选行控件互不重叠 — overlap=0 
+PASS board-compact-light-1440: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-compact-light-1440: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-compact-light-1440: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-compact-light-1440: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-compact-light-1440: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-compact-light-1440: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-compact-light-1440: 关键词仍可收缩（输入框宽度 70–380） — inputW=380
+PASS board-compact-light-1440: 主题/密度/视图与场景一致 — dark=false density=compact view=board
+[view-tabs] board-compact-light-1024: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-compact-light-1024: 页面无横向溢出 — doc=1024/1024 filtersOverflow=false
+PASS board-compact-light-1024: 筛选行控件互不重叠 — overlap=0 
+PASS board-compact-light-1024: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-compact-light-1024: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-compact-light-1024: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-compact-light-1024: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-compact-light-1024: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-compact-light-1024: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-compact-light-1024: 关键词仍可收缩（输入框宽度 70–380） — inputW=380
+PASS board-compact-light-1024: 主题/密度/视图与场景一致 — dark=false density=compact view=board
+[view-tabs] board-compact-light-560: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-compact-light-560: 页面无横向溢出 — doc=560/560 filtersOverflow=false
+PASS board-compact-light-560: 筛选行控件互不重叠 — overlap=0 
+PASS board-compact-light-560: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-compact-light-560: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-compact-light-560: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-compact-light-560: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-compact-light-560: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-compact-light-560: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-compact-light-560: 关键词仍可收缩（输入框宽度 70–380） — inputW=154.47
+PASS board-compact-light-560: 主题/密度/视图与场景一致 — dark=false density=compact view=board
+[view-tabs] board-compact-light-360: header=- filters=73 contentTop=73 headRows=2 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-compact-light-360: 页面无横向溢出 — doc=360/360 filtersOverflow=false
+PASS board-compact-light-360: 筛选行控件互不重叠 — overlap=0 
+PASS board-compact-light-360: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-compact-light-360: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-compact-light-360: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-compact-light-360: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-compact-light-360: 窄宽（≤480）刻意整组换到第二行、尾组右对齐、仍无溢出/重叠 — rows=2 headH=56
+PASS board-compact-light-360: 筛选行高 73px、内容起点 y=73（无顶部 header） — filtersH=73 contentTop=73
+PASS board-compact-light-360: 主题/密度/视图与场景一致 — dark=false density=compact view=board
+[view-tabs] board-open-light-1440: header=- filters=145 contentTop=145 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-open-light-1440: 页面无横向溢出 — doc=1440/1440 filtersOverflow=false
+PASS board-open-light-1440: 筛选行控件互不重叠 — overlap=0 
+PASS board-open-light-1440: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-open-light-1440: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-open-light-1440: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-open-light-1440: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-open-light-1440: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-open-light-1440: 关键词仍可收缩（输入框宽度 70–380） — inputW=380
+PASS board-open-light-1440: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-open-light-1024: header=- filters=145 contentTop=145 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-open-light-1024: 页面无横向溢出 — doc=1024/1024 filtersOverflow=false
+PASS board-open-light-1024: 筛选行控件互不重叠 — overlap=0 
+PASS board-open-light-1024: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-open-light-1024: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-open-light-1024: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-open-light-1024: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-open-light-1024: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-open-light-1024: 关键词仍可收缩（输入框宽度 70–380） — inputW=380
+PASS board-open-light-1024: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-open-light-720: header=- filters=194 contentTop=194 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-open-light-720: 页面无横向溢出 — doc=720/720 filtersOverflow=false
+PASS board-open-light-720: 筛选行控件互不重叠 — overlap=0 
+PASS board-open-light-720: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-open-light-720: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-open-light-720: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-open-light-720: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-open-light-720: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-open-light-720: 关键词仍可收缩（输入框宽度 70–380） — inputW=314.47
+PASS board-open-light-720: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-open-light-560: header=- filters=194 contentTop=194 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-open-light-560: 页面无横向溢出 — doc=560/560 filtersOverflow=false
+PASS board-open-light-560: 筛选行控件互不重叠 — overlap=0 
+PASS board-open-light-560: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-open-light-560: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-open-light-560: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-open-light-560: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-open-light-560: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-open-light-560: 关键词仍可收缩（输入框宽度 70–380） — inputW=154.47
+PASS board-open-light-560: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-open-light-480: header=- filters=226 contentTop=226 headRows=2 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-open-light-480: 页面无横向溢出 — doc=480/480 filtersOverflow=false
+PASS board-open-light-480: 筛选行控件互不重叠 — overlap=0 
+PASS board-open-light-480: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-open-light-480: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-open-light-480: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-open-light-480: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-open-light-480: 窄宽（≤480）刻意整组换到第二行、尾组右对齐、仍无溢出/重叠 — rows=2 headH=56
+PASS board-open-light-480: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-open-light-360: header=- filters=303 contentTop=303 headRows=2 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-open-light-360: 页面无横向溢出 — doc=360/360 filtersOverflow=false
+PASS board-open-light-360: 筛选行控件互不重叠 — overlap=0 
+PASS board-open-light-360: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-open-light-360: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-open-light-360: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-open-light-360: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-open-light-360: 窄宽（≤480）刻意整组换到第二行、尾组右对齐、仍无溢出/重叠 — rows=2 headH=56
+PASS board-open-light-360: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-active-light-1440: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-active-light-1440: 页面无横向溢出 — doc=1440/1440 filtersOverflow=false
+PASS board-active-light-1440: 筛选行控件互不重叠 — overlap=0 
+PASS board-active-light-1440: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-active-light-1440: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-active-light-1440: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-active-light-1440: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-active-light-1440: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-active-light-1440: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-active-light-1440: 关键词仍可收缩（输入框宽度 70–380） — inputW=380
+PASS board-active-light-1440: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-active-light-1024: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-active-light-1024: 页面无横向溢出 — doc=1024/1024 filtersOverflow=false
+PASS board-active-light-1024: 筛选行控件互不重叠 — overlap=0 
+PASS board-active-light-1024: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-active-light-1024: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-active-light-1024: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-active-light-1024: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-active-light-1024: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-active-light-1024: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-active-light-1024: 关键词仍可收缩（输入框宽度 70–380） — inputW=380
+PASS board-active-light-1024: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-active-light-720: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-active-light-720: 页面无横向溢出 — doc=720/720 filtersOverflow=false
+PASS board-active-light-720: 筛选行控件互不重叠 — overlap=0 
+PASS board-active-light-720: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-active-light-720: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-active-light-720: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-active-light-720: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-active-light-720: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-active-light-720: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-active-light-720: 关键词仍可收缩（输入框宽度 70–380） — inputW=260.47
+PASS board-active-light-720: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-active-light-560: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-active-light-560: 页面无横向溢出 — doc=560/560 filtersOverflow=false
+PASS board-active-light-560: 筛选行控件互不重叠 — overlap=0 
+PASS board-active-light-560: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-active-light-560: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-active-light-560: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-active-light-560: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-active-light-560: 头部行单行（≥560 不换行、head 高 24px） — rows=1 headH=24
+PASS board-active-light-560: 筛选行高 41px、内容起点 y=41（无顶部 header） — filtersH=41 contentTop=41
+PASS board-active-light-560: 关键词仍可收缩（输入框宽度 70–380） — inputW=100.47
+PASS board-active-light-560: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-active-light-480: header=- filters=73 contentTop=73 headRows=2 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-active-light-480: 页面无横向溢出 — doc=480/480 filtersOverflow=false
+PASS board-active-light-480: 筛选行控件互不重叠 — overlap=0 
+PASS board-active-light-480: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-active-light-480: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-active-light-480: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-active-light-480: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-active-light-480: 窄宽（≤480）刻意整组换到第二行、尾组右对齐、仍无溢出/重叠 — rows=2 headH=56
+PASS board-active-light-480: 筛选行高 73px、内容起点 y=73（无顶部 header） — filtersH=73 contentTop=73
+PASS board-active-light-480: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] board-active-light-360: header=- filters=73 contentTop=73 headRows=2 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS board-active-light-360: 页面无横向溢出 — doc=360/360 filtersOverflow=false
+PASS board-active-light-360: 筛选行控件互不重叠 — overlap=0 
+PASS board-active-light-360: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS board-active-light-360: 无顶部独立 header 行（.dshc-board-header 不存在）
+PASS board-active-light-360: 视图切换在筛选行内，且右缘贴齐筛选行右侧（20px 内边距） — gap=20 rightmost=true
+PASS board-active-light-360: 行高 24px 未变（筛选按钮/密度/视图切换同高） — toggle=24 density=24 tabs=24
+PASS board-active-light-360: 窄宽（≤480）刻意整组换到第二行、尾组右对齐、仍无溢出/重叠 — rows=2 headH=56
+PASS board-active-light-360: 筛选行高 73px、内容起点 y=73（无顶部 header） — filtersH=73 contentTop=73
+PASS board-active-light-360: 主题/密度/视图与场景一致 — dark=false density=detailed view=board
+[view-tabs] trash-light-1440: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS trash-light-1440: 页面无横向溢出 — doc=1440/1440 filtersOverflow=false
+PASS trash-light-1440: 筛选行控件互不重叠 — overlap=0 
+PASS trash-light-1440: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS trash-light-1440: 回收站视图无 header、视图切换仍在筛选行最右 — filtersH=41 contentTop=41 rows=1 gap=20
+PASS trash-light-1440: 回收站视图原筛选/搜索控件不出现（只有视图切换） — toggle=false input=false density=false
+PASS trash-light-1440: 主题/密度/视图与场景一致 — dark=false density=detailed view=trash
+[view-tabs] trash-dark-1440: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS trash-dark-1440: 页面无横向溢出 — doc=1440/1440 filtersOverflow=false
+PASS trash-dark-1440: 筛选行控件互不重叠 — overlap=0 
+PASS trash-dark-1440: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS trash-dark-1440: 回收站视图无 header、视图切换仍在筛选行最右 — filtersH=41 contentTop=41 rows=1 gap=20
+PASS trash-dark-1440: 回收站视图原筛选/搜索控件不出现（只有视图切换） — toggle=false input=false density=false
+PASS trash-dark-1440: 主题/密度/视图与场景一致 — dark=true density=detailed view=trash
+[view-tabs] trash-light-1024: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS trash-light-1024: 页面无横向溢出 — doc=1024/1024 filtersOverflow=false
+PASS trash-light-1024: 筛选行控件互不重叠 — overlap=0 
+PASS trash-light-1024: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS trash-light-1024: 回收站视图无 header、视图切换仍在筛选行最右 — filtersH=41 contentTop=41 rows=1 gap=20
+PASS trash-light-1024: 回收站视图原筛选/搜索控件不出现（只有视图切换） — toggle=false input=false density=false
+PASS trash-light-1024: 主题/密度/视图与场景一致 — dark=false density=detailed view=trash
+[view-tabs] trash-dark-1024: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS trash-dark-1024: 页面无横向溢出 — doc=1024/1024 filtersOverflow=false
+PASS trash-dark-1024: 筛选行控件互不重叠 — overlap=0 
+PASS trash-dark-1024: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS trash-dark-1024: 回收站视图无 header、视图切换仍在筛选行最右 — filtersH=41 contentTop=41 rows=1 gap=20
+PASS trash-dark-1024: 回收站视图原筛选/搜索控件不出现（只有视图切换） — toggle=false input=false density=false
+PASS trash-dark-1024: 主题/密度/视图与场景一致 — dark=true density=detailed view=trash
+[view-tabs] trash-light-640: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS trash-light-640: 页面无横向溢出 — doc=640/640 filtersOverflow=false
+PASS trash-light-640: 筛选行控件互不重叠 — overlap=0 
+PASS trash-light-640: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS trash-light-640: 回收站视图无 header、视图切换仍在筛选行最右 — filtersH=41 contentTop=41 rows=1 gap=20
+PASS trash-light-640: 回收站视图原筛选/搜索控件不出现（只有视图切换） — toggle=false input=false density=false
+PASS trash-light-640: 主题/密度/视图与场景一致 — dark=false density=detailed view=trash
+[view-tabs] trash-dark-640: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS trash-dark-640: 页面无横向溢出 — doc=640/640 filtersOverflow=false
+PASS trash-dark-640: 筛选行控件互不重叠 — overlap=0 
+PASS trash-dark-640: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS trash-dark-640: 回收站视图无 header、视图切换仍在筛选行最右 — filtersH=41 contentTop=41 rows=1 gap=20
+PASS trash-dark-640: 回收站视图原筛选/搜索控件不出现（只有视图切换） — toggle=false input=false density=false
+PASS trash-dark-640: 主题/密度/视图与场景一致 — dark=true density=detailed view=trash
+[view-tabs] trash-light-480: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS trash-light-480: 页面无横向溢出 — doc=480/480 filtersOverflow=false
+PASS trash-light-480: 筛选行控件互不重叠 — overlap=0 
+PASS trash-light-480: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS trash-light-480: 回收站视图无 header、视图切换仍在筛选行最右 — filtersH=41 contentTop=41 rows=1 gap=20
+PASS trash-light-480: 回收站视图原筛选/搜索控件不出现（只有视图切换） — toggle=false input=false density=false
+PASS trash-light-480: 主题/密度/视图与场景一致 — dark=false density=detailed view=trash
+[view-tabs] trash-dark-480: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS trash-dark-480: 页面无横向溢出 — doc=480/480 filtersOverflow=false
+PASS trash-dark-480: 筛选行控件互不重叠 — overlap=0 
+PASS trash-dark-480: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS trash-dark-480: 回收站视图无 header、视图切换仍在筛选行最右 — filtersH=41 contentTop=41 rows=1 gap=20
+PASS trash-dark-480: 回收站视图原筛选/搜索控件不出现（只有视图切换） — toggle=false input=false density=false
+PASS trash-dark-480: 主题/密度/视图与场景一致 — dark=true density=detailed view=trash
+[view-tabs] trash-light-360: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS trash-light-360: 页面无横向溢出 — doc=360/360 filtersOverflow=false
+PASS trash-light-360: 筛选行控件互不重叠 — overlap=0 
+PASS trash-light-360: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS trash-light-360: 回收站视图无 header、视图切换仍在筛选行最右 — filtersH=41 contentTop=41 rows=1 gap=20
+PASS trash-light-360: 回收站视图原筛选/搜索控件不出现（只有视图切换） — toggle=false input=false density=false
+PASS trash-light-360: 主题/密度/视图与场景一致 — dark=false density=detailed view=trash
+[view-tabs] trash-dark-360: header=- filters=41 contentTop=41 headRows=1 tabsH=24 tabsRightGap=20 overlap=0 overflow=false
+PASS trash-dark-360: 页面无横向溢出 — doc=360/360 filtersOverflow=false
+PASS trash-dark-360: 筛选行控件互不重叠 — overlap=0 
+PASS trash-dark-360: 控件不裁剪、不出视口、不出筛选行 — scrollClipped=[] outsideViewport=[] outsideFilters=[]
+PASS trash-dark-360: 回收站视图无 header、视图切换仍在筛选行最右 — filtersH=41 contentTop=41 rows=1 gap=20
+PASS trash-dark-360: 回收站视图原筛选/搜索控件不出现（只有视图切换） — toggle=false input=false density=false
+PASS trash-dark-360: 主题/密度/视图与场景一致 — dark=true density=detailed view=trash
+[view-tabs] 452/452 checks passed → /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/board-view-tabs-filter-row-2026-12-29/evidence/after/result.json

@@ -53,6 +53,7 @@ const scripts = [
   { name: 'board-round-time.mjs', args: [clientPath] },
   { name: 'board-round-tokens.mjs', args: [clientPath] },
   { name: 'board-duration-width.mjs', args: [clientPath] },
+  { name: 'board-view-tabs.mjs', args: [clientPath] },
   { name: 'board-round-switch.mjs', args: [clientPath] },
   { name: 'board-work-timeline-responsive.mjs', args: [] },
   { name: 'board-motion.mjs', args: [clientPath] },

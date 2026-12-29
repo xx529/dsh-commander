@@ -1,0 +1,72 @@
+(node:25603) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] ctx.inject unavailable; commander task @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false,
+  taskMention: false
+}
+[view-tabs] Chrome: Chrome/159.0.8154.113 | mode=before | client=abba85c2c586
+[view-tabs] board-light-1440: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=1238.33 overlap=0 overflow=false
+[view-tabs] board-dark-1440: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=1238.33 overlap=0 overflow=false
+[view-tabs] board-light-1024: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=822.33 overlap=0 overflow=false
+[view-tabs] board-dark-1024: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=822.33 overlap=0 overflow=false
+[view-tabs] board-light-900: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=698.33 overlap=0 overflow=false
+[view-tabs] board-dark-900: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=698.33 overlap=0 overflow=false
+[view-tabs] board-light-800: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=598.33 overlap=0 overflow=false
+[view-tabs] board-dark-800: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=598.33 overlap=0 overflow=false
+[view-tabs] board-light-720: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=518.33 overlap=0 overflow=false
+[view-tabs] board-dark-720: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=518.33 overlap=0 overflow=false
+[view-tabs] board-light-640: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=438.33 overlap=0 overflow=false
+[view-tabs] board-dark-640: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=438.33 overlap=0 overflow=false
+[view-tabs] board-light-560: header=53 filters=73 contentTop=126 headRows=2 tabsH=36 tabsRightGap=358.33 overlap=0 overflow=false
+[view-tabs] board-dark-560: header=53 filters=73 contentTop=126 headRows=2 tabsH=36 tabsRightGap=358.33 overlap=0 overflow=false
+[view-tabs] board-light-480: header=53 filters=105 contentTop=158 headRows=3 tabsH=36 tabsRightGap=278.33 overlap=0 overflow=false
+[view-tabs] board-dark-480: header=53 filters=105 contentTop=158 headRows=3 tabsH=36 tabsRightGap=278.33 overlap=0 overflow=false
+[view-tabs] board-light-420: header=53 filters=105 contentTop=158 headRows=3 tabsH=36 tabsRightGap=218.33 overlap=0 overflow=false
+[view-tabs] board-dark-420: header=53 filters=105 contentTop=158 headRows=3 tabsH=36 tabsRightGap=218.33 overlap=0 overflow=false
+[view-tabs] board-light-360: header=53 filters=105 contentTop=158 headRows=3 tabsH=36 tabsRightGap=158.33 overlap=0 overflow=false
+[view-tabs] board-dark-360: header=53 filters=105 contentTop=158 headRows=3 tabsH=36 tabsRightGap=158.33 overlap=0 overflow=false
+[view-tabs] board-light-320: header=53 filters=105 contentTop=158 headRows=3 tabsH=36 tabsRightGap=118.33 overlap=0 overflow=false
+[view-tabs] board-dark-320: header=53 filters=105 contentTop=158 headRows=3 tabsH=36 tabsRightGap=118.33 overlap=0 overflow=false
+[view-tabs] board-compact-light-1440: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=1238.33 overlap=0 overflow=false
+[view-tabs] board-compact-light-1024: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=822.33 overlap=0 overflow=false
+[view-tabs] board-compact-light-560: header=53 filters=73 contentTop=126 headRows=2 tabsH=36 tabsRightGap=358.33 overlap=0 overflow=false
+[view-tabs] board-compact-light-360: header=53 filters=105 contentTop=158 headRows=3 tabsH=36 tabsRightGap=158.33 overlap=0 overflow=false
+[view-tabs] board-open-light-1440: header=53 filters=145 contentTop=198 headRows=1 tabsH=36 tabsRightGap=1238.33 overlap=0 overflow=false
+[view-tabs] board-open-light-1024: header=53 filters=145 contentTop=198 headRows=1 tabsH=36 tabsRightGap=822.33 overlap=0 overflow=false
+[view-tabs] board-open-light-720: header=53 filters=194 contentTop=247 headRows=1 tabsH=36 tabsRightGap=518.33 overlap=0 overflow=false
+[view-tabs] board-open-light-560: header=53 filters=226 contentTop=279 headRows=2 tabsH=36 tabsRightGap=358.33 overlap=0 overflow=false
+[view-tabs] board-open-light-480: header=53 filters=258 contentTop=311 headRows=3 tabsH=36 tabsRightGap=278.33 overlap=0 overflow=false
+[view-tabs] board-open-light-360: header=53 filters=335 contentTop=388 headRows=3 tabsH=36 tabsRightGap=158.33 overlap=0 overflow=false
+[view-tabs] board-active-light-1440: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=1238.33 overlap=0 overflow=false
+[view-tabs] board-active-light-1024: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=822.33 overlap=0 overflow=false
+[view-tabs] board-active-light-720: header=53 filters=41 contentTop=94 headRows=1 tabsH=36 tabsRightGap=518.33 overlap=0 overflow=false
+[view-tabs] board-active-light-560: header=53 filters=73 contentTop=126 headRows=2 tabsH=36 tabsRightGap=358.33 overlap=0 overflow=false
+[view-tabs] board-active-light-480: header=53 filters=105 contentTop=158 headRows=3 tabsH=36 tabsRightGap=278.33 overlap=0 overflow=false
+[view-tabs] board-active-light-360: header=53 filters=105 contentTop=158 headRows=3 tabsH=36 tabsRightGap=158.33 overlap=0 overflow=false
+[view-tabs] trash-light-1440: header=53 filters=- contentTop=53 headRows=0 tabsH=36 tabsRightGap=null overlap=0 overflow=false
+[view-tabs] trash-dark-1440: header=53 filters=- contentTop=53 headRows=0 tabsH=36 tabsRightGap=null overlap=0 overflow=false
+[view-tabs] trash-light-1024: header=53 filters=- contentTop=53 headRows=0 tabsH=36 tabsRightGap=null overlap=0 overflow=false
+[view-tabs] trash-dark-1024: header=53 filters=- contentTop=53 headRows=0 tabsH=36 tabsRightGap=null overlap=0 overflow=false
+[view-tabs] trash-light-640: header=53 filters=- contentTop=53 headRows=0 tabsH=36 tabsRightGap=null overlap=0 overflow=false
+[view-tabs] trash-dark-640: header=53 filters=- contentTop=53 headRows=0 tabsH=36 tabsRightGap=null overlap=0 overflow=false
+[view-tabs] trash-light-480: header=53 filters=- contentTop=53 headRows=0 tabsH=36 tabsRightGap=null overlap=0 overflow=false
+[view-tabs] trash-dark-480: header=53 filters=- contentTop=53 headRows=0 tabsH=36 tabsRightGap=null overlap=0 overflow=false
+[view-tabs] trash-light-360: header=53 filters=- contentTop=53 headRows=0 tabsH=36 tabsRightGap=null overlap=0 overflow=false
+[view-tabs] trash-dark-360: header=53 filters=- contentTop=53 headRows=0 tabsH=36 tabsRightGap=null overlap=0 overflow=false
+[view-tabs] 0/0 checks passed → /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/board-view-tabs-filter-row-2026-12-29/evidence/before/result.json

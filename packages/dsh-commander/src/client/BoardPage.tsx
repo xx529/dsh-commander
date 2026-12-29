@@ -793,10 +793,54 @@ function BoardWorkspaceMultiSelect({
   )
 }
 
+/**
+ * 看板 / 回收站分段视图切换。
+ * v0.5.42：从顶部独占的 header 行移入筛选/搜索行最右侧（filter-tail 的最后一项）。
+ */
+function BoardViewTabs({
+  tab, onTabChange, boardCount, trashTotal, t,
+}: {
+  tab: 'board' | 'trash'
+  onTabChange: (tab: 'board' | 'trash') => void
+  boardCount: number
+  trashTotal: number
+  t: Translate
+}): ReactNode {
+  return (
+    <div className="dshc-board-tabs" role="tablist" aria-label={t('board.title')}>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={tab === 'board'}
+        className="dshc-board-tab"
+        data-active={tab === 'board' ? 'true' : 'false'}
+        title={t('board.tab.boardHint')}
+        onClick={() => { onTabChange('board') }}
+      >
+        {t('board.tab.board')}
+        <span className="dshc-board-tab-count">{boardCount}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={tab === 'trash'}
+        className="dshc-board-tab"
+        data-active={tab === 'trash' ? 'true' : 'false'}
+        title={t('board.tab.trashHint')}
+        onClick={() => { onTabChange('trash') }}
+      >
+        {t('board.tab.trash')}
+        <span className="dshc-board-tab-count">{trashTotal}</span>
+      </button>
+    </div>
+  )
+}
+
 /** Top filter bar: priority × workspace × session × requirement × keyword × time, AND-combined. */
 function BoardFilterBar({
   filter, open, onToggle, onChange, onClear, workspaces, sessionOptions, requirementOptions,
-  hiddenColumns, onToggleHidden, onRestoreHidden, density, onDensityChange, canShowAllSessions, t,
+  hiddenColumns, onToggleHidden, onRestoreHidden, density, onDensityChange, canShowAllSessions,
+  tab, onTabChange, boardCount, trashTotal, t,
 }: {
   filter: BoardFilter
   open: boolean
@@ -815,6 +859,11 @@ function BoardFilterBar({
   onDensityChange: (density: BoardDensity) => void
   /** 非 commander 会话卡数据源可用（DSH 主窗口内、owner peer）时才显示开关。 */
   canShowAllSessions: boolean
+  /** 当前视图：看板显示筛选/搜索/密度控件，回收站只保留同一行的视图切换。 */
+  tab: 'board' | 'trash'
+  onTabChange: (tab: 'board' | 'trash') => void
+  boardCount: number
+  trashTotal: number
   t: Translate
 }): ReactNode {
   const panelId = React.useId()
@@ -830,278 +879,302 @@ function BoardFilterBar({
     .map(column => t(column.labelKey))
     .join(t('board.filter.listSeparator'))
   return (
-    <div className="dshc-board-filters" data-open={open ? 'true' : 'false'} role="group" aria-label={t('board.filter.label')}>
+    <div
+      className="dshc-board-filters"
+      data-tab={tab}
+      data-open={tab === 'board' && open ? 'true' : 'false'}
+      role={tab === 'board' ? 'group' : undefined}
+      aria-label={tab === 'board' ? t('board.filter.label') : undefined}
+    >
       <div className="dshc-board-filter-head">
-        <button
-          type="button"
-          className="dshc-board-filter-toggle"
-          aria-expanded={open}
-          aria-controls={panelId}
-          title={open ? t('board.filter.collapse') : t('board.filter.expand')}
-          onClick={onToggle}
-        >
-          <svg viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-            <path d="M4 5h16l-6.2 7.3v5.2L10 19v-6.7z" />
-          </svg>
-          <span>{t('board.filter.label')}</span>
-          {/* 徽标槽位常驻：无筛选时也占位（visibility:hidden），输入关键词后按钮宽度不变。 */}
-          <span
-            className="dshc-board-filter-active"
-            data-active-count={activeCount}
-            data-empty={activeCount === 0 ? 'true' : 'false'}
-            aria-hidden={activeCount === 0 ? true : undefined}
-          >
-            <span className="dshc-board-filter-active-count" aria-hidden="true">{activeCount > 0 ? String(activeCount) : ''}</span>
-            <span className="dshc-board-filter-active-label">
-              {activeCount > 0 ? t('board.filter.activeCount', { n: activeCount }) : ''}
-            </span>
-          </span>
-          <svg className="dshc-board-filter-chevron" viewBox="0 0 12 12" width={9} height={9} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-            <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
-          </svg>
-        </button>
-
-        <label className="dshc-board-filter-item dshc-board-filter-keyword">
-          <input
-            type="search"
-            className="dshc-board-filter-input"
-            value={filter.keyword}
-            placeholder={t('board.filter.keywordPlaceholder')}
-            aria-label={t('board.filter.keyword')}
-            onChange={event => { onChange({ keyword: event.target.value }) }}
-          />
-        </label>
-        <div className="dshc-board-filter-actions">
-          <button
-            type="button"
-            className="dshc-board-filter-clear"
-            disabled={!active}
-            title={t('board.filter.clear')}
-            aria-label={t('board.filter.clear')}
-            onClick={onClear}
-          >
-            <svg className="dshc-board-filter-clear-icon" viewBox="0 0 12 12" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden focusable="false">
-              <path d="m3 3 6 6M9 3 3 9" />
-            </svg>
-            <span>{t('board.filter.clear')}</span>
-          </button>
-          {/* 密度切换：贴右、位于「显示 N/N」左侧；只改卡片渲染，不碰筛选/排序。
-              顶部始终按全局基准高亮；单卡覆盖不改变这里的选中态。 */}
-          <div className="dshc-board-density" role="group" aria-label={t('board.density.label')}>
+        {tab === 'board' ? (
+          <React.Fragment key="filter-controls">
             <button
               type="button"
-              className="dshc-board-density-option"
-              data-density="detailed"
-              data-active={density === 'detailed' ? 'true' : 'false'}
-              aria-pressed={density === 'detailed'}
-              title={t('board.density.detailedHint')}
-              onClick={() => { onDensityChange('detailed') }}
+              className="dshc-board-filter-toggle"
+              aria-expanded={open}
+              aria-controls={panelId}
+              title={open ? t('board.filter.collapse') : t('board.filter.expand')}
+              onClick={onToggle}
             >
-              <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-                <rect x="2" y="1.7" width="10" height="10.6" rx="1.5" />
-                <path d="M4.2 4.4h5.6M4.2 6.7h5.6M4.2 9h3.4" />
+              <svg viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+                <path d="M4 5h16l-6.2 7.3v5.2L10 19v-6.7z" />
               </svg>
-              <span>{t('board.density.detailed')}</span>
-            </button>
-            <button
-              type="button"
-              className="dshc-board-density-option"
-              data-density="compact"
-              data-active={density === 'compact' ? 'true' : 'false'}
-              aria-pressed={density === 'compact'}
-              title={t('board.density.compactHint')}
-              onClick={() => { onDensityChange('compact') }}
-            >
-              <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-                <rect x="1.7" y="2.2" width="10.6" height="4" rx="1.1" />
-                <rect x="1.7" y="7.8" width="10.6" height="4" rx="1.1" />
+              <span>{t('board.filter.label')}</span>
+              {/* 徽标槽位常驻：无筛选时也占位（visibility:hidden），输入关键词后按钮宽度不变。 */}
+              <span
+                className="dshc-board-filter-active"
+                data-active-count={activeCount}
+                data-empty={activeCount === 0 ? 'true' : 'false'}
+                aria-hidden={activeCount === 0 ? true : undefined}
+              >
+                <span className="dshc-board-filter-active-count" aria-hidden="true">{activeCount > 0 ? String(activeCount) : ''}</span>
+                <span className="dshc-board-filter-active-label">
+                  {activeCount > 0 ? t('board.filter.activeCount', { n: activeCount }) : ''}
+                </span>
+              </span>
+              <svg className="dshc-board-filter-chevron" viewBox="0 0 12 12" width={9} height={9} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+                <path d="m2.5 4.5 3.5 3.5 3.5-3.5" />
               </svg>
-              <span>{t('board.density.compact')}</span>
             </button>
-          </div>
-        </div>
-      </div>
 
-      <div id={panelId} className="dshc-board-filter-grid" hidden={!open}>
-        <label className="dshc-board-filter-item">
-          <span>{t('board.filter.priority')}</span>
-          <select
-            className="dshc-board-filter-select"
-            value={filter.priority}
-            aria-label={t('board.filter.priority')}
-            onChange={event => { onChange({ priority: event.target.value }) }}
-          >
-            <option value="">{t('board.filter.anyPriority')}</option>
-            {BOARD_PRIORITIES.map(priority => (
-              <option key={priority} value={priority}>{t(priorityLabelKey(priority))}</option>
-            ))}
-          </select>
-        </label>
-
-        <div className="dshc-board-filter-item">
-          <span>{t('board.filter.workspace')}</span>
-          <BoardWorkspaceMultiSelect
-            options={workspaces}
-            selected={filter.workspaceIds}
-            onChange={workspaceIds => { onChange({ workspaceIds }) }}
-            t={t}
-          />
-        </div>
-
-        <label className="dshc-board-filter-item">
-          <span>{t('board.filter.session')}</span>
-          <select
-            className="dshc-board-filter-select"
-            value={filter.sessionId}
-            aria-label={t('board.filter.session')}
-            onChange={event => { onChange({ sessionId: event.target.value }) }}
-          >
-            <option value="">{t('board.filter.anySession')}</option>
-            {selectedSessionMissing ? (
-              <option value={filter.sessionId}>
-                {filter.sessionId === BOARD_FILTER_UNSET ? t('board.card.noSession') : filter.sessionId}
-              </option>
-            ) : null}
-            {sessionOptions.map(option => (
-              <option key={option.value} value={option.value}>
-                {optionLabel(option, 'board.card.noSession')}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="dshc-board-filter-item">
-          <span>{t('board.filter.requirement')}</span>
-          <select
-            className="dshc-board-filter-select"
-            value={filter.requirement}
-            aria-label={t('board.filter.requirement')}
-            onChange={event => { onChange({ requirement: event.target.value }) }}
-          >
-            <option value="">{t('board.filter.anyRequirement')}</option>
-            {selectedRequirementMissing ? (
-              <option value={filter.requirement}>
-                {filter.requirement === BOARD_FILTER_UNSET ? t('board.card.noRequirement') : filter.requirement}
-              </option>
-            ) : null}
-            {requirementOptions.map(option => (
-              <option key={option.value} value={option.value}>
-                {optionLabel(option, 'board.card.noRequirement')}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="dshc-board-filter-item">
-          <span>{t('board.filter.time')}</span>
-          <select
-            className="dshc-board-filter-select"
-            value={filter.timeField}
-            aria-label={t('board.filter.timeField')}
-            onChange={event => { onChange({ timeField: event.target.value === 'updated' ? 'updated' : 'created' }) }}
-          >
-            <option value="created">{t('board.filter.field.created')}</option>
-            <option value="updated">{t('board.filter.field.updated')}</option>
-          </select>
-        </label>
-
-        <label className="dshc-board-filter-item">
-          <select
-            className="dshc-board-filter-select"
-            value={filter.timeRange}
-            aria-label={t('board.filter.range')}
-            onChange={event => { onChange({ timeRange: (event.target.value as BoardTimeRange) }) }}
-          >
-            {BOARD_TIME_RANGES.map(range => (
-              <option key={range.id} value={range.id}>{t(range.labelKey)}</option>
-            ))}
-          </select>
-        </label>
-
-        {filter.timeRange === 'custom' ? (
-          <React.Fragment>
-            <label className="dshc-board-filter-item">
-              <span>{t('board.filter.from')}</span>
+            <label className="dshc-board-filter-item dshc-board-filter-keyword">
               <input
-                type="date"
-                className="dshc-board-filter-date"
-                value={filter.from}
-                max={filter.to === '' ? undefined : filter.to}
-                aria-label={t('board.filter.from')}
-                onChange={event => { onChange({ from: event.target.value }) }}
-              />
-            </label>
-            <label className="dshc-board-filter-item">
-              <span>{t('board.filter.to')}</span>
-              <input
-                type="date"
-                className="dshc-board-filter-date"
-                value={filter.to}
-                min={filter.from === '' ? undefined : filter.from}
-                aria-label={t('board.filter.to')}
-                onChange={event => { onChange({ to: event.target.value }) }}
+                type="search"
+                className="dshc-board-filter-input"
+                value={filter.keyword}
+                placeholder={t('board.filter.keywordPlaceholder')}
+                aria-label={t('board.filter.keyword')}
+                onChange={event => { onChange({ keyword: event.target.value }) }}
               />
             </label>
           </React.Fragment>
         ) : null}
-
-        {canShowAllSessions ? (
-          <label
-            className="dshc-board-filter-item dshc-board-filter-show-all"
-            title={t('board.filter.showAllHint')}
-          >
-            <span>{t('board.filter.showAll')}</span>
-            <span className="dshc-board-filter-check">
-              <input
-                type="checkbox"
-                checked={filter.showAllSessions}
-                aria-label={t('board.filter.showAll')}
-                onChange={event => { onChange({ showAllSessions: event.target.checked }) }}
-              />
-              <span>{filter.showAllSessions ? t('board.filter.showAllOn') : t('board.filter.showAllOff')}</span>
-            </span>
-          </label>
-        ) : null}
-
-        <div className="dshc-board-filter-item dshc-board-filter-columns">
-          <div className="dshc-board-filter-columns-head">
-            <span>{t('board.filter.columns')}</span>
-            {hiddenColumns.length === 0 ? null : (
+        <div className="dshc-board-filter-tail" key="filter-tail">
+          {tab === 'board' ? (
+            <div className="dshc-board-filter-actions" key="filter-actions">
               <button
                 type="button"
-                className="dshc-board-filter-restore"
-                data-hidden-count={hiddenColumns.length}
-                title={t('board.filter.hiddenHint', { n: hiddenColumns.length, names: hiddenNames })}
-                aria-label={t('board.filter.hiddenHint', { n: hiddenColumns.length, names: hiddenNames })}
-                onClick={onRestoreHidden}
+                className="dshc-board-filter-clear"
+                disabled={!active}
+                title={t('board.filter.clear')}
+                aria-label={t('board.filter.clear')}
+                onClick={onClear}
               >
-                {t('board.filter.hidden')}
+                <svg className="dshc-board-filter-clear-icon" viewBox="0 0 12 12" width={10} height={10} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden focusable="false">
+                  <path d="m3 3 6 6M9 3 3 9" />
+                </svg>
+                <span>{t('board.filter.clear')}</span>
               </button>
-            )}
-          </div>
-          <div className="dshc-board-filter-columns-list" role="group" aria-label={t('board.filter.columns')}>
-            {BOARD_COLUMNS.map(column => {
-              const visible = !hiddenColumns.includes(column.id)
-              return (
-                <label
-                  key={column.id}
-                  className="dshc-board-filter-column-toggle"
-                  data-column={column.id}
-                  data-visible={visible ? 'true' : 'false'}
+              {/* 密度切换：贴右、位于「显示 N/N」左侧；只改卡片渲染，不碰筛选/排序。
+                  顶部始终按全局基准高亮；单卡覆盖不改变这里的选中态。 */}
+              <div className="dshc-board-density" role="group" aria-label={t('board.density.label')}>
+                <button
+                  type="button"
+                  className="dshc-board-density-option"
+                  data-density="detailed"
+                  data-active={density === 'detailed' ? 'true' : 'false'}
+                  aria-pressed={density === 'detailed'}
+                  title={t('board.density.detailedHint')}
+                  onClick={() => { onDensityChange('detailed') }}
                 >
-                  <input
-                    type="checkbox"
-                    checked={visible}
-                    aria-label={t(column.labelKey)}
-                    onChange={() => { onToggleHidden(column.id) }}
-                  />
-                  <span>{t(column.labelKey)}</span>
-                </label>
-              )
-            })}
-          </div>
+                  <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+                    <rect x="2" y="1.7" width="10" height="10.6" rx="1.5" />
+                    <path d="M4.2 4.4h5.6M4.2 6.7h5.6M4.2 9h3.4" />
+                  </svg>
+                  <span>{t('board.density.detailed')}</span>
+                </button>
+                <button
+                  type="button"
+                  className="dshc-board-density-option"
+                  data-density="compact"
+                  data-active={density === 'compact' ? 'true' : 'false'}
+                  aria-pressed={density === 'compact'}
+                  title={t('board.density.compactHint')}
+                  onClick={() => { onDensityChange('compact') }}
+                >
+                  <svg viewBox="0 0 14 14" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+                    <rect x="1.7" y="2.2" width="10.6" height="4" rx="1.1" />
+                    <rect x="1.7" y="7.8" width="10.6" height="4" rx="1.1" />
+                  </svg>
+                  <span>{t('board.density.compact')}</span>
+                </button>
+              </div>
+            </div>
+          ) : null}
+          <BoardViewTabs
+            key="view-tabs"
+            tab={tab}
+            onTabChange={onTabChange}
+            boardCount={boardCount}
+            trashTotal={trashTotal}
+            t={t}
+          />
         </div>
       </div>
+
+      {tab === 'board' ? (
+        <div id={panelId} className="dshc-board-filter-grid" hidden={!open}>
+          <label className="dshc-board-filter-item">
+            <span>{t('board.filter.priority')}</span>
+            <select
+              className="dshc-board-filter-select"
+              value={filter.priority}
+              aria-label={t('board.filter.priority')}
+              onChange={event => { onChange({ priority: event.target.value }) }}
+            >
+              <option value="">{t('board.filter.anyPriority')}</option>
+              {BOARD_PRIORITIES.map(priority => (
+                <option key={priority} value={priority}>{t(priorityLabelKey(priority))}</option>
+              ))}
+            </select>
+          </label>
+
+          <div className="dshc-board-filter-item">
+            <span>{t('board.filter.workspace')}</span>
+            <BoardWorkspaceMultiSelect
+              options={workspaces}
+              selected={filter.workspaceIds}
+              onChange={workspaceIds => { onChange({ workspaceIds }) }}
+              t={t}
+            />
+          </div>
+
+          <label className="dshc-board-filter-item">
+            <span>{t('board.filter.session')}</span>
+            <select
+              className="dshc-board-filter-select"
+              value={filter.sessionId}
+              aria-label={t('board.filter.session')}
+              onChange={event => { onChange({ sessionId: event.target.value }) }}
+            >
+              <option value="">{t('board.filter.anySession')}</option>
+              {selectedSessionMissing ? (
+                <option value={filter.sessionId}>
+                  {filter.sessionId === BOARD_FILTER_UNSET ? t('board.card.noSession') : filter.sessionId}
+                </option>
+              ) : null}
+              {sessionOptions.map(option => (
+                <option key={option.value} value={option.value}>
+                  {optionLabel(option, 'board.card.noSession')}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="dshc-board-filter-item">
+            <span>{t('board.filter.requirement')}</span>
+            <select
+              className="dshc-board-filter-select"
+              value={filter.requirement}
+              aria-label={t('board.filter.requirement')}
+              onChange={event => { onChange({ requirement: event.target.value }) }}
+            >
+              <option value="">{t('board.filter.anyRequirement')}</option>
+              {selectedRequirementMissing ? (
+                <option value={filter.requirement}>
+                  {filter.requirement === BOARD_FILTER_UNSET ? t('board.card.noRequirement') : filter.requirement}
+                </option>
+              ) : null}
+              {requirementOptions.map(option => (
+                <option key={option.value} value={option.value}>
+                  {optionLabel(option, 'board.card.noRequirement')}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="dshc-board-filter-item">
+            <span>{t('board.filter.time')}</span>
+            <select
+              className="dshc-board-filter-select"
+              value={filter.timeField}
+              aria-label={t('board.filter.timeField')}
+              onChange={event => { onChange({ timeField: event.target.value === 'updated' ? 'updated' : 'created' }) }}
+            >
+              <option value="created">{t('board.filter.field.created')}</option>
+              <option value="updated">{t('board.filter.field.updated')}</option>
+            </select>
+          </label>
+
+          <label className="dshc-board-filter-item">
+            <select
+              className="dshc-board-filter-select"
+              value={filter.timeRange}
+              aria-label={t('board.filter.range')}
+              onChange={event => { onChange({ timeRange: (event.target.value as BoardTimeRange) }) }}
+            >
+              {BOARD_TIME_RANGES.map(range => (
+                <option key={range.id} value={range.id}>{t(range.labelKey)}</option>
+              ))}
+            </select>
+          </label>
+
+          {filter.timeRange === 'custom' ? (
+            <React.Fragment>
+              <label className="dshc-board-filter-item">
+                <span>{t('board.filter.from')}</span>
+                <input
+                  type="date"
+                  className="dshc-board-filter-date"
+                  value={filter.from}
+                  max={filter.to === '' ? undefined : filter.to}
+                  aria-label={t('board.filter.from')}
+                  onChange={event => { onChange({ from: event.target.value }) }}
+                />
+              </label>
+              <label className="dshc-board-filter-item">
+                <span>{t('board.filter.to')}</span>
+                <input
+                  type="date"
+                  className="dshc-board-filter-date"
+                  value={filter.to}
+                  min={filter.from === '' ? undefined : filter.from}
+                  aria-label={t('board.filter.to')}
+                  onChange={event => { onChange({ to: event.target.value }) }}
+                />
+              </label>
+            </React.Fragment>
+          ) : null}
+
+          {canShowAllSessions ? (
+            <label
+              className="dshc-board-filter-item dshc-board-filter-show-all"
+              title={t('board.filter.showAllHint')}
+            >
+              <span>{t('board.filter.showAll')}</span>
+              <span className="dshc-board-filter-check">
+                <input
+                  type="checkbox"
+                  checked={filter.showAllSessions}
+                  aria-label={t('board.filter.showAll')}
+                  onChange={event => { onChange({ showAllSessions: event.target.checked }) }}
+                />
+                <span>{filter.showAllSessions ? t('board.filter.showAllOn') : t('board.filter.showAllOff')}</span>
+              </span>
+            </label>
+          ) : null}
+
+          <div className="dshc-board-filter-item dshc-board-filter-columns">
+            <div className="dshc-board-filter-columns-head">
+              <span>{t('board.filter.columns')}</span>
+              {hiddenColumns.length === 0 ? null : (
+                <button
+                  type="button"
+                  className="dshc-board-filter-restore"
+                  data-hidden-count={hiddenColumns.length}
+                  title={t('board.filter.hiddenHint', { n: hiddenColumns.length, names: hiddenNames })}
+                  aria-label={t('board.filter.hiddenHint', { n: hiddenColumns.length, names: hiddenNames })}
+                  onClick={onRestoreHidden}
+                >
+                  {t('board.filter.hidden')}
+                </button>
+              )}
+            </div>
+            <div className="dshc-board-filter-columns-list" role="group" aria-label={t('board.filter.columns')}>
+              {BOARD_COLUMNS.map(column => {
+                const visible = !hiddenColumns.includes(column.id)
+                return (
+                  <label
+                    key={column.id}
+                    className="dshc-board-filter-column-toggle"
+                    data-column={column.id}
+                    data-visible={visible ? 'true' : 'false'}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={visible}
+                      aria-label={t(column.labelKey)}
+                      onChange={() => { onToggleHidden(column.id) }}
+                    />
+                    <span>{t(column.labelKey)}</span>
+                  </label>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -1870,52 +1943,29 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
     >
       <style>{STYLES}</style>
 
-      <header className="dshc-board-header">
-        <div className="dshc-board-tabs" role="tablist" aria-label={t('board.title')}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'board'}
-            className="dshc-board-tab"
-            data-active={tab === 'board' ? 'true' : 'false'}
-            onClick={() => { setTab('board') }}
-          >
-            {t('board.tab.board')}
-            <span className="dshc-board-tab-count">{BOARD_COLUMNS.reduce((sum, column) => sum + grouped[column.id].length, 0)}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'trash'}
-            className="dshc-board-tab"
-            data-active={tab === 'trash' ? 'true' : 'false'}
-            onClick={() => { setTab('trash') }}
-          >
-            {t('board.tab.trash')}
-            <span className="dshc-board-tab-count">{trashCount(state)}</span>
-          </button>
-        </div>
-      </header>
-
-      {tab === 'board' ? (
-        <BoardFilterBar
-          filter={filter}
-          open={filterOpen}
-          onToggle={toggleFilterOpen}
-          onChange={changeFilter}
-          onClear={clearFilter}
-          workspaces={workspaceOptions}
-          sessionOptions={sessionFilterOptions}
-          requirementOptions={requirementFilterOptions}
-          hiddenColumns={hidden}
-          onToggleHidden={toggleHidden}
-          onRestoreHidden={restoreHidden}
-          density={density}
-          onDensityChange={changeDensity}
-          canShowAllSessions={showForeignToggle}
-          t={t}
-        />
-      ) : null}
+      {/* v0.5.42：视图切换不再独占顶部一行，移入下面筛选/搜索行的最右侧；回收站视图共用同一行，
+          只保留右侧切换（筛选/搜索/密度是看板视图的控件）。 */}
+      <BoardFilterBar
+        tab={tab}
+        onTabChange={setTab}
+        boardCount={BOARD_COLUMNS.reduce((sum, column) => sum + grouped[column.id].length, 0)}
+        trashTotal={trashCount(state)}
+        filter={filter}
+        open={filterOpen}
+        onToggle={toggleFilterOpen}
+        onChange={changeFilter}
+        onClear={clearFilter}
+        workspaces={workspaceOptions}
+        sessionOptions={sessionFilterOptions}
+        requirementOptions={requirementFilterOptions}
+        hiddenColumns={hidden}
+        onToggleHidden={toggleHidden}
+        onRestoreHidden={restoreHidden}
+        density={density}
+        onDensityChange={changeDensity}
+        canShowAllSessions={showForeignToggle}
+        t={t}
+      />
 
       {tab === 'board' ? (
         <div className="dshc-board-columns-wrap" ref={boardWrapRef}>

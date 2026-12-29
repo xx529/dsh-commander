@@ -151,3 +151,17 @@ before 44.95–75.73px）、同列相邻胶囊不位移、无重叠/裁剪/溢�
 按既有设计不渲染指标带，只断言其 14 张卡与无横向溢出；detailed/compact 分别由同一 bundle
 按初始 localStorage 偏好渲染。默认产物 `tests/artifacts/board-duration-width/{result.json,shots/}`；
 可用 `DSH_COMMANDER_DURATION_OUT` 指向验证目录重跑 before/after。完整全量 harness 纳入本脚本。
+
+### 看板视图切换移入筛选行最右侧（v0.5.42）
+
+`board-view-tabs.mjs`：真实 `lib/client.js` + jsdom 做结构/行为断言，再由无头 Chrome 对同一生产
+构建导出的静态页做真实布局测量。jsdom 覆盖：无顶部独立 header 行、视图切换位于筛选行
+`filter-tail` 最后一项、计数与 `aria-selected`/`data-active`、点击切换回收站并渲染归档列表、
+切回后焦点仍在同一个 tab DOM 节点、回收站自身搜索/状态筛选、切回后关键词筛选与全局密度
+保持、筛选展开收起、密度切换仍可用、focus-visible 样式存在。Chrome 覆盖：1440/1024/900/800/
+720/640/560/480/420/360/320 宽 × 明暗 × detailed/compact × 筛选展开/激活 × 回收站，共 452
+条断言：无横向溢出、控件零重叠、不裁剪、视图切换右缘贴齐筛选行右侧 20px 内边距、24px 行高
+不变、≥560 单行且内容起点 y=41（旧版 94，省 53px）、≤480 尾组整组换第二行（filters 73px）。
+before 对照：同一脚本加 `DSH_COMMANDER_VIEW_TABS_BEFORE=1` 只记录旧构建几何（不跑 after 断言）。
+产物默认 `tests/artifacts/board-view-tabs/{result.json,shots/,*.html}`；用
+`DSH_COMMANDER_VIEW_TABS_OUT` 指向验证目录。完整全量 harness 纳入本脚本。
