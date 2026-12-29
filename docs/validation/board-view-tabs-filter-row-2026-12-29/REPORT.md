@@ -11,7 +11,7 @@
 2. **取舍**：视图切换沿用既有分段控件外观（外框 border + 圆角 7px、内项 5px、active = label-primary + bg-layer-2 + border、计数徽标），高度从 36px 压到 24px 与同排筛选/密度/清空同高，因此筛选行仍是 41px —— 省下的就是整条顶部 header（53px）。视图切换保持在右侧、不挤到搜索框前，也不把密度挪走；两者相邻成「右侧控件组」，密度在左、视图切换在最右。焦点：视图切换带 key 跨视图复用同一 DOM 节点，点击切换后焦点留在原按钮。
 3. **几何**（Chrome 生产构建；1440/1024/900/800/720/640/560/480/420/360/320 × 明暗 × detailed/compact × 筛选展开/激活 × 回收站，48 场景 before/after 对照；after 452/452 checks）：**1440/1024（及 900–640）：头部 53px → 0，内容起点 y 94 → 41（−53px，−56.4%），900 高视口下列区可视高度 806 → 859（+53px，+6.6%）**。560 也单行（旧版在 ≤560 折成 2 行，内容起点 126 → 41，−85px）；≤480 尾组整组换到第 2 行右对齐，内容起点 158 → 73（−85px）；回收站视图 53 → 41（−12px）。**48/48 场景：控件两两重叠 0、页面/筛选行横向溢出 0、裁剪/出视口/出筛选行 0**。
 4. **验证**：typecheck PASS；全量单测/集成/client **1442/1442 PASS**（+5 条新单测）；`build` PASS；`verify-bundle` `ok=true` `failed=[]`；全量 client harness **44 脚本 / 41 份汇总 / 2128 checks / 0 FAIL**（含新 `board-view-tabs.mjs` **452/452**）。
-5. **发布与安装**：`0.5.41 → 0.5.42`；commit `{{COMMIT}}` / annotated tag `v0.5.42` / GitHub Release <https://github.com/xx529/dsh-commander/releases/tag/v0.5.42> / desktop profile 安装与哈希核对见 §5；仅 Client 改动，**先硬刷新（⌘R），仍旧再手动完全退出重开 DSH**，未自动重启。
+5. **发布与安装**：`0.5.41 → 0.5.42`；commit `6873790` / annotated tag `v0.5.42` / GitHub Release <https://github.com/xx529/dsh-commander/releases/tag/v0.5.42> / desktop profile 安装与哈希核对见 §5；仅 Client 改动，**先硬刷新（⌘R），仍旧再手动完全退出重开 DSH**，未自动重启。
 
 ## 1. 现状（实读基线 5a05c7a）
 
@@ -89,7 +89,17 @@
 
 ## 5. 发布与安装
 
-{{RELEASE_SECTION}}
+- **版本**：`0.5.41 → 0.5.42`（`packages/dsh-commander/package.json:3`，接续当时最新已发布版本）。
+- **提交与 tag**：实现提交 `6873790803a6bdc9c0faefe0f30e3ba2dc6d1ae0`（`feat(board): 「看板/回收站」视图切换移入筛选行最右侧 — v0.5.42`）；annotated tag `v0.5.42`（tag object `4c840f98a047d75f2db196b23acce305fbb1f591` → `6873790`，`git cat-file -t v0.5.42` = `tag`）；`master` 与 tag 已 push（`evidence/assets-sha256.txt` 的 refs 行：master 与 `v0.5.42^{}` 均 `6873790`）。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.42>（`evidence/gh-release-view.json`：`isDraft=false, isPrerelease=false`，三资产 `state=uploaded`）。
+- **Release 资产与哈希**（回下载与本地逐字节 `cmp` 一致，`evidence/download-sha256.txt` / `evidence/assets-sha256.txt`）：
+  - `dsh-commander-0.5.42-release.tgz` — SHA256 `1e55eb8c892253dda2b58f6ea26353fd24cfc2e38b042fed14165b6a7f293b56`（3,347,015 B；122 files；解包 `version 0.5.42`、**无 `scripts.prepare`**；包内 `lib/client.js daf7dbe0…` / `lib/window.js 7923c817…` / `lib/host/index.js 84d99625…` / native `ad975b38…` 与仓库构建逐项一致，`evidence/package-check.txt`）。
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（native 未改）。
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`。
+- **desktop profile 安装**：旧版 `0.5.41` 备份到 `/tmp/dsh-commander-before-release-0.5.42/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（`changed=true, application=restart-required, warnings=[]`）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.42/dsh-commander-0.5.42-release.tgz`（`enabled=true, changed=true, version=0.5.42, application=restart-required, restartReason=unmanaged-plugin, warnings=[]`）；**未自动重启**。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.42`、无 `scripts.prepare`、profile dependency 指向 `v0.5.42` release tarball；安装目录 `lib/client.js daf7dbe0…` / `lib/window.js 7923c817…` / `lib/host/index.js 84d99625…` / native shell `ad975b38…` 四项 SHA 与仓库构建逐项一致。
+- **生效方式**：仅 Client 侧改动（Host 未改）；安装后请用户**先硬刷新（⌘R）**；仍加载旧 Client 时再**手动完全退出并重开 DSH**（未创建任何重启任务/定时脚本/自动退出）。
+
 
 ## 6. 未验证 / 风险
 

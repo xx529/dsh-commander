@@ -1,0 +1,1 @@
+1e55eb8c892253dda2b58f6ea26353fd24cfc2e38b042fed14165b6a7f293b56  dsh-commander-0.5.42-release.tgz

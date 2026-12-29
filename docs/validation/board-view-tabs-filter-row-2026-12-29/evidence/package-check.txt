@@ -1,0 +1,17 @@
+package: /tmp/dshc-release-0542/dsh-commander-0.5.42-release.tgz
+version 0.5.42 scripts.prepare present: false
+--- package vs repo ---
+daf7dbe04b79e9c8363ccbed68804359b74179efe685bc6abeb2b7736a9c3fc9  /tmp/dshc-release-0542/verify/package/lib/client.js
+daf7dbe04b79e9c8363ccbed68804359b74179efe685bc6abeb2b7736a9c3fc9  /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/client.js
+7923c817eb8bf28a7070dbfedb2efd908c812acd4d6cdf39e022635af2d15776  /tmp/dshc-release-0542/verify/package/lib/window.js
+7923c817eb8bf28a7070dbfedb2efd908c812acd4d6cdf39e022635af2d15776  /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/window.js
+84d996251228a037abcb22169309df79e279afa5e622a4b1c32a968f0271b0ed  /tmp/dshc-release-0542/verify/package/lib/host/index.js
+84d996251228a037abcb22169309df79e279afa5e622a4b1c32a968f0271b0ed  /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/host/index.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /tmp/dshc-release-0542/verify/package/native/dist/darwin-arm64/dsh-commander-shell
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+--- files ---
+122
+1e55eb8c892253dda2b58f6ea26353fd24cfc2e38b042fed14165b6a7f293b56  /tmp/dshc-release-0542/dsh-commander-0.5.42-release.tgz
+ 3347015
+--- client bundle contains new strings ---
+6
