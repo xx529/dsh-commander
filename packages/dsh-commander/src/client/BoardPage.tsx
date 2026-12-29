@@ -19,6 +19,7 @@ import {
   createHoverHysteresis, boardVisibleTasks, boardWorkspaceFilterOptions, boardWorkspaceFilterSummary,
   filterBoardTasks, hasBoardFilter, boardFilterActiveCount, EMPTY_BOARD_FILTER,
   formatBoardTime, formatRoundWindow, formatRunDuration, formatRunDurationCompact, formatTokenCount, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
+  activeRoundStartOfCard,
   archiveCount, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
   toggleBoardWorkspaceSelection,
@@ -2024,7 +2025,11 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                   const viewedRoundStart = viewingHistory ? roundView?.startedAt : (task.roundStartedAt ?? roundView?.startedAt)
                   const viewedRoundEnd = viewingHistory ? roundView?.endedAt : (task.roundEndedAt ?? roundView?.endedAt)
                   const roundTimeText = isReviewColumn ? formatRoundWindow(viewedRoundStart, viewedRoundEnd, { todayLabel: t('board.time.today') }) : ''
-                  const cardTime = roundTimeText !== '' ? roundTimeText : formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt, { todayLabel: t('board.time.today') })
+                  // v0.5.36：运行态（queued/running/blocked）显示当前轮开始时间（Host 投影的 roundStartedAt）；
+                  // 待验收仍显示该轮起止 + 时长；其它状态保持 createdAt 旧语义。
+                  const activeRoundStart = isReviewColumn ? undefined : activeRoundStartOfCard(task)
+                  const activeRoundTime = activeRoundStart === undefined ? '' : formatBoardTime(activeRoundStart, { todayLabel: t('board.time.today') })
+                  const cardTime = roundTimeText !== '' ? roundTimeText : activeRoundTime !== '' ? activeRoundTime : formatBoardTime(task.createdAt ?? task.lastActivityAt ?? task.updatedAt, { todayLabel: t('board.time.today') })
                   const hasRoundTime = roundTimeText !== ''
                   // 轮次时间在「→」后拆成两段非断行文本：窄列优先在这里换行，不把「· 时长」单独丢到下一行。
                   const roundArrowAt = hasRoundTime ? cardTime.indexOf(' → ') : -1
@@ -2392,20 +2397,6 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                           : ''
                         return <span className="dshc-board-card-cap" data-field="capability" title={`${t('task.capabilityHint')}${skipped}`}>{`${label} ${count}`}</span>
                       })()}
-                    </div>
-                    {continueOpen && continueDraft !== undefined ? (
-                      <BoardContinueComposer
-                        taskId={task.id}
-                        draft={continueDraft}
-                        nextRound={currentRoundNumber + 1}
-                        sessionName={sessionName}
-                        t={t}
-                        onChange={text => { updateContinueText(task.id, text) }}
-                        onSubmit={confirmedEmpty => { void submitContinueDraft(task, confirmedEmpty) }}
-                        onDismissConfirm={() => { patchContinueDraft(task.id, { confirmEmpty: false }) }}
-                        onCancel={() => { closeContinueDraft(task.id, t('board.continue.cancelledToast')) }}
-                      />
-                    ) : null}
                     <div className="dshc-board-card-actions" role="group" aria-label={t('board.card.actions')}>
                       {/* 视图动作排第一，与任务动作用 1px 分隔线隔开。 */}
                       <BoardCardDensityToggle
@@ -2484,6 +2475,20 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                         />
                       ) : null}
                     </div>
+                    </div>
+                    {continueOpen && continueDraft !== undefined ? (
+                      <BoardContinueComposer
+                        taskId={task.id}
+                        draft={continueDraft}
+                        nextRound={currentRoundNumber + 1}
+                        sessionName={sessionName}
+                        t={t}
+                        onChange={text => { updateContinueText(task.id, text) }}
+                        onSubmit={confirmedEmpty => { void submitContinueDraft(task, confirmedEmpty) }}
+                        onDismissConfirm={() => { patchContinueDraft(task.id, { confirmEmpty: false }) }}
+                        onCancel={() => { closeContinueDraft(task.id, t('board.continue.cancelledToast')) }}
+                      />
+                    ) : null}
                     </>
                     )}
                   </article>

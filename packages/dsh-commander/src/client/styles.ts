@@ -1348,16 +1348,14 @@ ${WORKSPACE_CARD_TONE_CSS_LIGHT}
 .dshc-d-capability { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .dshc-d-capability[data-degraded='true'] { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--dsw-alias-state-warn-primary); background: var(--dsw-alias-state-warning-secondary, transparent); }
 .dshc-d-capability-hint { color: var(--dsw-alias-label-tertiary); }
-/* 操作图标不占常驻高度：绝对定位在底行右端，hover/focus 时接管能力计数的位置。 */
+/* 操作图标不占常驻高度：以 footer 内容盒为锚点绝对定位（对齐见文件末尾 v0.5.36 规则）；
+   hover/focus 时显示并淡出右侧轮次/能力计数（占位不变，卡片高度不跳动）。 */
 .dshc-board-card-actions {
-  position: absolute; right: 7px; bottom: 4px; z-index: 2;
+  position: absolute; right: 0; top: calc(50% + 4px); transform: translateY(-50%); z-index: 2;
   display: flex; align-items: center; gap: 1px; padding-left: 6px;
   background: linear-gradient(90deg, transparent, var(--dsw-alias-card-fill) 22%);
   opacity: 0; pointer-events: none; transition: opacity .15s cubic-bezier(.4,0,.2,1);
 }
-.dshc-board-card:hover .dshc-board-card-actions,
-.dshc-board-card:focus-visible .dshc-board-card-actions,
-.dshc-board-card:focus-within .dshc-board-card-actions { opacity: 1; pointer-events: auto; }
 .dshc-board-card-icon {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 22px; height: 20px; padding: 0; border: 0; border-radius: 5px;
@@ -1672,7 +1670,9 @@ ${WORKSPACE_CARD_TONE_CSS_LIGHT}
   border-color: color-mix(in srgb, var(--dsw-alias-border-l1) 62%, transparent);
   box-shadow: none;
 }
-.dshc-board-card[data-card-dim='true'] > *:not(.dshc-board-card-actions) { opacity: .27; }
+/* v0.5.36：actions 移入 footer 后，暗淡仍逐个子项施加，保持操作条不被 dim。 */
+.dshc-board-card[data-card-dim='true'] > *:not(.dshc-board-card-foot) { opacity: .27; }
+.dshc-board-card[data-card-dim='true'] .dshc-board-card-foot > *:not(.dshc-board-card-actions) { opacity: .27; }
 /* 锚点只抬升 + 提亮，不用关系色 outline；键盘焦点环仍单独保留。 */
 .dshc-board-card[data-anchor='true'] {
   border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 26%, var(--dsw-alias-border-l1));
@@ -3798,11 +3798,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   color: var(--dsw-alias-brand-primary);
   background: color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
 }
-/* 输入区打开时操作行回到文档流（否则绝对定位会压住 composer）；仍与相邻按钮同规格。 */
-.dshc-board-card[data-continue-open='true'] .dshc-board-card-actions {
-  position: static; align-self: flex-end; margin-top: 1px;
-  opacity: 1; pointer-events: auto; padding-left: 0; background: none;
-}
+/* 输入区打开时操作行保持显示（由文件末尾 v0.5.36 reveal 规则统一处理）。 */
 .dshc-board-continue {
   display: flex; flex-direction: column; gap: 5px; padding: 7px; border-radius: 8px;
   border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, var(--dsw-alias-border-l1));
@@ -4141,6 +4137,68 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   .dshc-card-metric svg { width: 10px; height: 10px; }
   .dshc-review-panel { gap: 4px; padding: 5px 6px; }
   .dshc-review-panel > .dshc-round-well { padding-bottom: 4px; }
+}
+
+/* ---------------------------------------------------------------------------
+ * v0.5.36 · 卡片底部操作条对齐（修「悬停/覆盖快捷操作位置偏移」）
+ *
+ * 根因：v0.5.28 把卡片 padding 改为 12px、footer 行高改为 16px（review 14px），
+ * 但 .dshc-board-card-actions 仍用旧布局的 right:7px / bottom:4px，且定位锚点是
+ * 卡片 padding-box 而不是 footer 内容盒：右缘比 footer 内容右缘多出 5px、底缘比
+ * 文字行底低 8px（旧 8/10 padding 时代留下的偏移）；同时 hover 只淡出能力计数，
+ * 没有接管轮次标签，窄卡/待验收卡的操作条还会压到左侧时间文字。
+ *
+ * 修复：actions 是 footer 的最后一个子项，footer 作为定位锚点：
+ * - 绝对定位在 footer padding-box：right:0（= 内容右缘）、top:calc(50% + 4px) +
+ *   translateY(-50%)（= footer 文字行中线：padding-top 8 使中线 +4）。
+ * - hover / focus-visible / focus-within / composer 打开：opacity 1、可交互；
+ *   「接管」右侧元数据：轮次标签与能力计数淡出为 opacity:0（保留原占位与 footer
+ *   高度，布局零跳动）；能力计数原规则本来就在 hover 淡出，这里补轮次标签。
+ * - 容器放不下时（review ≤340 内容宽；其余 ≤200）：左时间 opacity:0 收起（保留
+ *   占位/高度不变，不叠字、不撑高卡片）。
+ * - 最窄 ≤165 内容宽：18px 按钮 / gap 0 / sep margin 1px / padding-left 0，7 个按钮
+ *   也放得下；操作条不超出 footer 内容盒、不被裁剪。
+ * - composer 打开时 actions 仍锚在 footer（不会压住下方 composer）。
+ * ------------------------------------------------------------------------- */
+.dshc-board-card-foot { position: relative; }
+.dshc-board-card:hover .dshc-board-card-actions,
+.dshc-board-card:focus-visible .dshc-board-card-actions,
+.dshc-board-card:focus-within .dshc-board-card-actions,
+.dshc-board-card[data-continue-open='true'] .dshc-board-card-actions { opacity: 1; pointer-events: auto; }
+/* 操作条接管右侧元数据位：能力计数（既有）与轮次标签（v0.5.36 补）淡出；保留占位。 */
+.dshc-board-card:hover .dshc-board-card-foot > .dshc-round-metric,
+.dshc-board-card:focus-visible .dshc-board-card-foot > .dshc-round-metric,
+.dshc-board-card:focus-within .dshc-board-card-foot > .dshc-round-metric,
+.dshc-board-card[data-continue-open='true'] .dshc-board-card-foot > .dshc-round-metric,
+.dshc-board-card:hover .dshc-board-card-foot > .dshc-board-card-cap,
+.dshc-board-card:focus-visible .dshc-board-card-foot > .dshc-board-card-cap,
+.dshc-board-card:focus-within .dshc-board-card-foot > .dshc-board-card-cap,
+.dshc-board-card[data-continue-open='true'] .dshc-board-card-foot > .dshc-board-card-cap { opacity: 0; }
+
+@container card (max-width: 340px) {
+  /* 待验收的轮次窗口文字长（跨夜可达 ~147px），加上最多 7 个操作按钮在 ≤340 内容宽
+     无法同行；淡出左时间（保持占位与高度），仅显示右对齐操作条。 */
+  .dshc-board-card[data-status='review']:hover .dshc-board-card-foot > .dshc-board-card-run-group,
+  .dshc-board-card[data-status='review']:focus-visible .dshc-board-card-foot > .dshc-board-card-run-group,
+  .dshc-board-card[data-status='review']:focus-within .dshc-board-card-foot > .dshc-board-card-run-group,
+  .dshc-board-card[data-status='review'][data-continue-open='true'] .dshc-board-card-foot > .dshc-board-card-run-group { opacity: 0; }
+}
+
+@container card (max-width: 200px) {
+  /* 220 卡内容宽 194 / 196 卡 170 / 164 卡 138 / 1024 自然列 ~143：放不下「时间 + 操作条」
+     时不让两者叠字；time 淡出（保持占位/高度），只露右对齐操作条。 */
+  .dshc-board-card:hover .dshc-board-card-foot > .dshc-board-card-run-group,
+  .dshc-board-card:focus-visible .dshc-board-card-foot > .dshc-board-card-run-group,
+  .dshc-board-card:focus-within .dshc-board-card-foot > .dshc-board-card-run-group,
+  .dshc-board-card[data-continue-open='true'] .dshc-board-card-foot > .dshc-board-card-run-group { opacity: 0; }
+}
+
+@container card (max-width: 165px) {
+  /* 164 卡（内容 138）与 1024 自然列：最多 7 按钮也放得下（7*18 + 3 = 129 ≤138）。 */
+  .dshc-board-card-actions { gap: 0; padding-left: 0; }
+  .dshc-board-card-actions .dshc-board-card-icon { width: 18px; height: 18px; }
+  .dshc-board-card-actions .dshc-board-card-icon svg { width: 11px; height: 11px; }
+  .dshc-board-card-actions .dshc-board-card-action-sep { margin: 0 1px; }
 }
 ${DSH_UI_STYLES}
 `

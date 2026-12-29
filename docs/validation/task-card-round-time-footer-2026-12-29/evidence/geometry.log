@@ -1,0 +1,99 @@
+(node:75991) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+before-detailed-1440-natural-light: {"total":17,"pass":17,"fail":0}
+before-detailed-1440-natural-dark: {"total":17,"pass":17,"fail":0}
+before-detailed-1440-252-light: {"total":17,"pass":17,"fail":0}
+before-detailed-1440-252-dark: {"total":17,"pass":17,"fail":0}
+before-detailed-1440-220-light: {"total":17,"pass":17,"fail":0}
+before-detailed-1440-220-dark: {"total":17,"pass":17,"fail":0}
+before-detailed-1440-196-light: {"total":17,"pass":17,"fail":0}
+before-detailed-1440-196-dark: {"total":17,"pass":17,"fail":0}
+before-detailed-1440-164-light: {"total":17,"pass":17,"fail":0}
+before-detailed-1440-164-dark: {"total":17,"pass":17,"fail":0}
+before-detailed-1024-natural-light: {"total":17,"pass":17,"fail":0}
+before-detailed-1024-natural-dark: {"total":17,"pass":17,"fail":0}
+before-compact-1440-natural-light: {"total":0,"pass":0,"fail":0}
+before-compact-1440-natural-dark: {"total":0,"pass":0,"fail":0}
+before-compact-1440-252-light: {"total":0,"pass":0,"fail":0}
+before-compact-1440-252-dark: {"total":0,"pass":0,"fail":0}
+before-compact-1440-220-light: {"total":0,"pass":0,"fail":0}
+before-compact-1440-220-dark: {"total":0,"pass":0,"fail":0}
+before-compact-1440-196-light: {"total":0,"pass":0,"fail":0}
+before-compact-1440-196-dark: {"total":0,"pass":0,"fail":0}
+before-compact-1440-164-light: {"total":0,"pass":0,"fail":0}
+before-compact-1440-164-dark: {"total":0,"pass":0,"fail":0}
+before-compact-1024-natural-light: {"total":0,"pass":0,"fail":0}
+before-compact-1024-natural-dark: {"total":0,"pass":0,"fail":0}
+after-detailed-1440-natural-light: {"total":352,"pass":352,"fail":0}
+after-detailed-1440-natural-dark: {"total":352,"pass":352,"fail":0}
+after-detailed-1440-252-light: {"total":352,"pass":352,"fail":0}
+after-detailed-1440-252-dark: {"total":352,"pass":352,"fail":0}
+after-detailed-1440-220-light: {"total":352,"pass":352,"fail":0}
+after-detailed-1440-220-dark: {"total":352,"pass":352,"fail":0}
+after-detailed-1440-196-light: {"total":352,"pass":352,"fail":0}
+after-detailed-1440-196-dark: {"total":352,"pass":352,"fail":0}
+after-detailed-1440-164-light: {"total":352,"pass":352,"fail":0}
+after-detailed-1440-164-dark: {"total":352,"pass":352,"fail":0}
+after-detailed-1024-natural-light: {"total":352,"pass":352,"fail":0}
+after-detailed-1024-natural-dark: {"total":352,"pass":352,"fail":0}
+after-compact-1440-natural-light: {"total":82,"pass":82,"fail":0}
+after-compact-1440-natural-dark: {"total":82,"pass":82,"fail":0}
+after-compact-1440-252-light: {"total":82,"pass":82,"fail":0}
+after-compact-1440-252-dark: {"total":82,"pass":82,"fail":0}
+after-compact-1440-220-light: {"total":82,"pass":82,"fail":0}
+after-compact-1440-220-dark: {"total":82,"pass":82,"fail":0}
+after-compact-1440-196-light: {"total":82,"pass":82,"fail":0}
+after-compact-1440-196-dark: {"total":82,"pass":82,"fail":0}
+after-compact-1440-164-light: {"total":82,"pass":82,"fail":0}
+after-compact-1440-164-dark: {"total":82,"pass":82,"fail":0}
+after-compact-1024-natural-light: {"total":82,"pass":82,"fail":0}
+after-compact-1024-natural-dark: {"total":82,"pass":82,"fail":0}
+geometry: 5412/5412 checks passed across 48 cases → /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/task-card-round-time-footer-2026-12-29/evidence/geometry.json
+{
+  "before": {
+    "overlapAreaSum": 50510.88,
+    "cardsWithVisibleOverlap": 104,
+    "maxRightDelta": 5,
+    "maxCenterDelta": 16,
+    "misalignedStates": 240,
+    "actionsNotInFooterStates": 240
+  },
+  "after": {
+    "overlapAreaSum": 0,
+    "maxRightDelta": 0,
+    "maxCenterDelta": 0,
+    "heightShiftMax": 0,
+    "outsideChildrenTotal": 0
+  },
+  "timeBeforeAfter": {
+    "t-draft": {
+      "before": "今日 10:15",
+      "after": "今日 10:15"
+    },
+    "t-queued": {
+      "before": "今日 11:20",
+      "after": "今日 13:05"
+    },
+    "t-running": {
+      "before": "今日 09:15",
+      "after": "今日 14:42"
+    },
+    "t-blocked": {
+      "before": "今日 11:20",
+      "after": "今日 13:30"
+    },
+    "t-review": {
+      "before": "今日 14:54 → 15:06 · 12m",
+      "after": "今日 14:54 → 15:06 · 12m"
+    },
+    "t-review-pending": {
+      "before": "今日 14:54 → 15:06 · 12m",
+      "after": "今日 14:54 → 15:06 · 12m"
+    },
+    "t-legacy-running": {
+      "before": "今日 11:37",
+      "after": "今日 11:37"
+    }
+  },
+  "restLayoutDeltas": 0
+}

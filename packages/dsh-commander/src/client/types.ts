@@ -391,7 +391,7 @@ export interface TaskView {
   priority?: string
   /** M5: current round (1-based); board card shows it instead of acceptance N/N. */
   round?: number
-  /** Host 加法（仅 review 投影）：当前轮（最后一轮）开始时间。旧 Host 缺省。 */
+  /** Host 加法：当前轮开始时间（review 与 queued/running/blocked 投影；运行态无 roundEndedAt）。旧 Host 缺省。 */
   roundStartedAt?: number
   /** Host 加法（仅 review 投影）：当前轮结束（进入待验收）时间。旧 Host 缺省。 */
   roundEndedAt?: number

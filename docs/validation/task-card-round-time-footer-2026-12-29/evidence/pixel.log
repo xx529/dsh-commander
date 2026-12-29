@@ -1,0 +1,16 @@
+{
+  "pairs": 24,
+  "afterMaxAbsRightError": 0.41,
+  "afterMaxAbsCenterError": 0.0,
+  "beforeRightErrors": [
+    4.61,
+    5.0,
+    5.2,
+    5.41
+  ],
+  "beforeCenterErrors": [
+    6.0,
+    14.0
+  ]
+}
+pixel: 72/72 checks passed

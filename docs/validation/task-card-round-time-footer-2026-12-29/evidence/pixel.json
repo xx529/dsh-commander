@@ -1,0 +1,1056 @@
+{
+  "checks": {
+    "pass": 72,
+    "fail": 0
+  },
+  "failures": [],
+  "pairs": {
+    "before-detailed-1440-natural-light:running": {
+      "label": "before",
+      "case": "before-detailed-1440-natural-light",
+      "suffix": "running",
+      "size": [
+        1040,
+        200
+      ],
+      "inkDiffPixels": 3931,
+      "paintPixels": 30741,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 453.0,
+        "right": 556.0,
+        "top": 823.0,
+        "bottom": 843.0,
+        "centerY": 833.0,
+        "width": 103.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 452.8,
+        "y": 823,
+        "w": 103,
+        "h": 20,
+        "top": 823,
+        "left": 452.8,
+        "right": 555.8,
+        "bottom": 843
+      },
+      "footLeft": 324.39,
+      "footRight": 550.8,
+      "contentCenterY": 827.0,
+      "rightError": 5.2,
+      "centerError": 6.0,
+      "inkBBoxCSS": {
+        "left": 465.75,
+        "right": 550.5,
+        "top": 823.0,
+        "bottom": 839.0
+      },
+      "inkInsideActionBox": true
+    },
+    "before-detailed-1440-natural-light:review-pending": {
+      "label": "before",
+      "case": "before-detailed-1440-natural-light",
+      "suffix": "review-pending",
+      "size": [
+        1040,
+        264
+      ],
+      "inkDiffPixels": 4265,
+      "paintPixels": 51332,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 949.0,
+        "right": 1121.0,
+        "top": 704.0,
+        "bottom": 724.0,
+        "centerY": 714.0,
+        "width": 172.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 948.59,
+        "y": 704,
+        "w": 172,
+        "h": 20,
+        "top": 704,
+        "left": 948.59,
+        "right": 1120.59,
+        "bottom": 724
+      },
+      "footLeft": 889.19,
+      "footRight": 1115.59,
+      "contentCenterY": 700.0,
+      "rightError": 5.41,
+      "centerError": 14.0,
+      "inkBBoxCSS": {
+        "left": 961.75,
+        "right": 1115.25,
+        "top": 708.0,
+        "bottom": 720.0
+      },
+      "inkInsideActionBox": true
+    },
+    "before-detailed-1440-natural-dark:running": {
+      "label": "before",
+      "case": "before-detailed-1440-natural-dark",
+      "suffix": "running",
+      "size": [
+        1040,
+        200
+      ],
+      "inkDiffPixels": 3918,
+      "paintPixels": 31057,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 453.0,
+        "right": 556.0,
+        "top": 823.0,
+        "bottom": 843.0,
+        "centerY": 833.0,
+        "width": 103.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 452.8,
+        "y": 823,
+        "w": 103,
+        "h": 20,
+        "top": 823,
+        "left": 452.8,
+        "right": 555.8,
+        "bottom": 843
+      },
+      "footLeft": 324.39,
+      "footRight": 550.8,
+      "contentCenterY": 827.0,
+      "rightError": 5.2,
+      "centerError": 6.0,
+      "inkBBoxCSS": {
+        "left": 465.75,
+        "right": 550.5,
+        "top": 823.0,
+        "bottom": 839.0
+      },
+      "inkInsideActionBox": true
+    },
+    "before-detailed-1440-natural-dark:review-pending": {
+      "label": "before",
+      "case": "before-detailed-1440-natural-dark",
+      "suffix": "review-pending",
+      "size": [
+        1040,
+        264
+      ],
+      "inkDiffPixels": 4252,
+      "paintPixels": 51826,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 949.0,
+        "right": 1121.0,
+        "top": 704.0,
+        "bottom": 724.0,
+        "centerY": 714.0,
+        "width": 172.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 948.59,
+        "y": 704,
+        "w": 172,
+        "h": 20,
+        "top": 704,
+        "left": 948.59,
+        "right": 1120.59,
+        "bottom": 724
+      },
+      "footLeft": 889.19,
+      "footRight": 1115.59,
+      "contentCenterY": 700.0,
+      "rightError": 5.41,
+      "centerError": 14.0,
+      "inkBBoxCSS": {
+        "left": 961.75,
+        "right": 1115.25,
+        "top": 708.0,
+        "bottom": 720.0
+      },
+      "inkInsideActionBox": true
+    },
+    "before-detailed-1440-164-light:running": {
+      "label": "before",
+      "case": "before-detailed-1440-164-light",
+      "suffix": "running",
+      "size": [
+        688,
+        200
+      ],
+      "inkDiffPixels": 3694,
+      "paintPixels": 28722,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 272.0,
+        "right": 367.0,
+        "top": 822.0,
+        "bottom": 842.0,
+        "centerY": 832.0,
+        "width": 95.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 272,
+        "y": 822,
+        "w": 95,
+        "h": 20,
+        "top": 822,
+        "left": 272,
+        "right": 367,
+        "bottom": 842
+      },
+      "footLeft": 224,
+      "footRight": 362.0,
+      "contentCenterY": 826.0,
+      "rightError": 5.0,
+      "centerError": 6.0,
+      "inkBBoxCSS": {
+        "left": 273.25,
+        "right": 361.75,
+        "top": 822.0,
+        "bottom": 838.0
+      },
+      "inkInsideActionBox": true
+    },
+    "before-detailed-1440-164-light:review-pending": {
+      "label": "before",
+      "case": "before-detailed-1440-164-light",
+      "suffix": "review-pending",
+      "size": [
+        688,
+        264
+      ],
+      "inkDiffPixels": 4177,
+      "paintPixels": 47773,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 589.0,
+        "right": 747.0,
+        "top": 690.0,
+        "bottom": 710.0,
+        "centerY": 700.0,
+        "width": 158.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 589,
+        "y": 690,
+        "w": 158,
+        "h": 20,
+        "top": 690,
+        "left": 589,
+        "right": 747,
+        "bottom": 710
+      },
+      "footLeft": 604,
+      "footRight": 742.0,
+      "contentCenterY": 686.0,
+      "rightError": 5.0,
+      "centerError": 14.0,
+      "inkBBoxCSS": {
+        "left": 591.0,
+        "right": 741.5,
+        "top": 690.0,
+        "bottom": 710.0
+      },
+      "inkInsideActionBox": true
+    },
+    "before-detailed-1440-164-dark:running": {
+      "label": "before",
+      "case": "before-detailed-1440-164-dark",
+      "suffix": "running",
+      "size": [
+        688,
+        200
+      ],
+      "inkDiffPixels": 3678,
+      "paintPixels": 28825,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 272.0,
+        "right": 367.0,
+        "top": 822.0,
+        "bottom": 842.0,
+        "centerY": 832.0,
+        "width": 95.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 272,
+        "y": 822,
+        "w": 95,
+        "h": 20,
+        "top": 822,
+        "left": 272,
+        "right": 367,
+        "bottom": 842
+      },
+      "footLeft": 224,
+      "footRight": 362.0,
+      "contentCenterY": 826.0,
+      "rightError": 5.0,
+      "centerError": 6.0,
+      "inkBBoxCSS": {
+        "left": 273.25,
+        "right": 361.75,
+        "top": 822.0,
+        "bottom": 838.0
+      },
+      "inkInsideActionBox": true
+    },
+    "before-detailed-1440-164-dark:review-pending": {
+      "label": "before",
+      "case": "before-detailed-1440-164-dark",
+      "suffix": "review-pending",
+      "size": [
+        688,
+        264
+      ],
+      "inkDiffPixels": 4174,
+      "paintPixels": 47948,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 589.0,
+        "right": 747.0,
+        "top": 690.0,
+        "bottom": 710.0,
+        "centerY": 700.0,
+        "width": 158.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 589,
+        "y": 690,
+        "w": 158,
+        "h": 20,
+        "top": 690,
+        "left": 589,
+        "right": 747,
+        "bottom": 710
+      },
+      "footLeft": 604,
+      "footRight": 742.0,
+      "contentCenterY": 686.0,
+      "rightError": 5.0,
+      "centerError": 14.0,
+      "inkBBoxCSS": {
+        "left": 591.0,
+        "right": 741.5,
+        "top": 690.0,
+        "bottom": 710.0
+      },
+      "inkInsideActionBox": true
+    },
+    "before-detailed-1024-natural-light:running": {
+      "label": "before",
+      "case": "before-detailed-1024-natural-light",
+      "suffix": "running",
+      "size": [
+        708,
+        200
+      ],
+      "inkDiffPixels": 3488,
+      "paintPixels": 28722,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 294.0,
+        "right": 389.0,
+        "top": 884.0,
+        "bottom": 904.0,
+        "centerY": 894.0,
+        "width": 95.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 294.39,
+        "y": 884,
+        "w": 95,
+        "h": 20,
+        "top": 884,
+        "left": 294.39,
+        "right": 389.39,
+        "bottom": 904
+      },
+      "footLeft": 241.19,
+      "footRight": 384.39,
+      "contentCenterY": 888.0,
+      "rightError": 4.61,
+      "centerError": 6.0,
+      "inkBBoxCSS": {
+        "left": 306.5,
+        "right": 384.0,
+        "top": 884.0,
+        "bottom": 900.0
+      },
+      "inkInsideActionBox": true
+    },
+    "before-detailed-1024-natural-light:review-pending": {
+      "label": "before",
+      "case": "before-detailed-1024-natural-light",
+      "suffix": "review-pending",
+      "size": [
+        708,
+        264
+      ],
+      "inkDiffPixels": 3260,
+      "paintPixels": 47772,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 630.0,
+        "right": 788.0,
+        "top": 771.0,
+        "bottom": 791.0,
+        "centerY": 781.0,
+        "width": 158.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 629.8,
+        "y": 771,
+        "w": 158,
+        "h": 20,
+        "top": 771,
+        "left": 629.8,
+        "right": 787.8,
+        "bottom": 791
+      },
+      "footLeft": 639.59,
+      "footRight": 782.8,
+      "contentCenterY": 767.0,
+      "rightError": 5.2,
+      "centerError": 14.0,
+      "inkBBoxCSS": {
+        "left": 642.5,
+        "right": 782.5,
+        "top": 775.0,
+        "bottom": 787.0
+      },
+      "inkInsideActionBox": true
+    },
+    "before-detailed-1024-natural-dark:running": {
+      "label": "before",
+      "case": "before-detailed-1024-natural-dark",
+      "suffix": "running",
+      "size": [
+        708,
+        200
+      ],
+      "inkDiffPixels": 3476,
+      "paintPixels": 28822,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 294.0,
+        "right": 389.0,
+        "top": 884.0,
+        "bottom": 904.0,
+        "centerY": 894.0,
+        "width": 95.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 294.39,
+        "y": 884,
+        "w": 95,
+        "h": 20,
+        "top": 884,
+        "left": 294.39,
+        "right": 389.39,
+        "bottom": 904
+      },
+      "footLeft": 241.19,
+      "footRight": 384.39,
+      "contentCenterY": 888.0,
+      "rightError": 4.61,
+      "centerError": 6.0,
+      "inkBBoxCSS": {
+        "left": 306.5,
+        "right": 384.0,
+        "top": 884.0,
+        "bottom": 900.0
+      },
+      "inkInsideActionBox": true
+    },
+    "before-detailed-1024-natural-dark:review-pending": {
+      "label": "before",
+      "case": "before-detailed-1024-natural-dark",
+      "suffix": "review-pending",
+      "size": [
+        708,
+        264
+      ],
+      "inkDiffPixels": 3256,
+      "paintPixels": 47958,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 630.0,
+        "right": 788.0,
+        "top": 771.0,
+        "bottom": 791.0,
+        "centerY": 781.0,
+        "width": 158.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 629.8,
+        "y": 771,
+        "w": 158,
+        "h": 20,
+        "top": 771,
+        "left": 629.8,
+        "right": 787.8,
+        "bottom": 791
+      },
+      "footLeft": 639.59,
+      "footRight": 782.8,
+      "contentCenterY": 767.0,
+      "rightError": 5.2,
+      "centerError": 14.0,
+      "inkBBoxCSS": {
+        "left": 642.5,
+        "right": 782.5,
+        "top": 775.0,
+        "bottom": 787.0
+      },
+      "inkInsideActionBox": true
+    },
+    "after-detailed-1440-natural-light:running": {
+      "label": "after",
+      "case": "after-detailed-1440-natural-light",
+      "suffix": "running",
+      "size": [
+        1040,
+        200
+      ],
+      "inkDiffPixels": 2519,
+      "paintPixels": 30814,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 448.0,
+        "right": 551.0,
+        "top": 817.0,
+        "bottom": 837.0,
+        "centerY": 827.0,
+        "width": 103.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 447.8,
+        "y": 817,
+        "w": 103,
+        "h": 20,
+        "top": 817,
+        "left": 447.8,
+        "right": 550.8,
+        "bottom": 837
+      },
+      "footLeft": 324.39,
+      "footRight": 550.8,
+      "contentCenterY": 827.0,
+      "rightError": 0.2,
+      "centerError": 0.0,
+      "inkBBoxCSS": {
+        "left": 460.75,
+        "right": 544.25,
+        "top": 821.0,
+        "bottom": 833.0
+      },
+      "inkInsideActionBox": true
+    },
+    "after-detailed-1440-natural-light:review-pending": {
+      "label": "after",
+      "case": "after-detailed-1440-natural-light",
+      "suffix": "review-pending",
+      "size": [
+        1040,
+        264
+      ],
+      "inkDiffPixels": 4264,
+      "paintPixels": 51404,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 944.0,
+        "right": 1116.0,
+        "top": 690.0,
+        "bottom": 710.0,
+        "centerY": 700.0,
+        "width": 172.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 943.59,
+        "y": 690,
+        "w": 172,
+        "h": 20,
+        "top": 690,
+        "left": 943.59,
+        "right": 1115.59,
+        "bottom": 710
+      },
+      "footLeft": 889.19,
+      "footRight": 1115.59,
+      "contentCenterY": 700.0,
+      "rightError": 0.41,
+      "centerError": 0.0,
+      "inkBBoxCSS": {
+        "left": 956.75,
+        "right": 1110.25,
+        "top": 694.0,
+        "bottom": 706.0
+      },
+      "inkInsideActionBox": true
+    },
+    "after-detailed-1440-natural-dark:running": {
+      "label": "after",
+      "case": "after-detailed-1440-natural-dark",
+      "suffix": "running",
+      "size": [
+        1040,
+        200
+      ],
+      "inkDiffPixels": 2515,
+      "paintPixels": 31039,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 448.0,
+        "right": 551.0,
+        "top": 817.0,
+        "bottom": 837.0,
+        "centerY": 827.0,
+        "width": 103.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 447.8,
+        "y": 817,
+        "w": 103,
+        "h": 20,
+        "top": 817,
+        "left": 447.8,
+        "right": 550.8,
+        "bottom": 837
+      },
+      "footLeft": 324.39,
+      "footRight": 550.8,
+      "contentCenterY": 827.0,
+      "rightError": 0.2,
+      "centerError": 0.0,
+      "inkBBoxCSS": {
+        "left": 460.75,
+        "right": 544.25,
+        "top": 821.0,
+        "bottom": 833.0
+      },
+      "inkInsideActionBox": true
+    },
+    "after-detailed-1440-natural-dark:review-pending": {
+      "label": "after",
+      "case": "after-detailed-1440-natural-dark",
+      "suffix": "review-pending",
+      "size": [
+        1040,
+        264
+      ],
+      "inkDiffPixels": 4256,
+      "paintPixels": 51809,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 944.0,
+        "right": 1116.0,
+        "top": 690.0,
+        "bottom": 710.0,
+        "centerY": 700.0,
+        "width": 172.0,
+        "height": 20.0
+      },
+      "domActionBox": {
+        "x": 943.59,
+        "y": 690,
+        "w": 172,
+        "h": 20,
+        "top": 690,
+        "left": 943.59,
+        "right": 1115.59,
+        "bottom": 710
+      },
+      "footLeft": 889.19,
+      "footRight": 1115.59,
+      "contentCenterY": 700.0,
+      "rightError": 0.41,
+      "centerError": 0.0,
+      "inkBBoxCSS": {
+        "left": 956.75,
+        "right": 1110.25,
+        "top": 694.0,
+        "bottom": 706.0
+      },
+      "inkInsideActionBox": true
+    },
+    "after-detailed-1440-164-light:running": {
+      "label": "after",
+      "case": "after-detailed-1440-164-light",
+      "suffix": "running",
+      "size": [
+        688,
+        200
+      ],
+      "inkDiffPixels": 1728,
+      "paintPixels": 20207,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 287.0,
+        "right": 362.0,
+        "top": 817.0,
+        "bottom": 835.0,
+        "centerY": 826.0,
+        "width": 75.0,
+        "height": 18.0
+      },
+      "domActionBox": {
+        "x": 287,
+        "y": 817,
+        "w": 75,
+        "h": 18,
+        "top": 817,
+        "left": 287,
+        "right": 362,
+        "bottom": 835
+      },
+      "footLeft": 224,
+      "footRight": 362.0,
+      "contentCenterY": 826.0,
+      "rightError": 0.0,
+      "centerError": 0.0,
+      "inkBBoxCSS": {
+        "left": 293.25,
+        "right": 356.75,
+        "top": 820.0,
+        "bottom": 832.0
+      },
+      "inkInsideActionBox": true
+    },
+    "after-detailed-1440-164-light:review-pending": {
+      "label": "after",
+      "case": "after-detailed-1440-164-light",
+      "suffix": "review-pending",
+      "size": [
+        688,
+        264
+      ],
+      "inkDiffPixels": 2788,
+      "paintPixels": 34836,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 613.0,
+        "right": 742.0,
+        "top": 677.0,
+        "bottom": 695.0,
+        "centerY": 686.0,
+        "width": 129.0,
+        "height": 18.0
+      },
+      "domActionBox": {
+        "x": 613,
+        "y": 677,
+        "w": 129,
+        "h": 18,
+        "top": 677,
+        "left": 613,
+        "right": 742,
+        "bottom": 695
+      },
+      "footLeft": 604,
+      "footRight": 742.0,
+      "contentCenterY": 686.0,
+      "rightError": 0.0,
+      "centerError": 0.0,
+      "inkBBoxCSS": {
+        "left": 619.25,
+        "right": 737.75,
+        "top": 680.0,
+        "bottom": 692.0
+      },
+      "inkInsideActionBox": true
+    },
+    "after-detailed-1440-164-dark:running": {
+      "label": "after",
+      "case": "after-detailed-1440-164-dark",
+      "suffix": "running",
+      "size": [
+        688,
+        200
+      ],
+      "inkDiffPixels": 1711,
+      "paintPixels": 20318,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 287.0,
+        "right": 362.0,
+        "top": 817.0,
+        "bottom": 835.0,
+        "centerY": 826.0,
+        "width": 75.0,
+        "height": 18.0
+      },
+      "domActionBox": {
+        "x": 287,
+        "y": 817,
+        "w": 75,
+        "h": 18,
+        "top": 817,
+        "left": 287,
+        "right": 362,
+        "bottom": 835
+      },
+      "footLeft": 224,
+      "footRight": 362.0,
+      "contentCenterY": 826.0,
+      "rightError": 0.0,
+      "centerError": 0.0,
+      "inkBBoxCSS": {
+        "left": 293.25,
+        "right": 356.75,
+        "top": 820.0,
+        "bottom": 832.0
+      },
+      "inkInsideActionBox": true
+    },
+    "after-detailed-1440-164-dark:review-pending": {
+      "label": "after",
+      "case": "after-detailed-1440-164-dark",
+      "suffix": "review-pending",
+      "size": [
+        688,
+        264
+      ],
+      "inkDiffPixels": 2774,
+      "paintPixels": 35143,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 613.0,
+        "right": 742.0,
+        "top": 677.0,
+        "bottom": 695.0,
+        "centerY": 686.0,
+        "width": 129.0,
+        "height": 18.0
+      },
+      "domActionBox": {
+        "x": 613,
+        "y": 677,
+        "w": 129,
+        "h": 18,
+        "top": 677,
+        "left": 613,
+        "right": 742,
+        "bottom": 695
+      },
+      "footLeft": 604,
+      "footRight": 742.0,
+      "contentCenterY": 686.0,
+      "rightError": 0.0,
+      "centerError": 0.0,
+      "inkBBoxCSS": {
+        "left": 619.25,
+        "right": 737.75,
+        "top": 680.0,
+        "bottom": 692.0
+      },
+      "inkInsideActionBox": true
+    },
+    "after-detailed-1024-natural-light:running": {
+      "label": "after",
+      "case": "after-detailed-1024-natural-light",
+      "suffix": "running",
+      "size": [
+        708,
+        200
+      ],
+      "inkDiffPixels": 1728,
+      "paintPixels": 20205,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 309.0,
+        "right": 384.0,
+        "top": 879.0,
+        "bottom": 897.0,
+        "centerY": 888.0,
+        "width": 75.0,
+        "height": 18.0
+      },
+      "domActionBox": {
+        "x": 309.39,
+        "y": 879,
+        "w": 75,
+        "h": 18,
+        "top": 879,
+        "left": 309.39,
+        "right": 384.39,
+        "bottom": 897
+      },
+      "footLeft": 241.19,
+      "footRight": 384.39,
+      "contentCenterY": 888.0,
+      "rightError": -0.39,
+      "centerError": 0.0,
+      "inkBBoxCSS": {
+        "left": 315.25,
+        "right": 378.75,
+        "top": 882.0,
+        "bottom": 894.0
+      },
+      "inkInsideActionBox": true
+    },
+    "after-detailed-1024-natural-light:review-pending": {
+      "label": "after",
+      "case": "after-detailed-1024-natural-light",
+      "suffix": "review-pending",
+      "size": [
+        708,
+        264
+      ],
+      "inkDiffPixels": 2831,
+      "paintPixels": 34837,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 654.0,
+        "right": 783.0,
+        "top": 758.0,
+        "bottom": 776.0,
+        "centerY": 767.0,
+        "width": 129.0,
+        "height": 18.0
+      },
+      "domActionBox": {
+        "x": 653.8,
+        "y": 758,
+        "w": 129,
+        "h": 18,
+        "top": 758,
+        "left": 653.8,
+        "right": 782.8,
+        "bottom": 776
+      },
+      "footLeft": 639.59,
+      "footRight": 782.8,
+      "contentCenterY": 767.0,
+      "rightError": 0.2,
+      "centerError": 0.0,
+      "inkBBoxCSS": {
+        "left": 659.25,
+        "right": 777.75,
+        "top": 761.0,
+        "bottom": 773.0
+      },
+      "inkInsideActionBox": true
+    },
+    "after-detailed-1024-natural-dark:running": {
+      "label": "after",
+      "case": "after-detailed-1024-natural-dark",
+      "suffix": "running",
+      "size": [
+        708,
+        200
+      ],
+      "inkDiffPixels": 1710,
+      "paintPixels": 20318,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 309.0,
+        "right": 384.0,
+        "top": 879.0,
+        "bottom": 897.0,
+        "centerY": 888.0,
+        "width": 75.0,
+        "height": 18.0
+      },
+      "domActionBox": {
+        "x": 309.39,
+        "y": 879,
+        "w": 75,
+        "h": 18,
+        "top": 879,
+        "left": 309.39,
+        "right": 384.39,
+        "bottom": 897
+      },
+      "footLeft": 241.19,
+      "footRight": 384.39,
+      "contentCenterY": 888.0,
+      "rightError": -0.39,
+      "centerError": 0.0,
+      "inkBBoxCSS": {
+        "left": 315.25,
+        "right": 378.75,
+        "top": 882.0,
+        "bottom": 894.0
+      },
+      "inkInsideActionBox": true
+    },
+    "after-detailed-1024-natural-dark:review-pending": {
+      "label": "after",
+      "case": "after-detailed-1024-natural-dark",
+      "suffix": "review-pending",
+      "size": [
+        708,
+        264
+      ],
+      "inkDiffPixels": 2823,
+      "paintPixels": 35143,
+      "scale": 4,
+      "actionBoxPixelCSS": {
+        "left": 654.0,
+        "right": 783.0,
+        "top": 758.0,
+        "bottom": 776.0,
+        "centerY": 767.0,
+        "width": 129.0,
+        "height": 18.0
+      },
+      "domActionBox": {
+        "x": 653.8,
+        "y": 758,
+        "w": 129,
+        "h": 18,
+        "top": 758,
+        "left": 653.8,
+        "right": 782.8,
+        "bottom": 776
+      },
+      "footLeft": 639.59,
+      "footRight": 782.8,
+      "contentCenterY": 767.0,
+      "rightError": 0.2,
+      "centerError": 0.0,
+      "inkBBoxCSS": {
+        "left": 659.25,
+        "right": 777.75,
+        "top": 761.0,
+        "bottom": 773.0
+      },
+      "inkInsideActionBox": true
+    }
+  },
+  "summary": {
+    "pairs": 24,
+    "afterMaxAbsRightError": 0.41,
+    "afterMaxAbsCenterError": 0.0,
+    "beforeRightErrors": [
+      4.61,
+      5.0,
+      5.2,
+      5.41
+    ],
+    "beforeCenterErrors": [
+      6.0,
+      14.0
+    ]
+  }
+}

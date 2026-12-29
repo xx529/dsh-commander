@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.36 — 2026-12-29
+
+### 修复（运行中卡底部时间 = 当前轮开始时间；底部悬停操作条对齐）
+
+- **用户反馈**：「运行中的左下方底部时间，应该是显示当前这一轮的开始时间」；截图 2「覆盖位置有偏移」（底部右侧悬停快捷操作组）。
+- **时间根因**：`buildTaskView` 只对 `review` 投影 `roundStartedAt` / `roundEndedAt`；`queued` / `running` / `blocked` 没有字段，`BoardPage` 的 `cardTime` 回退到 `createdAt`，所以第 2 轮运行卡显示更早的创建时间。
+- **时间修复**：`round-timing.ts` 抽出 `roundStartOf(task)`（当前轮 timeline 的 `dispatch|continue` 最新 `at`，无则 `createdAt`）；`buildTaskView` 对 queued/running/blocked 只投影 `roundStartedAt`（不投影 endedAt）；review 起止窗口、draft/proposed/done/cancelled/archived 及旧 Host 回退语义不变。Client `activeRoundStartOfCard(task)` → `formatBoardTime` 既有格式（今日 HH:mm / 日期）；`runtime.startedAt` 不使用。无 DDL / 无新持久化字段；续派 / 同轮重派后下一帧随 `task.updated` 更新。
+- **偏移根因**：v0.5.28 把卡片 padding 改为 `12px`、footer 行高改为 `16px`（review `14px`），但 `.dshc-board-card-actions` 仍是旧布局的 `right:7px; bottom:4px`，锚点是卡片 padding-box（不是 footer 内容盒）：右缘比 footer 内容右缘多 **5px**、中线低 **6px**（footer 换行最大 16px）；hover 只淡出能力计数、没接管轮次标签；窄卡（196/164）与待验收卡（252 及以下）操作条与左时间重叠（before 240 个详态中 **104 个状态**重叠、合计 **50,510.88px²**）。
+- **偏移修复**：actions 移入 `.dshc-board-card-foot` 末尾（composer 留在 footer 后）；footer `position:relative`，操作条 `right:0; top:calc(50% + 4px); transform:translateY(-50%)` 精确贴 footer 内容右缘/行中线；hover / focus-visible / focus-within / `[data-continue-open]` 显示操作条并淡出 `.dshc-round-metric` + 能力计数（`opacity:0` 保留占位，零高度跳动）；容器 ≤340px（review 长窗口）或 ≤200px 淡出左时间；≤165px 内容宽 18px 按钮 / gap 0 / sep 1px（7×18+3=129 ≤138，最窄 164 卡也放得下）；dim 逐子项规则保持 actions 不被 dim。
+- **验证**：typecheck PASS；全量 **1378/1378**；build / verify-bundle PASS（client 1,318,289 B）；全量 client harness **41 脚本 / 38 份汇总 / 1454 checks / 0 FAIL**（board-round-time 49/49）；Chrome 生产 before/after 矩阵 **5412/5412**（48 场景 = detailed+compact × before+after × 明暗 × 1440 natural+强制252/220/196/164 + 1024 natural）；after 对齐最大偏差 0px、可见重叠 0、heightShift 0；像素探针 **72/72**（after 最大右缘误差 0.41px / 中线 0px）；continue-open **120/120**。对照图与证据 `docs/validation/task-card-round-time-footer-2026-12-29/`。
+- **部署**：Host + Client 均改（`round-timing.ts` / `state.ts` / `BoardPage.tsx` / `board.ts` / `styles.ts` / `types.ts`）；安装 v0.5.36 后需用户手动**完全退出并重开 DSH** 生效，未自动重启。
+
 ## 0.5.35 — 2026-12-29
 
 ### 调整（任务卡成员计数合并为一枚「智能体 N」）

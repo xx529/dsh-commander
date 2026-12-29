@@ -272,7 +272,9 @@ test('A2 highlight uses one shared identity-row rail for requirement and session
   assert.match(dim, /background-color:\s*color-mix/u)
   assert.match(dim, /border-color:\s*color-mix/u)
   assert.match(dim, /box-shadow:\s*none;/u)
-  assert.match(block(STYLES, ".dshc-board-card[data-card-dim='true'] > *:not(.dshc-board-card-actions)"), /opacity:\s*\.27;/u)
+  // v0.5.36：actions 移入 footer 后，dim 改为逐个子项（排除了 footer 内的 actions 本身）。
+  assert.match(block(STYLES, ".dshc-board-card[data-card-dim='true'] > *:not(.dshc-board-card-foot)"), /opacity:\s*\.27;/u)
+  assert.match(block(STYLES, ".dshc-board-card[data-card-dim='true'] .dshc-board-card-foot > *:not(.dshc-board-card-actions)"), /opacity:\s*\.27;/u)
 
   const anchor = block(STYLES, ".dshc-board-card[data-anchor='true']")
   assert.match(anchor, /border-color:\s*color-mix/u)
@@ -583,16 +585,24 @@ test('left rail is a static workspace-coloured accent; status stays in the colum
 test('card actions overlay the foot right side without reserving height', () => {
   const actions = block(STYLES, '.dshc-board-card-actions')
   assert.match(actions, /position:\s*absolute;/u)
-  assert.match(actions, /right:\s*7px;/u)
-  assert.match(actions, /bottom:\s*4px;/u)
+  // v0.5.36：以 footer 内容盒为锚点（right:0 = 内容右缘；top 50%+4 + translateY = 文字行中线），
+  // 不再使用旧 right:7px / bottom:4px（卡片 padding-box 锚点留下的偏移）。
+  assert.match(actions, /right:\s*0;/u)
+  assert.match(actions, /top:\s*calc\(50% \+ 4px\);/u)
+  assert.match(actions, /transform:\s*translateY\(-50%\);/u)
+  assert.equal(/\bright:\s*(?:7|12)px;/u.test(actions), false)
+  assert.equal(/\bbottom:\s*(?:4|10|11)px;/u.test(actions), false)
   assert.match(actions, /opacity:\s*0;/u)
   assert.match(actions, /pointer-events:\s*none;/u)
   // A v3：操作不再占一行 20px 空位，hover 才接管底行右端。
   assert.doesNotMatch(actions, /min-height/u)
 
-  const reveal = block(STYLES, '.dshc-board-card:hover .dshc-board-card-actions,\n.dshc-board-card:focus-visible .dshc-board-card-actions,\n.dshc-board-card:focus-within .dshc-board-card-actions')
+  const reveal = block(STYLES, ".dshc-board-card:hover .dshc-board-card-actions,\n.dshc-board-card:focus-visible .dshc-board-card-actions,\n.dshc-board-card:focus-within .dshc-board-card-actions,\n.dshc-board-card[data-continue-open='true'] .dshc-board-card-actions")
   assert.match(reveal, /opacity:\s*1;/u)
   assert.match(reveal, /pointer-events:\s*auto;/u)
+  // 始终绝对定位（不占位）：hover 不改变 footer 高度；只切换可交互/可见。
+  assert.doesNotMatch(reveal, /position:\s*(?:static|relative)/u)
+  assert.equal(STYLES.includes('.dshc-board-card-foot { position: relative; }'), true)
 
   const cap = block(STYLES, '.dshc-board-card-cap')
   assert.match(cap, /margin-left:\s*auto;/u)
@@ -604,6 +614,25 @@ test('card actions overlay the foot right side without reserving height', () => 
   assert.match(icon, /height:\s*20px;/u)
   assert.match(block(STYLES, '.dshc-board-card-icon:focus-visible'), /outline:\s*2px solid/u)
   assert.match(block(STYLES, '.dshc-board-card-run'), /font-variant-numeric:\s*tabular-nums;/u)
+})
+
+test('v0.5.36 footer actions: anchored to footer content box, takeover + responsive no-overlap rules exist', () => {
+  // actions 是 footer 的子项（DOM 断言在 card-layout.test.ts），reveal 时接管右侧元数据。
+  for (const selector of ['dshc-round-metric', 'dshc-board-card-cap']) {
+    for (const state of [':hover', ':focus-visible', ':focus-within', "[data-continue-open='true']"]) {
+      assert.ok(STYLES.includes(`.dshc-board-card${state} .dshc-board-card-foot > .${selector}`), `${state} ${selector} takeover missing`)
+    }
+  }
+  // 窄容器用 opacity:0 淡出时间（保留占位/高度，不撑高不跳动）：
+  // ≤340 review；≤200 全部；不 display:none（那会改变 footer 高度）。
+  assert.match(STYLES, /@container card \(max-width: 340px\) \{[\s\S]*?data-status='review'[\s\S]*?\.dshc-board-card-run-group \{ opacity: 0; \}/u)
+  assert.match(STYLES, /@container card \(max-width: 200px\) \{[\s\S]*?\.dshc-board-card-run-group \{ opacity: 0; \}/u)
+  assert.equal(STYLES.includes('.dshc-board-card-run-group { display: none; }'), false)
+  // ≤165 shrink 7 buttons to fit（164 卡内容 138：7*18+3=129）。
+  assert.match(STYLES, /@container card \(max-width: 165px\) \{[\s\S]*?\.dshc-board-card-actions \{ gap: 0; padding-left: 0; \}/u)
+  assert.match(STYLES, /@container card \(max-width: 165px\) \{[\s\S]*?\.dshc-board-card-actions \.dshc-board-card-icon \{ width: 18px; height: 18px; \}/u)
+  // 旧的 right:7px / bottom:4px 不能再出现（冻结回归）。
+  assert.equal(STYLES.includes('right: 7px; bottom: 4px;'), false)
 })
 
 test('foot keeps time + capability; runtime badge (time+duration+steps) stays visible at every width', () => {

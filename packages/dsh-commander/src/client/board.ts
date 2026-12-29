@@ -944,6 +944,17 @@ export function formatBoardTime(at: number | undefined, options: TimeDisplayOpti
   }
 }
 
+/**
+ * 运行态卡（queued/running/blocked）底部显示「当前轮开始时间」：Host 投影的 roundStartedAt。
+ * 待验收仍由 formatRoundWindow 画轮次窗口；draft/proposed/done 等继续用 createdAt 旧语义。
+ * 旧 Host 未投影该字段时返回 undefined → 调用方回退旧时间。
+ */
+export function activeRoundStartOfCard(task: Pick<TaskView, 'status' | 'roundStartedAt'>): number | undefined {
+  const status = task.status
+  if (status !== 'queued' && status !== 'running' && status !== 'blocked') return undefined
+  return task.roundStartedAt
+}
+
 /* ---------------------------------------------------------------------------
  * 待验收卡底部「最后一轮起止 + 时长」（2026-12-25 第 7 轮）
  * 本地时区短格式：12/25 10:20 → 10:36 · 16m；跨天：12/24 23:50 → 12/25 00:10 · 20m。

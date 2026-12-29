@@ -218,6 +218,7 @@ flowchart LR
 
 `reportSummary` 内含可选 `conclusionTags: Array<{text, tone}>`（≤5、每条 ≤16 字；2026-12-25 加法，见 `conclusion-tags-contract-patch.md`）；快照 `TaskView`（`GET /commander/state` + SSE `task.updated`）另暴露 `conclusionTags?` 与 `reportOutcome?`。
 review 卡另投影可选 `roundStartedAt` / `roundEndedAt`（最后一轮开始/结束，2026-12-25 加法，无 DDL；见 `round-time-contract-patch.md`）；旧 Host 缺省时 Client 回退旧单时间。
+v0.5.36 起，运行态（`queued`/`running`/`blocked`）只投影 `roundStartedAt`（当前轮开始；不投影 `roundEndedAt`），口径同 review 的 `roundStartOf`；draft/proposed/done/cancelled/archived 仍不投影。
 `output.schema` 与返回体必须逐字段一致（`additionalProperties:false`）：DSH 运行时在 execute 之后校验，
 多一个未声明字段或少一个必填字段都会把整次调用判成「must match exactly one oneOf branch (matched 0)」，
 此时写入已发生但调用方拿不到结果（v0.3.20 事故，见 `docs/validation/tool-output-schema-hotfix-2026-12-10/`）。

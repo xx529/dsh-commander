@@ -126,9 +126,12 @@ const baseTasks = () => [
   task('t-legacy-old', 'review', { roundStartedAt: undefined, roundEndedAt: undefined, createdAt: legacyAt }),
   task('t-draft', 'draft', { createdAt: at(10, 15), round: 1 }),
   task('t-proposed', 'proposed', { createdAt: legacyAt, round: 1 }),
-  task('t-queued', 'queued', { createdAt: at(10, 15), round: 1 }),
-  task('t-blocked', 'blocked', { createdAt: at(10, 15), round: 1 }),
+  // v0.5.36：运行态（queued/running/blocked）显示 Host 投影的当前轮开始时间 roundStartedAt。
+  task('t-queued', 'queued', { createdAt: at(10, 15), round: 1, roundStartedAt: at(9, 5) }),
+  task('t-blocked', 'blocked', { createdAt: at(10, 15), round: 1, roundStartedAt: at(9, 30) }),
   task('t-running', 'running', { round: 1, roundStartedAt: at(10, 20), roundEndedAt: at(10, 44), createdAt: at(11, 37), runtime: taskRuntime }),
+  // 旧 Host 未投影 roundStartedAt：回退 createdAt（旧语义）。
+  task('t-running-legacy', 'running', { round: 1, roundStartedAt: undefined, roundEndedAt: undefined, createdAt: at(11, 37) }),
   task('t-done', 'done', { roundStartedAt: at(10, 20), roundEndedAt: at(10, 44), createdAt: legacyAt }),
 ]
 let state = {
@@ -192,8 +195,10 @@ check('旧 review 记录 createdAt 今日 → 回退旧单时间为「今日 10:
 check('旧 review 记录 createdAt 非今日 → 旧日期单时间（无箭头/时长）', textOf(whenOf('t-legacy-old')) === legacyExpected && !textOf(whenOf('t-legacy-old')).includes('→'), `${textOf(whenOf('t-legacy-old'))} vs ${legacyExpected}`)
 check('旧 review 记录：foot 无 data-round-time=true', footOf('t-legacy')?.dataset.roundTime === undefined && footOf('t-legacy-old')?.dataset.roundTime === undefined)
 
-// 3) 其它列（running/done）：仍用旧单时间（不用 round 区间），但今天也显示「今日」
-check('running 卡（createdAt 今日）脚注时间 = 今日 11:37（不显示 round 区间）', textOf(whenOf('t-running')) === '今日 11:37' && footOf('t-running')?.dataset.roundTime === undefined && whenOf('t-running')?.dataset.roundTime === undefined, textOf(whenOf('t-running')))
+// 3) v0.5.36：运行态用当前轮开始时间 roundStartedAt（单时间，不显示 round 区间）；
+//    done 等非运行态仍用 createdAt；旧 Host 缺字段回退 createdAt。
+check('running 卡脚注 = 当前轮开始时间 今日 10:20（不是 createdAt 11:37）', textOf(whenOf('t-running')) === '今日 10:20' && footOf('t-running')?.dataset.roundTime === undefined && whenOf('t-running')?.dataset.roundTime === undefined, textOf(whenOf('t-running')))
+check('running 旧 Host（无 roundStartedAt）回退 createdAt 今日 11:37', textOf(whenOf('t-running-legacy')) === '今日 11:37', textOf(whenOf('t-running-legacy')))
 check('done 卡（createdAt 昨日）脚注 = 旧日期（不用 round 区间）', textOf(whenOf('t-done')) === legacyExpected && footOf('t-done')?.dataset.roundTime === undefined, `${textOf(whenOf('t-done'))} vs ${legacyExpected}`)
 const follows = (a, b) => a !== null && a !== undefined && b !== null && b !== undefined && (a.compareDocumentPosition(b) & window.Node.DOCUMENT_POSITION_FOLLOWING) !== 0
 
@@ -204,11 +209,11 @@ const runMetrics = runCard?.querySelector('.dshc-card-metrics')
 const runDur = runCard?.querySelector('.dshc-card-metric[data-metric="duration"] .dshc-board-card-run')
 const runSteps = runCard?.querySelector('.dshc-card-metric[data-metric="steps"] .dshc-board-card-steps')
 const runFlags = runCard?.querySelector('.dshc-board-card-top .dshc-board-card-flags')
-check('v0.5.28 running 卡：footer 保留今日 11:37；计时 13:59 + 步数 38 在 body 指标带；正常能力计数隐藏', textOf(runWhen) === '今日 11:37' && textOf(runDur) === '13:59' && textOf(runSteps) === '38' && runCard?.querySelector('.dshc-board-card-cap') === null && runFlags === null, `${textOf(runWhen)} | ${textOf(runDur)} | ${textOf(runSteps)}`)
+check('v0.5.36 running 卡：footer 当前轮开始 今日 10:20；计时 13:59 + 步数 38 在 body 指标带；正常能力计数隐藏', textOf(runWhen) === '今日 10:20' && textOf(runDur) === '13:59' && textOf(runSteps) === '38' && runCard?.querySelector('.dshc-board-card-cap') === null && runFlags === null, `${textOf(runWhen)} | ${textOf(runDur)} | ${textOf(runSteps)}`)
 check('v0.5.28 running 卡：duration < steps 同在 body 指标带；footer 只有 when，不含 run/steps', follows(runDur, runSteps) && runMetrics?.contains(runDur) === true && runMetrics?.contains(runSteps) === true && runCard?.querySelector('.dshc-board-card-foot .dshc-board-card-run') === null && runCard?.querySelector('.dshc-board-card-foot .dshc-board-card-steps') === null)
 check('v0.5.28 review 卡：footer 只有时间区间；正常能力计数隐藏；无 runtime', footOf('t-24')?.querySelector('.dshc-board-card-cap') === null && cardOf('t-24')?.querySelector('.dshc-board-card-run') === null)
 
-const statusExpected = { 't-draft': '今日 10:15', 't-queued': '今日 10:15', 't-blocked': '今日 10:15', 't-proposed': legacyExpected, 't-done': legacyExpected }
+const statusExpected = { 't-draft': '今日 10:15', 't-queued': '今日 09:05', 't-blocked': '今日 09:30', 't-proposed': legacyExpected, 't-done': legacyExpected }
 for (const [id, expected] of Object.entries(statusExpected)) {
   const card = cardOf(id)
   check(`${id} 卡：脚注时间 = ${expected}（今日/日期沿用）`, textOf(whenOf(id)) === expected, textOf(whenOf(id)))
@@ -221,6 +226,26 @@ check('CSS：窄卡不再隐藏绝对时间；所有列 footer/run-group 都可�
 check('v0.5.28 review 卡脚注不再常驻正常能力计数', footOf('t-24')?.querySelector('.dshc-board-card-cap') === null)
 check('CSS 含 data-round-time 的 footer 换行 / run-group 可换行 / when-part 不断行规则', STYLES.includes(".dshc-board-card-foot[data-round-time='true'] { flex-wrap: wrap; row-gap: 2px; }") && STYLES.includes(".dshc-board-card-when[data-round-time='true']") && STYLES.includes('.dshc-board-card-when-part { display: inline-block; white-space: nowrap; }'))
 check('没有结论 tooltip 残留在 DOM（.dshc-concl-tip）', q('.dshc-concl-tip') === null)
+
+// 5) v0.5.36：运行态轮次切换 → roundStartedAt 更新即刷新；review 仍走起止窗口。
+const switched = baseTasks().map(item => {
+  if (item.id === 't-running') return { ...item, round: 2, roundStartedAt: at(12, 5), runtime: { ...item.runtime, round: 2 } }
+  if (item.id === 't-24') return { ...item, roundStartedAt: at(10, 21), roundEndedAt: at(10, 44) }
+  return item
+})
+state = { ...state, rev: state.rev + 1, tasks: switched }
+await render()
+check('轮次切换后 running 脚注立即更新为新一轮开始 今日 12:05', textOf(whenOf('t-running')) === '今日 12:05', textOf(whenOf('t-running')))
+check('review 仍显示轮次起止窗口（不被运行态单时间逻辑改写）', textOf(whenOf('t-24')) === '今日 10:21 → 10:44 · 23m', textOf(whenOf('t-24')))
+check('draft 等其它状态始终用 createdAt 旧语义（今日 10:15）', textOf(whenOf('t-draft')) === '今日 10:15', textOf(whenOf('t-draft')))
+
+// 6) v0.5.36：底部操作条是 footer 的最后一个子项（同一行对齐/接管右侧元数据的前提）。
+const runningActions = cardOf('t-running')?.querySelector('.dshc-board-card-actions')
+const runningFoot = footOf('t-running')
+check('actions 位于 footer 内且是最后一个子项', runningActions instanceof window.Element && runningActions.closest('.dshc-board-card-foot') === runningFoot && runningFoot?.lastElementChild === runningActions)
+check('actions 在 run-group 之后（DOM 顺序：时间 → 轮次/能力 → 操作）', runningActions instanceof window.Element && runningFoot !== null && (() => { const group = runningFoot.querySelector('.dshc-board-card-run-group'); return group !== null && (group.compareDocumentPosition(runningActions) & window.Node.DOCUMENT_POSITION_FOLLOWING) !== 0 })())
+const reviewActions = cardOf('t-24')?.querySelector('.dshc-board-card-actions')
+check('review 卡 actions 也在 footer 内', reviewActions instanceof window.Element && reviewActions.closest('.dshc-board-card-foot') !== null)
 
 // summary
 const failed = checks.filter(item => !item.ok)

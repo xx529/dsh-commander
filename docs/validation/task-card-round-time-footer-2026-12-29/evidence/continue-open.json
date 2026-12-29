@@ -1,0 +1,736 @@
+{
+  "at": "2026-12-29T09:21:41.458Z",
+  "html": "/tmp/dsh-commander-footer-2026-12-29/after-detailed.html",
+  "cases": {
+    "natural-t-review": {
+      "rest": 305,
+      "card": {
+        "x": 876.1875,
+        "y": 156,
+        "w": 252.40625,
+        "h": 305,
+        "right": 1128.59375,
+        "bottom": 461,
+        "top": 156
+      },
+      "foot": {
+        "x": 889.1875,
+        "y": 425,
+        "w": 226.40625,
+        "h": 23,
+        "right": 1115.59375,
+        "bottom": 448,
+        "top": 425
+      },
+      "actions": {
+        "x": 966.59375,
+        "y": 431,
+        "w": 149,
+        "h": 20,
+        "right": 1115.59375,
+        "bottom": 451,
+        "top": 431
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        22,
+        22,
+        22,
+        22,
+        22,
+        22
+      ],
+      "scrollW": 250,
+      "clientW": 250,
+      "inside": true
+    },
+    "natural-t-review-pending": {
+      "rest": 261,
+      "card": {
+        "x": 876.1875,
+        "y": 469,
+        "w": 252.40625,
+        "h": 261,
+        "right": 1128.59375,
+        "bottom": 730,
+        "top": 469
+      },
+      "foot": {
+        "x": 889.1875,
+        "y": 676,
+        "w": 226.40625,
+        "h": 41,
+        "right": 1115.59375,
+        "bottom": 717,
+        "top": 676
+      },
+      "actions": {
+        "x": 943.59375,
+        "y": 691,
+        "w": 172,
+        "h": 20,
+        "right": 1115.59375,
+        "bottom": 711,
+        "top": 691
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        22,
+        22,
+        22,
+        22,
+        22,
+        22,
+        22
+      ],
+      "scrollW": 250,
+      "clientW": 250,
+      "inside": true
+    },
+    "natural-t-review-legacy": {
+      "rest": 178,
+      "card": {
+        "x": 876.1875,
+        "y": 738,
+        "w": 252.40625,
+        "h": 178,
+        "right": 1128.59375,
+        "bottom": 916,
+        "top": 738
+      },
+      "foot": {
+        "x": 889.1875,
+        "y": 878,
+        "w": 226.40625,
+        "h": 25,
+        "right": 1115.59375,
+        "bottom": 903,
+        "top": 878
+      },
+      "actions": {
+        "x": 966.59375,
+        "y": 885,
+        "w": 149,
+        "h": 20,
+        "right": 1115.59375,
+        "bottom": 905,
+        "top": 885
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        22,
+        22,
+        22,
+        22,
+        22,
+        22
+      ],
+      "scrollW": 250,
+      "clientW": 250,
+      "inside": true
+    },
+    "252-t-review": {
+      "rest": 305,
+      "card": {
+        "x": 855,
+        "y": 75,
+        "w": 252,
+        "h": 305,
+        "right": 1107,
+        "bottom": 380,
+        "top": 75
+      },
+      "foot": {
+        "x": 868,
+        "y": 344,
+        "w": 226,
+        "h": 23,
+        "right": 1094,
+        "bottom": 367,
+        "top": 344
+      },
+      "actions": {
+        "x": 945,
+        "y": 350,
+        "w": 149,
+        "h": 20,
+        "right": 1094,
+        "bottom": 370,
+        "top": 350
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        22,
+        22,
+        22,
+        22,
+        22,
+        22
+      ],
+      "scrollW": 250,
+      "clientW": 250,
+      "inside": true
+    },
+    "252-t-review-pending": {
+      "rest": 261,
+      "card": {
+        "x": 855,
+        "y": 388,
+        "w": 252,
+        "h": 261,
+        "right": 1107,
+        "bottom": 649,
+        "top": 388
+      },
+      "foot": {
+        "x": 868,
+        "y": 595,
+        "w": 226,
+        "h": 41,
+        "right": 1094,
+        "bottom": 636,
+        "top": 595
+      },
+      "actions": {
+        "x": 922,
+        "y": 610,
+        "w": 172,
+        "h": 20,
+        "right": 1094,
+        "bottom": 630,
+        "top": 610
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        22,
+        22,
+        22,
+        22,
+        22,
+        22,
+        22
+      ],
+      "scrollW": 250,
+      "clientW": 250,
+      "inside": true
+    },
+    "252-t-review-legacy": {
+      "rest": 178,
+      "card": {
+        "x": 855,
+        "y": 657,
+        "w": 252,
+        "h": 178,
+        "right": 1107,
+        "bottom": 835,
+        "top": 657
+      },
+      "foot": {
+        "x": 868,
+        "y": 797,
+        "w": 226,
+        "h": 25,
+        "right": 1094,
+        "bottom": 822,
+        "top": 797
+      },
+      "actions": {
+        "x": 945,
+        "y": 804,
+        "w": 149,
+        "h": 20,
+        "right": 1094,
+        "bottom": 824,
+        "top": 804
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        22,
+        22,
+        22,
+        22,
+        22,
+        22
+      ],
+      "scrollW": 250,
+      "clientW": 250,
+      "inside": true
+    },
+    "220-t-review": {
+      "rest": 312,
+      "card": {
+        "x": 759,
+        "y": 75,
+        "w": 220,
+        "h": 312,
+        "right": 979,
+        "bottom": 387,
+        "top": 75
+      },
+      "foot": {
+        "x": 772,
+        "y": 351,
+        "w": 194,
+        "h": 23,
+        "right": 966,
+        "bottom": 374,
+        "top": 351
+      },
+      "actions": {
+        "x": 817,
+        "y": 357,
+        "w": 149,
+        "h": 20,
+        "right": 966,
+        "bottom": 377,
+        "top": 357
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        22,
+        22,
+        22,
+        22,
+        22,
+        22
+      ],
+      "scrollW": 218,
+      "clientW": 218,
+      "inside": true
+    },
+    "220-t-review-pending": {
+      "rest": 280,
+      "card": {
+        "x": 759,
+        "y": 395,
+        "w": 220,
+        "h": 280,
+        "right": 979,
+        "bottom": 675,
+        "top": 395
+      },
+      "foot": {
+        "x": 772,
+        "y": 621,
+        "w": 194,
+        "h": 41,
+        "right": 966,
+        "bottom": 662,
+        "top": 621
+      },
+      "actions": {
+        "x": 794,
+        "y": 636,
+        "w": 172,
+        "h": 20,
+        "right": 966,
+        "bottom": 656,
+        "top": 636
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        22,
+        22,
+        22,
+        22,
+        22,
+        22,
+        22
+      ],
+      "scrollW": 218,
+      "clientW": 218,
+      "inside": true
+    },
+    "220-t-review-legacy": {
+      "rest": 176,
+      "card": {
+        "x": 759,
+        "y": 683,
+        "w": 220,
+        "h": 176,
+        "right": 979,
+        "bottom": 859,
+        "top": 683
+      },
+      "foot": {
+        "x": 772,
+        "y": 821,
+        "w": 194,
+        "h": 25,
+        "right": 966,
+        "bottom": 846,
+        "top": 821
+      },
+      "actions": {
+        "x": 817,
+        "y": 828,
+        "w": 149,
+        "h": 20,
+        "right": 966,
+        "bottom": 848,
+        "top": 828
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        22,
+        22,
+        22,
+        22,
+        22,
+        22
+      ],
+      "scrollW": 218,
+      "clientW": 218,
+      "inside": true
+    },
+    "196-t-review": {
+      "rest": 331,
+      "card": {
+        "x": 687,
+        "y": 75,
+        "w": 196,
+        "h": 331,
+        "right": 883,
+        "bottom": 406,
+        "top": 75
+      },
+      "foot": {
+        "x": 700,
+        "y": 370,
+        "w": 170,
+        "h": 23,
+        "right": 870,
+        "bottom": 393,
+        "top": 370
+      },
+      "actions": {
+        "x": 733,
+        "y": 376,
+        "w": 137,
+        "h": 20,
+        "right": 870,
+        "bottom": 396,
+        "top": 376
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        20,
+        20,
+        20,
+        20,
+        20,
+        20
+      ],
+      "scrollW": 194,
+      "clientW": 194,
+      "inside": true
+    },
+    "196-t-review-pending": {
+      "rest": 280,
+      "card": {
+        "x": 687,
+        "y": 414,
+        "w": 196,
+        "h": 280,
+        "right": 883,
+        "bottom": 694,
+        "top": 414
+      },
+      "foot": {
+        "x": 700,
+        "y": 640,
+        "w": 170,
+        "h": 41,
+        "right": 870,
+        "bottom": 681,
+        "top": 640
+      },
+      "actions": {
+        "x": 712,
+        "y": 655,
+        "w": 158,
+        "h": 20,
+        "right": 870,
+        "bottom": 675,
+        "top": 655
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        20,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20
+      ],
+      "scrollW": 194,
+      "clientW": 194,
+      "inside": true
+    },
+    "196-t-review-legacy": {
+      "rest": 215,
+      "card": {
+        "x": 687,
+        "y": 702,
+        "w": 196,
+        "h": 215,
+        "right": 883,
+        "bottom": 917,
+        "top": 702
+      },
+      "foot": {
+        "x": 700,
+        "y": 859,
+        "w": 170,
+        "h": 45,
+        "right": 870,
+        "bottom": 904,
+        "top": 859
+      },
+      "actions": {
+        "x": 733,
+        "y": 876,
+        "w": 137,
+        "h": 20,
+        "right": 870,
+        "bottom": 896,
+        "top": 876
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        20,
+        20,
+        20,
+        20,
+        20,
+        20
+      ],
+      "scrollW": 194,
+      "clientW": 194,
+      "inside": true
+    },
+    "164-t-review": {
+      "rest": 353,
+      "card": {
+        "x": 591,
+        "y": 75,
+        "w": 164,
+        "h": 353,
+        "right": 755,
+        "bottom": 428,
+        "top": 75
+      },
+      "foot": {
+        "x": 604,
+        "y": 392,
+        "w": 138,
+        "h": 23,
+        "right": 742,
+        "bottom": 415,
+        "top": 392
+      },
+      "actions": {
+        "x": 631,
+        "y": 399,
+        "w": 111,
+        "h": 18,
+        "right": 742,
+        "bottom": 417,
+        "top": 399
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        18,
+        18,
+        18,
+        18,
+        18,
+        18
+      ],
+      "scrollW": 162,
+      "clientW": 162,
+      "inside": true
+    },
+    "164-t-review-pending": {
+      "rest": 280,
+      "card": {
+        "x": 591,
+        "y": 436,
+        "w": 164,
+        "h": 280,
+        "right": 755,
+        "bottom": 716,
+        "top": 436
+      },
+      "foot": {
+        "x": 604,
+        "y": 662,
+        "w": 138,
+        "h": 41,
+        "right": 742,
+        "bottom": 703,
+        "top": 662
+      },
+      "actions": {
+        "x": 613,
+        "y": 678,
+        "w": 129,
+        "h": 18,
+        "right": 742,
+        "bottom": 696,
+        "top": 678
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        18,
+        18,
+        18,
+        18,
+        18,
+        18,
+        18
+      ],
+      "scrollW": 162,
+      "clientW": 162,
+      "inside": true
+    },
+    "164-t-review-legacy": {
+      "rest": 241,
+      "card": {
+        "x": 591,
+        "y": 724,
+        "w": 164,
+        "h": 241,
+        "right": 755,
+        "bottom": 965,
+        "top": 724
+      },
+      "foot": {
+        "x": 604,
+        "y": 907,
+        "w": 138,
+        "h": 45,
+        "right": 742,
+        "bottom": 952,
+        "top": 907
+      },
+      "actions": {
+        "x": 631,
+        "y": 925,
+        "w": 111,
+        "h": 18,
+        "right": 742,
+        "bottom": 943,
+        "top": 925
+      },
+      "rightDelta": 0,
+      "centerDelta": 0,
+      "opacity": "1",
+      "pe": "auto",
+      "timeVisible": false,
+      "roundVisible": false,
+      "capVisible": false,
+      "buttons": [
+        18,
+        18,
+        18,
+        18,
+        18,
+        18
+      ],
+      "scrollW": 162,
+      "clientW": 162,
+      "inside": true
+    }
+  },
+  "checks": {
+    "pass": 120,
+    "fail": 0
+  },
+  "failures": []
+}

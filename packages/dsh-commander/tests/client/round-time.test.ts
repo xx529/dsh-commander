@@ -1,7 +1,7 @@
 // 时间短格式：本地时区「今日」/ 日期 / 最后一轮起止 + 时长（2026-12-25 第 8 轮：今日）。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { formatBoardTime, formatRoundDuration, formatRoundWindow } from '../../src/client/board.ts'
+import { activeRoundStartOfCard, formatBoardTime, formatRoundDuration, formatRoundWindow } from '../../src/client/board.ts'
 
 const at = (month: number, day: number, hour: number, minute: number, second = 0): number =>
   new Date(2026, month - 1, day, hour, minute, second, 0).getTime()
@@ -78,4 +78,17 @@ test('formatRoundDuration：<1m / 分钟 / 小时 / 小时分钟；负值按 0�
   assert.equal(formatRoundDuration(60 * 60_000), '1h')
   assert.equal(formatRoundDuration(65 * 60_000), '1h 5m')
   assert.equal(formatRoundDuration(100 * 60_000), '1h 40m')
+})
+
+test('activeRoundStartOfCard：运行态显示 Host 投影的当前轮起点；其它状态与旧 Host 缺省回退', () => {
+  for (const status of ['queued', 'running', 'blocked'] as const) {
+    assert.equal(activeRoundStartOfCard({ status, roundStartedAt: 5000 }), 5000, status)
+    // 旧 Host 缺字段：调用方回退 createdAt 旧时间。
+    assert.equal(activeRoundStartOfCard({ status }), undefined, status)
+  }
+  for (const status of ['draft', 'proposed', 'review', 'done', 'cancelled', 'archived'] as const) {
+    assert.equal(activeRoundStartOfCard({ status, roundStartedAt: 5000 }), undefined, status)
+  }
+  // 运行态起点按 formatBoardTime 既有格式渲染（今日 HH:mm / 非今日日期）。
+  assert.equal(formatBoardTime(activeRoundStartOfCard({ status: 'running', roundStartedAt: at(12, 25, 14, 42) }), TODAY), '今日 14:42')
 })

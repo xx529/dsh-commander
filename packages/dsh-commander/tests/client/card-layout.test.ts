@@ -279,6 +279,18 @@ test('card actions do not occupy a permanent row', () => {
   assert.ok(foot >= 0 && actions > foot, 'actions should sit after the foot content')
 })
 
+test('v0.5.36 footer time: active queued/running/blocked use roundStartedAt; review window & createdAt fallback kept', () => {
+  const body = cardBody()
+  assert.match(SOURCE, /const activeRoundStart = isReviewColumn \? undefined : activeRoundStartOfCard\(task\)/u)
+  assert.match(SOURCE, /const activeRoundTime = activeRoundStart === undefined \? '' : formatBoardTime\(activeRoundStart, \{ todayLabel: t\('board\.time\.today'\) \}\)/u)
+  assert.match(SOURCE, /const cardTime = roundTimeText !== '' \? roundTimeText : activeRoundTime !== '' \? activeRoundTime : formatBoardTime\(task\.createdAt \?\? task\.lastActivityAt \?\? task\.updatedAt, \{ todayLabel: t\('board\.time\.today'\) \}\)/u)
+  // 待验收的起止+时长分支与 hasRoundTime 保持不变。
+  assert.match(SOURCE, /const roundTimeText = isReviewColumn \? formatRoundWindow\(viewedRoundStart, viewedRoundEnd, \{ todayLabel: t\('board\.time\.today'\) \}\) : ''/u)
+  assert.match(SOURCE, /const hasRoundTime = roundTimeText !== ''/u)
+  // 运行态单时间不拆 wheel 标签，沿用既有 data-round-time（仅在 hasRoundTime 时 true）语义。
+  assert.match(body, /<span className="dshc-board-card-when" data-round-time=\{hasRoundTime \? 'true' : undefined\}>\{cardTime\}<\/span>/u)
+})
+
 test('review card shows the pending-report badge only for the auto-review sub-state', () => {
   // 徽标在卡片 article 之前的 cardBadges 里构建；标记本身挂在 article 的 data 属性上。
   assert.match(SOURCE, /isReportPendingTask\(task\)/u)

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { TaskRecord } from '../../src/host/schema.ts'
-import { roundTimingOf } from '../../src/host/query/round-timing.ts'
+import { activeRoundStartOf, isActiveRoundStatus, roundStartOf, roundTimingOf } from '../../src/host/query/round-timing.ts'
 import { buildTaskView } from '../../src/host/api/state.ts'
 
 function task(overrides: Partial<TaskRecord> = {}): TaskRecord {
@@ -73,7 +73,7 @@ test('roundTimingOf：只对 review 投影；其它状态返回 undefined（不�
   assert.ok(roundTimingOf(task({ status: 'review', timeline, statusEnteredAt: 10_000 })) !== undefined)
 })
 
-test('buildTaskView：review 卡带 roundStartedAt/roundEndedAt；非 review 不带（旧 Host 字段缺省兼容）', () => {
+test('buildTaskView：review 带起止；queued/running/blocked 只带当前轮 roundStartedAt；其它状态不带', () => {
   const base = {
     round: 2,
     statusEnteredAt: 10_000,
@@ -85,10 +85,65 @@ test('buildTaskView：review 卡带 roundStartedAt/roundEndedAt；非 review 不
   const review = buildTaskView(task({ status: 'review', ...base }))
   assert.equal(review.roundStartedAt, 4000)
   assert.equal(review.roundEndedAt, 10_000)
-  const running = buildTaskView(task({ status: 'running', ...base }))
-  assert.equal('roundStartedAt' in running, false)
-  assert.equal('roundEndedAt' in running, false)
+  for (const status of ['queued', 'running', 'blocked'] as const) {
+    const view = buildTaskView(task({ status, ...base }))
+    assert.equal(view.roundStartedAt, 4000, status)
+    assert.equal('roundEndedAt' in view, false, status)
+  }
+  for (const status of ['draft', 'proposed', 'done', 'cancelled', 'archived'] as const) {
+    const view = buildTaskView(task({ status, ...base }))
+    assert.equal('roundStartedAt' in view, false, status)
+    assert.equal('roundEndedAt' in view, false, status)
+  }
   const legacy = buildTaskView(task({ status: 'review', statusEnteredAt: 10_000 }))
   assert.equal(legacy.roundStartedAt, 1000)
   assert.equal(legacy.roundEndedAt, 10_000)
+})
+
+test('activeRoundStartOf：只对 queued/running/blocked 返回当前轮起点（同一 roundStartOf 口径）', () => {
+  const timeline: TaskRecord['timeline'] = [
+    { at: 2000, type: 'dispatch', text: '第 1 轮派发', round: 1 },
+    { at: 5000, type: 'continue', text: '第 2 轮派发', round: 2 },
+    { at: 6000, type: 'status', text: 'turn start', round: 2 },
+    { at: 7000, type: 'report', text: 'report', round: 2 },
+  ]
+  for (const status of ['queued', 'running', 'blocked'] as const) {
+    assert.equal(isActiveRoundStatus(status), true)
+    assert.equal(activeRoundStartOf(task({ status, round: 2, timeline })), 5000, status)
+    assert.equal(roundStartOf(task({ status, round: 2, timeline })), 5000, status)
+  }
+  for (const status of ['draft', 'proposed', 'review', 'done', 'cancelled', 'archived'] as const) {
+    assert.equal(isActiveRoundStatus(status), false)
+    assert.equal(activeRoundStartOf(task({ status, round: 2, timeline })), undefined, status)
+  }
+  // 默认 round=1：取第 1 轮 dispatch；旧记录没有 dispatch/continue 时回退 createdAt。
+  assert.equal(activeRoundStartOf(task({ status: 'running', timeline })), 2000)
+  assert.equal(activeRoundStartOf(task({ status: 'running', round: 2, timeline: [] })), 1000)
+})
+
+test('当前轮起点随轮次切换/重新派发更新；进入运行态不沿用上一轮时间', () => {
+  const round1: TaskRecord['timeline'] = [
+    { at: 1000, type: 'created', text: 'created', round: 1 },
+    { at: 2500, type: 'dispatch', text: '第 1 轮派发', round: 1 },
+  ]
+  const running1 = buildTaskView(task({ status: 'running', round: 1, timeline: round1 }))
+  assert.equal(running1.roundStartedAt, 2500)
+  // 进入 review 仍是第 1 轮窗口。
+  const review1 = buildTaskView(task({ status: 'review', round: 1, timeline: round1, statusEnteredAt: 4000 }))
+  assert.deepEqual({ s: review1.roundStartedAt, e: review1.roundEndedAt }, { s: 2500, e: 4000 })
+  // 继续派发：round 变 2 + timeline 写入 continue → 立即投影新起点。
+  const round2: TaskRecord['timeline'] = [
+    ...round1,
+    { at: 5000, type: 'continue', text: '第 2 轮派发', round: 2 },
+  ]
+  const queued2 = buildTaskView(task({ status: 'queued', round: 2, timeline: round2 }))
+  assert.equal(queued2.roundStartedAt, 5000)
+  const running2 = buildTaskView(task({ status: 'running', round: 2, timeline: round2 }))
+  assert.equal(running2.roundStartedAt, 5000)
+  assert.equal('roundEndedAt' in running2, false)
+  // blocked → running 重新进入运行态：仍是当前轮起点；同轮后续 dispatch/continue 取最新。
+  const blocked2 = buildTaskView(task({ status: 'blocked', round: 2, timeline: round2 }))
+  assert.equal(blocked2.roundStartedAt, 5000)
+  const retry = buildTaskView(task({ status: 'running', round: 2, timeline: [...round2, { at: 6500, type: 'dispatch', text: '同轮重派', round: 2 }] }))
+  assert.equal(retry.roundStartedAt, 6500)
 })

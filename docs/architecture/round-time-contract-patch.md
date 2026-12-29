@@ -79,3 +79,13 @@
 - **本地化**：新 locale key `board.time.today`（zh `今日` / en `Today`），调用方以 `todayLabel` 传入：`BoardPage`（round window / 旧单时间回退）与 `ArchivePane`（共用 `formatBoardTime`）。`TaskModal`/Timeline 的 `formatAbsTime`/`formatClockTime` 不是共用函数（前者 `MM-DD HH:mm`，后者只 `HH:mm`），本轮不改。
 - **范围**：仅改 `board.ts` 两个格式化函数 + 调用方传 label；不改 Host/TaskView 字段、不改状态机/审批/角标/关键词；不改变时长计算、脚注换行 CSS（`今日` 比 `MM/DD` 更短，原型实测换行行为不退化：252 全单行，164 跨天/1h40m 仍 2 行）；旧记录回退随 `formatBoardTime` 一起走今日规则。
 - 原型 `prototype/task-card-round-time/` 演示基准日固定 2026-12-25 → 今日；verify **125/125**（较 v0.5.4 的 113 增 12 项今日断言/场景）。单测 `tests/client/round-time.test.ts` 9 条（原 5 + 今日 4）；harness `board-round-time` **27/27**。
+
+## 7. 第 9 轮修订（v0.5.36 · 2026-12-29）——运行态显示当前轮开始时间
+
+- 用户：「运行中的左下方底部时间，应该是显示当前这一轮的开始时间」。
+- **Host 投影扩展**：`roundStartOf(task)` 抽出 review 的既有口径（当前轮 timeline `type='dispatch'|'continue'` 的最新 `at`，无则 `createdAt`）；`roundTimingOf(task)`（review）改用 `roundStartOf`，新增 `activeRoundStartOf(task)` 与 `isActiveRoundStatus`（`queued|running|blocked`）。
+  `buildTaskView`：review → `roundStartedAt + roundEndedAt`（不变）；queued/running/blocked → 仅 `roundStartedAt`（不投影 `roundEndedAt`，避免把状态进入时间误读为轮次结束）；draft/proposed/done/cancelled/archived 不投影（旧回退 `createdAt` 语义保持不变）。`runtime.startedAt` 是首 turn/start，**不使用**，仍是另一个字段。
+- **Client**：`board.ts` 新增 `activeRoundStartOfCard(task)`（仅 queued/running/blocked 返回 `task.roundStartedAt`，旧 Host 缺省 → `undefined` 回退旧时间）；`BoardPage` 计算 `activeRoundTime = formatBoardTime(activeRoundStart, { todayLabel })`，`cardTime` 优先级：review 轮次窗口 → 运行态当前轮开始 → 旧 `createdAt ?? lastActivityAt ?? updatedAt`。review 的 `formatRoundWindow` + `data-round-time` 两段换行完全不变；运行态是单时间、不显示起止/时长。
+- **及时性**：无新缓存或新写入口。`roundStartedAt` 由 `buildTaskView` 在每次 `GET /commander/state` 快照与 SSE `task.updated` 时从最新的 `task.round` + timeline 派生 → 续派（round+1 且追加 `continue` @ 派发时刻）或同轮重派后下一帧即更新；blocked→running 仍读同一个当前轮起点。无 DDL / 无新持久化字段。
+- **兼容**：旧 Host 不发 `roundStartedAt` → Client `activeRoundStartOfCard` 返回 undefined → 回退旧单时间（`createdAt` 等）；旧记录缺当前轮 dispatch/continue → Host 回退 `createdAt`（与既有 review 口径一致）。
+- **验证**：`tests/unit/round-timing.test.ts` 新增运行态投影/轮次切换/同轮重派/非运行态不投影；`tests/client/round-time.test.ts` 新增 `activeRoundStartOfCard`；`tests/client/harness/board-round-time.mjs` 断言 running 显示当前轮开始（不是 createdAt）、旧 Host 回退、review 窗口不变、轮次切换后立即刷新；Chrome 生产构建几何/像素断言见 `docs/validation/task-card-round-time-footer-2026-12-29/`。
