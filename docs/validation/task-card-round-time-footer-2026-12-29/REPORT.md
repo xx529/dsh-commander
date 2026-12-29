@@ -116,7 +116,16 @@
 
 ## 5. 发布与安装
 
-（以下由发布完成后补齐）
+- **版本**：`0.5.35 → 0.5.36`（`packages/dsh-commander/package.json`）。
+- **提交 / tag**：实现与版本提交 `50683bd13b7e6cab3d42517ec51caefc519e2b21`（`fix(board): 运行态卡显示当前轮开始时间 + 底部操作条对齐 — v0.5.36`）；annotated tag `v0.5.36`（tag object `9322dec8aa4ce26949d0f6d07ac08d8cd7186d41` → commit `50683bd…`，`git cat-file -t` = `tag`）。`master` 与 tag 已 push（`evidence/refs.txt`）。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.36>（`evidence/gh-release-view.json`）。
+- **Release 资产**（下载后的 SHA256 与本地一致，`evidence/assets-sha256.txt` / `evidence/download-sha256.txt` / `evidence/gh-release-view.json`）：
+  - `dsh-commander-0.5.36-release.tgz` — SHA256 `185377a79b0a5e1a7a7338fa8a3534285a26848e965692efa077e1588d0aef40`（3,223,804 B，144 entries；解包后 `version 0.5.36`、**无 `scripts.prepare`**；包内 `lib/client.js` / `lib/window.js` / host round-timing / host state / native shell 五项 SHA 与仓库构建逐项一致；`evidence/package-check.txt`）。
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（native 未改）。
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`。
+- **安装 desktop profile**：旧包（0.5.35）备份到 `/tmp/dsh-commander-before-release-0.5.36/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（application `restart-required`，restartReason `unmanaged-plugin`）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.36/dsh-commander-0.5.36-release.tgz` → **version `0.5.36`、application `restart-required`、restartReason `unmanaged-plugin`、warnings `[]`**。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.36`、无 `prepare`、profile 依赖指向 v0.5.36 release tarball；安装目录的 `lib/client.js` / `lib/window.js` / `lib/host/query/round-timing.js` / `lib/host/api/state.js` / native shell 五项 SHA 与仓库构建逐项一致（client `257c403c…` / window `53bcc65a…` / round-timing `cb12e71a…` / state `26c2c522…` / native `ad975b38…`）。
+- **生效方式**：**Host + Client 都改**（Host 新增 `roundStartedAt` 投影，Client 新样式/时间逻辑）→ 安装后请用户**手动完全退出并重开 DSH**（仅硬刷新无法加载新 Host）；**未自动重启**、未创建任何重启任务。
 
 ## 6. 未验证 / 风险
 

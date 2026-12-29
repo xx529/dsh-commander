@@ -1,0 +1,12 @@
+release tarball: dsh-commander-0.5.36-release.tgz
+185377a79b0a5e1a7a7338fa8a3534285a26848e965692efa077e1588d0aef40  /tmp/dsh-commander-release-0.5.36/dsh-commander-0.5.36-release.tgz
+size: 3223804 bytes
+files: 144
+version: 0.5.36
+scripts.prepare: removed
+packed hashes:
+257c403cc51d0cabfa4915e2b9edb48824445d961b1dd3d502a3253de36e0e06  lib/client.js
+53bcc65a10857b2ada301968a0049e2865660df59838b0e6c898a28a4b6cb053  lib/window.js
+cb12e71a29659a2a60eab13e9860eacd7a02b7b10635106fa4c7d03810d44162  lib/host/query/round-timing.js
+26c2c52267a332aa8fc930bd7a93ef373bbe97a0ec4ddea6c3ca026bfa3ac062  lib/host/api/state.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  native/dist/darwin-arm64/dsh-commander-shell
