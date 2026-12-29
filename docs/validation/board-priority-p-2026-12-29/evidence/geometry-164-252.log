@@ -1,4 +1,4 @@
-(node:97213) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(node:96894) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
 (Use `node --trace-warnings ...` to show where the warning was created)
 light-252 {"pageNoOverflow":true,"cardsNoOverflow":true,"verdictInMetricsOnly":true,"noVerdictElsewhere":true,"reviewMetricsContainAll":true,"pLevelMapping":true,"allFourPriorities":true,"noPriorityIcons":true,"otherMetricsKeepIcons":true,"priorityVerticallyCentered":true} review= 25% | P1 | 5/5 h= 178,178,258,178,305,178
 light-220 {"pageNoOverflow":true,"cardsNoOverflow":true,"verdictInMetricsOnly":true,"noVerdictElsewhere":true,"reviewMetricsContainAll":true,"pLevelMapping":true,"allFourPriorities":true,"noPriorityIcons":true,"otherMetricsKeepIcons":true,"priorityVerticallyCentered":true} review= 25% | P1 | 5/5 h= 176,176,282,176,312,176
@@ -8,4 +8,4 @@ dark-252 {"pageNoOverflow":true,"cardsNoOverflow":true,"verdictInMetricsOnly":tr
 dark-220 {"pageNoOverflow":true,"cardsNoOverflow":true,"verdictInMetricsOnly":true,"noVerdictElsewhere":true,"reviewMetricsContainAll":true,"pLevelMapping":true,"allFourPriorities":true,"noPriorityIcons":true,"otherMetricsKeepIcons":true,"priorityVerticallyCentered":true} review= 25% | P1 | 5/5 h= 176,176,282,176,312,176
 dark-196 {"pageNoOverflow":true,"cardsNoOverflow":true,"verdictInMetricsOnly":true,"noVerdictElsewhere":true,"reviewMetricsContainAll":true,"pLevelMapping":true,"allFourPriorities":true,"noPriorityIcons":true,"otherMetricsKeepIcons":true,"priorityVerticallyCentered":true} review= 25% | P1 | 5/5 h= 176,176,282,195,331,195
 dark-164 {"pageNoOverflow":true,"cardsNoOverflow":true,"verdictInMetricsOnly":true,"noVerdictElsewhere":true,"reviewMetricsContainAll":true,"pLevelMapping":true,"allFourPriorities":true,"noPriorityIcons":true,"otherMetricsKeepIcons":true,"priorityVerticallyCentered":true} review= 25% | P1 | 5/5 h= 195,195,299,215,331,215
-geometry: 80/80 passed → /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/board-priority-p-2026-12-29/evidence/geometry-164-252.json
+geometry: 80/80 passed → /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/board-verdict-metrics-2026-12-29/evidence/geometry-164-252.json

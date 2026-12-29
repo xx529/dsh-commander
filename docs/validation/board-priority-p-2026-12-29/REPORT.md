@@ -27,7 +27,11 @@
 ## 发布记录
 
 - 版本：0.5.31
-- 实现提交：待补；annotated tag：待补；GitHub Release：待补；desktop profile 安装：待补（未自动重启）。
+- 实现提交：`a73039b5bb9d36249f3d4f889b243bc2d1dbc3a0`（`feat(board): 优先级改 P0–P3 纯文本，去掉旗帜图标 — v0.5.31`）；annotated tag：`v0.5.31`（tag object `80d8e27aab6eb802bb505a4d7375ef00a60c03fc` → `a73039b…`）；master 已 push。
+- GitHub Release：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.31>；三资产已上传并核对 digest（`evidence/gh-release-view.json`、`assets-sha256.txt`、`download-sha256.txt`）。
+- tarball：`dsh-commander-0.5.31-release.tgz`，sha256 `d3532b4ff830cd313c60653553a6f149f9a6b53b64bc18da0b533883b17ca184`；`scripts.prepare` 已移除，version 0.5.31；由 clean worktree `a73039b` 构建，packed client sha256 `da28270768f5ec4eb88ffdebc3d64633e09d6ba0849867536319f8421cc15fd0`，packed host question-bridge 与已安装 v0.5.30 baseline 哈希一致（不含并发 dirty 改动，`evidence/package-check.txt`）。
+- desktop profile：`plugin_manager install_bundle` 成功，installed `dsh-commander 0.5.31`、`application=restart-required`、`restartReason=unmanaged-plugin`；安装后 client/window/native 哈希与 clean 构建产物一致（`evidence/install-verify.txt`）。
+- **未自动重启 DSH**；安装后需要用户手动硬刷新（⌘R），若仍加载旧 Client 再手动完全退出重开 DSH。
 
 ## 未验证 / 风险
 

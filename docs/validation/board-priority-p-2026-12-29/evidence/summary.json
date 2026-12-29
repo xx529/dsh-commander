@@ -1,0 +1,45 @@
+{
+  "version": "0.5.31",
+  "typecheck": "PASS",
+  "tests": {
+    "passed": 1350,
+    "total": 1350,
+    "note": "clean worktree a73039b; main worktree had unrelated concurrent native dirty changes"
+  },
+  "harness": {
+    "scripts": 40,
+    "allPass": true,
+    "summarizedScripts": 37,
+    "checksPassed": 1430,
+    "checksTotal": 1430
+  },
+  "build": "PASS",
+  "verifyBundle": "PASS",
+  "clientBytes": 1310239,
+  "windowBytes": 1191727,
+  "geometry": {
+    "passed": 80,
+    "total": 80,
+    "cases": 8,
+    "widths": [
+      252,
+      220,
+      196,
+      164
+    ],
+    "themes": [
+      "light",
+      "dark"
+    ]
+  },
+  "priorityPixel": {
+    "samples": 6,
+    "maxAbsDeltaPx": 0.5,
+    "cssValueCenterDeltaPx": 0.0
+  },
+  "hashes": {
+    "client": "da28270768f5ec4eb88ffdebc3d64633e09d6ba0849867536319f8421cc15fd0",
+    "window": "c2901497b20ed34c88af780ea4bfea810540bae4d1ce02b38d50fc776c5e4b88",
+    "native": "ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05"
+  }
+}

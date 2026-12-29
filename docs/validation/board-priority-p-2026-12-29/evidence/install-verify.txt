@@ -1,0 +1,10 @@
+installed dsh-commander 0.5.31 prepare? False
+profile dependency dsh-commander: https://github.com/xx529/dsh-commander/releases/download/v0.5.31/dsh-commander-0.5.31-release.tgz
+sha256:
+da28270768f5ec4eb88ffdebc3d64633e09d6ba0849867536319f8421cc15fd0  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+c2901497b20ed34c88af780ea4bfea810540bae4d1ce02b38d50fc776c5e4b88  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+profile package.json dependency:
+20:    "dsh-commander": "https://github.com/xx529/dsh-commander/releases/download/v0.5.31/dsh-commander-0.5.31-release.tgz",
+host question-bridge sha (baseline v0.5.30):
+9871f6b4d3f8e03e818255dc258e5f123464ca5463197ef2cf0ead94ebc82cfb  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/native/question-bridge.js
