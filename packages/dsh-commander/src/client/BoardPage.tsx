@@ -18,7 +18,7 @@ import {
   boardColumnOf, boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS, workspaceDisplayName,
   createHoverHysteresis, boardVisibleTasks, boardWorkspaceFilterOptions, boardWorkspaceFilterSummary,
   filterBoardTasks, hasBoardFilter, boardFilterActiveCount, EMPTY_BOARD_FILTER,
-  formatBoardTime, formatRoundWindow, formatRunDuration, formatRunDurationCompact, formatTokenCount, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
+  formatBoardTime, formatRoundWindow, formatRunDuration, formatRunDurationCompact, durationWidthPlaceholder, formatTokenCount, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   activeRoundStartOfCard,
   archiveCount, isAutoContinueRecoveringTask, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
@@ -449,13 +449,14 @@ function BoardMetricIcon({ kind, pct }: { kind: Exclude<BoardMetricKind, 'priori
   return null
 }
 
-function BoardMetric({ kind, value, title, level, icon, valueClassName, dataRunning, dataPriority }: {
+function BoardMetric({ kind, value, title, level, icon, valueClassName, valuePlaceholder, dataRunning, dataPriority }: {
   kind: BoardMetricKind
-  value: string
+  value: ReactNode
   title: string
   level?: string
   icon?: ReactNode
   valueClassName?: string
+  valuePlaceholder?: string
   dataRunning?: string
   dataPriority?: string
 }): ReactNode {
@@ -469,7 +470,11 @@ function BoardMetric({ kind, value, title, level, icon, valueClassName, dataRunn
       aria-label={title}
     >
       {icon === undefined ? null : <span className="dshc-card-metric-icon" aria-hidden>{icon}</span>}
-      <span className={valueClassName === undefined ? 'dshc-card-metric-value' : `dshc-card-metric-value ${valueClassName}`} data-running={dataRunning}>
+      <span
+        className={valueClassName === undefined ? 'dshc-card-metric-value' : `dshc-card-metric-value ${valueClassName}`}
+        data-running={dataRunning}
+        data-duration-placeholder={valuePlaceholder}
+      >
         {value}
       </span>
     </span>
@@ -507,10 +512,11 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
       <BoardMetric
         key="duration"
         kind="duration"
-        value={durationText}
+        value={<span className="dshc-duration-value">{durationText}</span>}
         title={t('board.card.durationHint', { duration: formatRunDuration(elapsed, t) })}
         icon={<BoardMetricIcon kind="duration" />}
         valueClassName="dshc-board-card-run"
+        valuePlaceholder={durationWidthPlaceholder(durationText)}
         dataRunning={ticking ? 'true' : 'false'}
       />,
     )

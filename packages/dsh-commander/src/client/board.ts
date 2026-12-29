@@ -882,6 +882,17 @@ export function formatRunDurationCompact(ms: number): string {
 }
 
 /**
+ * v0.5.44：按当前文本的占位长度生成等长隐藏占位（数字统一为当前字体实测最宽的 4，保留冒号位）。
+ * 同一个占位长度内所有时间值共用一个预设宽度，但不同长度（4/5/7/8/9…）可跨档增长。
+ * 实测本机 -apple-system 比例字体中 4 比 8/9 略宽（7.003 vs 6.993/6.942），因此用 4
+ * 占位可让实际数字文本不超出该宽；即使字体不支持 tnum，同档宽度也不随数字变。
+ * 该占位只用于 CSS `::before` 的 `attr()`，不进入可读文本。
+ */
+export function durationWidthPlaceholder(text: string): string {
+  return text.replace(/[0-9]/gu, '4')
+}
+
+/**
  * 紧凑 token 数（卡片本轮用量）：<1000 用整数，千位起用一位小数的 k/M。
  * 12,345 → `12.3k`，128,000 → `128k`，1,234,567 → `1.2M`。
  */

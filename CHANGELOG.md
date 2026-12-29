@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.44 — 2026-12-30
+
+### 返工（任务卡计时胶囊按当前文本占位长度预设固定宽 + 数字左靠）
+
+- **用户反馈（第 3 轮）**：v0.5.43 改成自然宽度后「现在又变成了右侧在抖动，你应该要根据当前 chip 内文本的占位长度，预设固定好 chip 的宽，里面会变的数字靠左」。
+- **根因**：v0.5.43 的 `min-width:max-content` 让外宽仍直接由当前实际数字文本宽度决定；默认 `-apple-system` + `tabular-nums` 下同长数字恰好等宽，但宿主/回退字体不支持 tnum 或子像素有差时，同长度档的宽/右缘会随数字改变。Chrome 关闭 tnum 复现：v0.5.43 的 4/5/7/8/9 字符档右缘极差 1.87/1.90/9.32/11.19/2.01px（最大 11.19px）。v0.5.41 的 scaleX 已删除，不能恢复。
+- **修复**：`board.ts:884-893` 新增 `durationWidthPlaceholder(text)`，把数字替换为当前字体实测最宽的占位数字 4（保留冒号、文本严格等长；`0:01→4:44`、`1:06:49→4:44:44`、`100:00:00→444:44:44`、任意更长小时自动下一档）。`BoardPage.tsx:21,452-462,473-479,512-520` 为计时值加 `data-duration-placeholder` 与内层 `.dshc-duration-value`；`styles.ts:4203-4250` 用 `inline-grid` 把隐藏 `::before { content:attr(data-duration-placeholder) }` 与实际文本同格叠放，胶囊宽只由等长占位决定；真实文本仍 10.5px/500/正常字形/`transform:none`，从图标右侧 17px 固定起点左对齐，无 scaleX、字号缩放、固定 px 宽、省略号或裁剪。
+- **档位（默认字体 1440）**：4 字符 44.95px / 5 字符 51.80px / 7 字符 62.03px / 8 字符 68.89px / 9 字符 75.73px；同档 width/right 均恒定（spread 0）、首字 inset 17px，跨档才按预设值切换（如 59:59→1:00:00 51.80→62.03px、9:59:59→10:00:00 62.03→68.89px、99:59:59→100:00:00 68.89→75.73px）。关闭 tnum 的比例字体回退下 after 每档仍 spread 0（45.41/52.41/62.80/69.81/76.81px），before 同档宽/右缘则分别晃 1.87/1.90/9.32/11.19/2.01px。
+- **验证**：typecheck PASS；全量单测/集成/client **1441/1441 PASS**；build / verify-bundle PASS（client 1,334,053B，window 1,210,809B）；全量 client harness **44 脚本 / 41 份汇总 / 2152 checks / 0 FAIL**，`board-duration-width.mjs` after **216/216**（20 时间值 × 24 场景，含 no-tnum 回退）、before 180/192；含并行设计 WIP（compact 指标行）的前瞻回归 408/408。无重叠/挤压/裁剪/溢出；同档内相邻胶囊不位移，跨档按既有 `flex-wrap` 最小必要让位。完整报告 `docs/validation/task-card-duration-preset-width-2026-12-30/REPORT.md`。
+- **部署**：仅 Client 改动（Host 未改，未改 `formatRunDurationCompact`）；安装 v0.5.44 后**先硬刷新（⌘R）**，仍加载旧 Client 时再**手动完全退出并重开 DSH**（不自动重启）。
+
 ## 0.5.43 — 2026-12-29
 
 ### 返工（任务卡计时胶囊：撤销横向压字，改为自然宽度 + 数字左靠）

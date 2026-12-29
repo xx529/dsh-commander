@@ -4201,24 +4201,52 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 }
 
 /* ---------------------------------------------------------------------------
- * v0.5.43 · 计时胶囊自然宽度与数字左靠（撤销 v0.5.41 固定槽/横向压缩）
+ * v0.5.44 · 计时胶囊按文本占位长度预设固定宽 + 数字左靠（第 3 轮返工）
  *
- * 用户明确否决横向压字：数字字形/字号/字符间距必须正常；字符数增加时胶囊
- * 由内容自然撑开（flex-wrap 下空间不够时让后续胶囊换行），不得 scaleX、
- * 固定占位或省略号裁剪。数字起点固定在图标右侧（图标 10px + gap 3px +
- * padding/border），宽度向右增长；tabular-nums + tnum 保证 1/2 等单字等宽，
- * 避免每秒在胶囊内部左右抖。保留原圆角、底色、边框、字号、内边距与 hover。
+ * v0.5.43 用 min-width:max-content 让宽度完全取决于当前文本实际宽度；即使有
+ * tabular-nums，自定义字体/回退字体或子像素取整仍会让数字宽度参与外宽，用户
+ * 看到右侧抖动。本轮改为：当前文本生成等长隐藏占位（durationWidthPlaceholder，
+ * 数字→当前字体最宽数字 4、保留冒号），用 grid 同格叠加让胶囊宽等于「该占位长度的预设宽」，
+ * 与当前实际数字无关；同一档内 width/right 恒定，跨 4/5/7/8/9… 字符档才按预设
+ * 值增长。实际文本从固定左起点左对齐，不压缩、不变形、不裁剪；隐藏占位来自
+ * CSS ::before 的 attr()，不进入 textContent/aria。
  * ------------------------------------------------------------------------- */
 .dshc-card-metric[data-metric='duration'] { flex: 0 0 auto; }
 .dshc-card-metric[data-metric='duration'] .dshc-board-card-run {
+  display: inline-grid;
+  align-items: center;
+  justify-items: start;
   flex: none;
+  gap: 0;
   min-width: max-content;
   overflow: visible;
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
   text-align: left;
+  white-space: nowrap;
+}
+.dshc-card-metric[data-metric='duration'] .dshc-board-card-run::before {
+  content: attr(data-duration-placeholder);
+  grid-area: 1 / 1;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.dshc-card-metric[data-metric='duration'] .dshc-duration-value {
+  grid-area: 1 / 1;
+  justify-self: start;
+  min-width: 0;
+  overflow: visible;
+  text-align: left;
   text-overflow: clip;
   white-space: nowrap;
+  font-variant-numeric: inherit;
+}
+/* 旧的运行角标规则用了可收缩 + ellipsis；固定档位槽必须覆盖它，不能裁剪数字。 */
+.dshc-card-metric[data-metric='duration'] .dshc-board-card-run .dshc-duration-value {
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 /* ---------------------------------------------------------------------------
