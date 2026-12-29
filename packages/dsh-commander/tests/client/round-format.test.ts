@@ -27,8 +27,10 @@ test('createTranslate 插值 {round}，不再把占位符当字面量', () => {
 })
 
 test('formatRound 有轮次显示真实数字，无轮次降级为「第 — 轮」', () => {
+  assert.equal(formatRound(zh, 1), '第 1 轮')
   assert.equal(formatRound(zh, 3), '第 3 轮')
   assert.equal(formatRound(en, 2), 'Round 2')
+  assert.equal(roundNumber(1), '1')
   for (const unknown of [undefined, null, 0, -1, Number.NaN, Number.POSITIVE_INFINITY, '3', {}, []]) {
     const text = formatRound(zh, unknown)
     assert.equal(text, '第 — 轮', `round=${String(unknown)}`)

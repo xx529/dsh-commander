@@ -35,7 +35,7 @@ import type {
 } from './board'
 import { assignWorkspaceTones } from './board-colors'
 import { subscribeBoardColumnFocus } from './board-nav'
-import { formatRound } from './locales'
+import { formatRound, roundNumber } from './locales'
 import { STYLES } from './styles'
 import { ArchivePane } from './ArchivePane'
 import { BoardDependencyStrip, DependencyOverlay } from './BoardDependencies'
@@ -2020,6 +2020,9 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                   )
                   const priorityText = t(priorityLabelKey(task.priority))
                   const roundText = formatRound(t, task.round)
+                  // v0.5.38：round=1 也不再默认隐藏（与第 2/3 轮同一位置显示「第 1 轮」）。
+                  // 仅保留两条旧规则：没有有效轮次（旧记录/缺失）不显示「第 — 轮」；待验收的 round-switch 卡片仍由轮次控件展示。
+                  const hasRoundNumber = roundNumber(task.round) !== '—'
                   // 第 7 轮：待验收卡脚注 = 最后一轮开始 → 结束 · 时长；旧 Host 无字段时回退旧版单时间。
                   // 看历史轮时脚注也换成该轮时间窗（仅显示，不改任务）。
                   const viewedRoundStart = viewingHistory ? roundView?.startedAt : (task.roundStartedAt ?? roundView?.startedAt)
@@ -2382,7 +2385,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                           <span className="dshc-board-card-when" data-round-time={hasRoundTime ? 'true' : undefined}>{cardTime}</span>
                         )}
                       </span>
-                      {!hasRoundSwitch && currentRoundNumber > 1 ? (
+                      {!hasRoundSwitch && hasRoundNumber ? (
                         <span className="dshc-board-card-identity-status dshc-round-metric" data-kind="round" title={roundText}>{roundText}</span>
                       ) : null}
                       {(() => {

@@ -1,0 +1,79 @@
+(node:51153) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+before-detailed-1440-natural-light: {"total":14,"pass":14,"fail":0}
+before-detailed-1440-natural-dark: {"total":14,"pass":14,"fail":0}
+before-detailed-1440-252-light: {"total":14,"pass":14,"fail":0}
+before-detailed-1440-252-dark: {"total":14,"pass":14,"fail":0}
+before-detailed-1440-220-light: {"total":14,"pass":14,"fail":0}
+before-detailed-1440-220-dark: {"total":14,"pass":14,"fail":0}
+before-detailed-1440-196-light: {"total":14,"pass":14,"fail":0}
+before-detailed-1440-196-dark: {"total":14,"pass":14,"fail":0}
+before-detailed-1440-164-light: {"total":14,"pass":14,"fail":0}
+before-detailed-1440-164-dark: {"total":14,"pass":14,"fail":0}
+before-detailed-1024-natural-light: {"total":14,"pass":14,"fail":0}
+before-detailed-1024-natural-dark: {"total":14,"pass":14,"fail":0}
+before-compact-1440-natural-light: {"total":0,"pass":0,"fail":0}
+before-compact-1440-natural-dark: {"total":0,"pass":0,"fail":0}
+before-compact-1440-252-light: {"total":0,"pass":0,"fail":0}
+before-compact-1440-252-dark: {"total":0,"pass":0,"fail":0}
+before-compact-1440-220-light: {"total":0,"pass":0,"fail":0}
+before-compact-1440-220-dark: {"total":0,"pass":0,"fail":0}
+before-compact-1440-196-light: {"total":0,"pass":0,"fail":0}
+before-compact-1440-196-dark: {"total":0,"pass":0,"fail":0}
+before-compact-1440-164-light: {"total":0,"pass":0,"fail":0}
+before-compact-1440-164-dark: {"total":0,"pass":0,"fail":0}
+before-compact-1024-natural-light: {"total":0,"pass":0,"fail":0}
+before-compact-1024-natural-dark: {"total":0,"pass":0,"fail":0}
+after-detailed-1440-natural-light: {"total":581,"pass":581,"fail":0}
+after-detailed-1440-natural-dark: {"total":581,"pass":581,"fail":0}
+after-detailed-1440-252-light: {"total":581,"pass":581,"fail":0}
+after-detailed-1440-252-dark: {"total":581,"pass":581,"fail":0}
+after-detailed-1440-220-light: {"total":581,"pass":581,"fail":0}
+after-detailed-1440-220-dark: {"total":581,"pass":581,"fail":0}
+after-detailed-1440-196-light: {"total":581,"pass":581,"fail":0}
+after-detailed-1440-196-dark: {"total":581,"pass":581,"fail":0}
+after-detailed-1440-164-light: {"total":581,"pass":581,"fail":0}
+after-detailed-1440-164-dark: {"total":581,"pass":581,"fail":0}
+after-detailed-1024-natural-light: {"total":581,"pass":581,"fail":0}
+after-detailed-1024-natural-dark: {"total":581,"pass":581,"fail":0}
+after-compact-1440-natural-light: {"total":128,"pass":128,"fail":0}
+after-compact-1440-natural-dark: {"total":128,"pass":128,"fail":0}
+after-compact-1440-252-light: {"total":128,"pass":128,"fail":0}
+after-compact-1440-252-dark: {"total":128,"pass":128,"fail":0}
+after-compact-1440-220-light: {"total":128,"pass":128,"fail":0}
+after-compact-1440-220-dark: {"total":128,"pass":128,"fail":0}
+after-compact-1440-196-light: {"total":128,"pass":128,"fail":0}
+after-compact-1440-196-dark: {"total":128,"pass":128,"fail":0}
+after-compact-1440-164-light: {"total":128,"pass":128,"fail":0}
+after-compact-1440-164-dark: {"total":128,"pass":128,"fail":0}
+after-compact-1024-natural-light: {"total":128,"pass":128,"fail":0}
+after-compact-1024-natural-dark: {"total":128,"pass":128,"fail":0}
+geometry: 8676/8676 checks passed across 48 cases → /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/task-card-round-label-2026-12-29/evidence/geometry.json
+{
+  "before": {
+    "roundOneLabelsShown": 0,
+    "roundOneTotal": 96,
+    "roundGeTwoLabelsShown": 36,
+    "visibleOverlap": 0,
+    "heightShiftMax": 0
+  },
+  "after": {
+    "roundOneLabelsShown": 96,
+    "roundOneTotal": 96,
+    "roundGeTwoLabelsShown": 36,
+    "visibleOverlap": 0,
+    "maxRightDelta": 0,
+    "maxCenterDelta": 0,
+    "heightShiftMax": 0,
+    "outsideChildrenTotal": 0
+  },
+  "restLayoutDeltas": {
+    "roundOne": 8,
+    "roundGeTwo": 0,
+    "roundOneHeightDeltaMax": 20,
+    "roundGeTwoHeightDeltaMax": 0,
+    "compact": 0
+  },
+  "roundLabelTimeOverlapCases": [],
+  "roundLabelTimeOverlapCount": 0
+}

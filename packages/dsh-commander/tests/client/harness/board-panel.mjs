@@ -229,7 +229,7 @@ check('still exactly one EventSource after board-open', FakeEventSource.all.leng
 const cardRound = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-board-card-foot [data-kind="round"]`)?.textContent ?? ''
 check('卡片轮次显示真实数字', await waitFor(() => cardRound('t_v') === '第 3 轮'), cardRound('t_v'))
 check('另一列的轮次也显示真实数字', await waitFor(() => cardRound('t_r') === '第 2 轮'), cardRound('t_r'))
-check('无轮次数据/第 1 轮默认隐藏（不再显示「第 — 轮」）', await waitFor(() => cardRound('t_q') === ''), cardRound('t_q'))
+check('无轮次数据仍隐藏（不显示「第 — 轮」）', await waitFor(() => cardRound('t_q') === ''), cardRound('t_q'))
 check('看板不出现在任何 {round} 字面量', !doc.body.textContent.includes('{round}'))
 
 // ── 待验收未读：首次进入 review 无已读记录 → 角标；打开详情后清除 ──────────

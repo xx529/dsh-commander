@@ -310,7 +310,18 @@ check('v0.5.28 全状态有会话的卡：上下文圆环指标在 body 指标�
 check('v0.5.28：待派发无会话不渲染上下文；非运行中不渲染本轮 token；所有卡有优先级指标', cardOf('t-proposed')?.querySelector('.dshc-card-metrics [data-metric="context"]') === null
   && cards.filter(card => !['t-running', 't-timeline'].includes(card.dataset.taskId)).every(card => card.querySelector('.dshc-card-metrics [data-metric="tokens"]') === null)
   && cards.every(card => card.querySelector('.dshc-card-metrics [data-metric="priority"]') !== null))
-check('v0.5.28：round 状态不在会话行；第 1 轮默认隐藏；review 用 review-panel 的 round-well', rowsOf('t-done')[1]?.querySelector('.dshc-board-card-identity-status[data-kind="round"]') === null && footOf('t-done')?.querySelector('.dshc-board-card-identity-status[data-kind="round"]') === null && cardOf('t-review')?.querySelector('.dshc-review-panel .dshc-round-well') !== null)
+check('v0.5.38：第 1 轮也在 footer 同一位置显示「第 1 轮」；轮次不在会话行；review round-switch 仍用 review-panel 的 round-well', (() => {
+  const roundOne = ['t-draft', 't-proposed', 't-queued', 't-running', 't-timeline', 't-blocked', 't-done', 't-legacy']
+  const footerRoundOk = roundOne.every(id => {
+    const tag = footOf(id)?.querySelector('.dshc-round-metric[data-kind="round"]')
+    return tag?.textContent === '第 1 轮' && tag.getAttribute('title') === '第 1 轮' && tag.getAttribute('data-current') === null
+  })
+  const noIdentityRound = roundOne.every(id => rowsOf(id)[1]?.querySelector('.dshc-board-card-identity-status[data-kind="round"]') === null)
+  const reviewWell = cardOf('t-review')?.querySelector('.dshc-review-panel .dshc-round-well .dshc-round-label')?.textContent === '第 1 轮'
+  const switchNoFooterRound = cardOf('t-review')?.querySelector('.dshc-board-card-foot [data-kind="round"]') === null
+    && cardOf('t-review-four')?.querySelector('.dshc-board-card-foot [data-kind="round"]') === null
+  return footerRoundOk && noIdentityRound && reviewWell && switchNoFooterRound
+})(), ['t-done', 't-running', 't-review'].map(id => `${id}:${footOf(id)?.querySelector('[data-kind="round"]')?.textContent ?? '-'}`).join(','))
 check('v0.5.28：body 指标带/胶囊样式存在，窄卡不再靠旧 13.5 标题规则', STYLES.includes('.dshc-card-metrics {') && STYLES.includes('.dshc-card-metric {') && STYLES.includes('.dshc-review-panel {') && STYLES.includes('.dshc-card-metric[data-metric=\'tokens\']') && STYLES.includes('.dshc-card-metric[data-metric=\'priority\'][data-level=\'urgent\']'))
 check('v0.5.28：footer 仍可换行，时间在能力之前；运行指标已移入 body', styleBlock('.dshc-board-card-foot').includes('flex-wrap: wrap;') && (() => {
   const f = footOf('t-running'); const when = f?.querySelector('.dshc-board-card-when')

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.38 — 2026-12-29
+
+### 修复（任务卡第 1 轮也显示轮次标签）
+
+- **用户反馈**：「任务卡问题，先建任务，不派发 1. 为什么有些没有显示轮次」——「运行中」列三张卡里，`round=1` 的「实现会话自动继续与重复派发冲突治理方案B」右下没有轮次标签，`round=3` 的两张显示「第 3 轮」。
+- **根因**：`BoardPage.tsx` footer 的轮次标签条件为 `!hasRoundSwitch && currentRoundNumber > 1`（v0.5.28 降噪），所以 `round=1` 不论状态一律隐藏；待验收 round-switch 卡由 `.dshc-round-well` 显示轮次，不受影响。任务当时 `round=1, status=running`。
+- **修复**：footer 条件改为 `!hasRoundSwitch && hasRoundNumber`（`hasRoundNumber = roundNumber(task.round) !== '—'`）→ 有效轮次（含第 1 轮）在时间之后、能力计数之前的同一位置显示「第 1 轮」；无有效轮次仍隐藏（不显示「第 — 轮」）；待验收 round-switch 仍只由 `‹ 第 N 轮 ›` 控件显示。未改 Host、TaskView、任务数据/round 语义、i18n 与 CSS（沿用既有 `.dshc-round-metric`；hover/focus 淡出/底部操作条对齐规则已覆盖）。
+- **验证**：typecheck PASS；全量单测 **1399/1399**；build / verify-bundle PASS（client 1,319,504 B / window 1,199,096 B）；全量 client harness **38 份汇总 / 1454 checks / 0 FAIL**（`board-unified-card` 34/34，覆盖 8 个 round=1 状态卡 footer 标签）；Chrome 生产构建 before/after 几何 **8676/8676**（48 场景 = detailed+compact × before+after × 明暗 × 1440 natural+252/220/196/164 + 1024 natural；before round=1 标签 0/96 → after 96/96；round≥2 36/36 不变；after 标签重叠 0、右缘/中线误差 0、hover/focus 高度变化 0、无溢出；有「未选中能力」计数时沿用 footer 换行，round=1 与 round≥2 行为一致）。对照图/证据 `docs/validation/task-card-round-label-2026-12-29/`。
+- **部署**：仅 Client 改动（`src/client/BoardPage.tsx`；共享 bundle 重建）；安装 v0.5.38 后请用户手动硬刷新（⌘R）；仍加载旧 Client 时手动完全退出并重开 DSH；未自动重启。
+
 ## 0.5.37 — 2026-12-29
 
 ### 修复（自动继续与 commander 重复派发冲突：恢复中子态 + 派发单飞）

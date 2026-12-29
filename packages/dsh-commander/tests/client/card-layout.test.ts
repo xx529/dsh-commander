@@ -88,8 +88,20 @@ test('review panel follows the property grid; non-review round status moves to t
   assert.equal(identity.includes('data-role="round-switch"'), false)
   assert.equal(identity.includes('data-kind="round"'), false)
   const foot = between(body, 'dshc-board-card-foot', 'dshc-board-card-actions')
-  assert.match(foot, /!hasRoundSwitch && currentRoundNumber > 1/u)
+  assert.match(foot, /!hasRoundSwitch && hasRoundNumber/u)
   assert.match(foot, /data-kind="round"/u)
+})
+
+test('v0.5.38 round label: round=1 is shown in the footer; missing round and review round-switch keep old rules', () => {
+  const body = cardBody()
+  const foot = between(body, 'dshc-board-card-foot', 'dshc-board-card-actions')
+  // 第 1 轮不再因 round=1 被隐藏；无有效轮次（undefined/非法）仍不显示「第 — 轮」。
+  assert.match(SOURCE, /const hasRoundNumber = roundNumber\(task\.round\) !== '—'/u)
+  assert.match(SOURCE, /const roundText = formatRound\(t, task\.round\)/u)
+  assert.match(foot, /\{!hasRoundSwitch && hasRoundNumber \?/u)
+  assert.equal(foot.includes('currentRoundNumber > 1'), false)
+  // review round-switch 仍由 wheel 展示轮次，footer 不重复出第二个轮次标签。
+  assert.match(foot, /!hasRoundSwitch && hasRoundNumber/u)
 })
 
 test('top row carries the workspace chip; property grid has only requirement/session icon + text', () => {
@@ -232,7 +244,7 @@ test('runtime metrics leave flagCount; footer order is time → optional round �
   assert.match(SOURCE, /const flagCount = cardBadges\.length \+ \(ownerTag === null \? 0 : 1\)/u)
   assert.match(body, /\{ownerTag\}\s*\{cardBadges\}/u)
   assert.match(body, /ownerTag === null && cardBadges\.length === 0/u)
-  assert.match(foot, /!hasRoundSwitch && currentRoundNumber > 1/u)
+  assert.match(foot, /!hasRoundSwitch && hasRoundNumber/u)
   assert.match(foot, /dshc-round-metric/u)
 })
 
