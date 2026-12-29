@@ -1,0 +1,611 @@
+{
+  "html": "/tmp/dshc-pp-after.html",
+  "width": 1440,
+  "height": 1000,
+  "theme": "light",
+  "data": [
+    {
+      "id": "t-dispatch",
+      "card": {
+        "x": 29,
+        "y": 156,
+        "w": 252.39,
+        "h": 178,
+        "cx": 155.2,
+        "cy": 245
+      },
+      "metrics": [
+        {
+          "kind": "priority",
+          "text": "P3",
+          "chip": {
+            "x": 42,
+            "y": 223,
+            "w": 21.75,
+            "h": 20,
+            "cx": 52.88,
+            "cy": 233
+          },
+          "iconWrap": null,
+          "svg": null,
+          "value": {
+            "x": 46,
+            "y": 225,
+            "w": 13.75,
+            "h": 16,
+            "cx": 52.88,
+            "cy": 233
+          },
+          "svgVsValue": null,
+          "iconWrapVsValue": null,
+          "iconWrapStyle": null,
+          "svgStyle": null
+        }
+      ]
+    },
+    {
+      "id": "t-no-workspace",
+      "card": {
+        "x": 29,
+        "y": 342,
+        "w": 252.39,
+        "h": 178,
+        "cx": 155.2,
+        "cy": 431
+      },
+      "metrics": [
+        {
+          "kind": "priority",
+          "text": "P2",
+          "chip": {
+            "x": 42,
+            "y": 409,
+            "w": 21.75,
+            "h": 20,
+            "cx": 52.88,
+            "cy": 419
+          },
+          "iconWrap": null,
+          "svg": null,
+          "value": {
+            "x": 46,
+            "y": 411,
+            "w": 13.75,
+            "h": 16,
+            "cx": 52.88,
+            "cy": 419
+          },
+          "svgVsValue": null,
+          "iconWrapVsValue": null,
+          "iconWrapStyle": null,
+          "svgStyle": null
+        }
+      ]
+    },
+    {
+      "id": "t-running",
+      "card": {
+        "x": 311.39,
+        "y": 156,
+        "w": 252.41,
+        "h": 258,
+        "cx": 437.59,
+        "cy": 285
+      },
+      "metrics": [
+        {
+          "kind": "duration",
+          "text": "3:06",
+          "chip": {
+            "x": 324.39,
+            "y": 223,
+            "w": 44.95,
+            "h": 20,
+            "cx": 346.87,
+            "cy": 233
+          },
+          "iconWrap": {
+            "x": 328.39,
+            "y": 228,
+            "w": 10,
+            "h": 10,
+            "cx": 333.39,
+            "cy": 233
+          },
+          "svg": {
+            "x": 328.39,
+            "y": 228,
+            "w": 10,
+            "h": 10,
+            "cx": 333.39,
+            "cy": 233
+          },
+          "value": {
+            "x": 341.39,
+            "y": 225,
+            "w": 23.95,
+            "h": 16,
+            "cx": 353.37,
+            "cy": 233
+          },
+          "svgVsValue": 0,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "flex",
+            "lineHeight": "0px",
+            "height": "10px"
+          },
+          "svgStyle": {
+            "display": "block",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "steps",
+          "text": "12",
+          "chip": {
+            "x": 372.34,
+            "y": 223,
+            "w": 34.7,
+            "h": 20,
+            "cx": 389.7,
+            "cy": 233
+          },
+          "iconWrap": {
+            "x": 376.34,
+            "y": 228,
+            "w": 10,
+            "h": 10,
+            "cx": 381.34,
+            "cy": 233
+          },
+          "svg": {
+            "x": 376.34,
+            "y": 228,
+            "w": 10,
+            "h": 10,
+            "cx": 381.34,
+            "cy": 233
+          },
+          "value": {
+            "x": 389.34,
+            "y": 225,
+            "w": 13.7,
+            "h": 16,
+            "cx": 396.2,
+            "cy": 233
+          },
+          "svgVsValue": 0,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "flex",
+            "lineHeight": "0px",
+            "height": "10px"
+          },
+          "svgStyle": {
+            "display": "block",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "tokens",
+          "text": "414k",
+          "chip": {
+            "x": 410.05,
+            "y": 223,
+            "w": 47.56,
+            "h": 20,
+            "cx": 433.83,
+            "cy": 233
+          },
+          "iconWrap": {
+            "x": 414.05,
+            "y": 228,
+            "w": 10,
+            "h": 10,
+            "cx": 419.05,
+            "cy": 233
+          },
+          "svg": {
+            "x": 414.05,
+            "y": 228,
+            "w": 10,
+            "h": 10,
+            "cx": 419.05,
+            "cy": 233
+          },
+          "value": {
+            "x": 427.05,
+            "y": 225,
+            "w": 26.56,
+            "h": 16,
+            "cx": 440.33,
+            "cy": 233
+          },
+          "svgVsValue": 0,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "flex",
+            "lineHeight": "0px",
+            "height": "10px"
+          },
+          "svgStyle": {
+            "display": "block",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "context",
+          "text": "4%",
+          "chip": {
+            "x": 460.61,
+            "y": 223,
+            "w": 38.05,
+            "h": 20,
+            "cx": 479.63,
+            "cy": 233
+          },
+          "iconWrap": {
+            "x": 464.61,
+            "y": 228,
+            "w": 10,
+            "h": 10,
+            "cx": 469.61,
+            "cy": 233
+          },
+          "svg": {
+            "x": 464.61,
+            "y": 228,
+            "w": 10,
+            "h": 10,
+            "cx": 469.61,
+            "cy": 233
+          },
+          "value": {
+            "x": 477.61,
+            "y": 225,
+            "w": 17.05,
+            "h": 16,
+            "cx": 486.13,
+            "cy": 233
+          },
+          "svgVsValue": 0,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "flex",
+            "lineHeight": "0px",
+            "height": "10px"
+          },
+          "svgStyle": {
+            "display": "block",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "priority",
+          "text": "P2",
+          "chip": {
+            "x": 501.66,
+            "y": 223,
+            "w": 21.75,
+            "h": 20,
+            "cx": 512.53,
+            "cy": 233
+          },
+          "iconWrap": null,
+          "svg": null,
+          "value": {
+            "x": 505.66,
+            "y": 225,
+            "w": 13.75,
+            "h": 16,
+            "cx": 512.53,
+            "cy": 233
+          },
+          "svgVsValue": null,
+          "iconWrapVsValue": null,
+          "iconWrapStyle": null,
+          "svgStyle": null
+        }
+      ]
+    },
+    {
+      "id": "t-blocked",
+      "card": {
+        "x": 593.8,
+        "y": 156,
+        "w": 252.39,
+        "h": 178,
+        "cx": 719.99,
+        "cy": 245
+      },
+      "metrics": [
+        {
+          "kind": "context",
+          "text": "3%",
+          "chip": {
+            "x": 606.8,
+            "y": 223,
+            "w": 38.05,
+            "h": 20,
+            "cx": 625.82,
+            "cy": 233
+          },
+          "iconWrap": {
+            "x": 610.8,
+            "y": 228,
+            "w": 10,
+            "h": 10,
+            "cx": 615.8,
+            "cy": 233
+          },
+          "svg": {
+            "x": 610.8,
+            "y": 228,
+            "w": 10,
+            "h": 10,
+            "cx": 615.8,
+            "cy": 233
+          },
+          "value": {
+            "x": 623.8,
+            "y": 225,
+            "w": 17.05,
+            "h": 16,
+            "cx": 632.32,
+            "cy": 233
+          },
+          "svgVsValue": 0,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "flex",
+            "lineHeight": "0px",
+            "height": "10px"
+          },
+          "svgStyle": {
+            "display": "block",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "priority",
+          "text": "P0",
+          "chip": {
+            "x": 647.84,
+            "y": 223,
+            "w": 21.75,
+            "h": 20,
+            "cx": 658.72,
+            "cy": 233
+          },
+          "iconWrap": null,
+          "svg": null,
+          "value": {
+            "x": 651.84,
+            "y": 225,
+            "w": 13.75,
+            "h": 16,
+            "cx": 658.72,
+            "cy": 233
+          },
+          "svgVsValue": null,
+          "iconWrapVsValue": null,
+          "iconWrapStyle": null,
+          "svgStyle": null
+        }
+      ]
+    },
+    {
+      "id": "t-review",
+      "card": {
+        "x": 876.19,
+        "y": 156,
+        "w": 252.41,
+        "h": 305,
+        "cx": 1002.39,
+        "cy": 308.5
+      },
+      "metrics": [
+        {
+          "kind": "context",
+          "text": "25%",
+          "chip": {
+            "x": 889.19,
+            "y": 243,
+            "w": 44.91,
+            "h": 20,
+            "cx": 911.64,
+            "cy": 253
+          },
+          "iconWrap": {
+            "x": 893.19,
+            "y": 248,
+            "w": 10,
+            "h": 10,
+            "cx": 898.19,
+            "cy": 253
+          },
+          "svg": {
+            "x": 893.19,
+            "y": 248,
+            "w": 10,
+            "h": 10,
+            "cx": 898.19,
+            "cy": 253
+          },
+          "value": {
+            "x": 906.19,
+            "y": 245,
+            "w": 23.91,
+            "h": 16,
+            "cx": 918.14,
+            "cy": 253
+          },
+          "svgVsValue": 0,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "flex",
+            "lineHeight": "0px",
+            "height": "10px"
+          },
+          "svgStyle": {
+            "display": "block",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "priority",
+          "text": "P1",
+          "chip": {
+            "x": 937.09,
+            "y": 243,
+            "w": 21.75,
+            "h": 20,
+            "cx": 947.97,
+            "cy": 253
+          },
+          "iconWrap": null,
+          "svg": null,
+          "value": {
+            "x": 941.09,
+            "y": 245,
+            "w": 13.75,
+            "h": 16,
+            "cx": 947.97,
+            "cy": 253
+          },
+          "svgVsValue": null,
+          "iconWrapVsValue": null,
+          "iconWrapStyle": null,
+          "svgStyle": null
+        },
+        {
+          "kind": "verdict",
+          "text": "",
+          "chip": {
+            "x": 961.84,
+            "y": 243,
+            "w": 37.89,
+            "h": 20,
+            "cx": 980.79,
+            "cy": 253
+          },
+          "iconWrap": {
+            "x": 965.84,
+            "y": 248,
+            "w": 10,
+            "h": 10,
+            "cx": 970.84,
+            "cy": 253
+          },
+          "svg": {
+            "x": 965.84,
+            "y": 248,
+            "w": 10,
+            "h": 10,
+            "cx": 970.84,
+            "cy": 253
+          },
+          "value": null,
+          "svgVsValue": null,
+          "iconWrapVsValue": null,
+          "iconWrapStyle": {
+            "display": "flex",
+            "lineHeight": "0px",
+            "height": "10px"
+          },
+          "svgStyle": {
+            "display": "block",
+            "verticalAlign": "baseline"
+          }
+        }
+      ]
+    },
+    {
+      "id": "t-done",
+      "card": {
+        "x": 1158.59,
+        "y": 156,
+        "w": 252.39,
+        "h": 178,
+        "cx": 1284.79,
+        "cy": 245
+      },
+      "metrics": [
+        {
+          "kind": "context",
+          "text": "3%",
+          "chip": {
+            "x": 1171.59,
+            "y": 223,
+            "w": 38.05,
+            "h": 20,
+            "cx": 1190.62,
+            "cy": 233
+          },
+          "iconWrap": {
+            "x": 1175.59,
+            "y": 228,
+            "w": 10,
+            "h": 10,
+            "cx": 1180.59,
+            "cy": 233
+          },
+          "svg": {
+            "x": 1175.59,
+            "y": 228,
+            "w": 10,
+            "h": 10,
+            "cx": 1180.59,
+            "cy": 233
+          },
+          "value": {
+            "x": 1188.59,
+            "y": 225,
+            "w": 17.05,
+            "h": 16,
+            "cx": 1197.12,
+            "cy": 233
+          },
+          "svgVsValue": 0,
+          "iconWrapVsValue": 0,
+          "iconWrapStyle": {
+            "display": "flex",
+            "lineHeight": "0px",
+            "height": "10px"
+          },
+          "svgStyle": {
+            "display": "block",
+            "verticalAlign": "baseline"
+          }
+        },
+        {
+          "kind": "priority",
+          "text": "P3",
+          "chip": {
+            "x": 1212.64,
+            "y": 223,
+            "w": 21.75,
+            "h": 20,
+            "cx": 1223.52,
+            "cy": 233
+          },
+          "iconWrap": null,
+          "svg": null,
+          "value": {
+            "x": 1216.64,
+            "y": 225,
+            "w": 13.75,
+            "h": 16,
+            "cx": 1223.52,
+            "cy": 233
+          },
+          "svgVsValue": null,
+          "iconWrapVsValue": null,
+          "iconWrapStyle": null,
+          "svgStyle": null
+        }
+      ]
+    }
+  ]
+}

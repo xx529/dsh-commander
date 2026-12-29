@@ -271,21 +271,23 @@ check('v0.5.28 运行中卡：body 指标带五项（时间/步数/用量/上下
     && metricOf(id, 'tokens')?.getAttribute('title')?.includes('12,345 tokens') === true
     && metricOf(id, 'tokens')?.getAttribute('title')?.includes('128,000 tokens') === true
     && textOf(context) === '47%' && context?.getAttribute('title')?.includes('最近一次请求 60k / 128k tokens') === true
-    && textOf(priority) === 'Normal' && priority?.getAttribute('title') === '优先级：Normal'
-    && metricOf(id, 'tokens')?.querySelector('svg') !== null && metricOf(id, 'priority')?.querySelector('svg') !== null
+    && textOf(priority) === 'P2' && priority?.getAttribute('title') === '优先级：P2'
+    && metricOf(id, 'tokens')?.querySelector('svg') !== null && metricOf(id, 'priority')?.querySelector('svg') === null
+    && metricOf(id, 'priority')?.querySelector('.dshc-card-metric-icon') === null
     && card?.querySelector('.dshc-board-card-top .dshc-board-card-run-badge') === null
     && footOf(id)?.querySelector('.dshc-board-card-run') === null && footOf(id)?.querySelector('.dshc-board-card-steps') === null
 }))
 check('v0.5.28：非 running 卡无 runtime 指标；Timeline + activity 仍保留', cards.filter(card => !['t-running', 't-timeline'].includes(card.dataset.taskId)).every(card => card.querySelector('.dshc-board-card-run') === null && card.querySelector('.dshc-board-card-steps') === null) && cardOf('t-timeline')?.querySelector('.dshc-wtl-badge') !== null && cardOf('t-timeline')?.querySelector('.dshc-activity') !== null)
 check('v0.5.28：顶行 flags 不再包含 runtime badge', cards.every(card => card.querySelector('.dshc-board-card-top .dshc-board-card-run-badge') === null))
-check('v0.5.30 优先级四档：data-level 与英文文案/tooltip 对应', [
-  ['t-draft', 'high', 'High'], ['t-proposed', 'low', 'Low'], ['t-blocked', 'urgent', 'Urgent'], ['t-running', 'normal', 'Normal'],
+check('v0.5.31 优先级四档：data-level 与 P 级文案/tooltip 对应，且无旗帜图标', [
+  ['t-draft', 'high', 'P1'], ['t-proposed', 'low', 'P3'], ['t-blocked', 'urgent', 'P0'], ['t-running', 'normal', 'P2'],
 ].every(([id, level, label]) => {
   const metric = metricOf(id, 'priority')
   return metric?.dataset.level === level && metric?.dataset.priority === level && textOf(metric) === label && metric?.getAttribute('title') === `优先级：${label}`
+    && metric?.querySelector('svg') === null && metric?.querySelector('.dshc-card-metric-icon') === null
 }))
 check('v0.5.28 tokens 用堆叠令牌图标（ellipse），上下文仍是双圆环', metricOf('t-running', 'tokens')?.querySelector('ellipse') !== null && metricOf('t-running', 'context')?.querySelectorAll('circle').length === 2)
-check('v0.5.29 每个指标图标都包在 .dshc-card-metric-icon 居中 wrapper 内', cards.every(card => [...card.querySelectorAll('.dshc-card-metric')].every(metric => {
+check('v0.5.29 除纯文本 priority 外，每个指标图标都包在 .dshc-card-metric-icon 居中 wrapper 内', cards.every(card => [...card.querySelectorAll('.dshc-card-metric')].filter(metric => metric.dataset.metric !== 'priority').every(metric => {
   const icon = metric.querySelector(':scope > .dshc-card-metric-icon')
   return icon !== null && icon.querySelector(':scope > svg') !== null
 })))

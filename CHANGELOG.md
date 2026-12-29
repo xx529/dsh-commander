@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.31 — 2026-12-29
+
+### 调整（优先级改 P 级表达 + 去掉旗帜图标）
+
+- **用户反馈**：「High，low，normal 用 P0, P1, P2 这个表达方式吧，旗子的ICON就可以不需要了」。已确认映射：`urgent→P0`、`high→P1`、`normal→P2`、`low→P3`，P0 最高。
+- **文案**：中英文 locale 的 `board.priority.*` 统一改为 `P0/P1/P2/P3`，覆盖卡片指标带、tooltip（中文「优先级：P1」/英文「Priority: P1」）、筛选/排序选项、任务详情/表单/菜单；内部枚举 `low/normal/high/urgent` 与 `data-priority` / 排序/筛选语义不变。
+- **图标**：删除 `BoardMetricIcon` 的 priority/旗帜分支；`BoardMetric.icon` 改为可选，priority 指标不再渲染 `.dshc-card-metric-icon` / SVG，仅保留 `BoardMetric` 文本（P0–P3）。其它指标（时间/步数/tokens/上下文/verdict）的图标与 v0.5.29 居中 wrapper 不变。优先级的语义色仍由 `data-level` 决定（P0/urgent 红、P1/high 琥珀、P2/normal、P3/low 中性），胶囊高度/圆角/padding/gap 不变。
+- **验证**：typecheck PASS；全量 **1350/1350**（干净 worktree）；build / verify-bundle PASS；client 1,310,239 B / window 1,191,727 B / native 未改；全量 client harness 40 脚本 PASS（37 份汇总 **1430/1430** checks）；Chrome 几何暗/亮 × 252/220/196/164 卡宽 **80/80 PASS**（P 级映射、四档齐备、无 priority SVG/wrapper、其它指标 icon 仍在、无横向溢出、priority 值盒中心偏移 0.0px）；1x 像素墨迹中心 -0.5px（允许 ±0.5px）。
+- **呈现**：review 指标仍为 `25% | P1 | 5/5`；P 级比英文短，1440 下 running 卡从 281→258px（P2 不再触发优先级折行）；164–252、1440/1024 明暗均无溢出。
+- **部署**：仅 Client 半改动（`lib/client.js` / `lib/window.js` 更新，Host / native 未改）；安装 v0.5.31 后需用户手动刷新（⌘R）或重启 DSH 生效（未自动重启）。
+
 ## 0.5.30 — 2026-12-29
 
 ### 调整（待验收证据 chip 进标题下指标带 + 优先级英文显示）

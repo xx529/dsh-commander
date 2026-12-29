@@ -216,7 +216,7 @@ test('body metrics strip carries duration/steps/tokens/context/priority; footer 
   assert.match(metrics, /kind="tokens"/u)
   assert.match(metrics, /BoardMetricIcon kind="tokens"/u)
   assert.match(metrics, /kind="priority"/u)
-  assert.match(metrics, /BoardMetricIcon kind="priority"/u)
+  assert.equal(SOURCE.includes('BoardMetricIcon kind="priority"'), false)
   assert.match(metrics, /board\.card\.durationHint/u)
   assert.match(metrics, /board\.card\.priorityHint/u)
   assert.match(metrics, /valueClassName="dshc-board-card-run"/u)

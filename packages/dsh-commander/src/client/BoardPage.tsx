@@ -391,7 +391,7 @@ interface ContextUsageView {
 
 type BoardMetricKind = 'duration' | 'steps' | 'tokens' | 'context' | 'priority'
 
-function BoardMetricIcon({ kind, pct }: { kind: BoardMetricKind; pct?: number }): ReactNode {
+function BoardMetricIcon({ kind, pct }: { kind: Exclude<BoardMetricKind, 'priority'>; pct?: number }): ReactNode {
   if (kind === 'duration') {
     return (
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
@@ -430,12 +430,7 @@ function BoardMetricIcon({ kind, pct }: { kind: BoardMetricKind; pct?: number })
       </svg>
     )
   }
-  return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-      <path d="M3.6 2.5v11" />
-      <path d="M3.6 3.2c2.4-1 4.1.8 6.4.3 1.2-.3 2.2-.9 2.6-1.3v5.1c-.4.4-1.4 1-2.6 1.3-2.3.5-4-1.3-6.4-.3z" />
-    </svg>
-  )
+  return null
 }
 
 function BoardMetric({ kind, value, title, level, icon, valueClassName, dataRunning, dataPriority }: {
@@ -443,7 +438,7 @@ function BoardMetric({ kind, value, title, level, icon, valueClassName, dataRunn
   value: string
   title: string
   level?: string
-  icon: ReactNode
+  icon?: ReactNode
   valueClassName?: string
   dataRunning?: string
   dataPriority?: string
@@ -457,7 +452,7 @@ function BoardMetric({ kind, value, title, level, icon, valueClassName, dataRunn
       title={title}
       aria-label={title}
     >
-      <span className="dshc-card-metric-icon" aria-hidden>{icon}</span>
+      {icon === undefined ? null : <span className="dshc-card-metric-icon" aria-hidden>{icon}</span>}
       <span className={valueClassName === undefined ? 'dshc-card-metric-value' : `dshc-card-metric-value ${valueClassName}`} data-running={dataRunning}>
         {value}
       </span>
@@ -559,7 +554,6 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, prior
       title={t('board.card.priorityHint', { priority: priorityText })}
       level={priorityLevel}
       dataPriority={priorityLevel}
-      icon={<BoardMetricIcon kind="priority" />}
     />,
   )
   if (verdict !== undefined) {

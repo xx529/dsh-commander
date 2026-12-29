@@ -1,0 +1,67 @@
+{
+  "samples": 6,
+  "maxAbsDeltaPx": 0.5,
+  "allowedPx": 0.5,
+  "rows": [
+    {
+      "task": "t-dispatch",
+      "level": "P3",
+      "chipMid": 233.0,
+      "inkTop": 229,
+      "inkBottom": 236,
+      "inkMid": 232.5,
+      "deltaPx": -0.5,
+      "cssValueCenterDeltaPx": 0.0
+    },
+    {
+      "task": "t-no-workspace",
+      "level": "P2",
+      "chipMid": 419.0,
+      "inkTop": 415,
+      "inkBottom": 422,
+      "inkMid": 418.5,
+      "deltaPx": -0.5,
+      "cssValueCenterDeltaPx": 0.0
+    },
+    {
+      "task": "t-running",
+      "level": "P2",
+      "chipMid": 233.0,
+      "inkTop": 229,
+      "inkBottom": 236,
+      "inkMid": 232.5,
+      "deltaPx": -0.5,
+      "cssValueCenterDeltaPx": 0.0
+    },
+    {
+      "task": "t-blocked",
+      "level": "P0",
+      "chipMid": 233.0,
+      "inkTop": 229,
+      "inkBottom": 236,
+      "inkMid": 232.5,
+      "deltaPx": -0.5,
+      "cssValueCenterDeltaPx": 0.0
+    },
+    {
+      "task": "t-review",
+      "level": "P1",
+      "chipMid": 253.0,
+      "inkTop": 249,
+      "inkBottom": 256,
+      "inkMid": 252.5,
+      "deltaPx": -0.5,
+      "cssValueCenterDeltaPx": 0.0
+    },
+    {
+      "task": "t-done",
+      "level": "P3",
+      "chipMid": 233.0,
+      "inkTop": 229,
+      "inkBottom": 236,
+      "inkMid": 232.5,
+      "deltaPx": -0.5,
+      "cssValueCenterDeltaPx": 0.0
+    }
+  ]
+}

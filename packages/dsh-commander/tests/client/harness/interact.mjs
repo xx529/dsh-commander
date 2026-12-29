@@ -1685,7 +1685,7 @@ check('board zh render shows localized headings/columns',
   && boardZhContainer.textContent.includes('待运行')
   && boardZhContainer.textContent.includes('运行中')
   && boardZhContainer.textContent.includes('已验收')
-  && boardZhContainer.textContent.includes('Normal'))
+  && boardZhContainer.textContent.includes('P2'))
 const zhReviewCard = [...boardZhContainer.querySelectorAll('.dshc-board-card')].find(card => card.textContent.includes('待验收任务'))
 await act(async () => { zhReviewCard.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
