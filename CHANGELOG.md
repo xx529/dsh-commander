@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.35 — 2026-12-29
+
+### 调整（任务卡成员计数合并为一枚「智能体 N」）
+
+- **用户反馈**：「我这个对话只有 6个智能体，为什么这里显示了2个 6」——v0.5.34 同时显示 subagents 与 teammates 两枚胶囊，而 DSH rc.5 中 teammate ⊆ subagent，同一批人被数了两次。
+- **改动**：`BoardCardMetrics` 只渲染**一枚** `data-metric="agents"` 胶囊：`agents-outline` 机器人线性图标 + **N = `sessionMembers.subagents`**（全部可达后代总数）；不再渲染 subagents / teammates 两枚，删除 `users-outline` 图标与对应 accent。`title`/`aria-label` 写明明细：中文「智能体 {n}：子 agent {n}，其中 teammate {teammates}」、英文 `Agents {n}: {n} subagents, including {teammates} teammates`；teammates=0 如实写 0；`subagents=0`、无数据、旧 Host 缺字段仍不显示。位置仍在 context 后、priority 前；不改 Host 字段、统计口径、刷新机制与其它指标顺序。
+- **验证**：typecheck PASS；全量 **1373/1373**；build / verify-bundle PASS（client 1,312,821 B）；client harness **41 脚本 / 1447 checks**；Chrome before/after 几何 **1152/1152**（24 场景：明暗 × 1440/1024 × 自然 + 1440 强制 252/220/196/164，9 卡）；before 4 卡 2 枚 + 3 卡 1 枚 = 11 枚 → after 6 卡各 1 枚 = 6 枚（有成员数据卡每卡恰 1 枚；0/旧 Host 0 枚）；12 张前后截图。
+- **部署**：仅 Client 侧改动（`lib/client.js` / 共享 locale 的 `lib/window.js` 重建，Host / native 未改）；安装 v0.5.35 后请手动硬刷新（⌘R），仍加载旧 Client 时手动完全退出重开 DSH；未自动重启。
+
 ## 0.5.34 — 2026-12-29
 
 ### 新增（任务卡显示主会话的子 agent / teammate 数）

@@ -1,0 +1,32 @@
+(node:30035) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] ctx.inject unavailable; commander task @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false,
+  taskMention: false
+}
+wrote /tmp/dsh-commander-agents-pill-2026-12-29/after.html (9 cards, density=detailed, client=/Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/client.js)
+t-draft draft tone=6 density=detailed | 整理 companion-life-ui 部署检查单
+t-proposed proposed tone=7 density=detailed | 待派发的看板视觉回归任务
+t-queued queued tone=10 density=detailed | 排队中的磁盘空间巡检
+t-running running tone=10 density=detailed | 迁移 Qwen Realtime 到 C++ 并改接测试页面
+t-blocked blocked tone=7 density=detailed | 验证任务派发后暂停进入受阻
+t-review review tone=3 density=detailed | 上传companion-life-ui到robot并启动
+t-done done tone=3 density=detailed | 验证任务派发后暂停进入受阻
+t-legacy done tone=6 density=detailed | 旧 Host 没有 sessionMembers 字段
+t-zero-teamonly done tone=7 density=detailed | 旧 teammate-only 合成态 {0,2}（N=0 不显示）

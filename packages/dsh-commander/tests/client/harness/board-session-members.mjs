@@ -89,9 +89,16 @@ function task(id, status, extra = {}) {
 }
 const context = { pct: 47, usedTokens: 60_000, windowTokens: 128_000 }
 const baseTasks = () => [
-  task('t-both', 'review', { sessionContext: context, sessionMembers: { subagents: 3, teammates: 2 } }),
-  task('t-sub', 'done', { sessionContext: context, sessionMembers: { subagents: 2, teammates: 0 } }),
-  task('t-team', 'done', { sessionContext: context, sessionMembers: { subagents: 0, teammates: 2 } }),
+  // both 14/14
+  task('t-both', 'review', { sessionContext: context, sessionMembers: { subagents: 14, teammates: 14 } }),
+  // 用户截图同款 6/6 running 卡
+  task('t-running', 'running', { title: '迁移 Qwen Realtime 到 C++ 并改接测试页面', sessionContext: context, sessionMembers: { subagents: 6, teammates: 6 } }),
+  // subagent-only 1/0
+  task('t-sub', 'done', { sessionContext: context, sessionMembers: { subagents: 1, teammates: 0 } }),
+  // 全是 teammate 的树（2/2）
+  task('t-team', 'done', { sessionContext: context, sessionMembers: { subagents: 2, teammates: 2 } }),
+  // 旧 teammate-only 合成态（Host 不会产生）：N=subagents=0 → 不显示
+  task('t-zero-teamonly', 'done', { sessionContext: context, sessionMembers: { subagents: 0, teammates: 2 } }),
   task('t-none', 'done', { sessionContext: context, sessionMembers: { subagents: 0, teammates: 0 } }),
   task('t-legacy', 'done', { sessionContext: context }),
 ]
@@ -141,63 +148,79 @@ const pushTasks = async (tasks) => {
   })
 }
 
-check('both: ICON + 数量 渲染两枚可区分指标（3 / 2），title 说明「子 agent 3」「teammate 2」', textOf(metricOf('t-both', 'subagents')) === '3'
-  && textOf(metricOf('t-both', 'teammates')) === '2'
-  && (metricOf('t-both', 'subagents')?.getAttribute('title') ?? '').includes('子 agent')
-  && (metricOf('t-both', 'teammates')?.getAttribute('title') ?? '').includes('teammate'), `${textOf(metricOf('t-both', 'subagents'))} | ${textOf(metricOf('t-both', 'teammates'))}`)
-check('both: subagents/teammates 各有线性 svg 图标，包在 .dshc-card-metric-icon 居中 wrapper 内', (() => {
-  const a = metricOf('t-both', 'subagents')
-  const b = metricOf('t-both', 'teammates')
-  const ia = a?.querySelector(':scope > .dshc-card-metric-icon > svg')
-  const ib = b?.querySelector(':scope > .dshc-card-metric-icon > svg')
-  return ia !== null && ia !== undefined && ib !== null && ib !== undefined
-    && ia.getAttribute('fill') === 'none' && ia.getAttribute('stroke') === 'currentColor'
-    && ib.getAttribute('fill') === 'none' && ib.getAttribute('stroke') === 'currentColor'
-})())
-check('both: 指标带顺序保持 context → subagents → teammates → priority（verdict 仍在最后）', (() => {
-  const kinds = kindsOf('t-both')
-  const i = (k) => kinds.indexOf(k)
-  return i('context') >= 0 && i('context') < i('subagents') && i('subagents') < i('teammates') && i('teammates') < i('priority')
-    && i('priority') < i('verdict')
-}, kindsOf('t-both').join(',')))
-check('both: 两个指标都有 title/aria-label 提示（含数字）', (metricOf('t-both', 'subagents')?.getAttribute('title') ?? '').includes('3')
-  && (metricOf('t-both', 'teammates')?.getAttribute('title') ?? '').includes('2')
-  && metricOf('t-both', 'subagents')?.getAttribute('aria-label') === metricOf('t-both', 'subagents')?.getAttribute('title'))
-check('subagent only: 只渲染子 agent 2，不渲染 teammate', textOf(metricOf('t-sub', 'subagents')) === '2'
-  && metricOf('t-sub', 'teammates') === null)
-check('teammate only: 只渲染 teammate 2，不渲染子 agent（展示层独立）', textOf(metricOf('t-team', 'teammates')) === '2'
-  && metricOf('t-team', 'subagents') === null)
-check('none（两个 0）: 两个指标都不渲染，priority 仍在', metricOf('t-none', 'subagents') === null
-  && metricOf('t-none', 'teammates') === null && metricOf('t-none', 'priority') !== null)
-check('旧 Host 无 sessionMembers: 两个指标都不渲染，其它指标不受影响', metricOf('t-legacy', 'subagents') === null
-  && metricOf('t-legacy', 'teammates') === null && metricOf('t-legacy', 'context') !== null && metricOf('t-legacy', 'priority') !== null)
-check('新指标的 accent 来自既有 token（subagents 次级文字 / teammates 看板强调）', STYLES.includes(".dshc-card-metric[data-metric='subagents']") && STYLES.includes(".dshc-card-metric[data-metric='teammates']"))
-check('窄卡既有容器查询仍在（不新增固定宽度/不禁止换行）', STYLES.includes('@container card (max-width: 208px)') && /\.dshc-card-metrics \{[\s\S]*?flex-wrap: wrap;/u.test(STYLES))
-check('指标 hint 文案 zh/en 都有（含子 agent / teammate 与数量）', fallbackTranslate('board.card.subagentsHint', { n: '3' }).includes('子 agent')
-  && fallbackTranslate('board.card.subagentsHint', { n: '3' }).includes('3')
-  && fallbackTranslate('board.card.teammatesHint', { n: '2' }).includes('teammate')
-  && fallbackTranslate('board.card.teammatesHint', { n: '2' }).includes('2')
-  && DICTIONARIES.en['board.card.subagentsHint'].includes('Subagents')
-  && DICTIONARIES.en['board.card.subagentsHint'].includes('{n}')
-  && DICTIONARIES.en['board.card.teammatesHint'].includes('teammates')
-  && DICTIONARIES.en['board.card.teammatesHint'].includes('{n}'))
+const agentsPills = (id) => [...(cardOf(id)?.querySelectorAll('.dshc-card-metrics .dshc-card-metric[data-metric="agents"]') ?? [])]
+const oldPills = [...container.querySelectorAll('.dshc-card-metric[data-metric="subagents"], .dshc-card-metric[data-metric="teammates"]')]
 
-// 整行更新（task.updated 本地等价）：数字变化立刻重绘。
-await pushTasks(state.tasks.map(item => item.id === 't-both' ? { ...item, sessionMembers: { subagents: 5, teammates: 4 } } : item))
-check('实时刷新：sessionMembers 3/2 → 5/4 立刻换字', textOf(metricOf('t-both', 'subagents')) === '5'
-  && textOf(metricOf('t-both', 'teammates')) === '4')
-// team 关闭：teammates 归零不显示，subagents 保留。
-await pushTasks(state.tasks.map(item => item.id === 't-both' ? { ...item, sessionMembers: { subagents: 5, teammates: 0 } } : item))
-check('实时刷新：teammates→0 即消失，子 agent 仍显示', textOf(metricOf('t-both', 'subagents')) === '5'
-  && metricOf('t-both', 'teammates') === null)
-// 新 subagent 出现 → 重新显示。
-await pushTasks(state.tasks.map(item => item.id === 't-both' ? { ...item, sessionMembers: { subagents: 6, teammates: 1 } } : item))
-check('实时刷新：sessionMembers 再变为 6/1 时重新渲染两枚指标', textOf(metricOf('t-both', 'subagents')) === '6'
-  && textOf(metricOf('t-both', 'teammates')) === '1')
+check('全板旧 subagents/teammates 胶囊 0 个；有成员的 4 张卡各恰有 1 枚 agents 胶囊（每卡成员胶囊数=1）',
+  oldPills.length === 0
+  && agentsPills('t-both').length === 1 && agentsPills('t-running').length === 1
+  && agentsPills('t-sub').length === 1 && agentsPills('t-team').length === 1
+  && agentsPills('t-zero-teamonly').length === 0 && agentsPills('t-none').length === 0 && agentsPills('t-legacy').length === 0,
+  `old=${oldPills.length} perCard=${['t-both', 't-running', 't-sub', 't-team', 't-zero-teamonly', 't-none', 't-legacy'].map(id => `${id}:${agentsPills(id).length}`).join(',')}`)
+check('both 14/14: 一枚「智能体 14」胶囊，title/aria = 智能体 14：子 agent 14，其中 teammate 14',
+  textOf(metricOf('t-both', 'agents')) === '14'
+  && metricOf('t-both', 'agents')?.getAttribute('title') === '智能体 14：子 agent 14，其中 teammate 14'
+  && metricOf('t-both', 'agents')?.getAttribute('aria-label') === metricOf('t-both', 'agents')?.getAttribute('title'))
+check('running 6/6（截图同款卡）: 一枚「智能体 6」胶囊，title/aria = 智能体 6：子 agent 6，其中 teammate 6',
+  textOf(metricOf('t-running', 'agents')) === '6'
+  && metricOf('t-running', 'agents')?.getAttribute('title') === '智能体 6：子 agent 6，其中 teammate 6'
+  && metricOf('t-running', 'agents')?.getAttribute('aria-label') === metricOf('t-running', 'agents')?.getAttribute('title'))
+check('both 14/14: agents 有机器人 agents-outline 线性图标，包在 .dshc-card-metric-icon 居中 wrapper 内',
+  (() => {
+    const a = metricOf('t-both', 'agents')
+    const icon = a?.querySelector(':scope > .dshc-card-metric-icon > svg')
+    return icon !== null && icon !== undefined
+      && icon.getAttribute('fill') === 'none' && icon.getAttribute('stroke') === 'currentColor'
+      && (icon.innerHTML ?? '').includes('M11.95 4.45H12.15')
+      && !(icon.innerHTML ?? '').includes('M6.18 8.2275')
+  })())
+check('both 14/14: 指标带顺序 = context → agents → priority → verdict（其它指标原序不变）',
+  JSON.stringify(kindsOf('t-both')) === JSON.stringify(['context', 'agents', 'priority', 'verdict']), kindsOf('t-both').join(','))
+check('subagent-only 1/0: 一枚「智能体 1」胶囊，tooltip 如实写 teammate 0',
+  textOf(metricOf('t-sub', 'agents')) === '1'
+  && metricOf('t-sub', 'agents')?.getAttribute('title') === '智能体 1：子 agent 1，其中 teammate 0')
+check('全 teammate 树 2/2: 一枚「智能体 2」胶囊，不出现第二枚',
+  textOf(metricOf('t-team', 'agents')) === '2'
+  && metricOf('t-team', 'agents')?.getAttribute('title') === '智能体 2：子 agent 2，其中 teammate 2'
+  && kindsOf('t-team').filter(k => ['agents', 'subagents', 'teammates'].includes(k)).length === 1)
+check('旧 teammate-only 合成态 {0,2}: N=subagents=0 → 不显示任何成员胶囊',
+  agentsPills('t-zero-teamonly').length === 0 && metricOf('t-zero-teamonly', 'priority') !== null)
+check('none 0/0: 不渲染；旧 Host 无 sessionMembers: 不渲染且其它指标不受影响',
+  agentsPills('t-none').length === 0 && metricOf('t-none', 'priority') !== null
+  && agentsPills('t-legacy').length === 0 && metricOf('t-legacy', 'context') !== null && metricOf('t-legacy', 'priority') !== null)
+check('新指标 accent 来自既有 token（agents → 次级文字），旧 subagents/teammates 选择器已删除',
+  STYLES.includes(".dshc-card-metric[data-metric='agents']") && !STYLES.includes("data-metric='subagents'") && !STYLES.includes("data-metric='teammates'"))
+check('窄卡既有容器查询仍在（不新增固定宽度/不禁止换行）', STYLES.includes('@container card (max-width: 208px)') && /\.dshc-card-metrics \{[\s\S]*?flex-wrap: wrap;/u.test(STYLES))
+check('agents hint 文案 zh/en 都有，含 {n} 与 {teammates}',
+  fallbackTranslate('board.card.agentsHint', { n: '6', teammates: '6' }) === '智能体 6：子 agent 6，其中 teammate 6'
+  && fallbackTranslate('board.card.agentsHint', { n: '1', teammates: '0' }) === '智能体 1：子 agent 1，其中 teammate 0'
+  && DICTIONARIES.en['board.card.agentsHint'] === 'Agents {n}: {n} subagents, including {teammates} teammates')
+check('旧 subagentsHint / teammatesHint 文案已移除（不再渲染两枚）',
+  !('board.card.subagentsHint' in DICTIONARIES.zh) && !('board.card.teammatesHint' in DICTIONARIES.zh)
+  && !('board.card.subagentsHint' in DICTIONARIES.en) && !('board.card.teammatesHint' in DICTIONARIES.en))
+
+// 整行更新（task.updated 本地等价）：总数与 tooltip 明细立刻重绘。
+await pushTasks(state.tasks.map(item => item.id === 't-both' ? { ...item, sessionMembers: { subagents: 17, teammates: 9 } } : item))
+check('实时刷新：14/14 → 17/9 立刻换字为 17，tooltip 明细同步',
+  textOf(metricOf('t-both', 'agents')) === '17'
+  && metricOf('t-both', 'agents')?.getAttribute('title') === '智能体 17：子 agent 17，其中 teammate 9'
+  && agentsPills('t-both').length === 1)
+// team 关闭：teammates 归零，总数胶囊仍是一枚，tooltip 写 teammate 0。
+await pushTasks(state.tasks.map(item => item.id === 't-both' ? { ...item, sessionMembers: { subagents: 17, teammates: 0 } } : item))
+check('实时刷新：teammates→0 仍只有一枚智能体 17，tooltip = 子 agent 17，其中 teammate 0',
+  textOf(metricOf('t-both', 'agents')) === '17'
+  && metricOf('t-both', 'agents')?.getAttribute('title') === '智能体 17：子 agent 17，其中 teammate 0'
+  && agentsPills('t-both').length === 1 && oldPills.every(p => !p.isConnected))
+// 新 subagent 出现 → 数字变化，仍只一枚。
+await pushTasks(state.tasks.map(item => item.id === 't-both' ? { ...item, sessionMembers: { subagents: 18, teammates: 1 } } : item))
+check('实时刷新：18/1 仍只渲染一枚智能体 18 胶囊',
+  textOf(metricOf('t-both', 'agents')) === '18'
+  && metricOf('t-both', 'agents')?.getAttribute('title') === '智能体 18：子 agent 18，其中 teammate 1'
+  && agentsPills('t-both').length === 1)
 // 旧 Host 数组（无字段）→ 消失。
 await pushTasks(state.tasks.map(item => item.id === 't-both' ? { ...item, sessionMembers: undefined } : item))
-check('实时刷新：sessionMembers 字段消失（旧 Host）→ 两枚指标都消失', metricOf('t-both', 'subagents') === null
-  && metricOf('t-both', 'teammates') === null)
+check('实时刷新：sessionMembers 字段消失（旧 Host）→ agents 胶囊消失',
+  agentsPills('t-both').length === 0 && metricOf('t-both', 'priority') !== null)
 
 const failed = checks.filter(c => !c.ok)
 console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`)

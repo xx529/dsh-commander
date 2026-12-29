@@ -1,0 +1,512 @@
+{
+  "checks": {
+    "pass": 1152,
+    "fail": 0
+  },
+  "cases": 24,
+  "afterCases": 12,
+  "beforeCases": 12,
+  "before": {
+    "cards": 9,
+    "pillCounts": {
+      "t-draft": 2,
+      "t-proposed": 1,
+      "t-queued": 2,
+      "t-running": 2,
+      "t-blocked": 1,
+      "t-review": 2,
+      "t-done": 0,
+      "t-legacy": 0,
+      "t-zero-teamonly": 1
+    },
+    "totalPills": 11,
+    "twoPillCards": 4,
+    "onePillCards": 3,
+    "zeroPillCards": 2,
+    "sameAcrossAllCases": true
+  },
+  "after": {
+    "cards": 9,
+    "pillCounts": {
+      "t-draft": 1,
+      "t-proposed": 1,
+      "t-queued": 1,
+      "t-running": 1,
+      "t-blocked": 1,
+      "t-review": 1,
+      "t-done": 0,
+      "t-legacy": 0,
+      "t-zero-teamonly": 0
+    },
+    "totalPills": 6,
+    "twoPillCards": 0,
+    "onePillCards": 6,
+    "zeroPillCards": 3,
+    "sameAcrossAllCases": true
+  },
+  "afterCardKinds": [
+    {
+      "id": "t-draft",
+      "status": "draft",
+      "width": 252.39,
+      "height": 198,
+      "kinds": [
+        "context",
+        "agents",
+        "priority"
+      ],
+      "memberPills": 1,
+      "metrics": [
+        {
+          "metric": "context",
+          "text": "35%",
+          "title": "会话上下文已用 35% · 最近一次请求 44.8k / 128k tokens",
+          "rect": {
+            "x": 42,
+            "y": 243,
+            "w": 44.91,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "agents",
+          "text": "12",
+          "title": "智能体 12：子 agent 12，其中 teammate 9",
+          "rect": {
+            "x": 89.91,
+            "y": 243,
+            "w": 34.7,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "priority",
+          "text": "P3",
+          "title": "优先级：P3",
+          "rect": {
+            "x": 127.61,
+            "y": 243,
+            "w": 21.75,
+            "h": 20
+          },
+          "iconCenterDelta": null
+        }
+      ]
+    },
+    {
+      "id": "t-proposed",
+      "status": "proposed",
+      "width": 252.39,
+      "height": 178,
+      "kinds": [
+        "context",
+        "agents",
+        "priority"
+      ],
+      "memberPills": 1,
+      "metrics": [
+        {
+          "metric": "context",
+          "text": "12%",
+          "title": "会话上下文已用 12% · 最近一次请求 15.4k / 128k tokens",
+          "rect": {
+            "x": 42,
+            "y": 429,
+            "w": 44.91,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "agents",
+          "text": "1",
+          "title": "智能体 1：子 agent 1，其中 teammate 0",
+          "rect": {
+            "x": 89.91,
+            "y": 429,
+            "w": 27.86,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "priority",
+          "text": "P2",
+          "title": "优先级：P2",
+          "rect": {
+            "x": 120.77,
+            "y": 429,
+            "w": 21.75,
+            "h": 20
+          },
+          "iconCenterDelta": null
+        }
+      ]
+    },
+    {
+      "id": "t-queued",
+      "status": "queued",
+      "width": 252.41,
+      "height": 178,
+      "kinds": [
+        "context",
+        "agents",
+        "priority"
+      ],
+      "memberPills": 1,
+      "metrics": [
+        {
+          "metric": "context",
+          "text": "4%",
+          "title": "会话上下文已用 4% · 最近一次请求 5.1k / 128k tokens",
+          "rect": {
+            "x": 324.39,
+            "y": 223,
+            "w": 38.05,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "agents",
+          "text": "2",
+          "title": "智能体 2：子 agent 2，其中 teammate 2",
+          "rect": {
+            "x": 365.44,
+            "y": 223,
+            "w": 27.86,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "priority",
+          "text": "P2",
+          "title": "优先级：P2",
+          "rect": {
+            "x": 396.3,
+            "y": 223,
+            "w": 21.75,
+            "h": 20
+          },
+          "iconCenterDelta": null
+        }
+      ]
+    },
+    {
+      "id": "t-running",
+      "status": "running",
+      "width": 252.41,
+      "height": 301,
+      "kinds": [
+        "duration",
+        "steps",
+        "tokens",
+        "context",
+        "agents",
+        "priority"
+      ],
+      "memberPills": 1,
+      "metrics": [
+        {
+          "metric": "duration",
+          "text": "23:05",
+          "title": "运行时长 23 分 5 秒",
+          "rect": {
+            "x": 324.39,
+            "y": 429,
+            "w": 51.8,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "steps",
+          "text": "90",
+          "title": "本轮已执行 90 步",
+          "rect": {
+            "x": 379.19,
+            "y": 429,
+            "w": 34.7,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "tokens",
+          "text": "15.8M",
+          "title": "本轮已用 15,800,000 tokens · 上下文窗口 128,000 tokens",
+          "rect": {
+            "x": 416.89,
+            "y": 429,
+            "w": 54.33,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "context",
+          "text": "25%",
+          "title": "会话上下文已用 25% · 最近一次请求 32k / 128k tokens",
+          "rect": {
+            "x": 474.22,
+            "y": 429,
+            "w": 44.91,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "agents",
+          "text": "6",
+          "title": "智能体 6：子 agent 6，其中 teammate 6",
+          "rect": {
+            "x": 522.13,
+            "y": 429,
+            "w": 27.86,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "priority",
+          "text": "P1",
+          "title": "优先级：P1",
+          "rect": {
+            "x": 324.39,
+            "y": 452,
+            "w": 21.75,
+            "h": 20
+          },
+          "iconCenterDelta": null
+        }
+      ]
+    },
+    {
+      "id": "t-blocked",
+      "status": "blocked",
+      "width": 252.39,
+      "height": 178,
+      "kinds": [
+        "context",
+        "agents",
+        "priority"
+      ],
+      "memberPills": 1,
+      "metrics": [
+        {
+          "metric": "context",
+          "text": "3%",
+          "title": "会话上下文已用 3% · 最近一次请求 3.8k / 128k tokens",
+          "rect": {
+            "x": 606.8,
+            "y": 223,
+            "w": 38.05,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "agents",
+          "text": "3",
+          "title": "智能体 3：子 agent 3，其中 teammate 0",
+          "rect": {
+            "x": 647.84,
+            "y": 223,
+            "w": 27.86,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "priority",
+          "text": "P0",
+          "title": "优先级：P0",
+          "rect": {
+            "x": 678.7,
+            "y": 223,
+            "w": 21.75,
+            "h": 20
+          },
+          "iconCenterDelta": null
+        }
+      ]
+    },
+    {
+      "id": "t-review",
+      "status": "review",
+      "width": 252.41,
+      "height": 305,
+      "kinds": [
+        "context",
+        "agents",
+        "priority",
+        "verdict"
+      ],
+      "memberPills": 1,
+      "metrics": [
+        {
+          "metric": "context",
+          "text": "25%",
+          "title": "会话上下文已用 25% · 最近一次请求 32k / 128k tokens",
+          "rect": {
+            "x": 889.19,
+            "y": 243,
+            "w": 44.91,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "agents",
+          "text": "14",
+          "title": "智能体 14：子 agent 14，其中 teammate 14",
+          "rect": {
+            "x": 937.09,
+            "y": 243,
+            "w": 34.7,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "priority",
+          "text": "P1",
+          "title": "优先级：P1",
+          "rect": {
+            "x": 974.8,
+            "y": 243,
+            "w": 21.75,
+            "h": 20
+          },
+          "iconCenterDelta": null
+        },
+        {
+          "metric": "verdict",
+          "text": "5/5",
+          "title": null,
+          "rect": {
+            "x": 999.55,
+            "y": 243,
+            "w": 37.89,
+            "h": 20
+          },
+          "iconCenterDelta": null
+        }
+      ]
+    },
+    {
+      "id": "t-done",
+      "status": "done",
+      "width": 252.39,
+      "height": 178,
+      "kinds": [
+        "context",
+        "priority"
+      ],
+      "memberPills": 0,
+      "metrics": [
+        {
+          "metric": "context",
+          "text": "3%",
+          "title": "会话上下文已用 3% · 最近一次请求 3.8k / 128k tokens",
+          "rect": {
+            "x": 1171.59,
+            "y": 223,
+            "w": 38.05,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "priority",
+          "text": "P3",
+          "title": "优先级：P3",
+          "rect": {
+            "x": 1212.64,
+            "y": 223,
+            "w": 21.75,
+            "h": 20
+          },
+          "iconCenterDelta": null
+        }
+      ]
+    },
+    {
+      "id": "t-legacy",
+      "status": "done",
+      "width": 252.39,
+      "height": 198,
+      "kinds": [
+        "context",
+        "priority"
+      ],
+      "memberPills": 0,
+      "metrics": [
+        {
+          "metric": "context",
+          "text": "8%",
+          "title": "会话上下文已用 8% · 最近一次请求 10.2k / 128k tokens",
+          "rect": {
+            "x": 1171.59,
+            "y": 429,
+            "w": 38.05,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "priority",
+          "text": "P2",
+          "title": "优先级：P2",
+          "rect": {
+            "x": 1212.64,
+            "y": 429,
+            "w": 21.75,
+            "h": 20
+          },
+          "iconCenterDelta": null
+        }
+      ]
+    },
+    {
+      "id": "t-zero-teamonly",
+      "status": "done",
+      "width": 252.39,
+      "height": 198,
+      "kinds": [
+        "context",
+        "priority"
+      ],
+      "memberPills": 0,
+      "metrics": [
+        {
+          "metric": "context",
+          "text": "8%",
+          "title": "会话上下文已用 8% · 最近一次请求 10.2k / 128k tokens",
+          "rect": {
+            "x": 1171.59,
+            "y": 635,
+            "w": 38.05,
+            "h": 20
+          },
+          "iconCenterDelta": 0
+        },
+        {
+          "metric": "priority",
+          "text": "P2",
+          "title": "优先级：P2",
+          "rect": {
+            "x": 1212.64,
+            "y": 635,
+            "w": 21.75,
+            "h": 20
+          },
+          "iconCenterDelta": null
+        }
+      ]
+    }
+  ]
+}

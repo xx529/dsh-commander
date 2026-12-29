@@ -389,7 +389,7 @@ interface ContextUsageView {
   windowTokens?: number | undefined
 }
 
-type BoardMetricKind = 'duration' | 'steps' | 'tokens' | 'context' | 'subagents' | 'teammates' | 'priority'
+type BoardMetricKind = 'duration' | 'steps' | 'tokens' | 'context' | 'agents' | 'priority'
 
 function BoardMetricIcon({ kind, pct }: { kind: Exclude<BoardMetricKind, 'priority'>; pct?: number }): ReactNode {
   if (kind === 'duration') {
@@ -430,9 +430,9 @@ function BoardMetricIcon({ kind, pct }: { kind: Exclude<BoardMetricKind, 'priori
       </svg>
     )
   }
-  if (kind === 'subagents') {
+  if (kind === 'agents') {
     // DSH primitives `agents-outline` 的 16px 线性路径（机器人 + 次机器人剪影 = agent）。
-    // 与 Session 面板的 subagent 活动图标同源，避免自造歧义图形。
+    // 与 Session 面板的 subagent 活动图标同源；合并后只保留这一枚「智能体 N」总数胶囊。
     return (
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
         <rect x="2.6" y="3.35" width="7.6" height="5.4" rx="1.8" />
@@ -442,17 +442,6 @@ function BoardMetricIcon({ kind, pct }: { kind: Exclude<BoardMetricKind, 'priori
         <path d="M2.15 13.85C2.15 11.45 4 10.45 6.4 10.45C8.8 10.45 10.65 11.45 10.65 13.85" />
         <path d="M11.95 4.45H12.15C12.9 4.45 13.4 4.95 13.4 5.7V7.5C13.4 8.25 12.9 8.75 12.15 8.75H11.95" />
         <path d="M11.9 10.95C13.05 11.3 13.8 12.2 13.85 13.85" />
-      </svg>
-    )
-  }
-  if (kind === 'teammates') {
-    // DSH primitives `users-outline` 的 16px 线性路径（两个成员 = teammate / Agent Teams）。
-    return (
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
-        <path d="M6.18 8.2275C7.5620898 8.2275 8.6825 7.1070898 8.6825 5.725C8.6825 4.3429102 7.5620898 3.2225 6.18 3.2225C4.7979102 3.2225 3.6775 4.3429102 3.6775 5.725C3.6775 7.1070898 4.7979102 8.2275 6.18 8.2275Z" />
-        <path d="M1.63 13.915C1.63 11.185 3.905 10.0475 6.18 10.0475C8.455 10.0475 10.73 11.185 10.73 13.915" />
-        <path d="M10.275 3.359C11.3215 3.7685 12.0495 4.6785 12.0495 5.725C12.0495 6.7715 11.3215 7.6815 10.275 8.091" />
-        <path d="M12.004 10.366C13.369 11.003 14.37 12.186 14.37 13.915" />
       </svg>
     )
   }
@@ -486,7 +475,7 @@ function BoardMetric({ kind, value, title, level, icon, valueClassName, dataRunn
   )
 }
 
-/** 标题下的 body 指标带：时间 / 步数 / 本轮 tokens / 上下文 / 子 agent / teammate / 优先级 / 待验收证据 verdict。无数据的项不渲染。 */
+/** 标题下的 body 指标带：时间 / 步数 / 本轮 tokens / 上下文 / 智能体 / 优先级 / 待验收证据 verdict。无数据的项不渲染。 */
 function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, members, priority, priorityText, verdict, onVerdictClick, t }: {
   runtime: TaskRuntimeView | undefined
   showsRun: boolean
@@ -572,31 +561,23 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
       />,
     )
   }
-  const subagentCount = members?.subagents !== undefined && Number.isFinite(members.subagents)
+  // v0.5.35：两枚成员胶囊（subagents / teammates）合并为一枚「智能体 N」。
+  // N = members.subagents（全部可达后代总数）；teammates 只写进 tooltip 明细，不再单独渲染。
+  // subagents=0（含旧 teammate-only 合成态 {0,2}）→ 不显示（总数 N=0 不显示）。
+  const agentCount = members?.subagents !== undefined && Number.isFinite(members.subagents)
     ? Math.max(0, Math.trunc(members.subagents))
     : 0
-  if (subagentCount > 0) {
-    metrics.push(
-      <BoardMetric
-        key="subagents"
-        kind="subagents"
-        value={String(subagentCount)}
-        title={t('board.card.subagentsHint', { n: String(subagentCount) })}
-        icon={<BoardMetricIcon kind="subagents" />}
-      />,
-    )
-  }
   const teammateCount = members?.teammates !== undefined && Number.isFinite(members.teammates)
     ? Math.max(0, Math.trunc(members.teammates))
     : 0
-  if (teammateCount > 0) {
+  if (agentCount > 0) {
     metrics.push(
       <BoardMetric
-        key="teammates"
-        kind="teammates"
-        value={String(teammateCount)}
-        title={t('board.card.teammatesHint', { n: String(teammateCount) })}
-        icon={<BoardMetricIcon kind="teammates" />}
+        key="agents"
+        kind="agents"
+        value={String(agentCount)}
+        title={t('board.card.agentsHint', { n: String(agentCount), teammates: String(teammateCount) })}
+        icon={<BoardMetricIcon kind="agents" />}
       />,
     )
   }

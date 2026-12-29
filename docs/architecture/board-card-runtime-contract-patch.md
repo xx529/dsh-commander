@@ -126,7 +126,7 @@ sessionContext?: {
 - **snapshot**：对全部带 `primarySessionId` 的活跃任务批量 refresh 一次；读不到/未注册该投影/服务缺失 → 字段缺省，快照不报错。
 - **实时**：监听 `assistant/message`、`assistant/attempt`、`request/context`（等本次事件派发结束的微任务后再读投影，避免 fold 未完成），值变化时重推该会话绑定任务的整行 `task.updated`；`emitTaskChange` 同步附上 tracker 的最近缓存值。不新增路由、事件名或存储字段。
 
-### 5.5 主会话协作成员计数 `sessionMembers`（v0.5.34 加法）
+### 5.5 主会话协作成员计数 `sessionMembers`（v0.5.34 加法；v0.5.35 Client 合并为单枚「智能体 N」）
 
 `GET /commander/state` 的 `tasks[]` 与 SSE `task.updated.task` 增加可选只读字段（旧 Host 缺省）：
 
@@ -157,8 +157,13 @@ sessionMembers?: {
 - **实时**：监听 `subagent/catalog`（父目录增员，含后代会话的目录变化）、`team/mode`、`team/task`
   事件，微任务后按受影响根刷新；值变化时重推该根 session 绑定任务的整行 `task.updated`。
   `emitTaskChange` 同步附上 tracker 最近缓存值。不新增路由、事件名或存储字段。
-- **Client**：`BoardCardMetrics` 在 context 后、priority 前分别渲染两枚同规范 tint 胶囊 ——
-  **icon + 数量**（`subagents` 用 DSH primitives `agents-outline` 机器人线性图标；`teammates` 用
-  `users-outline` 双成员线性图标）。语义/数量写在 `title`/`aria-label` 的 hint 文案；0 与字段缺省
-  不渲染；仅主会话（非待验收历史轮）显示；紧凑卡不渲染；不新增布局规则，沿用既有 flex-wrap 与
+- **Client（v0.5.35 合并）**：按用户反馈「只有 6 个智能体，为什么显示 2 个 6」，**不再渲染两枚胶囊**
+  （无 `data-metric='subagents'` / `data-metric='teammates'`，也无 `users-outline` 图标），而是在
+  context 后、priority 前**只渲染一枚** `data-metric="agents"` 的同规范 tint 胶囊：DSH primitives
+  `agents-outline` 机器人线性图标 + **N = `sessionMembers.subagents`**（全部可达后代总数）。
+  `title`/`aria-label` 写明明细：「智能体 {n}：子 agent {n}，其中 teammate {teammates}」；英文
+  `Agents {n}: {n} subagents, including {teammates} teammates`（teammates=0 时如实写 0）。
+  `subagents=0`（含旧 teammate-only 合成态 `{0,2}`）、无数据、旧 Host 缺字段 → 不显示。
+  **不改 Host 字段、统计口径与刷新机制**；teammates 只作 tooltip 明细，不再单独渲染；仅主会话
+  （非待验收历史轮）显示；紧凑卡不渲染；不新增布局规则，沿用既有 flex-wrap 与
   `@container card (max-width:208px)`。
