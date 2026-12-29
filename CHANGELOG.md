@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.43 — 2026-12-29
+
+### 返工（任务卡计时胶囊：撤销横向压字，改为自然宽度 + 数字左靠）
+
+- **用户反馈**：v0.5.41 固定 5 字符槽 + `scaleX` 把 1:06:49 等小时格式压扁，用户明确否决；看板批注要求「胶囊里面的数字要往左靠……会少很多里面抖动的情况」，随后补充「数字多了，不要压缩数字啊，要胶囊的长度做自适应」。
+- **方案变更**：完全移除 `durationTextFitScale`、`dshc-duration-slot/.dshc-duration-text` 内层 span、隐藏 `00:00` 占位、右对齐与 `scaleX`；计时值回归直接文本并由内容自然撑开。新增 v0.5.43 规则：计数值 `flex:none; min-width:max-content; overflow:visible; text-align:left; text-overflow:clip; white-space:nowrap` + `tabular-nums` + `tnum`；图标/字号/内边距/圆角/颜色/tooltip/aria/1s 刷新频率全部保留。数字从图标右侧固定 17px 处左对齐，宽度向右增长；1/2 等单字仍等宽。
+- **布局**：沿用看板既有 `flex-wrap`；共享 `gap:3px`，相邻胶囊不压缩、不变形、不重叠。字符数增加时胶囊按自然宽变化（例如 1440：44.95→51.80→62.03→68.89→75.73px）；1:00:00 及以上在 1440 自然宽卡总宽超过 226.41px 时**只让末位 priority 按最小必要落到第二行**（无其它不必要换行；不靠缩字/改 padding 硬塞一行）；1024 与 164/196/220/252 窄卡行数按既有响应式规则保持稳定。
+- **验证**：typecheck PASS；全量单测/集成/client **1441/1441 PASS**；`build` / `verify-bundle` PASS（client 1,332,182B）；全量 client harness **44 脚本 / 41 份汇总 / 2140 checks / 0 FAIL**，更新 `board-duration-width.mjs` 为 **204/204**（Chrome：15 个时间值 × 24 场景）。v0.5.42 before 同 harness 132/204（修复点：长时数字 `transform` 为 0.746761/0.640385/0.560536 压缩矩阵；after 全 `none`、font-size 10.5px/字重 500/字距 normal/stretch 100%）。after 1440 宽首个字符 inset 全部 17px（spread 0；before 17–23.84px spread 6.84px）；capsule 外宽 after 随字符数 44.95/51.80/62.03/68.89/75.73px（= 文字自然宽 + 21px 固定 chrome）；无重叠/裁剪/溢出。对照图与数据见 `docs/validation/task-card-duration-natural-width-2026-12-29/`。
+- **部署**：仅 Client 改动（Host 未改；v0.5.42 筛选行视图切换保留）；安装 v0.5.43 后**先硬刷新（⌘R）**；仍加载旧 Client 时再**手动完全退出并重开 DSH**（不自动重启）。
+
 ## 0.5.42 — 2026-12-29
 
 ### 改进（「看板 / 回收站」视图切换移入筛选行最右侧）

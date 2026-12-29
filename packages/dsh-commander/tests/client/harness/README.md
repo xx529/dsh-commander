@@ -140,15 +140,18 @@ PASS bubble page loads and shows snapshot activity — 查看当前目录
 
 实测（2026-12-14，第 2 轮：列内滚动/多维筛选依赖连线）：`board-filter-scroll.mjs 42/42`；`board-filter-edges 15/15`、`board-edge-label 18/18`、`board-keyword-hide 58/58`、`board-dependency-gate 43/43` 回归通过；真实浏览器无头 Chrome 探针 `tools/dev/board-filter-scroll-probe.mjs` 15/15（列内真实滚动 + 筛选 6/6 + 截图）。
 
-### 任务卡计时胶囊固定槽位（v0.5.41）
+### 任务卡计时胶囊自然宽度 + 数字左靠（v0.5.43）
 
 `board-duration-width.mjs`：真实 `lib/client.js` + jsdom 生成静态看板，再由无头 Chrome 做真实布局测量。
-14 张 running 样本卡覆盖 `0:01/0:02`、`0:09/0:10`、`9:59→10:00`、`30:31/30:32`、`59:59→1:00:00`、
-`9:59:59→10:00:00`、`99:59:59`、`999:59:59`；矩阵为 detailed/compact × light/dark ×
-(1440/1024 自然宽 + 1440 强制 252/220/196/164)。断言计时胶囊外宽恒定（1440 宽实测 51.797px，
-before 44.95–75.73px）、同列相邻胶囊不位移、无重叠/裁剪/溢出、行签名不随计时值变化、
-末位数字右缘与 1/2 字形等宽、长时数字以右端为原点等比压回固定 5 字符槽位。当前 compact 卡
-按既有设计不渲染指标带，只断言其 14 张卡与无横向溢出；detailed/compact 分别由同一 bundle
+15 张 running 样本卡覆盖 `0:01/0:02`、`0:09/0:10`、`9:59→10:00`、`30:31/30:32`、`59:59→1:00:00`、
+`1:06:49`、`9:59:59→10:00:00`、`99:59:59`、`999:59:59`；矩阵为 detailed/compact × light/dark ×
+(1440/1024 自然宽 + 1440 强制 252/220/196/164)。v0.5.43 断言（用户否决 v0.5.41 横向压缩）：
+`transform` 为 none、font-size 10.5px / 字重 500 / 字距 normal / font-stretch 100%；计时值直
+接作为文本、无固定槽/含隐藏占位的伪元素/内层 span；胶囊宽 = 自然文本宽 + 21px 固定图标
+内边距边框（1440 宽实测 44.95/51.80/62.03/68.89/75.73px 随字符数增长）；首字左缘在图标
+右侧 17px 恒定；1/2 单字 6.88px 等宽；相邻胶囊宽度各自稳定、不重叠/不挤压；按实测容器
+宽度模拟 flex-wrap 的最小必要换行并与实际行分组一致。当前 compact 卡按既有设计不渲染指标
+带，只断言其 15 张卡与无横向溢出；detailed/compact 分别由同一 bundle
 按初始 localStorage 偏好渲染。默认产物 `tests/artifacts/board-duration-width/{result.json,shots/}`；
 可用 `DSH_COMMANDER_DURATION_OUT` 指向验证目录重跑 before/after。完整全量 harness 纳入本脚本。
 

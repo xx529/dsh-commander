@@ -5,8 +5,10 @@
  * 覆盖：1/2 等字形差异、0:09→0:10、9:59→10:00、59:59→1:00:00、小时位数进位
  * （9:59:59→10:00:00 / 99:59:59→999:59:59）、截图原值 30:31→30:32；
  * 明暗主题 × 1440/1024 自然宽 + 252/220/196/164 强制窄卡 × detailed/compact 密度。
- * 断言：计时胶囊外宽恒定、右对齐末位稳定、相邻胶囊位置不位移、不重叠/裁剪/溢出、
- * 行签名不随计时值改变、文本/无障碍标题与指标顺序保持。
+ * v0.5.43 返工断言（用户否决横向压缩）：数字字形无 transform/无压缩、字号正常；
+ * 胶囊宽度随自然内容自适应（=文字自然宽 + 固定图标/内边距/边框）；数字文本起点
+ * 固定在图标右侧（跨 1/2 与进位不变）；相邻胶囊不被挤压变形、不重叠；按容器
+ * 可用宽做最小必要换行（flex-wrap 预期行布局）；无裁剪/溢出/省略号。
  *
  * 用法：
  *   node board-duration-width.mjs [lib/client.js]
@@ -70,12 +72,15 @@ const DURATIONS = [
   { id: 'd-3032', text: '30:32', ms: 1_832_000 },
   { id: 'd-5959', text: '59:59', ms: 3_599_000 },
   { id: 'd-010000', text: '1:00:00', ms: 3_600_000 },
+  { id: 'd-010649', text: '1:06:49', ms: 4_009_000 },
   { id: 'd-095959', text: '9:59:59', ms: 35_999_000 },
   { id: 'd-100000', text: '10:00:00', ms: 36_000_000 },
   { id: 'd-995959', text: '99:59:59', ms: 359_999_000 },
   { id: 'd-9995959', text: '999:59:59', ms: 3_599_999_000 },
 ]
 const EXPECTED_BY_ID = new Map(DURATIONS.map((entry) => [entry.id, entry.text]))
+// 本机 Chrome 生产构建在 10.5px/-apple-system 下的自然宽度（v0.5.40 实测同值，与 1/2 无关）。
+const NATURAL_WIDTH_BY_LEN = { 4: 44.95, 5: 51.8, 7: 62.03, 8: 68.89, 9: 75.73 }
 const DOM_GLOBALS = ['Node', 'Element', 'HTMLElement', 'HTMLTextAreaElement', 'HTMLInputElement', 'Event', 'KeyboardEvent', 'MouseEvent', 'CompositionEvent', 'CustomEvent', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'FocusEvent']
 
 function buildBoardHtml() {
@@ -260,6 +265,9 @@ const measureExpression = `(() => {
   const overlapArea = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y));
   const cards = [...document.querySelectorAll('.dshc-board-card')].map((card) => {
     const cardRect = rectOf(card);
+    const metricsEl = card.querySelector(':scope > .dshc-card-metrics');
+    const metricsWidth = metricsEl ? round(metricsEl.getBoundingClientRect().width) : 0;
+    const metricsGap = metricsEl ? (parseFloat(getComputedStyle(metricsEl).columnGap || '0') || 0) : 0;
     const metrics = [...card.querySelectorAll('.dshc-card-metrics > .dshc-card-metric')];
     const items = metrics.map((el) => {
       const r = rectOf(el);
@@ -292,7 +300,8 @@ const measureExpression = `(() => {
     if (duration !== null) {
       const value = duration.querySelector(':scope > .dshc-card-metric-value');
       const slot = value?.querySelector('.dshc-duration-slot') ?? null;
-      const text = value?.querySelector('.dshc-duration-text') ?? null;
+      const nestedText = value?.querySelector('.dshc-duration-text') ?? null;
+      const text = nestedText ?? value;
       const valueRect = value ? rectOf(value) : null;
       const slotRect = slot ? rectOf(slot) : null;
       const textRect = text ? rectOf(text) : null;
@@ -300,6 +309,7 @@ const measureExpression = `(() => {
       const textStyle = text ? getComputedStyle(text) : null;
       const slotStyle = slot ? getComputedStyle(slot) : null;
       const beforeStyle = slot ? getComputedStyle(slot, '::before') : null;
+      const durationRect = rectOf(duration);
       const chars = [];
       const node = text?.firstChild ?? null;
       if (node !== null && node.nodeType === 3) {
@@ -311,34 +321,53 @@ const measureExpression = `(() => {
           chars.push({ char: node.data[i], width: round(r.width), x: round(r.x), right: round(r.right) });
         }
       }
+      let rangeRect = null;
+      if (text !== null) {
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        rangeRect = rectOf(range);
+      }
+      const first = chars[0] ?? null;
       const last = chars[chars.length - 1] ?? null;
       durationInfo = {
-        rect: rectOf(duration),
-        relX: round(duration.getBoundingClientRect().x - cardRect.x),
-        relY: round(duration.getBoundingClientRect().y - cardRect.y),
+        rect: durationRect,
+        relX: round(durationRect.x - cardRect.x),
+        relY: round(durationRect.y - cardRect.y),
         valueText: value?.textContent ?? '',
         valueRect,
         slotRect,
         textRect,
+        rangeRect,
+        textElIsValue: text === value,
         textAlign: textStyle?.textAlign ?? '',
         whiteSpace: textStyle?.whiteSpace ?? '',
         overflow: textStyle?.overflow ?? '',
         textOverflow: textStyle?.textOverflow ?? '',
         transform: textStyle?.transform ?? '',
         transformOrigin: textStyle?.transformOrigin ?? '',
+        valueTransform: valueStyle?.transform ?? '',
+        fontSize: textStyle?.fontSize ?? '',
+        fontWeight: textStyle?.fontWeight ?? '',
+        fontFamily: textStyle?.fontFamily ?? '',
+        letterSpacing: textStyle?.letterSpacing ?? '',
+        fontStretch: textStyle?.fontStretch ?? '',
         slotDisplay: slotStyle?.display ?? '',
         ghostContent: beforeStyle?.content ?? '',
         ghostVisibility: beforeStyle?.visibility ?? '',
         ghostPointerEvents: beforeStyle?.pointerEvents ?? '',
-        fontVariantNumeric: valueStyle?.fontVariantNumeric ?? '',
-        fontFeatureSettings: valueStyle?.fontFeatureSettings ?? '',
+        fontVariantNumeric: textStyle?.fontVariantNumeric ?? '',
+        fontFeatureSettings: textStyle?.fontFeatureSettings ?? '',
         durationOverflow: duration.scrollWidth > duration.clientWidth + 1,
         valueOverflow: value ? value.scrollWidth > value.clientWidth + 1 : true,
-        slotOverflow: slot ? slot.scrollWidth > slot.clientWidth + 1 : true,
+        slotOverflow: slot ? slot.scrollWidth > slot.clientWidth + 1 : false,
         textOverflowPx: text ? text.scrollWidth > text.clientWidth + 1 : true,
         chars,
+        firstChar: first,
         lastChar: last,
+        firstCharInset: first !== null ? round(first.x - durationRect.x) : null,
+        lastCharInset: last !== null ? round(durationRect.right - last.right) : null,
         afterText: duration.textContent ?? '',
+        durationChildCount: duration.children.length,
       };
     }
     const kinds = items.map((item) => item.kind);
@@ -349,6 +378,8 @@ const measureExpression = `(() => {
       rect: cardRect,
       width: cardRect.w,
       height: cardRect.h,
+      metricsWidth,
+      metricsGap,
       scrollWidth: card.scrollWidth,
       clientWidth: card.clientWidth,
       overflowX: card.scrollWidth > card.clientWidth + 1,
@@ -390,7 +421,38 @@ const SHOT_IDS = new Set([
   'detailed-light-1440-164', 'detailed-dark-1440-164',
   'compact-light-1440-natural', 'compact-dark-1024-natural',
 ])
-let baselineDurationWidth = null
+
+// 用真实测量的胶囊宽度 / 容器宽度模拟浏览器 flex-wrap 的最小必要换行。
+function expectedRowKinds(card) {
+  const rows = []
+  let row = []
+  let used = 0
+  for (const item of card.metrics) {
+    const needed = row.length === 0 ? item.width : used + card.metricsGap + item.width
+    if (row.length > 0 && needed > card.metricsWidth + 0.05) {
+      rows.push(row)
+      row = []
+      used = 0
+    }
+    row.push(item.kind)
+    used = row.length === 1 ? item.width : used + card.metricsGap + item.width
+  }
+  if (row.length > 0) rows.push(row)
+  return rows
+}
+
+function actualRowKinds(card) {
+  const rows = []
+  let currentY = null
+  for (const item of card.metrics) {
+    if (currentY === null || Math.abs(item.relY - currentY) > 0.1) {
+      rows.push([])
+      currentY = item.relY
+    }
+    rows[rows.length - 1].push(item.kind)
+  }
+  return rows
+}
 
 try {
   for (const density of ['detailed', 'compact']) {
@@ -409,9 +471,6 @@ try {
 
         if (density === 'detailed') {
           const durations = cards.map((card) => card.duration).filter(Boolean)
-          const widths = durations.map((d) => d.rect.w)
-          const widthsSpread = spread(widths)
-          const heights = cards.map((card) => card.rect.h)
           const cardWidthSpread = spread(cards.map((card) => card.width))
           check(`${id} 渲染 ${DURATIONS.length} 张 detailed 卡且主题/宽度正确`,
             cards.length === DURATIONS.length && cards.every((card) => card.density === 'detailed') && measured.dark === (theme === 'dark'),
@@ -420,38 +479,60 @@ try {
             `doc=${measured.viewport.scrollWidth}/${measured.viewport.width} cardOverflow=${cards.filter((card) => card.overflowX).length} itemOverflow=${cards.flatMap((card) => card.metrics.filter((m) => m.itemOverflow)).length}`)
           check(`${id} 计时文本逐项等于期望格式`, durations.every((d, i) => d.valueText === EXPECTED_BY_ID.get(cards[i].id) && d.afterText === d.valueText),
             durations.map((d, i) => `${cards[i].id}:${d.valueText}`).join(' '))
-          check(`${id} 计时胶囊外宽跨全部值恒定`, widthsSpread <= 0.05,
-            `min=${Math.min(...widths).toFixed(3)} max=${Math.max(...widths).toFixed(3)} spread=${widthsSpread.toFixed(3)}`)
-          if (baselineDurationWidth === null) baselineDurationWidth = widths[0]
-          check(`${id} 计时胶囊外宽与全场景基准一致`, widths.every((w) => Math.abs(w - baselineDurationWidth) <= 0.05), `base=${baselineDurationWidth} actual=${widths[0]}`)
-          check(`${id} 相邻胶囊跨全部计时值不位移`, cards.every((card) => {
-            return ['steps', 'tokens', 'context', 'priority'].every((kind) => {
-              const xs = cards.map((c) => c.metrics.find((m) => m.kind === kind)).filter(Boolean).map((m) => m.relX)
-              const ys = cards.map((c) => c.metrics.find((m) => m.kind === kind)).filter(Boolean).map((m) => m.relY)
-              return xs.length === cards.length && spread(xs) <= 0.05 && spread(ys) <= 0.05
-            })
-          }), `stepsX=${spread(cards.map((c) => c.metrics.find((m) => m.kind === 'steps')?.relX ?? 0)).toFixed(3)} tokensX=${spread(cards.map((c) => c.metrics.find((m) => m.kind === 'tokens')?.relX ?? 0)).toFixed(3)}`)
-          check(`${id} 行签名与行数跨全部计时值恒定（无动态折行）`, new Set(cards.map((card) => card.layoutSignature)).size === 1 && spread(cards.map((card) => card.rowCount)) === 0,
-            `signatures=${new Set(cards.map((card) => card.layoutSignature)).size} rows=${[...new Set(cards.map((card) => card.rowCount))].join(',')}`)
-          check(`${id} 计时胶囊内文字右对齐、不裁剪、不溢出`, durations.every((d) => d.textAlign === 'right' && d.whiteSpace === 'nowrap' && d.overflow === 'visible' && d.textOverflow === 'clip' && !d.durationOverflow && !d.valueOverflow && !d.slotOverflow && !d.textOverflowPx && d.lastChar !== null && d.textRect !== null && d.lastChar.right <= d.textRect.right + 0.3 && d.lastChar.x >= d.textRect.x - 0.3),
+          check(`${id} 计时数字无横向压缩：transform=none、字号/字重/字距/字形拉伸正常`,
+            durations.every((d) => d.transform === 'none' && d.valueTransform === 'none' && d.fontSize === '10.5px' && d.fontWeight === '500' && d.letterSpacing === 'normal' && d.fontStretch === '100%'),
+            `transform=${[...new Set(durations.map((d) => d.transform))].join(',')} valueTransform=${[...new Set(durations.map((d) => d.valueTransform))].join(',')} size=${[...new Set(durations.map((d) => d.fontSize))].join(',')} weight=${[...new Set(durations.map((d) => d.fontWeight))].join(',')} letterSpacing=${[...new Set(durations.map((d) => d.letterSpacing))].join(',')} stretch=${[...new Set(durations.map((d) => d.fontStretch))].join(',')}`)
+          check(`${id} 计时值回归直接文本，无固定槽、无隐藏占位、无内层文本节点`,
+            durations.every((d) => d.textElIsValue === true && d.slotRect === null && (d.ghostContent === '' || d.ghostContent === 'none') && d.textRect !== null),
+            `direct=${durations.filter((d) => d.textElIsValue).length}/${durations.length} slot=${durations.filter((d) => d.slotRect !== null).length} ghost=${[...new Set(durations.map((d) => d.ghostContent))].join(',')}`)
+          const byLength = new Map()
+          for (const d of durations) {
+            const len = d.valueText.length
+            if (!byLength.has(len)) byLength.set(len, [])
+            byLength.get(len).push(d.rect.w)
+          }
+          const byLengthSorted = [...byLength.entries()].sort((a, b) => a[0] - b[0])
+          const groupedWidthsOk = byLengthSorted.length === Object.keys(NATURAL_WIDTH_BY_LEN).length &&
+            byLengthSorted.every(([len, group]) => spread(group) <= 0.05 && Math.abs(group[0] - NATURAL_WIDTH_BY_LEN[len]) <= 0.3) &&
+            byLengthSorted.every(([, group], index) => index === 0 || Math.min(...group) > Math.max(...byLengthSorted[index - 1][1]) + 3)
+          check(`${id} 胶囊宽度随计时字符串自然宽度增长（按字符数分组，非固定槽）`, groupedWidthsOk,
+            byLengthSorted.map(([len, group]) => `${len}chars=${Math.min(...group).toFixed(2)}..${Math.max(...group).toFixed(2)}`).join(' '))
+          check(`${id} 胶囊外宽 = 自然文本宽 + 固定图标/内边距/边框（无缩放）`,
+            durations.every((d) => d.valueRect !== null && d.textRect !== null && d.rangeRect !== null && Math.abs(d.valueRect.w - d.textRect.w) <= 0.1 && Math.abs(d.textRect.w - d.rangeRect.w) <= 0.3 && Math.abs((d.rect.w - d.valueRect.w) - 21) <= 0.15),
+            durations.map((d) => `${d.valueText}:${(d.rect.w - d.valueRect.w).toFixed(2)}`).join(' '))
+          const starts = durations.map((d) => d.firstCharInset)
+          const startSpread = starts.every((n) => n !== null) ? spread(starts) : Number.POSITIVE_INFINITY
+          check(`${id} 数字左起点固定在图标右侧（不随 1/2 或进位左右跳）`, starts.every((n) => n !== null) && startSpread <= 0.05 && Math.abs(starts[0] - 17) <= 0.5,
+            `min=${Math.min(...starts.map((n) => n ?? NaN)).toFixed(3)} max=${Math.max(...starts.map((n) => n ?? NaN)).toFixed(3)} spread=${startSpread.toFixed(3)} insets=${[...new Set(starts.map((n) => n === null ? 'null' : n.toFixed(2)))].join(',')}`)
+          check(`${id} 计时数字左对齐、不裁剪、不溢出、无省略号`, durations.every((d) => d.textAlign === 'left' && d.whiteSpace === 'nowrap' && d.overflow === 'visible' && d.textOverflow === 'clip' && !d.durationOverflow && !d.valueOverflow && !d.slotOverflow && !d.textOverflowPx && d.firstChar !== null && d.lastChar !== null && d.rect !== null && d.textRect !== null && d.firstChar.x >= d.rect.x && d.lastChar.right <= d.rect.right + 0.3 && d.lastChar.right <= d.textRect.right + 0.3),
             `align=${durations[0]?.textAlign} ws=${durations[0]?.whiteSpace} overflow=${durations[0]?.overflow} textOverflow=${durations[0]?.textOverflow} flags=${durations.filter((d) => d.durationOverflow || d.valueOverflow || d.slotOverflow || d.textOverflowPx).length}`)
-          check(`${id} 等宽数字特性已生效且占位符为隐藏 5 字符槽`, durations.every((d) => d.fontVariantNumeric.includes('tabular-nums') && d.fontFeatureSettings.includes('tnum') && d.ghostContent.includes('00:00') && d.ghostVisibility === 'hidden' && d.ghostPointerEvents === 'none' && (d.slotDisplay === 'inline-block' || d.slotDisplay === 'block')),
-            `fvn=${durations[0]?.fontVariantNumeric} features=${durations[0]?.fontFeatureSettings} ghost=${durations[0]?.ghostContent}/${durations[0]?.ghostVisibility} slotDisplay=${durations[0]?.slotDisplay}`)
-          check(`${id} 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩）`, durations.every((d) => {
-            const long = d.valueText.length > 5
-            const scaleText = d.transform === '' || d.transform === 'none' ? 1 : Number((d.transform.match(/^matrix\(([-0-9.e]+),/u) ?? ['', '1'])[1])
-            return d.slotRect !== null && d.textRect !== null && d.textRect.right <= d.slotRect.right + 0.35 && d.textRect.x >= d.slotRect.x - 0.35 && (long ? scaleText < 1 : scaleText === 1)
-          }), `len7=${durations.find((d) => d.valueText === '1:00:00')?.transform} len5=${durations.find((d) => d.valueText === '30:31')?.transform}`)
-          const rights = durations.map((d) => d.lastChar?.right ?? 0)
-          const lastWidth1 = durations.find((d, i) => cards[i].id === 'd-0001')?.lastChar?.width ?? 0
-          const lastWidth2 = durations.find((d, i) => cards[i].id === 'd-0002')?.lastChar?.width ?? 0
-          check(`${id} 末位数字右缘稳定，1/2 字形等宽`, durations.every((d) => d.lastChar !== null) && spread(rights) <= 0.05 && Math.abs(lastWidth1 - lastWidth2) <= 0.05 && lastWidth1 > 0,
-            `rightSpread=${spread(rights).toFixed(3)} width1=${lastWidth1} width2=${lastWidth2}`)
+          const width1 = durations.find((d) => d.valueText === '0:01')?.lastChar?.width ?? 0
+          const width2 = durations.find((d) => d.valueText === '0:02')?.lastChar?.width ?? 0
+          check(`${id} 1/2 等单字等宽（tabular-nums + tnum 生效）`, durations.every((d) => d.fontVariantNumeric.includes('tabular-nums') && d.fontFeatureSettings.includes('tnum')) && Math.abs(width1 - width2) <= 0.05 && width1 > 0,
+            `width1=${width1} width2=${width2} fvn=${durations[0]?.fontVariantNumeric} features=${durations[0]?.fontFeatureSettings}`)
+          check(`${id} 相邻胶囊不被挤压变形（宽度各自稳定），紧随计时右侧自然让位`, cards.every((card) => {
+            return ['steps', 'tokens', 'context', 'priority'].every((kind) => {
+              const widthsOfKind = cards.map((c) => c.metrics.find((m) => m.kind === kind)).filter(Boolean).map((m) => m.width)
+              return widthsOfKind.length === cards.length && spread(widthsOfKind) <= 0.05
+            })
+          }) && cards.every((card) => {
+            const dur = card.metrics.find((m) => m.kind === 'duration')
+            const steps = card.metrics.find((m) => m.kind === 'steps')
+            return dur !== undefined && steps !== undefined && Math.abs(steps.relX - (dur.relX + dur.width + card.metricsGap)) <= 0.25
+          }), `step widths=${[...new Set(cards.map((c) => c.metrics.find((m) => m.kind === 'steps')?.width))].join(',')} stepsX=${[...new Set(cards.map((c) => c.metrics.find((m) => m.kind === 'steps')?.relX))].join(',')}`)
+          check(`${id} 行布局符合自然最小必要换行（flex-wrap 预期）`, cards.every((card) => JSON.stringify(actualRowKinds(card)) === JSON.stringify(expectedRowKinds(card))),
+            `actualRows=${[...new Set(cards.map((card) => JSON.stringify(actualRowKinds(card))))].join(' | ')}`)
           check(`${id} 无胶囊重叠、指标顺序不变、图标/文字垂直居中`, cards.every((card) => card.overlap === 0 && card.kinds.join(',') === 'duration,steps,tokens,context,priority' && (() => { const iconCy = card.metrics[0]?.iconCy; const textRect = card.duration?.textRect ?? null; const textMid = textRect ? (textRect.y + textRect.h / 2) : null; return iconCy !== null && iconCy !== undefined && textMid !== null && Math.abs((card.rect.y + iconCy) - textMid) <= 0.75 })()),
             `overlap=${Math.max(...cards.map((c) => c.overlap))} kinds=${cards[0]?.kinds.join(',')}`)
           check(`${id} tooltip/aria 与既有语义保持`, durations.every((d, i) => { const metric = cards[i].metrics.find((m) => m.kind === 'duration'); return metric !== undefined && metric.title === metric.aria && metric.title.startsWith('运行时长 ') }) && cards.every((card) => card.metrics.every((m) => m.title !== '' && m.title === m.aria)),
             cards[0]?.metrics.find((m) => m.kind === 'duration')?.title ?? '')
-          check(`${id} 卡片高度不随计时值变化`, spread(heights) <= 0.05 && cardWidthSpread <= 0.05, `height=${heights[0]} spread=${spread(heights).toFixed(3)} cardWspread=${cardWidthSpread.toFixed(3)}`)
+          const heightGroups = new Map()
+          for (const card of cards) {
+            if (!heightGroups.has(card.rowCount)) heightGroups.set(card.rowCount, [])
+            heightGroups.get(card.rowCount).push(card.rect.h)
+          }
+          check(`${id} 卡片宽度稳定、高度只随必要换行成组变化`, cardWidthSpread <= 0.05 && [...heightGroups.values()].every((group) => spread(group) <= 0.05),
+            `widthSpread=${cardWidthSpread.toFixed(3)} heightsByRows=${[...heightGroups.entries()].map(([rows, group]) => `${rows}row:${group[0]}`).join(',')}`)
         } else {
           check(`${id} 渲染 ${DURATIONS.length} 张 compact 卡`, cards.length === DURATIONS.length && cards.every((card) => card.density === 'compact'), `cards=${cards.length} density=${measured.boardDensity}`)
           check(`${id} compact 既有结构不渲染指标带且无溢出`, cards.every((card) => card.metrics.length === 0 && !card.overflowX) && measured.viewport.scrollWidth <= measured.viewport.width + 1,
@@ -479,12 +560,27 @@ try {
             y: card.rect.y,
             width: card.width,
             height: card.height,
+            metricsWidth: card.metricsWidth,
+            metricsGap: card.metricsGap,
             kinds: card.kinds,
             rowCount: card.rowCount,
             overlap: card.overlap,
             durationWidth: card.duration?.rect.w ?? null,
             durationHeight: card.duration?.rect.h ?? null,
             durationText: card.duration?.valueText ?? null,
+            durationValueWidth: card.duration?.valueRect?.w ?? null,
+            durationTextWidth: card.duration?.textRect?.w ?? null,
+            durationRangeWidth: card.duration?.rangeRect?.w ?? null,
+            firstCharX: card.duration?.firstChar?.x ?? null,
+            firstCharInset: card.duration?.firstCharInset ?? null,
+            lastCharRight: card.duration?.lastChar?.right ?? null,
+            textAlign: card.duration?.textAlign ?? null,
+            transform: card.duration?.transform ?? null,
+            valueTransform: card.duration?.valueTransform ?? null,
+            fontSize: card.duration?.fontSize ?? null,
+            fontWeight: card.duration?.fontWeight ?? null,
+            letterSpacing: card.duration?.letterSpacing ?? null,
+            fontStretch: card.duration?.fontStretch ?? null,
             layoutSignature: card.layoutSignature,
             metrics: card.metrics.map((m) => ({ kind: m.kind, text: m.text, title: m.title, relX: m.relX, relY: m.relY, relRight: m.relRight, width: m.width, height: m.height })),
           })),

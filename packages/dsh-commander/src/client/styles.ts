@@ -4201,61 +4201,24 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 }
 
 /* ---------------------------------------------------------------------------
- * v0.5.41 · 计时胶囊固定数字位宽（修「时间每跳一秒，整行胶囊跟着抖」）
+ * v0.5.43 · 计时胶囊自然宽度与数字左靠（撤销 v0.5.41 固定槽/横向压缩）
  *
- * 根因：tabular-nums 已生效（同字形等宽），但 formatRunDurationCompact 的字符数随
- * 进位增长：0:10 → 10:00 多一位、59:59 → 1:00:00 多一位分钟并多一个冒号。文本
- * 是 flex 自适应宽度的唯一尺寸来源，所以胶囊每跨一次进位就被撑宽，同行后面的
- * 胶囊被推移，极值宽度下还会折行。只补 tabular-nums 解决不了字符数变化。
- *
- * 修复：槽位由视觉隐藏的 '00:00' 占位固定为「4 位数字 + 1 冒号」宽（即 30:31
- * 的宽度）；实际数字右对齐、等宽，并保持字号、字重、颜色、图标、内边距与圆角。
- * 5 字符以内不缩放；59:59 → 1:00:00 等多出的字符位用同一右端为原点的
- * scaleX 横向压回槽位（由 BoardPage 按 durationTextFitScale 写入内联 transform）。
- * 这样外宽、换行、同行胶囊位置都不随进位变化，位数继续增加也不会撑开或裁剪。
- * 占位符来自伪元素，不混入 textContent / 无障碍名称。
+ * 用户明确否决横向压字：数字字形/字号/字符间距必须正常；字符数增加时胶囊
+ * 由内容自然撑开（flex-wrap 下空间不够时让后续胶囊换行），不得 scaleX、
+ * 固定占位或省略号裁剪。数字起点固定在图标右侧（图标 10px + gap 3px +
+ * padding/border），宽度向右增长；tabular-nums + tnum 保证 1/2 等单字等宽，
+ * 避免每秒在胶囊内部左右抖。保留原圆角、底色、边框、字号、内边距与 hover。
  * ------------------------------------------------------------------------- */
 .dshc-card-metric[data-metric='duration'] { flex: 0 0 auto; }
-.dshc-card-metric[data-metric='duration'] .dshc-board-card-run { flex: none; }
-.dshc-board-card-run {
+.dshc-card-metric[data-metric='duration'] .dshc-board-card-run {
+  flex: none;
+  min-width: max-content;
+  overflow: visible;
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
-}
-.dshc-card-metric[data-metric='duration'] .dshc-duration-slot {
-  position: relative;
-  display: inline-block;
-  flex: none;
-  min-width: 0;
-  line-height: 16px;
-  white-space: nowrap;
-}
-.dshc-card-metric[data-metric='duration'] .dshc-duration-slot::before {
-  content: '00:00';
-  display: block;
-  visibility: hidden;
-  pointer-events: none;
-  white-space: nowrap;
-}
-.dshc-card-metric[data-metric='duration'] .dshc-duration-text {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: inline-block;
-  width: max-content;
-  min-width: 0;
-  overflow: visible;
-  text-align: right;
+  text-align: left;
   text-overflow: clip;
   white-space: nowrap;
-  transform-origin: right center;
-  font-variant-numeric: inherit;
-}
-/* 旧的运行角标规则用了可收缩 + ellipsis；固定槽位必须覆盖它，不能裁剪数字。 */
-.dshc-card-metric[data-metric='duration'] .dshc-board-card-run .dshc-duration-slot,
-.dshc-card-metric[data-metric='duration'] .dshc-board-card-run .dshc-duration-text {
-  min-width: 0;
-  overflow: visible;
-  text-overflow: clip;
 }
 
 /* ---------------------------------------------------------------------------

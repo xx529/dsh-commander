@@ -1,0 +1,254 @@
+(node:36604) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] ctx.inject unavailable; commander task @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false,
+  taskMention: false
+}
+[duration-width] wrote /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/task-card-duration-natural-width-2026-12-29/evidence/after/board.html (15 cards, client=packages/dsh-commander/lib/client.js)
+[duration-width] wrote /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/task-card-duration-natural-width-2026-12-29/evidence/after/board-compact.html (compact, 15 cards)
+[duration-width] Chrome: Chrome/159.0.8154.113
+PASS detailed-light-1440-natural 渲染 15 张 detailed 卡且主题/宽度正确 — cards=15 density=detailed dark=false width=252.41
+PASS detailed-light-1440-natural 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-light-1440-natural 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-010649:1:06:49 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+PASS detailed-light-1440-natural 计时数字无横向压缩：transform=none、字号/字重/字距/字形拉伸正常 — transform=none valueTransform=none size=10.5px weight=500 letterSpacing=normal stretch=100%
+PASS detailed-light-1440-natural 计时值回归直接文本，无固定槽、无隐藏占位、无内层文本节点 — direct=15/15 slot=0 ghost=
+PASS detailed-light-1440-natural 胶囊宽度随计时字符串自然宽度增长（按字符数分组，非固定槽） — 4chars=44.95..44.95 5chars=51.80..51.80 7chars=62.03..62.03 8chars=68.89..68.89 9chars=75.73..75.73
+PASS detailed-light-1440-natural 胶囊外宽 = 自然文本宽 + 固定图标/内边距/边框（无缩放） — 0:01:21.00 0:02:21.00 0:09:21.00 0:10:21.00 1:00:00:21.00 1:06:49:21.00 9:59:21.00 9:59:59:21.00 10:00:21.00 10:00:00:21.00 30:31:21.00 30:32:21.00 59:59:21.00 99:59:59:21.00 999:59:59:21.00
+PASS detailed-light-1440-natural 数字左起点固定在图标右侧（不随 1/2 或进位左右跳） — min=17.000 max=17.000 spread=0.000 insets=17.00
+PASS detailed-light-1440-natural 计时数字左对齐、不裁剪、不溢出、无省略号 — align=left ws=nowrap overflow=visible textOverflow=clip flags=0
+PASS detailed-light-1440-natural 1/2 等单字等宽（tabular-nums + tnum 生效） — width1=6.88 width2=6.88 fvn=tabular-nums features="tnum"
+PASS detailed-light-1440-natural 相邻胶囊不被挤压变形（宽度各自稳定），紧随计时右侧自然让位 — step widths=41.56 stepsX=60.95,78.03,67.8,84.89,91.74
+PASS detailed-light-1440-natural 行布局符合自然最小必要换行（flex-wrap 预期） — actualRows=[["duration","steps","tokens","context","priority"]] | [["duration","steps","tokens","context"],["priority"]]
+PASS detailed-light-1440-natural 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-light-1440-natural tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-light-1440-natural 卡片宽度稳定、高度只随必要换行成组变化 — widthSpread=0.000 heightsByRows=1row:178,2row:201
+[duration-width] detailed-light-1440-natural: cards=15 rows=1,2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-light-1024-natural 渲染 15 张 detailed 卡且主题/宽度正确 — cards=15 density=detailed dark=false width=169.2
+PASS detailed-light-1024-natural 页面/卡片/胶囊无横向溢出 — doc=1024/1024 cardOverflow=0 itemOverflow=0
+PASS detailed-light-1024-natural 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-010649:1:06:49 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+PASS detailed-light-1024-natural 计时数字无横向压缩：transform=none、字号/字重/字距/字形拉伸正常 — transform=none valueTransform=none size=10.5px weight=500 letterSpacing=normal stretch=100%
+PASS detailed-light-1024-natural 计时值回归直接文本，无固定槽、无隐藏占位、无内层文本节点 — direct=15/15 slot=0 ghost=
+PASS detailed-light-1024-natural 胶囊宽度随计时字符串自然宽度增长（按字符数分组，非固定槽） — 4chars=44.95..44.95 5chars=51.80..51.80 7chars=62.03..62.03 8chars=68.89..68.89 9chars=75.73..75.73
+PASS detailed-light-1024-natural 胶囊外宽 = 自然文本宽 + 固定图标/内边距/边框（无缩放） — 0:01:21.00 0:02:21.00 0:09:21.00 0:10:21.00 1:00:00:21.00 1:06:49:21.00 9:59:21.00 9:59:59:21.00 10:00:21.00 10:00:00:21.00 30:31:21.00 30:32:21.00 59:59:21.00 99:59:59:21.00 999:59:59:21.00
+PASS detailed-light-1024-natural 数字左起点固定在图标右侧（不随 1/2 或进位左右跳） — min=17.000 max=17.000 spread=0.000 insets=17.00
+PASS detailed-light-1024-natural 计时数字左对齐、不裁剪、不溢出、无省略号 — align=left ws=nowrap overflow=visible textOverflow=clip flags=0
+PASS detailed-light-1024-natural 1/2 等单字等宽（tabular-nums + tnum 生效） — width1=6.88 width2=6.88 fvn=tabular-nums features="tnum"
+PASS detailed-light-1024-natural 相邻胶囊不被挤压变形（宽度各自稳定），紧随计时右侧自然让位 — step widths=41.56 stepsX=60.95,78.03,67.79,84.89,91.73
+PASS detailed-light-1024-natural 行布局符合自然最小必要换行（flex-wrap 预期） — actualRows=[["duration","steps"],["tokens","context","priority"]]
+PASS detailed-light-1024-natural 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-light-1024-natural tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-light-1024-natural 卡片宽度稳定、高度只随必要换行成组变化 — widthSpread=0.000 heightsByRows=2row:198
+[duration-width] detailed-light-1024-natural: cards=15 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-light-1440-252 渲染 15 张 detailed 卡且主题/宽度正确 — cards=15 density=detailed dark=false width=252
+PASS detailed-light-1440-252 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-light-1440-252 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-010649:1:06:49 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+PASS detailed-light-1440-252 计时数字无横向压缩：transform=none、字号/字重/字距/字形拉伸正常 — transform=none valueTransform=none size=10.5px weight=500 letterSpacing=normal stretch=100%
+PASS detailed-light-1440-252 计时值回归直接文本，无固定槽、无隐藏占位、无内层文本节点 — direct=15/15 slot=0 ghost=
+PASS detailed-light-1440-252 胶囊宽度随计时字符串自然宽度增长（按字符数分组，非固定槽） — 4chars=44.95..44.95 5chars=51.80..51.80 7chars=62.03..62.03 8chars=68.89..68.89 9chars=75.73..75.73
+PASS detailed-light-1440-252 胶囊外宽 = 自然文本宽 + 固定图标/内边距/边框（无缩放） — 0:01:21.00 0:02:21.00 0:09:21.00 0:10:21.00 1:00:00:21.00 1:06:49:21.00 9:59:21.00 9:59:59:21.00 10:00:21.00 10:00:00:21.00 30:31:21.00 30:32:21.00 59:59:21.00 99:59:59:21.00 999:59:59:21.00
+PASS detailed-light-1440-252 数字左起点固定在图标右侧（不随 1/2 或进位左右跳） — min=17.000 max=17.000 spread=0.000 insets=17.00
+PASS detailed-light-1440-252 计时数字左对齐、不裁剪、不溢出、无省略号 — align=left ws=nowrap overflow=visible textOverflow=clip flags=0
+PASS detailed-light-1440-252 1/2 等单字等宽（tabular-nums + tnum 生效） — width1=6.88 width2=6.88 fvn=tabular-nums features="tnum"
+PASS detailed-light-1440-252 相邻胶囊不被挤压变形（宽度各自稳定），紧随计时右侧自然让位 — step widths=41.56 stepsX=60.95,78.03,67.8,84.89,91.73
+PASS detailed-light-1440-252 行布局符合自然最小必要换行（flex-wrap 预期） — actualRows=[["duration","steps","tokens","context","priority"]] | [["duration","steps","tokens","context"],["priority"]]
+PASS detailed-light-1440-252 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-light-1440-252 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-light-1440-252 卡片宽度稳定、高度只随必要换行成组变化 — widthSpread=0.000 heightsByRows=1row:178,2row:201
+[duration-width] detailed-light-1440-252: cards=15 rows=1,2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-light-1440-220 渲染 15 张 detailed 卡且主题/宽度正确 — cards=15 density=detailed dark=false width=220
+PASS detailed-light-1440-220 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-light-1440-220 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-010649:1:06:49 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+PASS detailed-light-1440-220 计时数字无横向压缩：transform=none、字号/字重/字距/字形拉伸正常 — transform=none valueTransform=none size=10.5px weight=500 letterSpacing=normal stretch=100%
+PASS detailed-light-1440-220 计时值回归直接文本，无固定槽、无隐藏占位、无内层文本节点 — direct=15/15 slot=0 ghost=
+PASS detailed-light-1440-220 胶囊宽度随计时字符串自然宽度增长（按字符数分组，非固定槽） — 4chars=44.95..44.95 5chars=51.80..51.80 7chars=62.03..62.03 8chars=68.89..68.89 9chars=75.73..75.73
+PASS detailed-light-1440-220 胶囊外宽 = 自然文本宽 + 固定图标/内边距/边框（无缩放） — 0:01:21.00 0:02:21.00 0:09:21.00 0:10:21.00 1:00:00:21.00 1:06:49:21.00 9:59:21.00 9:59:59:21.00 10:00:21.00 10:00:00:21.00 30:31:21.00 30:32:21.00 59:59:21.00 99:59:59:21.00 999:59:59:21.00
+PASS detailed-light-1440-220 数字左起点固定在图标右侧（不随 1/2 或进位左右跳） — min=17.000 max=17.000 spread=0.000 insets=17.00
+PASS detailed-light-1440-220 计时数字左对齐、不裁剪、不溢出、无省略号 — align=left ws=nowrap overflow=visible textOverflow=clip flags=0
+PASS detailed-light-1440-220 1/2 等单字等宽（tabular-nums + tnum 生效） — width1=6.88 width2=6.88 fvn=tabular-nums features="tnum"
+PASS detailed-light-1440-220 相邻胶囊不被挤压变形（宽度各自稳定），紧随计时右侧自然让位 — step widths=41.56 stepsX=60.95,78.03,67.8,84.89,91.73
+PASS detailed-light-1440-220 行布局符合自然最小必要换行（flex-wrap 预期） — actualRows=[["duration","steps","tokens"],["context","priority"]]
+PASS detailed-light-1440-220 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-light-1440-220 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-light-1440-220 卡片宽度稳定、高度只随必要换行成组变化 — widthSpread=0.000 heightsByRows=2row:198
+[duration-width] detailed-light-1440-220: cards=15 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-light-1440-196 渲染 15 张 detailed 卡且主题/宽度正确 — cards=15 density=detailed dark=false width=196
+PASS detailed-light-1440-196 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-light-1440-196 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-010649:1:06:49 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+PASS detailed-light-1440-196 计时数字无横向压缩：transform=none、字号/字重/字距/字形拉伸正常 — transform=none valueTransform=none size=10.5px weight=500 letterSpacing=normal stretch=100%
+PASS detailed-light-1440-196 计时值回归直接文本，无固定槽、无隐藏占位、无内层文本节点 — direct=15/15 slot=0 ghost=
+PASS detailed-light-1440-196 胶囊宽度随计时字符串自然宽度增长（按字符数分组，非固定槽） — 4chars=44.95..44.95 5chars=51.80..51.80 7chars=62.03..62.03 8chars=68.89..68.89 9chars=75.73..75.73
+PASS detailed-light-1440-196 胶囊外宽 = 自然文本宽 + 固定图标/内边距/边框（无缩放） — 0:01:21.00 0:02:21.00 0:09:21.00 0:10:21.00 1:00:00:21.00 1:06:49:21.00 9:59:21.00 9:59:59:21.00 10:00:21.00 10:00:00:21.00 30:31:21.00 30:32:21.00 59:59:21.00 99:59:59:21.00 999:59:59:21.00
+PASS detailed-light-1440-196 数字左起点固定在图标右侧（不随 1/2 或进位左右跳） — min=17.000 max=17.000 spread=0.000 insets=17.00
+PASS detailed-light-1440-196 计时数字左对齐、不裁剪、不溢出、无省略号 — align=left ws=nowrap overflow=visible textOverflow=clip flags=0
+PASS detailed-light-1440-196 1/2 等单字等宽（tabular-nums + tnum 生效） — width1=6.88 width2=6.88 fvn=tabular-nums features="tnum"
+PASS detailed-light-1440-196 相邻胶囊不被挤压变形（宽度各自稳定），紧随计时右侧自然让位 — step widths=41.56 stepsX=60.95,78.03,67.8,84.89,91.73
+PASS detailed-light-1440-196 行布局符合自然最小必要换行（flex-wrap 预期） — actualRows=[["duration","steps","tokens"],["context","priority"]] | [["duration","steps"],["tokens","context","priority"]]
+PASS detailed-light-1440-196 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-light-1440-196 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-light-1440-196 卡片宽度稳定、高度只随必要换行成组变化 — widthSpread=0.000 heightsByRows=2row:198
+[duration-width] detailed-light-1440-196: cards=15 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-light-1440-164 渲染 15 张 detailed 卡且主题/宽度正确 — cards=15 density=detailed dark=false width=164
+PASS detailed-light-1440-164 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-light-1440-164 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-010649:1:06:49 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+PASS detailed-light-1440-164 计时数字无横向压缩：transform=none、字号/字重/字距/字形拉伸正常 — transform=none valueTransform=none size=10.5px weight=500 letterSpacing=normal stretch=100%
+PASS detailed-light-1440-164 计时值回归直接文本，无固定槽、无隐藏占位、无内层文本节点 — direct=15/15 slot=0 ghost=
+PASS detailed-light-1440-164 胶囊宽度随计时字符串自然宽度增长（按字符数分组，非固定槽） — 4chars=44.95..44.95 5chars=51.80..51.80 7chars=62.03..62.03 8chars=68.89..68.89 9chars=75.73..75.73
+PASS detailed-light-1440-164 胶囊外宽 = 自然文本宽 + 固定图标/内边距/边框（无缩放） — 0:01:21.00 0:02:21.00 0:09:21.00 0:10:21.00 1:00:00:21.00 1:06:49:21.00 9:59:21.00 9:59:59:21.00 10:00:21.00 10:00:00:21.00 30:31:21.00 30:32:21.00 59:59:21.00 99:59:59:21.00 999:59:59:21.00
+PASS detailed-light-1440-164 数字左起点固定在图标右侧（不随 1/2 或进位左右跳） — min=17.000 max=17.000 spread=0.000 insets=17.00
+PASS detailed-light-1440-164 计时数字左对齐、不裁剪、不溢出、无省略号 — align=left ws=nowrap overflow=visible textOverflow=clip flags=0
+PASS detailed-light-1440-164 1/2 等单字等宽（tabular-nums + tnum 生效） — width1=6.88 width2=6.88 fvn=tabular-nums features="tnum"
+PASS detailed-light-1440-164 相邻胶囊不被挤压变形（宽度各自稳定），紧随计时右侧自然让位 — step widths=41.56 stepsX=60.95,78.03,67.8,84.89,91.73
+PASS detailed-light-1440-164 行布局符合自然最小必要换行（flex-wrap 预期） — actualRows=[["duration","steps"],["tokens","context","priority"]]
+PASS detailed-light-1440-164 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-light-1440-164 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-light-1440-164 卡片宽度稳定、高度只随必要换行成组变化 — widthSpread=0.000 heightsByRows=2row:198
+[duration-width] detailed-light-1440-164: cards=15 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-dark-1440-natural 渲染 15 张 detailed 卡且主题/宽度正确 — cards=15 density=detailed dark=true width=252.41
+PASS detailed-dark-1440-natural 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-dark-1440-natural 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-010649:1:06:49 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+PASS detailed-dark-1440-natural 计时数字无横向压缩：transform=none、字号/字重/字距/字形拉伸正常 — transform=none valueTransform=none size=10.5px weight=500 letterSpacing=normal stretch=100%
+PASS detailed-dark-1440-natural 计时值回归直接文本，无固定槽、无隐藏占位、无内层文本节点 — direct=15/15 slot=0 ghost=
+PASS detailed-dark-1440-natural 胶囊宽度随计时字符串自然宽度增长（按字符数分组，非固定槽） — 4chars=44.95..44.95 5chars=51.80..51.80 7chars=62.03..62.03 8chars=68.89..68.89 9chars=75.73..75.73
+PASS detailed-dark-1440-natural 胶囊外宽 = 自然文本宽 + 固定图标/内边距/边框（无缩放） — 0:01:21.00 0:02:21.00 0:09:21.00 0:10:21.00 1:00:00:21.00 1:06:49:21.00 9:59:21.00 9:59:59:21.00 10:00:21.00 10:00:00:21.00 30:31:21.00 30:32:21.00 59:59:21.00 99:59:59:21.00 999:59:59:21.00
+PASS detailed-dark-1440-natural 数字左起点固定在图标右侧（不随 1/2 或进位左右跳） — min=17.000 max=17.000 spread=0.000 insets=17.00
+PASS detailed-dark-1440-natural 计时数字左对齐、不裁剪、不溢出、无省略号 — align=left ws=nowrap overflow=visible textOverflow=clip flags=0
+PASS detailed-dark-1440-natural 1/2 等单字等宽（tabular-nums + tnum 生效） — width1=6.88 width2=6.88 fvn=tabular-nums features="tnum"
+PASS detailed-dark-1440-natural 相邻胶囊不被挤压变形（宽度各自稳定），紧随计时右侧自然让位 — step widths=41.56 stepsX=60.95,78.03,67.8,84.89,91.74
+PASS detailed-dark-1440-natural 行布局符合自然最小必要换行（flex-wrap 预期） — actualRows=[["duration","steps","tokens","context","priority"]] | [["duration","steps","tokens","context"],["priority"]]
+PASS detailed-dark-1440-natural 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-dark-1440-natural tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-dark-1440-natural 卡片宽度稳定、高度只随必要换行成组变化 — widthSpread=0.000 heightsByRows=1row:178,2row:201
+[duration-width] detailed-dark-1440-natural: cards=15 rows=1,2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-dark-1024-natural 渲染 15 张 detailed 卡且主题/宽度正确 — cards=15 density=detailed dark=true width=169.2
+PASS detailed-dark-1024-natural 页面/卡片/胶囊无横向溢出 — doc=1024/1024 cardOverflow=0 itemOverflow=0
+PASS detailed-dark-1024-natural 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-010649:1:06:49 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+PASS detailed-dark-1024-natural 计时数字无横向压缩：transform=none、字号/字重/字距/字形拉伸正常 — transform=none valueTransform=none size=10.5px weight=500 letterSpacing=normal stretch=100%
+PASS detailed-dark-1024-natural 计时值回归直接文本，无固定槽、无隐藏占位、无内层文本节点 — direct=15/15 slot=0 ghost=
+PASS detailed-dark-1024-natural 胶囊宽度随计时字符串自然宽度增长（按字符数分组，非固定槽） — 4chars=44.95..44.95 5chars=51.80..51.80 7chars=62.03..62.03 8chars=68.89..68.89 9chars=75.73..75.73
+PASS detailed-dark-1024-natural 胶囊外宽 = 自然文本宽 + 固定图标/内边距/边框（无缩放） — 0:01:21.00 0:02:21.00 0:09:21.00 0:10:21.00 1:00:00:21.00 1:06:49:21.00 9:59:21.00 9:59:59:21.00 10:00:21.00 10:00:00:21.00 30:31:21.00 30:32:21.00 59:59:21.00 99:59:59:21.00 999:59:59:21.00
+PASS detailed-dark-1024-natural 数字左起点固定在图标右侧（不随 1/2 或进位左右跳） — min=17.000 max=17.000 spread=0.000 insets=17.00
+PASS detailed-dark-1024-natural 计时数字左对齐、不裁剪、不溢出、无省略号 — align=left ws=nowrap overflow=visible textOverflow=clip flags=0
+PASS detailed-dark-1024-natural 1/2 等单字等宽（tabular-nums + tnum 生效） — width1=6.88 width2=6.88 fvn=tabular-nums features="tnum"
+PASS detailed-dark-1024-natural 相邻胶囊不被挤压变形（宽度各自稳定），紧随计时右侧自然让位 — step widths=41.56 stepsX=60.95,78.03,67.79,84.89,91.73
+PASS detailed-dark-1024-natural 行布局符合自然最小必要换行（flex-wrap 预期） — actualRows=[["duration","steps"],["tokens","context","priority"]]
+PASS detailed-dark-1024-natural 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-dark-1024-natural tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-dark-1024-natural 卡片宽度稳定、高度只随必要换行成组变化 — widthSpread=0.000 heightsByRows=2row:198
+[duration-width] detailed-dark-1024-natural: cards=15 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-dark-1440-252 渲染 15 张 detailed 卡且主题/宽度正确 — cards=15 density=detailed dark=true width=252
+PASS detailed-dark-1440-252 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-dark-1440-252 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-010649:1:06:49 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+PASS detailed-dark-1440-252 计时数字无横向压缩：transform=none、字号/字重/字距/字形拉伸正常 — transform=none valueTransform=none size=10.5px weight=500 letterSpacing=normal stretch=100%
+PASS detailed-dark-1440-252 计时值回归直接文本，无固定槽、无隐藏占位、无内层文本节点 — direct=15/15 slot=0 ghost=
+PASS detailed-dark-1440-252 胶囊宽度随计时字符串自然宽度增长（按字符数分组，非固定槽） — 4chars=44.95..44.95 5chars=51.80..51.80 7chars=62.03..62.03 8chars=68.89..68.89 9chars=75.73..75.73
+PASS detailed-dark-1440-252 胶囊外宽 = 自然文本宽 + 固定图标/内边距/边框（无缩放） — 0:01:21.00 0:02:21.00 0:09:21.00 0:10:21.00 1:00:00:21.00 1:06:49:21.00 9:59:21.00 9:59:59:21.00 10:00:21.00 10:00:00:21.00 30:31:21.00 30:32:21.00 59:59:21.00 99:59:59:21.00 999:59:59:21.00
+PASS detailed-dark-1440-252 数字左起点固定在图标右侧（不随 1/2 或进位左右跳） — min=17.000 max=17.000 spread=0.000 insets=17.00
+PASS detailed-dark-1440-252 计时数字左对齐、不裁剪、不溢出、无省略号 — align=left ws=nowrap overflow=visible textOverflow=clip flags=0
+PASS detailed-dark-1440-252 1/2 等单字等宽（tabular-nums + tnum 生效） — width1=6.88 width2=6.88 fvn=tabular-nums features="tnum"
+PASS detailed-dark-1440-252 相邻胶囊不被挤压变形（宽度各自稳定），紧随计时右侧自然让位 — step widths=41.56 stepsX=60.95,78.03,67.8,84.89,91.73
+PASS detailed-dark-1440-252 行布局符合自然最小必要换行（flex-wrap 预期） — actualRows=[["duration","steps","tokens","context","priority"]] | [["duration","steps","tokens","context"],["priority"]]
+PASS detailed-dark-1440-252 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-dark-1440-252 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-dark-1440-252 卡片宽度稳定、高度只随必要换行成组变化 — widthSpread=0.000 heightsByRows=1row:178,2row:201
+[duration-width] detailed-dark-1440-252: cards=15 rows=1,2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-dark-1440-220 渲染 15 张 detailed 卡且主题/宽度正确 — cards=15 density=detailed dark=true width=220
+PASS detailed-dark-1440-220 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-dark-1440-220 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-010649:1:06:49 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+PASS detailed-dark-1440-220 计时数字无横向压缩：transform=none、字号/字重/字距/字形拉伸正常 — transform=none valueTransform=none size=10.5px weight=500 letterSpacing=normal stretch=100%
+PASS detailed-dark-1440-220 计时值回归直接文本，无固定槽、无隐藏占位、无内层文本节点 — direct=15/15 slot=0 ghost=
+PASS detailed-dark-1440-220 胶囊宽度随计时字符串自然宽度增长（按字符数分组，非固定槽） — 4chars=44.95..44.95 5chars=51.80..51.80 7chars=62.03..62.03 8chars=68.89..68.89 9chars=75.73..75.73
+PASS detailed-dark-1440-220 胶囊外宽 = 自然文本宽 + 固定图标/内边距/边框（无缩放） — 0:01:21.00 0:02:21.00 0:09:21.00 0:10:21.00 1:00:00:21.00 1:06:49:21.00 9:59:21.00 9:59:59:21.00 10:00:21.00 10:00:00:21.00 30:31:21.00 30:32:21.00 59:59:21.00 99:59:59:21.00 999:59:59:21.00
+PASS detailed-dark-1440-220 数字左起点固定在图标右侧（不随 1/2 或进位左右跳） — min=17.000 max=17.000 spread=0.000 insets=17.00
+PASS detailed-dark-1440-220 计时数字左对齐、不裁剪、不溢出、无省略号 — align=left ws=nowrap overflow=visible textOverflow=clip flags=0
+PASS detailed-dark-1440-220 1/2 等单字等宽（tabular-nums + tnum 生效） — width1=6.88 width2=6.88 fvn=tabular-nums features="tnum"
+PASS detailed-dark-1440-220 相邻胶囊不被挤压变形（宽度各自稳定），紧随计时右侧自然让位 — step widths=41.56 stepsX=60.95,78.03,67.8,84.89,91.73
+PASS detailed-dark-1440-220 行布局符合自然最小必要换行（flex-wrap 预期） — actualRows=[["duration","steps","tokens"],["context","priority"]]
+PASS detailed-dark-1440-220 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-dark-1440-220 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-dark-1440-220 卡片宽度稳定、高度只随必要换行成组变化 — widthSpread=0.000 heightsByRows=2row:198
+[duration-width] detailed-dark-1440-220: cards=15 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-dark-1440-196 渲染 15 张 detailed 卡且主题/宽度正确 — cards=15 density=detailed dark=true width=196
+PASS detailed-dark-1440-196 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-dark-1440-196 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-010649:1:06:49 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+PASS detailed-dark-1440-196 计时数字无横向压缩：transform=none、字号/字重/字距/字形拉伸正常 — transform=none valueTransform=none size=10.5px weight=500 letterSpacing=normal stretch=100%
+PASS detailed-dark-1440-196 计时值回归直接文本，无固定槽、无隐藏占位、无内层文本节点 — direct=15/15 slot=0 ghost=
+PASS detailed-dark-1440-196 胶囊宽度随计时字符串自然宽度增长（按字符数分组，非固定槽） — 4chars=44.95..44.95 5chars=51.80..51.80 7chars=62.03..62.03 8chars=68.89..68.89 9chars=75.73..75.73
+PASS detailed-dark-1440-196 胶囊外宽 = 自然文本宽 + 固定图标/内边距/边框（无缩放） — 0:01:21.00 0:02:21.00 0:09:21.00 0:10:21.00 1:00:00:21.00 1:06:49:21.00 9:59:21.00 9:59:59:21.00 10:00:21.00 10:00:00:21.00 30:31:21.00 30:32:21.00 59:59:21.00 99:59:59:21.00 999:59:59:21.00
+PASS detailed-dark-1440-196 数字左起点固定在图标右侧（不随 1/2 或进位左右跳） — min=17.000 max=17.000 spread=0.000 insets=17.00
+PASS detailed-dark-1440-196 计时数字左对齐、不裁剪、不溢出、无省略号 — align=left ws=nowrap overflow=visible textOverflow=clip flags=0
+PASS detailed-dark-1440-196 1/2 等单字等宽（tabular-nums + tnum 生效） — width1=6.88 width2=6.88 fvn=tabular-nums features="tnum"
+PASS detailed-dark-1440-196 相邻胶囊不被挤压变形（宽度各自稳定），紧随计时右侧自然让位 — step widths=41.56 stepsX=60.95,78.03,67.8,84.89,91.73
+PASS detailed-dark-1440-196 行布局符合自然最小必要换行（flex-wrap 预期） — actualRows=[["duration","steps","tokens"],["context","priority"]] | [["duration","steps"],["tokens","context","priority"]]
+PASS detailed-dark-1440-196 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-dark-1440-196 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-dark-1440-196 卡片宽度稳定、高度只随必要换行成组变化 — widthSpread=0.000 heightsByRows=2row:198
+[duration-width] detailed-dark-1440-196: cards=15 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-dark-1440-164 渲染 15 张 detailed 卡且主题/宽度正确 — cards=15 density=detailed dark=true width=164
+PASS detailed-dark-1440-164 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-dark-1440-164 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-010649:1:06:49 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+PASS detailed-dark-1440-164 计时数字无横向压缩：transform=none、字号/字重/字距/字形拉伸正常 — transform=none valueTransform=none size=10.5px weight=500 letterSpacing=normal stretch=100%
+PASS detailed-dark-1440-164 计时值回归直接文本，无固定槽、无隐藏占位、无内层文本节点 — direct=15/15 slot=0 ghost=
+PASS detailed-dark-1440-164 胶囊宽度随计时字符串自然宽度增长（按字符数分组，非固定槽） — 4chars=44.95..44.95 5chars=51.80..51.80 7chars=62.03..62.03 8chars=68.89..68.89 9chars=75.73..75.73
+PASS detailed-dark-1440-164 胶囊外宽 = 自然文本宽 + 固定图标/内边距/边框（无缩放） — 0:01:21.00 0:02:21.00 0:09:21.00 0:10:21.00 1:00:00:21.00 1:06:49:21.00 9:59:21.00 9:59:59:21.00 10:00:21.00 10:00:00:21.00 30:31:21.00 30:32:21.00 59:59:21.00 99:59:59:21.00 999:59:59:21.00
+PASS detailed-dark-1440-164 数字左起点固定在图标右侧（不随 1/2 或进位左右跳） — min=17.000 max=17.000 spread=0.000 insets=17.00
+PASS detailed-dark-1440-164 计时数字左对齐、不裁剪、不溢出、无省略号 — align=left ws=nowrap overflow=visible textOverflow=clip flags=0
+PASS detailed-dark-1440-164 1/2 等单字等宽（tabular-nums + tnum 生效） — width1=6.88 width2=6.88 fvn=tabular-nums features="tnum"
+PASS detailed-dark-1440-164 相邻胶囊不被挤压变形（宽度各自稳定），紧随计时右侧自然让位 — step widths=41.56 stepsX=60.95,78.03,67.8,84.89,91.73
+PASS detailed-dark-1440-164 行布局符合自然最小必要换行（flex-wrap 预期） — actualRows=[["duration","steps"],["tokens","context","priority"]]
+PASS detailed-dark-1440-164 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-dark-1440-164 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-dark-1440-164 卡片宽度稳定、高度只随必要换行成组变化 — widthSpread=0.000 heightsByRows=2row:198
+[duration-width] detailed-dark-1440-164: cards=15 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS compact-light-1440-natural 渲染 15 张 compact 卡 — cards=15 density=compact
+PASS compact-light-1440-natural compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-light-1440-natural: cards=15 rows=0 durW=
+PASS compact-light-1024-natural 渲染 15 张 compact 卡 — cards=15 density=compact
+PASS compact-light-1024-natural compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1024/1024
+[duration-width] compact-light-1024-natural: cards=15 rows=0 durW=
+PASS compact-light-1440-252 渲染 15 张 compact 卡 — cards=15 density=compact
+PASS compact-light-1440-252 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-light-1440-252: cards=15 rows=0 durW=
+PASS compact-light-1440-220 渲染 15 张 compact 卡 — cards=15 density=compact
+PASS compact-light-1440-220 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-light-1440-220: cards=15 rows=0 durW=
+PASS compact-light-1440-196 渲染 15 张 compact 卡 — cards=15 density=compact
+PASS compact-light-1440-196 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-light-1440-196: cards=15 rows=0 durW=
+PASS compact-light-1440-164 渲染 15 张 compact 卡 — cards=15 density=compact
+PASS compact-light-1440-164 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-light-1440-164: cards=15 rows=0 durW=
+PASS compact-dark-1440-natural 渲染 15 张 compact 卡 — cards=15 density=compact
+PASS compact-dark-1440-natural compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-dark-1440-natural: cards=15 rows=0 durW=
+PASS compact-dark-1024-natural 渲染 15 张 compact 卡 — cards=15 density=compact
+PASS compact-dark-1024-natural compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1024/1024
+[duration-width] compact-dark-1024-natural: cards=15 rows=0 durW=
+PASS compact-dark-1440-252 渲染 15 张 compact 卡 — cards=15 density=compact
+PASS compact-dark-1440-252 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-dark-1440-252: cards=15 rows=0 durW=
+PASS compact-dark-1440-220 渲染 15 张 compact 卡 — cards=15 density=compact
+PASS compact-dark-1440-220 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-dark-1440-220: cards=15 rows=0 durW=
+PASS compact-dark-1440-196 渲染 15 张 compact 卡 — cards=15 density=compact
+PASS compact-dark-1440-196 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-dark-1440-196: cards=15 rows=0 durW=
+PASS compact-dark-1440-164 渲染 15 张 compact 卡 — cards=15 density=compact
+PASS compact-dark-1440-164 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-dark-1440-164: cards=15 rows=0 durW=
+[duration-width] 204/204 checks passed → /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/task-card-duration-natural-width-2026-12-29/evidence/after/result.json
