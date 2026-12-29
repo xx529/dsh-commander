@@ -11,7 +11,7 @@
 3. **数字左靠**：文本 `text-align:left`，首字左缘固定在图标右侧 17px（全部 15 个时间值 spread **0px**；before 为 17–23.84px，spread 6.84px）。宽度向右增长；`tabular-nums` + `tnum` 保持 1/2 单字 6.88px 等宽，同字符数时相邻胶囊不位移。
 4. **布局**：相邻胶囊宽度各自稳定、不挤压不变形、无重叠；按既有 `flex-wrap` 做最小必要换行。1440 自然宽：0:01–59:59 保持 1 行；1:00:00 及以上总宽超过卡内容 226.41px，priority 按最小必要固定落到第二行（height 178→201），未缩字/改 padding 硬塞。1024 与 164/196/220/252 窄卡符合既有响应式行数（after 252 强制宽短值 1 行、小时 2 行；1024/164 全 2 行）。全部卡片实际行分组 = 由实测胶囊宽度/容器宽模拟的最小必要 flex-wrap 行分组。
 5. **验证**：typecheck PASS；全量单测/集成/client **1441/1441 PASS**；build / verify-bundle PASS；全量 client harness **44 脚本 / 41 份汇总 / 2140 checks / 0 FAIL**（更新 `board-duration-width.mjs` **204/204**；v0.5.42 before 同 harness **132/204**，72 条预期旧方案失败）。
-6. **发布与安装**：`0.5.42 → 0.5.43`；commit/tag/GitHub Release/desktop 安装核对见 §4；仅 Client 改动，**先硬刷新（⌘R），仍旧再手动完全退出重开 DSH**，未自动重启。
+6. **发布与安装**：`0.5.42 → 0.5.43`；commit `3826ded` / annotated tag `v0.5.43` / GitHub Release <https://github.com/xx529/dsh-commander/releases/tag/v0.5.43> / desktop 安装核对见 §4；仅 Client 改动，**先硬刷新（⌘R），仍旧再手动完全退出重开 DSH**，未自动重启。
 
 ## 1. 新根因 / 方案变化
 
@@ -84,7 +84,16 @@
 
 ## 4. 发布与安装
 
-> 发版后在此补最终 commit / tag / 资产 SHA / desktop 安装核对。
+- **版本**：`0.5.42 → 0.5.43`（`packages/dsh-commander/package.json:3`）。
+- **提交与 tag**：实现提交 `3826ded605697188f7d4086f741af52f83a3960b`（`fix(board): 计时胶囊撤销压字，改自然宽度与数字左靠 — v0.5.43`）；annotated tag `v0.5.43`（tag object `115b73dc2bfc565a76a843e05a2eb4ac27438abd` → `3826ded`）；master 与 tag 已 push。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.43>（`evidence/gh-release-view.json`：`isDraft=false, isPrerelease=false`，三资产 uploaded）。
+- **Release 资产与哈希**（回下载 `cmp` 一致；`evidence/download-sha256.txt` / `evidence/assets-sha256.txt`）：
+  - `dsh-commander-0.5.43-release.tgz` — SHA256 `793471c37ff87f1cec7b274d5d9cb3c216008596520613b4a7afa8bb999225d5`（3,345,335 B；122 files；`version 0.5.43`、**无 `scripts.prepare`**；包内 `lib/client.js 2df765e3…` / `lib/window.js f6d94da2…` / `lib/host/index.js 84d99625…` / native `ad975b38…` 与仓库构建逐项一致，`evidence/package-check.txt`）。
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（native 未改）。
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`。
+- **desktop profile 安装**：旧版 `0.5.42` 备份到 `/tmp/dsh-commander-before-release-0.5.43/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（`changed=true, application=restart-required, warnings=[]`）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.43/dsh-commander-0.5.43-release.tgz`（`enabled=true, changed=true, version=0.5.43, application=restart-required, restartReason=unmanaged-plugin, warnings=[]`）；**未自动重启**。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.43`、无 `scripts.prepare`、profile dependency 指向 `v0.5.43` release tarball；安装目录 `lib/client.js 2df765e3…` / `lib/window.js f6d94da2…` / `lib/host/index.js 84d99625…` / native shell `ad975b38…` 四项 SHA 与仓库构建逐项一致。
+- **生效方式**：仅 Client 侧改动（Host 未改；v0.5.42 筛选行视图切换保留）；先**硬刷新（⌘R）**，仍加载旧 Client 时再**手动完全退出并重开 DSH**；未创建任何重启任务/定时脚本/自动退出。
 
 ## 5. 未验证 / 风险
 

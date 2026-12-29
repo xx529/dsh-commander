@@ -1,0 +1,21 @@
+plugin_manager remove_bundle dsh-commander: changed=true application=restart-required warnings=[]
+plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.43/dsh-commander-0.5.43-release.tgz: enabled=true changed=true version=0.5.43 application=restart-required restartReason=unmanaged-plugin warnings=[]
+--- installed package ---
+name: dsh-commander version: 0.5.43
+scripts.prepare present: false
+--- profile dependency ---
+20:    "dsh-commander": "https://github.com/xx529/dsh-commander/releases/download/v0.5.43/dsh-commander-0.5.43-release.tgz",
+88:        "dsh-commander"
+--- sha256 installed vs repo build ---
+2df765e375710187de1adb963c737c290654f55f3fc15913380a551658e2d1de  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+2df765e375710187de1adb963c737c290654f55f3fc15913380a551658e2d1de  packages/dsh-commander/lib/client.js
+f6d94da2e53e6a5b6b4a7e21f3f9220a56628003309a3d614c6ac9596be94b2e  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+f6d94da2e53e6a5b6b4a7e21f3f9220a56628003309a3d614c6ac9596be94b2e  packages/dsh-commander/lib/window.js
+84d996251228a037abcb22169309df79e279afa5e622a4b1c32a968f0271b0ed  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/index.js
+84d996251228a037abcb22169309df79e279afa5e622a4b1c32a968f0271b0ed  packages/dsh-commander/lib/host/index.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+--- backup ---
+/tmp/dsh-commander-before-release-0.5.43/dsh-commander (0.5.42)
+--- no automatic restart ---
+DSH was not restarted by the agent.

@@ -1,0 +1,15 @@
+package: /tmp/dshc-release-0543/dsh-commander-0.5.43-release.tgz
+version 0.5.43 scripts.prepare present: false
+--- package vs repo ---
+2df765e375710187de1adb963c737c290654f55f3fc15913380a551658e2d1de  /tmp/dshc-release-0543/verify/package/lib/client.js
+2df765e375710187de1adb963c737c290654f55f3fc15913380a551658e2d1de  packages/dsh-commander/lib/client.js
+f6d94da2e53e6a5b6b4a7e21f3f9220a56628003309a3d614c6ac9596be94b2e  /tmp/dshc-release-0543/verify/package/lib/window.js
+f6d94da2e53e6a5b6b4a7e21f3f9220a56628003309a3d614c6ac9596be94b2e  packages/dsh-commander/lib/window.js
+84d996251228a037abcb22169309df79e279afa5e622a4b1c32a968f0271b0ed  /tmp/dshc-release-0543/verify/package/lib/host/index.js
+84d996251228a037abcb22169309df79e279afa5e622a4b1c32a968f0271b0ed  packages/dsh-commander/lib/host/index.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /tmp/dshc-release-0543/verify/package/native/dist/darwin-arm64/dsh-commander-shell
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+--- files ---
+     122
+793471c37ff87f1cec7b274d5d9cb3c216008596520613b4a7afa8bb999225d5  /tmp/dshc-release-0543/dsh-commander-0.5.43-release.tgz
+ 3345335 /tmp/dshc-release-0543/dsh-commander-0.5.43-release.tgz
