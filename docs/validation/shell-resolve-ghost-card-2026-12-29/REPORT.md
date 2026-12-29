@@ -85,7 +85,15 @@
 
 ## 4. 发布记录
 
-（发布后补入：commit / tag / Release / tarball sha256 / desktop 安装核对）
+- 版本：**0.5.32**（`packages/dsh-commander/package.json` 仅该文件 version 变更）。
+- 实现提交：`da698f5df1978b17b00044f161fb6d0b07b453d5`（`fix(native): 外壳作答/审批后撤回页内待操作卡 — v0.5.32`）；annotated tag `v0.5.32`（tag object `50185a40a6d4074c58f32fbf805e029b8526cf62`）；master 已 push（`evidence/refs.txt`）。
+- GitHub Release：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.32>，三资产已上传并核对 digest（`evidence/gh-release-view.json`、`assets-sha256.txt`）：
+  - `dsh-commander-0.5.32-release.tgz` sha256 `0853a33be7ac29addc52b8b17323e8136e061dc8584694fcf0b54b2da12b200d`（下载核对 `evidence/download-sha256.txt`）；
+  - `dsh-commander-shell-darwin-arm64` sha256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（native 未改，与 v0.5.31 一致）；
+  - `dsh-commander-shell-darwin-arm64.sha256` sha256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`。
+- tarball 内容：119 files，version 0.5.32，`scripts.prepare` 已移除；`evidence/package-check.txt`。tarball 由提交后的工作区（Host build 产物）打包，client/window/native 哈希与仓库构建一致。
+- desktop profile：先备份旧包 `/tmp/dsh-commander-before-release-0.5.32/dsh-commander`（0.5.31）→ `plugin_manager remove_bundle dsh-commander` → `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.32/dsh-commander-0.5.32-release.tgz`。安装返回 `version 0.5.32`、`application restart-required`、`restartReason unmanaged-plugin`；profile `package.json` 的 dependency 已指向 v0.5.32 release tarball；安装后实测版本 0.5.32、无 prepare，client/window/native + 三个 host bridge 文件 sha256 全部与仓库一致（`evidence/install-verify.txt`）。
+- **未自动重启 DSH**；需要用户手动完全退出并重开 DSH 生效（Host 改动，⌘R 硬刷新不足以加载新 Host；安装器已报 restart-required）。
 
 ## 5. 未验证 / 风险
 

@@ -1,0 +1,10 @@
+release tarball: dsh-commander-0.5.32-release.tgz
+version: 0.5.32
+scripts.prepare: removed
+files in tarball: 119
+packed lib/client.js sha256: da28270768f5ec4eb88ffdebc3d64633e09d6ba0849867536319f8421cc15fd0
+packed lib/window.js sha256: c2901497b20ed34c88af780ea4bfea810540bae4d1ce02b38d50fc776c5e4b88
+packed lib/host/native/downstream-signal.js sha256: 8b532b682ff90a3e28435e4445555bf7959d27396947aac78b1af1600b7993b7
+packed lib/host/native/question-bridge.js sha256: e148363ea1cf191b6abcad367a5e50515700d863aa1c0705751dd3833ef70948
+packed lib/host/native/approval-bridge.js sha256: ceb60af78ce57e55c2999fb1bea6c36e10b360368ca4cbd3451f50e80bcd8f8f
+packed native shell sha256: ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05
