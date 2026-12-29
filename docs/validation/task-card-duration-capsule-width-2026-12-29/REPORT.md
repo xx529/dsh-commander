@@ -11,7 +11,7 @@
 2. **修复**：新增 `durationTextFitScale(text)`，给计时值套 `dshc-duration-slot > dshc-duration-text`：槽位由 `::before content:'00:00'` 视觉隐藏占位固定为 5 字符（4 数字 + 1 冒号，与 `30:31` 的 51.80px 胶囊同宽）；实际数字右对齐、`tabular-nums` + `tnum`，≤5 字符不缩放，小时格式按右端为原点 `scaleX` 压回固定槽位（7/8/9 字符的系数约 0.7468 / 0.6404 / 0.5605）。**任意位数的小时都压回同一槽位，不会撑宽、溢出或裁剪**。字号/颜色/图标/内边距/圆角/tooltip/aria/1s 刷新频率均未改。
 3. **几何结果**：Chrome 生产构建 14 个时长值 × 24 场景（detailed/compact × light/dark × 1440/1024 自然宽 + 252/220/196/164 强制窄卡）**after 192/192 checks PASS**；1440 自然宽计时外宽全部 **51.80px（spread 0）**、steps 左缘全部 **67.80px（spread 0）**，所有 14 值的 layout signature 完全相同、**全部 1 行**（修复前 1:00:00 / 9:59:59 / 10:00:00 等为 2 行）；无重叠、无裁剪、无溢出。修复前同一 harness 只能过 80/192（fail 112）。
 4. **验证与测试**：typecheck PASS；全量单测/集成/client **1437/1437 PASS**；`build` / `verify-bundle` PASS；全量 client harness **43 脚本 / 40 份汇总 / 1676 checks / 0 FAIL**（新增 `board-duration-width.mjs` 192/192）。
-5. **发布与安装**：`0.5.40 → 0.5.41`；commit / annotated tag / GitHub Release / desktop profile 安装核对见 §5（发版后补入最终哈希与证据）；仅 Client 改动，**先硬刷新（⌘R），仍旧再手动完全退出重开 DSH**，未自动重启。
+5. **发布与安装**：`0.5.40 → 0.5.41`；commit `e8db6a4` / annotated tag `v0.5.41` / GitHub Release <https://github.com/xx529/dsh-commander/releases/tag/v0.5.41> / desktop profile 安装核对见 §4；仅 Client 改动，**先硬刷新（⌘R），仍旧再手动完全退出重开 DSH**，未自动重启。
 
 ## 1. 根因（实读源码 + Chrome 生产构建实测）
 
@@ -93,7 +93,16 @@
 
 ## 4. 发布与安装
 
-> 发版后在此补最终 commit / tag / 资产 SHA / desktop 安装核对。
+- **版本**：`0.5.40 → 0.5.41`（`packages/dsh-commander/package.json:3`；接续当时最新已发布版本）。
+- **提交与 tag**：实现提交 `e8db6a446d23623a3bfa9b71e28649899c654ae4`（`fix(board): 计时胶囊固定数字位宽，消除任务卡指标行抖动 — v0.5.41`）；annotated tag `v0.5.41`（tag object `e41c620f363328b03cd9070cf490ca3045af2335` → `e8db6a4`，`git cat-file -t` = tag）；`master` 与 tag 已 push（`evidence/assets-sha256.txt` 的 refs 行）。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.41>（`evidence/gh-release-view.json`：`isDraft=false, isPrerelease=false`，三资产均为 uploaded）。
+- **Release 资产与哈希**（回下载与本地逐字节 `cmp` 一致，`evidence/download-sha256.txt` / `evidence/assets-sha256.txt`）：
+  - `dsh-commander-0.5.41-release.tgz` — SHA256 `f123d35621800c6d1bbd0a7fe07187eaae5899ab0a44d1e369a7d7541032c869`（3,344,907 B；122 files；解包 `version 0.5.41`、**无 `scripts.prepare`**；包内 `lib/client.js abba85c2…` / `lib/window.js 946d089a…` / `lib/host/index.js 84d99625…` / native `ad975b38…` 与仓库构建逐项一致，`evidence/package-check.txt`）。
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（native 未改）。
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`。
+- **desktop profile 安装**：旧版 `0.5.40` 备份到 `/tmp/dsh-commander-before-release-0.5.41/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（`changed=true, application=restart-required, warnings=[]`）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.41/dsh-commander-0.5.41-release.tgz`（`enabled=true, changed=true, version=0.5.41, application=restart-required, restartReason=unmanaged-plugin, warnings=[]`）；**未自动重启**。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.41`、无 `scripts.prepare`、profile dependency 指向 `v0.5.41` release tarball；安装目录 `lib/client.js abba85c2…` / `lib/window.js 946d089a…` / `lib/host/index.js 84d99625…` / native shell `ad975b38…` 四项 SHA 与仓库构建逐项一致。
+- **生效方式**：仅 Client 侧改动（Host 未改）；安装后请用户**先硬刷新（⌘R）**；仍加载旧 Client 时再**手动完全退出并重开 DSH**（未创建任何重启任务/定时脚本/自动退出）。
 
 ## 5. 未验证 / 风险
 
