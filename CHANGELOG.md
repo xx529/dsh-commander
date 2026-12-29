@@ -5,7 +5,7 @@
 ### 调整（待验收证据 chip 进标题下指标带 + 优先级英文显示）
 
 - **用户反馈**：「待验收状态这个关于证据的统计chip也放到标题下那个提议的位置」；并追加「优先级，用英文吧，Low， High， Normal 这样之类的映射」。截图红框为待验收 `✓ 5/5` 右上角 chip、指标带优先级 `高`。
-- **verdict 迁移**：review 的结论证据徽章（`conclusionVerdictOf` 的 `/5`、缺证据、部分交付、待整理、空等现有状态与语义色）从顶行 `.dshc-board-card-flags` 移到标题下 `BoardCardMetrics`；作为 `[data-metric="verdict"]` tint 胶囊，使用同一 20px / 6px 圆角 / 10px 图标 / 10.5px 文本规范；图标仍在 `.dshc-card-metric-icon` 居中 wrapper 内；保留原生 button、`data-tone`、aria-label、点击/键盘开详情的交互。顶行与 review panel 不再显示 verdict；review panel 的轮次切换与结论关键词不变。
+- **verdict 迁移**：review 的结论证据徽章（`conclusionVerdictOf` 的 `/5`、证据齐全/不足、部分交付、空等现有状态与语义色）从顶行 `.dshc-board-card-flags` 移到标题下 `BoardCardMetrics`；作为 `[data-metric="verdict"]` tint 胶囊，使用同一 20px / 6px 圆角 / 10px 图标 / 10.5px 文本规范；图标仍在 `.dshc-card-metric-icon` 居中 wrapper 内；保留原生 button、`data-tone`、aria-label、点击/键盘开详情的交互。顶行与 review panel 不再显示 verdict；review panel 的轮次切换与结论关键词不变。
 - **优先级英文映射**：中文与英文界面统一显示 `Low / Normal / High / Urgent`（覆盖卡片指标带、tooltip / aria-label、筛选/排序选项、任务详情/表单/菜单）；内部枚举 `low/normal/high/urgent`、筛选与排序语义、图标与语义色（Low/Normal 中性、High 琥珀、Urgent 红）、胶囊尺寸/对齐/布局全部不变。英文变长后仍沿用 nowrap 胶囊，164–252 卡宽自然折行、不溢出。
 - **测试**：新增 `board-metrics` verdict 迁移/样式断言；更新 `board-styles` verdict 指标样式、`locales.test` 四档英文映射、`board-unified-card` flags 计数/指标位置/英文优先级、`board-conclusion-tags` verdict 位置、`interact` 中文界面 Normal；新增待验收卡真实夹具与 Chrome 几何 48/48（含 164–252 卡宽与英文优先级）。
 - **验证**：typecheck PASS；全量 **1349/1349**；build / verify-bundle PASS；client 1,310,807 B / window 1,192,165 B / native 未改；全量 client harness 40 脚本 PASS（37 份汇总 **1430/1430** checks）；1440/1024 × 明暗截图及 164–252 几何均无横向溢出；verdict 仅在 `.dshc-card-metrics`，review panel/顶行不重复。证据见 `docs/validation/board-verdict-metrics-2026-12-29/`。
