@@ -90,7 +90,17 @@ trigger    = forced（force=true）| both | context | period
 
 ## 5. 发布与安装
 
-（发布后回填）
+- **版本**：`0.5.38 → 0.5.39`（`packages/dsh-commander/package.json`）。
+- **实现提交 / tag**：`acbeea2ce45df4227c38656b3496cb46ace61dfc`（`feat(rotation): 上下文用量超阈值自动换任 + 设置页阈值配置 — v0.5.39`）；annotated tag `v0.5.39`（tag object `c1ef96d08a3d22e8bc8dee6dc3b54ea557a8ad33` → commit `acbeea2…`；`git cat-file -t`=`tag`）；`master` 与 tag 已 push（`evidence/refs-lsremote.txt`）。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.39>（`evidence/gh-release-view.json`）。
+- **Release 资产**（下载到 `/tmp/gh-release-0.5.39-download-verify/` 的 SHA256 与本地一致：`evidence/assets-sha256.txt` / `evidence/download-sha256.txt`）：
+  - `dsh-commander-0.5.39-release.tgz` — SHA256 `7bd7487b7ae6e2830035def97d043e615c2b2425ee4290efcf29a8fff6d26140`（3,234,208 B；122 files；解包 `version 0.5.39`、无 `scripts.prepare`；包内 `lib/client.js` / `lib/window.js` / native shell 哈希与仓库构建逐项一致，`evidence/package-check.txt`）。
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（native 未改）。
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`。
+- **desktop 安装**：旧包（0.5.38）备份到 `/tmp/dsh-commander-before-release-0.5.39/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（`changed=true, application=restart-required, warnings=[]`）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.39/dsh-commander-0.5.39-release.tgz` → `enabled=true, version=0.5.39, application=restart-required, restartReason=unmanaged-plugin, warnings=[], nextStep=Tell the user to restart DSH…`。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.39`、无 `scripts.prepare`、profile spec 指向 v0.5.39 release tarball；安装目录 `lib/client.js`（`38fb8bf3…`）/ `lib/window.js`（`396f30cc…`）/ native shell（`ad975b38…`）与仓库构建逐项一致。
+- **生效方式**：**Host + Client 均改** → 安装完成后需用户**手动完全退出并重开 DSH** 生效（新配置字段与新触发逻辑同版本）。**未自动重启**、未创建任何重启/定时任务、未杀 DSH 进程。
+- 实现提交之后另有 docs(validation) 提交，仅补本节与发布证据，不改代码/版本。
 
 ## 6. 风险与说明
 

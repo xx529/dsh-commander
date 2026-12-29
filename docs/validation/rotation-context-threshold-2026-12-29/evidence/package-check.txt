@@ -1,0 +1,10 @@
+unpacked version: 0.5.39
+scripts.prepare present: false
+files: 122
+--- hashes (unpacked vs repo) ---
+38fb8bf33a601d0f0a56cd5ab659f156a1736f3097d0d423ad7220f87a2ed863  /tmp/gh-release-0.5.39-download-verify/unpacked/package/lib/client.js
+396f30cc2ed77748204fa698e3ae61bf04994d4f6d9134df634c1386038fd4b1  /tmp/gh-release-0.5.39-download-verify/unpacked/package/lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /tmp/gh-release-0.5.39-download-verify/unpacked/package/native/dist/darwin-arm64/dsh-commander-shell
+38fb8bf33a601d0f0a56cd5ab659f156a1736f3097d0d423ad7220f87a2ed863  /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/client.js
+396f30cc2ed77748204fa698e3ae61bf04994d4f6d9134df634c1386038fd4b1  /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
