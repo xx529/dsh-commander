@@ -1,0 +1,15 @@
+--- installed package ---
+name: dsh-commander version: 0.5.45
+scripts.prepare present: False
+profile dep: https://github.com/xx529/dsh-commander/releases/download/v0.5.45/dsh-commander-0.5.45-release.tgz
+--- sha256 installed vs repo build (v0.5.45) ---
+9054a3efcc0dfcb28c75a43ba56ae51b83e5081988c100be6c57756cf6042a52  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+9054a3efcc0dfcb28c75a43ba56ae51b83e5081988c100be6c57756cf6042a52  packages/dsh-commander/lib/client.js
+09dd97044342b2f0be8c5c966688235e365be50c2d894d9d7db1cd099a4d9781  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+09dd97044342b2f0be8c5c966688235e365be50c2d894d9d7db1cd099a4d9781  packages/dsh-commander/lib/window.js
+84d996251228a037abcb22169309df79e279afa5e622a4b1c32a968f0271b0ed  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/index.js
+84d996251228a037abcb22169309df79e279afa5e622a4b1c32a968f0271b0ed  packages/dsh-commander/lib/host/index.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+--- no automatic restart ---
+DSH was not restarted by the agent.

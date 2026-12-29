@@ -96,11 +96,17 @@
 
 ## 4. 发布 / 安装 / 合并说明
 
-（发布后补齐 commit / tag / release URL / tarball SHA / 安装 SHA / 生效方式。）
-
-- 合并说明：工作树在实现期间有并行「计时胶囊预设固定宽」WIP（`board.ts`、`BoardPage.tsx` 的 duration 占位、`styles.ts` 的计时块、`duration-capsule.test.ts`、计时 harness）。我们**未覆盖/回退**它们，并让新锚点 / 紧凑指标行规则与其共存（`board-duration-width.mjs` 的 compact 断言也同步更新为「保留 5 项 metrics」）。
-- 版本：`0.5.44 → 0.5.45`（v0.5.44 属于并行计时胶囊任务；本任务接续其发布后）。
-- 仅 Client 改动：**先硬刷新（⌘R）**；仍加载旧 Client 时再**手动完全退出并重开 DSH**（不自动重启）。
+- **发布提交**：`1e6ad19` `feat(board): 任务卡详细/紧凑统一 — 紧凑保留指标行，密度按钮挂标题行右端 — v0.5.45`；annotated tag `v0.5.45` 已推送；GitHub Release <https://github.com/xx529/dsh-commander/releases/tag/v0.5.45>（isDraft=false, isPrerelease=false）。
+- **资产 SHA256**：
+  - `dsh-commander-0.5.45-release.tgz` — `c73044ac23ce0ccc17b4487d451f2ef157ab1e3a62c5d05147a76a56f42b43fd`（3,243,327 B，已确认无 `scripts.prepare`）；
+  - `dsh-commander-shell-darwin-arm64` — `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（native 未改）；
+  - `dsh-commander-shell-darwin-arm64.sha256` — `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`。
+  - 下载远端资产复算 SHA 与上表一致（`evidence/download-sha256.txt`、`evidence/assets-sha256.txt`）。
+- **desktop profile 安装**：旧版 `0.5.44` 备份到 `/tmp/dsh-commander-before-release-0.5.45/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（changed=true, application=restart-required, warnings=[]）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.45/dsh-commander-0.5.45-release.tgz`（enabled=true, changed=true, version=0.5.45, application=restart-required, restartReason=unmanaged-plugin, warnings=[]）；**未自动重启**。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.45`、无 `scripts.prepare`、profile dependency 指向 v0.5.45 release tarball；安装目录与干净构建逐项 SHA 一致：`lib/client.js 9054a3ef…` / `lib/window.js 09dd9704…` / `lib/host/index.js 84d99625…`（Host 未改）/ native shell `ad975b38…`。
+- **生效方式**：仅 Client 改动 → 安装 v0.5.45 后**先硬刷新（⌘R）**；仍加载旧 Client 时再**手动完全退出并重开 DSH**（不在本任务中自动重启）。
+- **合并说明**：实现期间并行任务「计时胶囊预设固定宽」先合入并发布 v0.5.44（`2d0eac0` / docs `4c2752a`）；本任务的提交基于其之后（`4c2752a`），**未覆盖/回退**其 `durationWidthPlaceholder` / 计时 CSS / 测试，且合并后重新跑了全量验证（见 §3）。合并后 `board-duration-width.mjs` 在紧凑指标行下仍通过（并行任务报告 408/408），本轮全量 harness 以最终合并树重跑 PASS。版本 `0.5.44 → 0.5.45`。
+- 其它 untracked 文件（`docs/prototypes/`、`docs/research/...`、`prototype/*`）保持未动、未纳入本提交。
 
 ## 5. 未验证 / 风险
 
