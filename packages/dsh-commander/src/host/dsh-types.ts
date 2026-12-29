@@ -156,6 +156,8 @@ export interface SessionLike {
   eventAt?(seq: number): SessionEventLike | undefined
   /** 真实 @deepseek-ai/dsh-session 的 live Session：唯一的事件读法（无 `events` 字段）。 */
   snapshotEvents?(): SessionEventLike[] | readonly SessionEventLike[]
+  /** fork 继承前缀的事件数（`Session.inheritedEventCount`；旧宿主/普通会话缺省 = 0）。 */
+  inheritedEventCount?: number
 }
 
 /** sessions / sessionQuery 的只读查询面（软依赖；select 绑定时用）。 */
@@ -163,7 +165,7 @@ export interface SessionsQueryService {
   get?(sessionId: string): Promise<SessionLike | undefined> | SessionLike | undefined
   list?(): Promise<Array<{ id: string; cwd?: string; workspaceId?: string }>> | Array<{ id: string; cwd?: string; workspaceId?: string }>
   /** 真实 @deepseek-ai/dsh-session-query：完整事件日志（live 优先，冷会话读持久化，返回克隆）。 */
-  readSession?(sessionId: string): Promise<{ session?: { id?: string; createdAt?: number }; events?: SessionEventLike[] }> | { session?: { id?: string; createdAt?: number }; events?: SessionEventLike[] }
+  readSession?(sessionId: string): Promise<{ session?: { id?: string; createdAt?: number }; events?: SessionEventLike[]; inheritedEventCount?: number }> | { session?: { id?: string; createdAt?: number }; events?: SessionEventLike[]; inheritedEventCount?: number }
   /** 真实 @deepseek-ai/dsh-session-query：SessionRecord[]（header 包裹；M1R 起按 header 解析）。 */
   listSessions?(signal?: AbortSignal): Promise<unknown[]>
   /** 真实 dsh-session-query：每会话最新 folded title 快照（冷会话也有效）。 */

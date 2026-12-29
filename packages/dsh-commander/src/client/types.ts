@@ -315,6 +315,14 @@ export interface TaskRuntimeView {
   steps: number
   /** 当前轮累计 provider token（input + cache read/write + output）；旧 Host / 无 usage 时缺省。 */
   roundTokens?: number
+  /** 当前轮合计 = 主会话 + 全部 subagent/teammate 后代（旧 Host 缺省 → 回退 roundTokens，不声称合计）。 */
+  roundTokensTotal?: number
+  /** 合计是否完整；false = 已知下限（有子会话用量缺失 / 清单不可枚举），UI 显示 ≥ 并标注。 */
+  roundTokensComplete?: boolean
+  /** 后代（子 agent / teammate）当前轮已知用量合计。 */
+  roundTokensSubagents?: number
+  /** 用量缺失（读不到 / 样本无效）的后代会话数；仅能枚举后代时存在。 */
+  roundTokensMissing?: number
   /** 当前会话上下文占用 0..100；旧 Host / 缺分子或窗口时缺省。 */
   contextPct?: number
   /** 最近一次 provider usage 的 prompt 侧 token（input + cache read/write）。 */

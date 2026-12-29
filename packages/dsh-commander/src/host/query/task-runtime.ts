@@ -5,6 +5,10 @@
 // - 步数 = 当前轮内 `step/start` 事件条数（跨该轮的全部 turn；与 trace 的「turn · step」不是同一口径）。
 // - token 用量：当前轮内 `assistant/message` / `assistant/attempt` 的 provider usage 之和
 //   （input + cache read/write + output；同 turn+step 替换、retry 后重新累加，与 DSH token-meter 同语义）。
+//   `roundTokens` 仍是主会话本轮（既有字段）；`roundTokensTotal` 是用户口径的合计 =
+//   主会话 + 其全部 subagent/teammate 后代（嵌套、按会话 id 去重；同一轮时间窗；
+//   fork 继承前缀 seq < inheritedEventCount 不计；读不到/样本残缺 → roundTokensComplete=false，
+//   只报已知下限，不把缺失当 0）。`roundTokensComplete` 缺省（旧 Host / 无合计）时 Client 不声称合计。
 // - 上下文占用：最近一次 provider usage 的 prompt 侧 token（input + cache read/write）
 //   / 最近一条 `request/context.contextWindow`，与 DSH contextOccupancy 同一百分比算法。
 // - 会话是否仍在跑 = 当前轮最后一次 `turn/start` 晚于最后一次 `turn/end`，并用 sessions 服务是否仍持有
@@ -13,7 +17,7 @@
 import type { CordisContext, SessionEventLike } from '../dsh-types.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { TaskRecord } from '../schema.ts'
-import { isSessionLive, readSessionEvents } from '../session/session-records.ts'
+import { isSessionLive, readSessionLog, type SessionLogRead } from '../session/session-records.ts'
 import { findWorkLink } from '../trigger/status.ts'
 import {
   ACTIVITY_ERROR_SESSION_STOPPED,
@@ -42,6 +46,17 @@ export interface TaskRoundRuntime {
   steps: number
   /** 当前轮累计 provider token 用量（input + cache read/write + output）；无有效 usage 样本时缺省。 */
   roundTokens?: number
+  /**
+   * 当前轮合计 = 主会话 + 全部 subagent/teammate 后代（嵌套、去重、同一轮时间窗）的 token 用量。
+   * 无有效 usage 样本时缺省；旧 Host 不返回该字段时 Client 回退 roundTokens（只标「本轮已用」）。
+   */
+  roundTokensTotal?: number
+  /** roundTokensTotal 是否完整：true=已枚举全部后代且每个会话用量已读到；false=已知下限（有缺失）。 */
+  roundTokensComplete?: boolean
+  /** 后代（子 agent / teammate）当前轮已知用量合计；无可计后代 usage 时缺省。 */
+  roundTokensSubagents?: number
+  /** 后代中用量样本缺失（日志读不到 / usage 字段无效）的会话数；仅在能枚举后代时给出。 */
+  roundTokensMissing?: number
   /** 当前会话上下文占用 0..100（最近请求 prompt / 最近 window）；缺分子或窗口时缺省。 */
   contextPct?: number
   /** 最近一次 provider usage 的 prompt 侧 token（input + cache read + cache write）。 */
@@ -78,6 +93,14 @@ interface RuntimeState extends TaskRoundRuntime {
   lastEventAt: number
   /** 当前轮内上一次计入的 usage（用于同 turn+step 替换 / retry 重置）。 */
   lastUsage?: RoundUsageRef
+  /** 当前轮后代会话用量；键集合 = 已枚举到的全部后代（不含主会话）。 */
+  descendants: Map<string, DescendantUsage>
+  /** 是否成功枚举过后代清单（false/缺省 = 不可知：旧宿主无 subagents 服务 / 列举失败）。 */
+  descendantsKnown: boolean
+  /** 主会话日志读失败或本轮 usage 事件存在但样本无效 → 主会话用量未知。 */
+  mainMissing: boolean
+  /** 正在进行的后代刷新（同一任务并发去重）。 */
+  refreshingDescendants?: Promise<unknown>
 }
 
 interface RuntimeDeps {
@@ -86,9 +109,13 @@ interface RuntimeDeps {
   now?: () => number
   /** 统计变化后通知看板（Host 广播 task.updated 的轻量子集）。 */
   onRuntime?: (taskId: string) => void
-  /** 测试注入：默认 isSessionLive/readSessionEvents。 */
+  /** 测试注入：默认 isSessionLive/readSessionLog。 */
   sessionLive?: (ctx: CordisContext, sessionId: string) => Promise<boolean>
   readEvents?: (ctx: CordisContext, sessionId: string) => Promise<SessionEventLike[]>
+  /** 测试注入：读取会话日志 + false 继承前缀（默认 readSessionLog）；undefined=读不到。 */
+  readLog?: (ctx: CordisContext, sessionId: string) => Promise<SessionLogRead | undefined>
+  /** 测试注入：枚举根会话的全部 subagent/teammate 后代 id（含嵌套、去重；undefined=不可枚举）。 */
+  listDescendants?: (ctx: CordisContext, rootSessionId: string) => Promise<readonly string[] | undefined>
   /** 测试注入：工具事件合并推送的定时器（默认全局 setTimeout）。 */
   setTimer?: (fn: () => void, ms: number) => unknown
   clearTimer?: (handle: unknown) => void
@@ -101,6 +128,7 @@ export const RUNTIME_NOTIFY_WINDOW_MS = 150
 const RUNTIME_EVENT_TYPES = new Set([
   'turn/start', 'step/start', 'turn/end', 'tool/call', 'tool/result',
   'assistant/message', 'assistant/attempt', 'llm/retry-started', 'request/context',
+  'subagent/catalog',
 ])
 
 const eventTime = (event: SessionEventLike): number => (typeof event.time === 'number' && Number.isFinite(event.time) ? event.time : 0)
@@ -203,6 +231,66 @@ function clearRoundUsageOnRetry(target: RoundUsageCarrier, event: SessionEventLi
   if (previous.turn === data.turn && previous.step === data.step) delete target.lastUsage
 }
 
+/** 一个后代会话（subagent/teammate）的当前轮用量状态。 */
+interface DescendantUsage extends RoundUsageCarrier {
+  lastSeq: number
+  lastEventAt: number
+  /** fork 继承前缀长度（seq < inheritedEventCount 的事件属于父会话，不计）。 */
+  inheritedEventCount: number
+  /** 本轮出现过 assistant/message|assistant/attempt（即使样本无效）。 */
+  sawUsageEvent: boolean
+  /** 日志读不到：用量未知（缺失，不得当 0）。 */
+  missing: boolean
+}
+
+export interface SessionRoundTokenFold {
+  /** 当前轮合计（无有效 usage 样本时缺省）。 */
+  tokens?: number
+  lastUsage?: RoundUsageRef
+  /** 当前轮内出现过 usage 载体事件；true 而 tokens 缺省 = 样本缺失。 */
+  sawUsageEvent: boolean
+}
+
+/**
+ * 单个会话的当前轮 token fold（与主会话既有口径完全相同：input + cacheRead + cacheWrite + output，
+ * 同 turn+step 替换，retry-started 清替换槽；不读历史累计）。
+ * `inheritedEventCount` = fork 继承前缀长度：seq 落在前缀里的事件属于父会话，排除以免重复计数。
+ */
+export function foldSessionRoundTokens(
+  events: readonly SessionEventLike[],
+  roundStartAt: number,
+  inheritedEventCount = 0,
+): SessionRoundTokenFold {
+  const carrier: RoundUsageCarrier = {}
+  let sawUsageEvent = false
+  const relevant = events
+    .filter((event) => {
+      const type = event.type ?? ''
+      return type === 'assistant/message' || type === 'assistant/attempt' || type === 'llm/retry-started'
+    })
+    .filter((event) => {
+      if (!(inheritedEventCount > 0)) return true
+      // seq 缺失的旧 fake 事件无法判定归属，保留；真实日志恒有 seq（从 0 开始，0 是合法 seq）。
+      return typeof event.seq !== 'number' || !Number.isFinite(event.seq) || event.seq >= inheritedEventCount
+    })
+    .sort((left, right) => eventTime(left) - eventTime(right) || eventSeq(left) - eventSeq(right))
+  for (const event of relevant) {
+    if (eventTime(event) < roundStartAt) continue
+    if (event.type === 'llm/retry-started') {
+      clearRoundUsageOnRetry(carrier, event)
+      continue
+    }
+    sawUsageEvent = true
+    const sample = usageSampleOf(event)
+    if (sample !== undefined) applyRoundUsage(carrier, event, sample)
+  }
+  return {
+    ...(carrier.roundTokens !== undefined ? { tokens: carrier.roundTokens } : {}),
+    ...(carrier.lastUsage !== undefined ? { lastUsage: carrier.lastUsage } : {}),
+    sawUsageEvent,
+  }
+}
+
 /** 上下文占用：最近一条 provider usage（session 级）与最近一条 request/context（last-wins）。 */
 function applyContextUsage(target: ContextUsageCarrier, event: SessionEventLike, sample: TokenUsageSample | undefined): void {
   if (event.type === 'request/context') {
@@ -238,6 +326,7 @@ interface ComputedRuntime {
   endedAt?: number
   steps: number
   roundTokens?: number
+  roundSawUsageEvent: boolean
   contextPct?: number
   contextUsedTokens?: number
   contextWindowTokens?: number
@@ -257,6 +346,8 @@ export function computeRoundRuntime(input: {
   sessionLive: boolean
   now: number
   lastActivityAt?: number
+  /** fork 继承前缀长度（只影响 token fold，不改 step/turn/context 口径）。 */
+  inheritedEventCount?: number
 }): ComputedRuntime {
   const relevant = input.events
     .filter((event) => RUNTIME_EVENT_TYPES.has(event.type ?? ''))
@@ -268,7 +359,6 @@ export function computeRoundRuntime(input: {
   let turnStateKnown = false
   let lastSeq = 0
   let lastEventAt = 0
-  const roundUsage: RoundUsageCarrier = {}
   const contextUsage: ContextUsageCarrier = {}
   for (const event of relevant) {
     const at = eventTime(event)
@@ -287,12 +377,9 @@ export function computeRoundRuntime(input: {
       lastEndAt = Math.max(lastEndAt, at)
     } else if (event.type === 'step/start') {
       steps += 1
-    } else if (event.type === 'llm/retry-started') {
-      clearRoundUsageOnRetry(roundUsage, event)
-    } else if (sample !== undefined) {
-      applyRoundUsage(roundUsage, event, sample)
     }
   }
+  const tokenFold = foldSessionRoundTokens(input.events, input.roundStartAt, input.inheritedEventCount ?? 0)
   const runningFromEvents = lastStartAt > lastEndAt
   const sessionRunning = input.sessionLive && runningFromEvents
   let endedAt: number | undefined
@@ -305,11 +392,12 @@ export function computeRoundRuntime(input: {
     startedAt: startedAt > 0 ? startedAt : input.roundStartAt,
     ...(endedAt !== undefined ? { endedAt } : {}),
     steps,
-    ...(roundUsage.roundTokens !== undefined ? { roundTokens: roundUsage.roundTokens } : {}),
+    ...(tokenFold.tokens !== undefined ? { roundTokens: tokenFold.tokens } : {}),
+    roundSawUsageEvent: tokenFold.sawUsageEvent,
     ...(contextUsage.contextPct !== undefined ? { contextPct: contextUsage.contextPct } : {}),
     ...(contextUsage.contextUsedTokens !== undefined ? { contextUsedTokens: contextUsage.contextUsedTokens } : {}),
     ...(contextUsage.contextWindowTokens !== undefined ? { contextWindowTokens: contextUsage.contextWindowTokens } : {}),
-    ...(roundUsage.lastUsage !== undefined ? { lastUsage: roundUsage.lastUsage } : {}),
+    ...(tokenFold.lastUsage !== undefined ? { lastUsage: tokenFold.lastUsage } : {}),
     sessionRunning,
     sessionLive: input.sessionLive,
     turnStateKnown,
@@ -334,6 +422,10 @@ function viewOf(state: RuntimeState, now: number): TaskRoundRuntime {
     elapsedMs,
     steps: state.steps,
     ...(state.roundTokens !== undefined ? { roundTokens: state.roundTokens } : {}),
+    ...(state.roundTokensTotal !== undefined ? { roundTokensTotal: state.roundTokensTotal } : {}),
+    ...(state.roundTokensComplete !== undefined ? { roundTokensComplete: state.roundTokensComplete } : {}),
+    ...(state.roundTokensSubagents !== undefined ? { roundTokensSubagents: state.roundTokensSubagents } : {}),
+    ...(state.roundTokensMissing !== undefined ? { roundTokensMissing: state.roundTokensMissing } : {}),
     ...(state.contextPct !== undefined ? { contextPct: state.contextPct } : {}),
     ...(state.contextUsedTokens !== undefined ? { contextUsedTokens: state.contextUsedTokens } : {}),
     ...(state.contextWindowTokens !== undefined ? { contextWindowTokens: state.contextWindowTokens } : {}),
@@ -350,12 +442,154 @@ function viewOf(state: RuntimeState, now: number): TaskRoundRuntime {
  * 每个 running 任务首次被快照/事件触及时读一次完整日志水合；之后按 turn/step 事件增量更新并广播。
  * 进程重启后由下一次快照的 ensure() 重新水合（不依赖内存里是否见过 turn/start）。
  */
+/**
+ * 默认后代枚举：ctx.subagents.listDescendants(root) → 去重 id（含嵌套、diagnostic 行也保留，
+ * 它们本身是父 catalog 记录的 child id；读不到日志时按缺失降级）。
+ * 旧宿主没有 subagents 服务 / 调用失败 → undefined（不可枚举，不猜）。
+ */
+async function defaultListDescendants(ctx: CordisContext, rootSessionId: string): Promise<readonly string[] | undefined> {
+  let service: { listDescendants?: (rootSessionId: string) => Promise<unknown> } | undefined
+  try {
+    service = ctx.get('subagents') as { listDescendants?: (rootSessionId: string) => Promise<unknown> } | undefined
+  } catch {
+    service = undefined
+  }
+  if (service?.listDescendants === undefined) return undefined
+  try {
+    const rows = await service.listDescendants(rootSessionId)
+    if (!Array.isArray(rows)) return undefined
+    const ids = new Set<string>()
+    for (const row of rows) {
+      if (!isRecord(row) || typeof row.id !== 'string' || row.id === '' || row.id === rootSessionId) continue
+      ids.add(row.id)
+    }
+    return [...ids]
+  } catch {
+    return undefined
+  }
+}
+
 export function createTaskRuntimeTracker(deps: RuntimeDeps): TaskRuntimeTracker {
   const now = deps.now ?? (() => Date.now())
   const sessionLive = deps.sessionLive ?? isSessionLive
-  const readEvents = deps.readEvents ?? readSessionEvents
+  const readLog: (ctx: CordisContext, sessionId: string) => Promise<SessionLogRead | undefined> = deps.readLog
+    ?? (deps.readEvents !== undefined
+      ? async (ctx, sessionId) => ({ events: await deps.readEvents!(ctx, sessionId), inheritedEventCount: 0 })
+      : readSessionLog)
+  const listDescendants = deps.listDescendants ?? defaultListDescendants
   const states = new Map<string, RuntimeState>()
   const hydrating = new Map<string, Promise<RuntimeState | undefined>>()
+
+  const safeReadLog = async (sessionId: string): Promise<SessionLogRead | undefined> => {
+    try {
+      return await readLog(deps.ctx, sessionId)
+    } catch {
+      return undefined
+    }
+  }
+
+  /** 后代 state 由完整日志折出（含 lastSeq 水位，水合已含的事件不重复累计）。 */
+  const usageFromLog = (log: SessionLogRead, roundStartAt: number): DescendantUsage => {
+    const fold = foldSessionRoundTokens(log.events, roundStartAt, log.inheritedEventCount)
+    let lastSeq = 0
+    let lastEventAt = 0
+    for (const event of log.events) {
+      lastSeq = Math.max(lastSeq, eventSeq(event))
+      lastEventAt = Math.max(lastEventAt, eventTime(event))
+    }
+    return {
+      ...(fold.tokens !== undefined ? { roundTokens: fold.tokens } : {}),
+      ...(fold.lastUsage !== undefined ? { lastUsage: fold.lastUsage } : {}),
+      lastSeq,
+      lastEventAt,
+      inheritedEventCount: log.inheritedEventCount,
+      sawUsageEvent: fold.sawUsageEvent,
+      missing: false,
+    }
+  }
+
+  /** 主会话 + 全部可计后代重新算合计；读不到/样本无效的会话只计缺失，不伪造 0。 */
+  const recomputeTokenAggregate = (state: RuntimeState): void => {
+    let descendantsSum = 0
+    let descendantsHaveUsage = false
+    let missing = 0
+    for (const usage of state.descendants.values()) {
+      if (usage.missing || (usage.roundTokens === undefined && usage.sawUsageEvent)) {
+        missing += 1
+        continue
+      }
+      if (usage.roundTokens !== undefined) {
+        descendantsSum += usage.roundTokens
+        descendantsHaveUsage = true
+      }
+    }
+    if (state.descendantsKnown) state.roundTokensMissing = missing
+    else delete state.roundTokensMissing
+    if (descendantsHaveUsage) state.roundTokensSubagents = descendantsSum
+    else delete state.roundTokensSubagents
+    const mainHasUsage = state.roundTokens !== undefined
+    if (!mainHasUsage && !descendantsHaveUsage) {
+      delete state.roundTokensTotal
+      delete state.roundTokensComplete
+      return
+    }
+    state.roundTokensTotal = (mainHasUsage ? state.roundTokens ?? 0 : 0) + descendantsSum
+    state.roundTokensComplete = state.descendantsKnown && !state.mainMissing && missing === 0
+  }
+
+  /** 枚举后代并读取新发现后代的完整日志；已有后代保留水位状态（增量不丢）。 */
+  const loadDescendants = async (state: RuntimeState, rootSessionId: string): Promise<void> => {
+    let ids: readonly string[] | undefined
+    try {
+      ids = await listDescendants(deps.ctx, rootSessionId)
+    } catch {
+      ids = undefined
+    }
+    if (ids === undefined) {
+      state.descendantsKnown = false
+      recomputeTokenAggregate(state)
+      return
+    }
+    const next = new Map<string, DescendantUsage>()
+    const fresh: string[] = []
+    const seen = new Set<string>()
+    for (const raw of ids) {
+      if (typeof raw !== 'string' || raw === '' || raw === rootSessionId || seen.has(raw)) continue
+      seen.add(raw)
+      const existing = state.descendants.get(raw)
+      if (existing !== undefined) {
+        next.set(raw, existing)
+      } else {
+        // 先放占位（缺失）：并发到达的新事件会触发单会话重读；读取成功后替换。
+        next.set(raw, {
+          lastSeq: 0, lastEventAt: 0, inheritedEventCount: 0, sawUsageEvent: false, missing: true,
+        })
+        fresh.push(raw)
+      }
+    }
+    state.descendantsKnown = true
+    state.descendants = next
+    const loaded = await Promise.all(fresh.map(async (id) => ({ id, log: await safeReadLog(id) })))
+    for (const { id, log } of loaded) {
+      if (log === undefined) continue // 保持 missing 占位（缺失）
+      state.descendants.set(id, usageFromLog(log, state.roundStartAt))
+    }
+    recomputeTokenAggregate(state)
+  }
+
+  const refreshDescendants = async (state: RuntimeState, rootSessionId: string): Promise<void> => {
+    if (state.refreshingDescendants !== undefined) {
+      await state.refreshingDescendants
+      return
+    }
+    const pending = loadDescendants(state, rootSessionId)
+      .catch(() => undefined)
+      .finally(() => {
+        if (state.refreshingDescendants === pending) delete state.refreshingDescendants
+      })
+    state.refreshingDescendants = pending
+    await pending
+  }
 
   const hydrate = async (task: TaskRecord): Promise<RuntimeState | undefined> => {
     if (task.status !== 'running' || (task.primarySessionId ?? '') === '') {
@@ -366,22 +600,38 @@ export function createTaskRuntimeTracker(deps: RuntimeDeps): TaskRuntimeTracker 
     const roundStartAt = roundStartAtOf(deps.stores, task)
     const sessionId = task.primarySessionId ?? ''
     const at = now()
-    let events: SessionEventLike[] = []
     let live = false
-    try {
-      [events, live] = await Promise.all([readEvents(deps.ctx, sessionId), sessionLive(deps.ctx, sessionId)])
-    } catch {
-      // 读日志/会话服务失败：本轮按未知处理，不显示补投；卡片仍可显示 0 步。
-      events = []
-      live = false
+    let log: SessionLogRead | undefined
+    if (deps.readEvents !== undefined && deps.readLog === undefined) {
+      // 旧测试注入的 readEvents 只返回事件：保持原 Promise.all 语义（读失败 → 空日志）。
+      try {
+        const [events, liveResult] = await Promise.all([deps.readEvents(deps.ctx, sessionId), sessionLive(deps.ctx, sessionId)])
+        log = { events, inheritedEventCount: 0 }
+        live = liveResult
+      } catch {
+        log = undefined
+        live = false
+      }
+    } else {
+      try {
+        const [logResult, liveResult] = await Promise.allSettled([safeReadLog(sessionId), sessionLive(deps.ctx, sessionId)])
+        log = logResult.status === 'fulfilled' ? logResult.value : undefined
+        live = liveResult.status === 'fulfilled' ? liveResult.value : false
+      } catch {
+        log = undefined
+        live = false
+      }
     }
+    const events: SessionEventLike[] = log?.events ?? []
     const computed = computeRoundRuntime({
       events,
       roundStartAt,
       sessionLive: live,
       now: at,
       ...(task.lastActivityAt !== undefined ? { lastActivityAt: task.lastActivityAt } : {}),
+      ...(log !== undefined ? { inheritedEventCount: log.inheritedEventCount } : {}),
     })
+    const mainMissing = log === undefined || (computed.roundTokens === undefined && computed.roundSawUsageEvent)
     const state: RuntimeState = {
       round,
       startedAt: computed.startedAt,
@@ -400,8 +650,13 @@ export function createTaskRuntimeTracker(deps: RuntimeDeps): TaskRuntimeTracker 
       lastSeq: computed.lastSeq,
       lastEventAt: computed.lastEventAt,
       activity: computed.activity,
+      descendants: new Map(),
+      descendantsKnown: false,
+      mainMissing,
     }
+    recomputeTokenAggregate(state)
     states.set(task.id, state)
+    await loadDescendants(state, sessionId)
     return state
   }
 
@@ -421,6 +676,10 @@ export function createTaskRuntimeTracker(deps: RuntimeDeps): TaskRuntimeTracker 
       }
       state = await pending
       if (state === undefined) return undefined
+    }
+    // 上次枚举失败（服务尚未就绪/瞬时错）时在下次快照重试；成功后靠 catalog 事件刷新。
+    if (state.descendantsKnown !== true) {
+      await refreshDescendants(state, task.primarySessionId ?? '')
     }
     // 每次快照都复核 live：宿主重启/会话被停掉时内存事件不会重放。
     let live = false
@@ -491,8 +750,18 @@ export function createTaskRuntimeTracker(deps: RuntimeDeps): TaskRuntimeTracker 
     const type = event.type ?? ''
     if (!RUNTIME_EVENT_TYPES.has(type)) return
     const found = findWorkLink(deps.stores, sessionId)
-    if (found === undefined) return
-    const task = deps.stores.tasks.get(found.taskId)
+    let taskId = found?.taskId
+    if (taskId === undefined) {
+      // 子会话事件：没有 work link，但可能挂在某个 running 任务的 descendants 里。
+      for (const [candidateId, candidateState] of states) {
+        if (candidateState.descendants.has(sessionId)) {
+          taskId = candidateId
+          break
+        }
+      }
+    }
+    if (taskId === undefined) return
+    const task = deps.stores.tasks.get(taskId)
     if (task === undefined) return
     const ensured = await ensure(task)
     if (ensured === undefined) return
@@ -500,6 +769,46 @@ export function createTaskRuntimeTracker(deps: RuntimeDeps): TaskRuntimeTracker 
     if (state === undefined) return
     const seq = eventSeq(event)
     const at = eventTime(event) || now()
+
+    // 子会话（subagent/teammate）事件只累计 token 用量：不得改主会话 steps / context / activity。
+    if (sessionId !== (task.primarySessionId ?? '')) {
+      let usage = state.descendants.get(sessionId)
+      if (usage === undefined) return
+      if (usage.missing) {
+        // 之前日志读不到：新事件说明会话可读了，重读完整日志恢复（不当缺失 0）。
+        const log = await safeReadLog(sessionId)
+        if (log === undefined) return
+        usage = usageFromLog(log, state.roundStartAt)
+        state.descendants.set(sessionId, usage)
+        recomputeTokenAggregate(state)
+      }
+      if (seq > 0 && seq <= usage.lastSeq) return
+      if (seq === 0 && at <= usage.lastEventAt) return
+      if (seq > 0) usage.lastSeq = seq
+      usage.lastEventAt = Math.max(usage.lastEventAt, at)
+      if (type === 'subagent/catalog') {
+        // 嵌套：子会话又发现了孙级 → 整棵树重新枚举（已有后代保留水位）。
+        await refreshDescendants(state, task.primarySessionId ?? '')
+        deps.onRuntime?.(task.id)
+        return
+      }
+      if (type !== 'assistant/message' && type !== 'assistant/attempt' && type !== 'llm/retry-started') return
+      const inheritedPrefix = typeof event.seq === 'number' && Number.isFinite(event.seq)
+        && usage.inheritedEventCount > 0 && event.seq < usage.inheritedEventCount
+      if (!inheritedPrefix && at >= state.roundStartAt) {
+        if (type === 'llm/retry-started') {
+          clearRoundUsageOnRetry(usage, event)
+        } else {
+          usage.sawUsageEvent = true
+          const sample = usageSampleOf(event)
+          if (sample !== undefined) applyRoundUsage(usage, event, sample)
+        }
+      }
+      recomputeTokenAggregate(state)
+      deps.onRuntime?.(task.id)
+      return
+    }
+
     // 水合时已经把这条事件算进去时跳过，避免 step / tool 重复计数。
     if (seq > 0 && seq <= state.lastSeq) return
     if (seq === 0 && at <= state.lastEventAt) return
@@ -534,6 +843,11 @@ export function createTaskRuntimeTracker(deps: RuntimeDeps): TaskRuntimeTracker 
     } else if (type === 'assistant/message') {
       activity.lastReplyAt = at
     }
+    if (type === 'subagent/catalog') {
+      // 主会话 catalog 增员 / 孙级目录变化：刷新整棵后代树并读新后代的完整日志。
+      await refreshDescendants(state, task.primarySessionId ?? '')
+    }
+    recomputeTokenAggregate(state)
     activity.lastEventAt = Math.max(activity.lastEventAt ?? 0, at)
     refreshActivityPhase(activity, {
       sessionRunning: state.sessionRunning,

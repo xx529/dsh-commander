@@ -1,0 +1,15 @@
+(node:83368) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+1440-light-natural: pass=60 fail=0 cards=8
+1440-light-252: pass=60 fail=0 cards=8
+1440-light-220: pass=60 fail=0 cards=8
+1440-light-196: pass=60 fail=0 cards=8
+1440-light-164: pass=60 fail=0 cards=8
+1440-dark-natural: pass=60 fail=0 cards=8
+1440-dark-252: pass=60 fail=0 cards=8
+1440-dark-220: pass=60 fail=0 cards=8
+1440-dark-196: pass=60 fail=0 cards=8
+1440-dark-164: pass=60 fail=0 cards=8
+1024-light-natural: pass=60 fail=0 cards=8
+1024-dark-natural: pass=60 fail=0 cards=8
+geometry: 720/720 checks passed → /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/task-card-round-tokens-total-2026-12-29/evidence/geometry.json

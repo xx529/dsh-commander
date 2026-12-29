@@ -524,16 +524,39 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
         valueClassName="dshc-board-card-steps"
       />,
     )
-    if (runtime.roundTokens !== undefined) {
-      const tokensExact = runtime.roundTokens.toLocaleString('en-US')
-      const tokenTitle = runtime.contextWindowTokens === undefined
-        ? t('board.card.tokenHint', { tokens: tokensExact })
-        : t('board.card.tokenHintWindow', { tokens: tokensExact, window: runtime.contextWindowTokens.toLocaleString('en-US') })
+    // 本轮 token：新 Host 给 roundTokensTotal（主会话 + 子 agent + teammate 合计）；
+    // 旧 Host 只有 roundTokens（主会话）→ 回退旧文案，不冒充合计。缺数据（complete=false）显示 ≥ 下限。
+    const roundTokenValue = runtime.roundTokensTotal ?? runtime.roundTokens
+    if (roundTokenValue !== undefined) {
+      const aggregate = runtime.roundTokensTotal !== undefined
+      const partial = aggregate && runtime.roundTokensComplete === false
+      const tokensExact = roundTokenValue.toLocaleString('en-US')
+      const windowExact = runtime.contextWindowTokens?.toLocaleString('en-US')
+      let tokenTitle: string
+      if (!aggregate) {
+        tokenTitle = windowExact === undefined
+          ? t('board.card.tokenHint', { tokens: tokensExact })
+          : t('board.card.tokenHintWindow', { tokens: tokensExact, window: windowExact })
+      } else if (partial) {
+        if (runtime.roundTokensMissing === undefined) {
+          tokenTitle = windowExact === undefined
+            ? t('board.card.tokenHintTotalPartialUnknown', { tokens: tokensExact })
+            : t('board.card.tokenHintTotalPartialUnknownWindow', { tokens: tokensExact, window: windowExact })
+        } else {
+          tokenTitle = windowExact === undefined
+            ? t('board.card.tokenHintTotalPartial', { tokens: tokensExact, missing: String(runtime.roundTokensMissing) })
+            : t('board.card.tokenHintTotalPartialWindow', { tokens: tokensExact, missing: String(runtime.roundTokensMissing), window: windowExact })
+        }
+      } else {
+        tokenTitle = windowExact === undefined
+          ? t('board.card.tokenHintTotal', { tokens: tokensExact })
+          : t('board.card.tokenHintTotalWindow', { tokens: tokensExact, window: windowExact })
+      }
       metrics.push(
         <BoardMetric
           key="tokens"
           kind="tokens"
-          value={formatTokenCount(runtime.roundTokens)}
+          value={partial ? `≥${formatTokenCount(roundTokenValue)}` : formatTokenCount(roundTokenValue)}
           title={tokenTitle}
           icon={<BoardMetricIcon kind="tokens" />}
           valueClassName="dshc-board-card-tokens"

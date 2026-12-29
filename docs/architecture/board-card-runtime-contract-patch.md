@@ -89,12 +89,39 @@ runtime?: {
 }
 ```
 
-### 5.1 当前轮 token 用量
+### 5.1 当前轮 token 用量（主会话，既有字段）
 
 - **数据源**：主会话事件的 `assistant/message.data.usage`（或同一事件内嵌 `stream` 的最后一个 `usage` chunk），以及 `assistant/attempt` 内嵌 stream 的最后一个 `usage` chunk。字段为 DSH `TokenUsage`：`inputTokens`、`outputTokens`、可选 `cacheReadTokens` / `cacheWriteTokens`。
 - **口径**：`roundTokens = uncachedInputTokens + cacheReadTokens + cacheWriteTokens + outputTokens`（`reasoningTokens` 已含在 output 内，不重复加）。只累计当前任务轮事件，即 `event.time >= roundStartAt`（优先本轮 `dispatch.createdAt`，缺省 `task.createdAt`；与步数同源）。跨该轮全部 turn 累加，不取全会话 `tokenUsage` 投影的累计值。
 - **替换/重试**：同一 `turn + step` 的后续样本替换前一样本；收到 `llm/retry-started` 后清空替换槽，重试 attempt 的用量再次累加。与 DSH `@deepseek-ai/dsh-token-meter` 的 `tokenUsage` 投影 fold 同语义。
 - **实时刷新**：既有 `session/event` 订阅新增消费 `assistant/attempt`、`llm/retry-started`（以及既有 `assistant/message`）；结算事件到达即更新并走既有 `task.updated` 整行推送。步数在 `step/start` 立即 +1；token 在模型调用结算（`assistant/message` / `assistant/attempt`）时立即刷新。无有效样本（旧 Host / 无 usage / 流式未结算）时为 `undefined`，Client 显示 `—`。
+
+### 5.1.1 当前轮 token 合计 = 主会话 + 子 agent + teammate（v0.5.40 加法）
+
+用户口径：任务卡「本轮 token 用量」不是只统计主会话，而是当前主会话本轮 + 它的全部子 agent（subagent）与 teammate 本轮用量的总和。`roundTokens` 保留主会话既有口径；新增以下可选只读字段（旧 Host 缺省）：
+
+```ts
+runtime?: {
+  // …既有字段不变…
+  roundTokensTotal?: number      // 合计：主会话 + 全部后代（子 agent/teammate）当前轮已知用量；无有效样本时缺省
+  roundTokensComplete?: boolean  // true = 已枚举全部后代且每个会话用量都读到；false = 已知下限（有缺失/清单不完整）
+  roundTokensSubagents?: number  // 后代（子 agent / teammate）当前轮已知用量合计；无可计后代 usage 时缺省
+  roundTokensMissing?: number    // 后代中样本缺失的会话数（仅在能枚举后代时给出）
+}
+```
+
+- **后代清单（数据源）**：`ctx.subagents.listDescendants(rootSessionId)`（DSH 0.3.0-rc.5；只读 live/cached catalog，不加载 Agent）。返回根的全部可达后代：任意 depth、任意 mode（continuable / one-shot / external / unknown），按 Session id 去重；排除根自身。teammate 在 rc.5 中是 Team 开启时的 continuable 后代（**teammate ⊆ subagent**，无独立实体），所以「主会话 + 子 agent + teammate」按后代 id 的并集合计，每个会话只计一次。
+- **每会话日志与继承前缀**：`sessionQuery.readSession(sessionId)` 的 `SessionLogSnapshot` 同时给 `events` 与 `inheritedEventCount`；回退 live `sessions.get()`（缺字段按 0）。对每个会话（含主会话）的 token fold 过滤 `seq < inheritedEventCount` 的 fork 继承前缀 —— 该前缀是父会话历史的拷贝（保留旧时间戳与 seq），不排除会把父会话用量重复计进合计。
+- **轮次归属**：所有会话用同一个 `roundStartAt`（优先本轮 `dispatch.createdAt`，缺省 `task.createdAt`）；只计 `event.time >= roundStartAt` 的当前轮事件，跨该轮全部 turn 累加。之前轮次的子会话用量、本轮开始前的历史都不计；**不取** `tokenUsage` 会话累计投影。
+- **同口径**：每个会话使用与 §5.1 完全相同的 fold：`inputTokens + cacheReadTokens + cacheWriteTokens + outputTokens`（`reasoningTokens` 已在 output 内，不重复加）；同一 `turn+step` 的后续样本（attempt → message 等）替换前一样本；`llm/retry-started` 清替换槽，重试样本再次累加。
+- **去重**：后代 id 集合去重（同时跳过根自身）；每个会话维护独立 `lastSeq` 水位，水合日志已含的事件与随后重放的同一 seq 不重复累计；同一 attempt 的 stream usage 与最终 message 走同 turn+step 替换；子会话同时被列为 subagent 与 teammate 只计一次。
+- **实时刷新**：既有 `session/event` 订阅把子会话事件路由到所属 running 任务（按已枚举后代 id）。子会话的 `assistant/message` / `assistant/attempt` / `llm/retry-started` 只更新合计，**不改主会话的 steps / startedAt / sessionRunning / contextPct / activity**。主会话或后代上的 `subagent/catalog` 事件触发整棵后代树重枚举，并补读新发现后代的完整日志（含此前已发生的事件）；`ensure` 在清单不可枚举时重试枚举。
+- **缺失降级（不伪造 0）**：
+  - 可读但本轮没有 usage 事件的后代 → 已知贡献 0（合法）。
+  - 后代日志读不到；或本轮有 `assistant/message`/`assistant/attempt` 事件但无有效 `usage` 样本 → 该会话计入 `roundTokensMissing`，`roundTokensComplete=false`，合计只报已知部分（Client 显示 `≥` 下限并写缺失数）。
+  - 主会话日志读不到 / 主会话本轮有 usage 事件但样本无效 → `complete=false`（主会话未知）。主会话与后代都无有效样本 → `roundTokensTotal` 缺省（Client 沿用不显示 token 指标，不显示假 0）。
+  - `subagents` 服务缺失（旧 DSH）/ `listDescendants` 抛错或非数组 → 后代清单未知：`roundTokensComplete=false`、`roundTokensMissing` 缺省、`roundTokensTotal` 只含主会话（Client 显示 `≥` 并注「子会话清单不完整」）。
+- **Client 展示**：`roundTokenValue = runtime.roundTokensTotal ?? runtime.roundTokens`；`runtime.roundTokensTotal === undefined`（旧 Host）→ 旧 `board.card.tokenHint*` 文案（「本轮已用…」，不声称合计）。新 Host → tooltip 写明「主会话 + 子 agent + teammate 合计」；`roundTokensComplete === false` → 数值加 `≥` 前缀，tooltip 写已知下限与缺失数（缺 `roundTokensMissing` 时写子会话清单不完整）。保留 `contextWindowTokens` 后缀；不改上下文百分比、轮次标签、其它指标与布局规则。
 
 ### 5.2 会话上下文占用百分比
 

@@ -1,0 +1,96 @@
+{
+  "at": "2026-12-29T13:39:00.285Z",
+  "task": {
+    "id": "task_my8fvmqvb03122",
+    "title": "调研dsh-commander跨实例的Agent协议与架构",
+    "status": "review",
+    "round": 3,
+    "primarySessionId": "session-381b7bec-d01c-4bcc-ba1c-f8ec69d9ea55"
+  },
+  "roundStartAt": 1798538312655,
+  "before": {
+    "label": "主会话本轮（旧 roundTokens）",
+    "tokens": 38192989,
+    "roundUsageEvents": 62
+  },
+  "after": {
+    "label": "主会话 + 子 agent/teammate 合计（新 roundTokensTotal）",
+    "tokens": 54210947,
+    "subagentsTokens": 16017958,
+    "missing": 0,
+    "complete": true
+  },
+  "descendants": [
+    {
+      "id": "a8531075-be87-4a24-8f48-12df8e08290a",
+      "depth": 1,
+      "mode": "continuable",
+      "readable": true,
+      "inheritedEventCount": 0,
+      "eventCount": 263,
+      "roundUsageEvents": 19,
+      "tokens": 2992513,
+      "allUsageFieldsValid": true
+    },
+    {
+      "id": "13948d9d-6f34-4c74-be9c-0fde92db17e1",
+      "depth": 1,
+      "mode": "continuable",
+      "readable": true,
+      "inheritedEventCount": 0,
+      "eventCount": 205,
+      "roundUsageEvents": 26,
+      "tokens": 3929184,
+      "allUsageFieldsValid": true
+    },
+    {
+      "id": "f4825096-ef28-483d-8861-9d6acd53eae1",
+      "depth": 1,
+      "mode": "continuable",
+      "readable": true,
+      "inheritedEventCount": 0,
+      "eventCount": 529,
+      "roundUsageEvents": 73,
+      "tokens": 9096261,
+      "allUsageFieldsValid": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "roundStartAt from current-round dispatch",
+      "ok": true,
+      "evidence": "round=3 createdAt=1798538312655"
+    },
+    {
+      "id": "descendant list from live subagentCatalog projection",
+      "ok": true,
+      "evidence": "[\"a8531075-be87-4a24-8f48-12df8e08290a\",\"13948d9d-6f34-4c74-be9c-0fde92db17e1\",\"f4825096-ef28-483d-8861-9d6acd53eae1\"]"
+    },
+    {
+      "id": "main log readable",
+      "ok": true,
+      "evidence": "events=1424"
+    },
+    {
+      "id": "main fold tokens > 0",
+      "ok": true,
+      "evidence": "tokens=38192989 usageEvents=62"
+    },
+    {
+      "id": "a8531075-be87-4a24-8f48-12df8e08290a readable and usage fields valid",
+      "ok": true,
+      "evidence": "roundUsageEvents=19 tokens=2992513"
+    },
+    {
+      "id": "13948d9d-6f34-4c74-be9c-0fde92db17e1 readable and usage fields valid",
+      "ok": true,
+      "evidence": "roundUsageEvents=26 tokens=3929184"
+    },
+    {
+      "id": "f4825096-ef28-483d-8861-9d6acd53eae1 readable and usage fields valid",
+      "ok": true,
+      "evidence": "roundUsageEvents=73 tokens=9096261"
+    }
+  ],
+  "pass": true
+}

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.40 — 2026-12-29
+
+### 修正（任务卡「本轮 token 用量」= 主会话 + 子 agent + teammate 合计）
+
+- **用户口径**：任务卡当前轮使用 token 量不是只统计主会话，而是 = 当前主会话（session）本轮 token 用量 + 它的所有 subagent 与 teammate 本轮 token 用量总和；含嵌套子代理/teammate 链路，排除其他轮/历史累计，不重复计数。
+- **Host 口径**（`query/task-runtime.ts`、`session/session-records.ts`）：
+  - 新增 `readSessionLog`（`sessionQuery.readSession` 的 `SessionLogSnapshot` → `events + inheritedEventCount`）；同会话 token fold 抽成 `foldSessionRoundTokens`。
+  - 新增可选取值字段：`runtime.roundTokensTotal`（合计）、`roundTokensComplete`、`roundTokensSubagents`、`roundTokensMissing`；`runtime.roundTokens` 仍是主会话本轮（旧 Client/旧契约不破坏）。
+  - 后代枚举 = `ctx.subagents.listDescendants(rootSessionId)`（任意 depth、按 Session id 去重、排除根；DSH rc.5 中 teammate ⊆ continuable subagent，按并集每个会话只计一次）。每会话 `event.time >= roundStartAt` 过滤当前轮；`seq < inheritedEventCount` 的 fork 继承前缀排除（防父会话用量被拷贝重复计）。
+  - 沿用既有本轮 token 口径（input + cacheRead + cacheWrite + output；同 turn+step 替换、`llm/retry-started` 清替换槽）与每会话 lastSeq 水位去重；不取会话累计 `tokenUsage` 投影。
+  - 实时：`session/event` 把子会话 usage 事件路由到 running 任务，实时更新合计但不改主会话 steps/contextPct/activity；主会话或后代上的 `subagent/catalog` 触发整棵后代树重枚举并补读新后代日志；`ensure` 在清单不可枚举时重试。
+  - 缺失降级：后代日志读不到或本轮 usage 样本无效 → `roundTokensComplete=false` + `roundTokensMissing`，合计只报已知下限；`subagents` 服务缺失/`listDescendants` 失败 → 清单未知、`complete=false`；无任何有效样本 → `roundTokensTotal` 缺省（不伪造 0）。
+- **Client**（`BoardPage.tsx` / `locales.ts` / `types.ts`）：`roundTokensTotal ?? roundTokens` 显示；`complete=false` 显示 `≥` 前缀；tooltip 写明「主会话 + 子 agent + teammate 合计」（zh/en），部分缺失/清单不完整各有文案与缺失数；旧 Host 仍用旧「本轮已用」文案，不声称合计；保留 `contextWindowTokens` 后缀、上下文百分比、轮次标签与指标顺序/布局规则。
+- **测试**：新增单测 10（合计/跨轮/嵌套/继承前缀/去重/部分缺失/未知清单/无样本/实时 catalog+子会话事件/缺失恢复）＋集成 3（snapshot/SSE/无 subagents 服务）＋Client 4＋新 harness `board-round-tokens.mjs`（22 checks）；Chrome 几何 720/720（明暗 × 1440/1024 × 自然+252/220/196/164）。typecheck PASS；全量单测 **1432/1432**；全量 client harness 见报告；build / verify-bundle PASS。
+- **部署**：Host + Client 均改；安装 v0.5.40 后需用户**手动完全退出并重开 DSH** 生效（未自动重启）。
+
 ## 0.5.39 — 2026-12-29
 
 ### 新增（会话轮换新增「上下文用量阈值」条件）

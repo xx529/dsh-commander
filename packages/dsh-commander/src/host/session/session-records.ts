@@ -449,9 +449,24 @@ export async function isSessionLive(ctx: CordisContext, sessionId: string): Prom
   }
 }
 
-/** 读某会话的完整事件日志；任一步失败回退下一步，全部失败返回空数组。 */
-export async function readSessionEvents(ctx: CordisContext, sessionId: string): Promise<SessionEventLike[]> {
-  if (sessionId === '') return []
+/** 一次成功读到的会话日志（含 fork 继承前缀长度）。`undefined` = 所有读法都失败（未知，不是空日志）。 */
+export interface SessionLogRead {
+  events: SessionEventLike[]
+  /** 继承自 fork 父会话的事件前缀长度：seq < inheritedEventCount 的事件不属于本会话用量。 */
+  inheritedEventCount: number
+}
+
+const inheritedCountOf = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0
+
+/**
+ * 读某会话的完整事件日志 + 继承前缀长度。
+ * - `sessionQuery.readSession()`：`SessionLogSnapshot` 自带 `inheritedEventCount`（live 优先、冷会话可读）。
+ * - 回退 live `sessions.get()`：`Session.inheritedEventCount`；旧宿主无该字段按 0。
+ * - 全部失败返回 `undefined`（调用方必须区分「读不到」与「空日志」，不得把缺失当 0）。
+ */
+export async function readSessionLog(ctx: CordisContext, sessionId: string): Promise<SessionLogRead | undefined> {
+  if (sessionId === '') return undefined
   let query: SessionsQueryService | undefined
   try {
     query = ctx.get('sessionQuery') as SessionsQueryService | undefined
@@ -461,7 +476,9 @@ export async function readSessionEvents(ctx: CordisContext, sessionId: string): 
   if (query?.readSession !== undefined) {
     try {
       const snapshot = await query.readSession(sessionId)
-      if (Array.isArray(snapshot?.events)) return snapshot.events
+      if (Array.isArray(snapshot?.events)) {
+        return { events: snapshot.events, inheritedEventCount: inheritedCountOf(snapshot?.inheritedEventCount) }
+      }
     } catch {
       // 回放校验失败/冷会话不可读：回退 live
     }
@@ -469,10 +486,20 @@ export async function readSessionEvents(ctx: CordisContext, sessionId: string): 
   try {
     const sessions = ctx.get('sessions') as { get?: (id: string) => Promise<SessionLike | undefined> | SessionLike | undefined } | undefined
     const session = await sessions?.get?.(sessionId)
-    if (Array.isArray(session?.events)) return session.events
-    if (typeof session?.snapshotEvents === 'function') return [...session.snapshotEvents()]
+    if (session !== undefined && session !== null) {
+      const inheritedEventCount = inheritedCountOf(session.inheritedEventCount)
+      if (Array.isArray(session.events)) return { events: session.events, inheritedEventCount }
+      if (typeof session.snapshotEvents === 'function') {
+        return { events: [...session.snapshotEvents()], inheritedEventCount }
+      }
+    }
   } catch {
     // ignore：注入与报告校验都按空事件降级
   }
-  return []
+  return undefined
+}
+
+/** 读某会话的完整事件日志；任一步失败回退下一步，全部失败返回空数组。 */
+export async function readSessionEvents(ctx: CordisContext, sessionId: string): Promise<SessionEventLike[]> {
+  return (await readSessionLog(ctx, sessionId))?.events ?? []
 }
