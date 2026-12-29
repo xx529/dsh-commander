@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto'
 import type { ShellStatus } from './supervisor.ts'
 import type { ResolveSessionContext, SessionContextView } from './session-context.ts'
+import { attachDownstreamSignal } from './downstream-signal.ts'
 
 export type ApprovalOutcome = 'allowed-once' | 'rejected' | 'cancelled'
 
@@ -99,7 +100,7 @@ export function createApprovalBridge(options: ApprovalBridgeOptions): ApprovalBr
   const clearTimeoutFn = options.clearTimeout ?? ((handle) => clearTimeout(handle as ReturnType<typeof setTimeout>))
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   const log = options.log ?? (() => {})
-  const pending = new Map<string, { view: ApprovalView; resolve: (outcome: ApprovalOutcome) => void; timer: unknown }>()
+  const pending = new Map<string, { view: ApprovalView; resolve: (outcome: ApprovalOutcome) => void; timer: unknown; withdraw: () => void }>()
   let disposed = false
 
   function settle(id: string, outcome: ApprovalOutcome): boolean {
@@ -108,6 +109,8 @@ export function createApprovalBridge(options: ApprovalBridgeOptions): ApprovalBr
     pending.delete(id)
     clearTimeoutFn(entry.timer)
     entry.resolve(outcome)
+    // 壳已结算：撤回下游 DSH 页内应答者，否则 gateway 的转发事件与页内审批卡会一直挂着。
+    entry.withdraw()
     options.emit('native.approval.resolved', { id })
     return true
   }
@@ -119,6 +122,9 @@ export function createApprovalBridge(options: ApprovalBridgeOptions): ApprovalBr
     const sessionId = text(request.agent?.id)
     const context = sessionId === '' ? undefined : options.resolveContext?.(sessionId)
     const isAsyncContext = context !== undefined && typeof (context as Promise<unknown>).then === 'function'
+    const downstream = attachDownstreamSignal(request, (error) => {
+      log('warn', `approval downstream signal is read-only; in-page card may stay pending: ${String(error)}`)
+    })
     const view: ApprovalView = {
       id,
       toolName: text(request.toolName),
@@ -145,7 +151,12 @@ export function createApprovalBridge(options: ApprovalBridgeOptions): ApprovalBr
       const timer = setTimeoutFn(() => {
         if (pending.has(id)) log('info', `approval ${id} exceeded its reminder TTL; card stays actionable`)
       }, timeoutMs)
-      pending.set(id, { view, resolve, timer })
+      pending.set(id, {
+        view,
+        resolve,
+        timer,
+        withdraw: () => { downstream.withdraw(new Error('dsh-commander: approval was answered in the native shell')) },
+      })
       options.emit('native.approval', view)
     })
     if (isAsyncContext) {
@@ -185,11 +196,21 @@ export function createApprovalBridge(options: ApprovalBridgeOptions): ApprovalBr
       log('warn', `DSH approval answerer failed: ${String(error)}`)
       return 'unavailable' as ApprovalOutcome
     })
-    request.signal?.addEventListener('abort', () => {
-      if (pending.delete(id)) options.emit('native.approval.resolved', { id })
+    downstream.signal.addEventListener('abort', () => {
+      const entry = pending.get(id)
+      if (entry === undefined) return
+      pending.delete(id)
+      clearTimeoutFn(entry.timer)
+      options.emit('native.approval.resolved', { id })
     }, { once: true })
     return Promise.race([dshSettled, floatAnswer]).finally(() => {
-      if (pending.delete(id)) options.emit('native.approval.resolved', { id })
+      const entry = pending.get(id)
+      if (entry !== undefined) {
+        pending.delete(id)
+        clearTimeoutFn(entry.timer)
+        options.emit('native.approval.resolved', { id })
+      }
+      downstream.dispose()
     })
   }
 

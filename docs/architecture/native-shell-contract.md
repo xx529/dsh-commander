@@ -173,6 +173,13 @@ ACL：`build.rs` 的 `app_manifest.commands` 加入 `set_bubble`、`set_bubble_h
 - 超时 10 分钟 → `cancelled`；壳退出/心跳失败 → 所有未决 `cancelled`。
 - 已知取舍：一旦接管，DSH 主窗的官方审批卡不再显示该请求；壳崩溃只能拒绝，不能回落给 DSH（waterfall 已越过其他应答者）。这是 P1 的显式边界。
 
+### 5.2.1 双处展示与下游撤回（v0.5.32）
+
+- 审批桥与问答桥都在 `next()` 之前调用 `attachDownstreamSignal(request)`（`src/host/native/downstream-signal.ts`）：把 `request.signal` 原地换成桥可控的 signal。调用方原 signal 的 abort 照常透传到下游；请求 race 结束（`finally`）后恢复原值，不把桥的 aborted signal 留给调用方对象。
+- 壳先结算（`POST /commander/native/approval/:id` 或 `/question/:id`）时，`settle()` 除了发 `native.*.resolved` 还会 `withdraw()`：abort 下游 signal。DSH gateway 只在该 signal abort 时 `cancelRemoteEvent` 并向页内 Client 发 `cancel` 帧（`dsh-api-gateway/src/index.ts` 的 `startRemoteEvent` abort 监听 + `finishRemoteEvent`），页内 `PendingApproval` / `PendingQuestion` 的 waterfall channel 随 `request.signal` abort 结束，卡片被移除（legacy 阻塞式问答在 `answerQuestion` 的 `finally` 直接 `card.remove()`；timed 问答随 `tool/result` 的 projection 结算后移除）。**不要**改为不调用 `next()`：那样页内就无法直接作答/审批了。
+- 页内先答（`dshSettled` 胜出）时不得 abort 下游 signal；壳侧 pending 由 race `finally` 的 `native.*.resolved` 清理，重复 `resolve` 返回 `null`（问答）/ `false`（审批）。
+- 降级：request 对象只读、`request.signal` 写不进去时只记 warn，行为退回旧版（壳自己仍可正常结算，页内卡片可能残留）。该机制依赖 DSH 0.3.x gateway 的「request.signal abort → cancel」契约；升级 DSH 时需复核 `dsh-api-gateway` 的这段逻辑。
+
 ### 5.3 浮球悬停气泡五列计数（方案 A「玉衡胶囊」+ 壳内任务面板，2026-12-01 第 3 轮；2026-12-03 五列）
 
 入口沿用现有「悬停 0.8s 唤起快捷输入」气泡，不新增窗口、不新增 SSE 连接：

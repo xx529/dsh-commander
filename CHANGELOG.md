@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.32 — 2026-12-29
+
+### 修复（外壳作答/审批后应用内仍残留待操作卡）
+
+- **用户反馈**：在 dsh-commander 外壳界面作答（截图：答案气泡「紧急 P0 / 高 P1 / 普通 P2 / 低 P3（推荐）」已提交）或审批后，DSH 应用内同一张问题卡（选项 + 跳过/提交）或审批卡仍在，模型已经继续推理；问答与审批都有此问题。
+- **根因**：桥为了双处显示在 `next()` 后与壳答案 `Promise.race`。壳先答时整体 waterfall 已返回，但 `next()` 交给 `api-remotes` 的转发事件仍挂在 `typertGateway.pendingRemoteEvents`，没有任何结算通知。DSH gateway 只在 `request.signal` abort 时向页内 Client 发 `cancel` 帧（`dsh-api-gateway/src/index.ts:643-667,728-739`）；客户端 `PendingApproval` / `PendingQuestion` 只在本地作答或收到 cancel/abort 时结束（`dsh-client-ui-approval/src/client/contract/slots.ts:128-133,173-176`、`dsh-client-ui-user-questions/src/client/contract/slots.ts:187-199,420-427`）。Cordis waterfall 没有「另一应答者已结算」的广播 API，桥也没有撤回下游 → 页内卡片永久停在 pending。默认 `ask_user_question` 是 legacy 阻塞式（不带 `wait.callId`），也不在 `userQuestions` 的 timed projection 里，projection 的 reconcile 帮不上它。
+- **修复**：新增 `packages/dsh-commander/src/host/native/downstream-signal.ts` —— 在调用 `next()` 前把 `request.signal` 原地换成桥可控的 signal（调用方原 signal 的 abort 照常透传；race 结束 `finally` 恢复原值）。壳先结算时 `question-bridge.ts:167-175` / `approval-bridge.ts:106-114` 在发 `native.*.resolved` 前 `withdraw()`（abort 下游 signal）→ gateway `cancelRemoteEvent` → 页内 Client 收 cancel → `PendingQuestion` / `PendingApproval` 被 abort 关闭。页内先答时不 abort 下游；重复 `resolve` 仍返回 `null` / `false`；request 只读挂接失败只 warn 并退回旧行为。顺带清理 finally / abort 路径漏掉的 10 分钟 reminder 定时器。
+- **验证**：`tests/unit/native-question.test.ts`（+5）与 `tests/unit/native-approval.test.ts`（+4）覆盖：壳先答撤回下游 signal、页内先答不撤回、双方都答时先答者胜且只发一次 resolved、调用方 abort 透传、只读 request 降级；新增 `tests/unit/native-bridge-gateway-sim.test.ts`（按 DSH gateway 契约仿真：修复前 pendingRemoteEvent=1、卡片未关 → 修复后 0 / closed=true，问答 + 审批 + 页内先答不误撤）；修复前后对照脚本 `docs/validation/shell-resolve-ghost-card-2026-12-29/evidence/before-after-gateway-sim.mjs` BEFORE/AFTER PASS；全量 **1362/1362** PASS（1350 baseline + 12 new）；typecheck PASS；build / verify-bundle PASS；全量 client harness PASS。
+- **部署**：Host 改动（新增 `lib/host/native/downstream-signal.js`，改 `question-bridge.js` / `approval-bridge.js`）；Client / Window / native 未改。安装 v0.5.32 后需用户手动完全退出并重开 DSH 生效（未自动重启）。
+
 ## 0.5.31 — 2026-12-29
 
 ### 调整（优先级改 P 级表达 + 去掉旗帜图标）

@@ -1,0 +1,30 @@
+{
+  "version": "0.5.32",
+  "typecheck": "pass",
+  "unitIntegrationTests": {
+    "pass": 1362,
+    "fail": 0,
+    "baseline": 1350,
+    "new": 12
+  },
+  "build": "pass",
+  "verifyBundle": "pass",
+  "clientHarness": {
+    "scripts": 35,
+    "summaryFiles": 37,
+    "checks": 1430,
+    "fail": 0
+  },
+  "sizes": {
+    "client": 1310239,
+    "window": 1191727,
+    "nativeShell": 5799808
+  },
+  "nativeChanged": false,
+  "clientChanged": false,
+  "hostChanged": true,
+  "newFiles": [
+    "packages/dsh-commander/src/host/native/downstream-signal.ts",
+    "packages/dsh-commander/tests/unit/native-bridge-gateway-sim.test.ts"
+  ]
+}

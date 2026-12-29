@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto'
 import type { ShellStatus } from './supervisor.ts'
 import type { ResolveSessionContext, SessionContextView } from './session-context.ts'
+import { attachDownstreamSignal } from './downstream-signal.ts'
 
 export interface QuestionOptionView {
   label: string
@@ -160,7 +161,7 @@ export function createQuestionBridge(options: QuestionBridgeOptions): QuestionBr
   const clearTimeoutFn = options.clearTimeout ?? ((handle) => clearTimeout(handle as ReturnType<typeof setTimeout>))
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   const log = options.log ?? (() => {})
-  const pending = new Map<string, { view: QuestionBatchView; resolve: (answer: QuestionAnswer) => void; timer: unknown }>()
+  const pending = new Map<string, { view: QuestionBatchView; resolve: (answer: QuestionAnswer) => void; timer: unknown; withdraw: () => void }>()
   let disposed = false
 
   function settle(id: string, answer: QuestionAnswer): boolean {
@@ -169,6 +170,8 @@ export function createQuestionBridge(options: QuestionBridgeOptions): QuestionBr
     pending.delete(id)
     clearTimeoutFn(entry.timer)
     entry.resolve(answer)
+    // 壳已结算：撤回下游 DSH 页内应答者，否则 gateway 的转发事件与页内提问卡会一直挂着。
+    entry.withdraw()
     options.emit('native.question.resolved', { id })
     return true
   }
@@ -183,6 +186,9 @@ export function createQuestionBridge(options: QuestionBridgeOptions): QuestionBr
     const context = sessionId === '' ? undefined : options.resolveContext?.(sessionId)
     const isAsyncContext = context !== undefined && typeof (context as Promise<unknown>).then === 'function'
     const callId = text(request.wait?.callId)
+    const downstream = attachDownstreamSignal(request, (error) => {
+      log('warn', `question downstream signal is read-only; in-page card may stay pending: ${String(error)}`)
+    })
     const view: QuestionBatchView = {
       id,
       questions,
@@ -208,7 +214,12 @@ export function createQuestionBridge(options: QuestionBridgeOptions): QuestionBr
       const timer = setTimeoutFn(() => {
         if (pending.has(id)) log('info', `question batch ${id} exceeded its reminder TTL; card stays actionable`)
       }, timeoutMs)
-      pending.set(id, { view, resolve, timer })
+      pending.set(id, {
+        view,
+        resolve,
+        timer,
+        withdraw: () => { downstream.withdraw(new Error('dsh-commander: question was answered in the native shell')) },
+      })
       options.emit('native.question', view)
     })
     if (isAsyncContext) {
@@ -227,11 +238,21 @@ export function createQuestionBridge(options: QuestionBridgeOptions): QuestionBr
       log('warn', `DSH question answerer failed: ${String(error)}`)
       return { answers: view.questions.map((question) => ({ id: question.id, selected: [] })) } as QuestionAnswer
     })
-    request.signal?.addEventListener('abort', () => {
-      if (pending.delete(id)) options.emit('native.question.resolved', { id })
+    downstream.signal.addEventListener('abort', () => {
+      const entry = pending.get(id)
+      if (entry === undefined) return
+      pending.delete(id)
+      clearTimeoutFn(entry.timer)
+      options.emit('native.question.resolved', { id })
     }, { once: true })
     return Promise.race([dshSettled, floatAnswer]).finally(() => {
-      if (pending.delete(id)) options.emit('native.question.resolved', { id })
+      const entry = pending.get(id)
+      if (entry !== undefined) {
+        pending.delete(id)
+        clearTimeoutFn(entry.timer)
+        options.emit('native.question.resolved', { id })
+      }
+      downstream.dispose()
     })
   }
 

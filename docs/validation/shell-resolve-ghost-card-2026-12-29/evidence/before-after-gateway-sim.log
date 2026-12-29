@@ -1,0 +1,19 @@
+{
+  "beforeQuestion": {
+    "gatewayPending": 1,
+    "cardClosed": false
+  },
+  "afterQuestion": {
+    "gatewayPending": 0,
+    "cardClosed": true
+  },
+  "beforeApproval": {
+    "gatewayPending": 1,
+    "cardClosed": false
+  },
+  "afterApproval": {
+    "gatewayPending": 0,
+    "cardClosed": true
+  }
+}
+BEFORE/AFTER PASS
