@@ -75,6 +75,26 @@ test('v0.5.29 metric icon wrapper is a centered flex box; SVG is block (no inlin
   assert.match(svg, /height:\s*10px;/u)
 })
 
+test('v0.5.30 review verdict moves into BoardCardMetrics and keeps metric capsule semantics', () => {
+  const metrics = SOURCE.slice(SOURCE.indexOf('function BoardCardMetrics'), SOURCE.indexOf('function BoardWorkspaceMultiSelect'))
+  assert.match(metrics, /verdict\?: ConclusionVerdictView/u)
+  assert.match(metrics, /className="dshc-card-metric dshc-concl-verdict"/u)
+  assert.match(metrics, /data-metric="verdict"/u)
+  assert.match(metrics, /<span className="dshc-card-metric-icon" aria-hidden><ConclusionIcon name=\{verdict\.icon\} \/><\/span>/u)
+  assert.match(metrics, /<span className="dshc-concl-verdict-text">\{t\(verdict\.shortKey, verdict\.vars\)\}<\/span>/u)
+  assert.match(SOURCE, /verdict=\{conclusion\}/u)
+  assert.match(SOURCE, /onVerdictClick=\{\(\) => \{ openDrawer\(task\.id\) \}\}/u)
+  assert.equal(SOURCE.includes('key="conclusion"'), false)
+  const verdict = block(V28, '.dshc-card-metric.dshc-concl-verdict')
+  assert.match(verdict, /--dshc-metric-accent:\s*var\(--dshc-concl-tone\);/u)
+  assert.match(verdict, /gap:\s*3px;/u)
+  assert.match(verdict, /cursor:\s*pointer;/u)
+  assert.match(verdict, /font-size:\s*10\.5px;/u)
+  assert.match(verdict, /line-height:\s*16px;/u)
+  assert.match(verdict, /font-weight:\s*500;/u)
+  assert.match(block(V28, '.dshc-card-metric.dshc-concl-verdict .dshc-concl-verdict-text'), /color:\s*color-mix\(in srgb, var\(--dshc-concl-tone\) 62%, var\(--dsw-alias-label-primary\)\);/u)
+})
+
 test('v0.5.28 metric accents keep semantics: neutral time, blue steps, amber tokens, context traffic light, priority four levels', () => {
   assert.match(V28, /\.dshc-card-metric\[data-metric='duration'\] \{ --dshc-metric-accent: var\(--dsw-alias-label-tertiary\); \}/u)
   assert.match(V28, /\.dshc-card-metric\[data-metric='steps'\] \{ --dshc-metric-accent: var\(--dshc-board-accent\); \}/u)

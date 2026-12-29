@@ -1,0 +1,1090 @@
+{
+  "html": "/tmp/dshc-verdict-after.html",
+  "at": "2026-12-29T03:02:01.344Z",
+  "cases": {
+    "light-252": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-dispatch",
+          "width": 252,
+          "height": 178,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-no-workspace",
+          "width": 252,
+          "height": 178,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-running",
+          "width": 252,
+          "height": 281,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-blocked",
+          "width": 252,
+          "height": 178,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-review",
+          "width": 252,
+          "height": 305,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 3,
+          "metricKinds": [
+            "context",
+            "priority",
+            "verdict"
+          ],
+          "verdicts": 1,
+          "verdictInMetrics": 1,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "High",
+          "priorityTitle": "优先级：High"
+        },
+        {
+          "id": "t-done",
+          "width": 252,
+          "height": 178,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        }
+      ],
+      "reviewMetrics": [
+        "25%",
+        "High",
+        "5/5"
+      ],
+      "checks": {
+        "pageNoOverflow": true,
+        "cardsNoOverflow": true,
+        "verdictInMetricsOnly": true,
+        "noVerdictElsewhere": true,
+        "reviewMetricsContainAll": true,
+        "englishPriorities": true
+      }
+    },
+    "light-220": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-dispatch",
+          "width": 220,
+          "height": 176,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-no-workspace",
+          "width": 220,
+          "height": 176,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-running",
+          "width": 220,
+          "height": 282,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-blocked",
+          "width": 220,
+          "height": 176,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-review",
+          "width": 220,
+          "height": 312,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 3,
+          "metricKinds": [
+            "context",
+            "priority",
+            "verdict"
+          ],
+          "verdicts": 1,
+          "verdictInMetrics": 1,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "High",
+          "priorityTitle": "优先级：High"
+        },
+        {
+          "id": "t-done",
+          "width": 220,
+          "height": 176,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        }
+      ],
+      "reviewMetrics": [
+        "25%",
+        "High",
+        "5/5"
+      ],
+      "checks": {
+        "pageNoOverflow": true,
+        "cardsNoOverflow": true,
+        "verdictInMetricsOnly": true,
+        "noVerdictElsewhere": true,
+        "reviewMetricsContainAll": true,
+        "englishPriorities": true
+      }
+    },
+    "light-196": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-dispatch",
+          "width": 196,
+          "height": 176,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-no-workspace",
+          "width": 196,
+          "height": 176,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-running",
+          "width": 196,
+          "height": 282,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-blocked",
+          "width": 196,
+          "height": 195,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-review",
+          "width": 196,
+          "height": 331,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 3,
+          "metricKinds": [
+            "context",
+            "priority",
+            "verdict"
+          ],
+          "verdicts": 1,
+          "verdictInMetrics": 1,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "High",
+          "priorityTitle": "优先级：High"
+        },
+        {
+          "id": "t-done",
+          "width": 196,
+          "height": 195,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        }
+      ],
+      "reviewMetrics": [
+        "25%",
+        "High",
+        "5/5"
+      ],
+      "checks": {
+        "pageNoOverflow": true,
+        "cardsNoOverflow": true,
+        "verdictInMetricsOnly": true,
+        "noVerdictElsewhere": true,
+        "reviewMetricsContainAll": true,
+        "englishPriorities": true
+      }
+    },
+    "light-164": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-dispatch",
+          "width": 164,
+          "height": 195,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-no-workspace",
+          "width": 164,
+          "height": 195,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-running",
+          "width": 164,
+          "height": 299,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-blocked",
+          "width": 164,
+          "height": 215,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-review",
+          "width": 164,
+          "height": 331,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 3,
+          "metricKinds": [
+            "context",
+            "priority",
+            "verdict"
+          ],
+          "verdicts": 1,
+          "verdictInMetrics": 1,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "High",
+          "priorityTitle": "优先级：High"
+        },
+        {
+          "id": "t-done",
+          "width": 164,
+          "height": 215,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        }
+      ],
+      "reviewMetrics": [
+        "25%",
+        "High",
+        "5/5"
+      ],
+      "checks": {
+        "pageNoOverflow": true,
+        "cardsNoOverflow": true,
+        "verdictInMetricsOnly": true,
+        "noVerdictElsewhere": true,
+        "reviewMetricsContainAll": true,
+        "englishPriorities": true
+      }
+    },
+    "dark-252": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-dispatch",
+          "width": 252,
+          "height": 178,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-no-workspace",
+          "width": 252,
+          "height": 178,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-running",
+          "width": 252,
+          "height": 281,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-blocked",
+          "width": 252,
+          "height": 178,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-review",
+          "width": 252,
+          "height": 305,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 3,
+          "metricKinds": [
+            "context",
+            "priority",
+            "verdict"
+          ],
+          "verdicts": 1,
+          "verdictInMetrics": 1,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "High",
+          "priorityTitle": "优先级：High"
+        },
+        {
+          "id": "t-done",
+          "width": 252,
+          "height": 178,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        }
+      ],
+      "reviewMetrics": [
+        "25%",
+        "High",
+        "5/5"
+      ],
+      "checks": {
+        "pageNoOverflow": true,
+        "cardsNoOverflow": true,
+        "verdictInMetricsOnly": true,
+        "noVerdictElsewhere": true,
+        "reviewMetricsContainAll": true,
+        "englishPriorities": true
+      }
+    },
+    "dark-220": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-dispatch",
+          "width": 220,
+          "height": 176,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-no-workspace",
+          "width": 220,
+          "height": 176,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-running",
+          "width": 220,
+          "height": 282,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-blocked",
+          "width": 220,
+          "height": 176,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-review",
+          "width": 220,
+          "height": 312,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 3,
+          "metricKinds": [
+            "context",
+            "priority",
+            "verdict"
+          ],
+          "verdicts": 1,
+          "verdictInMetrics": 1,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "High",
+          "priorityTitle": "优先级：High"
+        },
+        {
+          "id": "t-done",
+          "width": 220,
+          "height": 176,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        }
+      ],
+      "reviewMetrics": [
+        "25%",
+        "High",
+        "5/5"
+      ],
+      "checks": {
+        "pageNoOverflow": true,
+        "cardsNoOverflow": true,
+        "verdictInMetricsOnly": true,
+        "noVerdictElsewhere": true,
+        "reviewMetricsContainAll": true,
+        "englishPriorities": true
+      }
+    },
+    "dark-196": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-dispatch",
+          "width": 196,
+          "height": 176,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-no-workspace",
+          "width": 196,
+          "height": 176,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-running",
+          "width": 196,
+          "height": 282,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-blocked",
+          "width": 196,
+          "height": 195,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-review",
+          "width": 196,
+          "height": 331,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 3,
+          "metricKinds": [
+            "context",
+            "priority",
+            "verdict"
+          ],
+          "verdicts": 1,
+          "verdictInMetrics": 1,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "High",
+          "priorityTitle": "优先级：High"
+        },
+        {
+          "id": "t-done",
+          "width": 196,
+          "height": 195,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        }
+      ],
+      "reviewMetrics": [
+        "25%",
+        "High",
+        "5/5"
+      ],
+      "checks": {
+        "pageNoOverflow": true,
+        "cardsNoOverflow": true,
+        "verdictInMetricsOnly": true,
+        "noVerdictElsewhere": true,
+        "reviewMetricsContainAll": true,
+        "englishPriorities": true
+      }
+    },
+    "dark-164": {
+      "pageScrollW": 1440,
+      "innerW": 1440,
+      "rows": [
+        {
+          "id": "t-dispatch",
+          "width": 164,
+          "height": 195,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-no-workspace",
+          "width": 164,
+          "height": 195,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 1,
+          "metricKinds": [
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-running",
+          "width": 164,
+          "height": 299,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 5,
+          "metricKinds": [
+            "duration",
+            "steps",
+            "tokens",
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Normal",
+          "priorityTitle": "优先级：Normal"
+        },
+        {
+          "id": "t-blocked",
+          "width": 164,
+          "height": 215,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        },
+        {
+          "id": "t-review",
+          "width": 164,
+          "height": 331,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 3,
+          "metricKinds": [
+            "context",
+            "priority",
+            "verdict"
+          ],
+          "verdicts": 1,
+          "verdictInMetrics": 1,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "High",
+          "priorityTitle": "优先级：High"
+        },
+        {
+          "id": "t-done",
+          "width": 164,
+          "height": 215,
+          "overflowX": false,
+          "overflowChildren": 0,
+          "metricOut": 0,
+          "metricCount": 2,
+          "metricKinds": [
+            "context",
+            "priority"
+          ],
+          "verdicts": 0,
+          "verdictInMetrics": 0,
+          "verdictInTop": 0,
+          "verdictInPanel": 0,
+          "priorityText": "Low",
+          "priorityTitle": "优先级：Low"
+        }
+      ],
+      "reviewMetrics": [
+        "25%",
+        "High",
+        "5/5"
+      ],
+      "checks": {
+        "pageNoOverflow": true,
+        "cardsNoOverflow": true,
+        "verdictInMetricsOnly": true,
+        "noVerdictElsewhere": true,
+        "reviewMetricsContainAll": true,
+        "englishPriorities": true
+      }
+    }
+  },
+  "summary": {
+    "pass": 48,
+    "total": 48
+  }
+}

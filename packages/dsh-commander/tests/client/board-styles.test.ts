@@ -693,11 +693,10 @@ test('top row (v0.5.18 compact): 24px chip + 22px flag shell; whole flag group w
   assert.match(STYLES, /\.dshc-board-card-top \.dshc-board-card-flags\[data-flag-count='5'\] \{ display: grid; grid-template-columns: repeat\(3, auto\); justify-content: end; \}/u)
   assert.match(STYLES, /\.dshc-board-card-top \.dshc-board-card-flags\[data-flag-count='4'\] \{ display: grid; grid-template-columns: repeat\(2, auto\); justify-content: end; \}/u)
 
-  const verdict = block(STYLES, '.dshc-concl-verdict')
-  assert.match(verdict, /height:\s*22px;/u)
-  assert.match(verdict, /padding:\s*0 7px;/u)
-  assert.match(verdict, /font-size:\s*10px;/u)
-  assert.match(verdict, /font-weight:\s*650;/u)
+  const verdict = block(STYLES, '.dshc-card-metric.dshc-concl-verdict')
+  assert.match(verdict, /font-size:\s*10\.5px;/u)
+  assert.match(verdict, /line-height:\s*16px;/u)
+  assert.match(verdict, /font-weight:\s*500;/u)
 
   assert.match(block(STYLES, '.dshc-board-card-head'), /align-items:\s*flex-start;/u)
   assert.match(block(STYLES, '.dshc-board-badge'), /height:\s*15px;/u)

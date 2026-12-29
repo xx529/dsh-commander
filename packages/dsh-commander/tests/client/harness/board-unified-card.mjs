@@ -201,25 +201,29 @@ check('工作区 chip 保留颜色底 + 文件夹 icon + 文本（全列）；�
     && chip.querySelector('.dshc-board-card-identity-icon[data-icon="workspace"]') !== null
     && textOf(chip).length > 0
 }) && styleBlock('.dshc-ws-chip').includes('background: var(--dshc-ws-bg') && styleBlock('.dshc-ws-chip').includes('color: var(--dshc-ws-fg') && styleBlock('.dshc-board-card-top .dshc-ws-chip').includes('height: 24px;') && styleBlock('.dshc-board-card-top .dshc-ws-chip').includes('padding: 0 9px 0 7px;') && styleBlock('.dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-icon').includes('width: 16px; height: 16px;'))
-check('顶行角标统一壳（紧凑版）：flags 与 verdict 同一 22px / radius6 / padding7 / 10px 650 / currentColor 13% 浅底', styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('height: 22px;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('border-radius: 6px;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('padding: 0 7px;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('font-size: 10px;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('font-weight: 650;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('background: color-mix(in srgb, currentColor 13%, transparent);') && styleBlock('.dshc-concl-verdict').includes('height: 22px;'))
-check('待确认/未读/verdict 同时存在（3 个角标）且都在顶行 flags；data-flag-count=3', (() => {
+check('顶行角标统一壳（非 verdict）：22px / radius6 / padding7 / 10px 650 / currentColor 13% 浅底', styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('height: 22px;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('border-radius: 6px;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('padding: 0 7px;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('font-size: 10px;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('font-weight: 650;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags > *').includes('background: color-mix(in srgb, currentColor 13%, transparent);'))
+check('v0.5.30 待确认/未读仍在顶行 flags（2 个）；verdict 已移出', (() => {
   const flags = cardOf('t-review')?.querySelector('.dshc-board-card-top .dshc-board-card-flags')
-  return flags !== null && flags.dataset.flagCount === '3' && flags.querySelectorAll('.dshc-concl-verdict, .dshc-board-badge').length === 3 && textOf(flags).includes('待确认') && textOf(flags).includes('未读') && flags.querySelector('.dshc-concl-verdict') !== null
+  return flags !== null && flags.dataset.flagCount === '2' && flags.querySelectorAll('.dshc-board-badge').length === 2 && textOf(flags).includes('待确认') && textOf(flags).includes('未读') && flags.querySelector('.dshc-concl-verdict') === null
 })())
-check('4 角标 review：flags 组 data-flag-count=4，含 verdict/未读/待确认/继续派发', (() => {
+check('v0.5.30 review-four：flags 组 data-flag-count=3，含未读/待确认/继续派发；verdict 已移出', (() => {
   const flags = cardOf('t-review-four')?.querySelector('.dshc-board-card-top .dshc-board-card-flags')
-  return flags !== null && flags.dataset.flagCount === '4' && flags.querySelectorAll('.dshc-concl-verdict, .dshc-board-badge').length === 4 && textOf(flags).includes('待确认') && textOf(flags).includes('继续派发')
+  return flags !== null && flags.dataset.flagCount === '3' && flags.querySelectorAll('.dshc-board-badge').length === 3 && textOf(flags).includes('待确认') && textOf(flags).includes('继续派发') && flags.querySelector('.dshc-concl-verdict') === null
 })())
 check('顶行可整组换行（flex-wrap:wrap），flags 组带 margin-left:auto；不会拆成单个角标换行（4/5 个用网格）', styleBlock('.dshc-board-card-top').includes('flex-wrap: wrap;') && styleBlock('.dshc-board-card-top .dshc-board-card-flags').includes('margin-left: auto;') && STYLES.includes(".dshc-board-card-top .dshc-board-card-flags[data-flag-count='4'] { display: grid; grid-template-columns: repeat(2, auto); justify-content: end; }") && STYLES.includes(".dshc-board-card-top .dshc-board-card-flags[data-flag-count='5'] { display: grid; grid-template-columns: repeat(3, auto); justify-content: end; }"))
 check('顶行工作区颜色随 workspace 变（两个 workspace tone 都非 unknown）', wsOf('t-review')?.dataset.tone !== undefined && wsOf('t-draft')?.dataset.tone !== undefined)
-check('review：verdict 角标在顶行 flags，head 只有标题；round-well 在属性网格之后', (() => {
+check('v0.5.30 review：verdict 在标题下指标带，不在顶行/评审面板；round-well 在属性网格之后', (() => {
   const card = cardOf('t-review')
-  const verdict = card?.querySelector('.dshc-concl-verdict')
+  const metrics = card?.querySelector('.dshc-card-metrics')
+  const verdict = metrics?.querySelector('.dshc-concl-verdict')
   const well = card?.querySelector('.dshc-round-well')
   const rows = rowsOf('t-review')
   const top = topOf('t-review')
   const head = headOf('t-review')
-  return verdict !== null && top?.contains(verdict) && !head?.contains(verdict)
+  const panel = card?.querySelector('.dshc-review-panel')
+  return metrics !== undefined && metrics !== null && verdict !== undefined && verdict !== null
+    && top?.contains(verdict) === false && head?.contains(verdict) === false && panel?.contains(verdict) === false
+    && verdict.getAttribute('data-metric') === 'verdict'
     && well !== null && well.querySelector('.dshc-round-switch') !== null && well.querySelector('.dshc-round-well-label') !== null && well.querySelector('.dshc-round-state') !== null
     && (rows[1].compareDocumentPosition(well) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
 })())
@@ -241,7 +245,7 @@ check('v0.5.28 review panel 统一承载 round-well + 关键词（8px / 1px / 3%
 check('旧记录无 conclusionTags：无关键词块、无空框，但仍有顶行 / 标题 / 两行属性 / verdict', (() => {
   const c = cardOf('t-legacy')
   return c !== null && c.querySelector('.dshc-concl-kw') === null && c.querySelector('.dshc-concl-kw--board') === null
-    && c.querySelector('.dshc-board-card-top .dshc-ws-chip') !== null && c.querySelector('.dshc-concl-verdict') !== null
+    && c.querySelector('.dshc-board-card-top .dshc-ws-chip') !== null && c.querySelector('.dshc-card-metrics .dshc-concl-verdict') !== null
     && c.querySelectorAll('.dshc-board-card-identity-row').length === 2
 })())
 const metricsOf = (id) => cardOf(id)?.querySelector('.dshc-card-metrics')
@@ -267,15 +271,15 @@ check('v0.5.28 运行中卡：body 指标带五项（时间/步数/用量/上下
     && metricOf(id, 'tokens')?.getAttribute('title')?.includes('12,345 tokens') === true
     && metricOf(id, 'tokens')?.getAttribute('title')?.includes('128,000 tokens') === true
     && textOf(context) === '47%' && context?.getAttribute('title')?.includes('最近一次请求 60k / 128k tokens') === true
-    && textOf(priority) === '普通' && priority?.getAttribute('title') === '优先级：普通'
+    && textOf(priority) === 'Normal' && priority?.getAttribute('title') === '优先级：Normal'
     && metricOf(id, 'tokens')?.querySelector('svg') !== null && metricOf(id, 'priority')?.querySelector('svg') !== null
     && card?.querySelector('.dshc-board-card-top .dshc-board-card-run-badge') === null
     && footOf(id)?.querySelector('.dshc-board-card-run') === null && footOf(id)?.querySelector('.dshc-board-card-steps') === null
 }))
 check('v0.5.28：非 running 卡无 runtime 指标；Timeline + activity 仍保留', cards.filter(card => !['t-running', 't-timeline'].includes(card.dataset.taskId)).every(card => card.querySelector('.dshc-board-card-run') === null && card.querySelector('.dshc-board-card-steps') === null) && cardOf('t-timeline')?.querySelector('.dshc-wtl-badge') !== null && cardOf('t-timeline')?.querySelector('.dshc-activity') !== null)
 check('v0.5.28：顶行 flags 不再包含 runtime badge', cards.every(card => card.querySelector('.dshc-board-card-top .dshc-board-card-run-badge') === null))
-check('v0.5.28 优先级四档：data-level 与文案/tooltip 对应', [
-  ['t-draft', 'high', '高'], ['t-proposed', 'low', '低'], ['t-blocked', 'urgent', '紧急'], ['t-running', 'normal', '普通'],
+check('v0.5.30 优先级四档：data-level 与英文文案/tooltip 对应', [
+  ['t-draft', 'high', 'High'], ['t-proposed', 'low', 'Low'], ['t-blocked', 'urgent', 'Urgent'], ['t-running', 'normal', 'Normal'],
 ].every(([id, level, label]) => {
   const metric = metricOf(id, 'priority')
   return metric?.dataset.level === level && metric?.dataset.priority === level && textOf(metric) === label && metric?.getAttribute('title') === `优先级：${label}`
@@ -319,7 +323,7 @@ await act(async () => { showAllInput?.click() })
 await act(async () => { await Promise.resolve(); await Promise.resolve() })
 const ownerRunFlags = topOf('t-running')?.querySelector('.dshc-board-card-flags')
 check('v0.5.28 owner 仍可加到运行中卡 flags；runtime 不再占用 flags', ownerRunFlags?.dataset.flagCount === '1' && ownerRunFlags?.children.length === 1 && ownerRunFlags?.children[0]?.getAttribute('data-tone') === 'commander' && ownerRunFlags?.querySelector('.dshc-board-card-run-badge') === null)
-check('v0.5.19 owner+runtime 组合：review 卡仍正常加 owner 角标（3→4 / 4→5，网格规则由 flagCount 驱动）', cardOf('t-review')?.querySelector('.dshc-board-card-flags')?.dataset.flagCount === '4' && cardOf('t-review-four')?.querySelector('.dshc-board-card-flags')?.dataset.flagCount === '5')
+check('v0.5.30 owner 角标：review 卡 flags 2→3 / 3→4（verdict 已移出，网格规则由 flagCount 驱动）', cardOf('t-review')?.querySelector('.dshc-board-card-flags')?.dataset.flagCount === '3' && cardOf('t-review-four')?.querySelector('.dshc-board-card-flags')?.dataset.flagCount === '4')
 if (htmlOwnerOut !== undefined) { (await import('node:fs')).writeFileSync(htmlOwnerOut, '<!doctype html>\n' + document.documentElement.outerHTML); console.log('html owner → ' + htmlOwnerOut) }
 
 // v0.5.25：store 推送新 runtime（整行 task.updated 的本地等价）后，两项数字实时换字；缺失字段只换成 — 占位。

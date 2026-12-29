@@ -181,7 +181,7 @@ await render()
 
 // 1) 渲染：review 卡 = 角标 + ≤5 个关键词全部直列；非 review 不渲染
 const reviewIds = ['t-five', 't-six', 't-long', 't-legacy', 't-gap', 't-partial']
-check('6 张非待报 review 卡都渲染角标结论徽章', reviewIds.every(id => verdictOf(id) !== null), `badges=${qa('.dshc-concl-verdict').length}`)
+check('v0.5.30 6 张非待报 review 卡都在 body 指标带渲染证据徽章', reviewIds.every(id => cardOf(id)?.querySelector('.dshc-card-metrics .dshc-concl-verdict') !== null), `badges=${qa('.dshc-concl-verdict').length}`)
 check('非 review 卡（running / done）不渲染结论徽章与关键词', qa('.dshc-concl-verdict').length === 6 && cardOf('t-running')?.querySelector('.dshc-concl-kw') == null && cardOf('t-done')?.querySelector('.dshc-concl-kw') == null)
 check('待报卡：不再渲染「待整理」角标，只保留既有「待报」徽标（无关键词块）', verdictOf('t-pending') === null && cardOf('t-pending')?.querySelector('.dshc-board-badge[data-tone="report"]') !== null && !textOf(cardOf('t-pending')).includes('待整理') && cardOf('t-pending')?.querySelector('.dshc-concl-kw') === null)
 check('5 词卡：5 个关键词全部直列、顺序一致', JSON.stringify(chipsOf('t-five').map(n => textOf(n.querySelector('.dshc-concl-kw-text')))) === JSON.stringify(FIVE_TAGS.map(t => t.text)), JSON.stringify(chipsOf('t-five').map(n => textOf(n.querySelector('.dshc-concl-kw-text')))))
@@ -361,7 +361,15 @@ check('工作区 chip 仍是颜色底 + 文件夹 icon + 文本（不是中性�
   const icon = chip?.querySelector('.dshc-board-card-identity-icon[data-icon="workspace"]')
   return chip !== null && chip.dataset.tone !== undefined && chip.dataset.tone !== 'unknown' && icon !== null && textOf(chip).length > 0
 }) && STYLES.includes('background: var(--dshc-ws-bg, var(--dsw-alias-bg-layer-2));') && STYLES.includes('color: var(--dshc-ws-fg, var(--dsw-alias-label-secondary));'))
-check('review verdict 与标题分离：verdict 在顶行 flags 内，head 只有标题', cardOf('t-five')?.querySelector('.dshc-board-card-top .dshc-board-card-flags .dshc-concl-verdict') !== null && cardOf('t-five')?.querySelector('.dshc-board-card-head .dshc-concl-verdict') === null)
+check('v0.5.30 review verdict 在标题下指标带，不在顶行 flags / head / 评审面板', (() => {
+  const card = cardOf('t-five')
+  const metrics = card?.querySelector('.dshc-card-metrics')
+  const verdict = metrics?.querySelector('.dshc-concl-verdict')
+  return verdict !== undefined && verdict !== null
+    && card?.querySelector('.dshc-board-card-top .dshc-concl-verdict') === null
+    && card?.querySelector('.dshc-board-card-head .dshc-concl-verdict') === null
+    && card?.querySelector('.dshc-review-panel .dshc-concl-verdict') === null
+})())
 check('非 review 不渲染 verdict；既有 running/done 仍保持自己的无角标结构', cardOf('t-running')?.querySelector('.dshc-concl-verdict') === null && cardOf('t-done')?.querySelector('.dshc-concl-verdict') === null)
 
 // summary

@@ -3999,6 +3999,22 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   font-weight: 500;
 }
 .dshc-card-metric[data-metric='duration'] .dshc-card-metric-value { color: var(--dsw-alias-label-secondary); }
+.dshc-card-metric.dshc-concl-verdict {
+  --dshc-metric-accent: var(--dshc-concl-tone);
+  gap: 3px;
+  cursor: pointer;
+  font-size: 10.5px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.dshc-card-metric.dshc-concl-verdict .dshc-concl-verdict-text {
+  color: color-mix(in srgb, var(--dshc-concl-tone) 62%, var(--dsw-alias-label-primary));
+  font-weight: 500;
+}
+.dshc-card-metric.dshc-concl-verdict:hover {
+  background: color-mix(in srgb, var(--dshc-concl-tone) 12%, transparent);
+  border-color: color-mix(in srgb, var(--dshc-concl-tone) 32%, var(--dsw-alias-border-l1));
+}
 
 /* 5. Footer: task time + only the meaningful no-selection capability count. */
 .dshc-board-card-foot {

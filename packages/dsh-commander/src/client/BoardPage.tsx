@@ -45,6 +45,7 @@ import { copyMaterialText } from './Materials'
 import { WorkTimelineBadge, WorkTimelinePopover } from './TaskWorkTimeline'
 import { workTimelineForCard } from './work-timeline'
 import { conclusionTagsOf, conclusionVerdictOf } from './conclusion-tags'
+import type { ConclusionVerdictView } from './conclusion-tags'
 import { ConclusionToneIcon } from './ConclusionToneIcon'
 import type { TaskRoundSummaryView } from './types'
 import { locateRoundReport } from './round-locate'
@@ -464,14 +465,16 @@ function BoardMetric({ kind, value, title, level, icon, valueClassName, dataRunn
   )
 }
 
-/** 标题下的 body 指标带：时间 / 步数 / 本轮 tokens / 上下文 / 优先级。无数据的项不渲染。 */
-function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, priority, priorityText, t }: {
+/** 标题下的 body 指标带：时间 / 步数 / 本轮 tokens / 上下文 / 优先级 / 待验收证据 verdict。无数据的项不渲染。 */
+function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, priority, priorityText, verdict, onVerdictClick, t }: {
   runtime: TaskRuntimeView | undefined
   showsRun: boolean
   contextUsage: ContextUsageView | undefined
   showsContext: boolean
   priority: string | undefined
   priorityText: string
+  verdict?: ConclusionVerdictView | undefined
+  onVerdictClick?: (() => void) | undefined
   t: Translate
 }): ReactNode {
   const ticking = showsRun && runtime !== undefined && runtime.sessionRunning && runtime.endedAt === undefined
@@ -559,6 +562,22 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, prior
       icon={<BoardMetricIcon kind="priority" />}
     />,
   )
+  if (verdict !== undefined) {
+    metrics.push(
+      <button
+        key="verdict"
+        type="button"
+        className="dshc-card-metric dshc-concl-verdict"
+        data-metric="verdict"
+        data-tone={verdict.tone}
+        aria-label={t('board.conclusion.verdictAria', { label: t(verdict.labelKey, verdict.vars) })}
+        onClick={event => { event.stopPropagation(); onVerdictClick?.() }}
+      >
+        <span className="dshc-card-metric-icon" aria-hidden><ConclusionIcon name={verdict.icon} /></span>
+        <span className="dshc-concl-verdict-text">{t(verdict.shortKey, verdict.vars)}</span>
+      </button>,
+    )
+  }
   if (metrics.length === 0) return null
   return (
     <div className="dshc-card-metrics" role="group" aria-label={t('board.card.metricsLabel')}>
@@ -2000,7 +2019,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                   // 未读标识只属于待验收列：本次进入 review 后还没打开过详情。
                   const unread = column.id === 'review' && isReviewTaskUnread(task, readState[task.id])
                   const reportPending = isReportPendingTask(task)
-                  // C 方案（待验收专属）：右上角结论徽章 + 底部结论关键词（≤5 个全部直列；旧记录无字段 → 不显示）。
+                  // C 方案（待验收专属）：标题下指标带结论徽章 + 底部结论关键词（≤5 个全部直列；旧记录无字段 → 不显示）。
                   // 待报卡已有既有「待报」徽标：conclusionVerdictOf 返回 undefined，不再显示「待整理」角标（第 4 轮去重）。
                   const historyVerdict = viewingHistory && roundView !== undefined
                     ? conclusionVerdictOf({
@@ -2016,23 +2035,6 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                     ? (roundView?.hasReport === false ? 'missing' : 'legacy')
                     : undefined
                   const cardBadges: ReactNode[] = []
-                  if (conclusion !== undefined) {
-                    // 第 6 轮：角标 verdict 也不再有 hover/focus tooltip（无 handler/title/共享提示节点）；
-                    // 仍是原生 button，aria-label 只保留简洁的「验收结论：{label}」，点击/键盘开详情。
-                    cardBadges.push(
-                      <button
-                        key="conclusion"
-                        type="button"
-                        className="dshc-concl-verdict"
-                        data-tone={conclusion.tone}
-                        aria-label={t('board.conclusion.verdictAria', { label: t(conclusion.labelKey, conclusion.vars) })}
-                        onClick={event => { event.stopPropagation(); openDrawer(task.id) }}
-                      >
-                        <ConclusionIcon name={conclusion.icon} />
-                        <span className="dshc-concl-verdict-text">{t(conclusion.shortKey, conclusion.vars)}</span>
-                      </button>,
-                    )
-                  }
                   // 回合已结束、报告尚未整理：待验收里最优先的动作提示（先于未读/待确认）。
                   if (reportPending) cardBadges.push(<span key="report" className="dshc-board-badge" data-tone="report" title={t('board.card.pendingReportHint')}>{t('board.card.pendingReport')}</span>)
                   if (unread) cardBadges.push(<span key="unread" className="dshc-board-badge" data-tone="unread" title={t('board.card.unreadHint')}>{t('board.card.unread')}</span>)
@@ -2149,6 +2151,8 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                       showsContext={showsContext}
                       priority={task.priority}
                       priorityText={priorityText}
+                      verdict={conclusion}
+                      onVerdictClick={() => { openDrawer(task.id) }}
                       t={t}
                     />
                     <div className="dshc-board-card-identity">
