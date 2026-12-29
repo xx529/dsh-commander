@@ -1,0 +1,208 @@
+{
+  "fixture": "8 cards / 5 cols / 6 statuses; 1440 & 1024, dark; same as round2 design fixture",
+  "before": {
+    "version": "v0.5.44",
+    "clientSha256": "25e1ca084e03aece5b814b2f05fe70c67ed52286199e15b93523a75fcecb27bb"
+  },
+  "after": {
+    "version": "v0.5.45",
+    "clientSha256": "9054a3efcc0dfcb28c75a43ba56ae51b83e5081988c100be6c57756cf6042a52",
+    "windowSha256": "09dd97044342b2f0be8c5c966688235e365be50c2d894d9d7db1cd099a4d9781",
+    "sizeBytes": 1331379
+  },
+  "heights": {
+    "1440": {
+      "detailed_before": [
+        198,
+        198,
+        198,
+        278,
+        199,
+        325,
+        245,
+        198
+      ],
+      "compact_before": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ],
+      "detailed_after": [
+        198,
+        198,
+        198,
+        278,
+        199,
+        325,
+        265,
+        198
+      ],
+      "compact_after": [
+        121,
+        121,
+        121,
+        121,
+        101,
+        121,
+        121,
+        121
+      ]
+    },
+    "1024": {
+      "detailed_before": [
+        215,
+        241,
+        241,
+        299,
+        236,
+        351,
+        281,
+        215
+      ],
+      "compact_before": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ],
+      "detailed_after": [
+        215,
+        241,
+        241,
+        299,
+        236,
+        351,
+        281,
+        215
+      ],
+      "compact_after": [
+        118,
+        144,
+        144,
+        140,
+        118,
+        144,
+        144,
+        118
+      ]
+    }
+  },
+  "anchor1440_after": [
+    "13/38/26x26"
+  ],
+  "anchor1024_after": [
+    "13/38/26x26",
+    "13/64/26x26"
+  ],
+  "anchor_card_relative_equal_1440": 0.0,
+  "anchor_card_relative_equal_1024": 0.0,
+  "flags_right_before_1440_detailed": [
+    13
+  ],
+  "flags_right_before_1440_compact": [],
+  "flags_right_after_1440": [
+    13
+  ],
+  "flags_right_after_1024": [
+    13
+  ],
+  "styles_1440": {
+    "before-detailed-1440": {
+      "padding": "12px",
+      "gap": "6px",
+      "titleFont": "15px",
+      "titleLine": "20px",
+      "chipHeight": 22
+    },
+    "before-compact-1440": {
+      "padding": "7px 10px",
+      "gap": "3px",
+      "titleFont": "12.5px",
+      "titleLine": "16px",
+      "chipHeight": 16
+    },
+    "after-detailed-1440": {
+      "padding": "12px",
+      "gap": "6px",
+      "titleFont": "15px",
+      "titleLine": "20px",
+      "chipHeight": 22
+    },
+    "after-compact-1440": {
+      "padding": "12px",
+      "gap": "6px",
+      "titleFont": "15px",
+      "titleLine": "20px",
+      "chipHeight": 22
+    }
+  },
+  "overflow_after": {
+    "max_card_overflowX": 0,
+    "max_descendant_overflow": 0,
+    "page_scrollWidth": {
+      "after-detailed-1440": 1440,
+      "after-compact-1440": 1440,
+      "after-detailed-1024": 1024,
+      "after-compact-1024": 1024
+    }
+  },
+  "before_button_shifts": {
+    "t-proposed-1": {
+      "detailed_anchor_x": 188.39,
+      "detailed_anchor_y": 167,
+      "compact_anchor_x": 228.39,
+      "compact_anchor_y": 4
+    },
+    "t-proposed-2": {
+      "detailed_anchor_x": 188.39,
+      "detailed_anchor_y": 167,
+      "compact_anchor_x": 228.39,
+      "compact_anchor_y": 4
+    },
+    "t-queued": {
+      "detailed_anchor_x": 142.41,
+      "detailed_anchor_y": 167,
+      "compact_anchor_x": 228.41,
+      "compact_anchor_y": 4
+    },
+    "t-running": {
+      "detailed_anchor_x": 142.41,
+      "detailed_anchor_y": 247,
+      "compact_anchor_x": 228.41,
+      "compact_anchor_y": 4
+    },
+    "t-blocked": {
+      "detailed_anchor_x": 165.39,
+      "detailed_anchor_y": 168,
+      "compact_anchor_x": 228.39,
+      "compact_anchor_y": 4
+    },
+    "t-review-1": {
+      "detailed_anchor_x": 96.41,
+      "detailed_anchor_y": 295,
+      "compact_anchor_x": 228.41,
+      "compact_anchor_y": 4
+    },
+    "t-review-2": {
+      "detailed_anchor_x": 73.41,
+      "detailed_anchor_y": 215,
+      "compact_anchor_x": 228.41,
+      "compact_anchor_y": 4
+    },
+    "t-done-1": {
+      "detailed_anchor_x": 165.39,
+      "detailed_anchor_y": 167,
+      "compact_anchor_x": 228.39,
+      "compact_anchor_y": 4
+    }
+  }
+}

@@ -170,3 +170,15 @@ v0.5.44 断言：数字 `transform` 为 none、font-size 10.5px / 字重 500 / �
 before 对照：同一脚本加 `DSH_COMMANDER_VIEW_TABS_BEFORE=1` 只记录旧构建几何（不跑 after 断言）。
 产物默认 `tests/artifacts/board-view-tabs/{result.json,shots/,*.html}`；用
 `DSH_COMMANDER_VIEW_TABS_OUT` 指向验证目录。完整全量 harness 纳入本脚本。
+
+### 任务卡详细 / 紧凑统一（v0.5.45）
+
+`board-density-unified.mjs`：真实 `lib/client.js` + jsdom 生成 detailed / compact / 单卡 override 三份生产快照，
+再由无头 Chrome 量真实几何。断言：紧凑共享 顶行 + 标题 + 指标胶囊行、其余正文不渲染；1440 详细 198–325 /
+紧凑 101–121，1024 详细 215–351 / 紧凑 118–144；两密度锚点逐卡相同（1440 全部 right13/top38/26×26；
+1024 right13，top38 或 64 随顶行 48px 换行；Δ=0）；顶行 flags 右缘 13px（与无按钮基线一致）；同一 override
+快照证明单卡切换到紧凑后锚点 bbox 不动、卡片高度 278→121；1440/1024 × 明暗 × 164/208/252 强制宽：
+无横向溢出 / 无子元素越界 / 无胶囊重叠 / 无 flag-anchor 重叠；容器 padding 12 / gap 6 / radius 10 /
+标题 15/20（≤208 → 14/19）/ chip 22 在 detailed 与 compact 完全相同。30/30 checks。
+默认产物 `tests/artifacts/board-density-unified/{result.json,shots/,fixture-*.html}`；
+可用 `DSH_COMMANDER_DENSITY_OUT` 指向验证目录重跑；无 Chrome 时 SKIP。

@@ -41,7 +41,7 @@ import { ArchivePane } from './ArchivePane'
 import { BoardDependencyStrip, DependencyOverlay } from './BoardDependencies'
 import { useBoardMotion } from './useBoardMotion'
 import { TaskModal, type TaskDetailLoad } from './TaskModal'
-import { BoardActivity, BoardActivityCompact } from './BoardActivity'
+import { BoardActivity } from './BoardActivity'
 import { copyMaterialText } from './Materials'
 import { WorkTimelineBadge, WorkTimelinePopover } from './TaskWorkTimeline'
 import { workTimelineForCard } from './work-timeline'
@@ -359,23 +359,24 @@ function BoardContinueComposer({ taskId, draft, nextRound, sessionName, t, onCha
 }
 
 /**
- * 单卡密度按钮：详细卡嵌在右下 hover 操作区；紧凑卡浮在右上角（`floating`）。
+ * 单卡密度按钮：两种密度共用同一个 DOM 节点，绝对定位在标题行右端
+ * （`.dshc-board-card-head` 内 top:-3px; right:0），与顶行状态徽标共用右对齐线。
  * 图标表示目标形态；点击只切换这一张，`stopPropagation` 避免打开详情/触发字段筛选。
  */
-function BoardCardDensityToggle({ target, label, onClick, floating = false }: {
+function BoardCardDensityToggle({ target, label, onClick }: {
   target: BoardDensity
   label: string
   onClick: () => void
-  floating?: boolean
 }): ReactNode {
   return (
     <button
       type="button"
-      className={floating ? 'dshc-board-card-icon dshc-board-card-density-toggle' : 'dshc-board-card-icon'}
+      className="dshc-board-card-density-toggle"
       data-action="toggle-density"
       data-target-density={target}
       title={label}
       aria-label={label}
+      aria-expanded={target === 'compact'}
       onClick={event => { event.stopPropagation(); onClick() }}
     >
       <BoardCardIcon name={target === 'compact' ? 'collapse' : 'expand'} />
@@ -2214,26 +2215,16 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                       if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openDrawer(task.id) }
                     }}
                   >
-                    {compact ? (
-                      // 紧凑卡没有常驻操作行：右上角 hover/键盘聚焦才出现，不占 51px 布局。
-                      <BoardCardDensityToggle
-                        floating
-                        target={densityTarget}
-                        label={densityToggleLabel}
-                        onClick={() => { toggleCardDensity(task.id) }}
-                      />
-                    ) : null}
-                    {compact ? null : (
-                      <div className="dshc-board-card-top">
-                        <div className="dshc-board-card-top-workspace" title={workspaceTitle}>{workspaceChip}</div>
-                        {ownerTag === null && cardBadges.length === 0 ? null : (
-                          <span className="dshc-board-card-flags" data-flag-count={flagCount}>
-                            {ownerTag}
-                            {cardBadges}
-                          </span>
-                        )}
-                      </div>
-                    )}
+                    {/* 顶行两种密度共用：工作区 chip + 状态徽标，紧凑态也不再丢徽标、不再让位给密度按钮。 */}
+                    <div className="dshc-board-card-top">
+                      <div className="dshc-board-card-top-workspace" title={workspaceTitle}>{workspaceChip}</div>
+                      {ownerTag === null && cardBadges.length === 0 ? null : (
+                        <span className="dshc-board-card-flags" data-flag-count={flagCount}>
+                          {ownerTag}
+                          {cardBadges}
+                        </span>
+                      )}
+                    </div>
                     <div className="dshc-board-card-head">
                       <button
                         type="button"
@@ -2245,25 +2236,14 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                           copyTaskReference(task)
                         }}
                       ><BoardKeywordText text={task.title ?? task.id} keyword={filter.keyword} /></button>
-                      {compact && ownerTag !== null ? (
-                        <span className="dshc-board-card-flags">{ownerTag}</span>
-                      ) : null}
+                      {/* 密度按钮挂标题行右端：同一节点、同一坐标，与顶行状态徽标共用 13px 右对齐线。 */}
+                      <BoardCardDensityToggle
+                        target={densityTarget}
+                        label={densityToggleLabel}
+                        onClick={() => { toggleCardDensity(task.id) }}
+                      />
                     </div>
-                    {compact ? (
-                      // 紧凑卡：只留标题 + 工作区两行；筛选/详情/键盘交互仍在外层 article 上。
-                      <div className="dshc-board-card-compact-workspace" title={workspaceTitle}>
-                        {workspaceChip}
-                        {showsRun && (task.runtime as TaskRuntimeView).activity !== undefined ? (
-                          <BoardActivityCompact
-                            runtime={task.runtime as TaskRuntimeView}
-                            activity={(task.runtime as TaskRuntimeView).activity!}
-                            connection={state.connection}
-                            t={t}
-                          />
-                        ) : null}
-                      </div>
-                    ) : (
-                    <>
+                    {/* 指标胶囊行两种密度共用：时间 / 步数 / tokens / 上下文 / 优先级 / 待验收结论。 */}
                     <BoardCardMetrics
                       runtime={showsRun ? task.runtime as TaskRuntimeView : undefined}
                       showsRun={showsRun}
@@ -2276,6 +2256,8 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                       onVerdictClick={() => { openDrawer(task.id) }}
                       t={t}
                     />
+                    {compact ? null : (
+                    <>
                     <div className="dshc-board-card-identity">
                       <div className="dshc-board-card-identity-row" data-kind="requirement" title={requirementTitle}>
                         <span className="dshc-board-card-identity-icon" data-icon="requirement" role="img" aria-label={t('board.card.requirement')}><BoardIdentityIcon name="requirement" /></span>
@@ -2483,13 +2465,6 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                         return <span className="dshc-board-card-cap" data-field="capability" title={`${t('task.capabilityHint')}${skipped}`}>{`${label} ${count}`}</span>
                       })()}
                     <div className="dshc-board-card-actions" role="group" aria-label={t('board.card.actions')}>
-                      {/* 视图动作排第一，与任务动作用 1px 分隔线隔开。 */}
-                      <BoardCardDensityToggle
-                        target={densityTarget}
-                        label={densityToggleLabel}
-                        onClick={() => { toggleCardDensity(task.id) }}
-                      />
-                      <span className="dshc-board-card-action-sep" aria-hidden />
                       {sessionId === undefined || (openSession === undefined && previewSession === undefined) ? null : (
                         <BoardCardAction
                           action="open-session"

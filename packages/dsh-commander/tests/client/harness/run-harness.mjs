@@ -46,6 +46,7 @@ const scripts = [
   { name: 'smoke.mjs', args: [clientPath] },
   { name: 'board-card.mjs', args: [clientPath] },
   { name: 'board-density.mjs', args: [clientPath] },
+  { name: 'board-density-unified.mjs', args: [clientPath] },
   { name: 'board-work-timeline.mjs', args: [clientPath] },
   { name: 'board-conclusion-tags.mjs', args: [clientPath] },
   { name: 'board-unified-card.mjs', args: [clientPath] },

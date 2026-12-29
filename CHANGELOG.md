@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.45 — 2026-12-30
+
+### 优化（任务卡详细 / 紧凑统一：紧凑保留指标胶囊行 + 密度按钮统一锚点）
+
+- **用户确认**：round2 设计稿（`docs/design/task-card-density-unification/round2/`）获批，按稿实现。
+- **紧凑态 = 同一张详细卡收起正文**：紧凑渲染 **顶行（工作区 chip + 状态徽标）→ 标题（15/600/20，2 行 clamp，右侧密度按钮）→ 指标胶囊行（`.dshc-card-metrics`：时间 / 步数 / tokens / 上下文 / 优先级 / 待验收结论徽章）**；需求 / 会话（含未绑定会话）/ 待验收轮次与结论词面板 / 依赖条 / Timeline / 受阻原因 / 运行活动 / footer / hover 任务操作条 / 继续派发 composer 与 pending 行不渲染。删除旧紧凑专属样式（12.5/16 标题、9.5px chip、7px 内边距、5px 列间距）、`dshc-board-card-compact-workspace` 与 `BoardActivityCompact` 卡片路径；紧凑与详细共享 12px 内边距 / 6px gap / 10px 圆角 / 22px chip / 同一容器查询（≤208 标题 14/19）。
+- **密度按钮统一锚点**：详细页脚 hover 操作条第一枚与紧凑右上浮钮 → 统一为**标题行右端**一个 26×26 按钮（`.dshc-board-card-head { position:relative; padding-right:30px }`，按钮 absolute `top:-3px; right:0; border-radius:6px`）→ 相对卡片外框 **right 13 / top 38 @1440**；1024 仍 right 13，top 38（单行顶行）/ 64（徽标换行 48px，4 卡）逐卡详细⇄紧凑相同（Δ=0）。同一个 DOM 节点，`aria-expanded` 随密度翻转、焦点保留；hover / :focus-visible / :focus-within 显现，`@media (hover:none)` 常显；aria-label「折叠为紧凑卡 / 展开为详细卡」不变。footer 操作条只保留任务动作（移除密度按钮与分隔线）。
+- **状态徽标对齐恢复**：撤销 v1 的顶行按钮槽位 → 顶行 `padding-right` 归零；未读 / 待报 / 待确认 / 排队中徽标右缘回到无按钮基线 **13px**（v1 曾为 37px）。工作区 chip / flags 在两种密度都渲染；状态差异仍来自原有徽标、描边与列头。
+- **实测（Chrome 生产构建，同一 8 卡 / 5 列夹具）**：1440 详细 198–325、**紧凑 101–121**（均值 118.5，详细 37–61% / 均值 51%）；1024 详细 215–351、**紧凑 118–144**。相对 v0.5.43 紧凑 51px 为 ×2.0–2.4（保留指标行 + 统一容器）。设计已接受的槽位代价：标题区 −30px（1440 226→196、1024 143→113），1440 仅 t-review-2 多折一行 245→265；1024 下部分两行标题多截断几个字。无横向溢出 / 胶囊重叠 / 裁剪（after 8 卡×1440/1024×两密度）。
+- **验证**：typecheck PASS；全量单测/集成/client **1442/1442 PASS**；build / verify-bundle PASS；全量 client harness PASS（新增 `board-density-unified.mjs` **30/30** Chrome 几何；`board-density.mjs` 45/45 点击结构；`board-duration-width.mjs` 408/408 由并行计时任务报告）。before/after 截图与几何：`docs/validation/task-card-density-unification-2026-12-30/`。
+- **部署**：仅 Client 改动（Host 未改；保留 v0.5.44 计时胶囊占位固定宽）；安装 v0.5.45 后**先硬刷新（⌘R）**；仍加载旧 Client 时再**手动完全退出重开 DSH**（不自动重启）。
+
 ## 0.5.44 — 2026-12-30
 
 ### 返工（任务卡计时胶囊按当前文本占位长度预设固定宽 + 数字左靠）

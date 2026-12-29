@@ -1,0 +1,110 @@
+/* ============================================================================
+ * 任务卡密度统一 · 设计提案覆盖层（只用于静态效果图/交互原型，不在生产构建里）
+ * 基线：v0.5.39+ 工作树（含未提交的 token 合计改动）的 STYLES。
+ * 只做三件事：
+ *   1) 密度按钮统一锚定到卡片右上角 26×26；
+ *   2) 顶行在两种密度下都预留 30px 按钮槽位；
+ *   3) 紧凑态 = 同一张详细卡去掉正文（顶行 + 标题），复用同一字号/内边距/圆角/色轨。
+ * ========================================================================== */
+
+/* —— 1. 统一锚点：详细与紧凑是同一个按钮（同一 class、同一绝对坐标） —— */
+.dshc-board-card .dshc-board-card-density-anchor {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s ease, background-color .12s ease, color .12s ease;
+}
+.dshc-board-card .dshc-board-card-density-anchor > svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.dshc-board-card:hover .dshc-board-card-density-anchor,
+.dshc-board-card:focus-within .dshc-board-card-density-anchor {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .dshc-board-card .dshc-board-card-density-anchor { opacity: 1; pointer-events: auto; }
+}
+.dshc-board-card .dshc-board-card-density-anchor:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+.dshc-board-card .dshc-board-card-density-anchor:focus-visible {
+  outline: 2px solid var(--dsw-alias-border-selected);
+  outline-offset: 1px;
+}
+
+/* 顶行（工作区 chip + 状态徽标）在两种密度下都预留同一段右侧槽位。
+ * 1440 卡宽 252：padding-right 24px → 徽标右缘到按钮图形左缘仍有 10px 空。
+ * ≤208 窄列（1024 时卡宽 169）：收成 16px，仅让出按钮图形起始位，避免工作区名被提前截断。 */
+.dshc-board .dshc-board-card > .dshc-board-card-top { padding-right: 24px; }
+@container card (max-width: 208px) {
+  .dshc-board .dshc-board-card > .dshc-board-card-top { padding-right: 16px; }
+}
+
+/* —— 2. 紧凑态 = 同一张卡去掉正文 ——
+ * 旧的紧凑字号（12.5/16、9.5px chip、7px 上内边距、5px 列间距）全部作废；
+ * 详细卡 v0.5.28 的真实节奏（padding 12、gap 6、标题 15/600/20、chip 22/11px、10px 圆角、
+ * 1px 边框、3px 工作区色轨、hover/focus）原样保留，只去掉正文。 */
+.dshc-board-card[data-density='compact'] {
+  padding: 12px;
+  gap: 6px;
+}
+.dshc-board-card[data-density='compact'] .dshc-board-card-head {
+  align-items: flex-start;
+}
+.dshc-board-card[data-density='compact'] .dshc-board-card-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+@container card (max-width: 208px) {
+  .dshc-board-card[data-density='compact'] .dshc-board-card-title {
+    font-size: 14px;
+    line-height: 19px;
+  }
+}
+/* 紧凑卡顶行的 workspace chip 用回详细卡顶行的尺寸（覆盖旧紧凑 9.5px/16px）。 */
+.dshc-board-card[data-density='compact'] .dshc-board-card-top .dshc-ws-chip {
+  height: 22px;
+  max-width: 100%;
+  padding: 0 9px 0 7px;
+  gap: 5px;
+  font-size: 11px;
+}
+.dshc-board-card[data-density='compact'] .dshc-board-card-top .dshc-ws-chip .dshc-board-card-identity-text {
+  font-size: 11px;
+  line-height: 20px;
+}
+/* 两种密度用同一列内间距：密度的差别只来自卡片收起了正文，而不是另一种间距节奏。 */
+.dshc-board[data-density='compact'] .dshc-board-column-body { gap: 8px; }
+
+/* —— 3. 截图专用：模拟 hover（CDP 真实鼠标移动不生效时的兜底；不参与生产） —— */
+.dshc-board-card.is-proto-hover .dshc-board-card-density-anchor { opacity: 1; pointer-events: auto; }
+.dshc-board-card.is-proto-hover .dshc-board-card-actions { opacity: 1; pointer-events: auto; }
+.dshc-board-card.is-proto-hover { transform: translateY(-1px); border-top-color: var(--dsw-alias-border-l3); border-right-color: var(--dsw-alias-border-l3); border-bottom-color: var(--dsw-alias-border-l3); box-shadow: 0 3px 10px rgba(0, 0, 0, .10); }

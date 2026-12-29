@@ -1,0 +1,2626 @@
+{
+  "before-detailed-1440": {
+    "viewport": {
+      "w": 1440,
+      "h": 900,
+      "sw": 1440
+    },
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 188.39,
+          "y": 167,
+          "w": 22,
+          "h": 20,
+          "right": 42,
+          "top": 167
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 309,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 188.39,
+          "y": 167,
+          "w": 22,
+          "h": 20,
+          "right": 42,
+          "top": 167
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 46,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 103,
+          "w": 252.41,
+          "h": 198
+        },
+        "anchor": {
+          "x": 142.41,
+          "y": 167,
+          "w": 22,
+          "h": 20,
+          "right": 88,
+          "top": 167
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 46,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 309,
+          "w": 252.41,
+          "h": 278
+        },
+        "anchor": {
+          "x": 142.41,
+          "y": 247,
+          "w": 22,
+          "h": 20,
+          "right": 88,
+          "top": 247
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "detailed",
+        "rect": {
+          "x": 593.8,
+          "y": 103,
+          "w": 252.39,
+          "h": 199
+        },
+        "anchor": {
+          "x": 165.39,
+          "y": 168,
+          "w": 22,
+          "h": 20,
+          "right": 65,
+          "top": 168
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 876.19,
+          "y": 103,
+          "w": 252.41,
+          "h": 325
+        },
+        "anchor": {
+          "x": 96.41,
+          "y": 295,
+          "w": 22,
+          "h": 20,
+          "right": 134,
+          "top": 295
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 36,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 876.19,
+          "y": 436,
+          "w": 252.41,
+          "h": 245
+        },
+        "anchor": {
+          "x": 73.41,
+          "y": 215,
+          "w": 22,
+          "h": 20,
+          "right": 157,
+          "top": 215
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 36,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 1158.59,
+          "y": 103,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 165.39,
+          "y": 167,
+          "w": 22,
+          "h": 20,
+          "right": 65,
+          "top": 167
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      }
+    ]
+  },
+  "before-detailed-1024": {
+    "viewport": {
+      "w": 1024,
+      "h": 768,
+      "sw": 1024
+    },
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 169.19,
+          "h": 215
+        },
+        "anchor": {
+          "x": 117.19,
+          "y": 175,
+          "w": 18,
+          "h": 18,
+          "right": 34,
+          "top": 175
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 326,
+          "w": 169.19,
+          "h": 241
+        },
+        "anchor": {
+          "x": 117.19,
+          "y": 201,
+          "w": 18,
+          "h": 18,
+          "right": 34,
+          "top": 201
+        },
+        "flags": {
+          "right": 13,
+          "top": 39,
+          "w": 46,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "detailed",
+        "rect": {
+          "x": 228.19,
+          "y": 103,
+          "w": 169.2,
+          "h": 241
+        },
+        "anchor": {
+          "x": 81.2,
+          "y": 201,
+          "w": 18,
+          "h": 18,
+          "right": 70,
+          "top": 201
+        },
+        "flags": {
+          "right": 13,
+          "top": 39,
+          "w": 46,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "detailed",
+        "rect": {
+          "x": 228.19,
+          "y": 352,
+          "w": 169.2,
+          "h": 299
+        },
+        "anchor": {
+          "x": 81.2,
+          "y": 269,
+          "w": 18,
+          "h": 18,
+          "right": 70,
+          "top": 269
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "detailed",
+        "rect": {
+          "x": 427.39,
+          "y": 103,
+          "w": 169.2,
+          "h": 236
+        },
+        "anchor": {
+          "x": 99.2,
+          "y": 196,
+          "w": 18,
+          "h": 18,
+          "right": 52,
+          "top": 196
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 626.59,
+          "y": 103,
+          "w": 169.2,
+          "h": 351
+        },
+        "anchor": {
+          "x": 45.2,
+          "y": 322,
+          "w": 18,
+          "h": 18,
+          "right": 106,
+          "top": 322
+        },
+        "flags": {
+          "right": 13,
+          "top": 39,
+          "w": 36,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 626.59,
+          "y": 462,
+          "w": 169.2,
+          "h": 281
+        },
+        "anchor": {
+          "x": 27.2,
+          "y": 252,
+          "w": 18,
+          "h": 18,
+          "right": 124,
+          "top": 252
+        },
+        "flags": {
+          "right": 13,
+          "top": 39,
+          "w": 36,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 825.8,
+          "y": 103,
+          "w": 169.19,
+          "h": 215
+        },
+        "anchor": {
+          "x": 99.19,
+          "y": 175,
+          "w": 18,
+          "h": 18,
+          "right": 52,
+          "top": 175
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      }
+    ]
+  },
+  "before-compact-1440": {
+    "viewport": {
+      "w": 1440,
+      "h": 900,
+      "sw": 1440
+    },
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 252.39,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.39,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 159,
+          "w": 252.39,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.39,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 103,
+          "w": 252.41,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.41,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 159,
+          "w": 252.41,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.41,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "compact",
+        "rect": {
+          "x": 593.8,
+          "y": 103,
+          "w": 252.39,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.39,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 103,
+          "w": 252.41,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.41,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 159,
+          "w": 252.41,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.41,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "compact",
+        "rect": {
+          "x": 1158.59,
+          "y": 103,
+          "w": 252.39,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.39,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      }
+    ]
+  },
+  "before-compact-1024": {
+    "viewport": {
+      "w": 1024,
+      "h": 768,
+      "sw": 1024
+    },
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 169.19,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.19,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 159,
+          "w": 169.19,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.19,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "compact",
+        "rect": {
+          "x": 228.19,
+          "y": 103,
+          "w": 169.2,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.2,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "compact",
+        "rect": {
+          "x": 228.19,
+          "y": 159,
+          "w": 169.2,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.2,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "compact",
+        "rect": {
+          "x": 427.39,
+          "y": 103,
+          "w": 169.2,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.2,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 626.59,
+          "y": 103,
+          "w": 169.2,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.2,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 626.59,
+          "y": 159,
+          "w": 169.2,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.2,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "compact",
+        "rect": {
+          "x": 825.8,
+          "y": 103,
+          "w": 169.19,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.19,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4
+        },
+        "flags": null,
+        "style": {
+          "padding": "7px 10px",
+          "gap": "3px",
+          "radius": "10px",
+          "titleFont": "12.5px",
+          "titleLine": "16px",
+          "chipHeight": 16
+        },
+        "has": {
+          "top": false,
+          "metrics": false,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": true
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      }
+    ]
+  },
+  "after-detailed-1440": {
+    "viewport": {
+      "w": 1440,
+      "h": 900,
+      "sw": 1440
+    },
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 309,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 46,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 103,
+          "w": 252.41,
+          "h": 198
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 46,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 309,
+          "w": 252.41,
+          "h": 278
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "detailed",
+        "rect": {
+          "x": 593.8,
+          "y": 103,
+          "w": 252.39,
+          "h": 199
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 876.19,
+          "y": 103,
+          "w": 252.41,
+          "h": 325
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 36,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 876.19,
+          "y": 436,
+          "w": 252.41,
+          "h": 265
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 36,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 1158.59,
+          "y": 103,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      }
+    ]
+  },
+  "after-detailed-1024": {
+    "viewport": {
+      "w": 1024,
+      "h": 768,
+      "sw": 1024
+    },
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 169.19,
+          "h": 215
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 326,
+          "w": 169.19,
+          "h": 241
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64
+        },
+        "flags": {
+          "right": 13,
+          "top": 39,
+          "w": 46,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "detailed",
+        "rect": {
+          "x": 228.19,
+          "y": 103,
+          "w": 169.2,
+          "h": 241
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64
+        },
+        "flags": {
+          "right": 13,
+          "top": 39,
+          "w": 46,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "detailed",
+        "rect": {
+          "x": 228.19,
+          "y": 352,
+          "w": 169.2,
+          "h": 299
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "detailed",
+        "rect": {
+          "x": 427.39,
+          "y": 103,
+          "w": 169.2,
+          "h": 236
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 626.59,
+          "y": 103,
+          "w": 169.2,
+          "h": 351
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64
+        },
+        "flags": {
+          "right": 13,
+          "top": 39,
+          "w": 36,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 626.59,
+          "y": 462,
+          "w": 169.2,
+          "h": 281
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64
+        },
+        "flags": {
+          "right": 13,
+          "top": 39,
+          "w": 36,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 825.8,
+          "y": 103,
+          "w": 169.19,
+          "h": 215
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": true,
+          "foot": true,
+          "actions": true,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      }
+    ]
+  },
+  "after-compact-1440": {
+    "viewport": {
+      "w": 1440,
+      "h": 900,
+      "sw": 1440
+    },
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 232,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 46,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 103,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 46,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 232,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "compact",
+        "rect": {
+          "x": 593.8,
+          "y": 103,
+          "w": 252.39,
+          "h": 101
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 103,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 36,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 232,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 36,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "compact",
+        "rect": {
+          "x": 1158.59,
+          "y": 103,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      }
+    ]
+  },
+  "after-compact-1024": {
+    "viewport": {
+      "w": 1024,
+      "h": 768,
+      "sw": 1024
+    },
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 169.19,
+          "h": 118
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 229,
+          "w": 169.19,
+          "h": 144
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64
+        },
+        "flags": {
+          "right": 13,
+          "top": 39,
+          "w": 46,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "compact",
+        "rect": {
+          "x": 228.19,
+          "y": 103,
+          "w": 169.2,
+          "h": 144
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64
+        },
+        "flags": {
+          "right": 13,
+          "top": 39,
+          "w": 46,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "compact",
+        "rect": {
+          "x": 228.19,
+          "y": 255,
+          "w": 169.2,
+          "h": 140
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "compact",
+        "rect": {
+          "x": 427.39,
+          "y": 103,
+          "w": 169.2,
+          "h": 118
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 626.59,
+          "y": 103,
+          "w": 169.2,
+          "h": 144
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64
+        },
+        "flags": {
+          "right": 13,
+          "top": 39,
+          "w": 36,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 626.59,
+          "y": 255,
+          "w": 169.2,
+          "h": 144
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64
+        },
+        "flags": {
+          "right": 13,
+          "top": 39,
+          "w": 36,
+          "h": 22
+        },
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "compact",
+        "rect": {
+          "x": 825.8,
+          "y": 103,
+          "w": 169.19,
+          "h": 118
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38
+        },
+        "flags": null,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "titleFont": "14px",
+          "titleLine": "19px",
+          "chipHeight": 22
+        },
+        "has": {
+          "top": true,
+          "metrics": true,
+          "identity": false,
+          "foot": false,
+          "actions": false,
+          "compactWorkspace": false
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      }
+    ]
+  }
+}

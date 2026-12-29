@@ -383,9 +383,18 @@ check('v0.5.28 无数据分支：缺 token/context 不渲染，时间/步数/Tim
 if (htmlMissingOut !== undefined) { (await import('node:fs')).writeFileSync(htmlMissingOut, '<!doctype html>\n' + document.documentElement.outerHTML); console.log('html missing → ' + htmlMissingOut) }
 const compactToggle = cardOf('t-running')?.querySelector('[data-action="toggle-density"]')
 await act(async () => { compactToggle?.click() })
-check('v0.5.28 compact 保持原样：仍只有标题 + 工作区，不渲染 body 指标带', cardOf('t-running')?.dataset.density === 'compact'
-  && cardOf('t-running')?.querySelector('.dshc-card-metrics') === null
-  && cardOf('t-running')?.querySelector('.dshc-board-card-run-badge') === null)
+check('v0.5.45 compact：保留顶行 + 标题 + 指标胶囊行，身份/底行/活动收起', (() => {
+  const card = cardOf('t-running')
+  return card?.dataset.density === 'compact'
+    && card.querySelector('.dshc-board-card-top') !== null
+    && card.querySelector('.dshc-board-card-head .dshc-board-card-density-toggle') !== null
+    && card.querySelector('.dshc-card-metrics') !== null
+    && card.querySelector('.dshc-card-metric[data-metric="duration"]') !== null
+    && card.querySelector('.dshc-card-metric[data-metric="priority"]') !== null
+    && card.querySelector('.dshc-board-card-identity') === null
+    && card.querySelector('.dshc-board-card-foot') === null
+    && card.querySelector('.dshc-activity') === null
+})())
 
 const failed = checks.filter(c => !c.ok)
 console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`)

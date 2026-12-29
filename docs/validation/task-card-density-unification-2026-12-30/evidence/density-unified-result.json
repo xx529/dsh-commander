@@ -1,0 +1,1206 @@
+{
+  "viewport": {},
+  "summaries": {
+    "forced-164": {
+      "detailedHeights": [
+        215,
+        241,
+        241,
+        299,
+        236,
+        365,
+        281,
+        215
+      ],
+      "compactHeights": [
+        118,
+        144,
+        144,
+        140,
+        118,
+        144,
+        144,
+        118
+      ],
+      "cardWidth": 164
+    },
+    "forced-208": {
+      "detailedHeights": [
+        215,
+        215,
+        215,
+        301,
+        236,
+        312,
+        255,
+        215
+      ],
+      "compactHeights": [
+        118,
+        118,
+        118,
+        140,
+        118,
+        118,
+        118,
+        118
+      ],
+      "cardWidth": 208
+    },
+    "forced-252": {
+      "detailedHeights": [
+        198,
+        198,
+        198,
+        301,
+        199,
+        325,
+        265,
+        198
+      ],
+      "compactHeights": [
+        121,
+        121,
+        121,
+        144,
+        101,
+        121,
+        121,
+        121
+      ],
+      "cardWidth": 252
+    },
+    "1440-dark": {
+      "detailedHeights": [
+        198,
+        198,
+        198,
+        278,
+        199,
+        325,
+        265,
+        198
+      ],
+      "compactHeights": [
+        121,
+        121,
+        121,
+        121,
+        101,
+        121,
+        121,
+        121
+      ],
+      "detailedAvg": 232.4,
+      "compactAvg": 118.5,
+      "anchors": [
+        "13/38/26"
+      ],
+      "flagsRight": [
+        13
+      ]
+    },
+    "1024-dark": {
+      "detailedHeights": [
+        215,
+        241,
+        241,
+        299,
+        236,
+        351,
+        281,
+        215
+      ],
+      "compactHeights": [
+        118,
+        144,
+        144,
+        140,
+        118,
+        144,
+        144,
+        118
+      ]
+    }
+  },
+  "checks": [
+    {
+      "name": "1440 detailed renders 8 cards / 6 statuses",
+      "ok": true
+    },
+    {
+      "name": "1440 detailed heights 198–325 (design range)",
+      "ok": true
+    },
+    {
+      "name": "1440 detailed anchor: 26×26 right 13 / top 38 on all 8 cards",
+      "ok": true
+    },
+    {
+      "name": "1440 detailed flags right inset = baseline 13px on all flagged cards",
+      "ok": true
+    },
+    {
+      "name": "1440 detailed: no horizontal overflow / descendant clip / flag-anchor overlap",
+      "ok": true
+    },
+    {
+      "name": "single-card toggle result: card top & anchor screen bbox unchanged (Δ=0), height 278 → 121",
+      "ok": true
+    },
+    {
+      "name": "single-card compact does not move cards below or other columns in that snapshot",
+      "ok": true
+    },
+    {
+      "name": "post-toggle compact card hides the body & keeps top/head/metrics",
+      "ok": true
+    },
+    {
+      "name": "1440 compact heights 101–121 (design range)",
+      "ok": true
+    },
+    {
+      "name": "1440 compact keeps top + head + metrics on all cards; hides the rest",
+      "ok": true
+    },
+    {
+      "name": "anchor card-relative bbox identical per card detailed ⇄ compact (max Δ = 0)",
+      "ok": true
+    },
+    {
+      "name": "1440 compact anchor: all right 13 / top 38 / 26×26",
+      "ok": true
+    },
+    {
+      "name": "1440 compact flags right inset stays 13 (not shifted by the density button)",
+      "ok": true
+    },
+    {
+      "name": "detailed & compact share container styles (padding 12 / gap 6 / radius 10 / same title font)",
+      "ok": true
+    },
+    {
+      "name": "1440 compact: no horizontal overflow / descendant clip / metric overlap",
+      "ok": true
+    },
+    {
+      "name": "compact keeps the exact same metric counts per card (review-1 = context+priority+verdict = 3)",
+      "ok": true
+    },
+    {
+      "name": "light theme: detailed/compact heights & anchors equal dark-theme layout",
+      "ok": true
+    },
+    {
+      "name": "1024 detailed heights 215–351 / compact 118–144",
+      "ok": true
+    },
+    {
+      "name": "1024 anchor right 13; top 38 or 64 (wrapped flag row); equal per card in both densities",
+      "ok": true
+    },
+    {
+      "name": "1024 flags right inset still 13 / no overlap with anchor",
+      "ok": true
+    },
+    {
+      "name": "1024 title steps down to 14/19 and compact equals detailed",
+      "ok": true
+    },
+    {
+      "name": "1024: no horizontal overflow / descendant clip / metric overlap",
+      "ok": true
+    },
+    {
+      "name": "forced width 164: card width ≈ 164px, compact < detailed, no overflow",
+      "ok": true
+    },
+    {
+      "name": "forced width 164: anchor 26×26 right 13 and equal across densities",
+      "ok": true
+    },
+    {
+      "name": "forced width 164: title 14/19 (≤208 container query)",
+      "ok": true
+    },
+    {
+      "name": "forced width 208: card width ≈ 208px, compact < detailed, no overflow",
+      "ok": true
+    },
+    {
+      "name": "forced width 208: anchor 26×26 right 13 and equal across densities",
+      "ok": true
+    },
+    {
+      "name": "forced width 208: title 14/19 (≤208 container query)",
+      "ok": true
+    },
+    {
+      "name": "forced width 252: card width ≈ 252px, compact < detailed, no overflow",
+      "ok": true
+    },
+    {
+      "name": "forced width 252: anchor 26×26 right 13 and equal across densities",
+      "ok": true
+    }
+  ],
+  "shots": [
+    "after-detailed-1440-dark.png",
+    "after-compact-1440-dark.png",
+    "after-detailed-1440-light.png",
+    "after-compact-1440-light.png",
+    "after-detailed-1024-dark.png",
+    "after-compact-1024-dark.png"
+  ],
+  "cards": {
+    "detailed1440": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 242.39,
+          "y": 141,
+          "w": 26,
+          "h": 26
+        },
+        "flags": null,
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 1,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 309,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 242.39,
+          "y": 347,
+          "w": 26,
+          "h": 26
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 46,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 1,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 103,
+          "w": 252.41,
+          "h": 198
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 524.8,
+          "y": 141,
+          "w": 26,
+          "h": 26
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 46,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 2,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 309,
+          "w": 252.41,
+          "h": 278
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 524.8,
+          "y": 347,
+          "w": 26,
+          "h": 26
+        },
+        "flags": null,
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": false,
+          "timeline": true,
+          "activity": true,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 5,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "detailed",
+        "rect": {
+          "x": 593.8,
+          "y": 103,
+          "w": 252.39,
+          "h": 199
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 807.19,
+          "y": 141,
+          "w": 26,
+          "h": 26
+        },
+        "flags": null,
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 2,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 876.19,
+          "y": 103,
+          "w": 252.41,
+          "h": 325
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 1089.59,
+          "y": 141,
+          "w": 26,
+          "h": 26
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 36,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": true,
+          "timeline": false,
+          "activity": false,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 3,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 876.19,
+          "y": 436,
+          "w": 252.41,
+          "h": 265
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 1089.59,
+          "y": 474,
+          "w": 26,
+          "h": 26
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 36,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": true,
+          "timeline": false,
+          "activity": false,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 2,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 1158.59,
+          "y": 103,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 1371.98,
+          "y": 141,
+          "w": 26,
+          "h": 26
+        },
+        "flags": null,
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 2,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      }
+    ],
+    "compact1440": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 242.39,
+          "y": 141,
+          "w": 26,
+          "h": 26
+        },
+        "flags": null,
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 1,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 232,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 242.39,
+          "y": 270,
+          "w": 26,
+          "h": 26
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 46,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 1,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 103,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 524.8,
+          "y": 141,
+          "w": 26,
+          "h": 26
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 46,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 2,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 232,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 524.8,
+          "y": 270,
+          "w": 26,
+          "h": 26
+        },
+        "flags": null,
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 5,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "compact",
+        "rect": {
+          "x": 593.8,
+          "y": 103,
+          "w": 252.39,
+          "h": 101
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 807.19,
+          "y": 141,
+          "w": 26,
+          "h": 26
+        },
+        "flags": null,
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 2,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 103,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 1089.59,
+          "y": 141,
+          "w": 26,
+          "h": 26
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 36,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 3,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 232,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 1089.59,
+          "y": 270,
+          "w": 26,
+          "h": 26
+        },
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 36,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 2,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "compact",
+        "rect": {
+          "x": 1158.59,
+          "y": 103,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "anchorAbs": {
+          "x": 1371.98,
+          "y": 141,
+          "w": 26,
+          "h": 26
+        },
+        "flags": null,
+        "chipHeight": 22,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 2,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 196.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      }
+    ]
+  }
+}

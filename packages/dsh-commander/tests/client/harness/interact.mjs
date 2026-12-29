@@ -1451,11 +1451,13 @@ await act(async () => {
   boardStore.notify({ tasks: tasksBeforeMulti, counts: { review: 1, done: 1 }, pendingDispatch: null })
 })
 
-// 悬停操作顺序固定：密度视图动作 → 打开会话 → 暂停会话 → 补投回报 → 取消。
+// 悬停操作顺序固定：打开会话 → 暂停会话 → 补投回报 → 取消。
+// v0.5.45：密度按钮已移出悬停操作条，改挂标题行右端（见 board-card / 几何 harness）。
 // task_a 当前回合已结束（sessionRunning=false）→ 不显示暂停，只保留补投回报与取消。
-check('card actions keep the fixed order density → open → repair → cancel for stopped turn',
+check('card actions keep the fixed order open → repair → cancel for stopped turn',
   JSON.stringify([...cardEl('task_a').querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action')))
-  === JSON.stringify(['toggle-density', 'open-session', 'repair-reply', 'cancel']),
+  === JSON.stringify(['open-session', 'repair-reply', 'cancel'])
+  && cardEl('task_a').querySelector('.dshc-board-card-head [data-action="toggle-density"]') !== null,
   JSON.stringify([...cardEl('task_a').querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action'))))
 // 受阻且 session 已停止：不显示暂停按钮（用户截图回归）。
 check('blocked card with a stopped session does not offer pause',
@@ -1513,9 +1515,10 @@ await act(async () => {
 check('normal running card does not offer replay-report', cardEl('task_a').querySelector('.dshc-board-card-actions button[data-action="repair-reply"]') === null)
 check('normal running card keeps the timer live',
   cardEl('task_a').querySelector('.dshc-board-card-run')?.getAttribute('data-running') === 'true')
-check('normal running card keeps the pause action in fixed order',
+check('normal running card keeps the pause action in fixed order (density toggle is in the head)',
   JSON.stringify([...cardEl('task_a').querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action')))
-  === JSON.stringify(['toggle-density', 'open-session', 'pause', 'cancel']),
+  === JSON.stringify(['open-session', 'pause', 'cancel'])
+  && cardEl('task_a').querySelector('.dshc-board-card-head [data-action="toggle-density"]') !== null,
   JSON.stringify([...cardEl('task_a').querySelectorAll('.dshc-board-card-actions button')].map(button => button.getAttribute('data-action'))))
 await act(async () => {
   boardStore.notify({

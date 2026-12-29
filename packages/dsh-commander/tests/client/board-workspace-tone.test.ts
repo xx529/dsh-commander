@@ -128,17 +128,20 @@ test('only the rail remains: absolutely positioned, no geometry change, header t
   assert.equal(STYLES.includes('[data-workspace-tone] .dshc-board-card-head'), false)
   // 渲染出来的工作区色只用在 ::before 色轨上（全表仅此一处 var 引用）。
   assert.equal((STYLES.match(/var\(--dshc-ws-rail\)/gu) ?? []).length, 1)
-  // 顶行 / 标题行 / 紧凑卡工作区行恢复 v0.5.22 的中性布局（无 position:relative 定位上下文）。
+  // 顶行保持中性布局（无 padding，状态徽标不再被密度按钮挤偏）。
   const top = block(STYLES, '.dshc-board-card-top')
   assert.doesNotMatch(top, /position:\s*relative;/u)
   assert.match(top, /display:\s*flex;/u)
   assert.match(top, /gap:\s*3px 6px;/u)
   assert.match(top, /min-height:\s*24px;/u)
   assert.doesNotMatch(top, /(?:^|[\s;])(?:margin|padding):/u)
+  // v0.5.45：标题行成为密度按钮的定位上下文（position:relative + 右侧 30px 槽位），
+  // 但依旧没有任何 header 着色伪元素（上面的 ::before 断言）。
   const head = block(STYLES, '.dshc-board-card-head')
-  assert.doesNotMatch(head, /position:\s*relative;/u)
+  assert.match(head, /position:\s*relative;/u)
   assert.match(head, /align-items:\s*flex-start;/u)
-  assert.match(block(STYLES, '.dshc-board-card-compact-workspace'), /height:\s*16px;/u)
+  assert.match(head, /padding-right:\s*30px;/u)
+  assert.equal(STYLES.includes('.dshc-board-card-compact-workspace'), false)
   // 标题行继续沿用原来的字号与行高。
   assert.match(block(STYLES, '.dshc-board-card-title'), /font-size:\s*13\.5px;/u)
 })

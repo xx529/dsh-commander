@@ -1,0 +1,6 @@
+设计基线：已发布 dsh-commander v0.5.41
+- tag: v0.5.41（commit e8db6a4 / docs 5a05c7a）
+- 源码快照：/tmp/dshc-design-baseline-v0.5.41（git archive v0.5.41）
+- lib/client.js: 取自 desktop profile 已安装 0.5.41：~/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+- SHA256: abba85c2c586dc7322e422d84a051cf70fffa27111fc95b5389a211e52bb9d3d
+- 未采用当前工作树（含并发 v0.5.42 看板头部 WIP）的 src 或 lib 产物。

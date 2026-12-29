@@ -4,7 +4,7 @@
  *
  * 断言：
  *   1. 默认详细：筛选栏右侧有「详细 | 紧凑」分段控件，卡片仍是三段身份 + 底行。
- *   2. 单卡切换：详细卡操作区第一枚、紧凑卡右上 floating 按钮；只改该卡，顶部仍按
+ *   2. 单卡切换：两种密度共用标题行右端的同一个密度按钮（v0.5.45）；只改该卡，顶部仍按
  *      全局基准高亮（无混合 pill），点击不会打开详情/触发筛选。
  *   3. 全局重置：顶部「详细 / 紧凑」清空全部覆盖，所有卡统一形态。
  *   4. 覆盖持久化：`dshc:board-density-overrides:v1` 按 taskId 保存；重新挂载保留。
@@ -212,10 +212,12 @@ check('review card starts unread before the density switch',
   reviewCardBefore?.getAttribute('data-unread') === 'true')
 
 // ---- 2. per-card toggle: detailed → compact → detailed --------------------
-const detailedDensityButton = cardButton(main.container, 't_p', '.dshc-board-card-actions [data-action="toggle-density"]')
-check('detailed card exposes the collapse toggle first in its action row',
+const detailedDensityButton = cardButton(main.container, 't_p', '.dshc-board-card-head [data-action="toggle-density"]')
+check('detailed card anchors the collapse toggle at the title-row right edge (not the action row)',
   detailedDensityButton !== null
-  && cardOf(main.container, 't_p')?.querySelector('.dshc-board-card-actions button') === detailedDensityButton)
+  && cardOf(main.container, 't_p')?.querySelector('.dshc-board-card-head [data-action="toggle-density"]') === detailedDensityButton
+  && cardOf(main.container, 't_p')?.querySelector('.dshc-board-card-actions [data-action="toggle-density"]') === null
+  && detailedDensityButton?.getAttribute('aria-expanded') === 'true')
 check('detailed toggle targets compact with a Chinese tooltip',
   detailedDensityButton?.getAttribute('data-target-density') === 'compact'
   && detailedDensityButton?.getAttribute('aria-label') === '折叠为紧凑卡',
@@ -235,10 +237,13 @@ check('top keeps the global detailed option active when an override exists',
 check('single-card override is persisted by task id',
   overridesOf().t_p === 'compact', JSON.stringify(overridesOf()))
 const floatingExpand = cardButton(main.container, 't_p', '.dshc-board-card-density-toggle[data-action="toggle-density"]')
-check('compact card exposes the floating expand button',
+check('density toggle keeps the same DOM node after switching density', floatingExpand === detailedDensityButton)
+check('compact card exposes the same title-row expand button',
   floatingExpand !== null
   && floatingExpand?.getAttribute('data-target-density') === 'detailed'
-  && floatingExpand?.getAttribute('aria-label') === '展开为详细卡',
+  && floatingExpand?.getAttribute('aria-label') === '展开为详细卡'
+  && floatingExpand?.getAttribute('aria-expanded') === 'false'
+  && floatingExpand?.closest('.dshc-board-card-head') !== null,
   floatingExpand?.getAttribute('aria-label') ?? 'missing')
 await act(async () => { floatingExpand.focus() })
 check('compact density button is keyboard reachable', document.activeElement === floatingExpand)
@@ -252,7 +257,7 @@ check('compact card toggle back restores detailed and clears the override',
   JSON.stringify(overridesOf()))
 
 // 再来一次，验证顶部「详细」一键清空覆盖。
-await click(cardButton(main.container, 't_p', '.dshc-board-card-actions [data-action="toggle-density"]'))
+await click(cardButton(main.container, 't_p', '.dshc-board-card-head [data-action="toggle-density"]'))
 await click(detailedOption(main.container))
 check('global detailed resets every card and clears all overrides',
   cardsOf(main.container).every(card => card.getAttribute('data-density') === 'detailed')
@@ -279,21 +284,25 @@ check('switching density keeps the filter and card order',
   `${workspaceFilterText(main.container)} / ${orderOf(main.container)}`)
 check('workspace chip stays active in compact mode',
   main.container.querySelector('.dshc-board-card[data-task-id="t_p"] .dshc-ws-chip')?.getAttribute('data-filter-active') === 'true')
-check('compact cards render title + workspace only', cardsOf(main.container).every(card => (
+check('compact cards share top row + head + metrics, and hide the rest of the body', cardsOf(main.container).every(card => (
   card.getAttribute('data-density') === 'compact'
-  && card.querySelectorAll('.dshc-board-card-identity-row').length === 0
-  && card.querySelectorAll('.dshc-board-card-identity').length === 0
-  && card.querySelectorAll('.dshc-board-card-compact-workspace').length === 1
+  && card.querySelectorAll('.dshc-board-card-top').length === 1
+  && card.querySelectorAll('.dshc-board-card-head').length === 1
   && card.querySelectorAll('.dshc-ws-chip').length === 1
   && card.querySelectorAll('.dshc-board-card-title').length === 1
-  && card.querySelectorAll('.dshc-board-card-foot, .dshc-board-card-actions, .dshc-board-card-flags, .dshc-dep-strip, .dshc-board-card-block').length === 0
+  && card.querySelectorAll('.dshc-board-card-identity-row').length === 0
+  && card.querySelectorAll('.dshc-board-card-identity').length === 0
+  && card.querySelectorAll('.dshc-board-card-compact-workspace').length === 0
+  && card.querySelectorAll('.dshc-board-card-foot, .dshc-board-card-actions, .dshc-dep-strip, .dshc-board-card-block').length === 0
 )))
+check('compact cards retain the metrics capsule row (shared .dshc-card-metrics)',
+  main.container.querySelectorAll('.dshc-board-card .dshc-card-metrics').length > 0)
 const compactTitle = main.container.querySelector('.dshc-board-card[data-task-id="t_p"] .dshc-board-card-title')
 check('compact title keeps the full name in title tooltip',
   compactTitle?.getAttribute('title') === '待派发任务', compactTitle?.getAttribute('title') ?? 'missing')
-check('compact card text is just title + workspace',
-  (main.container.querySelector('.dshc-board-card[data-task-id="t_p"]')?.textContent ?? '').trim() === '待派发任务HtDot',
-  JSON.stringify((main.container.querySelector('.dshc-board-card[data-task-id="t_p"]')?.textContent ?? '').trim()))
+check('compact card keeps the same title text and workspace chip as detailed',
+  compactTitle?.textContent === '待派发任务'
+  && (main.container.querySelector('.dshc-board-card[data-task-id="t_p"] .dshc-ws-chip')?.textContent ?? '').includes('HtDot'))
 check('density persists to localStorage',
   window.localStorage.getItem('dshc:board-density:v1') === 'compact',
   window.localStorage.getItem('dshc:board-density:v1') ?? 'null')
@@ -367,9 +376,9 @@ check('sidebar renders the same board in compact mode',
   densityOf(sidebar.container) === 'compact'
   && cardsOf(sidebar.container).every(card => card.querySelectorAll('.dshc-board-card-identity-row').length === 0))
 const sidebarUnread = sidebar.container.querySelector('.dshc-board-card[data-task-id="t_v"]')
-check('unread state survives as a border, without a badge',
+check('unread state keeps its border and unread badge in compact (top row shared)',
   sidebarUnread?.getAttribute('data-unread') === 'true'
-  && sidebarUnread?.querySelector('.dshc-board-badge') === null)
+  && sidebarUnread?.querySelector('.dshc-board-badge[data-tone="unread"]') !== null)
 await click(detailedOption(sidebar.container))
 check('sidebar toggle syncs the main board instance',
   densityOf(sidebar.container) === 'detailed' && densityOf(remount2.container) === 'detailed',
@@ -377,7 +386,7 @@ check('sidebar toggle syncs the main board instance',
 check('main board returns to detailed rows after sync',
   remount2.container.querySelector('.dshc-board-card .dshc-board-card-identity-row') !== null)
 // 单卡覆盖也要跨主面板/侧栏同步。
-await click(cardButton(sidebar.container, 't_b', '.dshc-board-card-actions [data-action="toggle-density"]'))
+await click(cardButton(sidebar.container, 't_b', '.dshc-board-card-head [data-action="toggle-density"]'))
 check('sidebar single-card override syncs the main board; both tops stay on detailed',
   densityOfCard(sidebar.container, 't_b') === 'compact'
   && densityOfCard(remount2.container, 't_b') === 'compact'

@@ -179,15 +179,17 @@ test('property grid rows keep titles and ellipsizing text; priority/round moved 
   assert.match(identity, /sessionMatch && sessionGroupSize > 1/u)
 })
 
-test('top row carries action badges; head carries only the title (+ compact ownerTag)', () => {
+test('top row carries action badges in both densities; head carries the title + shared density toggle', () => {
   const body = cardBody()
   const top = between(body, 'dshc-board-card-top', 'dshc-board-card-head')
-  const head = between(body, 'dshc-board-card-head', 'dshc-board-card-compact-workspace')
+  const head = between(body, 'dshc-board-card-head', '<BoardCardMetrics')
   assert.match(top, /dshc-board-card-flags/u)
   assert.match(top, /\{ownerTag\}/u)
   assert.match(top, /\{cardBadges\}/u)
   assert.doesNotMatch(head, /cardBadges/u)
-  assert.match(head, /compact && ownerTag !== null/u)
+  assert.match(head, /<BoardCardDensityToggle/u)
+  assert.equal(body.includes('dshc-board-card-compact-workspace'), false)
+  assert.equal(body.includes('BoardActivityCompact'), false)
   for (const tone of ['pending', 'continue', 'queued']) {
     assert.ok(SOURCE.includes(`className="dshc-board-badge" data-tone="${tone}"`), `missing ${tone} badge`)
   }
@@ -328,18 +330,36 @@ test('per-card density feeds the motion signature while global density keeps res
   assert.match(between(SOURCE, 'useBoardMotion({', '})'), /resetKey:\s*density/u)
 })
 
-test('per-card density toggle exists in both detailed action row and compact corner', () => {
+test('per-card density toggle is one shared node in the title row (same DOM node both densities)', () => {
   const body = cardBody()
-  // 详细卡：操作区第一枚（视图动作）后接分隔线；紧凑卡：floating 右上按钮。
-  assert.match(body, /<BoardCardDensityToggle\s+floating/u)
+  const head = between(body, 'dshc-board-card-head', '<BoardCardMetrics')
+  assert.equal((body.match(/<BoardCardDensityToggle/gu) ?? []).length, 1)
+  assert.match(head, /<BoardCardDensityToggle\s+target=\{densityTarget\}/u)
+  assert.equal(body.includes('floating'), false)
+  assert.equal(body.includes('dshc-board-card-action-sep'), false)
   assert.match(body, /<BoardCardDensityToggle\s+target=\{densityTarget\}/u)
-  assert.match(body, /dshc-board-card-action-sep/u)
-  assert.equal((body.match(/onClick=\{\(\) => \{ toggleCardDensity\(task\.id\) \}\}/gu) ?? []).length, 2)
+  assert.equal((body.match(/onClick=\{\(\) => \{ toggleCardDensity\(task\.id\) \}\}/gu) ?? []).length, 1)
   // 按钮本身：语义 label、目标形态 data 属性、阻止冒泡（不打开详情）。
   assert.match(SOURCE, /data-action="toggle-density"/u)
   assert.match(SOURCE, /data-target-density=\{target\}/u)
   assert.match(SOURCE, /aria-label=\{label\}/u)
+  assert.match(SOURCE, /aria-expanded=\{target === 'compact'\}/u)
   assert.match(SOURCE, /event\.stopPropagation\(\); onClick\(\)/u)
+})
+
+test('compact shares top row, title and the metrics strip; only what follows metrics is gated by density', () => {
+  const body = cardBody()
+  const top = body.indexOf('dshc-board-card-top')
+  const head = body.indexOf('dshc-board-card-head')
+  const metrics = body.indexOf('<BoardCardMetrics')
+  const guard = body.indexOf('{compact ? null : (', metrics)
+  assert.ok(top >= 0 && head > top && metrics > head && guard > metrics, 'top → head → metrics → compact guard expected')
+  assert.equal((body.match(/compact \? null :/gu) ?? []).length, 1)
+  // 顶行在 compact 分支外：两种密度都渲染工作区 chip / flags / 标题 / 指标行。
+  assert.equal(body.slice(0, metrics).includes('compact ? null : ('), false)
+  assert.ok(body.slice(guard).includes('dshc-board-card-identity'))
+  assert.ok(body.slice(guard).includes('dshc-board-card-foot'))
+  assert.ok(body.slice(guard).includes('BoardContinueComposer'))
 })
 
 test('agents metric: one merged total chip (no subagents/teammates chips), ordered, zero-hidden, agents icon', () => {

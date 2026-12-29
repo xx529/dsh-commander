@@ -488,14 +488,15 @@ document.body.appendChild(rootContainer)
 mounted = mount()
 await mounted.ready
 const compactCard = cardOf('task_compact')
-const compact = compactCard?.querySelector('.dshc-activity-compact')
-if (compact === null || compact === undefined) throw new Error('compact card must show the activity indicator')
-if (compact.textContent.trim() !== 'glob') throw new Error(`compact indicator text=${compact.textContent}`)
-if (compactCard?.querySelector('.dshc-activity') !== null) throw new Error('compact card must not render the detailed activity block')
-const workspaceRow = compactCard?.querySelector('.dshc-board-card-compact-workspace')
-if (workspaceRow === null || workspaceRow === undefined) throw new Error('compact workspace row missing')
-if (workspaceRow.querySelectorAll(':scope > *').length !== 2) throw new Error('compact activity must stay on the workspace row')
-writeFileSync(resolve(outDir, 'running-compact.html'), snapshotHtml('dsh-commander · running compact activity'))
+if (compactCard === null || compactCard === undefined) throw new Error('compact card missing')
+// v0.5.45 密度统一：紧凑 = 顶行 + 标题 + 指标胶囊行；活动行 / 工作区行 / 正文都收起。
+if (compactCard.getAttribute('data-density') !== 'compact') throw new Error('compact card density mismatch')
+if (compactCard.querySelector('.dshc-activity-compact') !== null) throw new Error('v0.5.45 compact must not render the legacy compact activity indicator')
+if (compactCard.querySelector('.dshc-activity') !== null) throw new Error('compact card must not render the detailed activity block')
+if (compactCard.querySelector('.dshc-board-card-top') === null) throw new Error('compact card must keep the shared top row')
+if (compactCard.querySelector('.dshc-card-metrics') === null) throw new Error('compact card must keep the shared metrics capsule row')
+if (compactCard.querySelector('.dshc-board-card-compact-workspace') !== null) throw new Error('legacy compact workspace row must be gone')
+writeFileSync(resolve(outDir, 'running-compact.html'), snapshotHtml('dsh-commander · running compact (shared top row + metrics)'))
 
 console.log(JSON.stringify({
   outDir,
@@ -505,7 +506,8 @@ console.log(JSON.stringify({
   lineGap,
   expandedHeight: afterHeight,
   motion: reduced?.getAttribute('data-motion'),
-  compactText: compact.textContent.trim(),
+  compactHasActivity: compactCard.querySelector('.dshc-activity') !== null,
+  compactHasMetrics: compactCard.querySelector('.dshc-card-metrics') !== null,
 }, null, 2))
 await act(async () => { mounted.root.unmount() })
 rootContainer.remove()

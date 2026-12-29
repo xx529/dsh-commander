@@ -1,0 +1,4902 @@
+{
+  "beforeDetailed@1440-dark": {
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "doc": {
+      "w": 1440,
+      "h": 1534
+    },
+    "boardDensity": "detailed",
+    "columnWidths": [
+      270.39,
+      270.41,
+      270.39,
+      270.41,
+      270.39
+    ],
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 156,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 188.39,
+          "y": 167,
+          "w": 22,
+          "h": 20,
+          "right": 42,
+          "top": 167,
+          "cx": 199.39,
+          "cy": 177
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 226.39,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.39,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 114,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 160,
+            "w": 226.39,
+            "h": 25
+          },
+          ".dshc-board-card-actions": {
+            "x": 182.39,
+            "y": 167,
+            "w": 57,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 362,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 188.39,
+          "y": 167,
+          "w": 22,
+          "h": 20,
+          "right": 42,
+          "top": 167,
+          "cx": 199.39,
+          "cy": 177
+        },
+        "flags": {
+          "x": 193.39,
+          "y": 13,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "0px",
+        "title": {
+          "w": 226.39,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.39,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 114,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 160,
+            "w": 226.39,
+            "h": 25
+          },
+          ".dshc-board-card-actions": {
+            "x": 182.39,
+            "y": 167,
+            "w": 57,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 156,
+          "w": 252.41,
+          "h": 198
+        },
+        "anchor": {
+          "x": 142.41,
+          "y": 167,
+          "w": 22,
+          "h": 20,
+          "right": 88,
+          "top": 167,
+          "cx": 153.41,
+          "cy": 177
+        },
+        "flags": {
+          "x": 193.41,
+          "y": 13,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "0px",
+        "title": {
+          "w": 226.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 114,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 160,
+            "w": 226.41,
+            "h": 25
+          },
+          ".dshc-board-card-actions": {
+            "x": 136.41,
+            "y": 167,
+            "w": 103,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 362,
+          "w": 252.41,
+          "h": 278
+        },
+        "anchor": {
+          "x": 142.41,
+          "y": 247,
+          "w": 22,
+          "h": 20,
+          "right": 88,
+          "top": 247,
+          "cx": 153.41,
+          "cy": 257
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 226.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 114,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-wtl-badge": {
+            "x": 13,
+            "y": 160,
+            "w": 226.41,
+            "h": 44
+          },
+          ".dshc-activity": {
+            "x": 13,
+            "y": 210,
+            "w": 226.41,
+            "h": 24
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 240,
+            "w": 226.41,
+            "h": 25
+          },
+          ".dshc-board-card-actions": {
+            "x": 136.41,
+            "y": 247,
+            "w": 103,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "detailed",
+        "rect": {
+          "x": 593.8,
+          "y": 156,
+          "w": 252.39,
+          "h": 199
+        },
+        "anchor": {
+          "x": 165.39,
+          "y": 168,
+          "w": 22,
+          "h": 20,
+          "right": 65,
+          "top": 168,
+          "cx": 176.39,
+          "cy": 178
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 226.39,
+          "h": 20
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 20
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 67,
+            "w": 226.39,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 94,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-board-card-block": {
+            "x": 13,
+            "y": 140,
+            "w": 226.39,
+            "h": 15
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 161,
+            "w": 226.39,
+            "h": 25
+          },
+          ".dshc-board-card-actions": {
+            "x": 159.39,
+            "y": 168,
+            "w": 80,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 876.19,
+          "y": 156,
+          "w": 252.41,
+          "h": 325
+        },
+        "anchor": {
+          "x": 96.41,
+          "y": 295,
+          "w": 22,
+          "h": 20,
+          "right": 134,
+          "top": 295,
+          "cx": 107.41,
+          "cy": 305
+        },
+        "flags": {
+          "x": 203.41,
+          "y": 13,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "0px",
+        "title": {
+          "w": 226.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 114,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-review-panel": {
+            "x": 13,
+            "y": 160,
+            "w": 226.41,
+            "h": 123
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 289,
+            "w": 226.41,
+            "h": 23
+          },
+          ".dshc-board-card-actions": {
+            "x": 90.41,
+            "y": 295,
+            "w": 149,
+            "h": 20
+          },
+          ".dshc-round-well": {
+            "x": 22,
+            "y": 167,
+            "w": 208.41,
+            "h": 27
+          },
+          ".dshc-concl-kw--board": {
+            "x": 22,
+            "y": 200,
+            "w": 208.41,
+            "h": 76
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 876.19,
+          "y": 489,
+          "w": 252.41,
+          "h": 245
+        },
+        "anchor": {
+          "x": 73.41,
+          "y": 215,
+          "w": 22,
+          "h": 20,
+          "right": 157,
+          "top": 215,
+          "cx": 84.41,
+          "cy": 225
+        },
+        "flags": {
+          "x": 203.41,
+          "y": 13,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "0px",
+        "title": {
+          "w": 226.41,
+          "h": 20
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 20
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 67,
+            "w": 226.41,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 94,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-review-panel": {
+            "x": 13,
+            "y": 140,
+            "w": 226.41,
+            "h": 63
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 209,
+            "w": 226.41,
+            "h": 23
+          },
+          ".dshc-board-card-actions": {
+            "x": 67.41,
+            "y": 215,
+            "w": 172,
+            "h": 20
+          },
+          ".dshc-round-well": {
+            "x": 22,
+            "y": 147,
+            "w": 208.41,
+            "h": 27
+          },
+          ".dshc-concl-kw--board": {
+            "x": 22,
+            "y": 180,
+            "w": 208.41,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 1158.59,
+          "y": 156,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 165.39,
+          "y": 167,
+          "w": 22,
+          "h": 20,
+          "right": 65,
+          "top": 167,
+          "cx": 176.39,
+          "cy": 177
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 226.39,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.39,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 114,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 160,
+            "w": 226.39,
+            "h": 25
+          },
+          ".dshc-board-card-actions": {
+            "x": 159.39,
+            "y": 167,
+            "w": 80,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      }
+    ]
+  },
+  "beforeCompact@1440-dark": {
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "doc": {
+      "w": 1440,
+      "h": 1534
+    },
+    "boardDensity": "compact",
+    "columnWidths": [
+      270.39,
+      270.41,
+      270.39,
+      270.41,
+      270.39
+    ],
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 156,
+          "w": 252.39,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.39,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 238.39,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 230.39,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 230.39,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 212,
+          "w": 252.39,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.39,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 238.39,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 230.39,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 230.39,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 156,
+          "w": 252.41,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.41,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 238.41,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 230.41,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 230.41,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 212,
+          "w": 252.41,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.41,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 238.41,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 230.41,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 230.41,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "compact",
+        "rect": {
+          "x": 593.8,
+          "y": 156,
+          "w": 252.39,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.39,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 238.39,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 230.39,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 230.39,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 156,
+          "w": 252.41,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.41,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 238.41,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 230.41,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 230.41,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 212,
+          "w": 252.41,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.41,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 238.41,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 230.41,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 230.41,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "compact",
+        "rect": {
+          "x": 1158.59,
+          "y": 156,
+          "w": 252.39,
+          "h": 51
+        },
+        "anchor": {
+          "x": 228.39,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 238.39,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 230.39,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 230.39,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      }
+    ]
+  },
+  "afterDetailed@1440-dark": {
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "doc": {
+      "w": 1440,
+      "h": 1534
+    },
+    "boardDensity": "detailed",
+    "columnWidths": [
+      270.39,
+      270.41,
+      270.39,
+      270.41,
+      270.39
+    ],
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 156,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.39,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.39,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 114,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 160,
+            "w": 226.39,
+            "h": 25
+          },
+          ".dshc-board-card-actions": {
+            "x": 211.39,
+            "y": 167,
+            "w": 28,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 362,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "flags": {
+          "x": 193.39,
+          "y": 13,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.39,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.39,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 114,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 160,
+            "w": 226.39,
+            "h": 25
+          },
+          ".dshc-board-card-actions": {
+            "x": 211.39,
+            "y": 167,
+            "w": 28,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 156,
+          "w": 252.41,
+          "h": 198
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "flags": {
+          "x": 193.41,
+          "y": 13,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 114,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 160,
+            "w": 226.41,
+            "h": 25
+          },
+          ".dshc-board-card-actions": {
+            "x": 165.41,
+            "y": 167,
+            "w": 74,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 362,
+          "w": 252.41,
+          "h": 278
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 114,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-wtl-badge": {
+            "x": 13,
+            "y": 160,
+            "w": 226.41,
+            "h": 44
+          },
+          ".dshc-activity": {
+            "x": 13,
+            "y": 210,
+            "w": 226.41,
+            "h": 24
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 240,
+            "w": 226.41,
+            "h": 25
+          },
+          ".dshc-board-card-actions": {
+            "x": 165.41,
+            "y": 247,
+            "w": 74,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "detailed",
+        "rect": {
+          "x": 593.8,
+          "y": 156,
+          "w": 252.39,
+          "h": 199
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.39,
+          "h": 20
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 20
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 67,
+            "w": 226.39,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 94,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-board-card-block": {
+            "x": 13,
+            "y": 140,
+            "w": 226.39,
+            "h": 15
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 161,
+            "w": 226.39,
+            "h": 25
+          },
+          ".dshc-board-card-actions": {
+            "x": 188.39,
+            "y": 168,
+            "w": 51,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 876.19,
+          "y": 156,
+          "w": 252.41,
+          "h": 325
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "flags": {
+          "x": 203.41,
+          "y": 13,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 114,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-review-panel": {
+            "x": 13,
+            "y": 160,
+            "w": 226.41,
+            "h": 123
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 289,
+            "w": 226.41,
+            "h": 23
+          },
+          ".dshc-board-card-actions": {
+            "x": 119.41,
+            "y": 295,
+            "w": 120,
+            "h": 20
+          },
+          ".dshc-round-well": {
+            "x": 22,
+            "y": 167,
+            "w": 208.41,
+            "h": 27
+          },
+          ".dshc-concl-kw--board": {
+            "x": 22,
+            "y": 200,
+            "w": 208.41,
+            "h": 76
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 876.19,
+          "y": 489,
+          "w": 252.41,
+          "h": 265
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "flags": {
+          "x": 203.41,
+          "y": 13,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 114,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-review-panel": {
+            "x": 13,
+            "y": 160,
+            "w": 226.41,
+            "h": 63
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 229,
+            "w": 226.41,
+            "h": 23
+          },
+          ".dshc-board-card-actions": {
+            "x": 96.41,
+            "y": 235,
+            "w": 143,
+            "h": 20
+          },
+          ".dshc-round-well": {
+            "x": 22,
+            "y": 167,
+            "w": 208.41,
+            "h": 27
+          },
+          ".dshc-concl-kw--board": {
+            "x": 22,
+            "y": 200,
+            "w": 208.41,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 1158.59,
+          "y": 156,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.39,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.39,
+            "h": 21
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 114,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 160,
+            "w": 226.39,
+            "h": 25
+          },
+          ".dshc-board-card-actions": {
+            "x": 188.39,
+            "y": 167,
+            "w": 51,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      }
+    ]
+  },
+  "afterCompact@1440-dark": {
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "doc": {
+      "w": 1440,
+      "h": 1534
+    },
+    "boardDensity": "compact",
+    "columnWidths": [
+      270.39,
+      270.41,
+      270.39,
+      270.41,
+      270.39
+    ],
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 156,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.39,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.39,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 285,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "flags": {
+          "x": 193.39,
+          "y": 13,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.39,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.39,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 156,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "flags": {
+          "x": 193.41,
+          "y": 13,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 285,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "compact",
+        "rect": {
+          "x": 593.8,
+          "y": 156,
+          "w": 252.39,
+          "h": 101
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.39,
+          "h": 20
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 20
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 67,
+            "w": 226.39,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 156,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "flags": {
+          "x": 203.41,
+          "y": 13,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 285,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "flags": {
+          "x": 203.41,
+          "y": 13,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "compact",
+        "rect": {
+          "x": 1158.59,
+          "y": 156,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.39,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.39,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      }
+    ]
+  },
+  "afterCompact@1440-light": {
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "doc": {
+      "w": 1440,
+      "h": 1534
+    },
+    "boardDensity": "compact",
+    "columnWidths": [
+      270.39,
+      270.41,
+      270.39,
+      270.41,
+      270.39
+    ],
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 156,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.39,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.39,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 285,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "flags": {
+          "x": 193.39,
+          "y": 13,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.39,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.39,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 156,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "flags": {
+          "x": 193.41,
+          "y": 13,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 285,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "compact",
+        "rect": {
+          "x": 593.8,
+          "y": 156,
+          "w": 252.39,
+          "h": 101
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.39,
+          "h": 20
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 20
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 67,
+            "w": 226.39,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 156,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "flags": {
+          "x": 203.41,
+          "y": 13,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 285,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.41,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.41,
+          "cy": 51
+        },
+        "flags": {
+          "x": 203.41,
+          "y": 13,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 13
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.41,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.41,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.41,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.41,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "compact",
+        "rect": {
+          "x": 1158.59,
+          "y": 156,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 213.39,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 226.39,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 196.39,
+          "h": 40
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 226.39,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 226.39,
+            "h": 40
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 87,
+            "w": 226.39,
+            "h": 21
+          }
+        },
+        "overflowX": 0
+      }
+    ]
+  },
+  "afterCompact@1024-dark": {
+    "viewport": {
+      "w": 1024,
+      "h": 768
+    },
+    "doc": {
+      "w": 1024,
+      "h": 1118
+    },
+    "boardDensity": "compact",
+    "columnWidths": [
+      187.19,
+      187.2,
+      187.2,
+      187.2,
+      187.19
+    ],
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 156,
+          "w": 169.19,
+          "h": 118
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 143.19,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.19,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.19,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.19,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.19,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 282,
+          "w": 169.19,
+          "h": 144
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64,
+          "cx": 143.19,
+          "cy": 77
+        },
+        "flags": {
+          "x": 110.19,
+          "y": 39,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.19,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.19,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.19,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.19,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "compact",
+        "rect": {
+          "x": 228.19,
+          "y": 156,
+          "w": 169.2,
+          "h": 144
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64,
+          "cx": 143.2,
+          "cy": 77
+        },
+        "flags": {
+          "x": 110.2,
+          "y": 39,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.2,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "compact",
+        "rect": {
+          "x": 228.19,
+          "y": 308,
+          "w": 169.2,
+          "h": 140
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 143.2,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.2,
+            "h": 42
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "compact",
+        "rect": {
+          "x": 427.39,
+          "y": 156,
+          "w": 169.2,
+          "h": 118
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 143.2,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.2,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 626.59,
+          "y": 156,
+          "w": 169.2,
+          "h": 144
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64,
+          "cx": 143.2,
+          "cy": 77
+        },
+        "flags": {
+          "x": 120.2,
+          "y": 39,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.2,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 626.59,
+          "y": 308,
+          "w": 169.2,
+          "h": 144
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64,
+          "cx": 143.2,
+          "cy": 77
+        },
+        "flags": {
+          "x": 120.2,
+          "y": 39,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.2,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "compact",
+        "rect": {
+          "x": 825.8,
+          "y": 156,
+          "w": 169.19,
+          "h": 118
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 143.19,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.19,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.19,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.19,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.19,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      }
+    ]
+  },
+  "afterCompact@1024-light": {
+    "viewport": {
+      "w": 1024,
+      "h": 768
+    },
+    "doc": {
+      "w": 1024,
+      "h": 1118
+    },
+    "boardDensity": "compact",
+    "columnWidths": [
+      187.19,
+      187.2,
+      187.2,
+      187.2,
+      187.19
+    ],
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 156,
+          "w": 169.19,
+          "h": 118
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 143.19,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.19,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.19,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.19,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.19,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 282,
+          "w": 169.19,
+          "h": 144
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64,
+          "cx": 143.19,
+          "cy": 77
+        },
+        "flags": {
+          "x": 110.19,
+          "y": 39,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.19,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.19,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.19,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.19,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "compact",
+        "rect": {
+          "x": 228.19,
+          "y": 156,
+          "w": 169.2,
+          "h": 144
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64,
+          "cx": 143.2,
+          "cy": 77
+        },
+        "flags": {
+          "x": 110.2,
+          "y": 39,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.2,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "compact",
+        "rect": {
+          "x": 228.19,
+          "y": 308,
+          "w": 169.2,
+          "h": 140
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 143.2,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.2,
+            "h": 42
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "compact",
+        "rect": {
+          "x": 427.39,
+          "y": 156,
+          "w": 169.2,
+          "h": 118
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 143.2,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.2,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 626.59,
+          "y": 156,
+          "w": 169.2,
+          "h": 144
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64,
+          "cx": 143.2,
+          "cy": 77
+        },
+        "flags": {
+          "x": 120.2,
+          "y": 39,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.2,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 626.59,
+          "y": 308,
+          "w": 169.2,
+          "h": 144
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64,
+          "cx": 143.2,
+          "cy": 77
+        },
+        "flags": {
+          "x": 120.2,
+          "y": 39,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.2,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "compact",
+        "rect": {
+          "x": 825.8,
+          "y": 156,
+          "w": 169.19,
+          "h": 118
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 143.19,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.19,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.19,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.19,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.19,
+            "h": 20
+          }
+        },
+        "overflowX": 0
+      }
+    ]
+  },
+  "afterDetailed@1024-dark": {
+    "viewport": {
+      "w": 1024,
+      "h": 768
+    },
+    "doc": {
+      "w": 1024,
+      "h": 1118
+    },
+    "boardDensity": "detailed",
+    "columnWidths": [
+      187.19,
+      187.2,
+      187.2,
+      187.2,
+      187.19
+    ],
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 156,
+          "w": 169.19,
+          "h": 215
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 143.19,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.19,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.19,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.19,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.19,
+            "h": 20
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 111,
+            "w": 143.19,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 157,
+            "w": 143.19,
+            "h": 45
+          },
+          ".dshc-board-card-actions": {
+            "x": 138.19,
+            "y": 175,
+            "w": 18,
+            "h": 18
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 379,
+          "w": 169.19,
+          "h": 241
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64,
+          "cx": 143.19,
+          "cy": 77
+        },
+        "flags": {
+          "x": 110.19,
+          "y": 39,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.19,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.19,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.19,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.19,
+            "h": 20
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 137,
+            "w": 143.19,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 183,
+            "w": 143.19,
+            "h": 45
+          },
+          ".dshc-board-card-actions": {
+            "x": 138.19,
+            "y": 201,
+            "w": 18,
+            "h": 18
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "detailed",
+        "rect": {
+          "x": 228.19,
+          "y": 156,
+          "w": 169.2,
+          "h": 241
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64,
+          "cx": 143.2,
+          "cy": 77
+        },
+        "flags": {
+          "x": 110.2,
+          "y": 39,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.2,
+            "h": 20
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 137,
+            "w": 143.2,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 183,
+            "w": 143.2,
+            "h": 45
+          },
+          ".dshc-board-card-actions": {
+            "x": 102.2,
+            "y": 201,
+            "w": 54,
+            "h": 18
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "detailed",
+        "rect": {
+          "x": 228.19,
+          "y": 405,
+          "w": 169.2,
+          "h": 299
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 143.2,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.2,
+            "h": 42
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 133,
+            "w": 143.2,
+            "h": 40
+          },
+          ".dshc-wtl-badge": {
+            "x": 13,
+            "y": 179,
+            "w": 143.2,
+            "h": 46
+          },
+          ".dshc-activity": {
+            "x": 13,
+            "y": 231,
+            "w": 143.2,
+            "h": 24
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 261,
+            "w": 143.2,
+            "h": 25
+          },
+          ".dshc-board-card-actions": {
+            "x": 102.2,
+            "y": 269,
+            "w": 54,
+            "h": 18
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "detailed",
+        "rect": {
+          "x": 427.39,
+          "y": 156,
+          "w": 169.2,
+          "h": 236
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 143.2,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.2,
+            "h": 20
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 111,
+            "w": 143.2,
+            "h": 40
+          },
+          ".dshc-board-card-block": {
+            "x": 13,
+            "y": 157,
+            "w": 143.2,
+            "h": 15
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 178,
+            "w": 143.2,
+            "h": 45
+          },
+          ".dshc-board-card-actions": {
+            "x": 120.2,
+            "y": 196,
+            "w": 36,
+            "h": 18
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 626.59,
+          "y": 156,
+          "w": 169.2,
+          "h": 351
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64,
+          "cx": 143.2,
+          "cy": 77
+        },
+        "flags": {
+          "x": 120.2,
+          "y": 39,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.2,
+            "h": 20
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 137,
+            "w": 143.2,
+            "h": 40
+          },
+          ".dshc-review-panel": {
+            "x": 13,
+            "y": 183,
+            "w": 143.2,
+            "h": 126
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 315,
+            "w": 143.2,
+            "h": 23
+          },
+          ".dshc-board-card-actions": {
+            "x": 66.2,
+            "y": 322,
+            "w": 90,
+            "h": 18
+          },
+          ".dshc-round-well": {
+            "x": 20,
+            "y": 189,
+            "w": 129.2,
+            "h": 25
+          },
+          ".dshc-concl-kw--board": {
+            "x": 20,
+            "y": 218,
+            "w": 129.2,
+            "h": 85
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 626.59,
+          "y": 515,
+          "w": 169.2,
+          "h": 281
+        },
+        "anchor": {
+          "x": 130.2,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 64,
+          "cx": 143.2,
+          "cy": 77
+        },
+        "flags": {
+          "x": 120.2,
+          "y": 39,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.2,
+            "h": 20
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 137,
+            "w": 143.2,
+            "h": 40
+          },
+          ".dshc-review-panel": {
+            "x": 13,
+            "y": 183,
+            "w": 143.2,
+            "h": 56
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 245,
+            "w": 143.2,
+            "h": 23
+          },
+          ".dshc-board-card-actions": {
+            "x": 48.2,
+            "y": 252,
+            "w": 108,
+            "h": 18
+          },
+          ".dshc-round-well": {
+            "x": 20,
+            "y": 189,
+            "w": 129.2,
+            "h": 25
+          },
+          ".dshc-concl-kw--board": {
+            "x": 20,
+            "y": 218,
+            "w": 129.2,
+            "h": 15
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 825.8,
+          "y": 156,
+          "w": 169.19,
+          "h": 215
+        },
+        "anchor": {
+          "x": 130.19,
+          "y": 38,
+          "w": 26,
+          "h": 26,
+          "right": 13,
+          "top": 38,
+          "cx": 143.19,
+          "cy": 51
+        },
+        "flags": null,
+        "headPadRight": "30px",
+        "title": {
+          "w": 113.19,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.19,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.19,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.19,
+            "h": 20
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 111,
+            "w": 143.19,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 157,
+            "w": 143.19,
+            "h": 45
+          },
+          ".dshc-board-card-actions": {
+            "x": 120.19,
+            "y": 175,
+            "w": 36,
+            "h": 18
+          }
+        },
+        "overflowX": 0
+      }
+    ]
+  },
+  "beforeCompact@1024-dark": {
+    "viewport": {
+      "w": 1024,
+      "h": 768
+    },
+    "doc": {
+      "w": 1024,
+      "h": 1118
+    },
+    "boardDensity": "compact",
+    "columnWidths": [
+      187.19,
+      187.2,
+      187.2,
+      187.2,
+      187.19
+    ],
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 156,
+          "w": 169.19,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.19,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 155.19,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 147.19,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 147.19,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 212,
+          "w": 169.19,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.19,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 155.19,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 147.19,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 147.19,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "compact",
+        "rect": {
+          "x": 228.19,
+          "y": 156,
+          "w": 169.2,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.2,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 155.2,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 147.2,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 147.2,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "compact",
+        "rect": {
+          "x": 228.19,
+          "y": 212,
+          "w": 169.2,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.2,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 155.2,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 147.2,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 147.2,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "compact",
+        "rect": {
+          "x": 427.39,
+          "y": 156,
+          "w": 169.2,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.2,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 155.2,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 147.2,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 147.2,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 626.59,
+          "y": 156,
+          "w": 169.2,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.2,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 155.2,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 147.2,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 147.2,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 626.59,
+          "y": 212,
+          "w": 169.2,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.2,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 155.2,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 147.2,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 147.2,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "compact",
+        "rect": {
+          "x": 825.8,
+          "y": 156,
+          "w": 169.19,
+          "h": 51
+        },
+        "anchor": {
+          "x": 145.19,
+          "y": 4,
+          "w": 20,
+          "h": 18,
+          "right": 4,
+          "top": 4,
+          "cx": 155.19,
+          "cy": 13
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 147.19,
+          "h": 16
+        },
+        "sections": {
+          ".dshc-board-card-head": {
+            "x": 11,
+            "y": 8,
+            "w": 147.19,
+            "h": 16
+          }
+        },
+        "overflowX": 0
+      }
+    ]
+  },
+  "beforeDetailed@1024-dark": {
+    "viewport": {
+      "w": 1024,
+      "h": 768
+    },
+    "doc": {
+      "w": 1024,
+      "h": 1118
+    },
+    "boardDensity": "detailed",
+    "columnWidths": [
+      187.19,
+      187.2,
+      187.2,
+      187.2,
+      187.19
+    ],
+    "cards": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 156,
+          "w": 169.19,
+          "h": 215
+        },
+        "anchor": {
+          "x": 117.19,
+          "y": 175,
+          "w": 18,
+          "h": 18,
+          "right": 34,
+          "top": 175,
+          "cx": 126.19,
+          "cy": 184
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 143.19,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.19,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.19,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.19,
+            "h": 20
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 111,
+            "w": 143.19,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 157,
+            "w": 143.19,
+            "h": 45
+          },
+          ".dshc-board-card-actions": {
+            "x": 117.19,
+            "y": 175,
+            "w": 39,
+            "h": 18
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 379,
+          "w": 169.19,
+          "h": 241
+        },
+        "anchor": {
+          "x": 117.19,
+          "y": 201,
+          "w": 18,
+          "h": 18,
+          "right": 34,
+          "top": 201,
+          "cx": 126.19,
+          "cy": 210
+        },
+        "flags": {
+          "x": 110.19,
+          "y": 39,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "0px",
+        "title": {
+          "w": 143.19,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.19,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.19,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.19,
+            "h": 20
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 137,
+            "w": 143.19,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 183,
+            "w": 143.19,
+            "h": 45
+          },
+          ".dshc-board-card-actions": {
+            "x": 117.19,
+            "y": 201,
+            "w": 39,
+            "h": 18
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "detailed",
+        "rect": {
+          "x": 228.19,
+          "y": 156,
+          "w": 169.2,
+          "h": 241
+        },
+        "anchor": {
+          "x": 81.2,
+          "y": 201,
+          "w": 18,
+          "h": 18,
+          "right": 70,
+          "top": 201,
+          "cx": 90.2,
+          "cy": 210
+        },
+        "flags": {
+          "x": 110.2,
+          "y": 39,
+          "w": 46,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "0px",
+        "title": {
+          "w": 143.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.2,
+            "h": 20
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 137,
+            "w": 143.2,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 183,
+            "w": 143.2,
+            "h": 45
+          },
+          ".dshc-board-card-actions": {
+            "x": 81.2,
+            "y": 201,
+            "w": 75,
+            "h": 18
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "detailed",
+        "rect": {
+          "x": 228.19,
+          "y": 405,
+          "w": 169.2,
+          "h": 299
+        },
+        "anchor": {
+          "x": 81.2,
+          "y": 269,
+          "w": 18,
+          "h": 18,
+          "right": 70,
+          "top": 269,
+          "cx": 90.2,
+          "cy": 278
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 143.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.2,
+            "h": 42
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 133,
+            "w": 143.2,
+            "h": 40
+          },
+          ".dshc-wtl-badge": {
+            "x": 13,
+            "y": 179,
+            "w": 143.2,
+            "h": 46
+          },
+          ".dshc-activity": {
+            "x": 13,
+            "y": 231,
+            "w": 143.2,
+            "h": 24
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 261,
+            "w": 143.2,
+            "h": 25
+          },
+          ".dshc-board-card-actions": {
+            "x": 81.2,
+            "y": 269,
+            "w": 75,
+            "h": 18
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "detailed",
+        "rect": {
+          "x": 427.39,
+          "y": 156,
+          "w": 169.2,
+          "h": 236
+        },
+        "anchor": {
+          "x": 99.2,
+          "y": 196,
+          "w": 18,
+          "h": 18,
+          "right": 52,
+          "top": 196,
+          "cx": 108.2,
+          "cy": 205
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 143.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.2,
+            "h": 20
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 111,
+            "w": 143.2,
+            "h": 40
+          },
+          ".dshc-board-card-block": {
+            "x": 13,
+            "y": 157,
+            "w": 143.2,
+            "h": 15
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 178,
+            "w": 143.2,
+            "h": 45
+          },
+          ".dshc-board-card-actions": {
+            "x": 99.2,
+            "y": 196,
+            "w": 57,
+            "h": 18
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 626.59,
+          "y": 156,
+          "w": 169.2,
+          "h": 351
+        },
+        "anchor": {
+          "x": 45.2,
+          "y": 322,
+          "w": 18,
+          "h": 18,
+          "right": 106,
+          "top": 322,
+          "cx": 54.2,
+          "cy": 331
+        },
+        "flags": {
+          "x": 120.2,
+          "y": 39,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "0px",
+        "title": {
+          "w": 143.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.2,
+            "h": 20
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 137,
+            "w": 143.2,
+            "h": 40
+          },
+          ".dshc-review-panel": {
+            "x": 13,
+            "y": 183,
+            "w": 143.2,
+            "h": 126
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 315,
+            "w": 143.2,
+            "h": 23
+          },
+          ".dshc-board-card-actions": {
+            "x": 45.2,
+            "y": 322,
+            "w": 111,
+            "h": 18
+          },
+          ".dshc-round-well": {
+            "x": 20,
+            "y": 189,
+            "w": 129.2,
+            "h": 25
+          },
+          ".dshc-concl-kw--board": {
+            "x": 20,
+            "y": 218,
+            "w": 129.2,
+            "h": 85
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 626.59,
+          "y": 515,
+          "w": 169.2,
+          "h": 281
+        },
+        "anchor": {
+          "x": 27.2,
+          "y": 252,
+          "w": 18,
+          "h": 18,
+          "right": 124,
+          "top": 252,
+          "cx": 36.2,
+          "cy": 261
+        },
+        "flags": {
+          "x": 120.2,
+          "y": 39,
+          "w": 36,
+          "h": 22,
+          "right": 13,
+          "top": 39
+        },
+        "headPadRight": "0px",
+        "title": {
+          "w": 143.2,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.2,
+            "h": 48
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 67,
+            "w": 143.2,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 111,
+            "w": 143.2,
+            "h": 20
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 137,
+            "w": 143.2,
+            "h": 40
+          },
+          ".dshc-review-panel": {
+            "x": 13,
+            "y": 183,
+            "w": 143.2,
+            "h": 56
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 245,
+            "w": 143.2,
+            "h": 23
+          },
+          ".dshc-board-card-actions": {
+            "x": 27.2,
+            "y": 252,
+            "w": 129,
+            "h": 18
+          },
+          ".dshc-round-well": {
+            "x": 20,
+            "y": 189,
+            "w": 129.2,
+            "h": 25
+          },
+          ".dshc-concl-kw--board": {
+            "x": 20,
+            "y": 218,
+            "w": 129.2,
+            "h": 15
+          }
+        },
+        "overflowX": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 825.8,
+          "y": 156,
+          "w": 169.19,
+          "h": 215
+        },
+        "anchor": {
+          "x": 99.19,
+          "y": 175,
+          "w": 18,
+          "h": 18,
+          "right": 52,
+          "top": 175,
+          "cx": 108.19,
+          "cy": 184
+        },
+        "flags": null,
+        "headPadRight": "0px",
+        "title": {
+          "w": 143.19,
+          "h": 38
+        },
+        "sections": {
+          ".dshc-board-card-top": {
+            "x": 13,
+            "y": 13,
+            "w": 143.19,
+            "h": 22
+          },
+          ".dshc-board-card-head": {
+            "x": 13,
+            "y": 41,
+            "w": 143.19,
+            "h": 38
+          },
+          ".dshc-card-metrics": {
+            "x": 13,
+            "y": 85,
+            "w": 143.19,
+            "h": 20
+          },
+          ".dshc-board-card-identity": {
+            "x": 13,
+            "y": 111,
+            "w": 143.19,
+            "h": 40
+          },
+          ".dshc-board-card-foot": {
+            "x": 13,
+            "y": 157,
+            "w": 143.19,
+            "h": 45
+          },
+          ".dshc-board-card-actions": {
+            "x": 99.19,
+            "y": 175,
+            "w": 57,
+            "h": 18
+          }
+        },
+        "overflowX": 0
+      }
+    ]
+  },
+  "hover:card-before-detailed-running-hover.png": {
+    "rect": {
+      "x": 311.390625,
+      "y": 362,
+      "w": 252.40625,
+      "h": 278
+    },
+    "hovered": true
+  },
+  "hover:card-before-compact-running-hover.png": {
+    "rect": {
+      "x": 311.390625,
+      "y": 212,
+      "w": 252.40625,
+      "h": 51
+    },
+    "hovered": true
+  },
+  "hover:card-after-detailed-running-hover.png": {
+    "rect": {
+      "x": 311.390625,
+      "y": 362,
+      "w": 252.40625,
+      "h": 278
+    },
+    "hovered": true
+  },
+  "hover:card-after-compact-running-hover.png": {
+    "rect": {
+      "x": 311.390625,
+      "y": 285,
+      "w": 252.40625,
+      "h": 121
+    },
+    "hovered": true
+  }
+}

@@ -70,45 +70,39 @@ test('card title is 13.5px/600 with 18px line and the two-line clamp preserved',
 })
 
 /**
- * 紧凑密度（2026-12-10）：只显示标题 + 工作区，约 51px 两行。
- * 这里锁住尺寸与单行省略，避免以后被详细卡的两行 clamp 覆盖。
+ * v0.5.45 密度统一：紧凑不再有自己的字号 / 内边距 / 列间距，直接复用详细卡的容器规则；
+ * 紧凑只保留 顶行 + 标题 + 指标胶囊行，其余正文在 JSX 不渲染。
  */
-test('compact density keeps a two-line 48–60px card with a single-line title', () => {
-  const card = block(STYLES, ".dshc-board-card[data-density='compact']")
-  assert.match(card, /padding:\s*7px 10px;/u)
-  assert.match(card, /gap:\s*3px;/u)
-  // 工作区 chip 不再为未读徽标预留 30px。
-  assert.match(card, /--dshc-board-ws-chip-reserve:\s*0px;/u)
-
-  const title = block(STYLES, ".dshc-board-card[data-density='compact'] .dshc-board-card-title")
-  assert.match(title, /display:\s*block;/u)
-  assert.match(title, /font-size:\s*12\.5px;/u)
-  assert.match(title, /line-height:\s*16px;/u)
-  assert.match(title, /white-space:\s*nowrap;/u)
-  assert.match(title, /text-overflow:\s*ellipsis;/u)
-
-  assert.match(block(STYLES, '.dshc-board-card-compact-workspace'), /height:\s*16px;/u)
-  assert.match(
-    block(STYLES, ".dshc-board[data-density='compact'] .dshc-board-column-body"),
-    /gap:\s*5px;/u,
-  )
+test('compact density has no compact-only type, padding or column-gap rules (reuses detailed card)', () => {
+  assert.equal(STYLES.includes(".dshc-board-card[data-density='compact']"), false)
+  assert.equal(STYLES.includes('.dshc-board-card-compact-workspace'), false)
+  assert.equal(STYLES.includes(".dshc-board[data-density='compact'] .dshc-board-column-body"), false)
+  // 指标胶囊行没有紧凑版覆盖：沿用 .dshc-card-metrics 的同一套样式。
+  assert.equal(STYLES.includes(".dshc-board-card[data-density='compact'] .dshc-card-metrics"), false)
 })
 
-test('per-card density toggle is hover-only and never reserves layout', () => {
+test('density toggle is hover-only, anchored at the title-row right edge (26×26, right 13 / top 38 @1440)', () => {
   const toggle = block(STYLES, '.dshc-board-card-density-toggle')
   assert.match(toggle, /position:\s*absolute;/u)
-  assert.match(toggle, /top:\s*3px;/u)
-  assert.match(toggle, /right:\s*3px;/u)
+  assert.match(toggle, /top:\s*-3px;/u)
+  assert.match(toggle, /right:\s*0;/u)
+  assert.match(toggle, /width:\s*26px;/u)
+  assert.match(toggle, /height:\s*26px;/u)
+  assert.match(toggle, /border-radius:\s*6px;/u)
   assert.match(toggle, /opacity:\s*0;/u)
   assert.match(toggle, /pointer-events:\s*none;/u)
 
   const reveal = block(STYLES, '.dshc-board-card:hover .dshc-board-card-density-toggle,\n.dshc-board-card:focus-visible .dshc-board-card-density-toggle,\n.dshc-board-card:focus-within .dshc-board-card-density-toggle')
   assert.match(reveal, /opacity:\s*1;/u)
   assert.match(reveal, /pointer-events:\s*auto;/u)
+  assert.match(STYLES, /@media \(hover: none\) \{\n  \.dshc-board-card-density-toggle \{ opacity: 1; pointer-events: auto; \}/u)
 
-  const sep = block(STYLES, '.dshc-board-card-action-sep')
-  assert.match(sep, /width:\s*1px;/u)
-  assert.match(sep, /height:\s*12px;/u)
+  // 锚点挂在标题行右端：head 是定位上下文，右侧 30px 槽位（26 按钮 + 4 间距）；顶行不让位。
+  const head = block(STYLES, '.dshc-board-card-head')
+  assert.match(head, /position:\s*relative;/u)
+  assert.match(head, /padding-right:\s*30px;/u)
+  const top = block(STYLES, '.dshc-board-card-top')
+  assert.doesNotMatch(top, /padding-right:/u)
 })
 
 test('card property grid has two 16px rows with an icon column and auto right status', () => {

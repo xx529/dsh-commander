@@ -914,8 +914,9 @@ ${BOARD_COLOR_CSS_DARK}
   flex-wrap: wrap; justify-content: flex-end; align-content: flex-end; gap: 3px; height: auto; min-height: 22px;
 }
 .dshc-board-card-top .dshc-board-card-flags[data-flag-count='5'] { display: grid; grid-template-columns: repeat(3, auto); justify-content: end; }
-/* 标题行：独立主标题（详细卡）；紧凑卡仍与 ownerTag 共用。 */
-.dshc-board-card-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+/* 标题行：两种密度共用同一套字体。右侧 30px 槽位放统一的密度按钮（26 + 4 间距），
+   按钮右缘与顶行状态徽标共用同一条右对齐线。 */
+.dshc-board-card-head { position: relative; display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding-right: 30px; }
 .dshc-board-card-title {
   flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; line-height: var(--dshc-board-title-line);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
@@ -1305,9 +1306,6 @@ ${WORKSPACE_CARD_TONE_CSS_LIGHT}
   font-size: 9.5px; color: var(--dsw-alias-label-tertiary);
   white-space: nowrap; overflow: hidden;
 }
-.dshc-board-card[data-density='compact'] .dshc-board-card-compact-workspace .dshc-ws-chip {
-  flex: 0 1 auto; max-width: calc(100% - 74px);
-}
 .dshc-activity-compact-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .dshc-activity-compact[data-state='stopped'] .dshc-activity-compact-text { color: var(--dsw-alias-state-error-primary); }
 .dshc-activity-compact[data-state='disconnected'] .dshc-activity-compact-text { color: var(--dsw-alias-state-warn-primary); }
@@ -1417,19 +1415,27 @@ ${WORKSPACE_CARD_TONE_CSS_LIGHT}
   .dshc-board-card-icon svg { width: 12px; height: 12px; }
   .dshc-board-card-action-sep { margin: 0 2px; }
 }
-/* 紧凑卡：没有常驻操作行，密度按钮浮在右上角；hover / 键盘聚焦才出现。
-   实底卡片色避免标题字从按钮下透出；只覆盖标题末尾，不参与布局。 */
+/* 单卡密度按钮（密度统一）：详细 / 紧凑共用同一 DOM 节点，挂在标题行右端。
+   绝对定位于 head 的 padding box：top:-3px; right:0; 26×26 → 距卡片外框 right 13 / top 38（1440）。
+   顶行 padding-right 归零：状态徽标右缘恢复基线 13px，不再被槽位挤偏。 */
 .dshc-board-card-density-toggle {
-  position: absolute; top: 3px; right: 3px; z-index: 3;
-  width: 20px; height: 18px; border-radius: 5px;
-  background: var(--dsw-alias-card-fill, var(--dsw-alias-bg-base));
+  position: absolute; top: -3px; right: 0; z-index: 3;
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  box-sizing: border-box; width: 26px; height: 26px; padding: 0;
+  border: 1px solid transparent; border-radius: 6px;
+  background: transparent; color: var(--dsw-alias-label-tertiary); cursor: pointer;
   opacity: 0; pointer-events: none;
   transition: opacity .12s ease, background-color .12s ease, color .12s ease;
 }
+.dshc-board-card-density-toggle > svg { display: block; width: 14px; height: 14px; flex: none; }
 .dshc-board-card:hover .dshc-board-card-density-toggle,
 .dshc-board-card:focus-visible .dshc-board-card-density-toggle,
 .dshc-board-card:focus-within .dshc-board-card-density-toggle { opacity: 1; pointer-events: auto; }
-.dshc-board-card-density-toggle:hover { background: var(--dsw-alias-interactive-bg-hover); }
+@media (hover: none) {
+  .dshc-board-card-density-toggle { opacity: 1; pointer-events: auto; }
+}
+.dshc-board-card-density-toggle:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.dshc-board-card-density-toggle:focus-visible { outline: 2px solid var(--dsw-alias-border-selected); outline-offset: 1px; }
 
 /* ------------------------------------------------- C 进度徽章：工作会话 Timeline
  * 方案 C（2026-12-21 用户拍板）：闭合态一条可点徽章（Timeline / 微进度条 / 整数 % / 当前阶段）；
@@ -1711,29 +1717,8 @@ ${WORKSPACE_CARD_TONE_CSS_LIGHT}
 .dshc-dep-gate-list li[data-ok='true'] .dshc-dep-title { color: var(--dsw-alias-label-tertiary); text-decoration: line-through; }
 .dshc-dep-more { justify-content: center; color: var(--dsw-alias-label-quaternary); font-size: 9px; }
 .dshc-board-state { padding: 24px; text-align: center; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
-/* 紧凑卡：只留「标题一行 + 工作区」两行；padding 7/10、gap 3、16px 行高 ⇒ 约 51px。
-   详细卡的三段身份/底行/操作按钮在 JSX 里不渲染，这里只负责紧凑态尺寸与省略。
-   放在详细卡规则之后：选择器更长，既覆盖基类，也不打乱基类的声明块锚点。 */
-.dshc-board-card[data-density='compact'] {
-  gap: 3px; padding: 7px 10px;
-  /* 没有未读徽标占位：工作区 chip 可用满整行宽度。 */
-  --dshc-board-ws-chip-max: 100%;
-  --dshc-board-ws-chip-reserve: 0px;
-}
-.dshc-board-card[data-density='compact'] .dshc-board-card-head { align-items: center; }
-.dshc-board-card[data-density='compact'] .dshc-board-card-title {
-  display: block; font-size: 12.5px; line-height: 16px;
-  white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal;
-}
-.dshc-board-card-compact-workspace { display: flex; align-items: center; min-width: 0; height: 16px; }
-/* 与工作区行同选择器、放在后面的覆盖：即使行内还有活动指示器，也让 chip 先按内容
-   取宽，再由同一 flex 行按需收缩（覆盖更早的「预留 74px」静态上限）。 */
-.dshc-board-card[data-density='compact'] .dshc-board-card-compact-workspace .dshc-ws-chip {
-  height: 16px; max-width: 100%;
-}
-.dshc-board-card[data-density='compact'] .dshc-ws-chip .dshc-board-card-identity-text { font-size: 9.5px; }
-/* 紧凑模式只收卡片间距，不改列宽/列最小宽度与拖拽逻辑。 */
-.dshc-board[data-density='compact'] .dshc-board-column-body { gap: 5px; }
+/* 紧凑密度（v0.5.45）：不再有紧凑专属字号 / 内边距 / 列间距。
+   紧凑 = 同一张详细卡，正文在 JSX 不渲染；顶行 + 标题 + 指标胶囊行与详细共用同一套规则。 */
 
 /* ------------------------------------------------- archive (trash) */
 .dshc-archive { flex: 1; min-height: 0; display: flex; flex-direction: column; }
