@@ -1,0 +1,4 @@
+# refs after v0.5.30 push
+9c0314eed71df180291c4ceadbfa661eccec74ef	refs/heads/master
+eebc9118486a897f27edf7c8ce08b08093593f7e	refs/tags/v0.5.30
+9c0314eed71df180291c4ceadbfa661eccec74ef	refs/tags/v0.5.30^{}

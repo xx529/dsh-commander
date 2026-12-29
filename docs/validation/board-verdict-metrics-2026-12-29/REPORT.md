@@ -27,7 +27,11 @@
 ## 发布记录
 
 - 版本：0.5.30
-- 实现提交：待补；annotated tag：待补；GitHub Release：待补；desktop profile 安装：待补（未自动重启）。
+- 实现提交：`9c0314eed71df180291c4ceadbfa661eccec74ef`（`feat(board): 待验收证据 chip 移入指标带 + 优先级英文显示 — v0.5.30`）；annotated tag：`v0.5.30`（tag object `eebc9118486a897f27edf7c8ce08b08093593f7e` → `9c0314e…`）；master 已 push。
+- GitHub Release：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.30>；三资产已上传并核对 digest（`evidence/gh-release-view.json`、`assets-sha256.txt`、`download-sha256.txt`）。
+- tarball：`dsh-commander-0.5.30-release.tgz`，sha256 `ce03dc70ee23e67bb11ba5d7002f668e7a4345e07ed5e4b62c2fbab6a30d1374`；`scripts.prepare` 已移除，version 0.5.30（`evidence/package-check.txt`）。
+- desktop profile：`plugin_manager install_bundle` 成功，installed `dsh-commander 0.5.30`、`application=restart-required`、`restartReason=unmanaged-plugin`；安装后 client/window/native 哈希与构建产物一致（`evidence/install-verify.txt`）。
+- **未自动重启 DSH**；安装后需要用户手动硬刷新（⌘R），若仍加载旧 Client 再手动完全退出重开 DSH。
 
 ## 未验证 / 风险
 

@@ -1,0 +1,8 @@
+installed dsh-commander 0.5.30 prepare? False
+profile dependency dsh-commander: https://github.com/xx529/dsh-commander/releases/download/v0.5.30/dsh-commander-0.5.30-release.tgz
+sha256:
+619b22b5e87e922968119860048080b5e9d53f22d060852b5643f0ce66714c1b  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+bb8e42864f59da549edcf1965271247142a80856d7ddc14d86e2d9a984d918f2  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+profile package.json dependency:
+20:    "dsh-commander": "https://github.com/xx529/dsh-commander/releases/download/v0.5.30/dsh-commander-0.5.30-release.tgz",

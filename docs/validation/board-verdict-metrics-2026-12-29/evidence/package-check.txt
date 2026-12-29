@@ -1,0 +1,9 @@
+v0.5.30 release tarball check (local pre-build)
+file: dsh-commander-0.5.30-release.tgz
+package version: 0.5.30
+prepare removed: true
+files: lib, cordis.patch.yml, locale/*.json, docs, icon.svg, native/dist, scripts/migrate-json-to-sqlite.mjs
+tar entries:
+     118
+sha256:
+ce03dc70ee23e67bb11ba5d7002f668e7a4345e07ed5e4b62c2fbab6a30d1374  /tmp/dshc-release-0.5.30/dsh-commander-0.5.30-release.tgz
