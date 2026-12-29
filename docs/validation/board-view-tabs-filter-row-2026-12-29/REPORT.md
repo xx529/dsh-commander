@@ -90,7 +90,7 @@
 ## 5. 发布与安装
 
 - **版本**：`0.5.41 → 0.5.42`（`packages/dsh-commander/package.json:3`，接续当时最新已发布版本）。
-- **提交与 tag**：实现提交 `6873790803a6bdc9c0faefe0f30e3ba2dc6d1ae0`（`feat(board): 「看板/回收站」视图切换移入筛选行最右侧 — v0.5.42`）；annotated tag `v0.5.42`（tag object `4c840f98a047d75f2db196b23acce305fbb1f591` → `6873790`，`git cat-file -t v0.5.42` = `tag`）；`master` 与 tag 已 push（`evidence/assets-sha256.txt` 的 refs 行：master 与 `v0.5.42^{}` 均 `6873790`）。
+- **提交与 tag**：实现提交 `6873790803a6bdc9c0faefe0f30e3ba2dc6d1ae0`（`feat(board): 「看板/回收站」视图切换移入筛选行最右侧 — v0.5.42`）；annotated tag `v0.5.42`（tag object `4c840f98a047d75f2db196b23acce305fbb1f591` → `6873790`，`git cat-file -t v0.5.42` = `tag`）；实现提交与 tag 已 push（`evidence/assets-sha256.txt` 的 refs 行记录发布时 master 与 `v0.5.42^{}` 均 `6873790`；其后另有 docs 核对提交更新 master）。
 - **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.42>（`evidence/gh-release-view.json`：`isDraft=false, isPrerelease=false`，三资产 `state=uploaded`）。
 - **Release 资产与哈希**（回下载与本地逐字节 `cmp` 一致，`evidence/download-sha256.txt` / `evidence/assets-sha256.txt`）：
   - `dsh-commander-0.5.42-release.tgz` — SHA256 `1e55eb8c892253dda2b58f6ea26353fd24cfc2e38b042fed14165b6a7f293b56`（3,347,015 B；122 files；解包 `version 0.5.42`、**无 `scripts.prepare`**；包内 `lib/client.js daf7dbe0…` / `lib/window.js 7923c817…` / `lib/host/index.js 84d99625…` / native `ad975b38…` 与仓库构建逐项一致，`evidence/package-check.txt`）。
