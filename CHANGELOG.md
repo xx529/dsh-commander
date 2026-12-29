@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.41 — 2026-12-29
+
+### 修复（任务卡计时胶囊宽度随数字变化抖动）
+
+- **用户反馈**：「任务卡中，这个时间变动会导致胶囊时大时小，从而行会有抖动的视觉效果……例如 1 和 2，大小宽度不一样就影响了整个 chip」。
+- **根因（真实源码 + Chrome 生产构建实测）**：`BoardPage.tsx` 的计时值由 `formatRunDurationCompact(elapsed)` 决定；`styles.ts` 的 `.dshc-card-metrics` 已有 `font-variant-numeric: tabular-nums` 且实测 0:01/0:02 同宽（44.95px），抖动不是 1/2 字形比例导致，而是**字符数随进位增加**：0:10→10:00 多一位、59:59→1:00:00 多一位数字并多一个冒号，把自适应宽度的胶囊撑宽；`.dshc-board-card-run` 的旧规则还允许 shrink/ellipsis。实测 v0.5.40 在 1440 宽卡的计时胶囊外宽 44.95→75.73px（极差 30.78px），steps 左缘 60.95→91.74px（极差 30.79px），1:00:00 时 priority 被挤到第二行。
+- **修复**：`board.ts` 新增 `durationTextFitScale(text)`（≤5 字符即 m:ss 不缩放；更长的小时格式按规则/冒号数把字符压回 4.5 个数字位的固定槽位，右端为原点，对任意位数小时稳定）；`BoardPage.tsx` 给计时值加 `dshc-duration-slot > dshc-duration-text` 结构并写入内联 `scaleX`；`styles.ts` 用视觉隐藏的 `00:00` 伪元素把槽位固定为「4 位数字 + 1 冒号」宽（30:31 的宽度），数值右对齐、`tabular-nums` + `tnum`、`overflow: visible` / `text-overflow: clip`，覆盖旧的 shrink/ellipsis 规则。保留字号 10.5px、20/19px 高、padding 0 3px、radius 6/5px、颜色、图标、tooltip/aria 与 1s 刷新频率；不改 Host / 任务数据 / 轮次 / 计时格式。
+- **验证**：typecheck PASS；全量单测/集成/client **1437/1437 PASS**（新增 `duration-capsule.test.ts` 5 条：数字序列/进位/1-2 等宽、缩放公式、JSX/CSS 契约）；`build` / `verify-bundle` PASS（client 1,331,890B，window 1,208,489B，native 未改）；全量 client harness **43 脚本 / 40 份汇总 / 1676 checks / 0 FAIL**，新 `board-duration-width.mjs` **192/192**（Chrome 真实布局：明暗 × 1440/1024 × detailed/compact × 自然宽+252/220/196/164 窄卡）。Chrome 修复后 14 个时间值在 1440 宽卡计时胶囊外宽均 **51.80px**（spread 0），steps 左缘均 67.80px（spread 0），无重叠/裁剪/溢出/动态折行；修复前同 harness 80/192（计时宽度 spread 30.78px，steps spread 30.79px）。对照图与完整数据见 `docs/validation/task-card-duration-capsule-width-2026-12-29/`。
+- **部署**：仅 Client 侧改动（共享 bundle 重建，Host 未改）；安装 v0.5.41 后请**先硬刷新（⌘R）**；仍加载旧 Client 时再**手动完全退出并重开 DSH**（不自动重启）。
+
 ## 0.5.40 — 2026-12-29
 
 ### 修正（任务卡「本轮 token 用量」= 主会话 + 子 agent + teammate 合计）

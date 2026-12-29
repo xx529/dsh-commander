@@ -1,0 +1,273 @@
+(node:8004) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] ctx.inject unavailable; commander task @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false,
+  taskMention: false
+}
+[duration-width] wrote /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/task-card-duration-capsule-width-2026-12-29/evidence/before/board.html (14 cards, client=/tmp/dshc-before-duration-client.js)
+[duration-width] wrote /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/task-card-duration-capsule-width-2026-12-29/evidence/before/board-compact.html (compact, 14 cards)
+[duration-width] Chrome: Chrome/159.0.8154.113
+PASS detailed-light-1440-natural 渲染 14 张 detailed 卡且主题/宽度正确 — cards=14 density=detailed dark=false width=252.41
+PASS detailed-light-1440-natural 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-light-1440-natural 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+FAIL detailed-light-1440-natural 计时胶囊外宽跨全部值恒定 — min=44.950 max=75.730 spread=30.780
+FAIL detailed-light-1440-natural 计时胶囊外宽与全场景基准一致 — base=44.95 actual=44.95
+FAIL detailed-light-1440-natural 相邻胶囊跨全部计时值不位移 — stepsX=30.790 tokensX=30.780
+FAIL detailed-light-1440-natural 行签名与行数跨全部计时值恒定（无动态折行） — signatures=5 rows=1,2
+FAIL detailed-light-1440-natural 计时胶囊内文字右对齐、不裁剪、不溢出 — align= ws= overflow= textOverflow= flags=14
+FAIL detailed-light-1440-natural 等宽数字特性已生效且占位符为隐藏 5 字符槽 — fvn=tabular-nums features=normal ghost=/ slotDisplay=
+FAIL detailed-light-1440-natural 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩） — len7= len5=
+FAIL detailed-light-1440-natural 末位数字右缘稳定，1/2 字形等宽 — rightSpread=0.000 width1=0 width2=0
+FAIL detailed-light-1440-natural 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-light-1440-natural tooltip/aria 与既有语义保持 — 运行时长 1 秒
+FAIL detailed-light-1440-natural 卡片高度不随计时值变化 — height=178 spread=23.000 cardWspread=0.000
+[duration-width] detailed-light-1440-natural: cards=14 rows=1,2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-light-1024-natural 渲染 14 张 detailed 卡且主题/宽度正确 — cards=14 density=detailed dark=false width=169.2
+PASS detailed-light-1024-natural 页面/卡片/胶囊无横向溢出 — doc=1024/1024 cardOverflow=0 itemOverflow=0
+PASS detailed-light-1024-natural 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+FAIL detailed-light-1024-natural 计时胶囊外宽跨全部值恒定 — min=44.950 max=75.730 spread=30.780
+FAIL detailed-light-1024-natural 计时胶囊外宽与全场景基准一致 — base=44.95 actual=44.95
+FAIL detailed-light-1024-natural 相邻胶囊跨全部计时值不位移 — stepsX=30.780 tokensX=0.000
+FAIL detailed-light-1024-natural 行签名与行数跨全部计时值恒定（无动态折行） — signatures=5 rows=2
+FAIL detailed-light-1024-natural 计时胶囊内文字右对齐、不裁剪、不溢出 — align= ws= overflow= textOverflow= flags=14
+FAIL detailed-light-1024-natural 等宽数字特性已生效且占位符为隐藏 5 字符槽 — fvn=tabular-nums features=normal ghost=/ slotDisplay=
+FAIL detailed-light-1024-natural 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩） — len7= len5=
+FAIL detailed-light-1024-natural 末位数字右缘稳定，1/2 字形等宽 — rightSpread=0.000 width1=0 width2=0
+FAIL detailed-light-1024-natural 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-light-1024-natural tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-light-1024-natural 卡片高度不随计时值变化 — height=198 spread=0.000 cardWspread=0.000
+[duration-width] detailed-light-1024-natural: cards=14 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-light-1440-252 渲染 14 张 detailed 卡且主题/宽度正确 — cards=14 density=detailed dark=false width=252
+PASS detailed-light-1440-252 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-light-1440-252 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+FAIL detailed-light-1440-252 计时胶囊外宽跨全部值恒定 — min=44.950 max=75.730 spread=30.780
+FAIL detailed-light-1440-252 计时胶囊外宽与全场景基准一致 — base=44.95 actual=44.95
+FAIL detailed-light-1440-252 相邻胶囊跨全部计时值不位移 — stepsX=30.780 tokensX=30.780
+FAIL detailed-light-1440-252 行签名与行数跨全部计时值恒定（无动态折行） — signatures=5 rows=1,2
+FAIL detailed-light-1440-252 计时胶囊内文字右对齐、不裁剪、不溢出 — align= ws= overflow= textOverflow= flags=14
+FAIL detailed-light-1440-252 等宽数字特性已生效且占位符为隐藏 5 字符槽 — fvn=tabular-nums features=normal ghost=/ slotDisplay=
+FAIL detailed-light-1440-252 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩） — len7= len5=
+FAIL detailed-light-1440-252 末位数字右缘稳定，1/2 字形等宽 — rightSpread=0.000 width1=0 width2=0
+FAIL detailed-light-1440-252 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-light-1440-252 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+FAIL detailed-light-1440-252 卡片高度不随计时值变化 — height=178 spread=23.000 cardWspread=0.000
+[duration-width] detailed-light-1440-252: cards=14 rows=1,2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-light-1440-220 渲染 14 张 detailed 卡且主题/宽度正确 — cards=14 density=detailed dark=false width=220
+PASS detailed-light-1440-220 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-light-1440-220 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+FAIL detailed-light-1440-220 计时胶囊外宽跨全部值恒定 — min=44.950 max=75.730 spread=30.780
+FAIL detailed-light-1440-220 计时胶囊外宽与全场景基准一致 — base=44.95 actual=44.95
+FAIL detailed-light-1440-220 相邻胶囊跨全部计时值不位移 — stepsX=30.780 tokensX=30.780
+FAIL detailed-light-1440-220 行签名与行数跨全部计时值恒定（无动态折行） — signatures=5 rows=2
+FAIL detailed-light-1440-220 计时胶囊内文字右对齐、不裁剪、不溢出 — align= ws= overflow= textOverflow= flags=14
+FAIL detailed-light-1440-220 等宽数字特性已生效且占位符为隐藏 5 字符槽 — fvn=tabular-nums features=normal ghost=/ slotDisplay=
+FAIL detailed-light-1440-220 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩） — len7= len5=
+FAIL detailed-light-1440-220 末位数字右缘稳定，1/2 字形等宽 — rightSpread=0.000 width1=0 width2=0
+FAIL detailed-light-1440-220 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-light-1440-220 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-light-1440-220 卡片高度不随计时值变化 — height=198 spread=0.000 cardWspread=0.000
+[duration-width] detailed-light-1440-220: cards=14 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-light-1440-196 渲染 14 张 detailed 卡且主题/宽度正确 — cards=14 density=detailed dark=false width=196
+PASS detailed-light-1440-196 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-light-1440-196 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+FAIL detailed-light-1440-196 计时胶囊外宽跨全部值恒定 — min=44.950 max=75.730 spread=30.780
+FAIL detailed-light-1440-196 计时胶囊外宽与全场景基准一致 — base=44.95 actual=44.95
+FAIL detailed-light-1440-196 相邻胶囊跨全部计时值不位移 — stepsX=30.780 tokensX=109.590
+FAIL detailed-light-1440-196 行签名与行数跨全部计时值恒定（无动态折行） — signatures=5 rows=2
+FAIL detailed-light-1440-196 计时胶囊内文字右对齐、不裁剪、不溢出 — align= ws= overflow= textOverflow= flags=14
+FAIL detailed-light-1440-196 等宽数字特性已生效且占位符为隐藏 5 字符槽 — fvn=tabular-nums features=normal ghost=/ slotDisplay=
+FAIL detailed-light-1440-196 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩） — len7= len5=
+FAIL detailed-light-1440-196 末位数字右缘稳定，1/2 字形等宽 — rightSpread=0.000 width1=0 width2=0
+FAIL detailed-light-1440-196 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-light-1440-196 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-light-1440-196 卡片高度不随计时值变化 — height=198 spread=0.000 cardWspread=0.000
+[duration-width] detailed-light-1440-196: cards=14 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-light-1440-164 渲染 14 张 detailed 卡且主题/宽度正确 — cards=14 density=detailed dark=false width=164
+PASS detailed-light-1440-164 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-light-1440-164 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+FAIL detailed-light-1440-164 计时胶囊外宽跨全部值恒定 — min=44.950 max=75.730 spread=30.780
+FAIL detailed-light-1440-164 计时胶囊外宽与全场景基准一致 — base=44.95 actual=44.95
+FAIL detailed-light-1440-164 相邻胶囊跨全部计时值不位移 — stepsX=30.780 tokensX=0.000
+FAIL detailed-light-1440-164 行签名与行数跨全部计时值恒定（无动态折行） — signatures=5 rows=2
+FAIL detailed-light-1440-164 计时胶囊内文字右对齐、不裁剪、不溢出 — align= ws= overflow= textOverflow= flags=14
+FAIL detailed-light-1440-164 等宽数字特性已生效且占位符为隐藏 5 字符槽 — fvn=tabular-nums features=normal ghost=/ slotDisplay=
+FAIL detailed-light-1440-164 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩） — len7= len5=
+FAIL detailed-light-1440-164 末位数字右缘稳定，1/2 字形等宽 — rightSpread=0.000 width1=0 width2=0
+FAIL detailed-light-1440-164 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-light-1440-164 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-light-1440-164 卡片高度不随计时值变化 — height=198 spread=0.000 cardWspread=0.000
+[duration-width] detailed-light-1440-164: cards=14 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-dark-1440-natural 渲染 14 张 detailed 卡且主题/宽度正确 — cards=14 density=detailed dark=true width=252.41
+PASS detailed-dark-1440-natural 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-dark-1440-natural 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+FAIL detailed-dark-1440-natural 计时胶囊外宽跨全部值恒定 — min=44.950 max=75.730 spread=30.780
+FAIL detailed-dark-1440-natural 计时胶囊外宽与全场景基准一致 — base=44.95 actual=44.95
+FAIL detailed-dark-1440-natural 相邻胶囊跨全部计时值不位移 — stepsX=30.790 tokensX=30.780
+FAIL detailed-dark-1440-natural 行签名与行数跨全部计时值恒定（无动态折行） — signatures=5 rows=1,2
+FAIL detailed-dark-1440-natural 计时胶囊内文字右对齐、不裁剪、不溢出 — align= ws= overflow= textOverflow= flags=14
+FAIL detailed-dark-1440-natural 等宽数字特性已生效且占位符为隐藏 5 字符槽 — fvn=tabular-nums features=normal ghost=/ slotDisplay=
+FAIL detailed-dark-1440-natural 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩） — len7= len5=
+FAIL detailed-dark-1440-natural 末位数字右缘稳定，1/2 字形等宽 — rightSpread=0.000 width1=0 width2=0
+FAIL detailed-dark-1440-natural 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-dark-1440-natural tooltip/aria 与既有语义保持 — 运行时长 1 秒
+FAIL detailed-dark-1440-natural 卡片高度不随计时值变化 — height=178 spread=23.000 cardWspread=0.000
+[duration-width] detailed-dark-1440-natural: cards=14 rows=1,2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-dark-1024-natural 渲染 14 张 detailed 卡且主题/宽度正确 — cards=14 density=detailed dark=true width=169.2
+PASS detailed-dark-1024-natural 页面/卡片/胶囊无横向溢出 — doc=1024/1024 cardOverflow=0 itemOverflow=0
+PASS detailed-dark-1024-natural 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+FAIL detailed-dark-1024-natural 计时胶囊外宽跨全部值恒定 — min=44.950 max=75.730 spread=30.780
+FAIL detailed-dark-1024-natural 计时胶囊外宽与全场景基准一致 — base=44.95 actual=44.95
+FAIL detailed-dark-1024-natural 相邻胶囊跨全部计时值不位移 — stepsX=30.780 tokensX=0.000
+FAIL detailed-dark-1024-natural 行签名与行数跨全部计时值恒定（无动态折行） — signatures=5 rows=2
+FAIL detailed-dark-1024-natural 计时胶囊内文字右对齐、不裁剪、不溢出 — align= ws= overflow= textOverflow= flags=14
+FAIL detailed-dark-1024-natural 等宽数字特性已生效且占位符为隐藏 5 字符槽 — fvn=tabular-nums features=normal ghost=/ slotDisplay=
+FAIL detailed-dark-1024-natural 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩） — len7= len5=
+FAIL detailed-dark-1024-natural 末位数字右缘稳定，1/2 字形等宽 — rightSpread=0.000 width1=0 width2=0
+FAIL detailed-dark-1024-natural 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-dark-1024-natural tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-dark-1024-natural 卡片高度不随计时值变化 — height=198 spread=0.000 cardWspread=0.000
+[duration-width] detailed-dark-1024-natural: cards=14 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-dark-1440-252 渲染 14 张 detailed 卡且主题/宽度正确 — cards=14 density=detailed dark=true width=252
+PASS detailed-dark-1440-252 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-dark-1440-252 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+FAIL detailed-dark-1440-252 计时胶囊外宽跨全部值恒定 — min=44.950 max=75.730 spread=30.780
+FAIL detailed-dark-1440-252 计时胶囊外宽与全场景基准一致 — base=44.95 actual=44.95
+FAIL detailed-dark-1440-252 相邻胶囊跨全部计时值不位移 — stepsX=30.780 tokensX=30.780
+FAIL detailed-dark-1440-252 行签名与行数跨全部计时值恒定（无动态折行） — signatures=5 rows=1,2
+FAIL detailed-dark-1440-252 计时胶囊内文字右对齐、不裁剪、不溢出 — align= ws= overflow= textOverflow= flags=14
+FAIL detailed-dark-1440-252 等宽数字特性已生效且占位符为隐藏 5 字符槽 — fvn=tabular-nums features=normal ghost=/ slotDisplay=
+FAIL detailed-dark-1440-252 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩） — len7= len5=
+FAIL detailed-dark-1440-252 末位数字右缘稳定，1/2 字形等宽 — rightSpread=0.000 width1=0 width2=0
+FAIL detailed-dark-1440-252 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-dark-1440-252 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+FAIL detailed-dark-1440-252 卡片高度不随计时值变化 — height=178 spread=23.000 cardWspread=0.000
+[duration-width] detailed-dark-1440-252: cards=14 rows=1,2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-dark-1440-220 渲染 14 张 detailed 卡且主题/宽度正确 — cards=14 density=detailed dark=true width=220
+PASS detailed-dark-1440-220 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-dark-1440-220 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+FAIL detailed-dark-1440-220 计时胶囊外宽跨全部值恒定 — min=44.950 max=75.730 spread=30.780
+FAIL detailed-dark-1440-220 计时胶囊外宽与全场景基准一致 — base=44.95 actual=44.95
+FAIL detailed-dark-1440-220 相邻胶囊跨全部计时值不位移 — stepsX=30.780 tokensX=30.780
+FAIL detailed-dark-1440-220 行签名与行数跨全部计时值恒定（无动态折行） — signatures=5 rows=2
+FAIL detailed-dark-1440-220 计时胶囊内文字右对齐、不裁剪、不溢出 — align= ws= overflow= textOverflow= flags=14
+FAIL detailed-dark-1440-220 等宽数字特性已生效且占位符为隐藏 5 字符槽 — fvn=tabular-nums features=normal ghost=/ slotDisplay=
+FAIL detailed-dark-1440-220 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩） — len7= len5=
+FAIL detailed-dark-1440-220 末位数字右缘稳定，1/2 字形等宽 — rightSpread=0.000 width1=0 width2=0
+FAIL detailed-dark-1440-220 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-dark-1440-220 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-dark-1440-220 卡片高度不随计时值变化 — height=198 spread=0.000 cardWspread=0.000
+[duration-width] detailed-dark-1440-220: cards=14 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-dark-1440-196 渲染 14 张 detailed 卡且主题/宽度正确 — cards=14 density=detailed dark=true width=196
+PASS detailed-dark-1440-196 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-dark-1440-196 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+FAIL detailed-dark-1440-196 计时胶囊外宽跨全部值恒定 — min=44.950 max=75.730 spread=30.780
+FAIL detailed-dark-1440-196 计时胶囊外宽与全场景基准一致 — base=44.95 actual=44.95
+FAIL detailed-dark-1440-196 相邻胶囊跨全部计时值不位移 — stepsX=30.780 tokensX=109.590
+FAIL detailed-dark-1440-196 行签名与行数跨全部计时值恒定（无动态折行） — signatures=5 rows=2
+FAIL detailed-dark-1440-196 计时胶囊内文字右对齐、不裁剪、不溢出 — align= ws= overflow= textOverflow= flags=14
+FAIL detailed-dark-1440-196 等宽数字特性已生效且占位符为隐藏 5 字符槽 — fvn=tabular-nums features=normal ghost=/ slotDisplay=
+FAIL detailed-dark-1440-196 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩） — len7= len5=
+FAIL detailed-dark-1440-196 末位数字右缘稳定，1/2 字形等宽 — rightSpread=0.000 width1=0 width2=0
+FAIL detailed-dark-1440-196 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-dark-1440-196 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-dark-1440-196 卡片高度不随计时值变化 — height=198 spread=0.000 cardWspread=0.000
+[duration-width] detailed-dark-1440-196: cards=14 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS detailed-dark-1440-164 渲染 14 张 detailed 卡且主题/宽度正确 — cards=14 density=detailed dark=true width=164
+PASS detailed-dark-1440-164 页面/卡片/胶囊无横向溢出 — doc=1440/1440 cardOverflow=0 itemOverflow=0
+PASS detailed-dark-1440-164 计时文本逐项等于期望格式 — d-0001:0:01 d-0002:0:02 d-0009:0:09 d-0010:0:10 d-010000:1:00:00 d-0959:9:59 d-095959:9:59:59 d-1000:10:00 d-100000:10:00:00 d-3031:30:31 d-3032:30:32 d-5959:59:59 d-995959:99:59:59 d-9995959:999:59:59
+FAIL detailed-dark-1440-164 计时胶囊外宽跨全部值恒定 — min=44.950 max=75.730 spread=30.780
+FAIL detailed-dark-1440-164 计时胶囊外宽与全场景基准一致 — base=44.95 actual=44.95
+FAIL detailed-dark-1440-164 相邻胶囊跨全部计时值不位移 — stepsX=30.780 tokensX=0.000
+FAIL detailed-dark-1440-164 行签名与行数跨全部计时值恒定（无动态折行） — signatures=5 rows=2
+FAIL detailed-dark-1440-164 计时胶囊内文字右对齐、不裁剪、不溢出 — align= ws= overflow= textOverflow= flags=14
+FAIL detailed-dark-1440-164 等宽数字特性已生效且占位符为隐藏 5 字符槽 — fvn=tabular-nums features=normal ghost=/ slotDisplay=
+FAIL detailed-dark-1440-164 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩） — len7= len5=
+FAIL detailed-dark-1440-164 末位数字右缘稳定，1/2 字形等宽 — rightSpread=0.000 width1=0 width2=0
+FAIL detailed-dark-1440-164 无胶囊重叠、指标顺序不变、图标/文字垂直居中 — overlap=0 kinds=duration,steps,tokens,context,priority
+PASS detailed-dark-1440-164 tooltip/aria 与既有语义保持 — 运行时长 1 秒
+PASS detailed-dark-1440-164 卡片高度不随计时值变化 — height=198 spread=0.000 cardWspread=0.000
+[duration-width] detailed-dark-1440-164: cards=14 rows=2 durW=44.95,62.03,51.8,68.89,75.73
+PASS compact-light-1440-natural 渲染 14 张 compact 卡 — cards=14 density=compact
+PASS compact-light-1440-natural compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-light-1440-natural: cards=14 rows=0 durW=
+PASS compact-light-1024-natural 渲染 14 张 compact 卡 — cards=14 density=compact
+PASS compact-light-1024-natural compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1024/1024
+[duration-width] compact-light-1024-natural: cards=14 rows=0 durW=
+PASS compact-light-1440-252 渲染 14 张 compact 卡 — cards=14 density=compact
+PASS compact-light-1440-252 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-light-1440-252: cards=14 rows=0 durW=
+PASS compact-light-1440-220 渲染 14 张 compact 卡 — cards=14 density=compact
+PASS compact-light-1440-220 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-light-1440-220: cards=14 rows=0 durW=
+PASS compact-light-1440-196 渲染 14 张 compact 卡 — cards=14 density=compact
+PASS compact-light-1440-196 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-light-1440-196: cards=14 rows=0 durW=
+PASS compact-light-1440-164 渲染 14 张 compact 卡 — cards=14 density=compact
+PASS compact-light-1440-164 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-light-1440-164: cards=14 rows=0 durW=
+PASS compact-dark-1440-natural 渲染 14 张 compact 卡 — cards=14 density=compact
+PASS compact-dark-1440-natural compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-dark-1440-natural: cards=14 rows=0 durW=
+PASS compact-dark-1024-natural 渲染 14 张 compact 卡 — cards=14 density=compact
+PASS compact-dark-1024-natural compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1024/1024
+[duration-width] compact-dark-1024-natural: cards=14 rows=0 durW=
+PASS compact-dark-1440-252 渲染 14 张 compact 卡 — cards=14 density=compact
+PASS compact-dark-1440-252 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-dark-1440-252: cards=14 rows=0 durW=
+PASS compact-dark-1440-220 渲染 14 张 compact 卡 — cards=14 density=compact
+PASS compact-dark-1440-220 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-dark-1440-220: cards=14 rows=0 durW=
+PASS compact-dark-1440-196 渲染 14 张 compact 卡 — cards=14 density=compact
+PASS compact-dark-1440-196 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-dark-1440-196: cards=14 rows=0 durW=
+PASS compact-dark-1440-164 渲染 14 张 compact 卡 — cards=14 density=compact
+PASS compact-dark-1440-164 compact 既有结构不渲染指标带且无溢出 — metrics=0 doc=1440/1440
+[duration-width] compact-dark-1440-164: cards=14 rows=0 durW=
+[duration-width] 80/192 checks passed → /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/task-card-duration-capsule-width-2026-12-29/evidence/before/result.json
+FAILURES:
+ - {"id":"detailed-light-1440-natural 计时胶囊外宽跨全部值恒定","ok":false,"detail":"min=44.950 max=75.730 spread=30.780"}
+ - {"id":"detailed-light-1440-natural 计时胶囊外宽与全场景基准一致","ok":false,"detail":"base=44.95 actual=44.95"}
+ - {"id":"detailed-light-1440-natural 相邻胶囊跨全部计时值不位移","ok":false,"detail":"stepsX=30.790 tokensX=30.780"}
+ - {"id":"detailed-light-1440-natural 行签名与行数跨全部计时值恒定（无动态折行）","ok":false,"detail":"signatures=5 rows=1,2"}
+ - {"id":"detailed-light-1440-natural 计时胶囊内文字右对齐、不裁剪、不溢出","ok":false,"detail":"align= ws= overflow= textOverflow= flags=14"}
+ - {"id":"detailed-light-1440-natural 等宽数字特性已生效且占位符为隐藏 5 字符槽","ok":false,"detail":"fvn=tabular-nums features=normal ghost=/ slotDisplay="}
+ - {"id":"detailed-light-1440-natural 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩）","ok":false,"detail":"len7= len5="}
+ - {"id":"detailed-light-1440-natural 末位数字右缘稳定，1/2 字形等宽","ok":false,"detail":"rightSpread=0.000 width1=0 width2=0"}
+ - {"id":"detailed-light-1440-natural 无胶囊重叠、指标顺序不变、图标/文字垂直居中","ok":false,"detail":"overlap=0 kinds=duration,steps,tokens,context,priority"}
+ - {"id":"detailed-light-1440-natural 卡片高度不随计时值变化","ok":false,"detail":"height=178 spread=23.000 cardWspread=0.000"}
+ - {"id":"detailed-light-1024-natural 计时胶囊外宽跨全部值恒定","ok":false,"detail":"min=44.950 max=75.730 spread=30.780"}
+ - {"id":"detailed-light-1024-natural 计时胶囊外宽与全场景基准一致","ok":false,"detail":"base=44.95 actual=44.95"}
+ - {"id":"detailed-light-1024-natural 相邻胶囊跨全部计时值不位移","ok":false,"detail":"stepsX=30.780 tokensX=0.000"}
+ - {"id":"detailed-light-1024-natural 行签名与行数跨全部计时值恒定（无动态折行）","ok":false,"detail":"signatures=5 rows=2"}
+ - {"id":"detailed-light-1024-natural 计时胶囊内文字右对齐、不裁剪、不溢出","ok":false,"detail":"align= ws= overflow= textOverflow= flags=14"}
+ - {"id":"detailed-light-1024-natural 等宽数字特性已生效且占位符为隐藏 5 字符槽","ok":false,"detail":"fvn=tabular-nums features=normal ghost=/ slotDisplay="}
+ - {"id":"detailed-light-1024-natural 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩）","ok":false,"detail":"len7= len5="}
+ - {"id":"detailed-light-1024-natural 末位数字右缘稳定，1/2 字形等宽","ok":false,"detail":"rightSpread=0.000 width1=0 width2=0"}
+ - {"id":"detailed-light-1024-natural 无胶囊重叠、指标顺序不变、图标/文字垂直居中","ok":false,"detail":"overlap=0 kinds=duration,steps,tokens,context,priority"}
+ - {"id":"detailed-light-1440-252 计时胶囊外宽跨全部值恒定","ok":false,"detail":"min=44.950 max=75.730 spread=30.780"}
+ - {"id":"detailed-light-1440-252 计时胶囊外宽与全场景基准一致","ok":false,"detail":"base=44.95 actual=44.95"}
+ - {"id":"detailed-light-1440-252 相邻胶囊跨全部计时值不位移","ok":false,"detail":"stepsX=30.780 tokensX=30.780"}
+ - {"id":"detailed-light-1440-252 行签名与行数跨全部计时值恒定（无动态折行）","ok":false,"detail":"signatures=5 rows=1,2"}
+ - {"id":"detailed-light-1440-252 计时胶囊内文字右对齐、不裁剪、不溢出","ok":false,"detail":"align= ws= overflow= textOverflow= flags=14"}
+ - {"id":"detailed-light-1440-252 等宽数字特性已生效且占位符为隐藏 5 字符槽","ok":false,"detail":"fvn=tabular-nums features=normal ghost=/ slotDisplay="}
+ - {"id":"detailed-light-1440-252 长时数字以右端为原点缩放回固定槽（≤5 字符不压缩）","ok":false,"detail":"len7= len5="}
+ - {"id":"detailed-light-1440-252 末位数字右缘稳定，1/2 字形等宽","ok":false,"detail":"rightSpread=0.000 width1=0 width2=0"}
+ - {"id":"detailed-light-1440-252 无胶囊重叠、指标顺序不变、图标/文字垂直居中","ok":false,"detail":"overlap=0 kinds=duration,steps,tokens,context,priority"}
+ - {"id":"detailed-light-1440-252 卡片高度不随计时值变化","ok":false,"detail":"height=178 spread=23.000 cardWspread=0.000"}
+ - {"id":"detailed-light-1440-220 计时胶囊外宽跨全部值恒定","ok":false,"detail":"min=44.950 max=75.730 spread=30.780"}

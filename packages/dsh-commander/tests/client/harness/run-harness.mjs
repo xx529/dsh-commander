@@ -52,6 +52,7 @@ const scripts = [
   { name: 'board-session-members.mjs', args: [clientPath] },
   { name: 'board-round-time.mjs', args: [clientPath] },
   { name: 'board-round-tokens.mjs', args: [clientPath] },
+  { name: 'board-duration-width.mjs', args: [clientPath] },
   { name: 'board-round-switch.mjs', args: [clientPath] },
   { name: 'board-work-timeline-responsive.mjs', args: [] },
   { name: 'board-motion.mjs', args: [clientPath] },

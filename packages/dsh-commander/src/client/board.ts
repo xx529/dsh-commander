@@ -882,6 +882,28 @@ export function formatRunDurationCompact(ms: number): string {
 }
 
 /**
+ * v0.5.41：把紧凑运行时长压进卡片计时胶囊的固定 5 字符槽位（与 `30:31` 等宽）。
+ *
+ * 槽位宽度由 `00:00` 占位决定（4 位数字 + 1 个冒号）；`tabular-nums` 下数字等宽，
+ * 但 `59:59 → 1:00:00` 会多出两位数字和一位冒号。这里用右端固定的横向缩放
+ * 把多出的字符位压回同一槽位，胶囊外宽、换行与同行胶囊位置保持不变。
+ * 数字按 0.51 个数字宽度略保守计冒号，并留 0.1% 余量，保证不同字体回退时
+ * 不超出槽位、不产生裁剪。≤5 个字符（m:ss）不缩放，完全保持原样。
+ * 对任意位数的小时都稳定（4+ 位小时会继续按比例缩窄而不是撑破胶囊）。
+ */
+export function durationTextFitScale(text: string): number {
+  let digits = 0
+  let colons = 0
+  for (const char of text) {
+    if (char >= '0' && char <= '9') digits += 1
+    else if (char === ':') colons += 1
+  }
+  if (digits === 0 || digits + colons <= 5) return 1
+  const naturalUnits = digits + colons * 0.51
+  return Math.min(1, (4.5 / naturalUnits) * 0.999)
+}
+
+/**
  * 紧凑 token 数（卡片本轮用量）：<1000 用整数，千位起用一位小数的 k/M。
  * 12,345 → `12.3k`，128,000 → `128k`，1,234,567 → `1.2M`。
  */

@@ -18,7 +18,7 @@ import {
   boardColumnOf, boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS, workspaceDisplayName,
   createHoverHysteresis, boardVisibleTasks, boardWorkspaceFilterOptions, boardWorkspaceFilterSummary,
   filterBoardTasks, hasBoardFilter, boardFilterActiveCount, EMPTY_BOARD_FILTER,
-  formatBoardTime, formatRoundWindow, formatRunDuration, formatRunDurationCompact, formatTokenCount, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
+  formatBoardTime, formatRoundWindow, formatRunDuration, formatRunDurationCompact, durationTextFitScale, formatTokenCount, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   activeRoundStartOfCard,
   archiveCount, isAutoContinueRecoveringTask, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
@@ -451,7 +451,7 @@ function BoardMetricIcon({ kind, pct }: { kind: Exclude<BoardMetricKind, 'priori
 
 function BoardMetric({ kind, value, title, level, icon, valueClassName, dataRunning, dataPriority }: {
   kind: BoardMetricKind
-  value: string
+  value: ReactNode
   title: string
   level?: string
   icon?: ReactNode
@@ -507,7 +507,14 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
       <BoardMetric
         key="duration"
         kind="duration"
-        value={durationText}
+        value={(
+          <span className="dshc-duration-slot">
+            <span
+              className="dshc-duration-text"
+              style={{ transform: `scaleX(${String(durationTextFitScale(durationText))})` }}
+            >{durationText}</span>
+          </span>
+        )}
         title={t('board.card.durationHint', { duration: formatRunDuration(elapsed, t) })}
         icon={<BoardMetricIcon kind="duration" />}
         valueClassName="dshc-board-card-run"

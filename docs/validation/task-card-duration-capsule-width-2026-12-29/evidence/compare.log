@@ -1,0 +1,207 @@
+(node:8129) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  "before": {
+    "pass": 80,
+    "fail": 112
+  },
+  "after": {
+    "pass": 192,
+    "fail": 0
+  },
+  "conclusion": {
+    "beforeDurationWidthSpreadAt1440": 30.78,
+    "afterDurationWidthSpreadAt1440": 0,
+    "beforeNeighborStepsXSpreadAt1440": 30.79,
+    "afterNeighborStepsXSpreadAt1440": 0
+  },
+  "natural1440": {
+    "before": {
+      "cardWidth": 252.41,
+      "cardHeightRange": {
+        "min": 178,
+        "max": 201,
+        "spread": 23
+      },
+      "durationWidth": {
+        "min": 44.95,
+        "max": 75.73,
+        "spread": 30.78
+      },
+      "durationWidthsByText": {
+        "0:01": 44.95,
+        "0:02": 44.95,
+        "0:09": 44.95,
+        "0:10": 44.95,
+        "1:00:00": 62.03,
+        "9:59": 44.95,
+        "9:59:59": 62.03,
+        "10:00": 51.8,
+        "10:00:00": 68.89,
+        "30:31": 51.8,
+        "30:32": 51.8,
+        "59:59": 51.8,
+        "99:59:59": 68.89,
+        "999:59:59": 75.73
+      },
+      "rows": [
+        1,
+        2
+      ],
+      "rowSignatures": 5,
+      "neighborRelX": {
+        "steps": {
+          "min": 60.95,
+          "max": 91.74,
+          "spread": 30.79
+        },
+        "tokens": {
+          "min": 105.52,
+          "max": 136.3,
+          "spread": 30.78
+        },
+        "context": {
+          "min": 162.84,
+          "max": 193.63,
+          "spread": 30.79
+        },
+        "priority": {
+          "min": 13,
+          "max": 217.59,
+          "spread": 204.59
+        }
+      },
+      "neighborRelY": {
+        "steps": {
+          "min": 67,
+          "max": 67,
+          "spread": 0
+        },
+        "tokens": {
+          "min": 67,
+          "max": 67,
+          "spread": 0
+        },
+        "context": {
+          "min": 67,
+          "max": 67,
+          "spread": 0
+        },
+        "priority": {
+          "min": 67,
+          "max": 90,
+          "spread": 23
+        }
+      },
+      "durationTextByCard": {
+        "d-0001": "0:01",
+        "d-0002": "0:02",
+        "d-0009": "0:09",
+        "d-0010": "0:10",
+        "d-010000": "1:00:00",
+        "d-0959": "9:59",
+        "d-095959": "9:59:59",
+        "d-1000": "10:00",
+        "d-100000": "10:00:00",
+        "d-3031": "30:31",
+        "d-3032": "30:32",
+        "d-5959": "59:59",
+        "d-995959": "99:59:59",
+        "d-9995959": "999:59:59"
+      }
+    },
+    "after": {
+      "cardWidth": 252.41,
+      "cardHeightRange": {
+        "min": 178,
+        "max": 178,
+        "spread": 0
+      },
+      "durationWidth": {
+        "min": 51.8,
+        "max": 51.8,
+        "spread": 0
+      },
+      "durationWidthsByText": {
+        "0:01": 51.8,
+        "0:02": 51.8,
+        "0:09": 51.8,
+        "0:10": 51.8,
+        "1:00:00": 51.8,
+        "9:59": 51.8,
+        "9:59:59": 51.8,
+        "10:00": 51.8,
+        "10:00:00": 51.8,
+        "30:31": 51.8,
+        "30:32": 51.8,
+        "59:59": 51.8,
+        "99:59:59": 51.8,
+        "999:59:59": 51.8
+      },
+      "rows": [
+        1
+      ],
+      "rowSignatures": 1,
+      "neighborRelX": {
+        "steps": {
+          "min": 67.8,
+          "max": 67.8,
+          "spread": 0
+        },
+        "tokens": {
+          "min": 112.36,
+          "max": 112.36,
+          "spread": 0
+        },
+        "context": {
+          "min": 169.69,
+          "max": 169.69,
+          "spread": 0
+        },
+        "priority": {
+          "min": 217.59,
+          "max": 217.59,
+          "spread": 0
+        }
+      },
+      "neighborRelY": {
+        "steps": {
+          "min": 67,
+          "max": 67,
+          "spread": 0
+        },
+        "tokens": {
+          "min": 67,
+          "max": 67,
+          "spread": 0
+        },
+        "context": {
+          "min": 67,
+          "max": 67,
+          "spread": 0
+        },
+        "priority": {
+          "min": 67,
+          "max": 67,
+          "spread": 0
+        }
+      },
+      "durationTextByCard": {
+        "d-0001": "0:01",
+        "d-0002": "0:02",
+        "d-0009": "0:09",
+        "d-0010": "0:10",
+        "d-010000": "1:00:00",
+        "d-0959": "9:59",
+        "d-095959": "9:59:59",
+        "d-1000": "10:00",
+        "d-100000": "10:00:00",
+        "d-3031": "30:31",
+        "d-3032": "30:32",
+        "d-5959": "59:59",
+        "d-995959": "99:59:59",
+        "d-9995959": "999:59:59"
+      }
+    }
+  }
+}
