@@ -77,3 +77,79 @@ test('resolveRotation: toolAudit 显式 false 生效；默认 true', () => {
   assert.equal(resolveRotation(withFalse).toolAudit, false)
   assert.equal(resolveRotation(base).toolAudit, true)
 })
+
+// ---------------------------------------------------------------- R7：上下文用量阈值条件
+import { clampContextThresholdPct, contextThresholdReached, patchRotation } from '../../src/host/rotation/config.ts'
+import { ROTATION_CONTEXT_THRESHOLD_MAX_PCT, ROTATION_CONTEXT_THRESHOLD_MIN_PCT } from '../../src/host/config.ts'
+
+test('clampContextThresholdPct: 1..99 整数，缺省/非法回退 80', () => {
+  assert.equal(clampContextThresholdPct(undefined), 80)
+  assert.equal(clampContextThresholdPct('85'), 80)
+  assert.equal(clampContextThresholdPct(Number.NaN), 80)
+  assert.equal(clampContextThresholdPct(0), 1)
+  assert.equal(clampContextThresholdPct(-5), 1)
+  assert.equal(clampContextThresholdPct(100), 99)
+  assert.equal(clampContextThresholdPct(85.9), 85)
+  assert.equal(clampContextThresholdPct(42), 42)
+  assert.equal(ROTATION_CONTEXT_THRESHOLD_MIN_PCT, 1)
+  assert.equal(ROTATION_CONTEXT_THRESHOLD_MAX_PCT, 99)
+})
+
+test('resolveRotation: 上下文阈值条件默认关闭、阈值 80；旧配置读取归一化', () => {
+  const base = defaultConfigRecord(2_000)
+  const parsed = resolveRotation(base)
+  assert.equal(parsed.contextThresholdEnabled, false)
+  assert.equal(parsed.contextThresholdPct, 80)
+  const old = { ...base, commander: { ...base.commander, rotation: { enabled: true, periodDays: 2, includeUserTail: true, generation: 3, generationStartedAt: 2_000 } } }
+  const parsedOld = resolveRotation(old)
+  assert.equal(parsedOld.contextThresholdEnabled, false)
+  assert.equal(parsedOld.contextThresholdPct, 80)
+  const explicit = {
+    ...base,
+    commander: { ...base.commander, rotation: { ...base.commander.rotation!, contextThresholdEnabled: true, contextThresholdPct: 65 } },
+  }
+  const parsedExplicit = resolveRotation(explicit)
+  assert.equal(parsedExplicit.contextThresholdEnabled, true)
+  assert.equal(parsedExplicit.contextThresholdPct, 65)
+})
+
+test('contextThresholdReached: 达到/超过阈值才触发；关闭/未启用/不可评估不触发', () => {
+  const on = { enabled: true, contextThresholdEnabled: true, contextThresholdPct: 80 }
+  assert.equal(contextThresholdReached(on, 80), true, '等于阈值也触发')
+  assert.equal(contextThresholdReached(on, 81), true)
+  assert.equal(contextThresholdReached(on, 79), false)
+  assert.equal(contextThresholdReached(on, 0), false)
+  assert.equal(contextThresholdReached(on, undefined), false)
+  assert.equal(contextThresholdReached(on, Number.NaN), false)
+  assert.equal(contextThresholdReached({ ...on, enabled: false }, 99), false, '总开关关闭不触发')
+  assert.equal(contextThresholdReached({ ...on, contextThresholdEnabled: false }, 99), false, '条件开关关闭不触发')
+})
+
+test('patchRotation: 保留并夹紧上下文阈值字段（含显式 false）', () => {
+  const base = defaultConfigRecord(1_000).commander.rotation
+  const patched = patchRotation(base, { contextThresholdEnabled: true, contextThresholdPct: 150 }, 2_000)
+  assert.equal(patched.contextThresholdEnabled, true)
+  assert.equal(patched.contextThresholdPct, 99)
+  const preserved = patchRotation(base, { generation: 5, generationStartedAt: 2_000 }, 2_000)
+  assert.equal(preserved.contextThresholdEnabled, false)
+  assert.equal(preserved.contextThresholdPct, 80)
+  assert.equal(preserved.toolAudit, true)
+  const off = patchRotation({ ...base, contextThresholdEnabled: true }, { contextThresholdEnabled: false }, 2_000)
+  assert.equal(off.contextThresholdEnabled, false)
+  assert.equal(off.contextThresholdPct, 80)
+})
+
+// ---------------------------------------------------------------- R7：记录校验
+import { isRotationConfig } from '../../src/host/schema.ts'
+
+test('isRotationConfig: 上下文阈值字段可选；类型/整数范围校验', () => {
+  const base = { enabled: false, periodDays: 1, includeUserTail: true }
+  assert.equal(isRotationConfig(base), true)
+  assert.equal(isRotationConfig({ ...base, contextThresholdEnabled: true, contextThresholdPct: 99 }), true)
+  assert.equal(isRotationConfig({ ...base, contextThresholdEnabled: false, contextThresholdPct: 1 }), true)
+  assert.equal(isRotationConfig({ ...base, contextThresholdEnabled: 'yes' }), false)
+  assert.equal(isRotationConfig({ ...base, contextThresholdPct: 0 }), false)
+  assert.equal(isRotationConfig({ ...base, contextThresholdPct: 100 }), false)
+  assert.equal(isRotationConfig({ ...base, contextThresholdPct: 1.5 }), false)
+  assert.equal(isRotationConfig({ ...base, contextThresholdPct: '80' }), false)
+})

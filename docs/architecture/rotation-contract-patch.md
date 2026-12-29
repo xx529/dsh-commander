@@ -1,6 +1,6 @@
 # R1 契约补丁（指挥官会话轮换 · 交接简报）
 
-> 版本：v1.4　日期：**2026-12-08（Asia/Shanghai）**　状态：**R1 已实现并自测通过**（2026-11-19；证据 `docs/validation/rotation-implementation.md`）；**R6 换任后旧会话提问接管已实现**（2026-12-08；证据 `docs/validation/rotation-old-session-redirect-2026-12-08.md`）。实现以本文件为唯一口径。
+> 版本：v1.5　日期：**2026-12-29（Asia/Shanghai）**　状态：**R1 已实现并自测通过**（2026-11-19；证据 `docs/validation/rotation-implementation.md`）；**R6 换任后旧会话提问接管已实现**（2026-12-08；证据 `docs/validation/rotation-old-session-redirect-2026-12-08.md`）；**R7 上下文用量阈值条件已实现**（2026-12-29；见 §3.6，证据 `docs/validation/rotation-context-threshold-2026-12-29/REPORT.md`）。实现以本文件为唯一口径。
 > 依据：用户 2026-11-19 三轮决策——**D1 默认关**、**D2 交接简报带用户最近原话**、**D3 `turn/end` 触发 + 投递前兜底**；以及「先落到文档、再验证」的交付顺序。
 > 平台基线：`@deepseek-ai/dsh 0.2.2-rc.3`（desktop profile）；事实核对见 `docs/validation/rotation-contract-facts.md`。
 > 边界：**不新增存储表**、**不新增 DSH 会话事件类型**、不改 M0/M1R/M2/M3 已验收行为、不改 V0/V5 裁定、不写实现。
@@ -21,6 +21,7 @@
 | 8 | 退役 | `sessions.status` 增加 `'retired'`（与 `'missing'` 严格区分）；旧会话**不删除、不 archive**，用户可用现有 `mode:'select'` 重新绑回。 |
 | 9 | 新增接口 | `POST /commander/rotation`；`GET /commander/state` 增加 `rotation` + `formerCommanders`；SSE 增加 `rotation.updated`。**不新增表。** |
 | 10 | 简报可见性 | 简报以 `user/message`（`source.kind='commander-handoff'`）落在**新会话日志**里 → 天然可回放；面板不重复渲染，DSH 聊天显示上下文卡（渲染形式待 live 确认，U3）。 |
+| 12 | 上下文阈值（R7，2026-12-29） | `commander.rotation.contextThresholdEnabled`（默认 **false**）+ `contextThresholdPct`（整数 **1–99**，默认 **80**，单位=%）。当前任会话的 DSH `contextPressure` 占用百分比（`projectedTokens ?? pressureTokens` ÷ `contextWindow`，`min(100, round(...))`）**达到或超过**阈值即视为条件满足；与周期条件是 **OR** 关系，仍在 `turn/end` / 投递前安全边界执行，一次判定最多换任一次。无法评估（无投影/无窗口/读取失败/服务缺失）→ 不触发上下文条件；周期条件不受影响。 |
 | 11 | 旧会话提问（R6） | 换任后用户在**退役旧会话**里提问：新一任尚无真实用户消息 → 经现有 `deliverer.deliverUserMessage` 转投新会话作为开场，旧会话注入 `source.kind='commander-rotation-redirect'`；新一任已有对话 → 不转投，只注入 `source.kind='commander-rotation-notice'`。`commander_*` 工具仍只在当前任可用。 |
 
 ---
@@ -148,6 +149,43 @@ function rotationPhase(input: {
 
 ---
 
+### 3.6 上下文用量阈值条件（R7，2026-12-29）
+
+**目的**：当前任指挥官会话的上下文窗口占用超过设定阈值时，自动换任（与周期条件共用同一套门控、简报、提交、退役、失败退避流程）。
+
+**口径（唯一）**：
+
+- 采用 DSH `token-meter` 的 `contextPressure` 会话投影，与 DSH 会话 UI 的 `contextOccupancy` 一致：
+  `usedTokens = projectedTokens ?? pressureTokens`（前者缺省才回退后者）；`contextWindow` 取最近一条 `request/context`。
+  `pct = min(100, round(usedTokens / contextWindow * 100))`。
+  - `pressureTokens` = 最近一次 provider usage 的 prompt 侧 token（input + cache read + cache write；不含 output）；
+  - `projectedTokens` = 在上者基础上叠加该样本之后表面增删（含压缩/替换）的启发式重估值；**压缩后立即下降**，所以优先用它。
+  - 不采用累计 `tokenUsage`（会随历史无限增长），不采用字符数，不做自行估算。
+- 阈值单位：**上下文窗口的百分比（0–100 的整数）**，与设置页显示一致。
+- 比较：`pct >= contextThresholdPct` 为满足（**达到**阈值即触发）。pct 先四舍五入到整数、封顶 100。
+- 数据读取：Host 侧复用 `query/session-context.ts` 的投影读取（live `getProjections` 优先，冷会话 `getProjectionsFromCache` 兜底），新增 `occupancyFromPressureView()` 与 `SessionContextTracker.getOccupancy()`；**不改既有任务卡 `sessionContext.pct`（仍用 `pressureTokens`）的口径**。
+
+**触发规则**：
+
+```text
+periodDue  = enabled && now >= dueAt
+contextDue = enabled && contextThresholdEnabled && contextPct !== undefined && contextPct >= contextThresholdPct
+需要换任    = periodDue || contextDue
+```
+
+- 只在既有安全边界（`turn/end` 一级触发、`POST /commander/message` 投递前兜底、手动 `POST /commander/rotation`）评估；**不新增定时器**。
+- `rotation.enabled=false` 时两种条件都不生效（旧行为不变）。
+- **与既有条件共存**：同时满足 → 只执行一次换任（同一 `rotate()` 调用、`rotating` 单飞锁、提交后 `generation+1`）。
+- **活动门槛**：仅当条件只由周期触发时才要求 `hasActivity`（避免长期无活动空转建会话）；由上下文条件触发时（含与周期同时满足）跳过 `hasActivity`——上下文本身就是活动证据，也覆盖「绑定到已有高占用会话」的场景。
+- **无法评估**：`getContextPct` 缺失、抛错、投影无数据、无 `contextWindow`、窗口非法 → `contextDue=false`（不触发、不阻断周期条件）。
+- **防重复/防抖**：
+  - 整个判定从加锁到返回在 `rotating` 单飞锁内；并发触发只有一个执行，其余 `rotation_busy`；
+  - 提交后 `config.commander.sessionId` 指向新会话，下一轮读的是新会话的占用（通常为空/很低），不会再次触发；
+  - 失败沿用既有 **10 分钟退避**（`lastFailureAt`），期间不重试；手动 `force` 不受退避限制；
+  - 门控不过（busy / pendingDispatch / 看板注入未 flush / `whenIdle` 超时）→ 本次跳过，下个安全边界再判；
+  - 手动 `force=true` 跳过两种条件判定（语义不变）。
+- **成功换任的 `RotationResult`** 追加加法字段 `trigger: 'period' | 'context' | 'both' | 'forced'`（`force=true` 记 `'forced'`，否则按满足的条件记 `'period'` / `'context'` / `'both'`）。`reason` 取值不变（无任一条件仍为 `not_due`，本周期无活动仍为 `no_activity`）。
+
 ## 4. 交接简报（brief）
 
 ### 4.1 输入
@@ -273,8 +311,16 @@ interface RotationConfig {
   generation?: number
   /** 本任开始时间（ms）；绑定成功时写入，换任时重置。 */
   generationStartedAt?: number
+  /** R7（2026-12-29）：是否启用「上下文用量达到阈值」轮换条件，默认 false（旧配置读取归一化为 false）。 */
+  contextThresholdEnabled?: boolean
+  /** R7：上下文用量阈值，1..99 的整数百分比，默认 80；pct >= 该值触发。非法读值回退 80。 */
+  contextThresholdPct?: number
 }
 ```
+
+- R7 读取归一化：`contextThresholdEnabled` 缺省 = `false`；`contextThresholdPct` 缺省/非法 = `80`（整数，夹到 1..99）。
+- R7 `PUT /commander/config` 校验：`contextThresholdEnabled` 必须布尔；`contextThresholdPct` 必须 1..99 的整数，否则 `invalid_request` + `field='commander.rotation.contextThresholdPct'`；`generation*` 仍由 Host 管理、patch 出现即拒绝。
+- R7 写回不丢字段：`patchRotation` / `rotationForBinding` 保留 `contextThresholdEnabled/contextThresholdPct`（含显式 `false`）。
 
 - 读取归一化：`rotation === undefined` → `{ enabled:false, periodDays:1, includeUserTail:true, toolAudit:true, generation: <现有 commander 记录数 + 1>, generationStartedAt: <绑定时间或 config.updatedAt> }`；`toolAudit` 缺省按 `true`（旧配置无需迁移）；**不主动写盘**，等用户保存或首次轮换时才落库。
 - 写回不丢字段：任何绑定/换任写入（`rotationForBinding`）必须保留 `toolAudit`（含 `false`），否则下一次读取会回默认 `true`。
@@ -339,6 +385,7 @@ retiredAt?: number       // 仅 retired 记录
 
 - `force=false` 且未到点 → **200 `{rotated:false, reason:'not_due'}`**（不是错误）；到点但本周期无活动 → `{rotated:false, reason:'no_activity'}`。
 - `force=true` 跳过周期与活动判定；`busy`/`pendingDispatch`/并发/退避仍然生效（409 `rotation_busy`）。
+- R7：成功换任的响应追加加法字段 `trigger`（`'period' | 'context' | 'both' | 'forced'`），见 §3.6。
 - 交接失败（create / agent / inject / 写 config）→ 502 `rotation_failed`，旧绑定不变。
 
 错误：见 §7.4。
@@ -356,6 +403,15 @@ interface RotationView {
   due: boolean           // enabled && now >= dueAt（dueAt 为本地 00:00）
   rotating: boolean
   lastError?: { code: string; message: string; at: number }
+  /** R7（加法式）：上下文阈值配置回显。 */
+  contextThresholdEnabled?: boolean
+  contextThresholdPct?: number
+  /** R7：当前任会话最近一次已知的上下文占用百分比（0..100）；未知则缺省。 */
+  contextPct?: number
+  /** R7：周期条件是否已满足（now >= dueAt）。 */
+  periodDue?: boolean
+  /** R7：上下文条件是否已满足（需 contextThresholdEnabled 且占用可评估）。 */
+  contextDue?: boolean
 }
 
 // state 顶层追加
@@ -364,6 +420,8 @@ formerCommanders: Array<{ sessionId: string; generation: number; startedAt: numb
 ```
 
 `formerCommanders` 来自 `sessions` 表 `role='commander' && status='retired'`；不新增列表路由。
+
+R7 起 `due` 的语义扩展为「任一轮换条件满足」：`due = enabled && (periodDue || contextDue)`；`dueAt` 仍是周期条件的到期时间（本地 00:00）。旧 Host 无 `contextThreshold* / contextPct / periodDue / contextDue` 字段时 Client 按未启用/未知处理。
 
 ### 7.3 SSE `rotation.updated`
 

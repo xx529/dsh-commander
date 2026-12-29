@@ -1,5 +1,8 @@
 // R1：轮换配置归一化与到点判定（纯函数；读取时不写盘）。
 import {
+  ROTATION_CONTEXT_THRESHOLD_DEFAULT_PCT,
+  ROTATION_CONTEXT_THRESHOLD_MAX_PCT,
+  ROTATION_CONTEXT_THRESHOLD_MIN_PCT,
   ROTATION_DAY_MS,
   ROTATION_DEFAULT_PERIOD_DAYS,
   ROTATION_PERIOD_MAX_DAYS,
@@ -13,6 +16,10 @@ export interface ResolvedRotation {
   includeUserTail: boolean
   /** 换代后是否给新会话预置 dsh-trace-inspect 的工具审计（默认 true；插件缺失时自动跳过）。 */
   toolAudit: boolean
+  /** R7：上下文用量达到阈值时是否轮换（默认 false，旧配置行为不变）。 */
+  contextThresholdEnabled: boolean
+  /** R7：上下文用量阈值（上下文窗口百分比，1..99，默认 80）。 */
+  contextThresholdPct: number
   generation: number
   generationStartedAt: number
   /** 旧配置没有 rotation 字段（读取归一化，不写盘）。 */
@@ -25,7 +32,15 @@ export function clampPeriodDays(value: unknown): number {
   return Math.min(ROTATION_PERIOD_MAX_DAYS, Math.max(ROTATION_PERIOD_MIN_DAYS, numeric))
 }
 
-/** 读取归一化：缺省 = 关闭、1 天、含用户原话、第 1 任、起始时间取 config.updatedAt。 */
+/** R7：把任意输入夹到 1–99 的整数百分比；非法值回退默认 80。 */
+export function clampContextThresholdPct(value: unknown): number {
+  const numeric = typeof value === 'number' && Number.isFinite(value)
+    ? Math.floor(value)
+    : ROTATION_CONTEXT_THRESHOLD_DEFAULT_PCT
+  return Math.min(ROTATION_CONTEXT_THRESHOLD_MAX_PCT, Math.max(ROTATION_CONTEXT_THRESHOLD_MIN_PCT, numeric))
+}
+
+/** 读取归一化：缺省 = 关闭、1 天、含用户原话、上下文阈值条件关闭、阈值 80、第 1 任、起始时间取 config.updatedAt。 */
 export function resolveRotation(config: ConfigRecord): ResolvedRotation {
   const raw = config.commander.rotation
   return {
@@ -33,6 +48,8 @@ export function resolveRotation(config: ConfigRecord): ResolvedRotation {
     periodDays: clampPeriodDays(raw?.periodDays),
     includeUserTail: raw?.includeUserTail !== false,
     toolAudit: raw?.toolAudit !== false,
+    contextThresholdEnabled: raw?.contextThresholdEnabled === true,
+    contextThresholdPct: clampContextThresholdPct(raw?.contextThresholdPct),
     generation: typeof raw?.generation === 'number' && raw.generation >= 1 ? Math.floor(raw.generation) : 1,
     generationStartedAt:
       typeof raw?.generationStartedAt === 'number' && raw.generationStartedAt > 0
@@ -83,6 +100,19 @@ export function rotationDue(resolved: ResolvedRotation, now: number): boolean {
   return resolved.enabled && now >= rotationDueAt(resolved)
 }
 
+/**
+ * R7：上下文用量是否达到阈值（仅当启用上下文条件）。
+ * pct 为 DSH contextPressure 口径的 0..100 整数占比；undefined/NaN → 无法评估 → false。
+ */
+export function contextThresholdReached(
+  resolved: Pick<ResolvedRotation, 'enabled' | 'contextThresholdEnabled' | 'contextThresholdPct'>,
+  pct: number | undefined,
+): boolean {
+  if (!resolved.enabled || !resolved.contextThresholdEnabled) return false
+  if (typeof pct !== 'number' || !Number.isFinite(pct)) return false
+  return pct >= resolved.contextThresholdPct
+}
+
 /** 在现有 rotation 上打补丁（保留未触碰字段）。 */
 export function patchRotation(current: RotationConfig | undefined, patch: Partial<RotationConfig>, now: number): RotationConfig {
   const base: RotationConfig = {
@@ -90,6 +120,8 @@ export function patchRotation(current: RotationConfig | undefined, patch: Partia
     periodDays: clampPeriodDays(current?.periodDays),
     includeUserTail: current?.includeUserTail !== false,
     toolAudit: current?.toolAudit !== false,
+    contextThresholdEnabled: current?.contextThresholdEnabled === true,
+    contextThresholdPct: clampContextThresholdPct(current?.contextThresholdPct),
     generation: current?.generation ?? 1,
     generationStartedAt: current?.generationStartedAt ?? now,
   }
@@ -97,5 +129,6 @@ export function patchRotation(current: RotationConfig | undefined, patch: Partia
     ...base,
     ...patch,
     ...(patch.periodDays !== undefined ? { periodDays: clampPeriodDays(patch.periodDays) } : {}),
+    ...(patch.contextThresholdPct !== undefined ? { contextThresholdPct: clampContextThresholdPct(patch.contextThresholdPct) } : {}),
   }
 }

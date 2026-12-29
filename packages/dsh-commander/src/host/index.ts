@@ -628,6 +628,12 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     hasPendingBoardInjection: () => boardService.pendingMerges() > 0,
     setToolAudit: setToolAuditFor,
     migrateSchedules: migrateCommanderSchedules,
+    // R7：上下文阈值条件读取当前任会话的 DSH contextPressure 占用（projectedTokens 优先，兼容压缩）。
+    getContextPct: async (sessionId) => {
+      await sessionContextTracker.refresh([sessionId])
+      return sessionContextTracker.getOccupancy(sessionId)?.pct
+    },
+    peekContextPct: (sessionId) => sessionContextTracker.getOccupancy(sessionId)?.pct,
     emit: (event, payload) => sse.broadcast(event, { ...payload, rev: sse.rev }),
     logger,
   })

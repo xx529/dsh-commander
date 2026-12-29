@@ -25,6 +25,11 @@ export interface SessionContextTracker {
   refresh(sessionIds: readonly string[]): Promise<Map<string, TaskSessionContext>>
   /** 同步读取上次 refresh / 事件刷新后的结果（emitTaskChange 用）。 */
   get(sessionId: string): TaskSessionContext | undefined
+  /**
+   * R7：同步读取上次 refresh / 事件刷新后的「DSH 会话 UI 口径」占用：
+   * `projectedTokens ?? pressureTokens` ÷ contextWindow（压缩后立即反映），供轮换阈值判定。
+   */
+  getOccupancy(sessionId: string): TaskSessionContext | undefined
   /** 订阅 session/event：usage 结算 / request/context 后刷新并通知变化。 */
   subscribe(): () => void
   dispose(): void
@@ -43,11 +48,31 @@ export function contextFromPressureView(view: unknown): TaskSessionContext | und
   return { pct: Math.max(0, Math.min(100, Math.round(used / window * 100))), usedTokens: used, windowTokens: window }
 }
 
+/**
+ * R7：与 DSH 会话 UI 的 `contextOccupancy` 一致 —— 优先 projectedTokens
+ * （pressureTokens + 采样后表面增删/压缩的启发式重估值），缺省回退 pressureTokens。
+ * 任务卡既有 `contextFromPressureView` 口径保持不变。
+ */
+export function occupancyFromPressureView(view: unknown): TaskSessionContext | undefined {
+  if (!isRecord(view)) return undefined
+  const used = nonNegativeNumber(view.projectedTokens) ?? nonNegativeNumber(view.pressureTokens)
+  const window = positiveNumber(view.contextWindow)
+  if (used === undefined || window === undefined) return undefined
+  return { pct: Math.max(0, Math.min(100, Math.round(used / window * 100))), usedTokens: used, windowTokens: window }
+}
+
 /** getProjections / getProjectionsFromCache 的返回值 → contextPressure → 上下文占用。 */
 export function contextFromProjectionRead(read: unknown): TaskSessionContext | undefined {
   if (!isRecord(read)) return undefined
   const values = isRecord(read.values) ? read.values : undefined
   return values === undefined ? undefined : contextFromPressureView(values.contextPressure)
+}
+
+/** R7：投影读取 → DSH contextOccupancy 口径的占用。 */
+export function occupancyFromProjectionRead(read: unknown): TaskSessionContext | undefined {
+  if (!isRecord(read)) return undefined
+  const values = isRecord(read.values) ? read.values : undefined
+  return values === undefined ? undefined : occupancyFromPressureView(values.contextPressure)
 }
 
 const sameContext = (left: TaskSessionContext | undefined, right: TaskSessionContext | undefined): boolean =>
@@ -64,6 +89,8 @@ export function createSessionContextTracker(deps: {
   onContextChange?: (sessionId: string) => void
 }): SessionContextTracker {
   const cache = new Map<string, TaskSessionContext>()
+  /** R7：同一批投影读取的 DSH occupancy 口径（projectedTokens 优先）。 */
+  const occupancyCache = new Map<string, TaskSessionContext>()
   const headers = new Map<string, unknown>()
   let disposed = false
 
@@ -98,7 +125,10 @@ export function createSessionContextTracker(deps: {
    * 无 live Session 时走 listSessions 的 header + getProjectionsFromCache。
    * 返回 `live` 表示宿主里存在该 live Session（即使投影没有数据，也不再回退冷缓存）。
    */
-  const readOne = async (sessionId: string, coldHeadersLoaded: boolean): Promise<{ live: boolean; context?: TaskSessionContext }> => {
+  const readOne = async (
+    sessionId: string,
+    coldHeadersLoaded: boolean,
+  ): Promise<{ live: boolean; context?: TaskSessionContext; occupancy?: TaskSessionContext }> => {
     const sessions = service<SessionsQueryService>('sessions')
     const projections = service<SessionProjectionsService>('sessionProjections')
     if (projections === undefined) return { live: false }
@@ -110,7 +140,12 @@ export function createSessionContextTracker(deps: {
             ? projections.getProjections(live, ['contextPressure'])
             : projections.snapshot?.(live, ['contextPressure'])
           const context = contextFromProjectionRead(read)
-          return context === undefined ? { live: true } : { live: true, context }
+          const occupancy = occupancyFromProjectionRead(read)
+          return {
+            live: true,
+            ...(context !== undefined ? { context } : {}),
+            ...(occupancy !== undefined ? { occupancy } : {}),
+          }
         }
       } catch {
         // live 读取失败：回退冷缓存
@@ -120,8 +155,14 @@ export function createSessionContextTracker(deps: {
     const header = headers.get(sessionId)
     if (header === undefined || projections.getProjectionsFromCache === undefined) return { live: false }
     try {
-      const context = contextFromProjectionRead(projections.getProjectionsFromCache(header, ['contextPressure']))
-      return context === undefined ? { live: false } : { live: false, context }
+      const read = projections.getProjectionsFromCache(header, ['contextPressure'])
+      const context = contextFromProjectionRead(read)
+      const occupancy = occupancyFromProjectionRead(read)
+      return {
+        live: false,
+        ...(context !== undefined ? { context } : {}),
+        ...(occupancy !== undefined ? { occupancy } : {}),
+      }
     } catch {
       return { live: false }
     }
@@ -134,11 +175,13 @@ export function createSessionContextTracker(deps: {
     // 第一遍：live 会话。记下非 live 的，只有它们才需要 listSessions。
     const liveIds = new Set<string>()
     const contexts = new Map<string, TaskSessionContext | undefined>()
+    const occupancies = new Map<string, TaskSessionContext | undefined>()
     for (const id of ids) {
       const read = await readOne(id, false)
       if (read.live) {
         liveIds.add(id)
         contexts.set(id, read.context)
+        occupancies.set(id, read.occupancy)
       }
     }
     const coldIds = ids.filter((id) => !liveIds.has(id))
@@ -147,6 +190,7 @@ export function createSessionContextTracker(deps: {
       for (const id of coldIds) {
         const read = await readOne(id, true)
         contexts.set(id, read.context)
+        occupancies.set(id, read.occupancy)
       }
     }
     for (const id of ids) {
@@ -156,6 +200,9 @@ export function createSessionContextTracker(deps: {
         cache.set(id, context)
         result.set(id, context)
       }
+      const occupancy = occupancies.get(id)
+      if (occupancy === undefined) occupancyCache.delete(id)
+      else occupancyCache.set(id, occupancy)
     }
     return result
   }
@@ -185,6 +232,9 @@ export function createSessionContextTracker(deps: {
     refresh,
     get(sessionId: string) {
       return cache.get(sessionId)
+    },
+    getOccupancy(sessionId: string) {
+      return occupancyCache.get(sessionId)
     },
     subscribe() {
       if (unsubscribe !== undefined) return unsubscribe

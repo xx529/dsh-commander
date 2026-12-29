@@ -601,8 +601,18 @@ export interface RotationView {
   generation: number
   startedAt: number
   dueAt: number
+  /** 任一轮换条件满足：enabled && (periodDue || contextDue)。 */
   due: boolean
   rotating: boolean
+  /** R7：周期条件是否满足（now >= dueAt）。旧 Host 缺省由 `due` 推导。 */
+  periodDue?: boolean
+  /** R7：上下文条件是否满足。 */
+  contextDue?: boolean
+  /** R7：上下文阈值条件配置回显。 */
+  contextThresholdEnabled?: boolean
+  contextThresholdPct?: number
+  /** R7：当前任上下文占用百分比（0..100，DSH contextPressure 口径）；未知缺省。 */
+  contextPct?: number
   lastError?: { code: string; message: string; at: number }
 }
 
@@ -631,6 +641,8 @@ export interface ScheduleMigrationView {
 export interface RotationResult {
   rotated: boolean
   reason?: 'not_due' | 'no_activity'
+  /** R7：实际换任触发来源（仅 rotated=true 时出现）。 */
+  trigger?: 'period' | 'context' | 'both' | 'forced'
   generation?: number
   sessionId?: string
   previousSessionId?: string
@@ -1056,6 +1068,10 @@ export interface RotationPatch {
   includeUserTail?: boolean
   /** 换代后给新会话预置 dsh-trace-inspect 工具审计（默认 true）。 */
   toolAudit?: boolean
+  /** R7：上下文用量达到阈值时触发轮换（默认 false）。 */
+  contextThresholdEnabled?: boolean
+  /** R7：上下文用量阈值（1..99 整数百分比，默认 80）。 */
+  contextThresholdPct?: number
 }
 
 /** R1: read-only rotation config view. */
@@ -1064,6 +1080,8 @@ export interface RotationConfigView {
   periodDays?: number
   includeUserTail?: boolean
   toolAudit?: boolean
+  contextThresholdEnabled?: boolean
+  contextThresholdPct?: number
   generation?: number
   generationStartedAt?: number
 }

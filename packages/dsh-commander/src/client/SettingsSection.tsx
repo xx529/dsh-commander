@@ -110,6 +110,10 @@ interface RotationForm {
   periodDays: number
   includeUserTail: boolean
   toolAudit: boolean
+  /** R7：上下文用量达到阈值时轮换（默认 false）。 */
+  contextThresholdEnabled: boolean
+  /** R7：上下文用量阈值（1..99 整数百分比，默认 80）。 */
+  contextThresholdPct: number
 }
 
 interface Baselines {
@@ -149,7 +153,14 @@ function initialJevForm(): JevForm {
   }
 }
 
-const DEFAULT_ROTATION: RotationForm = { enabled: false, periodDays: 1, includeUserTail: true, toolAudit: true }
+const DEFAULT_ROTATION: RotationForm = {
+  enabled: false,
+  periodDays: 1,
+  includeUserTail: true,
+  toolAudit: true,
+  contextThresholdEnabled: false,
+  contextThresholdPct: 80,
+}
 const DEFAULT_UI: UiForm = { theme: 'follow', entryEnabled: true, nativeShell: true, orbActivity: 'f', orbIncludeQueued: false }
 const DEFAULT_BOARD: BoardForm = { dependencyDefaultMode: 'done' }
 const DEFAULT_INJECTION: InjectionForm = { maxChars: INJECTION_TEXT_MAX_DEFAULT }
@@ -234,6 +245,8 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
       periodDays: clampRotationDays(config?.commander?.rotation?.periodDays),
       includeUserTail: config?.commander?.rotation?.includeUserTail !== false,
       toolAudit: config?.commander?.rotation?.toolAudit !== false,
+      contextThresholdEnabled: config?.commander?.rotation?.contextThresholdEnabled === true,
+      contextThresholdPct: clampContextThresholdPct(config?.commander?.rotation?.contextThresholdPct),
     }
     const nextBoard: BoardForm = {
       dependencyDefaultMode: config?.board?.dependencyDefaultMode === 'report' ? 'report' : 'done',
@@ -350,6 +363,13 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
   }
 
   const saveRotation = (): void => {
+    // R7：阈值与 Host 校验一致（1..99 整数），先拦一次给可读提示。
+    if (!Number.isInteger(rotationForm.contextThresholdPct)
+      || rotationForm.contextThresholdPct < 1
+      || rotationForm.contextThresholdPct > 99) {
+      setResults(current => ({ ...current, rotation: { kind: 'error', text: t('settings.rotation.contextThresholdError') } }))
+      return
+    }
     void runSave(
       'rotation',
       () => store.saveConfig({
@@ -359,6 +379,8 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
             periodDays: rotationForm.periodDays,
             includeUserTail: rotationForm.includeUserTail,
             toolAudit: rotationForm.toolAudit,
+            contextThresholdEnabled: rotationForm.contextThresholdEnabled,
+            contextThresholdPct: rotationForm.contextThresholdPct,
           },
         },
       }),
@@ -1040,7 +1062,9 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
                     <div className="dshc-bind-name">{t('settings.rotation.name').replace('{n}', String(generation))}</div>
                     <div className="dshc-bind-meta">
                       {rotationForm.enabled
-                        ? t('settings.rotation.subOn').replace('{n}', String(rotationForm.periodDays)).replace('{at}', formatDateTime(rotation?.dueAt ?? 0))
+                        ? (rotationForm.contextThresholdEnabled
+                            ? t('settings.rotation.subOnContext').replace('{n}', String(rotationForm.periodDays)).replace('{pct}', String(rotationForm.contextThresholdPct)).replace('{at}', formatDateTime(rotation?.dueAt ?? 0))
+                            : t('settings.rotation.subOn').replace('{n}', String(rotationForm.periodDays)).replace('{at}', formatDateTime(rotation?.dueAt ?? 0)))
                         : t('settings.rotation.subOff')}
                     </div>
                   </div>
@@ -1094,6 +1118,30 @@ export function CommanderSettingsSection({ store, t, openSession }: CommanderSet
                       <option key={day} value={String(day)}>{`${day} ${t('settings.rotation.daysUnit')}`}</option>
                     ))}
                   </select>
+                </Field>
+                <ToggleRow
+                  title={t('settings.rotation.contextEnabled')}
+                  desc={t('settings.rotation.contextEnabledHint')}
+                  checked={rotationForm.contextThresholdEnabled}
+                  disabled={!rotationForm.enabled}
+                  onChange={value => { setRotationForm(current => ({ ...current, contextThresholdEnabled: value })) }}
+                />
+                <Field
+                  label={t('settings.rotation.contextThreshold')}
+                  hint={t('settings.rotation.contextThresholdHint')
+                    .replace('{pct}', rotation?.contextPct === undefined ? t('settings.rotation.contextUnknown') : `${rotation.contextPct}%`)}
+                >
+                  <input
+                    type="number"
+                    className="dshc-field-input"
+                    data-role="rotation-context-threshold"
+                    min={1}
+                    max={99}
+                    step={1}
+                    value={rotationForm.contextThresholdPct}
+                    disabled={!rotationForm.enabled || !rotationForm.contextThresholdEnabled}
+                    onChange={event => { setRotationForm(current => ({ ...current, contextThresholdPct: Number(event.target.value) })) }}
+                  />
                 </Field>
                 <details className="dshc-details">
                   <summary>
@@ -1769,6 +1817,12 @@ function bindingWorkspaceLabel(workspaces: readonly WorkspaceView[], idOrPath: s
 function clampRotationDays(value: unknown): number {
   const numeric = typeof value === 'number' && Number.isFinite(value) ? Math.floor(value) : 1
   return Math.min(7, Math.max(1, numeric))
+}
+
+/** R7：上下文阈值归一化（1..99 整数，默认 80）；与 Host clampContextThresholdPct 同值。 */
+function clampContextThresholdPct(value: unknown): number {
+  const numeric = typeof value === 'number' && Number.isFinite(value) ? Math.floor(value) : 80
+  return Math.min(99, Math.max(1, numeric))
 }
 
 function formatDateTime(at: number): string {

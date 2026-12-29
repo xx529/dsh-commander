@@ -23,6 +23,9 @@ import {
   REPORT_SUMMARY_MAX,
   REQUIREMENT_MAX,
   REWORK_COMMENT_MAX,
+  ROTATION_CONTEXT_THRESHOLD_DEFAULT_PCT,
+  ROTATION_CONTEXT_THRESHOLD_MAX_PCT,
+  ROTATION_CONTEXT_THRESHOLD_MIN_PCT,
   ROTATION_PERIOD_MAX_DAYS,
   ROTATION_PERIOD_MIN_DAYS,
   resolveSessionCacheConfig,
@@ -84,6 +87,13 @@ export interface RotationConfig {
    * 插件未安装/未启用（路由 404）时自动跳过，不报错。
    */
   toolAudit?: boolean
+  /**
+   * R7：当前任会话的上下文用量达到阈值时是否轮换，默认 false（旧配置行为不变）。
+   * 仍受 `enabled` 总开关与既有安全边界/失败退避约束。
+   */
+  contextThresholdEnabled?: boolean
+  /** R7：上下文用量阈值（上下文窗口百分比，1–99 的整数），默认 80；pct >= 该值触发。 */
+  contextThresholdPct?: number
   /** 当前第几任，默认 1；绑定/轮换时由 Host 管理。 */
   generation?: number
   /** 本任开始时间（ms）；绑定成功时写入，换任时重置。 */
@@ -594,6 +604,11 @@ export const isRotationConfig: Validator<RotationConfig> = (value) =>
   isBool(value.enabled) &&
   isInt(value.periodDays) && value.periodDays >= ROTATION_PERIOD_MIN_DAYS && value.periodDays <= ROTATION_PERIOD_MAX_DAYS &&
   isBool(value.includeUserTail) &&
+  (value.contextThresholdEnabled === undefined || isBool(value.contextThresholdEnabled)) &&
+  (value.contextThresholdPct === undefined
+    || (isInt(value.contextThresholdPct)
+      && value.contextThresholdPct >= ROTATION_CONTEXT_THRESHOLD_MIN_PCT
+      && value.contextThresholdPct <= ROTATION_CONTEXT_THRESHOLD_MAX_PCT)) &&
   (value.generation === undefined || (isInt(value.generation) && value.generation >= 1)) &&
   (value.generationStartedAt === undefined || (isNumber(value.generationStartedAt) && value.generationStartedAt >= 0))
 
@@ -957,7 +972,7 @@ export function defaultConfigRecord(now = Date.now()): ConfigRecord {
       workspacePath: '',
       sessionId: '',
       model: { provider: '', model: '' },
-      rotation: { enabled: false, periodDays: 1, includeUserTail: true, toolAudit: true, generation: 1, generationStartedAt: now },
+      rotation: { enabled: false, periodDays: 1, includeUserTail: true, toolAudit: true, contextThresholdEnabled: false, contextThresholdPct: ROTATION_CONTEXT_THRESHOLD_DEFAULT_PCT, generation: 1, generationStartedAt: now },
     },
     jev: { ...DEFAULT_JEV, keySource: 'env', envVar: DEFAULT_JEV.apiKeyEnv, confirmTimeoutMinutes: DISPATCH_CONFIRM_TIMEOUT_MINUTES_DEFAULT },
     board: { archiveAfterDays: 30, syncUserEdits: true, dependencyDefaultMode: 'done' },

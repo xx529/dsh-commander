@@ -2,7 +2,7 @@
 // 口径：implementation-plan §5.1–§5.4 + m0-contract-patch §2.4。
 import { createId } from '../store/base.ts'
 import { defaultConfigRecord, type ConfigRecord, type ModelRef, type SessionLinkRecord } from '../schema.ts'
-import { clampPeriodDays, resolveRotation } from '../rotation/config.ts'
+import { patchRotation, resolveRotation } from '../rotation/config.ts'
 import { applyRotationTitleDefault, applyToolAuditDefault, type GenerationDefaultsLogger } from '../rotation/generation-defaults.ts'
 import type { ToolAuditResult } from '../rotation/tool-audit.ts'
 import type { CordisContext, SessionControllerService, SessionsQueryService, WorkspaceRegistryService } from '../dsh-types.ts'
@@ -157,15 +157,12 @@ export function createBindingService(deps: BindingServiceDeps) {
     return Math.max(max, current) + 1
   }
 
-  /** R1：绑定写入时保留轮换开关/周期，只推进代际与起始时间。 */
-  const rotationForBinding = (current: ConfigRecord, generation: number, at: number) => ({
-    enabled: current.commander.rotation?.enabled === true,
-    periodDays: clampPeriodDays(current.commander.rotation?.periodDays),
-    includeUserTail: current.commander.rotation?.includeUserTail !== false,
-    toolAudit: current.commander.rotation?.toolAudit !== false,
-    generation,
-    generationStartedAt: at,
-  })
+  /**
+   * R1：绑定写入时保留轮换开关/周期，只推进代际与起始时间。
+   * R7：统一走 patchRotation，避免新增的上下文阈值字段在绑定/换任写回时丢失。
+   */
+  const rotationForBinding = (current: ConfigRecord, generation: number, at: number) =>
+    patchRotation(current.commander.rotation, { generation, generationStartedAt: at }, at)
 
   const writeBinding = async (next: CommanderBinding, mode: 'new' | 'attach', timestamp: number, generation: number): Promise<CommanderBinding> => {
     const config = await deps.config.update((current) => ({

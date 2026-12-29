@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.39 — 2026-12-29
+
+### 新增（会话轮换新增「上下文用量阈值」条件）
+
+- **用户需求**：会话轮换多一个条件——当前会话的上下文用量超过设定阈值就自动切换下一任；阈值要在配置界面可配置。
+- **配置**（`commander.rotation` 加法式字段，旧配置行为不变）：`contextThresholdEnabled`（布尔，默认 **false**＝关闭）、`contextThresholdPct`（**上下文窗口百分比**，整数 **1–99**，默认 **80**；`pct >= 阈值` 触发，四舍五入、封顶 100）。`PUT /commander/config` 校验（非法值 400 + field）；`GET /commander/config` / `state.rotation` 回显；绑定/换任写回保留（`patchRotation`）。
+- **口径**：复用 DSH `token-meter` 的 `contextPressure` 会话投影，与 DSH 会话 UI `contextOccupancy` 一致：`used = projectedTokens ?? pressureTokens`（优先 `projectedTokens`，压缩/替换后立即下降），分母 `contextWindow`，`pct = min(100, round(used / window * 100))`。任务卡既有 `sessionContext.pct`（只用 `pressureTokens`）口径未改；新增 `SessionContextTracker.getOccupancy()` 供轮换读取。
+- **触发**：`periodDue || contextDue`（OR）；两者同时满足只换一次；仍在既有安全边界（指挥官 `turn/end`、投递前兜底、手动路由）执行，不新增定时器。`rotation.enabled=false` 时两条件都不生效；`force=true` 仍跳过条件判定。上下文触发跳过 `hasActivity`（覆盖绑定到已有高占用会话）；仅周期触发保留活动门槛。
+- **稳健性**：判定在 `rotating` 单飞锁内；成功后新会话占用通常为空，不会重复触发；失败沿用 10 分钟退避；投影缺失/无窗口/读取抛错 → `contextDue=false`（非阻断，周期条件照常）；并发第二个请求仍 409 `rotation_busy`。`POST /commander/rotation` 成功响应追加加法字段 `trigger: period|context|both|forced`；`RotationView` 追加 `periodDue/contextDue/contextThresholdEnabled/contextThresholdPct/contextPct`，`due` 语义扩展为「任一条件满足」。
+- **设置界面**：设置 →「会话轮换」→「轮换策略」卡片新增开关「上下文用量达到阈值时轮换」+「上下文用量阈值（%）」数字输入（1–99，默认 80，显示当前占用），头部摘要与校验错误同步；zh/en 文案同改。
+- **测试**：typecheck PASS；全量单测/集成/client **1415/1415**（+16 新用例：配置解析/校验/持久化、投影 occupancy、客户端归一化、设置页源码/harness、超阈值触发、未超阈值、压缩后不触发、无窗口/抛错降级、与周期共存只换一次、并发单飞、失败退避）；`build` / `verify-bundle` PASS；全量 client harness **38 份汇总 / 1462 checks / 0 FAIL**（settings-v4 71/71，含上下文阈值交互/校验/save payload）。报告 `docs/validation/rotation-context-threshold-2026-12-29/REPORT.md`。
+- **部署**：Host + Client 均改（新增/修改 `rotation/*`、`query/session-context.ts`、`schema.ts`、`api/*`、`SettingsSection.tsx`、`locales.ts` 等）；安装 v0.5.39 后需用户手动**完全退出并重开 DSH** 生效；未自动重启。
+
 ## 0.5.38 — 2026-12-29
 
 ### 修复（任务卡第 1 轮也显示轮次标签）

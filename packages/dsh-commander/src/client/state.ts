@@ -1214,6 +1214,15 @@ export function normalizeRotation(value: unknown): RotationView | null {
   const raw = value as Record<string, unknown>
   if (typeof raw.enabled !== 'boolean') return null
   const lastError = raw.lastError
+  // R7：上下文阈值（1..99 整数，默认 80）。旧 Host 无该字段 → 关闭 / 80。
+  const thresholdRaw = raw.contextThresholdPct
+  const contextThresholdPct = typeof thresholdRaw === 'number' && Number.isFinite(thresholdRaw)
+    ? Math.min(99, Math.max(1, Math.floor(thresholdRaw)))
+    : 80
+  // 旧 Host 只有 `due`（语义 = 周期到期）→ periodDue 用它回退。
+  const periodDue = raw.periodDue === true || (raw.periodDue === undefined && raw.due === true)
+  const contextDue = raw.contextDue === true
+  const contextPctRaw = raw.contextPct
   return {
     enabled: raw.enabled,
     periodDays: numberOr(raw.periodDays, 1),
@@ -1221,8 +1230,15 @@ export function normalizeRotation(value: unknown): RotationView | null {
     generation: numberOr(raw.generation, 1),
     startedAt: numberOr(raw.startedAt, 0),
     dueAt: numberOr(raw.dueAt, 0),
-    due: raw.due === true,
+    due: raw.due === true || periodDue || contextDue,
     rotating: raw.rotating === true,
+    periodDue,
+    contextDue,
+    contextThresholdEnabled: raw.contextThresholdEnabled === true,
+    contextThresholdPct,
+    ...(typeof contextPctRaw === 'number' && Number.isFinite(contextPctRaw)
+      ? { contextPct: Math.min(100, Math.max(0, Math.round(contextPctRaw))) }
+      : {}),
     ...(typeof lastError === 'object' && lastError !== null && typeof (lastError as { code?: unknown }).code === 'string'
       ? {
           lastError: {

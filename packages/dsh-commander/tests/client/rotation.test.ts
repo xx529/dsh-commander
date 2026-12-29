@@ -28,10 +28,46 @@ test('normalizeRotation: 非法输入返回 null，字段防御性回退', () =>
     dueAt: 20,
     due: true,
     rotating: true,
+    periodDue: true,
+    contextDue: false,
+    contextThresholdEnabled: false,
+    contextThresholdPct: 80,
     lastError: { code: 'rotation_failed', message: 'boom', at: 5 },
   })
   // includeUserTail 缺省视为 true
   assert.equal(normalizeRotation({ enabled: false })?.includeUserTail, true)
+})
+
+test('normalizeRotation: R7 上下文阈值字段；旧 Host 缺 contextThreshold* → 默认关闭/80', () => {
+  const oldHost = normalizeRotation({ enabled: true, due: false })
+  assert.equal(oldHost?.contextThresholdEnabled, false)
+  assert.equal(oldHost?.contextThresholdPct, 80)
+  assert.equal(oldHost?.periodDue, false)
+  assert.equal(oldHost?.contextDue, false)
+  assert.equal(oldHost?.contextPct, undefined)
+
+  const rich = normalizeRotation({
+    enabled: true,
+    due: true,
+    periodDue: false,
+    contextDue: true,
+    contextThresholdEnabled: true,
+    contextThresholdPct: 85,
+    contextPct: 91.6,
+  })
+  assert.equal(rich?.contextThresholdEnabled, true)
+  assert.equal(rich?.contextThresholdPct, 85)
+  assert.equal(rich?.contextDue, true)
+  assert.equal(rich?.periodDue, false)
+  assert.equal(rich?.due, true)
+  assert.equal(rich?.contextPct, 92)
+
+  // 阈值防御性夹到 1..99 整数
+  assert.equal(normalizeRotation({ enabled: true, contextThresholdPct: 0 })?.contextThresholdPct, 1)
+  assert.equal(normalizeRotation({ enabled: true, contextThresholdPct: 200 })?.contextThresholdPct, 99)
+  assert.equal(normalizeRotation({ enabled: true, contextThresholdPct: '85' })?.contextThresholdPct, 80)
+  // contextDue 单独存在时 due 也为 true
+  assert.equal(normalizeRotation({ enabled: true, due: false, contextDue: true })?.due, true)
 })
 
 test('normalizeFormerCommanders: 丢弃畸形行、上限 10', () => {

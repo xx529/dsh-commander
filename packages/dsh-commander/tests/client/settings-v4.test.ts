@@ -117,3 +117,13 @@ test('已删除工作区草稿会被剔除且保存只提交当前列表中的�
   assert.match(SOURCE, /const rows = workspaces\.filter\(row => liveIds\.has\(row\.id\)\)/u)
   assert.match(SOURCE, /store\.saveWorkspaces\(rows\.map\(row => \(/u)
 })
+
+
+test('轮换模块提供上下文用量阈值配置（开关 + 1–99 整数输入 + 校验文案）', () => {
+  assert.match(SOURCE, /contextThresholdEnabled/u)
+  assert.match(SOURCE, /contextThresholdPct/u)
+  assert.match(SOURCE, /data-role="rotation-context-threshold"/u)
+  assert.match(SOURCE, /settings\.rotation\.contextThresholdError/u)
+  assert.match(SOURCE, /min=\{1\}/u)
+  assert.match(SOURCE, /max=\{99\}/u)
+})

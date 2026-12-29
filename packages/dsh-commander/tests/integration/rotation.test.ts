@@ -60,6 +60,9 @@ async function setup(options: SetupOptions = {}) {
   const webServer = createFakeWebServer()
   const controller = createFakeSessionController()
   const agents = createFakeAgents()
+  // R7：轮换阈值读取的 contextPressure 投影（按 sessionId 可动态改，模拟 usage/压缩变化）。
+  const pressures = new Map<string, { pressureTokens?: number; projectedTokens?: number; contextWindow?: number }>()
+  const throwOnPressure = { value: false }
   const ctx = createFakeCtx({
     services: {
       storageDomain: storage,
@@ -76,12 +79,20 @@ async function setup(options: SetupOptions = {}) {
           }
         },
       },
+      sessionProjections: {
+        getProjections: (subject: { id?: unknown } | undefined) => {
+          if (throwOnPressure.value) throw new Error('projection read boom')
+          const id = typeof subject?.id === 'string' ? subject.id : ''
+          const pressure = pressures.get(id)
+          return pressure === undefined ? { values: {} } : { values: { contextPressure: pressure } }
+        },
+      },
       ...(options.schedule !== undefined ? { schedule: options.schedule } : {}),
     },
   })
   await apply(ctx)
   const stores = createStores(await storage.open(commanderDomainSpec))
-  return { storage, webServer, controller, agents, ctx, stores }
+  return { storage, webServer, controller, agents, ctx, stores, pressures, throwOnPressure }
 }
 
 interface SeedOptions {
@@ -92,6 +103,8 @@ interface SeedOptions {
   sessionId?: string
   workspaceId?: string
   toolAudit?: boolean
+  contextThresholdEnabled?: boolean
+  contextThresholdPct?: number
 }
 
 async function seedBound(host: Awaited<ReturnType<typeof setup>>, options: SeedOptions = {}): Promise<void> {
@@ -110,6 +123,8 @@ async function seedBound(host: Awaited<ReturnType<typeof setup>>, options: SeedO
         periodDays: options.periodDays ?? 1,
         includeUserTail: true,
         ...(options.toolAudit !== undefined ? { toolAudit: options.toolAudit } : {}),
+        ...(options.contextThresholdEnabled !== undefined ? { contextThresholdEnabled: options.contextThresholdEnabled } : {}),
+        ...(options.contextThresholdPct !== undefined ? { contextThresholdPct: options.contextThresholdPct } : {}),
         generation: options.generation ?? 2,
         generationStartedAt: startedAt,
       },
@@ -726,4 +741,209 @@ test('rotation: 定时任务迁移失败不阻断换代；旧 target 保持、�
   assert.deepEqual(body.scheduleMigration.failed.map((item) => item.code), ['edit_broke'])
   assert.equal(host.stores.config.get().commander.sessionId, 'session-fail-sched')
   assert.deepEqual(schedule.entries.get('old-active')?.target, { kind: 'session', sessionId: 'session-old' })
+})
+
+// ---------------------------------------------------------------- R7：上下文用量阈值条件
+test('rotation(R7): 上下文用量达到阈值 → turn/end 自动换任（周期未到也触发），阈值字段写回不丢', async () => {
+  const host = await setup()
+  await seedBound(host, { startedAt: Date.now() - 1_000, contextThresholdEnabled: true, contextThresholdPct: 80 })
+  host.controller.nextSessionId = 'session-ctx'
+  host.agents.add('session-ctx')
+  // pressureTokens 只有 50%，但压缩前采样后的 projectedTokens 达到 80% → 以 projected 为准，恰好等于阈值触发
+  host.pressures.set('session-old', { pressureTokens: 50_000, projectedTokens: 80_000, contextWindow: 100_000 })
+
+  host.ctx.emit('session/event', { id: 'session-old' }, { type: 'turn/end', data: { turn: 1, reason: 'completed' } })
+  await sleep(120)
+  assert.equal(host.controller.created.length, 1)
+  const config = host.stores.config.get()
+  assert.equal(config.commander.sessionId, 'session-ctx')
+  assert.equal(config.commander.rotation?.generation, 3)
+  // 换任写回保留上下文阈值配置
+  assert.equal(config.commander.rotation?.contextThresholdEnabled, true)
+  assert.equal(config.commander.rotation?.contextThresholdPct, 80)
+  // 旧会话退役
+  assert.equal(host.stores.sessions.list().find((link) => link.sessionId === 'session-old')?.status, 'retired')
+  // 新会话无占用：再来 turn/end 不会二次换任
+  host.ctx.emit('session/event', { id: 'session-ctx' }, { type: 'turn/end', data: { turn: 1, reason: 'completed' } })
+  await sleep(120)
+  assert.equal(host.controller.created.length, 1)
+  // 非当前任的旧会话 turn/end 不会再触发
+  host.ctx.emit('session/event', { id: 'session-old' }, { type: 'turn/end', data: { turn: 2, reason: 'completed' } })
+  await sleep(80)
+  assert.equal(host.controller.created.length, 1)
+})
+
+test('rotation(R7): 未达阈值 / 压缩后低于阈值 / 无窗口 / 读取抛错 / 开关关闭 → 均不触发（周期未到）', async () => {
+  const host = await setup()
+  await seedBound(host, { startedAt: Date.now() - 1_000, contextThresholdEnabled: true, contextThresholdPct: 80 })
+  host.controller.nextSessionId = 'session-never'
+  host.agents.add('session-never')
+  const fire = async (): Promise<void> => {
+    host.ctx.emit('session/event', { id: 'session-old' }, { type: 'turn/end', data: { turn: 1, reason: 'completed' } })
+    await sleep(90)
+  }
+  // 79% < 80%
+  host.pressures.set('session-old', { pressureTokens: 79_000, projectedTokens: 79_000, contextWindow: 100_000 })
+  await fire()
+  // pressureTokens 95% 但压缩后 projectedTokens 40% → 以 projected 为准，不触发
+  host.pressures.set('session-old', { pressureTokens: 95_000, projectedTokens: 40_000, contextWindow: 100_000 })
+  await fire()
+  // 无 contextWindow → 无法评估
+  host.pressures.set('session-old', { pressureTokens: 95_000 })
+  await fire()
+  assert.equal(host.controller.created.length, 0)
+
+  // 投影读取抛错 → 静默按无法评估处理
+  host.pressures.set('session-old', { pressureTokens: 99_000, contextWindow: 100_000 })
+  host.throwOnPressure.value = true
+  await fire()
+  host.throwOnPressure.value = false
+  assert.equal(host.controller.created.length, 0)
+
+  // 总开关/条件开关关闭时不触发
+  await host.stores.config.update((current) => ({
+    ...current,
+    commander: {
+      ...current.commander,
+      rotation: { ...(current.commander.rotation as NonNullable<typeof current.commander.rotation>), contextThresholdEnabled: false },
+    },
+  }))
+  await fire()
+  assert.equal(host.controller.created.length, 0)
+
+  // 条件开启但 master enabled=false 也不触发
+  await host.stores.config.update((current) => ({
+    ...current,
+    commander: {
+      ...current.commander,
+      rotation: { ...(current.commander.rotation as NonNullable<typeof current.commander.rotation>), enabled: false, contextThresholdEnabled: true },
+    },
+  }))
+  await fire()
+  assert.equal(host.controller.created.length, 0)
+})
+
+test('rotation(R7): 与周期条件同时满足 → 只换一次、trigger=both；仅周期 → trigger=period', async () => {
+  const host = await setup()
+  await seedBound(host, { startedAt: Date.now() - 2 * DAY, contextThresholdEnabled: true, contextThresholdPct: 80 })
+  host.controller.nextSessionId = 'session-both'
+  host.agents.add('session-both')
+  host.pressures.set('session-old', { pressureTokens: 90_000, contextWindow: 100_000 })
+
+  const both = await host.webServer.invoke('POST', '/commander/rotation', { requestId: 'req_ctx_both', force: false })
+  assert.equal(both.status, 200)
+  const bothBody = both.body as { rotated: boolean; trigger: string; generation: number; sessionId: string }
+  assert.equal(bothBody.rotated, true)
+  assert.equal(bothBody.trigger, 'both')
+  assert.equal(bothBody.generation, 3)
+  assert.equal(host.controller.created.length, 1)
+  assert.equal(host.stores.config.get().commander.sessionId, 'session-both')
+
+  // 另一个 host：周期到期但未启用上下文条件 → trigger=period（旧行为）
+  const host2 = await setup()
+  await seedBound(host2, { startedAt: Date.now() - 2 * DAY })
+  await enableForActivity(host2)
+  host2.controller.nextSessionId = 'session-period'
+  host2.agents.add('session-period')
+  const period = await host2.webServer.invoke('POST', '/commander/rotation', { requestId: 'req_ctx_period', force: false })
+  assert.equal(period.status, 200)
+  const periodBody = period.body as { rotated: boolean; trigger: string }
+  assert.equal(periodBody.rotated, true)
+  assert.equal(periodBody.trigger, 'period')
+})
+
+test('rotation(R7): 周期到期但上下文无法评估 → 周期条件照常换任（trigger=period）', async () => {
+  const host = await setup()
+  await seedBound(host, { startedAt: Date.now() - 2 * DAY, contextThresholdEnabled: true, contextThresholdPct: 80 })
+  await enableForActivity(host)
+  host.controller.nextSessionId = 'session-period-fallback'
+  host.agents.add('session-period-fallback')
+  host.throwOnPressure.value = true
+  const response = await host.webServer.invoke('POST', '/commander/rotation', { requestId: 'req_ctx_fallback', force: false })
+  assert.equal(response.status, 200)
+  const body = response.body as { rotated: boolean; trigger: string }
+  assert.equal(body.rotated, true)
+  assert.equal(body.trigger, 'period')
+  assert.equal(host.stores.config.get().commander.sessionId, 'session-period-fallback')
+})
+
+test('rotation(R7): 上下文条件并发触发只换一次（单飞锁）；失败后 10 分钟退避，期间不重复尝试', async () => {
+  const host = await setup()
+  await seedBound(host, { startedAt: Date.now() - 1_000, contextThresholdEnabled: true, contextThresholdPct: 80 })
+  host.controller.nextSessionId = 'session-ctx-race'
+  host.agents.add('session-ctx-race')
+  host.pressures.set('session-old', { pressureTokens: 90_000, contextWindow: 100_000 })
+  const [first, second] = await Promise.all([
+    host.webServer.invoke('POST', '/commander/rotation', { requestId: 'req_ctx_race_1', force: false }),
+    host.webServer.invoke('POST', '/commander/rotation', { requestId: 'req_ctx_race_2', force: false }),
+  ])
+  const statuses = [first.status, second.status].sort((a, b) => a - b)
+  assert.deepEqual(statuses, [200, 409])
+  const ok = first.status === 200 ? first : second
+  assert.equal((ok.body as { trigger: string }).trigger, 'context')
+  assert.equal(host.controller.created.length, 1)
+
+  // 失败退避：上下文触发 create 失败 → 记 lastError；马上再触发不重试
+  const failed = await setup()
+  await seedBound(failed, { startedAt: Date.now() - 1_000, contextThresholdEnabled: true, contextThresholdPct: 80 })
+  failed.controller.nextSessionId = 'session-ctx-fail'
+  failed.agents.add('session-ctx-fail')
+  failed.pressures.set('session-old', { pressureTokens: 90_000, contextWindow: 100_000 })
+  failed.controller.failCreate = new Error('create boom')
+  failed.ctx.emit('session/event', { id: 'session-old' }, { type: 'turn/end', data: { turn: 1, reason: 'completed' } })
+  await sleep(120)
+  assert.equal(failed.controller.created.length, 0)
+  assert.equal(failed.stores.config.get().commander.sessionId, 'session-old')
+  const failedState = await failed.webServer.invoke('GET', '/commander/state')
+  assert.equal((failedState.body as { rotation: { lastError?: { code: string } } }).rotation.lastError?.code, 'rotation_failed')
+  failed.controller.failCreate = undefined
+  failed.ctx.emit('session/event', { id: 'session-old' }, { type: 'turn/end', data: { turn: 2, reason: 'completed' } })
+  await sleep(120)
+  assert.equal(failed.controller.created.length, 0, '退避期内不再尝试')
+  assert.equal(failed.stores.config.get().commander.sessionId, 'session-old')
+})
+
+test('rotation(R7): 配置校验 / 持久化 / 视图回显上下文阈值；默认关闭 80%；非法值 400', async () => {
+  const host = await setup()
+  const initial = host.stores.config.get()
+  assert.equal(initial.commander.rotation?.contextThresholdEnabled, false)
+  assert.equal(initial.commander.rotation?.contextThresholdPct, 80)
+
+  const ok = await host.webServer.invoke('PUT', '/commander/config', {
+    requestId: 'req_ctx_cfg_ok',
+    commander: { rotation: { enabled: true, contextThresholdEnabled: true, contextThresholdPct: 85 } },
+  })
+  assert.equal(ok.status, 200)
+  const stored = host.stores.config.get()
+  assert.equal(stored.commander.rotation?.contextThresholdEnabled, true)
+  assert.equal(stored.commander.rotation?.contextThresholdPct, 85)
+  const view = await host.webServer.invoke('GET', '/commander/config')
+  const viewRotation = (view.body as { config: { commander: { rotation: { contextThresholdEnabled: boolean; contextThresholdPct: number } } } }).config.commander.rotation
+  assert.equal(viewRotation.contextThresholdEnabled, true)
+  assert.equal(viewRotation.contextThresholdPct, 85)
+
+  for (const [index, bad] of [0, 100, 1.5, '85', null].entries()) {
+    const response = await host.webServer.invoke('PUT', '/commander/config', {
+      requestId: `req_ctx_cfg_bad_${index}`,
+      commander: { rotation: { contextThresholdPct: bad } },
+    })
+    assert.equal(response.status, 400, `pct=${String(bad)} must be rejected`)
+    assert.equal((response.body as { field: string }).field, 'commander.rotation.contextThresholdPct')
+  }
+  const badEnabled = await host.webServer.invoke('PUT', '/commander/config', {
+    requestId: 'req_ctx_cfg_bad_enabled',
+    commander: { rotation: { contextThresholdEnabled: 'yes' } },
+  })
+  assert.equal(badEnabled.status, 400)
+  assert.equal((badEnabled.body as { field: string }).field, 'commander.rotation.contextThresholdEnabled')
+  // 非法写入不改变已保存值
+  assert.equal(host.stores.config.get().commander.rotation?.contextThresholdPct, 85)
+
+  // 状态视图回显：配置字段与当前占用（新绑定会话 'session-old' 未设压力 → contextPct 缺省）
+  const state = await host.webServer.invoke('GET', '/commander/state')
+  const rotation = (state.body as { rotation: { contextThresholdEnabled: boolean; contextThresholdPct: number; contextDue: boolean; periodDue: boolean } }).rotation
+  assert.equal(rotation.contextThresholdEnabled, true)
+  assert.equal(rotation.contextThresholdPct, 85)
+  assert.equal(rotation.contextDue, false)
+  assert.equal(rotation.periodDue, false)
 })

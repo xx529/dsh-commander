@@ -26,7 +26,14 @@ import type {
 import type { ConfigRecord, TaskRecord } from '../schema.ts'
 import { migrateCommanderSchedules, scheduleMigrationFailure, type ScheduleMigrationInput, type ScheduleMigrationResult } from '../schedule/migration.ts'
 import { buildHandoffBrief, type BriefUserLine, type HandoffBrief, type HandoffBriefStats } from './brief.ts'
-import { briefWindowStart, resolveRotation, rotationDue, rotationDueAt, type ResolvedRotation } from './config.ts'
+import {
+  briefWindowStart,
+  contextThresholdReached,
+  resolveRotation,
+  rotationDue,
+  rotationDueAt,
+  type ResolvedRotation,
+} from './config.ts'
 import type { ToolAuditResult } from './tool-audit.ts'
 import { applyRotationTitleDefault, applyToolAuditDefault } from './generation-defaults.ts'
 
@@ -39,8 +46,18 @@ export interface RotationView {
   generation: number
   startedAt: number
   dueAt: number
+  /** 任一轮换条件已满足：enabled && (periodDue || contextDue)。 */
   due: boolean
   rotating: boolean
+  /** R7：周期条件是否满足（now >= dueAt）。 */
+  periodDue: boolean
+  /** R7：上下文条件是否满足（启用且占用达到阈值）。 */
+  contextDue: boolean
+  /** R7：上下文阈值条件配置回显。 */
+  contextThresholdEnabled: boolean
+  contextThresholdPct: number
+  /** R7：最近已知的当前任上下文占用百分比；未知缺省。 */
+  contextPct?: number
   lastError?: { code: string; message: string; at: number }
 }
 
@@ -51,9 +68,13 @@ export interface FormerCommander {
   retiredAt: number
 }
 
+export type RotationTrigger = 'period' | 'context' | 'both' | 'forced'
+
 export interface RotationResult {
   rotated: boolean
   reason?: 'not_due' | 'no_activity'
+  /** R7：实际换任触发来源（仅 rotated=true 时出现）。 */
+  trigger?: RotationTrigger
   generation: number
   sessionId: string
   previousSessionId?: string
@@ -109,6 +130,13 @@ export interface RotationServiceDeps {
   /** 测试注入；缺省从 ctx 软解析。 */
   sessionController?: Resolver<SessionControllerService>
   agents?: Resolver<AgentsService>
+  /**
+   * R7：读取某会话的上下文占用百分比（0..100，DSH contextPressure 口径）。
+   * 缺省/抛错/无法评估 → 上下文条件不触发（周期条件不受影响）。
+   */
+  getContextPct?: (sessionId: string) => Promise<number | undefined> | number | undefined
+  /** R7：同步读最近已知上下文占用百分比（仅用于 view/UI，不参与判定）。 */
+  peekContextPct?: (sessionId: string) => number | undefined
 }
 
 export interface RotationRunOptions {
@@ -158,9 +186,35 @@ export function createRotationService(deps: RotationServiceDeps) {
   const readEvents = deps.getSessionEvents ?? ((sessionId: string) => readSessionEvents(deps.ctx, sessionId))
   const resolved = (): ResolvedRotation => resolveRotation(deps.config.get())
 
+  /** 最近已知占用（仅展示；失败静默）。 */
+  const peekContext = (sessionId: string): number | undefined => {
+    if (sessionId === '' || deps.peekContextPct === undefined) return undefined
+    try {
+      const value = deps.peekContextPct(sessionId)
+      return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+    } catch {
+      return undefined
+    }
+  }
+
+  /** 判定用占用读取（失败按无法评估处理，不抛给调用方、不阻塞周期条件）。 */
+  const readContextPct = async (sessionId: string): Promise<number | undefined> => {
+    if (sessionId === '' || deps.getContextPct === undefined) return undefined
+    try {
+      const value = await deps.getContextPct(sessionId)
+      return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+    } catch (error) {
+      deps.logger?.debug?.(`[commander] rotation context usage unavailable: ${String((error as Error)?.message ?? error)}`)
+      return undefined
+    }
+  }
+
   const view = (): RotationView => {
     const current = resolved()
     const at = now()
+    const periodDue = rotationDue(current, at)
+    const contextPct = peekContext(deps.config.get().commander.sessionId)
+    const contextDue = contextThresholdReached(current, contextPct)
     return {
       enabled: current.enabled,
       periodDays: current.periodDays,
@@ -168,8 +222,13 @@ export function createRotationService(deps: RotationServiceDeps) {
       generation: current.generation,
       startedAt: current.generationStartedAt,
       dueAt: rotationDueAt(current),
-      due: rotationDue(current, at),
+      due: current.enabled && (periodDue || contextDue),
       rotating,
+      periodDue,
+      contextDue,
+      contextThresholdEnabled: current.contextThresholdEnabled,
+      contextThresholdPct: current.contextThresholdPct,
+      ...(contextPct !== undefined ? { contextPct } : {}),
       ...(lastError !== undefined ? { lastError } : {}),
     }
   }
@@ -354,20 +413,36 @@ export function createRotationService(deps: RotationServiceDeps) {
     const current = resolveRotation(config)
     if (!current.enabled) throw new RotationError('rotation_disabled', 'rotation is disabled')
     if (rotating) throw new RotationError('rotation_busy', 'rotation is already in progress')
-    if (!force && !rotationDue(current, now())) {
-      return { rotated: false, reason: 'not_due', generation: current.generation, sessionId: config.commander.sessionId, rotation: view() }
-    }
-    // 同步占位：门控里有 await（whenIdle/事件读取），不先占位会让两个并发的
+    // 同步占位：门控/上下文读取里有 await，不先占位会让两个并发的
     // check/beforeDeliver 同时通过门控、换两次任。
     rotating = true
     const startedAt = now()
+    let entered = false
     let scheduleMigration: ScheduleMigrationResult | undefined
     try {
+      // R7：周期到期 OR 上下文占用达到阈值；两者同时满足也只走这一条路径、只换一次。
+      const periodDue = rotationDue(current, now())
+      const contextPct = !force && current.contextThresholdEnabled
+        ? await readContextPct(config.commander.sessionId)
+        : undefined
+      const contextDue = !force && contextThresholdReached(current, contextPct)
+      if (!force && !periodDue && !contextDue) {
+        return { rotated: false, reason: 'not_due', generation: current.generation, sessionId: config.commander.sessionId, rotation: view() }
+      }
+      entered = true
       const blocked = await gateReason(force)
       if (blocked !== undefined) throw new RotationError('rotation_busy', blocked)
-      if (!force && !(await hasActivity(config, current))) {
+      // R7：上下文条件本身即活动证据（也覆盖绑定到已有高占用会话）；仅周期条件保留活动门槛。
+      if (!force && !contextDue && !(await hasActivity(config, current))) {
         return { rotated: false, reason: 'no_activity', generation: current.generation, sessionId: config.commander.sessionId, rotation: view() }
       }
+      const trigger: RotationTrigger = force
+        ? 'forced'
+        : periodDue && contextDue
+          ? 'both'
+          : contextDue
+            ? 'context'
+            : 'period'
       emit({ rotation: view(), formerCommanders: formerCommanders() })
       const { sessionId, brief } = await run(config, current)
       const generation = current.generation + 1
@@ -398,10 +473,11 @@ export function createRotationService(deps: RotationServiceDeps) {
       lastError = undefined
       lastFailureAt = 0
       deps.logger?.info?.(
-        `[commander] rotation committed { from: ${config.commander.sessionId || 'none'}, to: ${sessionId}, generation: ${generation}, briefChars: ${brief.stats.chars}, durationMs: ${now() - startedAt}, reason: ${options.reason}, scheduleMigration: ${scheduleMigration?.status ?? 'none'} }`,
+        `[commander] rotation committed { from: ${config.commander.sessionId || 'none'}, to: ${sessionId}, generation: ${generation}, briefChars: ${brief.stats.chars}, durationMs: ${now() - startedAt}, reason: ${options.reason}, trigger: ${trigger}, contextPct: ${contextPct ?? 'n/a'}, scheduleMigration: ${scheduleMigration?.status ?? 'none'} }`,
       )
       return {
         rotated: true,
+        trigger,
         generation,
         sessionId,
         ...(config.commander.sessionId !== '' ? { previousSessionId: config.commander.sessionId } : {}),
@@ -419,11 +495,14 @@ export function createRotationService(deps: RotationServiceDeps) {
       throw error instanceof RotationError ? error : new RotationError('rotation_failed', message.slice(0, 200))
     } finally {
       rotating = false
-      emit({
-        rotation: view(),
-        formerCommanders: formerCommanders(),
-        ...(scheduleMigration !== undefined ? { scheduleMigration } : {}),
-      })
+      // 未进入判定（not_due）不广播，保持旧行为；进入过流程的失败/成功/无活动照旧推全量视图。
+      if (entered) {
+        emit({
+          rotation: view(),
+          formerCommanders: formerCommanders(),
+          ...(scheduleMigration !== undefined ? { scheduleMigration } : {}),
+        })
+      }
     }
   }
 
@@ -458,12 +537,13 @@ export function createRotationService(deps: RotationServiceDeps) {
   const check = async (): Promise<RotationResult | undefined> => {
     const config = deps.config.get()
     const current = resolveRotation(config)
-    if (!current.enabled || !rotationDue(current, now())) return undefined
+    if (!current.enabled) return undefined
+    // R7：周期到期或启用了上下文阈值条件时都有可能触发；具体判定在 rotate 内单飞执行。
+    if (!rotationDue(current, now()) && !current.contextThresholdEnabled) return undefined
     if (rotating) return undefined
     if (lastFailureAt > 0 && now() - lastFailureAt < ROTATION_FAILURE_BACKOFF_MS) return undefined
     const blocked = await gateReason(false)
     if (blocked !== undefined) return undefined
-    if (!(await hasActivity(config, current))) return undefined
     try {
       return await rotate({ force: false, reason: 'turn_end' })
     } catch {
@@ -475,12 +555,12 @@ export function createRotationService(deps: RotationServiceDeps) {
   const beforeDeliver = async (): Promise<void> => {
     const config = deps.config.get()
     const current = resolveRotation(config)
-    if (!current.enabled || !rotationDue(current, now())) return
+    if (!current.enabled) return
+    if (!rotationDue(current, now()) && !current.contextThresholdEnabled) return
     if (rotating) return
     if (lastFailureAt > 0 && now() - lastFailureAt < ROTATION_FAILURE_BACKOFF_MS) return
     const blocked = await gateReason(false)
     if (blocked !== undefined) return
-    if (!(await hasActivity(config, current))) return
     try {
       await rotate({ force: false, reason: 'before_deliver' })
     } catch {

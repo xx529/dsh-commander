@@ -1,7 +1,7 @@
 // 主会话上下文占用（sessionContext）：contextPressure 投影 → 百分比；live/冷缓存读取；事件驱动刷新。
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { contextFromPressureView, contextFromProjectionRead, createSessionContextTracker } from '../../src/host/query/session-context.ts'
+import { contextFromPressureView, contextFromProjectionRead, createSessionContextTracker, occupancyFromPressureView, occupancyFromProjectionRead } from '../../src/host/query/session-context.ts'
 import { createFakeCtx } from '../fakes/fakes.ts'
 
 test('contextFromPressureView: pressureTokens / contextWindow, rounding + cap, ignores projectedTokens', () => {
@@ -119,5 +119,66 @@ test('tracker.subscribe: usage settlement / request/context refresh live project
   ctx.emit('session/event', liveSession, { seq: 5, type: 'assistant/message', data: {} })
   await new Promise(resolve => setTimeout(resolve, 10))
   assert.deepEqual(changes, ['s-ev', 's-ev'], 'unsubscribe stops event handling')
+  tracker.dispose()
+})
+
+
+// ---------------------------------------------------------------- R7：DSH contextOccupancy 口径（轮换阈值用）
+test('occupancyFromPressureView: projectedTokens 优先于 pressureTokens（压缩后立即下降），缺省回退 pressureTokens', () => {
+  // 采样后发生压缩：pressureTokens 仍高，projectedTokens 已下降 → 用 projected
+  assert.deepEqual(
+    occupancyFromPressureView({ pressureTokens: 90_000, projectedTokens: 50_000, contextWindow: 100_000 }),
+    { pct: 50, usedTokens: 50_000, windowTokens: 100_000 },
+  )
+  // projectedTokens 缺省 → 回退 pressureTokens
+  assert.deepEqual(
+    occupancyFromPressureView({ pressureTokens: 64_000, contextWindow: 128_000 }),
+    { pct: 50, usedTokens: 64_000, windowTokens: 128_000 },
+  )
+  // projectedTokens 为 0 也是有效值（不是缺席）
+  assert.deepEqual(
+    occupancyFromPressureView({ pressureTokens: 90_000, projectedTokens: 0, contextWindow: 100_000 }),
+    { pct: 0, usedTokens: 0, windowTokens: 100_000 },
+  )
+  // 四舍五入 + 封顶 100
+  assert.equal(occupancyFromPressureView({ pressureTokens: 1, contextWindow: 3 })?.pct, 33)
+  assert.equal(occupancyFromPressureView({ pressureTokens: 200, contextWindow: 100 })?.pct, 100)
+  // 无法评估
+  assert.equal(occupancyFromPressureView({ projectedTokens: 50_000 }), undefined)
+  assert.equal(occupancyFromPressureView({ contextWindow: 100_000 }), undefined)
+  assert.equal(occupancyFromPressureView({ pressureTokens: 1, contextWindow: 0 }), undefined)
+  assert.equal(occupancyFromPressureView({ pressureTokens: -1, contextWindow: 100 }), undefined)
+  assert.equal(occupancyFromPressureView(null), undefined)
+})
+
+test('occupancyFromProjectionRead: 仅读取 values.contextPressure，projected 优先', () => {
+  assert.deepEqual(
+    occupancyFromProjectionRead({ values: { contextPressure: { pressureTokens: 70_000, projectedTokens: 30_000, contextWindow: 100_000 } } }),
+    { pct: 30, usedTokens: 30_000, windowTokens: 100_000 },
+  )
+  assert.equal(occupancyFromProjectionRead({ values: {} }), undefined)
+  assert.equal(occupancyFromProjectionRead(undefined), undefined)
+})
+
+test('tracker.getOccupancy: 与任务卡 pct 口径并存（卡片=pressureTokens，occupancy=projectedTokens 优先）', async () => {
+  const liveSession = { id: 's-live' }
+  const ctx = createFakeCtx({
+    services: {
+      sessions: { get: (id: string) => (id === 's-live' ? liveSession : undefined) },
+      sessionProjections: {
+        getProjections: () => ({
+          values: { contextPressure: { pressureTokens: 60_000, projectedTokens: 30_000, contextWindow: 100_000 } },
+        }),
+      },
+    },
+  })
+  const tracker = createSessionContextTracker({ ctx })
+  await tracker.refresh(['s-live'])
+  // 既有任务卡展示口径保持不变
+  assert.equal(tracker.get('s-live')?.pct, 60)
+  // R7 轮换阈值口径（DSH contextOccupancy）
+  assert.deepEqual(tracker.getOccupancy('s-live'), { pct: 30, usedTokens: 30_000, windowTokens: 100_000 })
+  // 未刷新过的会话缺省
+  assert.equal(tracker.getOccupancy('s-unknown'), undefined)
   tracker.dispose()
 })

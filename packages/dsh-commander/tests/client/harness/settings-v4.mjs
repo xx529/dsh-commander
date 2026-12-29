@@ -362,6 +362,34 @@ check('dispatch save sends confirmTimeoutMinutes=1',
 
 // 轮换：secondary 按钮在绑定卡右侧；历任行可绑回。
 await click(tab('rotation'))
+// R7：上下文用量阈值配置（开关 + 1–99 整数阈值 + 校验 + 保存负载 + 头部摘要）。
+const ctxToggle = [...container.querySelectorAll('[role="switch"]')].find(el => el.getAttribute('aria-label') === '上下文用量达到阈值时轮换')
+const ctxInput = container.querySelector('[data-role="rotation-context-threshold"]')
+check('rotation exposes context threshold toggle + input', ctxToggle !== undefined && ctxInput !== null)
+check('context threshold defaults off/80 and input disabled when off',
+  ctxToggle?.getAttribute('aria-checked') === 'false' && ctxInput?.value === '80' && ctxInput?.disabled === true)
+await click(ctxToggle)
+check('enabling context threshold enables the threshold input', ctxInput?.disabled === false)
+const ctxValueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+await act(async () => {
+  ctxValueSetter.call(ctxInput, '100')
+  ctxInput.dispatchEvent(new window.Event('input', { bubbles: true }))
+})
+await saveCurrent()
+check('out-of-range context threshold blocks save with a readable error',
+  configPatches.every(patch => patch?.commander?.rotation === undefined || patch.commander.rotation.contextThresholdPct !== 100)
+  && container.textContent?.includes('上下文用量阈值必须是 1–99 的整数') === true)
+await act(async () => {
+  ctxValueSetter.call(ctxInput, '85')
+  ctxInput.dispatchEvent(new window.Event('input', { bubbles: true }))
+})
+await saveCurrent()
+check('rotation save sends contextThresholdEnabled/Pct',
+  configPatches.at(-1)?.commander?.rotation?.contextThresholdEnabled === true
+  && configPatches.at(-1)?.commander?.rotation?.contextThresholdPct === 85,
+  JSON.stringify(configPatches.at(-1)))
+check('rotation header reflects the context condition', container.textContent?.includes('上下文 ≥ 85%') === true)
+
 const rotateButton = container.querySelector('[data-role="rotate-now"]')
 check('rotate now is secondary', rotateButton?.getAttribute('data-variant') === 'secondary')
 check('rotate now sits in the binding card side group', rotateButton?.parentElement?.classList.contains('dshc-binding-side') === true)

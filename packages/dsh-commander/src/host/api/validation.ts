@@ -11,6 +11,8 @@ import {
   PROMPT_TEXT_MAX,
   REQUEST_ID_MAX,
   REQUEST_ID_MIN,
+  ROTATION_CONTEXT_THRESHOLD_MAX_PCT,
+  ROTATION_CONTEXT_THRESHOLD_MIN_PCT,
   ROTATION_PERIOD_MAX_DAYS,
   ROTATION_PERIOD_MIN_DAYS,
   SESSION_CACHE_PREWARM_BUDGET_MAX_MS,
@@ -85,7 +87,16 @@ export interface ConfigPatch {
   commander?: {
     model?: { provider?: string; model?: string; reasoningEffort?: string }
     agentPreset?: string
-    rotation?: { enabled?: boolean; periodDays?: number; includeUserTail?: boolean; toolAudit?: boolean }
+    rotation?: {
+      enabled?: boolean
+      periodDays?: number
+      includeUserTail?: boolean
+      toolAudit?: boolean
+      /** R7：上下文用量达到阈值时是否触发轮换。 */
+      contextThresholdEnabled?: boolean
+      /** R7：上下文用量阈值，1..99 整数百分比。 */
+      contextThresholdPct?: number
+    }
   }
   jev?: { endpoint?: string; model?: string; apiKeyEnv?: string; threshold?: number; workspaceThreshold?: number; sessionThreshold?: number; timeoutMs?: number; autoDispatch?: boolean; confirmTimeoutMinutes?: number }
   board?: { dependencyDefaultMode?: 'done' | 'report' }
@@ -143,7 +154,7 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
     if (commander.rotation !== undefined) {
       const rotation = requireObject(commander.rotation)
       // generation/generationStartedAt 由 Host 管理，出现在 patch 里按未知字段拒绝。
-      rejectUnknown(rotation, ['enabled', 'periodDays', 'includeUserTail', 'toolAudit'], 'commander.rotation')
+      rejectUnknown(rotation, ['enabled', 'periodDays', 'includeUserTail', 'toolAudit', 'contextThresholdEnabled', 'contextThresholdPct'], 'commander.rotation')
       const rotationOut: NonNullable<NonNullable<ConfigPatch['commander']>['rotation']> = {}
       if (rotation.enabled !== undefined) {
         if (typeof rotation.enabled !== 'boolean') throw invalid('enabled must be a boolean', 'commander.rotation.enabled')
@@ -162,6 +173,23 @@ export function validateConfigPatch(body: unknown): ConfigPatch {
       if (rotation.toolAudit !== undefined) {
         if (typeof rotation.toolAudit !== 'boolean') throw invalid('toolAudit must be a boolean', 'commander.rotation.toolAudit')
         rotationOut.toolAudit = rotation.toolAudit
+      }
+      if (rotation.contextThresholdEnabled !== undefined) {
+        if (typeof rotation.contextThresholdEnabled !== 'boolean') {
+          throw invalid('contextThresholdEnabled must be a boolean', 'commander.rotation.contextThresholdEnabled')
+        }
+        rotationOut.contextThresholdEnabled = rotation.contextThresholdEnabled
+      }
+      if (rotation.contextThresholdPct !== undefined) {
+        if (!isInt(rotation.contextThresholdPct)
+          || rotation.contextThresholdPct < ROTATION_CONTEXT_THRESHOLD_MIN_PCT
+          || rotation.contextThresholdPct > ROTATION_CONTEXT_THRESHOLD_MAX_PCT) {
+          throw invalid(
+            `contextThresholdPct must be an integer in ${ROTATION_CONTEXT_THRESHOLD_MIN_PCT}..${ROTATION_CONTEXT_THRESHOLD_MAX_PCT}`,
+            'commander.rotation.contextThresholdPct',
+          )
+        }
+        rotationOut.contextThresholdPct = rotation.contextThresholdPct
       }
       if (Object.keys(rotationOut).length > 0) out.rotation = rotationOut
     }
