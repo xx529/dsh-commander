@@ -1,0 +1,15 @@
+package: /tmp/dshc-release-0544/dsh-commander-0.5.44-release.tgz
+version 0.5.44 scripts.prepare present: false
+--- package vs clean commit build ---
+25e1ca084e03aece5b814b2f05fe70c67ed52286199e15b93523a75fcecb27bb  /tmp/dshc-release-0544/verify/package/lib/client.js
+25e1ca084e03aece5b814b2f05fe70c67ed52286199e15b93523a75fcecb27bb  /tmp/dshc-r3-clean/packages/dsh-commander/lib/client.js
+14540f444dc74e1801838c80f7f54484924727cefb568fbed0a5e32ebf8a8d47  /tmp/dshc-release-0544/verify/package/lib/window.js
+14540f444dc74e1801838c80f7f54484924727cefb568fbed0a5e32ebf8a8d47  /tmp/dshc-r3-clean/packages/dsh-commander/lib/window.js
+84d996251228a037abcb22169309df79e279afa5e622a4b1c32a968f0271b0ed  /tmp/dshc-release-0544/verify/package/lib/host/index.js
+84d996251228a037abcb22169309df79e279afa5e622a4b1c32a968f0271b0ed  /tmp/dshc-r3-clean/packages/dsh-commander/lib/host/index.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /tmp/dshc-release-0544/verify/package/native/dist/darwin-arm64/dsh-commander-shell
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /tmp/dshc-r3-clean/packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+--- files ---
+     122
+c497d9c90784bbb3841560410b48c7f26fa42b25765aa00b2d85806071b50595  /tmp/dshc-release-0544/dsh-commander-0.5.44-release.tgz
+ 3346430 /tmp/dshc-release-0544/dsh-commander-0.5.44-release.tgz

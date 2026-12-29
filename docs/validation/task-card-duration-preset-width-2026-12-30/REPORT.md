@@ -59,7 +59,15 @@
 
 ## 4. 测试 / 发布 / 安装
 
-> 发版后补齐 commit/tag/资产/安装哈希。
+- **提交与 tag**：实现提交 `2d0eac05ff7cb6c967f6ade1a698b8fef14d925e`（在 `f3cf930` 基线仅含本轮 7 个文件 + 本验证目录；并行设计 WIP 未纳入）；annotated tag `v0.5.44`（tag object `2eeb6116503cf56f35b83eadd9c667d61d5561ed` → `2d0eac0`）；master 与 tag 已 push。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.44>（`evidence/gh-release-view.json`：`isDraft=false, isPrerelease=false`，三资产 uploaded）。
+- **资产**（回下载 `cmp` 一致；`evidence/download-sha256.txt` / `evidence/assets-sha256.txt`）：
+  - `dsh-commander-0.5.44-release.tgz` — SHA256 `c497d9c90784bbb3841560410b48c7f26fa42b25765aa00b2d85806071b50595`（3,346,430 B；122 files；`version 0.5.44`、**无 `scripts.prepare`**；包内 `lib/client.js 25e1ca08…` / `lib/window.js 14540f44…` / `lib/host/index.js 84d99625…` / native `ad975b38…` 与干净提交构建逐项一致，`evidence/package-check.txt`）。
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`。
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`。
+- **desktop profile 安装**：旧版 `0.5.43` 备份到 `/tmp/dsh-commander-before-release-0.5.44/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（`changed=true, application=restart-required, warnings=[]`）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.44/dsh-commander-0.5.44-release.tgz`（`enabled=true, changed=true, version=0.5.44, application=restart-required, restartReason=unmanaged-plugin, warnings=[]`）；**未自动重启**。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.44`、无 `scripts.prepare`、profile dependency 指向 `v0.5.44` release tarball；安装目录 `lib/client.js 25e1ca08…` / `lib/window.js 14540f44…` / `lib/host/index.js 84d99625…` / native shell `ad975b38…` 与干净提交构建逐项一致。
+- **生效方式**：仅 Client 侧改动（Host 未改）；先**硬刷新（⌘R）**，仍旧再**手动完全退出并重开 DSH**；未创建任何重启任务/定时脚本/自动退出。
 
 ### 3.1 单测 / harness
 
