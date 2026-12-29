@@ -1,0 +1,11 @@
+release tarball: dsh-commander-0.5.35-release.tgz
+5e92c7105c5c39b788a066f81ba44e68e6931bc5e42e92ba1a92a621b2ac13c9  dsh-commander-0.5.35-release.tgz
+size: 3222411 bytes
+files: 119
+version: 0.5.35
+scripts.prepare: removed
+packed hashes:
+a2028170378fa57be1c19b8909f1738d1bc4e70c0bf7973a1267cb1644bb9f7a  lib/client.js
+873e51503ab1741b80537ba1a83faf990c7497d1ea0d79b70765b88b4cea9b3d  lib/window.js
+ed95728f03e428770ec36a43b1f2158567bbdc75c1a7f69aaca4d2f13b0ed668  lib/host/query/session-members.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  native/dist/darwin-arm64/dsh-commander-shell

@@ -1,0 +1,15 @@
+installed: /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander
+version: 0.5.35
+scripts.prepare: removed
+20:    "dsh-commander": "https://github.com/xx529/dsh-commander/releases/download/v0.5.35/dsh-commander-0.5.35-release.tgz",
+88:        "dsh-commander"
+install result: application=restart-required restartReason=unmanaged-plugin warnings=[]
+a2028170378fa57be1c19b8909f1738d1bc4e70c0bf7973a1267cb1644bb9f7a  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+873e51503ab1741b80537ba1a83faf990c7497d1ea0d79b70765b88b4cea9b3d  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+ed95728f03e428770ec36a43b1f2158567bbdc75c1a7f69aaca4d2f13b0ed668  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/query/session-members.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+--- compare with repo build
+a2028170378fa57be1c19b8909f1738d1bc4e70c0bf7973a1267cb1644bb9f7a  packages/dsh-commander/lib/client.js
+873e51503ab1741b80537ba1a83faf990c7497d1ea0d79b70765b88b4cea9b3d  packages/dsh-commander/lib/window.js
+ed95728f03e428770ec36a43b1f2158567bbdc75c1a7f69aaca4d2f13b0ed668  packages/dsh-commander/lib/host/query/session-members.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
