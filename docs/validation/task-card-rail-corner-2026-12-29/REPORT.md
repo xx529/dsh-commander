@@ -9,7 +9,7 @@
 1. **根因**：`packages/dsh-commander/src/client/styles.ts:891-900` 的 `.dshc-board-card::before` 原先是一个 **3px 宽的盒子**，却指定 `border-radius: 10px 0 0 10px`。CSS 在圆角横向半径之和超过盒宽时会把半径等比钳小（10px → 3px），轨道的外弧因此不是卡片的 10px 外弧；卡角处就露出自己的 3px 小圆角端头。`getComputedStyle` 仍报 10px（钳制发生在绘制使用值阶段），所以只看计算样式会被误导。
 2. **修复**：仍只用原来的单个 `::before`（绝对定位、不参与盒模型）；把轨道盒铺满整张卡（`inset: -1px 0 -1px -1px`）并 `border-radius: inherit`，使外弧与卡片边框外弧是同一条 10px 圆弧；再用 `mask-image: linear-gradient(90deg, #000 0 3px, transparent 3px)`（同时带 `-webkit-` 前缀）只露出左缘 3px。**没有**给卡片本身加 `overflow` / `clip-path` / `mask`，菜单、弹层、悬浮操作不会被裁。
 3. **量化**（真实生产构建 `lib/client.js` 内嵌 CSS + Chrome 159，24 场景 × 7 卡 = 168 卡例）：修复前 **168/168** 卡有外突（4712 个 ≥50% 覆盖率外突像素，最大外突 **3.04px**）；修复后 **0/168** 卡、**0** 个外突像素；中段轨道宽度仍 **3.0px**，直边无缺行，上下角弧均可见色轨；卡片矩形/圆角/背景/文案/子节点顺序逐项一致，前后屏差只在左缘色轨带内（轨带外仅 5 个 ΔRGB≤1 像素，见 §3.4）。
-4. **测试与发布**：typecheck PASS；全量 **1362/1362**；build / verify-bundle PASS；全量 client harness **40 脚本 / 37 份汇总 1430/1430 checks / 0 FAIL**；版本 **0.5.33**，发布并安装 desktop profile（未自动重启 DSH，见 §5）。
+4. **测试与发布**：typecheck PASS；全量 **1362/1362**；build / verify-bundle PASS；全量 client harness **40 脚本 / 37 份汇总 1430/1430 checks / 0 FAIL**；版本 **0.5.33** 已发布到 [GitHub Release](https://github.com/xx529/dsh-commander/releases/tag/v0.5.33) 并安装 desktop profile（未自动重启 DSH，见 §5）。
 
 ## 1. 根因（文件:行）
 
@@ -135,11 +135,21 @@
 
 ## 5. 发布与安装
 
-（发布后回填）
+- **版本**：`0.5.32 → 0.5.33`；实现提交 `384a556d1db614d54054516b82e61f1194ca89a2`（`fix(board): 工作区色轨圆角贴合卡片边缘 — v0.5.33`）；annotated tag `v0.5.33`（tag object `fc51c9be7e53fb4fc39353360cad02b186288b64` → commit `384a556…`）；已 push `master` 与 tag（`evidence/refs.txt`）。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.33>（非 draft / 非 prerelease，`evidence/gh-release-view.json`）。
+- **Release 资产**（`evidence/assets-sha256.txt` 与 `evidence/download-sha256.txt` 一致）：
+  - `dsh-commander-0.5.33-release.tgz` — SHA256 `ffd9666751f69d5da233267aa1f49c01f54dc7f170b536b5c1e90c909f046bf3`（3,218,629 B；118 files）；
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（5,799,808 B，native 未改、与 v0.5.31/v0.5.32 同哈希）；
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`（99 B）。
+- **tarball 核对**（`evidence/package-check.txt`）：解包后 `version = 0.5.33`、`scripts.prepare` 已移除；`lib/client.js` `ed72fe4d…` / `lib/window.js` `0cb4b0cd…` / native shell `ad975b38…` 与仓库构建逐项一致。
+- **安装 desktop profile**：先把旧包（0.5.32）备份到 `/tmp/dsh-commander-before-release-0.5.33/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（`application=restart-required`）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.33/dsh-commander-0.5.33-release.tgz` → **version 0.5.33、application `restart-required`**（`restartReason=unmanaged-plugin`、warnings `[]`）。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.33`、`prepare? False`；profile dependency 指向 v0.5.33 release tarball；已安装 `lib/client.js` / `lib/window.js` / native shell SHA 与仓库构建逐项一致；已安装 Host 三个 bridge 文件也与仓库构建一致（含 v0.5.32 的并发修复）。
+- **生效方式**：本轮只改 Client 样式（`lib/client.js` / `lib/window.js` 更新，Host/native 未改）。安装已生效为磁盘新包，但当前 DSH 进程仍是旧 bundle（`restart-required`）：请用户**手动硬刷新（⌘R）**；若仍加载旧 Client，再**手动完全退出并重开 DSH**。未自动重启、未创建定时/重启任务。
 
 ## 6. 未验证项与风险
 
 - 未在重启后的 live desktop 页面逐项目检（规则：不自动重启 DSH）；当前已安装新版本，需用户手动硬刷新或重开 DSH 生效。
+- 未重编 native（本轮未改 native 源码；沿用与 v0.5.31/v0.5.32 相同、SHA256 一致的预构建二进制 `ad975b38…`）。
 - 交互态中的 `pending-dispatch` / `filter-match` / `anchor` / `card-dim` 由手动写入产品真实 `data-*` 属性模拟（hover/focus 为真实鼠标/键盘焦点）；已清定时器避免重渲染，但未遍历真实筛选面板的每一种点击组合。
 - 只在 Chrome 159（macOS）与真实 Chromium 内核验证；`mask-image` 依赖现代浏览器（已带 `-webkit-` 前缀）；未在 Safari/Firefox 实测。
 - 亚像素抗锯齿残留：修复后仍最多 0.49px 向外、覆盖最多 0.318 的 AA 过渡像素（属圆角边缘正常抗锯齿；按 ≥50% 覆盖率口径外突像素为 0）；未测高 DPI 屏幕（截图用 dsf=1/2）。

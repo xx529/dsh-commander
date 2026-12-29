@@ -1,0 +1,10 @@
+release tarball: dsh-commander-0.5.33-release.tgz
+sha256: ffd9666751f69d5da233267aa1f49c01f54dc7f170b536b5c1e90c909f046bf3
+size: 3218629 bytes
+files: 118
+version: 0.5.33
+scripts.prepare: removed
+packed hashes:
+ed72fe4d002580f8a2d4304e2a4b2dc90c990dc37e64b8c58c7dc5db5ec4b776  lib/client.js
+0cb4b0cd7e4943bbc17624ce42a26711f21b680486460b4240d25e15850d3363  lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  native/dist/darwin-arm64/dsh-commander-shell

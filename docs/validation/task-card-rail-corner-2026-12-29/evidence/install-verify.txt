@@ -1,0 +1,17 @@
+installed dsh-commander 0.5.33 prepare? False
+profile dependency dsh-commander: https://github.com/xx529/dsh-commander/releases/download/v0.5.33/dsh-commander-0.5.33-release.tgz
+sha256:
+ed72fe4d002580f8a2d4304e2a4b2dc90c990dc37e64b8c58c7dc5db5ec4b776  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+0cb4b0cd7e4943bbc17624ce42a26711f21b680486460b4240d25e15850d3363  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+expected (repo build):
+ed72fe4d002580f8a2d4304e2a4b2dc90c990dc37e64b8c58c7dc5db5ec4b776  packages/dsh-commander/lib/client.js
+0cb4b0cd7e4943bbc17624ce42a26711f21b680486460b4240d25e15850d3363  packages/dsh-commander/lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+host files:
+8b532b682ff90a3e28435e4445555bf7959d27396947aac78b1af1600b7993b7  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/native/downstream-signal.js
+e148363ea1cf191b6abcad367a5e50515700d863aa1c0705751dd3833ef70948  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/native/question-bridge.js
+ceb60af78ce57e55c2999fb1bea6c36e10b360368ca4cbd3451f50e80bcd8f8f  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/native/approval-bridge.js
+profile package.json dependency line:
+20:    "dsh-commander": "https://github.com/xx529/dsh-commander/releases/download/v0.5.33/dsh-commander-0.5.33-release.tgz",
+88:        "dsh-commander"
