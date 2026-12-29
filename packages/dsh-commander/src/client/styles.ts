@@ -889,10 +889,14 @@ ${BOARD_COLOR_CSS_DARK}
   --dshc-ws-rail: transparent;
 }
 .dshc-board-card::before {
-  /* 几何复刻 v0.2.31 的 border-left: 3px：越过 1px 卡框压在卡外缘，宽度/圆角一致，
-     绝对定位，不参与盒模型（卡宽、内边距、换行都不变）。颜色只取工作区色。 */
-  content: ''; position: absolute; inset: -1px auto -1px -1px; width: 3px;
-  border-radius: 10px 0 0 10px; background: var(--dshc-ws-rail);
+  /* 越过 1px 卡框压在卡外缘，绝对定位，不参与盒模型（卡宽、内边距、换行都不变）。
+     v0.5.33：色轨盒必须铺满整张卡并继承卡片圆角，再用 mask 只留左缘 3px。
+     原先 3px 宽的盒子配 10px 圆角会被 CSS 钳成 3px 半径，卡角处露出自己的端头；
+     铺满后外弧与卡框同一条 10px 圆弧（几何跟随 border-radius，不新增卡片 overflow 裁剪）。 */
+  content: ''; position: absolute; inset: -1px 0 -1px -1px;
+  border-radius: inherit; background: var(--dshc-ws-rail);
+  -webkit-mask-image: linear-gradient(90deg, #000 0 3px, transparent 3px);
+  mask-image: linear-gradient(90deg, #000 0 3px, transparent 3px);
   pointer-events: none;
 }
 /* 动画目标槽不显示色轨（内容已隐藏，只留虚线占位）。 */

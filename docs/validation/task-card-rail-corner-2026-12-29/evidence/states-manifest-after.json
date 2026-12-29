@@ -1,0 +1,175 @@
+{
+  "label": "after",
+  "at": "2026-12-29T04:52:31.454Z",
+  "html": "/tmp/rail-fix/after-detailed.html",
+  "states": [
+    {
+      "name": "hover-natural1440-dark",
+      "theme": "dark",
+      "widthMode": "natural1440",
+      "state": "hover",
+      "applied": true
+    },
+    {
+      "name": "focus-natural1440-dark",
+      "theme": "dark",
+      "widthMode": "natural1440",
+      "state": "focus",
+      "applied": true
+    },
+    {
+      "name": "pending-dispatch-natural1440-dark",
+      "theme": "dark",
+      "widthMode": "natural1440",
+      "state": "pending-dispatch",
+      "applied": true
+    },
+    {
+      "name": "filter-match-natural1440-dark",
+      "theme": "dark",
+      "widthMode": "natural1440",
+      "state": "filter-match",
+      "applied": true
+    },
+    {
+      "name": "anchor-natural1440-dark",
+      "theme": "dark",
+      "widthMode": "natural1440",
+      "state": "anchor",
+      "applied": true
+    },
+    {
+      "name": "card-dim-natural1440-dark",
+      "theme": "dark",
+      "widthMode": "natural1440",
+      "state": "card-dim",
+      "applied": true
+    },
+    {
+      "name": "hover-forced220-dark",
+      "theme": "dark",
+      "widthMode": "forced220",
+      "state": "hover",
+      "applied": true
+    },
+    {
+      "name": "focus-forced220-dark",
+      "theme": "dark",
+      "widthMode": "forced220",
+      "state": "focus",
+      "applied": true
+    },
+    {
+      "name": "pending-dispatch-forced220-dark",
+      "theme": "dark",
+      "widthMode": "forced220",
+      "state": "pending-dispatch",
+      "applied": true
+    },
+    {
+      "name": "filter-match-forced220-dark",
+      "theme": "dark",
+      "widthMode": "forced220",
+      "state": "filter-match",
+      "applied": true
+    },
+    {
+      "name": "anchor-forced220-dark",
+      "theme": "dark",
+      "widthMode": "forced220",
+      "state": "anchor",
+      "applied": true
+    },
+    {
+      "name": "card-dim-forced220-dark",
+      "theme": "dark",
+      "widthMode": "forced220",
+      "state": "card-dim",
+      "applied": true
+    },
+    {
+      "name": "hover-natural1440-light",
+      "theme": "light",
+      "widthMode": "natural1440",
+      "state": "hover",
+      "applied": true
+    },
+    {
+      "name": "focus-natural1440-light",
+      "theme": "light",
+      "widthMode": "natural1440",
+      "state": "focus",
+      "applied": true
+    },
+    {
+      "name": "pending-dispatch-natural1440-light",
+      "theme": "light",
+      "widthMode": "natural1440",
+      "state": "pending-dispatch",
+      "applied": true
+    },
+    {
+      "name": "filter-match-natural1440-light",
+      "theme": "light",
+      "widthMode": "natural1440",
+      "state": "filter-match",
+      "applied": true
+    },
+    {
+      "name": "anchor-natural1440-light",
+      "theme": "light",
+      "widthMode": "natural1440",
+      "state": "anchor",
+      "applied": true
+    },
+    {
+      "name": "card-dim-natural1440-light",
+      "theme": "light",
+      "widthMode": "natural1440",
+      "state": "card-dim",
+      "applied": true
+    },
+    {
+      "name": "hover-forced220-light",
+      "theme": "light",
+      "widthMode": "forced220",
+      "state": "hover",
+      "applied": true
+    },
+    {
+      "name": "focus-forced220-light",
+      "theme": "light",
+      "widthMode": "forced220",
+      "state": "focus",
+      "applied": true
+    },
+    {
+      "name": "pending-dispatch-forced220-light",
+      "theme": "light",
+      "widthMode": "forced220",
+      "state": "pending-dispatch",
+      "applied": true
+    },
+    {
+      "name": "filter-match-forced220-light",
+      "theme": "light",
+      "widthMode": "forced220",
+      "state": "filter-match",
+      "applied": true
+    },
+    {
+      "name": "anchor-forced220-light",
+      "theme": "light",
+      "widthMode": "forced220",
+      "state": "anchor",
+      "applied": true
+    },
+    {
+      "name": "card-dim-forced220-light",
+      "theme": "light",
+      "widthMode": "forced220",
+      "state": "card-dim",
+      "applied": true
+    }
+  ]
+}

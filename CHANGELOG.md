@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.33 — 2026-12-29
+
+### 修复（任务卡工作区色轨圆角贴合卡片边缘）
+
+- **用户反馈**：「任务卡的轨道颜色条，轨道条的弧度没有顺延任务卡的边缘，现在好像突出来的一样」。截图里「上传companion-life-ui到robot并启动」的紫色工作区色轨在左上/左下角露出自己的端头，没有沿卡片圆角收弧。
+- **根因**：`packages/dsh-commander/src/client/styles.ts:891` 的 `.dshc-board-card::before` 原先用 3px 宽的盒子配 `border-radius: 10px 0 0 10px`。CSS 在盒子宽度不足时会按比例把圆角钳成约 3px 半径，色轨的外弧因此与卡片 10px 外弧不重合，在卡角处外突（`getComputedStyle` 仍报 10px，实际绘制半径已被钳制）。
+- **修复**：色轨盒改为铺满卡片（`inset: -1px 0 -1px -1px`）并 `border-radius: inherit`（几何跟随卡片圆角），再用 `mask-image: linear-gradient(90deg, #000 0 3px, transparent 3px)`（含 `-webkit-` 前缀）只保留左缘 3px；色轨仍是绝对定位、不参与盒模型的 ::before，没有给卡片本体加 `overflow` / `clip-path` / `mask`。未改 header 中性底、布局、尺寸、圆角、文案、工作区色分配与工作区 chip。
+- **测试**：`board-workspace-tone.test.ts`、`board-styles.test.ts` 更新并新增断言（轨道铺满+继承圆角+mask 只留 3px、旧 3px 宽盒/硬编码 10px 圆角不得回归、卡片本体无裁剪）；typecheck PASS；全量 **1362/1362**；build / verify-bundle PASS；全量 client harness 40 脚本 PASS。
+- **验证**：真实生产构建（`lib/client.js` 内嵌 CSS）+ Chrome 24 场景矩阵（明/暗 × detailed/compact × 自然 1440/1024 + 强制窄卡 252/220/196/164）× 7 状态 × 4 工作区色 = 168 卡例：修复前 168/168 卡有外突（4712 个 ≥50% 覆盖率外突像素、最大外突 3.04px）→ 修复后 **0 卡 / 0 像素**；中段轨道宽度 3.0px、直边段无缺行、上下角弧均可见色轨。卡片几何/文本逐项一致，前后屏差只在左缘色轨带（带外 5px 为 ΔRGB≤1 的浏览器渲染噪声；Δ>16 的可见变化 0）。24 组 hover/focus/pending-dispatch/filter-match/anchor/card-dim 交互态同样 0 外突，动作区与前后一致、卡片无裁剪。对照图与原始证据：`docs/validation/task-card-rail-corner-2026-12-29/`。
+- **部署**：仅 Client 样式改动（`src/client/styles.ts`）；`lib/client.js` / `lib/window.js` 重新构建，Host / native 未改。安装 v0.5.33 后需用户手动硬刷新（⌘R），仍加载旧 Client 时再手动完全退出重开 DSH；未自动重启。
+
 ## 0.5.32 — 2026-12-29
 
 ### 修复（外壳作答/审批后应用内仍残留待操作卡）

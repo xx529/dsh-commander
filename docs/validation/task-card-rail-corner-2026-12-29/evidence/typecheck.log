@@ -1,0 +1,6 @@
+(node:36188) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$ tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.client.json --noEmit
+(node:38264) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$ tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.client.json --noEmit

@@ -552,8 +552,11 @@ test('left rail is a static workspace-coloured accent; status stays in the colum
   // 状态语义仍由泳道列头承担：轨道颜色只读工作区变量，与 data-status / 列色无关。
   const rail = block(STYLES, '.dshc-board-card::before')
   assert.match(rail, /position:\s*absolute;/u)
-  assert.match(rail, /width:\s*3px;/u)
-  assert.match(rail, /border-radius:\s*10px 0 0 10px;/u)
+  // v0.5.33：色轨盒铺满卡片、继承圆角（不再被钳成 3px 半径），mask 只留左缘 3px。
+  assert.match(rail, /inset:\s*-1px 0 -1px -1px;/u)
+  assert.match(rail, /border-radius:\s*inherit;/u)
+  assert.match(rail, /mask-image:\s*linear-gradient\(90deg, #000 0 3px, transparent 3px\);/u)
+  assert.doesNotMatch(rail, /(?:^|[\s;])width:\s*3px;/u)
   assert.match(rail, /background:\s*var\(--dshc-ws-rail\);/u)
   assert.doesNotMatch(rail, /opacity:\s*0;/u)
   assert.doesNotMatch(rail, /var\(--dshc-card-status/u)

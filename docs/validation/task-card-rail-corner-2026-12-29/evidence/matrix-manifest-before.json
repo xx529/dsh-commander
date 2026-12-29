@@ -1,0 +1,657 @@
+{
+  "label": "before",
+  "chrome": "Chrome/159.0.8154.113",
+  "at": "2026-12-29T04:50:16.525Z",
+  "detailedHtml": "/tmp/rail-fix/before-detailed.html",
+  "compactHtml": "/tmp/rail-fix/before-compact.html",
+  "scenarios": [
+    {
+      "name": "natural-1440-dark-detailed",
+      "theme": "dark",
+      "density": "detailed",
+      "mode": "natural",
+      "cardWidth": null,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        252.39,
+        252.39,
+        252.41,
+        252.41,
+        252.39,
+        252.41,
+        252.39
+      ],
+      "heights": [
+        198,
+        178,
+        178,
+        258,
+        178,
+        305,
+        178
+      ]
+    },
+    {
+      "name": "natural-1024-dark-detailed",
+      "theme": "dark",
+      "density": "detailed",
+      "mode": "natural",
+      "cardWidth": null,
+      "viewportWidth": 1024,
+      "viewportHeight": 1900,
+      "widths": [
+        169.19,
+        169.19,
+        169.2,
+        169.2,
+        169.2,
+        169.2,
+        169.19
+      ],
+      "heights": [
+        195,
+        195,
+        202,
+        280,
+        215,
+        331,
+        215
+      ]
+    },
+    {
+      "name": "w252-dark-detailed",
+      "theme": "dark",
+      "density": "detailed",
+      "mode": "forced",
+      "cardWidth": 252,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        252,
+        252,
+        252,
+        252,
+        252,
+        252,
+        252
+      ],
+      "heights": [
+        198,
+        178,
+        178,
+        258,
+        178,
+        305,
+        178
+      ]
+    },
+    {
+      "name": "w220-dark-detailed",
+      "theme": "dark",
+      "density": "detailed",
+      "mode": "forced",
+      "cardWidth": 220,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        220,
+        220,
+        220,
+        220,
+        220,
+        220,
+        220
+      ],
+      "heights": [
+        195,
+        176,
+        176,
+        282,
+        176,
+        312,
+        176
+      ]
+    },
+    {
+      "name": "w196-dark-detailed",
+      "theme": "dark",
+      "density": "detailed",
+      "mode": "forced",
+      "cardWidth": 196,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        196,
+        196,
+        196,
+        196,
+        196,
+        196,
+        196
+      ],
+      "heights": [
+        195,
+        176,
+        202,
+        282,
+        215,
+        331,
+        215
+      ]
+    },
+    {
+      "name": "w164-dark-detailed",
+      "theme": "dark",
+      "density": "detailed",
+      "mode": "forced",
+      "cardWidth": 164,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        164,
+        164,
+        164,
+        164,
+        164,
+        164,
+        164
+      ],
+      "heights": [
+        195,
+        195,
+        221,
+        299,
+        215,
+        345,
+        215
+      ]
+    },
+    {
+      "name": "natural-1440-dark-compact",
+      "theme": "dark",
+      "density": "compact",
+      "mode": "natural",
+      "cardWidth": null,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        252.39,
+        252.39,
+        252.41,
+        252.41,
+        252.39,
+        252.41,
+        252.39
+      ],
+      "heights": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ]
+    },
+    {
+      "name": "natural-1024-dark-compact",
+      "theme": "dark",
+      "density": "compact",
+      "mode": "natural",
+      "cardWidth": null,
+      "viewportWidth": 1024,
+      "viewportHeight": 1900,
+      "widths": [
+        169.19,
+        169.19,
+        169.2,
+        169.2,
+        169.2,
+        169.2,
+        169.19
+      ],
+      "heights": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ]
+    },
+    {
+      "name": "w252-dark-compact",
+      "theme": "dark",
+      "density": "compact",
+      "mode": "forced",
+      "cardWidth": 252,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        252,
+        252,
+        252,
+        252,
+        252,
+        252,
+        252
+      ],
+      "heights": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ]
+    },
+    {
+      "name": "w220-dark-compact",
+      "theme": "dark",
+      "density": "compact",
+      "mode": "forced",
+      "cardWidth": 220,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        220,
+        220,
+        220,
+        220,
+        220,
+        220,
+        220
+      ],
+      "heights": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ]
+    },
+    {
+      "name": "w196-dark-compact",
+      "theme": "dark",
+      "density": "compact",
+      "mode": "forced",
+      "cardWidth": 196,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        196,
+        196,
+        196,
+        196,
+        196,
+        196,
+        196
+      ],
+      "heights": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ]
+    },
+    {
+      "name": "w164-dark-compact",
+      "theme": "dark",
+      "density": "compact",
+      "mode": "forced",
+      "cardWidth": 164,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        164,
+        164,
+        164,
+        164,
+        164,
+        164,
+        164
+      ],
+      "heights": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ]
+    },
+    {
+      "name": "natural-1440-light-detailed",
+      "theme": "light",
+      "density": "detailed",
+      "mode": "natural",
+      "cardWidth": null,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        252.39,
+        252.39,
+        252.41,
+        252.41,
+        252.39,
+        252.41,
+        252.39
+      ],
+      "heights": [
+        198,
+        178,
+        178,
+        258,
+        178,
+        305,
+        178
+      ]
+    },
+    {
+      "name": "natural-1024-light-detailed",
+      "theme": "light",
+      "density": "detailed",
+      "mode": "natural",
+      "cardWidth": null,
+      "viewportWidth": 1024,
+      "viewportHeight": 1900,
+      "widths": [
+        169.19,
+        169.19,
+        169.2,
+        169.2,
+        169.2,
+        169.2,
+        169.19
+      ],
+      "heights": [
+        195,
+        195,
+        202,
+        280,
+        215,
+        331,
+        215
+      ]
+    },
+    {
+      "name": "w252-light-detailed",
+      "theme": "light",
+      "density": "detailed",
+      "mode": "forced",
+      "cardWidth": 252,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        252,
+        252,
+        252,
+        252,
+        252,
+        252,
+        252
+      ],
+      "heights": [
+        198,
+        178,
+        178,
+        258,
+        178,
+        305,
+        178
+      ]
+    },
+    {
+      "name": "w220-light-detailed",
+      "theme": "light",
+      "density": "detailed",
+      "mode": "forced",
+      "cardWidth": 220,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        220,
+        220,
+        220,
+        220,
+        220,
+        220,
+        220
+      ],
+      "heights": [
+        195,
+        176,
+        176,
+        282,
+        176,
+        312,
+        176
+      ]
+    },
+    {
+      "name": "w196-light-detailed",
+      "theme": "light",
+      "density": "detailed",
+      "mode": "forced",
+      "cardWidth": 196,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        196,
+        196,
+        196,
+        196,
+        196,
+        196,
+        196
+      ],
+      "heights": [
+        195,
+        176,
+        202,
+        282,
+        215,
+        331,
+        215
+      ]
+    },
+    {
+      "name": "w164-light-detailed",
+      "theme": "light",
+      "density": "detailed",
+      "mode": "forced",
+      "cardWidth": 164,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        164,
+        164,
+        164,
+        164,
+        164,
+        164,
+        164
+      ],
+      "heights": [
+        195,
+        195,
+        221,
+        299,
+        215,
+        345,
+        215
+      ]
+    },
+    {
+      "name": "natural-1440-light-compact",
+      "theme": "light",
+      "density": "compact",
+      "mode": "natural",
+      "cardWidth": null,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        252.39,
+        252.39,
+        252.41,
+        252.41,
+        252.39,
+        252.41,
+        252.39
+      ],
+      "heights": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ]
+    },
+    {
+      "name": "natural-1024-light-compact",
+      "theme": "light",
+      "density": "compact",
+      "mode": "natural",
+      "cardWidth": null,
+      "viewportWidth": 1024,
+      "viewportHeight": 1900,
+      "widths": [
+        169.19,
+        169.19,
+        169.2,
+        169.2,
+        169.2,
+        169.2,
+        169.19
+      ],
+      "heights": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ]
+    },
+    {
+      "name": "w252-light-compact",
+      "theme": "light",
+      "density": "compact",
+      "mode": "forced",
+      "cardWidth": 252,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        252,
+        252,
+        252,
+        252,
+        252,
+        252,
+        252
+      ],
+      "heights": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ]
+    },
+    {
+      "name": "w220-light-compact",
+      "theme": "light",
+      "density": "compact",
+      "mode": "forced",
+      "cardWidth": 220,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        220,
+        220,
+        220,
+        220,
+        220,
+        220,
+        220
+      ],
+      "heights": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ]
+    },
+    {
+      "name": "w196-light-compact",
+      "theme": "light",
+      "density": "compact",
+      "mode": "forced",
+      "cardWidth": 196,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        196,
+        196,
+        196,
+        196,
+        196,
+        196,
+        196
+      ],
+      "heights": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ]
+    },
+    {
+      "name": "w164-light-compact",
+      "theme": "light",
+      "density": "compact",
+      "mode": "forced",
+      "cardWidth": 164,
+      "viewportWidth": 1440,
+      "viewportHeight": 1900,
+      "widths": [
+        164,
+        164,
+        164,
+        164,
+        164,
+        164,
+        164
+      ],
+      "heights": [
+        51,
+        51,
+        51,
+        51,
+        51,
+        51,
+        51
+      ]
+    }
+  ]
+}

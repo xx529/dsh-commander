@@ -1,0 +1,2828 @@
+{
+  "states": 24,
+  "before": {
+    "cards": 168,
+    "cards_with_external_pixel_alpha_ge_0_5": 168,
+    "outside_pixels_alpha_ge_0_5": 4728,
+    "max_outward_px_alpha_ge_0_5": 3.0413,
+    "cards_with_external_pixel_any_alpha": 168,
+    "outside_pixels_any_alpha": 5073,
+    "max_outward_px_any": 3.714,
+    "max_alpha_outside": 1.0,
+    "min_rail_width_mid": 2.983,
+    "cards_with_straight_rows_missing": 0,
+    "cards_without_top_corner_rail": 0,
+    "cards_without_bottom_corner_rail": 0
+  },
+  "after": {
+    "cards": 168,
+    "cards_with_external_pixel_alpha_ge_0_5": 0,
+    "outside_pixels_alpha_ge_0_5": 0,
+    "max_outward_px_alpha_ge_0_5": 0.0,
+    "cards_with_external_pixel_any_alpha": 144,
+    "outside_pixels_any_alpha": 698,
+    "max_outward_px_any": 0.5064,
+    "max_alpha_outside": 0.2895,
+    "min_rail_width_mid": 2.983,
+    "cards_with_straight_rows_missing": 0,
+    "cards_without_top_corner_rail": 0,
+    "cards_without_bottom_corner_rail": 0
+  },
+  "before_after": {
+    "geometry_and_content_identical": true,
+    "geometry_mismatch": null,
+    "screenshot_diff_only_in_rail_strips_above_render_noise": true,
+    "screenshots": [
+      {
+        "state": "hover-natural1440-dark",
+        "changed_pixels": 294,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 0
+      },
+      {
+        "state": "focus-natural1440-dark",
+        "changed_pixels": 298,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 9
+      },
+      {
+        "state": "pending-dispatch-natural1440-dark",
+        "changed_pixels": 298,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 9
+      },
+      {
+        "state": "filter-match-natural1440-dark",
+        "changed_pixels": 294,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 0
+      },
+      {
+        "state": "anchor-natural1440-dark",
+        "changed_pixels": 294,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 0
+      },
+      {
+        "state": "card-dim-natural1440-dark",
+        "changed_pixels": 298,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 9
+      },
+      {
+        "state": "hover-forced220-dark",
+        "changed_pixels": 305,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 9
+      },
+      {
+        "state": "focus-forced220-dark",
+        "changed_pixels": 305,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 9
+      },
+      {
+        "state": "pending-dispatch-forced220-dark",
+        "changed_pixels": 294,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 0
+      },
+      {
+        "state": "filter-match-forced220-dark",
+        "changed_pixels": 305,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 9
+      },
+      {
+        "state": "anchor-forced220-dark",
+        "changed_pixels": 305,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 9
+      },
+      {
+        "state": "card-dim-forced220-dark",
+        "changed_pixels": 305,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 9
+      },
+      {
+        "state": "hover-natural1440-light",
+        "changed_pixels": 301,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 10
+      },
+      {
+        "state": "focus-natural1440-light",
+        "changed_pixels": 298,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 2
+      },
+      {
+        "state": "pending-dispatch-natural1440-light",
+        "changed_pixels": 298,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 2
+      },
+      {
+        "state": "filter-match-natural1440-light",
+        "changed_pixels": 302,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 2
+      },
+      {
+        "state": "anchor-natural1440-light",
+        "changed_pixels": 298,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 2
+      },
+      {
+        "state": "card-dim-natural1440-light",
+        "changed_pixels": 294,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 0
+      },
+      {
+        "state": "hover-forced220-light",
+        "changed_pixels": 305,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 12
+      },
+      {
+        "state": "focus-forced220-light",
+        "changed_pixels": 294,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 0
+      },
+      {
+        "state": "pending-dispatch-forced220-light",
+        "changed_pixels": 306,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 11
+      },
+      {
+        "state": "filter-match-forced220-light",
+        "changed_pixels": 298,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 1
+      },
+      {
+        "state": "anchor-forced220-light",
+        "changed_pixels": 294,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 0
+      },
+      {
+        "state": "card-dim-forced220-light",
+        "changed_pixels": 305,
+        "outside_delta_gt_8": 0,
+        "max_delta_outside": 12
+      }
+    ]
+  },
+  "all_after_cards_unclipped": true,
+  "all_target_actions_equal_before_after": true,
+  "hover_focus_action_rows_visible": [
+    {
+      "state": "hover-natural1440-dark",
+      "opacity": "1",
+      "pointerEvents": "auto",
+      "count": 6
+    },
+    {
+      "state": "focus-natural1440-dark",
+      "opacity": "1",
+      "pointerEvents": "auto",
+      "count": 6
+    },
+    {
+      "state": "hover-forced220-dark",
+      "opacity": "1",
+      "pointerEvents": "auto",
+      "count": 6
+    },
+    {
+      "state": "focus-forced220-dark",
+      "opacity": "1",
+      "pointerEvents": "auto",
+      "count": 6
+    },
+    {
+      "state": "hover-natural1440-light",
+      "opacity": "1",
+      "pointerEvents": "auto",
+      "count": 6
+    },
+    {
+      "state": "focus-natural1440-light",
+      "opacity": "1",
+      "pointerEvents": "auto",
+      "count": 6
+    },
+    {
+      "state": "hover-forced220-light",
+      "opacity": "1",
+      "pointerEvents": "auto",
+      "count": 6
+    },
+    {
+      "state": "focus-forced220-light",
+      "opacity": "1",
+      "pointerEvents": "auto",
+      "count": 6
+    }
+  ],
+  "per_state": [
+    {
+      "name": "hover-natural1440-dark",
+      "theme": "dark",
+      "widthMode": "natural1440",
+      "state": "hover",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 198,
+        "max_outward_px_alpha_ge_0_5": 3.0413,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 212,
+        "max_outward_px_any": 3.714,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 5,
+        "outside_pixels_any_alpha": 30,
+        "max_outward_px_any": 0.4916,
+        "max_alpha_outside": 0.2863,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 876.1875,
+          "y": 155,
+          "w": 252.40625,
+          "h": 305
+        },
+        "radius": 10,
+        "changed_pixels": 889,
+        "outside_pixels_any_alpha": 6,
+        "outside_pixels_alpha_ge_0_1": 3,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.3004,
+        "max_alpha_outside": 0.1936,
+        "rail_width_mid": 3.0,
+        "straight_rows": 284,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "hover-natural1440-dark",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": true,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 971.59375,
+          "y": 435,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 971.59375,
+          "y": 435,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 294,
+        "changed_pixels_outside_rail_strips": 0,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 0,
+        "max_channel_delta": 212,
+        "allowed_rail_strip_pixels": 13125
+      }
+    },
+    {
+      "name": "focus-natural1440-dark",
+      "theme": "dark",
+      "widthMode": "natural1440",
+      "state": "focus",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 198,
+        "max_outward_px_alpha_ge_0_5": 3.0413,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 212,
+        "max_outward_px_any": 3.714,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 5,
+        "outside_pixels_any_alpha": 30,
+        "max_outward_px_any": 0.4916,
+        "max_alpha_outside": 0.2863,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 876.1875,
+          "y": 156,
+          "w": 252.40625,
+          "h": 305
+        },
+        "radius": 10,
+        "changed_pixels": 889,
+        "outside_pixels_any_alpha": 6,
+        "outside_pixels_alpha_ge_0_1": 3,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.3004,
+        "max_alpha_outside": 0.1936,
+        "rail_width_mid": 3.0,
+        "straight_rows": 284,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "focus-natural1440-dark",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": true,
+        "focused": true
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 298,
+        "changed_pixels_outside_rail_strips": 4,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 9,
+        "max_channel_delta": 209,
+        "allowed_rail_strip_pixels": 13125
+      }
+    },
+    {
+      "name": "pending-dispatch-natural1440-dark",
+      "theme": "dark",
+      "widthMode": "natural1440",
+      "state": "pending-dispatch",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 198,
+        "max_outward_px_alpha_ge_0_5": 3.0413,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 213,
+        "max_outward_px_any": 3.714,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 5,
+        "outside_pixels_any_alpha": 31,
+        "max_outward_px_any": 0.5064,
+        "max_alpha_outside": 0.2863,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 876.1875,
+          "y": 156,
+          "w": 252.40625,
+          "h": 305
+        },
+        "radius": 10,
+        "changed_pixels": 920,
+        "outside_pixels_any_alpha": 7,
+        "outside_pixels_alpha_ge_0_1": 3,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.5064,
+        "max_alpha_outside": 0.1936,
+        "rail_width_mid": 3.0,
+        "straight_rows": 284,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "pending-dispatch-natural1440-dark",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "true",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 298,
+        "changed_pixels_outside_rail_strips": 4,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 9,
+        "max_channel_delta": 209,
+        "allowed_rail_strip_pixels": 13125
+      }
+    },
+    {
+      "name": "filter-match-natural1440-dark",
+      "theme": "dark",
+      "widthMode": "natural1440",
+      "state": "filter-match",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 198,
+        "max_outward_px_alpha_ge_0_5": 3.0413,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 212,
+        "max_outward_px_any": 3.714,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 5,
+        "outside_pixels_any_alpha": 30,
+        "max_outward_px_any": 0.4916,
+        "max_alpha_outside": 0.2863,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 876.1875,
+          "y": 156,
+          "w": 252.40625,
+          "h": 305
+        },
+        "radius": 10,
+        "changed_pixels": 891,
+        "outside_pixels_any_alpha": 6,
+        "outside_pixels_alpha_ge_0_1": 3,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.3004,
+        "max_alpha_outside": 0.1936,
+        "rail_width_mid": 3.0,
+        "straight_rows": 284,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "filter-match-natural1440-dark",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "true",
+        "sessionMatch": "true",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 294,
+        "changed_pixels_outside_rail_strips": 0,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 0,
+        "max_channel_delta": 209,
+        "allowed_rail_strip_pixels": 13125
+      }
+    },
+    {
+      "name": "anchor-natural1440-dark",
+      "theme": "dark",
+      "widthMode": "natural1440",
+      "state": "anchor",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 198,
+        "max_outward_px_alpha_ge_0_5": 3.0413,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 212,
+        "max_outward_px_any": 3.714,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 5,
+        "outside_pixels_any_alpha": 30,
+        "max_outward_px_any": 0.4916,
+        "max_alpha_outside": 0.2863,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 876.1875,
+          "y": 155,
+          "w": 252.40625,
+          "h": 305
+        },
+        "radius": 10,
+        "changed_pixels": 889,
+        "outside_pixels_any_alpha": 6,
+        "outside_pixels_alpha_ge_0_1": 3,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.3004,
+        "max_alpha_outside": 0.1948,
+        "rail_width_mid": 3.0,
+        "straight_rows": 284,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "anchor-natural1440-dark",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "true",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 435,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 435,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 294,
+        "changed_pixels_outside_rail_strips": 0,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 0,
+        "max_channel_delta": 214,
+        "allowed_rail_strip_pixels": 13125
+      }
+    },
+    {
+      "name": "card-dim-natural1440-dark",
+      "theme": "dark",
+      "widthMode": "natural1440",
+      "state": "card-dim",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 198,
+        "max_outward_px_alpha_ge_0_5": 3.0413,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 212,
+        "max_outward_px_any": 3.714,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 5,
+        "outside_pixels_any_alpha": 30,
+        "max_outward_px_any": 0.4916,
+        "max_alpha_outside": 0.2863,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 876.1875,
+          "y": 156,
+          "w": 252.40625,
+          "h": 305
+        },
+        "radius": 10,
+        "changed_pixels": 889,
+        "outside_pixels_any_alpha": 6,
+        "outside_pixels_alpha_ge_0_1": 3,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.3004,
+        "max_alpha_outside": 0.1925,
+        "rail_width_mid": 3.0,
+        "straight_rows": 284,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "card-dim-natural1440-dark",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "true"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 298,
+        "changed_pixels_outside_rail_strips": 4,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 9,
+        "max_channel_delta": 209,
+        "allowed_rail_strip_pixels": 13125
+      }
+    },
+    {
+      "name": "hover-forced220-dark",
+      "theme": "dark",
+      "widthMode": "forced220",
+      "state": "hover",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 196,
+        "max_outward_px_alpha_ge_0_5": 2.7475,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 210,
+        "max_outward_px_any": 3.435,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 28,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1211,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 759,
+          "y": 74,
+          "w": 220,
+          "h": 312
+        },
+        "radius": 10,
+        "changed_pixels": 910,
+        "outside_pixels_any_alpha": 4,
+        "outside_pixels_alpha_ge_0_1": 1,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1182,
+        "rail_width_mid": 3.0,
+        "straight_rows": 291,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "hover-forced220-dark",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": true,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 822,
+          "y": 361,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 822,
+          "y": 361,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 305,
+        "changed_pixels_outside_rail_strips": 11,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 9,
+        "max_channel_delta": 212,
+        "allowed_rail_strip_pixels": 12168
+      }
+    },
+    {
+      "name": "focus-forced220-dark",
+      "theme": "dark",
+      "widthMode": "forced220",
+      "state": "focus",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 196,
+        "max_outward_px_alpha_ge_0_5": 2.7475,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 210,
+        "max_outward_px_any": 3.435,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 28,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1211,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 759,
+          "y": 75,
+          "w": 220,
+          "h": 312
+        },
+        "radius": 10,
+        "changed_pixels": 910,
+        "outside_pixels_any_alpha": 4,
+        "outside_pixels_alpha_ge_0_1": 1,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1189,
+        "rail_width_mid": 3.0,
+        "straight_rows": 291,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "focus-forced220-dark",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": true,
+        "focused": true
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 305,
+        "changed_pixels_outside_rail_strips": 11,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 9,
+        "max_channel_delta": 209,
+        "allowed_rail_strip_pixels": 12168
+      }
+    },
+    {
+      "name": "pending-dispatch-forced220-dark",
+      "theme": "dark",
+      "widthMode": "forced220",
+      "state": "pending-dispatch",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 196,
+        "max_outward_px_alpha_ge_0_5": 2.7475,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 212,
+        "max_outward_px_any": 3.435,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 29,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1211,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 759,
+          "y": 75,
+          "w": 220,
+          "h": 312
+        },
+        "radius": 10,
+        "changed_pixels": 941,
+        "outside_pixels_any_alpha": 5,
+        "outside_pixels_alpha_ge_0_1": 1,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1189,
+        "rail_width_mid": 3.0,
+        "straight_rows": 291,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "pending-dispatch-forced220-dark",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "true",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 294,
+        "changed_pixels_outside_rail_strips": 0,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 0,
+        "max_channel_delta": 209,
+        "allowed_rail_strip_pixels": 12168
+      }
+    },
+    {
+      "name": "filter-match-forced220-dark",
+      "theme": "dark",
+      "widthMode": "forced220",
+      "state": "filter-match",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 196,
+        "max_outward_px_alpha_ge_0_5": 2.7475,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 210,
+        "max_outward_px_any": 3.435,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 28,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1211,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 759,
+          "y": 75,
+          "w": 220,
+          "h": 312
+        },
+        "radius": 10,
+        "changed_pixels": 910,
+        "outside_pixels_any_alpha": 4,
+        "outside_pixels_alpha_ge_0_1": 1,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1189,
+        "rail_width_mid": 3.0,
+        "straight_rows": 291,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "filter-match-forced220-dark",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "true",
+        "sessionMatch": "true",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 305,
+        "changed_pixels_outside_rail_strips": 11,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 9,
+        "max_channel_delta": 209,
+        "allowed_rail_strip_pixels": 12168
+      }
+    },
+    {
+      "name": "anchor-forced220-dark",
+      "theme": "dark",
+      "widthMode": "forced220",
+      "state": "anchor",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 196,
+        "max_outward_px_alpha_ge_0_5": 2.7475,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 210,
+        "max_outward_px_any": 3.435,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 2.983,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 28,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1211,
+        "min_rail_width_mid": 2.983,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 759,
+          "y": 74,
+          "w": 220,
+          "h": 312
+        },
+        "radius": 10,
+        "changed_pixels": 910,
+        "outside_pixels_any_alpha": 4,
+        "outside_pixels_alpha_ge_0_1": 1,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1198,
+        "rail_width_mid": 3.0,
+        "straight_rows": 291,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "anchor-forced220-dark",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "true",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 361,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 361,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 305,
+        "changed_pixels_outside_rail_strips": 11,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 9,
+        "max_channel_delta": 214,
+        "allowed_rail_strip_pixels": 12168
+      }
+    },
+    {
+      "name": "card-dim-forced220-dark",
+      "theme": "dark",
+      "widthMode": "forced220",
+      "state": "card-dim",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 196,
+        "max_outward_px_alpha_ge_0_5": 2.7475,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 211,
+        "max_outward_px_any": 3.435,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 28,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1211,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 759,
+          "y": 75,
+          "w": 220,
+          "h": 312
+        },
+        "radius": 10,
+        "changed_pixels": 910,
+        "outside_pixels_any_alpha": 4,
+        "outside_pixels_alpha_ge_0_1": 1,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1199,
+        "rail_width_mid": 3.0,
+        "straight_rows": 291,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "card-dim-forced220-dark",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "true"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 305,
+        "changed_pixels_outside_rail_strips": 11,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 9,
+        "max_channel_delta": 209,
+        "allowed_rail_strip_pixels": 12168
+      }
+    },
+    {
+      "name": "hover-natural1440-light",
+      "theme": "light",
+      "widthMode": "natural1440",
+      "state": "hover",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 198,
+        "max_outward_px_alpha_ge_0_5": 3.0413,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 212,
+        "max_outward_px_any": 3.714,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 5,
+        "outside_pixels_any_alpha": 30,
+        "max_outward_px_any": 0.4916,
+        "max_alpha_outside": 0.2895,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 876.1875,
+          "y": 155,
+          "w": 252.40625,
+          "h": 305
+        },
+        "radius": 10,
+        "changed_pixels": 889,
+        "outside_pixels_any_alpha": 6,
+        "outside_pixels_alpha_ge_0_1": 3,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.3004,
+        "max_alpha_outside": 0.1938,
+        "rail_width_mid": 3.0,
+        "straight_rows": 284,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "hover-natural1440-light",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": true,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 971.59375,
+          "y": 435,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 971.59375,
+          "y": 435,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 301,
+        "changed_pixels_outside_rail_strips": 7,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 10,
+        "max_channel_delta": 239,
+        "allowed_rail_strip_pixels": 13125
+      }
+    },
+    {
+      "name": "focus-natural1440-light",
+      "theme": "light",
+      "widthMode": "natural1440",
+      "state": "focus",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 198,
+        "max_outward_px_alpha_ge_0_5": 3.0413,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 212,
+        "max_outward_px_any": 3.714,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 5,
+        "outside_pixels_any_alpha": 30,
+        "max_outward_px_any": 0.4916,
+        "max_alpha_outside": 0.2895,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 876.1875,
+          "y": 156,
+          "w": 252.40625,
+          "h": 305
+        },
+        "radius": 10,
+        "changed_pixels": 889,
+        "outside_pixels_any_alpha": 6,
+        "outside_pixels_alpha_ge_0_1": 3,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.3004,
+        "max_alpha_outside": 0.1945,
+        "rail_width_mid": 3.0,
+        "straight_rows": 284,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "focus-natural1440-light",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": true,
+        "focused": true
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 298,
+        "changed_pixels_outside_rail_strips": 4,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 2,
+        "max_channel_delta": 239,
+        "allowed_rail_strip_pixels": 13125
+      }
+    },
+    {
+      "name": "pending-dispatch-natural1440-light",
+      "theme": "light",
+      "widthMode": "natural1440",
+      "state": "pending-dispatch",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 198,
+        "max_outward_px_alpha_ge_0_5": 3.0413,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 212,
+        "max_outward_px_any": 3.714,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 5,
+        "outside_pixels_any_alpha": 30,
+        "max_outward_px_any": 0.4916,
+        "max_alpha_outside": 0.2895,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 876.1875,
+          "y": 156,
+          "w": 252.40625,
+          "h": 305
+        },
+        "radius": 10,
+        "changed_pixels": 927,
+        "outside_pixels_any_alpha": 6,
+        "outside_pixels_alpha_ge_0_1": 3,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.3004,
+        "max_alpha_outside": 0.1945,
+        "rail_width_mid": 3.0,
+        "straight_rows": 284,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "pending-dispatch-natural1440-light",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "true",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 298,
+        "changed_pixels_outside_rail_strips": 4,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 2,
+        "max_channel_delta": 239,
+        "allowed_rail_strip_pixels": 13125
+      }
+    },
+    {
+      "name": "filter-match-natural1440-light",
+      "theme": "light",
+      "widthMode": "natural1440",
+      "state": "filter-match",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 198,
+        "max_outward_px_alpha_ge_0_5": 3.0413,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 212,
+        "max_outward_px_any": 3.714,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 5,
+        "outside_pixels_any_alpha": 30,
+        "max_outward_px_any": 0.4916,
+        "max_alpha_outside": 0.2895,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 876.1875,
+          "y": 156,
+          "w": 252.40625,
+          "h": 305
+        },
+        "radius": 10,
+        "changed_pixels": 893,
+        "outside_pixels_any_alpha": 6,
+        "outside_pixels_alpha_ge_0_1": 3,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.3004,
+        "max_alpha_outside": 0.1945,
+        "rail_width_mid": 3.0,
+        "straight_rows": 284,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "filter-match-natural1440-light",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "true",
+        "sessionMatch": "true",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 302,
+        "changed_pixels_outside_rail_strips": 8,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 2,
+        "max_channel_delta": 239,
+        "allowed_rail_strip_pixels": 13125
+      }
+    },
+    {
+      "name": "anchor-natural1440-light",
+      "theme": "light",
+      "widthMode": "natural1440",
+      "state": "anchor",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 198,
+        "max_outward_px_alpha_ge_0_5": 3.0413,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 212,
+        "max_outward_px_any": 3.714,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 5,
+        "outside_pixels_any_alpha": 30,
+        "max_outward_px_any": 0.4916,
+        "max_alpha_outside": 0.2895,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 876.1875,
+          "y": 155,
+          "w": 252.40625,
+          "h": 305
+        },
+        "radius": 10,
+        "changed_pixels": 889,
+        "outside_pixels_any_alpha": 6,
+        "outside_pixels_alpha_ge_0_1": 3,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.3004,
+        "max_alpha_outside": 0.1944,
+        "rail_width_mid": 3.0,
+        "straight_rows": 284,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "anchor-natural1440-light",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "true",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 435,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 435,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 298,
+        "changed_pixels_outside_rail_strips": 4,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 2,
+        "max_channel_delta": 239,
+        "allowed_rail_strip_pixels": 13125
+      }
+    },
+    {
+      "name": "card-dim-natural1440-light",
+      "theme": "light",
+      "widthMode": "natural1440",
+      "state": "card-dim",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 198,
+        "max_outward_px_alpha_ge_0_5": 3.0413,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 212,
+        "max_outward_px_any": 3.714,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 5,
+        "outside_pixels_any_alpha": 30,
+        "max_outward_px_any": 0.4916,
+        "max_alpha_outside": 0.2895,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 876.1875,
+          "y": 156,
+          "w": 252.40625,
+          "h": 305
+        },
+        "radius": 10,
+        "changed_pixels": 889,
+        "outside_pixels_any_alpha": 6,
+        "outside_pixels_alpha_ge_0_1": 3,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.3004,
+        "max_alpha_outside": 0.1957,
+        "rail_width_mid": 3.0,
+        "straight_rows": 284,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "card-dim-natural1440-light",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "true"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 971.59375,
+          "y": 436,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 294,
+        "changed_pixels_outside_rail_strips": 0,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 0,
+        "max_channel_delta": 239,
+        "allowed_rail_strip_pixels": 13125
+      }
+    },
+    {
+      "name": "hover-forced220-light",
+      "theme": "light",
+      "widthMode": "forced220",
+      "state": "hover",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 196,
+        "max_outward_px_alpha_ge_0_5": 2.7475,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 210,
+        "max_outward_px_any": 3.435,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 28,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1192,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 759,
+          "y": 74,
+          "w": 220,
+          "h": 312
+        },
+        "radius": 10,
+        "changed_pixels": 910,
+        "outside_pixels_any_alpha": 4,
+        "outside_pixels_alpha_ge_0_1": 1,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1189,
+        "rail_width_mid": 3.0,
+        "straight_rows": 291,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "hover-forced220-light",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": true,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 822,
+          "y": 361,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 822,
+          "y": 361,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 305,
+        "changed_pixels_outside_rail_strips": 11,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 12,
+        "max_channel_delta": 239,
+        "allowed_rail_strip_pixels": 12168
+      }
+    },
+    {
+      "name": "focus-forced220-light",
+      "theme": "light",
+      "widthMode": "forced220",
+      "state": "focus",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 196,
+        "max_outward_px_alpha_ge_0_5": 2.7475,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 210,
+        "max_outward_px_any": 3.435,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 28,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1192,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 759,
+          "y": 75,
+          "w": 220,
+          "h": 312
+        },
+        "radius": 10,
+        "changed_pixels": 910,
+        "outside_pixels_any_alpha": 4,
+        "outside_pixels_alpha_ge_0_1": 1,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1192,
+        "rail_width_mid": 3.0,
+        "straight_rows": 291,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "focus-forced220-light",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": true,
+        "focused": true
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "1",
+        "pointerEvents": "auto",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 294,
+        "changed_pixels_outside_rail_strips": 0,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 0,
+        "max_channel_delta": 239,
+        "allowed_rail_strip_pixels": 12168
+      }
+    },
+    {
+      "name": "pending-dispatch-forced220-light",
+      "theme": "light",
+      "widthMode": "forced220",
+      "state": "pending-dispatch",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 196,
+        "max_outward_px_alpha_ge_0_5": 2.7475,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 212,
+        "max_outward_px_any": 3.435,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 28,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1192,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 759,
+          "y": 75,
+          "w": 220,
+          "h": 312
+        },
+        "radius": 10,
+        "changed_pixels": 948,
+        "outside_pixels_any_alpha": 4,
+        "outside_pixels_alpha_ge_0_1": 1,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1134,
+        "rail_width_mid": 3.0,
+        "straight_rows": 291,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "pending-dispatch-forced220-light",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "true",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 306,
+        "changed_pixels_outside_rail_strips": 12,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 11,
+        "max_channel_delta": 239,
+        "allowed_rail_strip_pixels": 12168
+      }
+    },
+    {
+      "name": "filter-match-forced220-light",
+      "theme": "light",
+      "widthMode": "forced220",
+      "state": "filter-match",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 196,
+        "max_outward_px_alpha_ge_0_5": 2.7475,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 211,
+        "max_outward_px_any": 3.435,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 28,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1192,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 759,
+          "y": 75,
+          "w": 220,
+          "h": 312
+        },
+        "radius": 10,
+        "changed_pixels": 910,
+        "outside_pixels_any_alpha": 4,
+        "outside_pixels_alpha_ge_0_1": 1,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1192,
+        "rail_width_mid": 3.0,
+        "straight_rows": 291,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "filter-match-forced220-light",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "true",
+        "sessionMatch": "true",
+        "anchor": "false",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 298,
+        "changed_pixels_outside_rail_strips": 4,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 1,
+        "max_channel_delta": 239,
+        "allowed_rail_strip_pixels": 12168
+      }
+    },
+    {
+      "name": "anchor-forced220-light",
+      "theme": "light",
+      "widthMode": "forced220",
+      "state": "anchor",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 196,
+        "max_outward_px_alpha_ge_0_5": 2.7475,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 210,
+        "max_outward_px_any": 3.435,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 28,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1207,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 759,
+          "y": 74,
+          "w": 220,
+          "h": 312
+        },
+        "radius": 10,
+        "changed_pixels": 910,
+        "outside_pixels_any_alpha": 4,
+        "outside_pixels_alpha_ge_0_1": 1,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1207,
+        "rail_width_mid": 3.0,
+        "straight_rows": 291,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "anchor-forced220-light",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "true",
+        "cardDim": "false"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 361,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 361,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 294,
+        "changed_pixels_outside_rail_strips": 0,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 0,
+        "max_channel_delta": 239,
+        "allowed_rail_strip_pixels": 12168
+      }
+    },
+    {
+      "name": "card-dim-forced220-light",
+      "theme": "light",
+      "widthMode": "forced220",
+      "state": "card-dim",
+      "before": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 7,
+        "outside_pixels_alpha_ge_0_5": 196,
+        "max_outward_px_alpha_ge_0_5": 2.7475,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 212,
+        "max_outward_px_any": 3.435,
+        "max_alpha_outside": 1.0,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "after": {
+        "cards": 7,
+        "cards_with_external_pixel_alpha_ge_0_5": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "cards_with_external_pixel_any_alpha": 7,
+        "outside_pixels_any_alpha": 28,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1192,
+        "min_rail_width_mid": 3.0,
+        "cards_with_straight_rows_missing": 0,
+        "cards_without_top_corner_rail": 0,
+        "cards_without_bottom_corner_rail": 0
+      },
+      "target_after": {
+        "id": "t-review",
+        "status": "review",
+        "tone": "3",
+        "rect": {
+          "x": 759,
+          "y": 75,
+          "w": 220,
+          "h": 312
+        },
+        "radius": 10,
+        "changed_pixels": 910,
+        "outside_pixels_any_alpha": 4,
+        "outside_pixels_alpha_ge_0_1": 1,
+        "outside_pixels_alpha_ge_0_2": 0,
+        "outside_pixels_alpha_ge_0_5": 0,
+        "max_outward_px_alpha_ge_0_5": 0.0,
+        "max_outward_px_any": 0.1242,
+        "max_alpha_outside": 0.1174,
+        "rail_width_mid": 3.0,
+        "straight_rows": 291,
+        "straight_rows_missing": 0,
+        "straight_min_coverage": 3.0,
+        "straight_max_coverage": 3.0,
+        "corner_top_rows_with_rail": 6,
+        "corner_bottom_rows_with_rail": 6,
+        "scenario": "card-dim-forced220-light",
+        "build": "after"
+      },
+      "target_flags": {
+        "hovered": false,
+        "focusVisible": false,
+        "focused": false
+      },
+      "target_attrs": {
+        "pendingDispatch": "false",
+        "reqMatch": "false",
+        "sessionMatch": "false",
+        "anchor": "false",
+        "cardDim": "true"
+      },
+      "target_actions": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_before": {
+        "count": 6,
+        "opacity": "0",
+        "pointerEvents": "none",
+        "rect": {
+          "x": 822,
+          "y": 362,
+          "w": 149,
+          "h": 20
+        }
+      },
+      "target_actions_equal_before_after": true,
+      "card_not_clipped_after": true,
+      "before_after_screenshot": {
+        "identical": false,
+        "changed_pixels": 305,
+        "changed_pixels_outside_rail_strips": 11,
+        "changed_pixels_outside_rail_strips_delta_gt_16": 0,
+        "max_channel_delta_outside_rail_strips": 12,
+        "max_channel_delta": 239,
+        "allowed_rail_strip_pixels": 12168
+      }
+    }
+  ]
+}

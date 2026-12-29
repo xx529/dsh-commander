@@ -1,0 +1,38 @@
+{
+  "before": {
+    "card": {
+      "radius": "10px",
+      "overflow": "visible",
+      "clipPath": "none",
+      "maskImage": "none",
+      "background": "rgb(27, 30, 35)"
+    },
+    "before": {
+      "width": "3px",
+      "height": "305px",
+      "inset": "-1px 248.406px -1px -1px",
+      "borderRadius": "10px 0px 0px 10px",
+      "clipPath": "none",
+      "maskImage": "none",
+      "background": "rgb(200, 176, 255)"
+    }
+  },
+  "after": {
+    "card": {
+      "radius": "10px",
+      "overflow": "visible",
+      "clipPath": "none",
+      "maskImage": "none",
+      "background": "rgb(27, 30, 35)"
+    },
+    "before": {
+      "width": "251.406px",
+      "height": "305px",
+      "inset": "-1px 0px -1px -1px",
+      "borderRadius": "10px",
+      "clipPath": "none",
+      "maskImage": "linear-gradient(90deg, rgb(0, 0, 0) 0px, rgb(0, 0, 0) 3px, rgba(0, 0, 0, 0) 3px)",
+      "background": "rgb(200, 176, 255)"
+    }
+  }
+}

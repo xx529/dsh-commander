@@ -97,9 +97,20 @@ test('same workspace keeps the same tone across states and lanes', () => {
 test('only the rail remains: absolutely positioned, no geometry change, header tint gone', () => {
   const rail = block(STYLES, '.dshc-board-card::before')
   assert.match(rail, /position:\s*absolute;/u)
-  assert.match(rail, /inset:\s*-1px auto -1px -1px;/u)
-  assert.match(rail, /width:\s*3px;/u)
+  assert.match(rail, /inset:\s*-1px 0 -1px -1px;/u)
+  assert.match(rail, /border-radius:\s*inherit;/u)
+  assert.match(rail, /-webkit-mask-image:\s*linear-gradient\(90deg, #000 0 3px, transparent 3px\);/u)
+  assert.match(rail, /mask-image:\s*linear-gradient\(90deg, #000 0 3px, transparent 3px\);/u)
+  // v0.5.33：不再用 3px 宽盒承载圆角（10px 会被钳成 3px 半径、在卡角外露端头）。
+  assert.doesNotMatch(rail, /(?:^|[\s;])width:\s*3px;/u)
+  assert.doesNotMatch(rail, /border-radius:\s*10px/u)
   assert.doesNotMatch(rail, /(?:^|[\s;])margin:/u)
+  // 不改卡片本体裁剪，菜单/弹层/悬浮操作不会被 overflow:hidden / clip-path / mask 切掉。
+  const cardBase = block(STYLES, '.dshc-board-card')
+  assert.match(cardBase, /border-radius:\s*10px;/u)
+  assert.doesNotMatch(cardBase, /overflow:\s*(?:hidden|clip)/u)
+  assert.doesNotMatch(cardBase, /clip-path\s*:/u)
+  assert.doesNotMatch(cardBase, /mask(?:-image)?\s*:/u)
   // 卡片本体没有任何按工作区变化的盒模型属性。
   const card = block(STYLES, '.dshc-board-card')
   assert.match(card, /padding:\s*8px 10px;/u)
