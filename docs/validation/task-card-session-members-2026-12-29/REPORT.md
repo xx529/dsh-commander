@@ -93,7 +93,16 @@
 
 ## 4. 发布与安装
 
-（发布后回填）
+- **版本**：`0.5.33 → 0.5.34`。实现提交 `a4b11e0ddb390833345cf7feacef80066a5eccc4`（`feat(board): 任务卡显示主会话子 agent / teammate 数 — v0.5.34`）；annotated tag `v0.5.34`（tag object `11141b5660f6512a715b58ca755d59f4d17e3125` → `a4b11e0…`，`git cat-file -t` = `tag`）；`master` 与 tag 已 push（`evidence/refs.txt`）。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.34>。
+- **Release 资产**（回下载 SHA 与本地一致，`evidence/assets-sha256.txt` / `evidence/download-sha256.txt` / `gh-release-view.json`）：
+  - `dsh-commander-0.5.34-release.tgz` — SHA256 `e668442133f2fe52c356b25bcd418700aa4aab0fd78baabdb27ddf59d994b7f3`（3,222,622 B，119 files；解包后 **无 `scripts.prepare`**、version `0.5.34`；`lib/client.js d7cb509e…` / `lib/window.js 64bb1373…` / `lib/host/query/session-members.js ed95728f…` / native `ad975b38…` 与仓库构建一致；仅比 v0.5.33 多 `lib/host/query/session-members.js`；`evidence/package-check.txt`）。
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（native 未改）。
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`。
+- **安装 desktop profile**：旧包（0.5.33）备份到 `/tmp/dsh-commander-before-release-0.5.34/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（applied）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.34/dsh-commander-0.5.34-release.tgz` → **version `0.5.34`、application `restart-required`**（`restartReason: unmanaged-plugin`，warnings `[]`）。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.34`、无 `prepare`、profile 依赖指向 v0.5.34 release tarball；`lib/client.js` / `lib/window.js` / `lib/host/query/session-members.js` / native shell 四项 SHA 与仓库构建逐项一致。
+- **生效方式**：Host + Client 均改（新增 `lib/host/query/session-members.js`）→ 用户**手动 ⌘Q 完全退出并重开 DSH**（只硬刷新加载不到新 Host 字段）；**未自动重启**、未创建任何重启任务。
+- 说明：打包时发现 `lib/host/store/commands.js` 是历史遗留构建产物（源文件已不存在、未被引用），已在本地 `lib/` 删除后重打包，确保 release 只比 v0.5.33 多一个新 Host 文件；`lib/` 不入库，不影响源码与 git 提交。
 
 ## 5. 未验证 / 风险
 
