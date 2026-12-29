@@ -43,6 +43,15 @@ test('ready dependency edges stay visible on the board background', () => {
   assert.match(ready, /stroke-dasharray:\s*\d+(\.\d+)? \d+(\.\d+)?;/u)
 })
 
+test('session member metric chips reuse the existing metric band accents (no new layout/width rules)', () => {
+  assert.match(STYLES, /\.dshc-card-metric\[data-metric='subagents'\] \{ --dshc-metric-accent: var\(--dsw-alias-label-secondary\); \}/u)
+  assert.match(STYLES, /\.dshc-card-metric\[data-metric='teammates'\] \{ --dshc-metric-accent: var\(--dshc-board-accent\); \}/u)
+  // 沿用同一条指标带：可换行 + 原有容器查询，不新增 fixed width / nowrap 整带规则。
+  assert.match(STYLES, /\.dshc-card-metrics \{[^}]*flex-wrap: wrap;/u)
+  assert.match(STYLES, /@container card \(max-width: 208px\)/u)
+  assert.equal(/data-metric='subagents'[^}]*width:/u.test(STYLES), false)
+})
+
 /**
  * 卡片三段结构（2026-12-04 A v3）：
  * 标题行 → 胶囊行（工作区 / 优先级 / 轮次）→ 底行。

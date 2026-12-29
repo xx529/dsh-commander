@@ -1,0 +1,93 @@
+(node:6230) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:6231) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Scope: all 2 workspace projects
+✓ Lockfile passes supply-chain policies (verified 3d ago)
+(node:6231) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+. prepare$ node scripts/prepare-install.mjs
+. prepare: (node:6246) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+. prepare: (Use `node --trace-warnings ...` to show where the warning was created)
+. prepare: [dsh-commander:prepare] preparing /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander
+. prepare: [dsh-commander:prepare] host: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/node_modules/.bin/tsc -p tsconfig.host.json
+. prepare: [dsh-commander:prepare] host: ok in 2.7s
+. prepare: [dsh-commander:prepare] client: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/node_modules/.bin/tsdown
+. prepare: (node:6270) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+. prepare: (Use `node --trace-warnings ...` to show where the warning was created)
+. prepare: ℹ tsdown v0.23.7 powered by rolldown v1.3.2
+. prepare: ℹ config file: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/tsdown.config.ts 
+. prepare: ℹ entry: src/client/index.tsx
+. prepare: ℹ target: es2022
+. prepare: ℹ Build start
+. prepare: ℹ lib/client.cjs  1.31 MB
+. prepare: ℹ 1 files, total: 1.31 MB
+. prepare: ✔ Build complete in 77ms
+. prepare: [dsh-commander:prepare] client: ok in 0.7s
+. prepare: [dsh-commander:prepare] client-wrap: /Users/lzx/.nvm/versions/node/v22.22.2/bin/node /Users/lzx/Documents/GitHub/dsh-commander/tools/dev/wrap-client.mjs dsh-commander lib/client.cjs lib/client.js
+. prepare: (node:6309) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+. prepare: (Use `node --trace-warnings ...` to show where the warning was created)
+. prepare: [wrap-client] wrote lib/client.js (1314644 bytes)
+. prepare: [dsh-commander:prepare] client-wrap: ok in 0.1s
+. prepare: [dsh-commander:prepare] window: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/node_modules/.bin/tsdown --config tsdown.window.config.ts
+. prepare: (node:6324) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+. prepare: (Use `node --trace-warnings ...` to show where the warning was created)
+. prepare: ℹ tsdown v0.23.7 powered by rolldown v1.3.2
+. prepare: ℹ config file: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/tsdown.window.config.ts 
+. prepare: ℹ entry: src/client/window.tsx
+. prepare: ℹ target: es2022
+. prepare: ℹ Build start
+. prepare: ℹ Hint: consider adding deps.onlyBundle option to avoid unintended bundling of dependencies, or set deps.onlyBundle: false to disable this hint.
+. prepare: See more at https://tsdown.dev/options/dependencies#deps-onlybundle
+. prepare: Detected dependencies in bundle:
+. prepare: - scheduler
+. prepare: - react
+. prepare: - react-dom
+. prepare: ℹ lib/window.iife.js  1.20 MB
+. prepare: ℹ 1 files, total: 1.20 MB
+. prepare: ✔ Build complete in 90ms
+. prepare: [dsh-commander:prepare] window: ok in 0.2s
+. prepare: [dsh-commander:prepare] native: skipped (already present: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell)
+. prepare: [dsh-commander:prepare] done
+. prepare: Done
+Done in 4s using pnpm v11.22.0
+$ pnpm run build:host && pnpm run build:client && pnpm run build:window
+(node:6345) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$ tsc -p tsconfig.host.json
+(node:6400) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$ tsdown && node ../../tools/dev/wrap-client.mjs dsh-commander lib/client.cjs lib/client.js
+(node:6420) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ℹ tsdown v0.23.7 powered by rolldown v1.3.2
+ℹ config file: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/tsdown.config.ts 
+ℹ entry: src/client/index.tsx
+ℹ target: es2022
+ℹ Build start
+ℹ lib/client.cjs  1.31 MB
+ℹ 1 files, total: 1.31 MB
+✔ Build complete in 27ms
+(node:6427) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[wrap-client] wrote lib/client.js (1314644 bytes)
+(node:6428) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$ tsdown --config tsdown.window.config.ts && mv lib/window.iife.js lib/window.js
+(node:6447) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ℹ tsdown v0.23.7 powered by rolldown v1.3.2
+ℹ config file: /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/tsdown.window.config.ts 
+ℹ entry: src/client/window.tsx
+ℹ target: es2022
+ℹ Build start
+ℹ Hint: consider adding deps.onlyBundle option to avoid unintended bundling of dependencies, or set deps.onlyBundle: false to disable this hint.
+See more at https://tsdown.dev/options/dependencies#deps-onlybundle
+Detected dependencies in bundle:
+- scheduler
+- react
+- react-dom
+ℹ lib/window.iife.js  1.20 MB
+ℹ 1 files, total: 1.20 MB
+✔ Build complete in 86ms

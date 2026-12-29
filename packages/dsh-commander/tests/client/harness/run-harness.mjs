@@ -49,6 +49,7 @@ const scripts = [
   { name: 'board-work-timeline.mjs', args: [clientPath] },
   { name: 'board-conclusion-tags.mjs', args: [clientPath] },
   { name: 'board-unified-card.mjs', args: [clientPath] },
+  { name: 'board-session-members.mjs', args: [clientPath] },
   { name: 'board-round-time.mjs', args: [clientPath] },
   { name: 'board-round-switch.mjs', args: [clientPath] },
   { name: 'board-work-timeline-responsive.mjs', args: [] },

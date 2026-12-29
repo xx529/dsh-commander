@@ -125,3 +125,40 @@ sessionContext?: {
 - **数据源**：DSH `sessionProjections` 的 `contextPressure` 视图。live Session 用 `getProjections(session, ['contextPressure'])`（旧 API 回退 `snapshot`）；无 live Session 时用 `sessionQuery.listSessions()` 的 SessionHeader 走 `getProjectionsFromCache(header, ['contextPressure'])`（零日志 I/O）。取 `pressureTokens`（prompt 侧）与 `contextWindow`；**不使用** `projectedTokens`。口径与 §5.2 / `runtime.contextPct` 一致。
 - **snapshot**：对全部带 `primarySessionId` 的活跃任务批量 refresh 一次；读不到/未注册该投影/服务缺失 → 字段缺省，快照不报错。
 - **实时**：监听 `assistant/message`、`assistant/attempt`、`request/context`（等本次事件派发结束的微任务后再读投影，避免 fold 未完成），值变化时重推该会话绑定任务的整行 `task.updated`；`emitTaskChange` 同步附上 tracker 的最近缓存值。不新增路由、事件名或存储字段。
+
+### 5.5 主会话协作成员计数 `sessionMembers`（v0.5.34 加法）
+
+`GET /commander/state` 的 `tasks[]` 与 SSE `task.updated.task` 增加可选只读字段（旧 Host 缺省）：
+
+```ts
+sessionMembers?: {
+  subagents: number  // 根 session 的 subagentCatalog 子树内可达后代数（排除根自身）
+  teammates: number  // 根 Team 开启时，上述后代中的 continuable teammate 数（排除根 Lead）；关闭时 0
+}
+```
+
+- **数据源（DSH 0.3.0-rc.5 实读）**：`ctx.subagents.listDescendants(rootSessionId)`（`dsh-subagent` 的只读
+  catalog 遍历：live/cached `subagentCatalog` 投影、不加载 Agent、不启动 turn）；Team 开关读
+  `sessionProjections` 的 `agentTeam` 视图（live `getProjections` / 冷 `listSessions` header +
+  `getProjectionsFromCache(header, ['agentTeam'])`；`enabled === true`）。
+- **subagents 口径**：根 session 的 `subagentCatalog` 子树中所有可达后代（任意 depth，含孙级；
+  `continuable` / `one-shot` / `external` / `unknown`）；按 Session id 去重；历史累计（不区分
+  active/inactive、不要求 live）。**排除根自身**；`listDescendants` 返回的 diagnostic（unknown
+  mode / 子目录不可读）也对应父 catalog 已记录的 child id，计入。
+- **teammates 口径**：DSH 0.3.0-rc.5 的 Agent Teams 没有独立 teammate 实体或成员 API
+  （旧 `team/member` 只是历史名册、不再授权，也不参与 `agentTeam` 投影）。Team 的成员 = 根的
+  subagent 树；`list_agents` 与 Team task 的 member 校验都只认 **continuable 后代**。因此
+  teammate = `agentTeam.enabled === true` 时、`kind:'child' && mode:'continuable'` 的后代去重数：
+  排除根（Lead）；**teammate ⊆ subagent**（两者会重叠，不是互斥两类）。Team 关闭（或投影缺失）
+  → teammates=0（Client 默认 0 不显示）。
+- **缺失降级**：无 `subagents` 服务 / `listDescendants` 抛错 / 空目录以外读不到 → 字段缺省，不猜 0；
+  空目录返回 `{0,0}`，Client 不渲染。无 `primarySessionId` 的任务不带该字段。
+- **snapshot**：对全部带 `primarySessionId` 的活跃任务批量 refresh 一次（与 `sessionContext` 同批）。
+- **实时**：监听 `subagent/catalog`（父目录增员，含后代会话的目录变化）、`team/mode`、`team/task`
+  事件，微任务后按受影响根刷新；值变化时重推该根 session 绑定任务的整行 `task.updated`。
+  `emitTaskChange` 同步附上 tracker 最近缓存值。不新增路由、事件名或存储字段。
+- **Client**：`BoardCardMetrics` 在 context 后、priority 前分别渲染两枚同规范 tint 胶囊 ——
+  **icon + 数量**（`subagents` 用 DSH primitives `agents-outline` 机器人线性图标；`teammates` 用
+  `users-outline` 双成员线性图标）。语义/数量写在 `title`/`aria-label` 的 hint 文案；0 与字段缺省
+  不渲染；仅主会话（非待验收历史轮）显示；紧凑卡不渲染；不新增布局规则，沿用既有 flex-wrap 与
+  `@container card (max-width:208px)`。

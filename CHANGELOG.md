@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.34 — 2026-12-29
+
+### 新增（任务卡显示主会话的子 agent / teammate 数）
+
+- **用户反馈**：「dsh-commander 任务卡中，还需要显示这个 session 有多少个子 agent 或者 agent team 的 teammate」；「展示还要保持 ICON + 数量 这样来展示，ICON找能够表达是agent意思的图标」。
+- **Host 只读计数**：新增 `src/host/query/session-members.ts` —— 对任务 `primarySessionId`（根 session）调用 DSH 0.3.0-rc.5 `ctx.subagents.listDescendants(root)`（只读 live/cached `subagentCatalog` 投影，不加载 Agent、不启动 turn），并读 `agentTeam` 投影 `enabled`。`TaskView.sessionMembers = { subagents, teammates }` 加法字段（旧 Host 缺省 → 不显示）。
+  - **subagents** = 根的可达 subagent 后代（排除根自身；全 depth 含孙级；`continuable` / `one-shot` / `external` / `unknown`；按 Session id 去重；历史累计，不分 active）。
+  - **teammates** = 根 Team 开启（`agentTeam.enabled === true`）时上述后代里的 **continuable** teammate（`list_agents` / Team task member 都只认 continuable；排除根 Lead）。DSH rc.5 没有独立 teammate 实体，`teammate ⊆ subagent`、两者可重叠；Team 关闭 → 0。旧 `team/member` 历史名册不参与计数。
+  - snapshot 与 `sessionContext` 同批刷新；订阅 `subagent/catalog`、`team/mode`、`team/task` 事件，微任务后刷新受影响根，值变化推整行 `task.updated`。缺失 `subagents` 服务 / 读取失败 → 字段缺省，不猜 0。
+- **Client**：`BoardCardMetrics` 在 context 与 priority 之间按既有 tint 胶囊规范渲染两枚 **icon + 数量** 指标（不写文字标签，`title`/`aria-label` 说明「本会话的子 agent：N 个」「本会话 Agent Teams 的 teammate：N 个」）：`subagents` 用 DSH primitives 的 `agents-outline` 机器人线性图标，`teammates` 用 `users-outline` 双成员线性图标（10px、`.dshc-card-metric-icon` 居中 wrapper，与 v0.5.29 一致）。0 / 缺省 / 无主会话 / 历史轮不渲染；字段更新实时重绘；沿用 flex-wrap 与窄卡容器查询，无新布局规则。
+- **验证**：typecheck PASS；全量 **1373/1373**；build / verify-bundle PASS（client 1,314,644 B / window 1,195,173 B）；全量 client harness **41 脚本 / 1445/1445 checks**；Chrome 生产构建几何 **924/924**（明暗 × 1440/1024 × 自然 + 强制 252/220/196/164，8 卡/场景）；真实数据只读核对 **6/6**（live 任务 693 个带主会话，21 个有 subagent：19 subagent-only + 2 both；样本 14/14、1/0、3/0、0/0；含孙级样本 7/7 depth 1–2，均与原始日志一致）。
+- **部署**：Host + Client 均改（新增 `lib/host/query/session-members.js`）；安装 v0.5.34 后需用户手动 **⌘Q 完全退出并重开 DSH**；未自动重启。
+
 ## 0.5.33 — 2026-12-29
 
 ### 修复（任务卡工作区色轨圆角贴合卡片边缘）

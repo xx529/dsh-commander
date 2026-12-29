@@ -141,6 +141,11 @@ export interface ApiDeps {
     refresh(sessionIds: readonly string[]): Promise<Map<string, import('../query/session-context.ts').TaskSessionContext>>
     get(sessionId: string): import('../query/session-context.ts').TaskSessionContext | undefined
   }
+  /** 主会话协作成员计数读取器（subagent / teammate；加法字段）。 */
+  sessionMembers?: {
+    refresh(sessionIds: readonly string[]): Promise<Map<string, import('../query/session-members.ts').TaskSessionMembers>>
+    get(sessionId: string): import('../query/session-members.ts').TaskSessionMembers | undefined
+  }
   /** 工作会话 Timeline 摘要读取器（可选；软依赖，缺省不输出字段）。 */
   workTimeline?: (task: import('../schema.ts').TaskRecord) => Promise<import('../work-timeline.ts').WorkTimelineView | undefined>
 }

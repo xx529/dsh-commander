@@ -45,6 +45,7 @@ import { agentSessionIdOf, createCommanderTools } from './tools/index.ts'
 import { createWorkStatusTracker } from './trigger/status.ts'
 import { createTaskRuntimeTracker, type TaskRuntimeTracker } from './query/task-runtime.ts'
 import { createSessionContextTracker } from './query/session-context.ts'
+import { createSessionMembersTracker } from './query/session-members.ts'
 import { createTaskIndex } from './query/task-index.ts'
 import { createTaskBroadcastScheduler, resolveTaskBroadcastWindowMs } from './query/task-broadcast-scheduler.ts'
 import { resolveTaskSessionState, type TaskSessionState } from './query/session-state.ts'
@@ -226,6 +227,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     const currentRuntime = runtime !== undefined && runtime.round === (task.round ?? 1) ? runtime : undefined
     const sessionId = task.primarySessionId
     const sessionContext = sessionId === undefined ? undefined : sessionContextTracker.get(sessionId)
+    const sessionMembers = sessionId === undefined ? undefined : sessionMembersTracker.get(sessionId)
     const title = sessionId === undefined ? undefined : sessionTitleMemo.get(sessionId)
     const workspaceName = workspaceNameOfTaskSync(task, stores)
     const workTimeline = workTimelineOverride === undefined
@@ -242,6 +244,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       ...(dispatchService.currentPending()?.taskId !== undefined ? { pendingDispatchTaskId: dispatchService.currentPending()?.taskId as string } : {}),
       ...(currentRuntime !== undefined ? { runtime: currentRuntime } : {}),
       ...(sessionContext !== undefined ? { sessionContext } : {}),
+      ...(sessionMembers !== undefined ? { sessionMembers } : {}),
       ...(sessionState !== undefined ? { sessionState } : {}),
       ...(workTimeline !== undefined ? { workTimeline } : {}),
       ...(rounds !== undefined ? { rounds } : {}),
@@ -469,6 +472,19 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   })
   ctx.effect(() => sessionContextTracker.subscribe())
   ctx.effect(() => () => sessionContextTracker.dispose())
+  // 主会话协作成员计数（subagent / teammate）：只读 subagentCatalog 子树 + agentTeam 投影；
+  // 新子 agent（subagent/catalog）或 Team 开关变化后刷新并重推受影响任务（含非运行中卡）。
+  const sessionMembersTracker = createSessionMembersTracker({
+    ctx,
+    onMembersChange: (sessionId) => {
+      for (const taskId of taskIndex.idsByPrimarySession(sessionId)) {
+        const task = stores.tasks.get(taskId)
+        if (task !== undefined) broadcastTaskChange(task)
+      }
+    },
+  })
+  ctx.effect(() => sessionMembersTracker.subscribe())
+  ctx.effect(() => () => sessionMembersTracker.dispose())
 
   // 会话停止/消失兜底：running 任务的工作会话已不再执行回合（无 turn/end 送达）时补 review + reportPending。
   // 用户 2026-12-11 报告：手动停止会话后看板仍 running；根因之一是 recoverTo=running 只查会话 id 存在。
@@ -921,6 +937,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     taskActions,
     ...(taskRuntime !== undefined ? { taskRuntime } : {}),
     sessionContext: sessionContextTracker,
+    sessionMembers: sessionMembersTracker,
     workTimeline: (task) => workTimelineReader.read(task),
     repairTaskReply: (taskId) => injector.repair(taskId),
     materialAssets,

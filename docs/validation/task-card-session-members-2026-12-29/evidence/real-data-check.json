@@ -1,0 +1,262 @@
+{
+  "generatedAt": "2026-12-29T07:26:53.080Z",
+  "sources": {
+    "commanderDb": "/Users/lzx/.dsh/storages/commander/commander.sqlite3",
+    "projectionCache": "/Users/lzx/.dsh/storages/session_projcache/sessions",
+    "sessionLogs": "/Users/lzx/.dsh/sessions"
+  },
+  "distribution": {
+    "tasksWithPrimarySession": 693,
+    "withSubagents": 21,
+    "withTeammates": 2,
+    "shapes": {
+      "subagent-only": 19,
+      "both": 2
+    }
+  },
+  "samples": [
+    {
+      "taskId": "task_mxou33ls1c8c1c",
+      "title": "启动足球实验调优平台给用户使用",
+      "status": "archived",
+      "rootSessionId": "session-7c6879d2-14f7-4c91-9d41-c71614dd65e5",
+      "label": "Team on · 14/14",
+      "teamEnabled": true,
+      "teamState": {
+        "enabled": true,
+        "hasTasks": true
+      },
+      "productionFn": {
+        "subagents": 14,
+        "teammates": 14
+      },
+      "independentTraversal": {
+        "subagents": 14,
+        "teammates": 14
+      },
+      "rawLog": {
+        "catalogEvents": 14,
+        "distinctChildIds": 14,
+        "continuableChildIds": 14,
+        "teamEnabled": true,
+        "inheritedEventCount": 0
+      },
+      "match": true
+    },
+    {
+      "taskId": "task_mxnh68rd26e58e",
+      "title": "实现足球实验调优平台P0",
+      "status": "archived",
+      "rootSessionId": "session-7c6879d2-14f7-4c91-9d41-c71614dd65e5",
+      "label": "同会话的另一轮 · 14/14",
+      "teamEnabled": true,
+      "teamState": {
+        "enabled": true,
+        "hasTasks": true
+      },
+      "productionFn": {
+        "subagents": 14,
+        "teammates": 14
+      },
+      "independentTraversal": {
+        "subagents": 14,
+        "teammates": 14
+      },
+      "rawLog": {
+        "catalogEvents": 14,
+        "distinctChildIds": 14,
+        "continuableChildIds": 14,
+        "teamEnabled": true,
+        "inheritedEventCount": 0
+      },
+      "match": true
+    },
+    {
+      "taskId": "task_mxpzt3bi919d36",
+      "title": "收集MCP工具与skill描述缺口",
+      "status": "archived",
+      "rootSessionId": "session-9c10aa04-13c5-476e-a1bc-0c5e2d32ddc3",
+      "label": "subagent only · 1/0",
+      "teamEnabled": false,
+      "teamState": {
+        "enabled": false,
+        "hasTasks": false
+      },
+      "productionFn": {
+        "subagents": 1,
+        "teammates": 0
+      },
+      "independentTraversal": {
+        "subagents": 1,
+        "teammates": 0
+      },
+      "rawLog": {
+        "catalogEvents": 1,
+        "distinctChildIds": 1,
+        "continuableChildIds": 1,
+        "teamEnabled": false,
+        "inheritedEventCount": 0
+      },
+      "match": true
+    },
+    {
+      "taskId": "task_mx78ix8o210467",
+      "title": "设计：HtDot 会话级压缩方案（滚动摘要/窗口化/轮换）",
+      "status": "archived",
+      "rootSessionId": "session-59d5c03f-125c-4e5e-963c-43ff6073ef7a",
+      "label": "subagent only · 3/0",
+      "teamEnabled": false,
+      "teamState": {
+        "enabled": false,
+        "hasTasks": false
+      },
+      "productionFn": {
+        "subagents": 3,
+        "teammates": 0
+      },
+      "independentTraversal": {
+        "subagents": 3,
+        "teammates": 0
+      },
+      "rawLog": {
+        "catalogEvents": 3,
+        "distinctChildIds": 3,
+        "continuableChildIds": 0,
+        "teamEnabled": false,
+        "inheritedEventCount": 0
+      },
+      "match": true
+    },
+    {
+      "taskId": "task_my86rdoo53af02",
+      "title": "修复任务卡工作区色轨道圆角未贴合卡片边缘",
+      "status": "archived",
+      "rootSessionId": "session-5b9ec63a-b60a-47bc-9a78-3674636481e8",
+      "label": "none · 0/0",
+      "teamEnabled": false,
+      "teamState": {
+        "enabled": false,
+        "hasTasks": false
+      },
+      "productionFn": {
+        "subagents": 0,
+        "teammates": 0
+      },
+      "independentTraversal": {
+        "subagents": 0,
+        "teammates": 0
+      },
+      "rawLog": {
+        "catalogEvents": 0,
+        "distinctChildIds": 0,
+        "continuableChildIds": 0,
+        "teamEnabled": false,
+        "inheritedEventCount": 0
+      },
+      "match": true
+    }
+  ],
+  "grandchildSample": {
+    "rootSessionId": "session-1c57c360-eacc-4832-9134-76aac168b8ad",
+    "teamEnabled": true,
+    "depths": [
+      1,
+      2
+    ],
+    "rows": [
+      {
+        "id": "8356311a-7899-407f-8386-b1482089948a",
+        "kind": "child",
+        "mode": "continuable",
+        "parentId": "session-1c57c360-eacc-4832-9134-76aac168b8ad",
+        "depth": 1
+      },
+      {
+        "id": "4c2016b7-9eb9-40a1-93a4-d344288eabdf",
+        "kind": "child",
+        "mode": "continuable",
+        "parentId": "session-1c57c360-eacc-4832-9134-76aac168b8ad",
+        "depth": 1
+      },
+      {
+        "id": "4b39d43c-efba-4b0e-807b-618c2194ac3c",
+        "kind": "child",
+        "mode": "continuable",
+        "parentId": "session-1c57c360-eacc-4832-9134-76aac168b8ad",
+        "depth": 1
+      },
+      {
+        "id": "604e8f10-ae10-4fe2-a45a-49e3ecdcfbfc",
+        "kind": "child",
+        "mode": "continuable",
+        "parentId": "session-1c57c360-eacc-4832-9134-76aac168b8ad",
+        "depth": 1
+      },
+      {
+        "id": "d38d9244-a37c-4191-bab6-8efeaf8991a7",
+        "kind": "child",
+        "mode": "continuable",
+        "parentId": "session-1c57c360-eacc-4832-9134-76aac168b8ad",
+        "depth": 1
+      },
+      {
+        "id": "15a2e35f-4be2-4bb0-ae38-f6df97ef2b24",
+        "kind": "child",
+        "mode": "continuable",
+        "parentId": "d38d9244-a37c-4191-bab6-8efeaf8991a7",
+        "depth": 2
+      },
+      {
+        "id": "540ef55b-f4f7-401e-8442-b92892c87e1c",
+        "kind": "child",
+        "mode": "continuable",
+        "parentId": "session-1c57c360-eacc-4832-9134-76aac168b8ad",
+        "depth": 1
+      }
+    ],
+    "productionFn": {
+      "subagents": 7,
+      "teammates": 7
+    },
+    "rawLogSubtree": {
+      "distinctChildIds": 7,
+      "continuableChildIds": 7,
+      "sessionsRead": 8
+    },
+    "match": true
+  },
+  "checks": [
+    {
+      "id": "task task_mxou33ls1c8c1c real counts match (Team on · 14/14)",
+      "ok": true,
+      "evidence": "{\"byFn\":{\"subagents\":14,\"teammates\":14},\"independent\":{\"subagents\":14,\"teammates\":14},\"rawSummary\":{\"catalogEvents\":14,\"distinctChildIds\":14,\"continuableChildIds\":14,\"teamEnabled\":true,\"inheritedEventCount\":0}}"
+    },
+    {
+      "id": "task task_mxnh68rd26e58e real counts match (同会话的另一轮 · 14/14)",
+      "ok": true,
+      "evidence": "{\"byFn\":{\"subagents\":14,\"teammates\":14},\"independent\":{\"subagents\":14,\"teammates\":14},\"rawSummary\":{\"catalogEvents\":14,\"distinctChildIds\":14,\"continuableChildIds\":14,\"teamEnabled\":true,\"inheritedEventCount\":0}}"
+    },
+    {
+      "id": "task task_mxpzt3bi919d36 real counts match (subagent only · 1/0)",
+      "ok": true,
+      "evidence": "{\"byFn\":{\"subagents\":1,\"teammates\":0},\"independent\":{\"subagents\":1,\"teammates\":0},\"rawSummary\":{\"catalogEvents\":1,\"distinctChildIds\":1,\"continuableChildIds\":1,\"teamEnabled\":false,\"inheritedEventCount\":0}}"
+    },
+    {
+      "id": "task task_mx78ix8o210467 real counts match (subagent only · 3/0)",
+      "ok": true,
+      "evidence": "{\"byFn\":{\"subagents\":3,\"teammates\":0},\"independent\":{\"subagents\":3,\"teammates\":0},\"rawSummary\":{\"catalogEvents\":3,\"distinctChildIds\":3,\"continuableChildIds\":0,\"teamEnabled\":false,\"inheritedEventCount\":0}}"
+    },
+    {
+      "id": "task task_my86rdoo53af02 real counts match (none · 0/0)",
+      "ok": true,
+      "evidence": "{\"byFn\":{\"subagents\":0,\"teammates\":0},\"independent\":{\"subagents\":0,\"teammates\":0},\"rawSummary\":{\"catalogEvents\":0,\"distinctChildIds\":0,\"continuableChildIds\":0,\"teamEnabled\":false,\"inheritedEventCount\":0}}"
+    },
+    {
+      "id": "grandchild real session: all depths counted, raw log subtree agrees",
+      "ok": true,
+      "evidence": "{\"grandByFn\":{\"subagents\":7,\"teammates\":7},\"grandRaw\":{\"distinctChildIds\":7,\"continuableChildIds\":7,\"sessionsRead\":8},\"depths\":[1,2]}"
+    }
+  ],
+  "passed": true,
+  "totalChecks": 6
+}

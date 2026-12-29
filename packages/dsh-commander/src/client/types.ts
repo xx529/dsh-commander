@@ -443,6 +443,8 @@ export interface TaskView {
   runtime?: TaskRuntimeView
   /** 当前主会话的上下文占用（任意状态、有 primarySessionId 时；Host 加法字段，旧 Host 缺省）。 */
   sessionContext?: TaskSessionContextView
+  /** 主会话的协作成员计数（Host 只读派生；旧 Host 缺省 → 不显示）。 */
+  sessionMembers?: TaskSessionMembersView
   /** 主会话是否仍挂在宿主 sessions 服务（running/queued/blocked；旧 Host 缺省）。 */
   sessionLive?: boolean
   /** 主会话当前是否仍在执行回合（running/queued/blocked；旧 Host 缺省）。 */
@@ -460,6 +462,14 @@ export interface TaskSessionContextView {
   usedTokens: number
   /** 最近一条 request/context 的上下文窗口 token 数。 */
   windowTokens: number
+}
+
+/** 主会话协作成员计数（Host 从 subagentCatalog 子树 + agentTeam 投影派生）。 */
+export interface TaskSessionMembersView {
+  /** 根的可达 subagent 后代数（排除根自身；按 Session id 去重）。 */
+  subagents: number
+  /** Team 开启时可寻址的 continuable teammate 数（不含根 Lead）；Team 关闭时为 0。 */
+  teammates: number
 }
 
 /** 单任务看板已读记录（Host config.boardRead；旧 Host 缺省时本地降级）。 */
