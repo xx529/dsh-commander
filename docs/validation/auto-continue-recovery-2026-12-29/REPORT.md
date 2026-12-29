@@ -82,7 +82,17 @@
 
 ## 6. 发布与安装
 
-（发布完成后回填：commit / tag / GitHub Release / 下载与安装哈希、desktop 安装结果、生效方式。）
+- **版本**：`0.5.36 → 0.5.37`（`packages/dsh-commander/package.json`）。
+- **实现提交 / tag**：`05cdc15a48192d51ca26cea2d572bffa60367bca`（`fix(trigger): 自动继续冲突治理（恢复中子态 + 派发单飞）— v0.5.37`）；annotated tag `v0.5.37`（tag object `3deb461e2c14e61600fefea3606cdefee2ce9502` → commit `05cdc15…`；`git cat-file -t`=`tag`，`evidence/refs.txt`）；master 与 tag 已 push。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.37>（`evidence/gh-release-view.json`）。
+- **Release 资产**（下载到 `/tmp/gh-release-0.5.37-download/` 的 SHA256 与本地一致：`evidence/download-sha256.txt` / `evidence/assets-sha256.txt`）：
+  - `dsh-commander-0.5.37-release.tgz` — SHA256 `25dbd1effd6c8af5d6d45c377a908c55920ce89e3882a76b53abd0a611339417`（3,334,221 B；122 files；解包 `version 0.5.37`、无 `scripts.prepare`；包内 client/window + 5 个 host 产物 + native 哈希与仓库构建逐项一致，`evidence/package-check.txt`）。
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（native 未改）。
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`。
+- **desktop 安装**：旧包（0.5.36）备份到 `/tmp/dsh-commander-before-release-0.5.37/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（changed=true，application=`restart-required`，restartReason=`unmanaged-plugin`，warnings=[]）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.37/dsh-commander-0.5.37-release.tgz` → enabled=true、version=`0.5.37`、application=`restart-required`、restartReason=`unmanaged-plugin`、warnings=[]。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.37`、无 `prepare`、profile spec 指向 v0.5.37 release tarball、bundle 含 dsh-commander；`lib/client.js` `908025f5…`、`lib/window.js` `0fe6eeff…`、`lib/host/trigger/status.js` `cd33ee4e…`、`lib/host/trigger/turn-end.js` `cd9081fd…`、`lib/host/dispatch/service.js` `5413e523…`、`lib/host/dispatch/session-gate.js` `1c474565…`、`lib/host/tasks/recovery-exhausted-notice.js` `0d362ec2…`、native shell `ad975b38…` 全部与仓库构建一致。
+- **生效方式**：Host + Client 都改且新增 host 文件 → 安装后请用户**手动完全退出并重开 DSH**（仅硬刷新无法加载新 Host）；未自动重启、未创建任何重启/定时任务。
+- 实现提交之后另有 docs(validation) 提交，仅补本节与 `release-notes.md`/证据文件，不改代码/版本。
 
 ## 7. 结论关键词
 

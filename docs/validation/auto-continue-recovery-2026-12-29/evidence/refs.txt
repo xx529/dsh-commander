@@ -1,0 +1,7 @@
+commit: 05cdc15a48192d51ca26cea2d572bffa60367bca
+tag object: 3deb461e2c14e61600fefea3606cdefee2ce9502
+tag deref: 05cdc15a48192d51ca26cea2d572bffa60367bca
+refs:
+05cdc15a48192d51ca26cea2d572bffa60367bca	refs/heads/master
+3deb461e2c14e61600fefea3606cdefee2ce9502	refs/tags/v0.5.37
+tag type: tag

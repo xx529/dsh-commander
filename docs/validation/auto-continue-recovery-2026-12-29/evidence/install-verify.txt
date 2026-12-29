@@ -1,0 +1,23 @@
+908025f5e19aaf49cc473bcfae42fb749084b315dff1ca3dd832a3ceeb4ea312  installed/lib/client.js
+908025f5e19aaf49cc473bcfae42fb749084b315dff1ca3dd832a3ceeb4ea312  repo/lib/client.js
+0fe6eeff10a472a8e9c3a41361d543739ba99bd89809799741b35d0697bba125  installed/lib/window.js
+0fe6eeff10a472a8e9c3a41361d543739ba99bd89809799741b35d0697bba125  repo/lib/window.js
+cd33ee4e4a15a96cc9bea9750d6a34f57a2ec606f4da4d1bd655b8aa64729aba  installed/lib/host/trigger/status.js
+cd33ee4e4a15a96cc9bea9750d6a34f57a2ec606f4da4d1bd655b8aa64729aba  repo/lib/host/trigger/status.js
+cd9081fdb52187cb8eeb03b71973032e93571af9358d7e7fad7752ede21bb8d7  installed/lib/host/trigger/turn-end.js
+cd9081fdb52187cb8eeb03b71973032e93571af9358d7e7fad7752ede21bb8d7  repo/lib/host/trigger/turn-end.js
+5413e523aa03bd935f0423d145c31e50a5b4b793ccada72e9e7a716e85993dda  installed/lib/host/dispatch/service.js
+5413e523aa03bd935f0423d145c31e50a5b4b793ccada72e9e7a716e85993dda  repo/lib/host/dispatch/service.js
+1c4745652b5e00d44f82873c72fafb42440fbe6edf5cf0bf5aa89c824db39002  installed/lib/host/dispatch/session-gate.js
+1c4745652b5e00d44f82873c72fafb42440fbe6edf5cf0bf5aa89c824db39002  repo/lib/host/dispatch/session-gate.js
+0d362ec22086fed0b267ac9c7811cda2c81d59ce5fd9553aef087e36dd93d88b  installed/lib/host/tasks/recovery-exhausted-notice.js
+0d362ec22086fed0b267ac9c7811cda2c81d59ce5fd9553aef087e36dd93d88b  repo/lib/host/tasks/recovery-exhausted-notice.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  installed/native/dist/darwin-arm64/dsh-commander-shell
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  repo/native/dist/darwin-arm64/dsh-commander-shell
+
+# profile install result (plugin_manager, 2026-12-29)
+# backup: /tmp/dsh-commander-before-release-0.5.37/dsh-commander (0.5.36)
+# remove_bundle: changed=true, application=restart-required, restartReason=unmanaged-plugin, warnings=[]
+# install_bundle(https://github.com/xx529/dsh-commander/releases/download/v0.5.37/dsh-commander-0.5.37-release.tgz):
+#   enabled=true, version=0.5.37, application=restart-required, restartReason=unmanaged-plugin, warnings=[]
+# automatic DSH restart: NOT performed (per user instruction / repo rule)
