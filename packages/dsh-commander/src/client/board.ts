@@ -825,6 +825,14 @@ export function isReportPendingTask(task: Pick<TaskView, 'status' | 'reportPendi
   return task.status === 'review' && task.reportPending !== undefined
 }
 
+/**
+ * 回合异常结束、等待 auto-continue 同轮续跑（running + awaitingAutoContinue）：
+ * 卡片显示「恢复中」；旧 Host 无字段 → 不显示。
+ */
+export function isAutoContinueRecoveringTask(task: Pick<TaskView, 'status' | 'awaitingAutoContinue'>): boolean {
+  return task.status === 'running' && task.awaitingAutoContinue !== undefined
+}
+
 /** 待验收未读只影响卡片标识，不参与列内排序（排序键见 `boardStatusEnteredAt`）。 */
 
 /** Trash rows from a snapshot/counts fallback (archived|cancelled), same creation order. */

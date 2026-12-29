@@ -1219,3 +1219,107 @@ test('new dispatch without a workspace permission preset makes zero set calls', 
   assert.equal(permission.calls.length, 0)
   assert.equal(controller.prompts.length, 1)
 })
+
+test('2026-12-29 gate: attach target with live agent.status=running is rejected before creating a confirmation', async () => {
+  const { dispatch, ctx, stores } = await setup()
+  ctx.setService('agents', { get: (sessionId: string) => ({ id: sessionId, session: { id: sessionId }, status: 'running', inbox: { nextTurn: [], nextStep: [] } }) })
+  const result = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    candidate: { workspaceId: 'ws-a', mode: 'attach', sessionId: 's-1' },
+    requestId: 'req_gate_busy_1',
+  })
+  assert.equal(result.status, 'rejected')
+  if (result.status !== 'rejected') return
+  assert.equal(result.code, 'session_busy')
+  assert.equal(stores.tasks.get('task_1')?.status, 'draft')
+  assert.equal(dispatch.currentPending(), null)
+})
+
+test('2026-12-29 gate: attach target with pending next-turn inbox is rejected (includes auto-continue 继续)', async () => {
+  const { dispatch, ctx, stores } = await setup()
+  ctx.setService('agents', { get: (sessionId: string) => ({ id: sessionId, session: { id: sessionId }, status: 'idle', inbox: { nextTurn: [{ id: 'm-continue' }], nextStep: [] } }) })
+  const result = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    candidate: { workspaceId: 'ws-a', mode: 'attach', sessionId: 's-1' },
+    requestId: 'req_gate_queued_1',
+  })
+  assert.equal(result.status, 'rejected')
+  if (result.status === 'rejected') assert.equal(result.code, 'session_queued')
+  assert.equal(stores.tasks.get('task_1')?.status, 'draft')
+})
+
+test('2026-12-29 gate: idle target with empty inbox still allows confirmation; busy at confirm time is rejected', async () => {
+  const { dispatch, ctx, stores, controller } = await setup()
+  let status: 'idle' | 'running' = 'idle'
+  ctx.setService('agents', { get: (sessionId: string) => ({ id: sessionId, session: { id: sessionId }, status, inbox: { nextTurn: [], nextStep: [] } }) })
+  const first = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    candidate: { workspaceId: 'ws-a', mode: 'attach', sessionId: 's-1' },
+    requestId: 'req_gate_confirm_1',
+  })
+  assert.equal(first.status, 'needs_confirmation')
+  if (first.status !== 'needs_confirmation') return
+  status = 'running'
+  const confirmed = await dispatchWith(dispatch, {
+    taskId: 'task_1',
+    decisionId: first.decisionId,
+    confirmTarget: { workspaceId: 'ws-a', mode: 'attach', sessionId: 's-1' },
+    requestId: 'req_gate_confirm_2',
+  })
+  assert.equal(confirmed.status, 'rejected')
+  if (confirmed.status === 'rejected') assert.equal(confirmed.code, 'session_busy')
+  assert.equal(controller.prompts.length, 0)
+  assert.equal(stores.tasks.get('task_1')?.status, 'proposed')
+})
+
+test('2026-12-29 single-flight owner: concurrent confirmations of the same decision produce only one prompt', async () => {
+  const { dispatch, controller, stores } = await setup()
+  const first = await dispatchWith(dispatch, { taskId: 'task_1', requestId: 'req_sf_1' })
+  if (first.status !== 'needs_confirmation') return assert.fail('expected needs_confirmation')
+  const original = controller.prompt
+  controller.prompt = async (...args: Parameters<typeof original>) => {
+    await sleep(30)
+    return original.apply(controller, args)
+  }
+  const [a, b] = await Promise.all([
+    dispatchWith(dispatch, { taskId: 'task_1', decisionId: first.decisionId, confirmTarget: first.recommendation, requestId: 'req_sf_2' }),
+    dispatchWith(dispatch, { taskId: 'task_1', decisionId: first.decisionId, confirmTarget: first.recommendation, requestId: 'req_sf_3' }),
+  ])
+  assert.equal(controller.prompts.length, 1)
+  assert.equal(a.status === 'dispatched' && b.status === 'dispatched', false)
+  assert.equal([a, b].filter((item) => item.status === 'dispatched').length, 1)
+  const loser = a.status === 'dispatched' ? b : a
+  assert.equal(loser.status, 'rejected')
+  if (loser.status === 'rejected') assert.ok(['dispatch_in_flight', 'decision_expired'].includes(loser.code))
+  assert.equal(stores.tasks.get('task_1')?.status, 'queued')
+  assert.equal(stores.dispatches.listByTask('task_1').length, 1)
+})
+
+test('2026-12-29 auto-continue takeover invalidates the pending dispatch confirmation', async () => {
+  const { dispatch, ctx, stores } = await setup()
+  const first = await dispatchWith(dispatch, { taskId: 'task_1', requestId: 'req_invalidate_1' })
+  if (first.status !== 'needs_confirmation') return assert.fail('expected needs_confirmation')
+  assert.notEqual(dispatch.currentPending(), null)
+  await stores.sessions.upsert({
+    v: 1, sessionId: 's-1', workspaceId: 'ws-a', taskId: 'task_1', role: 'work', mode: 'attach',
+    createdAt: 1, status: 'queued', round: 1,
+  })
+  const tracker = createWorkStatusTracker({
+    ctx: ctx as never,
+    stores,
+    now: () => 2000,
+    onAutoContinueTakeover: (taskId) => { dispatch.invalidateTask(taskId) },
+  })
+  await tracker.handleEvent('s-1', {
+    seq: 1, type: 'agent/inbox/spliced', time: 2000,
+    data: {
+      target: 'next-turn', start: 0,
+      inserted: [{
+        id: 'm-continue', role: 'user', source: { kind: 'plugin:dsh-client-auto-continue' },
+        content: [{ type: 'text', text: '继续' }],
+      }],
+    },
+  })
+  assert.equal(dispatch.currentPending(), null)
+  tracker.dispose()
+})

@@ -8,6 +8,7 @@ import { INJECTION_HEAD_MAX, INJECTION_REASONS, INJECTION_RETRY_MAX, INJECTION_T
 import type { SessionLinkRecord } from '../schema.ts'
 import type { StoreSet } from '../store/index.ts'
 import { findTaskTurn, resolveTurnTask } from './attribution.ts'
+import { classifyTurnEnd } from './turn-end.ts'
 
 export interface InjectionEventLike {
   seq?: number
@@ -54,7 +55,7 @@ export interface TurnReplyInjectorDeps {
 export type InjectionOutcome =
   | { status: 'injected'; sessionId: string; taskId: string; turnId: string; seq: number; truncated: boolean }
   | { status: 'deduped'; sessionId: string }
-  | { status: 'skipped'; sessionId: string; reason: 'not_work_session' | 'reason_not_allowed' | 'pending_interaction' | 'no_turn' | 'commander_session' | 'no_text' | 'task_inactive' }
+  | { status: 'skipped'; sessionId: string; reason: 'not_work_session' | 'reason_not_allowed' | 'pending_interaction' | 'no_turn' | 'commander_session' | 'no_text' | 'task_inactive' | 'awaiting_auto_continue' }
 
 /** 「补投回报」结果：只重投回复，不改任务状态（仍由指挥官 commander_task_report 收尾）。 */
 export type RepairOutcome =
@@ -261,6 +262,12 @@ export function createTurnReplyInjector(deps: TurnReplyInjectorDeps) {
     // 工作会话都不再打扰指挥官（用户 2026-11-18 口径）。
     if (task.status !== 'running' && task.status !== 'review') {
       return { status: 'skipped', sessionId, reason: 'task_inactive' }
+    }
+    // 2026-12-29 方案 B：可恢复异常结束 / 无可见输出 / error / max-tokens / silent 由 auto-continue 同轮续跑，
+    // 不注入「本轮无文本回复」去诱发指挥官自动续派（契约：auto-continue-recovery-contract-patch.md §3）。
+    const classification = classifyTurnEnd(event, events)
+    if (classification.recovery !== undefined) {
+      return { status: 'skipped', sessionId, reason: 'awaiting_auto_continue' }
     }
     if (isPendingApproval(events)) {
       metrics.pendingSkipped += 1

@@ -145,6 +145,8 @@ export async function reconcileRunningTask(
 ): Promise<{ outcome: 'reviewed' | 'skipped' | 'failed'; message?: string }> {
   const task = deps.stores.tasks.get(taskId)
   if (task === undefined || task.status !== 'running') return { outcome: 'skipped' }
+  // 恢复中子态由 auto-continue watchdog 负责；这里不要抢先补 review（否则 watchdog/通知丢失）。
+  if (task.awaitingAutoContinue !== undefined) return { outcome: 'skipped' }
   const sessionId = task.primarySessionId ?? ''
   if (sessionId === '') return { outcome: 'skipped' }
   const now = deps.now ?? (() => Date.now())

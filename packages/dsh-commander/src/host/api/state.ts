@@ -5,7 +5,7 @@ import type { CommanderActivity } from '../session/commander-events.ts'
 import type { BindingView, CommanderStatus } from '../session/binding.ts'
 import type { StoreSet } from '../store/index.ts'
 import type { CordisContext, SessionsQueryService } from '../dsh-types.ts'
-import type { BoardReadMap, ConclusionTag, ReportOutcome, TaskDependencyFact, TaskRecord, WorkspacePermissionPreset, WorkspaceRecord } from '../schema.ts'
+import type { AwaitingAutoContinue, BoardReadMap, ConclusionTag, ReportOutcome, TaskDependencyFact, TaskRecord, WorkspacePermissionPreset, WorkspaceRecord } from '../schema.ts'
 import { WORK_SESSIONS_MAX } from '../config.ts'
 import { panelPresence } from './panel.ts'
 import { capabilitySummary } from '../dispatch/capability.ts'
@@ -108,6 +108,8 @@ export interface TaskView {
   pendingDispatch: boolean
   /** 回合结束自动进 review、报告未整理时的「待报」标记（review 子态）。 */
   reportPending?: { since: number; sessionId?: string }
+  /** 回合异常结束、等待 auto-continue 同轮续跑的「恢复中」子态（running 子态；旧 Host 缺省）。 */
+  awaitingAutoContinue?: AwaitingAutoContinue
   /** 当前轮报告的结论关键词（≤5 个；由 commander_task_report 落库，旧记录/旧 Host 缺省 → 不显示关键词）。 */
   conclusionTags?: ConclusionTag[]
   /** 最近一次报告的 outcome；旧 Host 缺省。客户端据它显示「部分交付」角标（与证据计数一起派生 verdict）。 */
@@ -350,6 +352,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: TaskDe
     ...(task.acceptedBy !== undefined ? { acceptedBy: task.acceptedBy } : {}),
     pendingDispatch: dependencies?.pendingDispatchTaskId === task.id,
     ...(task.reportPending !== undefined ? { reportPending: task.reportPending } : {}),
+    ...(task.awaitingAutoContinue !== undefined ? { awaitingAutoContinue: task.awaitingAutoContinue } : {}),
     ...(task.reportSummary?.conclusionTags !== undefined && task.reportSummary.conclusionTags.length > 0
       ? { conclusionTags: task.reportSummary.conclusionTags }
       : {}),

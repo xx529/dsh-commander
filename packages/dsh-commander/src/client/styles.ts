@@ -1084,6 +1084,7 @@ ${WORKSPACE_CARD_TONE_CSS_LIGHT}
   border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 55%, transparent);
 }
 .dshc-board-badge[data-tone='running'] { color: var(--dshc-col-running); border-color: var(--dshc-col-running); }
+.dshc-board-badge[data-tone='recovering'] { color: var(--dsw-alias-state-warn-primary); border-color: var(--dsw-alias-state-warn-primary); }
 .dshc-board-badge[data-tone='failed'] { color: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); }
 .dshc-foreign-card { gap: 5px; }
 .dshc-foreign-card-meta {

@@ -300,6 +300,14 @@ test('review card shows the pending-report badge only for the auto-review sub-st
   assert.match(cardBody(), /data-report-pending=\{reportPending \? 'true' : 'false'\}/u)
 })
 
+test('running card shows the recovering badge only for awaitingAutoContinue (2026-12-29)', () => {
+  assert.match(SOURCE, /isAutoContinueRecoveringTask\(task\)/u)
+  assert.match(SOURCE, /data-tone="recovering"/u)
+  assert.match(SOURCE, /board\.card\.recovering/u)
+  assert.match(SOURCE, /board\.card\.recoveringHint/u)
+  assert.match(cardBody(), /data-recovering=\{recovering \? 'true' : 'false'\}/u)
+})
+
 test('per-card density feeds the motion signature while global density keeps resetKey', () => {
   const signature = between(SOURCE, 'const motionSignature', 'useBoardMotion')
   // 单卡切换：有效密度进签名 → 触发一次 FLIP 事务。

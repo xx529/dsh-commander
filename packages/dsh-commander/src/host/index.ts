@@ -56,6 +56,7 @@ import { buildTaskRoundsSummary } from './query/task-rounds.ts'
 import { createRoundAnchorRecorder } from './tasks/round-anchors.ts'
 import { createSessionReconciler } from './tasks/session-reconcile.ts'
 import { createSessionStoppedNotifier, type SessionStoppedNotifier } from './tasks/session-stopped-notice.ts'
+import { createRecoveryExhaustedNotifier, type RecoveryExhaustedNotifier } from './tasks/recovery-exhausted-notice.ts'
 import { createRotationService } from './rotation/service.ts'
 import { createRotationRedirector } from './rotation/redirect.ts'
 import { setSessionToolAudit } from './rotation/tool-audit.ts'
@@ -300,11 +301,24 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       emitTaskChange(latest, undefined, workTimeline ?? null)
     })
   }
+  // 自动继续接管时作废待确认派发卡（dispatchService 在下方创建，晚绑定）。
+  let invalidatePendingForAutoContinue: ((taskId: string) => void) | undefined
+  // watchdog 通知投递器在 deliverer 创建后赋值（晚绑定，回调都只会在 apply 完成后触发）。
+  let recoveryExhaustedNotice: RecoveryExhaustedNotifier | undefined
   const workStatusTracker = createWorkStatusTracker({
     ctx,
     stores,
     now: () => Date.now(),
     onTaskChanged: (task) => broadcastTaskChange(task),
+    onAutoContinueTakeover: (taskId) => { invalidatePendingForAutoContinue?.(taskId) },
+    notifyRecoveryExhausted: async (task, info) => {
+      await recoveryExhaustedNotice?.notify({
+        task,
+        sessionId: info.sessionId,
+        reason: info.reason,
+        at: info.at,
+      })
+    },
   })
   /** 只推 {taskId,status} 时看板/详情页要等重启才更新（用户 2026-11-18 反馈）：统一推整行。 */
   const broadcastTaskRow = (taskId: string): void => {
@@ -399,6 +413,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       await workStatusTracker.reconcile(taskId, sessionId)
     },
   })
+  invalidatePendingForAutoContinue = (taskId) => { dispatchService.invalidateTask(taskId) }
   // 3.5) 会话读取缓存预热：严格后台、延迟、单飞；失败只记指标，不阻塞启动。
   const sessionPrewarm = createSessionPrewarm({ ctx, stores, logger })
   // 4) binding（启动不 resume；未绑定 → unbound）
@@ -514,6 +529,10 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   sessionStoppedNotice = createSessionStoppedNotifier({ deliverer, logger })
   const stoppedNotice = sessionStoppedNotice
   ctx.effect(() => () => stoppedNotice.dispose())
+  // 5a-1b) watchdog「自动继续未接管」通知：独立 source kind；只提示，不自动重派。
+  recoveryExhaustedNotice = createRecoveryExhaustedNotifier({ deliverer, logger })
+  const recoveryNotice = recoveryExhaustedNotice
+  ctx.effect(() => () => recoveryNotice.dispose())
   // 5a00) 人操作任务状态变更：非 running 取消/验收/归档静默攒到下一轮 pre-step；
   // running 取消立即走 deliverContextMessage 触发一轮（不新增投递通道）。
   const statusNotices = createTaskStatusNotices({

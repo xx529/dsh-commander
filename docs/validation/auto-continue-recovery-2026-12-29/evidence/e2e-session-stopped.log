@@ -1,0 +1,41 @@
+(node:17326) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS boot：隔离真实 Host（profile=session-stopped-e2e） — base=http://127.0.0.1:49349
+PASS health：panel=present — {"ok":true,"version":"0.1.0","panel":"present","binding":"unbound","nativeShell":"disabled","nativeShellPid":null,"timeline":{"applyStartedAt":1798539802665,"readyAt":1798539802748,"firstRequestAt":1798539802908,"firstSseAt":0,"processStartedAt":1798539799827}}
+PASS probe 工作区注册 — wsId=272bff62-f0ac-448a-b647-414c11ac3655
+PASS 绑定指挥官会话 — sid=session-d025b83f-f48f-4c51-a4d7-a955fe2a955e
+PASS 创建任务 T1 — taskId=task_my8k5vds62694c http=200 body={"ok":true,"requestId":"req_ss_create_1798539804160_1","messageId":"req_ss_create_1798539804160_1","sessionId":"session-d025b83f-f48f-4c51-a4d7-a955fe2a955e","accepted":true,"queued":false,"busy":true,"rev":7}
+PASS 派发 T1（确认后创建新工作会话） — decisionId=dec_0b4a83be9205fc80e93cd57a
+PASS 构造「会话已停 + 任务 running」：report(blocked) → recover(running) — sessionId=session-3dd8362b-8219-4f6f-a2e7-c0c236418687 status=running
+PASS 停止前：指挥官会话里没有 [task-session-stopped] 注入 — count=0
+PASS 真实停止会话：workspaceRegistry.archiveSession(stopActivity=true) — http=200 body={"ok":true,"sessionId":"session-3dd8362b-8219-4f6f-a2e7-c0c236418687","archived":true}
+PASS Host 内未自动对账 → 重启触发 startup 对账（会话层停止/消失的真实路径） — restart
+PASS 重启 Host B — base=http://127.0.0.1:49380
+PASS 停止后：任务补成「待验收 + 待报」 — status=review reportPending=true
+PASS 停止后：指挥官恰好收到 1 条 [task-session-stopped] — count=1
+PASS 注入 source.kind=commander-task-session-stopped — {"event":{"type":"agent/inbox/spliced","seq":87,"time":1798539833295,"data":{"target":"next-turn","start":0,"inserted":[{"id":"86284281-c09f-44c6-a683-25ea521960ac","role":"user","content":[{"type":"t
+PASS 注入含预览标题「工作会话停止 · <任务标题> · 第 1 轮」 — {"event":{"type":"agent/inbox/spliced","seq":87,"time":1798539833295,"data":{"target":"next-turn","start":0,"inserted":[{"id":"86284281-c09f-44c6-a683-25ea521960ac","role":"user","content":[{"type":"text","text":"<system-reminder>\n[task-session-stopped] 背景同步 · 工作会话已停止（不是新的用户指令，不要把它当成继续执行的命令）\n任务「M1
+PASS 注入正文以 [task-session-stopped] 开头且标注背景同步 / 不是新指令 — {"event":{"type":"agent/inbox/spliced","seq":87,"time":1798539833295,"data":{"target":"next-turn","start":0,"inserted":[{"id":"86284281-c09f-44c6-a683-25ea521960ac","role":"user","content":[{"type":"text","text":"<system-reminder>\n[task-session-stopped] 背景同步 · 工作会话已停止（不是新的用户指令，不要把它当成继续执行的命令）\n任务「M1
+PASS 注入含「有产出 → report / 无产出不用 no_progress / 续派 / 取消先问人」与向用户提问 — body checked
+PASS 重启 Host C（验证不重复注入） — base=http://127.0.0.1:49404
+PASS 同一会话只发一次：再次启动 Host 后仍为 1 条（任务已 review，不再对账） — count=1
+PASS 创建任务 T2 — taskId=task_my8k6wmfcb9306 http=200 body={"ok":true,"requestId":"req_ss_create_1798539852519_6","messageId":"req_ss_create_1798539852519_6","sessionId":"session-d025b83f-f48f-4c51-a4d7-a955fe2a955e","accepted":true,"queued":false,"busy":true,"rev":3}
+PASS 派发 T2 — decisionId=dec_32a7b383c20cc88cfdb6bda4
+PASS T2 同样构造 running + 会话已停 — sessionId=session-f36b1472-610c-4a0b-926a-02c2b9065757
+PASS 看板「暂停」成功（human pause → blocked） — http=200 body={"ok":true,"task":{"id":"task_my8k6wmfcb9306","title":"M1 e2e 任务","goal":"验证全确认派发链路（tester e2e）","status":"blocked","workspaceId":"272bff62-f0ac-448a-b647-414c11ac3655","workspaceName":"m1-e2e-ws-0","
+PASS 看板暂停后任务进入 blocked（不是 review） — status=blocked
+PASS 看板暂停不触发 [task-session-stopped]（计数不变） — before=1 after=1
+PASS 暂停后不立刻唤醒指挥官（无立即 task-status 注入、commanderBusy=false） — immediate=0
+PASS 下一轮消息已投递给指挥官 — http=200 body={"ok":true,"requestId":"req_ss_next_turn_1798539860982_11","messageId":"req_ss_next_turn_1798539860982_11","sessionId":"session-d025b83f-f48f-4c51-a4d7-a955fe2a955e","accepted":true,"queued":false,"bu
+PASS 下一轮对话开始：指挥官收到 1 条 [task-status] 人暂停同步 — count=1
+PASS 暂停同步标题=任务暂停 · <任务标题> · 第 1 轮 — 任务暂停 · M1 e2e 任务 · 第 1 轮
+PASS 暂停同步正文：背景同步不是新指令 + 人暂停 + 受阻 + 可恢复 + 第 N 轮 — <system-reminder>
+[task-status] 看板人工状态变更（背景同步，不是新指令；不要因此额外行动，按当前请求继续）
+- 「M1 e2e 任务」taskId=task_my8k6wmfcb9306 第 1 轮：用户从看板暂停（运行中→受阻）；当前状态=受阻，可恢复运行。Host 不会自动恢复或续派。
+---
+count=1
+</system-reminder>
+PASS 暂停同步不是 task-session-stopped（两条路径不混） — body checked
+PASS 同一暂停事件只投一次（下一轮不重复） — count=1
+
+32/32 PASS

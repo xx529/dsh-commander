@@ -287,6 +287,9 @@ export async function transitionTask(deps: TransitionTaskDeps, input: Transition
     for (const key of Object.keys(extra)) {
       if ((extra as Record<string, unknown>)[key] === undefined) delete (next as unknown as Record<string, unknown>)[key]
     }
+    // 「恢复中」只属于 running 子态；任何离开 running 的迁移（review/blocked/cancel/...）以及
+    // queued/blocked → running 的开始都清掉（旧的恢复子态不能跨状态携带）。
+    if (next.status !== 'running' || current.status !== 'running') delete next.awaitingAutoContinue
     if (!('timeline' in extra)) {
       next.timeline = [...current.timeline, {
         at,

@@ -191,6 +191,7 @@ export async function handleTaskGet(deps: ApiDeps, taskId: string): Promise<Json
         ...(task.acceptNote !== undefined ? { acceptNote: task.acceptNote } : {}),
         ...(task.acceptedBy !== undefined ? { acceptedBy: task.acceptedBy } : {}),
         ...(task.reportPending !== undefined ? { reportPending: task.reportPending } : {}),
+        ...(task.awaitingAutoContinue !== undefined ? { awaitingAutoContinue: task.awaitingAutoContinue } : {}),
         ...(task.archivedFrom !== undefined ? { archivedFrom: task.archivedFrom } : {}),
       },
       acceptance: task.acceptance,
@@ -256,6 +257,7 @@ function taskSummary(deps: ApiDeps, task: import('../../schema.ts').TaskRecord) 
     ...(task.acceptNote !== undefined ? { acceptNote: task.acceptNote } : {}),
     ...(task.acceptedBy !== undefined ? { acceptedBy: task.acceptedBy } : {}),
     ...(task.reportPending !== undefined ? { reportPending: task.reportPending } : {}),
+    ...(task.awaitingAutoContinue !== undefined ? { awaitingAutoContinue: task.awaitingAutoContinue } : {}),
     ...(task.archivedAt !== undefined ? { archivedAt: task.archivedAt } : {}),
   }
 }

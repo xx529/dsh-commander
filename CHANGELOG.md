@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.37 — 2026-12-29
+
+### 修复（自动继续与 commander 重复派发冲突：恢复中子态 + 派发单飞）
+
+- **现场根因**：意外 error 回合 `turn/end` 同时被两方当"该继续"：commander 无条件 `running→review(+reportPending)` 并注入 `[session-reply] 本轮无文本回复`，指挥官 LLM 按提示词续派；`dsh-client-auto-continue` 0.24.1 同秒按 reason 排程 3s 后 `agent.followup("继续")`，并会把续跑消息 `prepend` 到 next-turn 队首，抢占已排队的 commander 第 N+1 轮 brief。两者互不可见（插件无 pending 查询；commander 只查 task.status）。2026-12-29 实测 task_my8g7bow5aa4b1 复现：16:33:46 turn1 error → 16:33:49 自动继续 → 16:35:08 续派 round2(queued) → 16:35:12 prepend 抢占 → turn3 被记成 round2 running，round2 brief 一直未消费。诊断报告：`docs/analysis/2026-12-29-auto-continue-dispatch-conflict.md`。
+- **契约**：新增 `docs/architecture/auto-continue-recovery-contract-patch.md`（方案 B；九状态/五列/人验收权限不变；不改 DSH 宿主或第三方插件）。产品语义：**异常续跑归 auto-continue，commander 只负责正常收尾与人工下一轮**。
+- **turn/end 分类（A）**：`trigger/turn-end.ts` 把 `error` / `max-tokens` / `no-visible-output` 与「有 assistant 活动但无可见 text」的 `completed` 判为可恢复；其余（可见文本 completed、无 assistant 活动、aborted、blocked）保持原 `running→review`。可恢复结束不再 `running→review`、不写 `reportPending`，改为 `running` 子态 `awaitingAutoContinue {since, sessionId, turn?, reason, claimedAt?}`（`TaskRecord` 加法字段，仅 running 有效；离开 running 的迁移自动清除），timeline 记「回合异常结束，等待自动继续（同一轮）」，round 不变。
+- **不再诱发续派**：`createTurnReplyInjector` 对可恢复 turn/end 新增 skip `awaiting_auto_continue`，不再投递 `[session-reply] 本轮无文本回复`；正常可见完成仍同旧注入。
+- **派发前权威门禁（A）**：新增 `dispatch/session-gate.ts`，firstCall 推荐候选确定后 + finishDispatch 写盘前对 attach 目标检查 `agent.status==='running'`（`session_busy`）与 `agent.inbox.nextTurn/nextStep` 非空（`session_queued`）；`mode=new` 跳过。忙碌/排队时不生成确认卡、不写 task。`commander_task_steer` 不变。
+- **queued→running 归属（A）**：不再任意 `turn/start` 翻转。`handleWorkSessionEvent` 处理 `user/message`：`source.rpcId === 本轮 DispatchRecord.requestId` 才 `queued→running`；`turn/start` 在 session 事件能定位该 turn prompt 时要求 rpcId 匹配（旧记录 fallback brief 原文），auto-continue 的 `source.kind=plugin:…` prompt 取不到 → 保持 queued；完全读不到事件时保留旧兜底。`backfill`/`reconcile` 同样按当前 dispatch prompt 归属（无归属不补 running）。
+- **同轮恢复认领（B）**：`agent/inbox/spliced` 插入 `source.kind='plugin:dsh-client-auto-continue'` 或对应 `user/message` → `awaitingAutoContinue.claimedAt`（同轮、不增 round）；随后 `turn/start` 清 `awaitingAutoContinue`（timeline「自动继续已接管，同轮继续运行」），成功 `completed`+可见输出才 review。订阅 `user/message`、`agent/inbox/spliced` 走既有 `session/event` 流。
+- **watchdog + 通知（B）**：`createWorkStatusTracker` 新增 per-task watchdog（默认 120_000ms；可由 `watchdogMs` 覆盖），进入恢复中/每次 source 认领重排；到点若 `agent.status==='running'` 或 inbox 非空则重排，否则 `running→review + reportPending`（timeline「自动继续未接管…」）并投 `[task-auto-continue-exhausted]`（`tasks/recovery-exhausted-notice.ts`，source.kind `commander-task-auto-continue-exhausted`，背景同步、先问用户、**不自动重派**）。`session-reconcile` 跳过 `awaitingAutoContinue` 任务，避免抢先补 review。新增 preview label `task-auto-continue-exhausted`（`自动继续未接管`）。
+- **单飞 / 确认卡失效（A+B）**：`createDispatchService` 增加 in-flight owner（`taskId:round`），并发确认同一 decision / 同轮派发只有一个进 `finishDispatch`，败者 `rejected code='dispatch_in_flight'`；owner 结束释放。进入恢复中或观察到 auto-continue inbox source → `dispatchService.invalidateTask(taskId)` 清 pending 确认并广播（旧卡点击 `decision_expired`）。派发 owner = `task.dispatchId`+`round`；prompt token = `requestId`。
+- **UX**：`TaskView`/detail/taskSummary 加法字段 `awaitingAutoContinue`；看板 running 卡显示「恢复中」徽标（`board.card.recovering` 中英，data-tone=`recovering`，仅 `running && awaitingAutoContinue`；旧 Host 缺省不显示）。提示词新增 4b-1：恢复中不要重派、收到 `[task-auto-continue-exhausted]` 先问用户。
+- **验证**：typecheck PASS；全量 **1398/1398**（+20 新用例：异常原因分类、inbox/skill 归属、watchdog/重排、单飞并发、确认卡失效、门禁三态、回放 seq81–121 等）；build / verify-bundle PASS（client 1,319,443 B / window 1,199,080 B）；全量 client harness **38 脚本 / 1454 checks / 0 FAIL**；e2e m1 **56/56**、m23 **32/32**、session-stopped **32/32**；`m23` 与回归全绿。报告与证据 `docs/validation/auto-continue-recovery-2026-12-29/`。
+- **部署**：Host + Client 均改（新增 `lib/host/trigger/turn-end.js` / `dispatch/session-gate.js` / `tasks/recovery-exhausted-notice.js` 等）；安装 v0.5.37 后需用户手动**完全退出并重开 DSH** 生效；未自动重启。
+
 ## 0.5.36 — 2026-12-29
 
 ### 修复（运行中卡底部时间 = 当前轮开始时间；底部悬停操作条对齐）

@@ -342,6 +342,21 @@ export interface ReportPending {
   sessionId?: string
 }
 
+/** 2026-12-29：可恢复异常回合结束后的「恢复中」子态（running 子态，不是第 10 个状态）。
+ *  auto-continue 负责异常续跑；只有它接管并正常收尾、或 watchdog 判定未接管后才离开 running。 */
+export interface AwaitingAutoContinue {
+  /** 本轮可恢复 turn/end 的时间（每次新异常结束刷新）。 */
+  since: number
+  /** 工作会话 id。 */
+  sessionId: string
+  /** 异常结束的 turn 编号（有则带）。 */
+  turn?: number
+  /** 归类原因（用于展示/通知；不是 DSH 原始 reason 的逐字复制）。 */
+  reason?: 'error' | 'max-tokens' | 'no-visible-output' | 'silent'
+  /** 观察到 auto-continue 的 inbox source 插入/认领的时间（同轮恢复，不增 round）。 */
+  claimedAt?: number
+}
+
 /** 每轮回报锚点：轮次 → 指挥官会话里那条注入消息（messageId / turn / seq）。 */
 export type TaskRoundAnchorKind = 'report' | 'continue'
 
@@ -399,6 +414,8 @@ export interface TaskRecord {
   reportMaterials?: ReportMaterial[]
   /** 工作会话回合结束自动进 review、报告未整理时的「待报」标记；report/离开 review 时清除。 */
   reportPending?: ReportPending
+  /** 回合异常结束、等待 auto-continue 同轮续跑时的「恢复中」子态（仅 running 有效；离开 running 清除）。 */
+  awaitingAutoContinue?: AwaitingAutoContinue
   /** 指挥官在 draft/派发前落库的能力需求建议；spawn 一律以最新值为准。 */
   capabilityNeeds?: string[]
   capabilities?: CapabilityPlan
@@ -789,6 +806,14 @@ export const isReportPending: Validator<ReportPending> = (value) =>
   isNumber(value.since) &&
   isOptional(isString)(value.sessionId)
 
+export const isAwaitingAutoContinue: Validator<AwaitingAutoContinue> = (value) =>
+  isObject(value) &&
+  isNumber(value.since) &&
+  isString(value.sessionId) &&
+  (value.turn === undefined || isNumber(value.turn)) &&
+  (value.reason === undefined || isEnum(['error', 'max-tokens', 'no-visible-output', 'silent'] as const)(value.reason)) &&
+  (value.claimedAt === undefined || isNumber(value.claimedAt))
+
 export const isTaskRoundAnchor: Validator<TaskRoundAnchor> = (value) =>
   isObject(value) &&
   (value.kind === 'report' || value.kind === 'continue') &&
@@ -860,6 +885,7 @@ export const isTaskRecord: Validator<TaskRecord> = (value) =>
   isOptional(isReportSummary)(value.reportSummary) &&
   isOptional(isArrayOf(isReportMaterial))(value.reportMaterials) &&
   isOptional(isReportPending)(value.reportPending) &&
+  isOptional(isAwaitingAutoContinue)(value.awaitingAutoContinue) &&
   (value.capabilityNeeds === undefined || (isArrayOf(isString)(value.capabilityNeeds) && value.capabilityNeeds.length <= 10)) &&
   isOptional(isCapabilityPlan)(value.capabilities) &&
   isOptional(isObject)(value.progress) &&

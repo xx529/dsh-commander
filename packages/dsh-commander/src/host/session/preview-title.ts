@@ -23,6 +23,7 @@ export const INJECTION_PREVIEW_LABELS = {
   'dispatch-timeout': '确认超时',
   'session-reply': '任务回报',
   'task-session-stopped': '工作会话停止',
+  'task-auto-continue-exhausted': '自动继续未接管',
   'task-paused': '任务暂停',
   'commander-handoff': '轮换简报',
   'board-edit': '看板改动',
@@ -116,6 +117,13 @@ export function buildTaskReplyPreviewTitle(subject?: PreviewSubject, round?: num
  */
 export function buildSessionStoppedPreviewTitle(subject?: PreviewSubject, round?: number): string {
   return buildInjectionPreviewTitle('task-session-stopped', subject, '', round ?? 1)
+}
+
+/**
+ * watchdog 判定自动继续未接管后的预览标题：`自动继续未接管 · <任务标题> · 第 N 轮`。
+ */
+export function buildRecoveryExhaustedPreviewTitle(subject?: PreviewSubject, round?: number): string {
+  return buildInjectionPreviewTitle('task-auto-continue-exhausted', subject, '', round ?? 1)
 }
 
 /**

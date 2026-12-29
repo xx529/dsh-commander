@@ -4,6 +4,7 @@ import {
   INJECTION_PREVIEW_LABELS,
   PREVIEW_TITLE_OBJECT_MAX,
   buildInjectionPreviewTitle,
+  buildRecoveryExhaustedPreviewTitle,
   buildSessionStoppedPreviewTitle,
   buildTaskDependenciesPreviewTitle,
   buildTaskPausedPreviewTitle,
@@ -66,6 +67,7 @@ test('every injection kind follows the shared 类型 · 任务名 · 第 N 轮 t
     'dispatch-timeout': '确认超时 · 任务名',
     'session-reply': '任务回报 · 任务名',
     'task-session-stopped': '工作会话停止 · 任务名',
+    'task-auto-continue-exhausted': '自动继续未接管 · 任务名',
     'task-paused': '任务暂停 · 任务名',
     'commander-handoff': '轮换简报 · 任务名',
     'board-edit': '看板改动 · 任务名',
@@ -83,6 +85,7 @@ test('every injection kind follows the shared 类型 · 任务名 · 第 N 轮 t
     buildInjectionPreviewTitle('dispatch-timeout', object, '', 7),
     buildTaskReplyPreviewTitle(object, 7),
     buildSessionStoppedPreviewTitle(object, 3),
+    buildRecoveryExhaustedPreviewTitle(object, 5),
     buildTaskPausedPreviewTitle(object, 2),
     buildTaskDependenciesPreviewTitle([{ taskId: 't1', title: '任务名', at: 1, round: 4 }]),
   ]
@@ -91,6 +94,7 @@ test('every injection kind follows the shared 类型 · 任务名 · 第 N 轮 t
     '确认超时 · 任务名 · 第 7 轮',
     '任务回报 · 任务名 · 第 7 轮',
     '工作会话停止 · 任务名 · 第 3 轮',
+    '自动继续未接管 · 任务名 · 第 5 轮',
     '任务暂停 · 任务名 · 第 2 轮',
     '依赖变更 · 任务名 · 第 4 轮',
   ])

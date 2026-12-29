@@ -433,6 +433,8 @@ export interface TaskView {
   pendingDispatch?: boolean
   /** 回合结束自动进 review、报告未整理时的「待报」标记（review 子态）。 */
   reportPending?: { since?: number; sessionId?: string }
+  /** 回合异常结束、等待 auto-continue 同轮续跑的「恢复中」子态（running 子态；旧 Host 缺省）。 */
+  awaitingAutoContinue?: { since?: number; sessionId?: string; turn?: number; reason?: string; claimedAt?: number }
   /** 当前轮报告的结论关键词（≤5 个；旧记录/旧 Host 缺省 → 不显示关键词行）。 */
   conclusionTags?: ConclusionTagView[]
   /** 待验收卡每轮摘要（Host 加法；旧 Host 缺省 → Client 回退旧静态轮次显示）。 */

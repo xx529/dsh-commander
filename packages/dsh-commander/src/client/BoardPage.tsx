@@ -20,7 +20,7 @@ import {
   filterBoardTasks, hasBoardFilter, boardFilterActiveCount, EMPTY_BOARD_FILTER,
   formatBoardTime, formatRoundWindow, formatRunDuration, formatRunDurationCompact, formatTokenCount, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   activeRoundStartOfCard,
-  archiveCount, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
+  archiveCount, isAutoContinueRecoveringTask, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
   toggleBoardWorkspaceSelection,
   BOARD_HIDDEN_STORAGE_KEY, boardKeywordSegments, boardVisibleColumns, applyVisibleBoardColumnFr, normalizeBoardHidden,
@@ -2054,6 +2054,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                   // 未读标识只属于待验收列：本次进入 review 后还没打开过详情。
                   const unread = column.id === 'review' && isReviewTaskUnread(task, readState[task.id])
                   const reportPending = isReportPendingTask(task)
+                  const recovering = isAutoContinueRecoveringTask(task)
                   // C 方案（待验收专属）：标题下指标带结论徽章 + 底部结论关键词（≤5 个全部直列；旧记录无字段 → 不显示）。
                   // 待报卡已有既有「待报」徽标：conclusionVerdictOf 返回 undefined，不再显示「待整理」角标（第 4 轮去重）。
                   const historyVerdict = viewingHistory && roundView !== undefined
@@ -2072,6 +2073,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                   const cardBadges: ReactNode[] = []
                   // 回合已结束、报告尚未整理：待验收里最优先的动作提示（先于未读/待确认）。
                   if (reportPending) cardBadges.push(<span key="report" className="dshc-board-badge" data-tone="report" title={t('board.card.pendingReportHint')}>{t('board.card.pendingReport')}</span>)
+                  if (recovering) cardBadges.push(<span key="recovering" className="dshc-board-badge" data-tone="recovering" title={t('board.card.recoveringHint')}>{t('board.card.recovering')}</span>)
                   if (unread) cardBadges.push(<span key="unread" className="dshc-board-badge" data-tone="unread" title={t('board.card.unreadHint')}>{t('board.card.unread')}</span>)
                   if (hasPendingDispatch(task, pendingTaskIds)) cardBadges.push(<span key="pending" className="dshc-board-badge" data-tone="pending">{t('board.card.pendingConfirm')}</span>)
                   if (task.pendingContinue === true) cardBadges.push(<span key="continue" className="dshc-board-badge" data-tone="continue">{t('board.card.continueDispatch')}</span>)
@@ -2094,6 +2096,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                     data-status={task.status ?? ''}
                     data-unread={unread ? 'true' : 'false'}
                     data-report-pending={reportPending ? 'true' : 'false'}
+                    data-recovering={recovering ? 'true' : 'false'}
                     data-pending-dispatch={hasPendingDispatch(task, pendingTaskIds) ? 'true' : 'false'}
                     data-req-match={reqMatch ? 'true' : 'false'}
                     data-session-match={sessionMatch ? 'true' : 'false'}

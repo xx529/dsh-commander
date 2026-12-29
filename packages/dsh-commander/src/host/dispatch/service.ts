@@ -21,6 +21,7 @@ import { deriveDecisionId } from '../store/base.ts'
 import { gatingMet, gatingWaitingFor, edgeMode } from '../tasks/dependencies.ts'
 import { transitionTask, type TransitionTaskResult } from '../tasks/state-machine.ts'
 import { occupyingTask, sessionBusyMessage } from '../tasks/session-occupancy.ts'
+import { checkDispatchSessionGate } from './session-gate.ts'
 
 /** 派发事务内的状态机失败：抛出以触发 SQLite 回滚，外层再映射成 rejected。 */
 class DispatchTransitionFailure extends Error {
@@ -285,6 +286,8 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
   // 每次创建确认卡时读取当前配置：设置页改「派发确认超时（分钟）」后，新卡立即按新值计时（无需重启）。
   const decisions = createDecisionStore({ ttlMs: () => dispatchConfirmTimeoutMs(config().jev), now })
   const cache = createResultCache({ now })
+  /** 单飞 owner：同一 task/同一 round 同时只允许一个 finishDispatch 在途（并发确认/自动派发）。 */
+  const inFlightDispatchOwners = new Set<string>()
 
   const notifyPending = (): void => {
     deps.onPendingDispatch?.(currentPending())
@@ -298,6 +301,23 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
   }
 
   const rejected = (code: string, message: string): DispatchTaskResult => ({ status: 'rejected', code, message })
+
+  const withDispatchOwner = async (
+    taskId: string,
+    round: number,
+    run: () => Promise<DispatchTaskResult>,
+  ): Promise<DispatchTaskResult> => {
+    const key = `${taskId}\u0000${round}`
+    if (inFlightDispatchOwners.has(key)) {
+      return rejected('dispatch_in_flight', `task '${taskId}' 第 ${round} 轮已有派发在途；请等待该派发结束，不要并发重派`)
+    }
+    inFlightDispatchOwners.add(key)
+    try {
+      return await run()
+    } finally {
+      inFlightDispatchOwners.delete(key)
+    }
+  }
 
   const finishDispatch = async (input: {
     task: TaskRecord
@@ -324,6 +344,14 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
     if (input.target.mode === 'attach' && (input.target.sessionId ?? '') !== '') {
       const occupant = occupyingTask(deps.stores, input.target.sessionId as string, input.task.id)
       if (occupant !== undefined) return rejected('invalid_target', sessionBusyMessage(input.target.sessionId as string, occupant))
+      // 2026-12-29 方案 B：权威门禁 —— live agent.status / nextTurn+nextStep inbox / 刚可恢复结束。
+      const gate = await checkDispatchSessionGate({
+        ctx: deps.ctx,
+        stores: deps.stores,
+        sessionId: input.target.sessionId as string,
+        now: now(),
+      })
+      if (gate !== undefined) return rejected(gate.code, gate.message)
     }
     const spawn = await spawnDispatch({
       ctx: deps.ctx,
@@ -846,6 +874,17 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
       mapped,
       max: DISPATCH_CANDIDATES_MAX,
     })
+    // 2026-12-29 方案 B：推荐目标是 attach 时先过权威门禁（live agent / inbox / 刚可恢复结束）。
+    // 不生成确认卡、不写 task；若目标会话正忙，指挥官可换候选或稍后重试。
+    if (computed.recommendation.mode === 'attach' && (computed.recommendation.sessionId ?? '') !== '') {
+      const gate = await checkDispatchSessionGate({
+        ctx: deps.ctx,
+        stores: deps.stores,
+        sessionId: computed.recommendation.sessionId as string,
+        now: now(),
+      })
+      if (gate !== undefined) return rejected(gate.code, gate.message)
+    }
     const scores = computeJevScores(jev.ok ? jev.answers ?? {} : {})
     const thresholds = resolveJevThresholds(config().jev)
     const reason = needsConfirmationReason({ jevOk: jev.ok, scores, pWorkspaceThreshold: thresholds.workspace, pSessionThreshold: thresholds.session })
@@ -900,7 +939,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           contextSnapshot: contextSnapshotOf(context, timestamp),
         }
         const autoUserRequest = pickUserRequest(task, undefined, stringOrUndefined(args.userRequest), timestamp)
-        return finishDispatch({
+        return withDispatchOwner(task.id, targetRound, () => finishDispatch({
           task,
           decision: autoDecision,
           target: computed.recommendation,
@@ -910,7 +949,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           ...(requestedSessionTitle !== undefined ? { sessionTitle: requestedSessionTitle } : {}),
           ...(effectiveNeeds !== undefined ? { capabilityNeeds: effectiveNeeds } : {}),
           ...(autoUserRequest !== undefined ? { userRequest: autoUserRequest } : {}),
-        })
+        }))
       }
     }
     const decisionId = deriveDecisionId(task.id, requestId)
@@ -1116,7 +1155,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           return rejected('invalid_prompt', 'prompt is required: compose the working session message yourself (Host sends it verbatim, no template and no clipping)')
         }
         const userRequest = pickUserRequest(task, decision.userRequest, stringOrUndefined(args.userRequest), decision.createdAt)
-        const result = await finishDispatch({
+        const result = await withDispatchOwner(task.id, expectedRound, () => finishDispatch({
           task,
           decision,
           target,
@@ -1125,7 +1164,7 @@ export function createDispatchService(deps: DispatchServiceDeps): DispatchServic
           prompt,
           ...(userRequest !== undefined ? { userRequest } : {}),
           ...(requestedSessionTitle !== undefined ? { sessionTitle: requestedSessionTitle } : {}),
-        })
+        }))
         if (requestId !== undefined) cache.set(requestId, result)
         return result
       }
