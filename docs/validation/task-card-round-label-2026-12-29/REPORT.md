@@ -91,7 +91,17 @@
 
 ## 5. 发布与安装
 
-（待发布后补齐：版本、commit/tag、GitHub Release 资产 SHA、desktop 安装结果与安装哈希校验、生效方式。）
+- **版本**：`0.5.37 → 0.5.38`（`packages/dsh-commander/package.json`）。
+- **实现提交 / tag**：`424b0c204f39a89be4b0c5a5ff34c8c3bae236bb`（`fix(board): 任务卡第 1 轮也显示轮次标签 — v0.5.38`）；annotated tag `v0.5.38`（tag object `22137916986a1f1f31cf52ffbf62f663763ca579` → commit `424b0c2…`；`git cat-file -t`=`tag`，`evidence/refs.txt`）；`master` 与 tag 已 push。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.38>（`evidence/gh-release-view.json`）。
+- **Release 资产**（下载到 `/tmp/gh-release-0.5.38-download/` 的 SHA256 与本地一致：`evidence/download-sha256.txt` / `evidence/assets-sha256.txt`）：
+  - `dsh-commander-0.5.38-release.tgz` — SHA256 `73b3f49768ded57e574f0d0be7afe495b2a204e352101aa59b2e37720c4dbb19`（3,229,858 B；122 files；解包 `version 0.5.38`、无 `scripts.prepare`；包内 `lib/client.js` / `lib/window.js` / native shell 哈希与仓库构建逐项一致，`evidence/package-check.txt`）。
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（native 未改）。
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`。
+- **desktop 安装**：旧包（0.5.37）备份到 `/tmp/dsh-commander-before-release-0.5.38/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（`changed=true, application=applied, warnings=[]`）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.38/dsh-commander-0.5.38-release.tgz` → `enabled=true, version=0.5.38, application=restart-required, restartReason=unmanaged-plugin, warnings=[], nextStep=Tell the user to restart DSH…`。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.38`、无 `scripts.prepare`、profile spec 指向 v0.5.38 release tarball；安装目录 `lib/client.js` (`282d8c9b…`) / `lib/window.js` (`c2ce7d0d…`) / native shell (`ad975b38…`) 与仓库构建逐项一致（Host 未改）。
+- **生效方式**：**仅 Client 改动**（`BoardPage.tsx`；Host / native 未改）→ 安装完成后先**手动硬刷新（⌘R）**即可加载新 Client；若仍显示旧行为，再**手动完全退出并重开 DSH**。**未自动重启**、未创建任何重启/定时任务、未杀 DSH 进程。
+- 实现提交之后另有 docs(validation) 提交，仅补本节与 `release-notes.md`/证据文件，不改代码/版本。
 
 ## 6. 结论关键词
 

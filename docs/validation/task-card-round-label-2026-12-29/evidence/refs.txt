@@ -1,0 +1,8 @@
+commit: 424b0c204f39a89be4b0c5a5ff34c8c3bae236bb
+tag object: 22137916986a1f1f31cf52ffbf62f663763ca579
+tag deref: 424b0c204f39a89be4b0c5a5ff34c8c3bae236bb
+refs:
+424b0c204f39a89be4b0c5a5ff34c8c3bae236bb	refs/heads/master
+22137916986a1f1f31cf52ffbf62f663763ca579	refs/tags/v0.5.38
+424b0c204f39a89be4b0c5a5ff34c8c3bae236bb	refs/tags/v0.5.38^{}
+tag type: tag

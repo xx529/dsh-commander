@@ -1,0 +1,17 @@
+installed version: dsh-commander 0.5.38
+scripts.prepare present: False
+20:    "dsh-commander": "https://github.com/xx529/dsh-commander/releases/download/v0.5.38/dsh-commander-0.5.38-release.tgz",
+88:        "dsh-commander"
+--- hashes (installed vs repo) ---
+282d8c9b4120541cf02c4d4019b48ff4290d93eea026ec836458da2a4d66583b  installed/lib/client.js
+282d8c9b4120541cf02c4d4019b48ff4290d93eea026ec836458da2a4d66583b  repo/lib/client.js
+c2ce7d0d21e390ca2869164a2e8fc1bb3181e7c442e885dcddf96d765f915a89  installed/lib/window.js
+c2ce7d0d21e390ca2869164a2e8fc1bb3181e7c442e885dcddf96d765f915a89  repo/lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  installed/native/dist/darwin-arm64/dsh-commander-shell
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  repo/native/dist/darwin-arm64/dsh-commander-shell
+--- profile spec ---
+dependencies.dsh-commander = https://github.com/xx529/dsh-commander/releases/download/v0.5.38/dsh-commander-0.5.38-release.tgz
+--- plugin install result (plugin_manager) ---
+remove_bundle: changed=true, application=applied, warnings=[]
+install_bundle: enabled=true, version=0.5.38, application=restart-required, restartReason=unmanaged-plugin, warnings=[], nextStep=Tell the user to restart DSH to apply this change
+automatic DSH restart: NOT performed (per user instruction / repo rule)

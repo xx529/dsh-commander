@@ -1,0 +1,8 @@
+release tarball: dsh-commander-0.5.38-release.tgz
+size: 3229858 bytes
+files: 122
+version: 0.5.38
+scripts.prepare: removed
+282d8c9b4120541cf02c4d4019b48ff4290d93eea026ec836458da2a4d66583b  package/lib/client.js
+c2ce7d0d21e390ca2869164a2e8fc1bb3181e7c442e885dcddf96d765f915a89  package/lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  package/native/dist/darwin-arm64/dsh-commander-shell
