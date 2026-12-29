@@ -1,0 +1,3 @@
+bf7698132170c372e67b3a8056eb82d3d0186205	refs/tags/v0.5.40
+0532c1c4ccf71f18ad2b7c8d1aa650f75b4a3944	refs/tags/v0.5.40^{}
+0532c1c4ccf71f18ad2b7c8d1aa650f75b4a3944	refs/heads/master

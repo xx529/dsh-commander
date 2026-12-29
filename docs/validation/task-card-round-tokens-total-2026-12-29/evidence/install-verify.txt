@@ -1,0 +1,16 @@
+installed package: dsh-commander 0.5.40
+scripts.prepare present: False
+--- profile dependency ---
+20:    "dsh-commander": "https://github.com/xx529/dsh-commander/releases/download/v0.5.40/dsh-commander-0.5.40-release.tgz",
+88:        "dsh-commander"
+--- sha256 installed vs repo build ---
+9a8ed207bd5e1f55f747f91b663aedcfbbffb4bd34f8c85eb32f319ce0f3f538  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+503098b8f3dfc114069642c85337ecfe6b60999e0a61e99485a112c101b5493b  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+11a357217b6700afca227f18ed24ea3123de06af42f7dc9c7b1fccfe4f37bf56  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/query/task-runtime.js
+bec22808ba37dfe526dfe1c74c90c6726d627beda240764c5b2cd853f01ba771  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/session/session-records.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+9a8ed207bd5e1f55f747f91b663aedcfbbffb4bd34f8c85eb32f319ce0f3f538  packages/dsh-commander/lib/client.js
+503098b8f3dfc114069642c85337ecfe6b60999e0a61e99485a112c101b5493b  packages/dsh-commander/lib/window.js
+11a357217b6700afca227f18ed24ea3123de06af42f7dc9c7b1fccfe4f37bf56  packages/dsh-commander/lib/host/query/task-runtime.js
+bec22808ba37dfe526dfe1c74c90c6726d627beda240764c5b2cd853f01ba771  packages/dsh-commander/lib/host/session/session-records.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell

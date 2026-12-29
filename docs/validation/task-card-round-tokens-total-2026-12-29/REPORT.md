@@ -96,7 +96,16 @@
 
 ## 5. 发布与安装
 
-（发布后由脚本填充：commit/tag/Release/安装/哈希）
+- **版本**：`0.5.39 → 0.5.40`（`packages/dsh-commander/package.json:3`）。
+- **提交与 tag**：实现提交 `0532c1c4ccf71f18ad2b7c8d1aa650f75b4a3944`（`fix(board): 任务卡本轮 token = 主会话 + 子 agent + teammate 合计 — v0.5.40`）；annotated tag `v0.5.40`（tag object `bf7698132170c372e67b3a8056eb82d3d0186205` → `0532c1c`，`git cat-file -t` = tag）；`master` 与 tag 已 push（`evidence/refs-lsremote.txt`）。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.40>（`evidence/gh-release-view.json`）。
+- **Release 资产**（回下载 SHA 与本地一致：`evidence/assets-sha256.txt` / `evidence/download-sha256.txt`）：
+  - `dsh-commander-0.5.40-release.tgz` — SHA256 `10a6cd0b78d4501308fa712ee6c55a2eb475f2f0f54bfebe077be95e6c7db464`（3,342,416 B；122 files；解包 `version 0.5.40`、**无 `scripts.prepare`**；包内 `lib/client.js 9a8ed207…` / `lib/window.js 503098b8…` / `lib/host/query/task-runtime.js 11a35721…` / `lib/host/session/session-records.js bec22808…` / native shell `ad975b38…` 与仓库构建逐项一致，`evidence/package-check.txt`）。
+  - `dsh-commander-shell-darwin-arm64` — SHA256 `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（native 未改）。
+  - `dsh-commander-shell-darwin-arm64.sha256` — SHA256 `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`。
+- **desktop profile 安装**：旧版 0.5.39 备份到 `/tmp/dsh-commander-before-release-0.5.40/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（changed=true, application=restart-required, warnings=[]）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.40/dsh-commander-0.5.40-release.tgz` → `enabled=true, version=0.5.40, application=restart-required, restartReason=unmanaged-plugin, warnings=[]`；**未自动重启**。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.40`、无 `scripts.prepare`、profile dependency 指向 v0.5.40 release tarball；`lib/client.js` / `lib/window.js` / `lib/host/query/task-runtime.js` / `lib/host/session/session-records.js` / native shell 五项 SHA 与仓库构建逐项一致。
+- **生效方式**：Host + Client 均改 → 用户**手动完全退出并重开 DSH（⌘Q 后重开）**生效；只硬刷新无法加载新的 Host 字段；未创建任何重启任务/定时脚本。
 
 ## 6. 未验证 / 风险
 
