@@ -1,0 +1,15 @@
+(node:37449) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+== RAW /commander/tasks/:id (handler shape) ==
+task: task_mya7ajja77b6a9 running round 2 version 12
+comments.length = 2
+   {"id":"cmt_mya9iusx9b8f4a","author":"user","round":1,"status":"review","parentId":null,"at":1798642867569,"notifiedAt":1798642868128}
+   {"id":"cmt_mya9jlx26c3961","author":"commander","round":1,"status":"review","parentId":"cmt_mya9iusx9b8f4a","at":1798642902710,"notifiedAt":null}
+timeline comment projections = comment/user/round1 ; comment_reply/commander/round1
+== normalizeTaskDetail(raw) ==
+has comments? false | norm.comments = undefined
+normalized timeline comment projections = 2
+CommentTray 读法 (norm.comments ?? []).length = 0 → 显示空态「还没有评论」
+== fetchTaskDetail (真实 client 请求/解包；loopback 返回真实 handler shape) ==
+ok = true
+data.comments = undefined | (data.comments ?? []).length = 0 | timeline comment projections = 2

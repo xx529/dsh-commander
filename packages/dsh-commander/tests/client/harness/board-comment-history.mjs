@@ -18,6 +18,7 @@ import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createTranslate } from '../../../src/client/locales.ts'
+import { normalizeTaskDetail } from '../../../src/client/state.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 function depRequire() {
@@ -77,6 +78,8 @@ const board = registrations.find(entry => entry.options.name === 'main')
 if (board === undefined) throw new Error('board slot not registered')
 
 const t = createTranslate('zh')
+// 真实 bug 夹具（2026-12-30 只读快照）：任务 running 第 2 轮，comments 是第 1 轮 review 的两条真实评论。
+const liveFixture = JSON.parse(readFileSync(new URL('../fixtures/task-mya7ajja77b6a9-comments.json', import.meta.url), 'utf8'))
 const checks = []
 function check(name, ok, detail = '') {
   checks.push({ name, ok: Boolean(ok) })
@@ -110,15 +113,18 @@ let commentImpl = async (taskId, text) => ({
 })
 const getTaskDetail = async (taskId) => {
   detailCalls += 1
+  // 关键：走真实 client 的 normalizeTaskDetail（而不是 mock 直接返回 { comments } 的假形状）。
+  // 真实 GET detail 的 comments 在顶层；normalizeTaskDetail 漏字段时这里就会只剩下 timeline 投影。
+  const detailOf = (taskRow) => normalizeTaskDetail({ ok: true, task: taskRow, acceptance: [], timeline: [], comments: commentsForDetail(), sessions: [], rev: 1 })
   if (taskId === 'task_arch') {
-    return { ok: true, data: { task: { ...archiveTask, status: 'archived' }, acceptance: [], timeline: [], comments: commentsForDetail(), sessions: [] } }
+    return { ok: true, data: detailOf({ ...archiveTask, status: 'archived' }) }
   }
   if (detailFailuresBeforeOk > 0) {
     detailFailuresBeforeOk -= 1
     return { ok: false, failure: { ok: false, code: 'internal', message: detailError } }
   }
   if (detailMode === 'error') return { ok: false, failure: { ok: false, code: 'internal', message: detailError } }
-  return { ok: true, data: { task, acceptance: [], timeline: [], comments: commentsForDetail(), sessions: [] } }
+  return { ok: true, data: detailOf(task) }
 }
 
 let view
@@ -418,6 +424,26 @@ await wait(280)
 check('在底部 + 新回复属于最后一串：不出现 pill，滚到最新并高亮', q('[data-action="comment-new-replies"]') === null
   && q('.dshc-ct-msg[data-comment-id="cmt_auto_reply"]')?.getAttribute('data-fresh') === 'true' && scroller.scrollTop === 600,
   `scrollTop=${scroller.scrollTop} pill=${q('[data-action="comment-new-replies"]') !== null}`)
+
+// ============================================================================
+// 7.5) 真实 bug 回归：task_mya7ajja77b6a9 的 comments 在 round 1 / status review，
+//      任务已 running 第 2 轮；detail.comments 必须经过 normalizeTaskDetail 保留下来。
+// ============================================================================
+comments = liveFixture.comments.map(item => ({ ...item }))
+detailMode = 'ok'
+detailCalls = 0
+view = baseView({ ...task, id: liveFixture.task.id, title: liveFixture.task.title, status: liveFixture.task.status, round: liveFixture.task.round, version: liveFixture.task.version, updatedAt: liveFixture.task.updatedAt })
+await mountFresh()
+await openTray()
+check('真实回归（task_mya7ajja77b6a9）：round 1 评论在 running 第 2 轮仍显示，不是空态', q('[data-role="comment-composer"]')?.getAttribute('data-comment-phase') === 'ready'
+  && qa('.dshc-ct-msg').length === 2 && q('.dshc-ct-empty') === null && q('.dshc-ct-count')?.textContent === '2',
+  `phase=${q('[data-role="comment-composer"]')?.getAttribute('data-comment-phase')} msgs=${qa('.dshc-ct-msg').length} empty=${q('.dshc-ct-empty') !== null}`)
+check('真实回归：评论正文 + 第 1 轮 chip + 评论时 · 待验收（评论 status=review，当前 running）', (q('.dshc-ct-msg')?.textContent ?? '').includes('同时做两件事')
+  && q('.dshc-ct-ctx')?.textContent === '第 1 轮' && (q('.dshc-ct-was')?.textContent ?? '').includes('评论时 · 待验收'))
+check('真实回归：只有 1 个讨论串，指挥官回复挂在用户评论下', qa('.dshc-ct-thread').length === 1
+  && q('.dshc-ct-msg[data-author="commander"][data-reply="true"]') !== null
+  && q('.dshc-ct-replies [data-comment-id="cmt_mya9jlx26c3961"]') !== null)
+check('真实回归：CommentTray 确实通过 getTaskDetail → normalizeTaskDetail 取到了 comments', detailCalls === 1)
 
 // ============================================================================
 // 8) 空态 / 错误 + 重试（重新挂载，避免上一次的已加载状态）

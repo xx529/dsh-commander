@@ -736,6 +736,9 @@ export function normalizeTaskDetail(payload: unknown): TaskDetailView {
       : null,
     dispatches: arrayOfRecords(record.dispatches) as unknown as NonNullable<TaskDetailView['dispatches']>,
     timeline: arrayOfRecords(record.timeline),
+    // 任务卡评论区的数据源：detail.comments（时间线里的评论投影只是 timeline 的一部分）。
+    // 漏掉这一行会让 CommentTray 拿到 undefined → 空态，而 TaskModal 的 timeline 仍能看到评论。
+    comments: arrayOfRecords(record.comments) as unknown as NonNullable<TaskDetailView['comments']>,
     sessions: arrayOfRecords(record.sessions),
     boardEdits: arrayOfRecords(record.boardEdits) as BoardEditView[],
     ...(typeof record.archivedAt === 'number' ? { archivedAt: record.archivedAt } : {}),

@@ -9,6 +9,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { DICTIONARIES } from '../../src/client/locales.ts'
+import { normalizeTaskDetail } from '../../src/client/state.ts'
+import { mergeTaskTimeline } from '../../src/host/tasks/comments.ts'
 import {
   COMMENT_THREAD_STEP, COMMENT_THREAD_WINDOW, commentThreadsOf, commentWindow, formatCommentFullTime, formatCommentTime, sortComments,
 } from '../../src/client/comment-history.ts'
@@ -159,4 +161,45 @@ test('新增评论区 i18n：zh/en 双份且带插值；日期 helper 被 tray �
   assert.match(tray, /formatCommentTime\(/u)
   assert.match(tray, /formatCommentFullTime\(/u)
   assert.match(tray, /aria-label=\{t\('board\.comment\.timeAria'/u)
+})
+
+
+test('真实 bug 回归：detail.comments 在顶层，normalizeTaskDetail 不能丢；第 1 轮评论在任务 running 第 2 轮仍可见', () => {
+  const fixture = JSON.parse(readFileSync(new URL('./fixtures/task-mya7ajja77b6a9-comments.json', import.meta.url), 'utf8')) as {
+    task: { id: string; title: string; status: string; round: number; version: number; updatedAt: number }
+    comments: TaskCommentView[]
+  }
+  // handler `handleTaskGet` 的响应形状：comments 与 timeline 并列在顶层（不在 task 里）。
+  const raw = {
+    ok: true,
+    task: { ...fixture.task },
+    acceptance: [],
+    timeline: [],
+    comments: fixture.comments,
+    sessions: [],
+    rev: 1,
+  }
+  const detail = normalizeTaskDetail(raw)
+  assert.equal(Object.hasOwn(detail, 'comments'), true, 'normalizeTaskDetail 必须保留 comments')
+  assert.equal(detail.comments?.length, 2, '两条真实评论不能变成 undefined/[]')
+  assert.deepEqual(detail.comments?.map(c => c.id), ['cmt_mya9iusx9b8f4a', 'cmt_mya9jlx26c3961'])
+  assert.equal(detail.task?.status, 'running')
+  assert.equal(detail.task?.round, 2)
+  // 评论写入时是第 1 轮 review；任务现在第 2 轮 running —— 照常显示，不按当前轮过滤。
+  assert.equal(detail.comments?.[0]?.round, 1)
+  assert.equal(detail.comments?.[0]?.status, 'review')
+  assert.equal(detail.comments?.[1]?.parentId, 'cmt_mya9iusx9b8f4a')
+  assert.equal(detail.comments?.[1]?.author, 'commander')
+
+  const threads = commentThreadsOf(detail.comments ?? [])
+  assert.equal(threads.length, 1)
+  assert.equal(threads[0]?.root.id, 'cmt_mya9iusx9b8f4a')
+  assert.deepEqual(threads[0]?.replies.map(c => c.id), ['cmt_mya9jlx26c3961'])
+  // 与 TaskModal timeline 用同一套 comments 投影（评论 + 回复共 2 条）。
+  const projected = mergeTaskTimeline({ timeline: [], comments: detail.comments ?? [] })
+  assert.deepEqual(projected.map(t => t.type), ['comment', 'comment_reply'])
+
+  // 缺省 / 老响应：仍安全默认 []，不把 undefined 漏给 CommentTray。
+  assert.deepEqual(normalizeTaskDetail({}).comments, [])
+  assert.deepEqual(normalizeTaskDetail({ comments: null }).comments, [])
 })

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.55 — 2026-12-30
+
+### 修复（任务卡评论区空态：detail 的 comments 被 `normalizeTaskDetail` 丢弃）
+
+- **用户实测**：任务详情时间线有评论（`task_mya7ajja77b6a9`：「调研 MiniCPM-o 5.5 架构、实时推理与智能体设计」，round 1 的两条评论在任务 running 第 2 轮仍可见），任务卡评论区却显示「还没有评论，写下第一条吧。」。
+- **根因**：`GET /commander/tasks/:id` 的响应里 `comments` 与 `timeline` 并列在**顶层**（`handleTaskGet`：`comments: task.comments ?? []`），`timeline` 已含评论投影（`mergeTaskTimeline`）所以 `TaskModal` 时间线能看到；但客户端 `normalizeTaskDetail` 的白名单只拷了 `timeline` 等字段，**漏了 `comments`** → `store.getTaskDetail` 返回的 `TaskDetailView.comments === undefined` → `CommentTray` 的 `detail.comments ?? []` 得 `[]` → 空态。与评论 round/status、任务的 running/round 2、缓存 key、SSE 都无关；`CommentTray` 不按轮次过滤。
+- **修复**：`src/client/state.ts` 的 `normalizeTaskDetail` 增加 `comments: arrayOfRecords(record.comments)`（缺省/非法 → `[]`）。只改这一处生产逻辑；CommentTray / 其它 UI 行为、v0.5.52/v0.5.53 改动均未动。
+- **测试**：新增真实夹具 `tests/client/fixtures/task-mya7ajja77b6a9-comments.json`（从只读 sqlite 快照取的 2 条真实评论：round 1 / status review；任务 running round 2）与 1 条 `normalizeTaskDetail` 回归单测；`tests/client/harness/board-comment-history.mjs` 的 mock `getTaskDetail` 改为**走真实 `normalizeTaskDetail`**（此前 mock 直接返回 `{ comments }`，掩盖了本 bug），新增「真实回归」场景 → **57/57**。全量单测 / 集成 / client **1478/1478 PASS**；typecheck、build、build:native、verify-bundle、全量 harness 通过；修复前后复现证据与真实任务截图见 `docs/validation/task-comment-history-detail-fix-2026-12-30/REPORT.md`。
+- 发布与 desktop 安装见 `docs/validation/release-v0.5.55-2026-12-30/REPORT.md`；安装后需手动完全退出并重开 DSH 生效。
+
 ## 0.5.54 — 2026-12-30
 
 ### 新增（任务卡评论区历史评论：按已确认设计实现 + 用户两处调整）
