@@ -1,0 +1,2 @@
+713f00def7c6401ca2ea8956f5a8beee76bd684eb12a39212b807ad012fd5f9d  downloaded-release.tgz
+713f00def7c6401ca2ea8956f5a8beee76bd684eb12a39212b807ad012fd5f9d  dsh-commander-0.5.54-release.tgz
