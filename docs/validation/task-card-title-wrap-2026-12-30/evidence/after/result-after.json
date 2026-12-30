@@ -1,0 +1,7013 @@
+{
+  "mode": "after",
+  "viewport": {
+    "detailed-1440-dark": {
+      "w": 1440,
+      "h": 1200,
+      "sw": 1440
+    },
+    "compact-1440-dark": {
+      "w": 1440,
+      "h": 1200,
+      "sw": 1440
+    },
+    "detailed-1024-dark": {
+      "w": 1024,
+      "h": 1000,
+      "sw": 1024
+    },
+    "detailed-1920-dark": {
+      "w": 1920,
+      "h": 1200,
+      "sw": 1920
+    }
+  },
+  "summaries": {
+    "detailed-1440-dark": [
+      {
+        "id": "t-short",
+        "status": "proposed",
+        "lines": 1,
+        "texts": [
+          "短标题"
+        ],
+        "widths": [
+          45
+        ],
+        "available": 196.39,
+        "firstFill": 0.23,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 178
+      },
+      {
+        "id": "t-medium-proposed",
+        "status": "proposed",
+        "lines": 1,
+        "texts": [
+          "补齐标题换行的窄列回归样例"
+        ],
+        "widths": [
+          195
+        ],
+        "available": 196.39,
+        "firstFill": 0.99,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 178
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "lines": 2,
+        "texts": [
+          "排队中：整理跨实例协议测试",
+          "记录"
+        ],
+        "widths": [
+          195,
+          30
+        ],
+        "available": 196.41,
+        "firstFill": 0.99,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 198
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "lines": 2,
+        "texts": [
+          "修复任务卡标题被强制平衡折",
+          "成两行的问题"
+        ],
+        "widths": [
+          195,
+          90
+        ],
+        "available": 196.41,
+        "firstFill": 0.99,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 251
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "lines": 1,
+        "texts": [
+          "等待确认后续派发"
+        ],
+        "widths": [
+          120
+        ],
+        "available": 196.39,
+        "firstFill": 0.61,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 199
+      },
+      {
+        "id": "t-research",
+        "status": "review",
+        "lines": 2,
+        "texts": [
+          "调研 dsh-commander 跨实",
+          "例的 Agent 协议与架构"
+        ],
+        "widths": [
+          186.52,
+          155.08
+        ],
+        "available": 196.41,
+        "firstFill": 0.95,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 285
+      },
+      {
+        "id": "t-done",
+        "status": "done",
+        "lines": 2,
+        "texts": [
+          "已完成：任务卡标题自然换行",
+          "修复与回归验证"
+        ],
+        "widths": [
+          195,
+          105
+        ],
+        "available": 196.39,
+        "firstFill": 0.99,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 198
+      },
+      {
+        "id": "t-long",
+        "status": "done",
+        "lines": 2,
+        "texts": [
+          "调研 dsh-commander 跨实",
+          "例的 Agent 协议与架构，并"
+        ],
+        "widths": [
+          186.52,
+          185.08
+        ],
+        "available": 196.39,
+        "firstFill": 0.95,
+        "textWrap": "wrap",
+        "clamped": true,
+        "height": 198
+      }
+    ],
+    "compact-1440-dark": [
+      {
+        "id": "t-short",
+        "lines": 1,
+        "texts": [
+          "短标题"
+        ],
+        "widths": [
+          45
+        ],
+        "available": 196.39,
+        "firstFill": 0.23,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 101
+      },
+      {
+        "id": "t-medium-proposed",
+        "lines": 1,
+        "texts": [
+          "补齐标题换行的窄列回归样例"
+        ],
+        "widths": [
+          195
+        ],
+        "available": 196.39,
+        "firstFill": 0.99,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 101
+      },
+      {
+        "id": "t-queued",
+        "lines": 2,
+        "texts": [
+          "排队中：整理跨实例协议测试",
+          "记录"
+        ],
+        "widths": [
+          195,
+          30
+        ],
+        "available": 196.41,
+        "firstFill": 0.99,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 121
+      },
+      {
+        "id": "t-running",
+        "lines": 2,
+        "texts": [
+          "修复任务卡标题被强制平衡折",
+          "成两行的问题"
+        ],
+        "widths": [
+          195,
+          90
+        ],
+        "available": 196.41,
+        "firstFill": 0.99,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 144
+      },
+      {
+        "id": "t-blocked",
+        "lines": 1,
+        "texts": [
+          "等待确认后续派发"
+        ],
+        "widths": [
+          120
+        ],
+        "available": 196.39,
+        "firstFill": 0.61,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 101
+      },
+      {
+        "id": "t-research",
+        "lines": 2,
+        "texts": [
+          "调研 dsh-commander 跨实",
+          "例的 Agent 协议与架构"
+        ],
+        "widths": [
+          186.52,
+          155.08
+        ],
+        "available": 196.41,
+        "firstFill": 0.95,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 121
+      },
+      {
+        "id": "t-done",
+        "lines": 2,
+        "texts": [
+          "已完成：任务卡标题自然换行",
+          "修复与回归验证"
+        ],
+        "widths": [
+          195,
+          105
+        ],
+        "available": 196.39,
+        "firstFill": 0.99,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 121
+      },
+      {
+        "id": "t-long",
+        "lines": 2,
+        "texts": [
+          "调研 dsh-commander 跨实",
+          "例的 Agent 协议与架构，并"
+        ],
+        "widths": [
+          186.52,
+          185.08
+        ],
+        "available": 196.39,
+        "firstFill": 0.95,
+        "textWrap": "wrap",
+        "clamped": true,
+        "height": 121
+      }
+    ],
+    "detailed-1024-dark": [
+      {
+        "id": "t-short",
+        "lines": 1,
+        "texts": [
+          "短标题"
+        ],
+        "widths": [
+          42
+        ],
+        "available": 113.19,
+        "firstFill": 0.37,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 176
+      },
+      {
+        "id": "t-medium-proposed",
+        "lines": 2,
+        "texts": [
+          "补齐标题换行的窄",
+          "列回归样例"
+        ],
+        "widths": [
+          112,
+          70
+        ],
+        "available": 113.19,
+        "firstFill": 0.99,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 195
+      },
+      {
+        "id": "t-queued",
+        "lines": 2,
+        "texts": [
+          "排队中：整理跨实",
+          "例协议测试记录"
+        ],
+        "widths": [
+          112,
+          98
+        ],
+        "available": 113.2,
+        "firstFill": 0.99,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 221
+      },
+      {
+        "id": "t-running",
+        "lines": 2,
+        "texts": [
+          "修复任务卡标题被",
+          "强制平衡折成两行"
+        ],
+        "widths": [
+          112,
+          112
+        ],
+        "available": 113.2,
+        "firstFill": 0.99,
+        "textWrap": "wrap",
+        "clamped": true,
+        "height": 269
+      },
+      {
+        "id": "t-blocked",
+        "lines": 1,
+        "texts": [
+          "等待确认后续派发"
+        ],
+        "widths": [
+          112
+        ],
+        "available": 113.2,
+        "firstFill": 0.99,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 197
+      },
+      {
+        "id": "t-research",
+        "lines": 2,
+        "texts": [
+          "调研 dsh-",
+          "commander 跨实"
+        ],
+        "widths": [
+          63.02,
+          112.09
+        ],
+        "available": 113.2,
+        "firstFill": 0.56,
+        "textWrap": "wrap",
+        "clamped": true,
+        "height": 326
+      },
+      {
+        "id": "t-done",
+        "lines": 2,
+        "texts": [
+          "已完成：任务卡标",
+          "题自然换行修复与"
+        ],
+        "widths": [
+          112,
+          112
+        ],
+        "available": 113.19,
+        "firstFill": 0.99,
+        "textWrap": "wrap",
+        "clamped": true,
+        "height": 195
+      },
+      {
+        "id": "t-long",
+        "lines": 2,
+        "texts": [
+          "调研 dsh-",
+          "commander 跨实"
+        ],
+        "widths": [
+          63.02,
+          112.09
+        ],
+        "available": 113.19,
+        "firstFill": 0.56,
+        "textWrap": "wrap",
+        "clamped": true,
+        "height": 195
+      }
+    ],
+    "detailed-1920-dark": [
+      {
+        "id": "t-short",
+        "lines": 1,
+        "texts": [
+          "短标题"
+        ],
+        "widths": [
+          45
+        ],
+        "available": 292.39,
+        "firstFill": 0.15,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 178
+      },
+      {
+        "id": "t-medium-proposed",
+        "lines": 1,
+        "texts": [
+          "补齐标题换行的窄列回归样例"
+        ],
+        "widths": [
+          195
+        ],
+        "available": 292.39,
+        "firstFill": 0.67,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 178
+      },
+      {
+        "id": "t-queued",
+        "lines": 1,
+        "texts": [
+          "排队中：整理跨实例协议测试记录"
+        ],
+        "widths": [
+          225
+        ],
+        "available": 292.41,
+        "firstFill": 0.77,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 178
+      },
+      {
+        "id": "t-running",
+        "lines": 1,
+        "texts": [
+          "修复任务卡标题被强制平衡折成两行的问题"
+        ],
+        "widths": [
+          285
+        ],
+        "available": 292.41,
+        "firstFill": 0.97,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 208
+      },
+      {
+        "id": "t-blocked",
+        "lines": 1,
+        "texts": [
+          "等待确认后续派发"
+        ],
+        "widths": [
+          120
+        ],
+        "available": 292.39,
+        "firstFill": 0.41,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 199
+      },
+      {
+        "id": "t-research",
+        "lines": 2,
+        "texts": [
+          "调研 dsh-commander 跨实例的 Agent 协",
+          "议与架构"
+        ],
+        "widths": [
+          281.59,
+          60
+        ],
+        "available": 292.41,
+        "firstFill": 0.96,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 285
+      },
+      {
+        "id": "t-done",
+        "lines": 2,
+        "texts": [
+          "已完成：任务卡标题自然换行修复与回归验",
+          "证"
+        ],
+        "widths": [
+          285,
+          15
+        ],
+        "available": 292.39,
+        "firstFill": 0.97,
+        "textWrap": "wrap",
+        "clamped": false,
+        "height": 198
+      },
+      {
+        "id": "t-long",
+        "lines": 2,
+        "texts": [
+          "调研 dsh-commander 跨实例的 Agent 协",
+          "议与架构，并梳理任务卡标题在五列看板、"
+        ],
+        "widths": [
+          281.59,
+          285
+        ],
+        "available": 292.39,
+        "firstFill": 0.96,
+        "textWrap": "wrap",
+        "clamped": true,
+        "height": 198
+      }
+    ],
+    "forced": {
+      "164": [
+        {
+          "id": "t-short",
+          "lines": 1,
+          "firstFill": 0.39,
+          "textWrap": "wrap",
+          "available": 108,
+          "height": 19
+        },
+        {
+          "id": "t-medium-proposed",
+          "lines": 2,
+          "firstFill": 0.91,
+          "textWrap": "wrap",
+          "available": 108,
+          "height": 38
+        },
+        {
+          "id": "t-queued",
+          "lines": 2,
+          "firstFill": 0.91,
+          "textWrap": "wrap",
+          "available": 108,
+          "height": 38
+        },
+        {
+          "id": "t-running",
+          "lines": 2,
+          "firstFill": 0.91,
+          "textWrap": "wrap",
+          "available": 108,
+          "height": 38
+        },
+        {
+          "id": "t-blocked",
+          "lines": 2,
+          "firstFill": 0.91,
+          "textWrap": "wrap",
+          "available": 108,
+          "height": 38
+        },
+        {
+          "id": "t-research",
+          "lines": 2,
+          "firstFill": 0.58,
+          "textWrap": "wrap",
+          "available": 108,
+          "height": 38
+        },
+        {
+          "id": "t-done",
+          "lines": 2,
+          "firstFill": 0.91,
+          "textWrap": "wrap",
+          "available": 108,
+          "height": 38
+        },
+        {
+          "id": "t-long",
+          "lines": 2,
+          "firstFill": 0.58,
+          "textWrap": "wrap",
+          "available": 108,
+          "height": 38
+        }
+      ],
+      "208": [
+        {
+          "id": "t-short",
+          "lines": 1,
+          "firstFill": 0.28,
+          "textWrap": "wrap",
+          "available": 152,
+          "height": 19
+        },
+        {
+          "id": "t-medium-proposed",
+          "lines": 2,
+          "firstFill": 0.92,
+          "textWrap": "wrap",
+          "available": 152,
+          "height": 38
+        },
+        {
+          "id": "t-queued",
+          "lines": 2,
+          "firstFill": 0.92,
+          "textWrap": "wrap",
+          "available": 152,
+          "height": 38
+        },
+        {
+          "id": "t-running",
+          "lines": 2,
+          "firstFill": 0.92,
+          "textWrap": "wrap",
+          "available": 152,
+          "height": 38
+        },
+        {
+          "id": "t-blocked",
+          "lines": 1,
+          "firstFill": 0.74,
+          "textWrap": "wrap",
+          "available": 152,
+          "height": 19
+        },
+        {
+          "id": "t-research",
+          "lines": 2,
+          "firstFill": 0.94,
+          "textWrap": "wrap",
+          "available": 152,
+          "height": 38
+        },
+        {
+          "id": "t-done",
+          "lines": 2,
+          "firstFill": 0.92,
+          "textWrap": "wrap",
+          "available": 152,
+          "height": 38
+        },
+        {
+          "id": "t-long",
+          "lines": 2,
+          "firstFill": 0.94,
+          "textWrap": "wrap",
+          "available": 152,
+          "height": 38
+        }
+      ],
+      "252": [
+        {
+          "id": "t-short",
+          "lines": 1,
+          "firstFill": 0.23,
+          "textWrap": "wrap",
+          "available": 196,
+          "height": 20
+        },
+        {
+          "id": "t-medium-proposed",
+          "lines": 1,
+          "firstFill": 0.99,
+          "textWrap": "wrap",
+          "available": 196,
+          "height": 20
+        },
+        {
+          "id": "t-queued",
+          "lines": 2,
+          "firstFill": 0.99,
+          "textWrap": "wrap",
+          "available": 196,
+          "height": 40
+        },
+        {
+          "id": "t-running",
+          "lines": 2,
+          "firstFill": 0.99,
+          "textWrap": "wrap",
+          "available": 196,
+          "height": 40
+        },
+        {
+          "id": "t-blocked",
+          "lines": 1,
+          "firstFill": 0.61,
+          "textWrap": "wrap",
+          "available": 196,
+          "height": 20
+        },
+        {
+          "id": "t-research",
+          "lines": 2,
+          "firstFill": 0.95,
+          "textWrap": "wrap",
+          "available": 196,
+          "height": 40
+        },
+        {
+          "id": "t-done",
+          "lines": 2,
+          "firstFill": 0.99,
+          "textWrap": "wrap",
+          "available": 196,
+          "height": 40
+        },
+        {
+          "id": "t-long",
+          "lines": 2,
+          "firstFill": 0.95,
+          "textWrap": "wrap",
+          "available": 196,
+          "height": 40
+        }
+      ]
+    }
+  },
+  "checks": [],
+  "shots": [
+    "after-detailed-1440-dark.png",
+    "after-card-research.png",
+    "after-card-long.png",
+    "after-card-short.png",
+    "after-detailed-1440-light.png",
+    "after-compact-1440-dark.png",
+    "after-compact-card-research.png",
+    "after-detailed-1024-dark.png",
+    "after-detailed-1920-dark.png",
+    "after-card-research-1920.png"
+  ],
+  "cards": {
+    "detailed-1440-dark": [
+      {
+        "id": "t-short",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 252.39,
+          "h": 178,
+          "right": 281.39,
+          "bottom": 281
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "短标题",
+              "width": 45
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 20,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 20,
+          "scrollHeight": 20,
+          "clamped": false,
+          "firstFill": 0.23,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 42,
+          "y": 144,
+          "w": 196.39,
+          "h": 20,
+          "right": 238.39,
+          "bottom": 164
+        },
+        "headRect": {
+          "x": 42,
+          "y": 144,
+          "w": 226.39,
+          "h": 20,
+          "right": 268.39,
+          "bottom": 164
+        },
+        "toggleRect": {
+          "x": 242.39,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 268.39,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 42,
+          "y": 170,
+          "w": 226.39,
+          "h": 21,
+          "right": 268.39,
+          "bottom": 191
+        },
+        "footRect": {
+          "x": 42,
+          "y": 243,
+          "w": 226.39,
+          "h": 25,
+          "right": 268.39,
+          "bottom": 268
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "短标题"
+      },
+      {
+        "id": "t-medium-proposed",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 289,
+          "w": 252.39,
+          "h": 178,
+          "right": 281.39,
+          "bottom": 467
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "补齐标题换行的窄列回归样例",
+              "width": 195
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 20,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 20,
+          "scrollHeight": 20,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 42,
+          "y": 330,
+          "w": 196.39,
+          "h": 20,
+          "right": 238.39,
+          "bottom": 350
+        },
+        "headRect": {
+          "x": 42,
+          "y": 330,
+          "w": 226.39,
+          "h": 20,
+          "right": 268.39,
+          "bottom": 350
+        },
+        "toggleRect": {
+          "x": 242.39,
+          "y": 327,
+          "w": 26,
+          "h": 26,
+          "right": 268.39,
+          "bottom": 353
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 42,
+          "y": 356,
+          "w": 226.39,
+          "h": 21,
+          "right": 268.39,
+          "bottom": 377
+        },
+        "footRect": {
+          "x": 42,
+          "y": 429,
+          "w": 226.39,
+          "h": 25,
+          "right": 268.39,
+          "bottom": 454
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "补齐标题换行的窄列回归样例"
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 103,
+          "w": 252.41,
+          "h": 198,
+          "right": 563.8,
+          "bottom": 301
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "排队中：整理跨实例协议测试",
+              "width": 195
+            },
+            {
+              "text": "记录",
+              "width": 30
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.41,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 40,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 196.41
+        },
+        "titleRect": {
+          "x": 324.39,
+          "y": 144,
+          "w": 196.41,
+          "h": 40,
+          "right": 520.8,
+          "bottom": 184
+        },
+        "headRect": {
+          "x": 324.39,
+          "y": 144,
+          "w": 226.41,
+          "h": 40,
+          "right": 550.8,
+          "bottom": 184
+        },
+        "toggleRect": {
+          "x": 524.8,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 550.8,
+          "bottom": 167
+        },
+        "flagsRect": {
+          "x": 504.8,
+          "y": 116,
+          "w": 46,
+          "h": 22,
+          "right": 550.8,
+          "bottom": 138
+        },
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 324.39,
+          "y": 190,
+          "w": 226.41,
+          "h": 21,
+          "right": 550.8,
+          "bottom": 211
+        },
+        "footRect": {
+          "x": 324.39,
+          "y": 263,
+          "w": 226.41,
+          "h": 25,
+          "right": 550.8,
+          "bottom": 288
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "排队中：整理跨实例协议测试记录"
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 309,
+          "w": 252.41,
+          "h": 251,
+          "right": 563.8,
+          "bottom": 560
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "修复任务卡标题被强制平衡折",
+              "width": 195
+            },
+            {
+              "text": "成两行的问题",
+              "width": 90
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.41,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 40,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 196.41
+        },
+        "titleRect": {
+          "x": 324.39,
+          "y": 350,
+          "w": 196.41,
+          "h": 40,
+          "right": 520.8,
+          "bottom": 390
+        },
+        "headRect": {
+          "x": 324.39,
+          "y": 350,
+          "w": 226.41,
+          "h": 40,
+          "right": 550.8,
+          "bottom": 390
+        },
+        "toggleRect": {
+          "x": 524.8,
+          "y": 347,
+          "w": 26,
+          "h": 26,
+          "right": 550.8,
+          "bottom": 373
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 324.39,
+          "y": 396,
+          "w": 226.41,
+          "h": 44,
+          "right": 550.8,
+          "bottom": 440
+        },
+        "footRect": {
+          "x": 324.39,
+          "y": 522,
+          "w": 226.41,
+          "h": 25,
+          "right": 550.8,
+          "bottom": 547
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "修复任务卡标题被强制平衡折成两行的问题"
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "detailed",
+        "rect": {
+          "x": 593.8,
+          "y": 103,
+          "w": 252.39,
+          "h": 199,
+          "right": 846.19,
+          "bottom": 302
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "等待确认后续派发",
+              "width": 120
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 20,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 20,
+          "scrollHeight": 20,
+          "clamped": false,
+          "firstFill": 0.61,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 606.8,
+          "y": 144,
+          "w": 196.39,
+          "h": 20,
+          "right": 803.19,
+          "bottom": 164
+        },
+        "headRect": {
+          "x": 606.8,
+          "y": 144,
+          "w": 226.39,
+          "h": 20,
+          "right": 833.19,
+          "bottom": 164
+        },
+        "toggleRect": {
+          "x": 807.19,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 833.19,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 606.8,
+          "y": 170,
+          "w": 226.39,
+          "h": 21,
+          "right": 833.19,
+          "bottom": 191
+        },
+        "footRect": {
+          "x": 606.8,
+          "y": 264,
+          "w": 226.39,
+          "h": 25,
+          "right": 833.19,
+          "bottom": 289
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "等待确认后续派发"
+      },
+      {
+        "id": "t-research",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 876.19,
+          "y": 103,
+          "w": 252.41,
+          "h": 285,
+          "right": 1128.59,
+          "bottom": 388
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "调研 dsh-commander 跨实",
+              "width": 186.52
+            },
+            {
+              "text": "例的 Agent 协议与架构",
+              "width": 155.08
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.41,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 40,
+          "clamped": false,
+          "firstFill": 0.95,
+          "maxAvailable": 196.41
+        },
+        "titleRect": {
+          "x": 889.19,
+          "y": 144,
+          "w": 196.41,
+          "h": 40,
+          "right": 1085.59,
+          "bottom": 184
+        },
+        "headRect": {
+          "x": 889.19,
+          "y": 144,
+          "w": 226.41,
+          "h": 40,
+          "right": 1115.59,
+          "bottom": 184
+        },
+        "toggleRect": {
+          "x": 1089.59,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 1115.59,
+          "bottom": 167
+        },
+        "flagsRect": {
+          "x": 1079.59,
+          "y": 116,
+          "w": 36,
+          "h": 22,
+          "right": 1115.59,
+          "bottom": 138
+        },
+        "reviewRect": {
+          "x": 889.19,
+          "y": 263,
+          "w": 226.41,
+          "h": 83,
+          "right": 1115.59,
+          "bottom": 346
+        },
+        "roundWellRect": {
+          "x": 898.19,
+          "y": 270,
+          "w": 208.41,
+          "h": 27,
+          "right": 1106.59,
+          "bottom": 297
+        },
+        "conclKwRect": {
+          "x": 898.19,
+          "y": 303,
+          "w": 208.41,
+          "h": 36,
+          "right": 1106.59,
+          "bottom": 339
+        },
+        "metricsRect": {
+          "x": 889.19,
+          "y": 190,
+          "w": 226.41,
+          "h": 21,
+          "right": 1115.59,
+          "bottom": 211
+        },
+        "footRect": {
+          "x": 889.19,
+          "y": 352,
+          "w": 226.41,
+          "h": 23,
+          "right": 1115.59,
+          "bottom": 375
+        },
+        "hasReviewPanel": true,
+        "hasRoundWell": true,
+        "hasConclKw": true,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构"
+      },
+      {
+        "id": "t-done",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 1158.59,
+          "y": 103,
+          "w": 252.39,
+          "h": 198,
+          "right": 1410.98,
+          "bottom": 301
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "已完成：任务卡标题自然换行",
+              "width": 195
+            },
+            {
+              "text": "修复与回归验证",
+              "width": 105
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 40,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 1171.59,
+          "y": 144,
+          "w": 196.39,
+          "h": 40,
+          "right": 1367.98,
+          "bottom": 184
+        },
+        "headRect": {
+          "x": 1171.59,
+          "y": 144,
+          "w": 226.39,
+          "h": 40,
+          "right": 1397.98,
+          "bottom": 184
+        },
+        "toggleRect": {
+          "x": 1371.98,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 1397.98,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 1171.59,
+          "y": 190,
+          "w": 226.39,
+          "h": 21,
+          "right": 1397.98,
+          "bottom": 211
+        },
+        "footRect": {
+          "x": 1171.59,
+          "y": 263,
+          "w": 226.39,
+          "h": 25,
+          "right": 1397.98,
+          "bottom": 288
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "已完成：任务卡标题自然换行修复与回归验证"
+      },
+      {
+        "id": "t-long",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 1158.59,
+          "y": 309,
+          "w": 252.39,
+          "h": 198,
+          "right": 1410.98,
+          "bottom": 507
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "调研 dsh-commander 跨实",
+              "width": 186.52
+            },
+            {
+              "text": "例的 Agent 协议与架构，并",
+              "width": 185.08
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 160,
+          "clamped": true,
+          "firstFill": 0.95,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 1171.59,
+          "y": 350,
+          "w": 196.39,
+          "h": 40,
+          "right": 1367.98,
+          "bottom": 390
+        },
+        "headRect": {
+          "x": 1171.59,
+          "y": 350,
+          "w": 226.39,
+          "h": 40,
+          "right": 1397.98,
+          "bottom": 390
+        },
+        "toggleRect": {
+          "x": 1371.98,
+          "y": 347,
+          "w": 26,
+          "h": 26,
+          "right": 1397.98,
+          "bottom": 373
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 1171.59,
+          "y": 396,
+          "w": 226.39,
+          "h": 21,
+          "right": 1397.98,
+          "bottom": 417
+        },
+        "footRect": {
+          "x": 1171.59,
+          "y": 469,
+          "w": 226.39,
+          "h": 25,
+          "right": 1397.98,
+          "bottom": 494
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构，并梳理任务卡标题在五列看板、详细视图、紧凑视图、任务明细与回收站里的换行、截断、轮次面板和结论标签表现，输出修改前后截图与完整回归记录"
+      }
+    ],
+    "detailed-1440-light": [
+      {
+        "id": "t-short",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 252.39,
+          "h": 178,
+          "right": 281.39,
+          "bottom": 281
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "短标题",
+              "width": 45
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 20,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 20,
+          "scrollHeight": 20,
+          "clamped": false,
+          "firstFill": 0.23,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 42,
+          "y": 144,
+          "w": 196.39,
+          "h": 20,
+          "right": 238.39,
+          "bottom": 164
+        },
+        "headRect": {
+          "x": 42,
+          "y": 144,
+          "w": 226.39,
+          "h": 20,
+          "right": 268.39,
+          "bottom": 164
+        },
+        "toggleRect": {
+          "x": 242.39,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 268.39,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 42,
+          "y": 170,
+          "w": 226.39,
+          "h": 21,
+          "right": 268.39,
+          "bottom": 191
+        },
+        "footRect": {
+          "x": 42,
+          "y": 243,
+          "w": 226.39,
+          "h": 25,
+          "right": 268.39,
+          "bottom": 268
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "短标题"
+      },
+      {
+        "id": "t-medium-proposed",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 289,
+          "w": 252.39,
+          "h": 178,
+          "right": 281.39,
+          "bottom": 467
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "补齐标题换行的窄列回归样例",
+              "width": 195
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 20,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 20,
+          "scrollHeight": 20,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 42,
+          "y": 330,
+          "w": 196.39,
+          "h": 20,
+          "right": 238.39,
+          "bottom": 350
+        },
+        "headRect": {
+          "x": 42,
+          "y": 330,
+          "w": 226.39,
+          "h": 20,
+          "right": 268.39,
+          "bottom": 350
+        },
+        "toggleRect": {
+          "x": 242.39,
+          "y": 327,
+          "w": 26,
+          "h": 26,
+          "right": 268.39,
+          "bottom": 353
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 42,
+          "y": 356,
+          "w": 226.39,
+          "h": 21,
+          "right": 268.39,
+          "bottom": 377
+        },
+        "footRect": {
+          "x": 42,
+          "y": 429,
+          "w": 226.39,
+          "h": 25,
+          "right": 268.39,
+          "bottom": 454
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "补齐标题换行的窄列回归样例"
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 103,
+          "w": 252.41,
+          "h": 198,
+          "right": 563.8,
+          "bottom": 301
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "排队中：整理跨实例协议测试",
+              "width": 195
+            },
+            {
+              "text": "记录",
+              "width": 30
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.41,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 40,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 196.41
+        },
+        "titleRect": {
+          "x": 324.39,
+          "y": 144,
+          "w": 196.41,
+          "h": 40,
+          "right": 520.8,
+          "bottom": 184
+        },
+        "headRect": {
+          "x": 324.39,
+          "y": 144,
+          "w": 226.41,
+          "h": 40,
+          "right": 550.8,
+          "bottom": 184
+        },
+        "toggleRect": {
+          "x": 524.8,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 550.8,
+          "bottom": 167
+        },
+        "flagsRect": {
+          "x": 504.8,
+          "y": 116,
+          "w": 46,
+          "h": 22,
+          "right": 550.8,
+          "bottom": 138
+        },
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 324.39,
+          "y": 190,
+          "w": 226.41,
+          "h": 21,
+          "right": 550.8,
+          "bottom": 211
+        },
+        "footRect": {
+          "x": 324.39,
+          "y": 263,
+          "w": 226.41,
+          "h": 25,
+          "right": 550.8,
+          "bottom": 288
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "排队中：整理跨实例协议测试记录"
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 309,
+          "w": 252.41,
+          "h": 251,
+          "right": 563.8,
+          "bottom": 560
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "修复任务卡标题被强制平衡折",
+              "width": 195
+            },
+            {
+              "text": "成两行的问题",
+              "width": 90
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.41,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 40,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 196.41
+        },
+        "titleRect": {
+          "x": 324.39,
+          "y": 350,
+          "w": 196.41,
+          "h": 40,
+          "right": 520.8,
+          "bottom": 390
+        },
+        "headRect": {
+          "x": 324.39,
+          "y": 350,
+          "w": 226.41,
+          "h": 40,
+          "right": 550.8,
+          "bottom": 390
+        },
+        "toggleRect": {
+          "x": 524.8,
+          "y": 347,
+          "w": 26,
+          "h": 26,
+          "right": 550.8,
+          "bottom": 373
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 324.39,
+          "y": 396,
+          "w": 226.41,
+          "h": 44,
+          "right": 550.8,
+          "bottom": 440
+        },
+        "footRect": {
+          "x": 324.39,
+          "y": 522,
+          "w": 226.41,
+          "h": 25,
+          "right": 550.8,
+          "bottom": 547
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "修复任务卡标题被强制平衡折成两行的问题"
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "detailed",
+        "rect": {
+          "x": 593.8,
+          "y": 103,
+          "w": 252.39,
+          "h": 199,
+          "right": 846.19,
+          "bottom": 302
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "等待确认后续派发",
+              "width": 120
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 20,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 20,
+          "scrollHeight": 20,
+          "clamped": false,
+          "firstFill": 0.61,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 606.8,
+          "y": 144,
+          "w": 196.39,
+          "h": 20,
+          "right": 803.19,
+          "bottom": 164
+        },
+        "headRect": {
+          "x": 606.8,
+          "y": 144,
+          "w": 226.39,
+          "h": 20,
+          "right": 833.19,
+          "bottom": 164
+        },
+        "toggleRect": {
+          "x": 807.19,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 833.19,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 606.8,
+          "y": 170,
+          "w": 226.39,
+          "h": 21,
+          "right": 833.19,
+          "bottom": 191
+        },
+        "footRect": {
+          "x": 606.8,
+          "y": 264,
+          "w": 226.39,
+          "h": 25,
+          "right": 833.19,
+          "bottom": 289
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "等待确认后续派发"
+      },
+      {
+        "id": "t-research",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 876.19,
+          "y": 103,
+          "w": 252.41,
+          "h": 285,
+          "right": 1128.59,
+          "bottom": 388
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "调研 dsh-commander 跨实",
+              "width": 186.52
+            },
+            {
+              "text": "例的 Agent 协议与架构",
+              "width": 155.08
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.41,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 40,
+          "clamped": false,
+          "firstFill": 0.95,
+          "maxAvailable": 196.41
+        },
+        "titleRect": {
+          "x": 889.19,
+          "y": 144,
+          "w": 196.41,
+          "h": 40,
+          "right": 1085.59,
+          "bottom": 184
+        },
+        "headRect": {
+          "x": 889.19,
+          "y": 144,
+          "w": 226.41,
+          "h": 40,
+          "right": 1115.59,
+          "bottom": 184
+        },
+        "toggleRect": {
+          "x": 1089.59,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 1115.59,
+          "bottom": 167
+        },
+        "flagsRect": {
+          "x": 1079.59,
+          "y": 116,
+          "w": 36,
+          "h": 22,
+          "right": 1115.59,
+          "bottom": 138
+        },
+        "reviewRect": {
+          "x": 889.19,
+          "y": 263,
+          "w": 226.41,
+          "h": 83,
+          "right": 1115.59,
+          "bottom": 346
+        },
+        "roundWellRect": {
+          "x": 898.19,
+          "y": 270,
+          "w": 208.41,
+          "h": 27,
+          "right": 1106.59,
+          "bottom": 297
+        },
+        "conclKwRect": {
+          "x": 898.19,
+          "y": 303,
+          "w": 208.41,
+          "h": 36,
+          "right": 1106.59,
+          "bottom": 339
+        },
+        "metricsRect": {
+          "x": 889.19,
+          "y": 190,
+          "w": 226.41,
+          "h": 21,
+          "right": 1115.59,
+          "bottom": 211
+        },
+        "footRect": {
+          "x": 889.19,
+          "y": 352,
+          "w": 226.41,
+          "h": 23,
+          "right": 1115.59,
+          "bottom": 375
+        },
+        "hasReviewPanel": true,
+        "hasRoundWell": true,
+        "hasConclKw": true,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构"
+      },
+      {
+        "id": "t-done",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 1158.59,
+          "y": 103,
+          "w": 252.39,
+          "h": 198,
+          "right": 1410.98,
+          "bottom": 301
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "已完成：任务卡标题自然换行",
+              "width": 195
+            },
+            {
+              "text": "修复与回归验证",
+              "width": 105
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 40,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 1171.59,
+          "y": 144,
+          "w": 196.39,
+          "h": 40,
+          "right": 1367.98,
+          "bottom": 184
+        },
+        "headRect": {
+          "x": 1171.59,
+          "y": 144,
+          "w": 226.39,
+          "h": 40,
+          "right": 1397.98,
+          "bottom": 184
+        },
+        "toggleRect": {
+          "x": 1371.98,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 1397.98,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 1171.59,
+          "y": 190,
+          "w": 226.39,
+          "h": 21,
+          "right": 1397.98,
+          "bottom": 211
+        },
+        "footRect": {
+          "x": 1171.59,
+          "y": 263,
+          "w": 226.39,
+          "h": 25,
+          "right": 1397.98,
+          "bottom": 288
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "已完成：任务卡标题自然换行修复与回归验证"
+      },
+      {
+        "id": "t-long",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 1158.59,
+          "y": 309,
+          "w": 252.39,
+          "h": 198,
+          "right": 1410.98,
+          "bottom": 507
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "调研 dsh-commander 跨实",
+              "width": 186.52
+            },
+            {
+              "text": "例的 Agent 协议与架构，并",
+              "width": 185.08
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 160,
+          "clamped": true,
+          "firstFill": 0.95,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 1171.59,
+          "y": 350,
+          "w": 196.39,
+          "h": 40,
+          "right": 1367.98,
+          "bottom": 390
+        },
+        "headRect": {
+          "x": 1171.59,
+          "y": 350,
+          "w": 226.39,
+          "h": 40,
+          "right": 1397.98,
+          "bottom": 390
+        },
+        "toggleRect": {
+          "x": 1371.98,
+          "y": 347,
+          "w": 26,
+          "h": 26,
+          "right": 1397.98,
+          "bottom": 373
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 1171.59,
+          "y": 396,
+          "w": 226.39,
+          "h": 21,
+          "right": 1397.98,
+          "bottom": 417
+        },
+        "footRect": {
+          "x": 1171.59,
+          "y": 469,
+          "w": 226.39,
+          "h": 25,
+          "right": 1397.98,
+          "bottom": 494
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构，并梳理任务卡标题在五列看板、详细视图、紧凑视图、任务明细与回收站里的换行、截断、轮次面板和结论标签表现，输出修改前后截图与完整回归记录"
+      }
+    ],
+    "compact-1440-dark": [
+      {
+        "id": "t-short",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 252.39,
+          "h": 101,
+          "right": 281.39,
+          "bottom": 204
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "短标题",
+              "width": 45
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 20,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 20,
+          "scrollHeight": 20,
+          "clamped": false,
+          "firstFill": 0.23,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 42,
+          "y": 144,
+          "w": 196.39,
+          "h": 20,
+          "right": 238.39,
+          "bottom": 164
+        },
+        "headRect": {
+          "x": 42,
+          "y": 144,
+          "w": 226.39,
+          "h": 20,
+          "right": 268.39,
+          "bottom": 164
+        },
+        "toggleRect": {
+          "x": 242.39,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 268.39,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 42,
+          "y": 170,
+          "w": 226.39,
+          "h": 21,
+          "right": 268.39,
+          "bottom": 191
+        },
+        "footRect": null,
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "短标题"
+      },
+      {
+        "id": "t-medium-proposed",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 212,
+          "w": 252.39,
+          "h": 101,
+          "right": 281.39,
+          "bottom": 313
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "补齐标题换行的窄列回归样例",
+              "width": 195
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 20,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 20,
+          "scrollHeight": 20,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 42,
+          "y": 253,
+          "w": 196.39,
+          "h": 20,
+          "right": 238.39,
+          "bottom": 273
+        },
+        "headRect": {
+          "x": 42,
+          "y": 253,
+          "w": 226.39,
+          "h": 20,
+          "right": 268.39,
+          "bottom": 273
+        },
+        "toggleRect": {
+          "x": 242.39,
+          "y": 250,
+          "w": 26,
+          "h": 26,
+          "right": 268.39,
+          "bottom": 276
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 42,
+          "y": 279,
+          "w": 226.39,
+          "h": 21,
+          "right": 268.39,
+          "bottom": 300
+        },
+        "footRect": null,
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "补齐标题换行的窄列回归样例"
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 103,
+          "w": 252.41,
+          "h": 121,
+          "right": 563.8,
+          "bottom": 224
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "排队中：整理跨实例协议测试",
+              "width": 195
+            },
+            {
+              "text": "记录",
+              "width": 30
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.41,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 40,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 196.41
+        },
+        "titleRect": {
+          "x": 324.39,
+          "y": 144,
+          "w": 196.41,
+          "h": 40,
+          "right": 520.8,
+          "bottom": 184
+        },
+        "headRect": {
+          "x": 324.39,
+          "y": 144,
+          "w": 226.41,
+          "h": 40,
+          "right": 550.8,
+          "bottom": 184
+        },
+        "toggleRect": {
+          "x": 524.8,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 550.8,
+          "bottom": 167
+        },
+        "flagsRect": {
+          "x": 504.8,
+          "y": 116,
+          "w": 46,
+          "h": 22,
+          "right": 550.8,
+          "bottom": 138
+        },
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 324.39,
+          "y": 190,
+          "w": 226.41,
+          "h": 21,
+          "right": 550.8,
+          "bottom": 211
+        },
+        "footRect": null,
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "排队中：整理跨实例协议测试记录"
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 232,
+          "w": 252.41,
+          "h": 144,
+          "right": 563.8,
+          "bottom": 376
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "修复任务卡标题被强制平衡折",
+              "width": 195
+            },
+            {
+              "text": "成两行的问题",
+              "width": 90
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.41,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 40,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 196.41
+        },
+        "titleRect": {
+          "x": 324.39,
+          "y": 273,
+          "w": 196.41,
+          "h": 40,
+          "right": 520.8,
+          "bottom": 313
+        },
+        "headRect": {
+          "x": 324.39,
+          "y": 273,
+          "w": 226.41,
+          "h": 40,
+          "right": 550.8,
+          "bottom": 313
+        },
+        "toggleRect": {
+          "x": 524.8,
+          "y": 270,
+          "w": 26,
+          "h": 26,
+          "right": 550.8,
+          "bottom": 296
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 324.39,
+          "y": 319,
+          "w": 226.41,
+          "h": 44,
+          "right": 550.8,
+          "bottom": 363
+        },
+        "footRect": null,
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "修复任务卡标题被强制平衡折成两行的问题"
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "compact",
+        "rect": {
+          "x": 593.8,
+          "y": 103,
+          "w": 252.39,
+          "h": 101,
+          "right": 846.19,
+          "bottom": 204
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "等待确认后续派发",
+              "width": 120
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 20,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 20,
+          "scrollHeight": 20,
+          "clamped": false,
+          "firstFill": 0.61,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 606.8,
+          "y": 144,
+          "w": 196.39,
+          "h": 20,
+          "right": 803.19,
+          "bottom": 164
+        },
+        "headRect": {
+          "x": 606.8,
+          "y": 144,
+          "w": 226.39,
+          "h": 20,
+          "right": 833.19,
+          "bottom": 164
+        },
+        "toggleRect": {
+          "x": 807.19,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 833.19,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 606.8,
+          "y": 170,
+          "w": 226.39,
+          "h": 21,
+          "right": 833.19,
+          "bottom": 191
+        },
+        "footRect": null,
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "等待确认后续派发"
+      },
+      {
+        "id": "t-research",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 103,
+          "w": 252.41,
+          "h": 121,
+          "right": 1128.59,
+          "bottom": 224
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "调研 dsh-commander 跨实",
+              "width": 186.52
+            },
+            {
+              "text": "例的 Agent 协议与架构",
+              "width": 155.08
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.41,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 40,
+          "clamped": false,
+          "firstFill": 0.95,
+          "maxAvailable": 196.41
+        },
+        "titleRect": {
+          "x": 889.19,
+          "y": 144,
+          "w": 196.41,
+          "h": 40,
+          "right": 1085.59,
+          "bottom": 184
+        },
+        "headRect": {
+          "x": 889.19,
+          "y": 144,
+          "w": 226.41,
+          "h": 40,
+          "right": 1115.59,
+          "bottom": 184
+        },
+        "toggleRect": {
+          "x": 1089.59,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 1115.59,
+          "bottom": 167
+        },
+        "flagsRect": {
+          "x": 1079.59,
+          "y": 116,
+          "w": 36,
+          "h": 22,
+          "right": 1115.59,
+          "bottom": 138
+        },
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 889.19,
+          "y": 190,
+          "w": 226.41,
+          "h": 21,
+          "right": 1115.59,
+          "bottom": 211
+        },
+        "footRect": null,
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构"
+      },
+      {
+        "id": "t-done",
+        "status": "done",
+        "density": "compact",
+        "rect": {
+          "x": 1158.59,
+          "y": 103,
+          "w": 252.39,
+          "h": 121,
+          "right": 1410.98,
+          "bottom": 224
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "已完成：任务卡标题自然换行",
+              "width": 195
+            },
+            {
+              "text": "修复与回归验证",
+              "width": 105
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 40,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 1171.59,
+          "y": 144,
+          "w": 196.39,
+          "h": 40,
+          "right": 1367.98,
+          "bottom": 184
+        },
+        "headRect": {
+          "x": 1171.59,
+          "y": 144,
+          "w": 226.39,
+          "h": 40,
+          "right": 1397.98,
+          "bottom": 184
+        },
+        "toggleRect": {
+          "x": 1371.98,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 1397.98,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 1171.59,
+          "y": 190,
+          "w": 226.39,
+          "h": 21,
+          "right": 1397.98,
+          "bottom": 211
+        },
+        "footRect": null,
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "已完成：任务卡标题自然换行修复与回归验证"
+      },
+      {
+        "id": "t-long",
+        "status": "done",
+        "density": "compact",
+        "rect": {
+          "x": 1158.59,
+          "y": 232,
+          "w": 252.39,
+          "h": 121,
+          "right": 1410.98,
+          "bottom": 353
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "调研 dsh-commander 跨实",
+              "width": 186.52
+            },
+            {
+              "text": "例的 Agent 协议与架构，并",
+              "width": 185.08
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 196.39,
+          "height": 40,
+          "clientWidth": 196,
+          "scrollWidth": 196,
+          "clientHeight": 40,
+          "scrollHeight": 160,
+          "clamped": true,
+          "firstFill": 0.95,
+          "maxAvailable": 196.39
+        },
+        "titleRect": {
+          "x": 1171.59,
+          "y": 273,
+          "w": 196.39,
+          "h": 40,
+          "right": 1367.98,
+          "bottom": 313
+        },
+        "headRect": {
+          "x": 1171.59,
+          "y": 273,
+          "w": 226.39,
+          "h": 40,
+          "right": 1397.98,
+          "bottom": 313
+        },
+        "toggleRect": {
+          "x": 1371.98,
+          "y": 270,
+          "w": 26,
+          "h": 26,
+          "right": 1397.98,
+          "bottom": 296
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 1171.59,
+          "y": 319,
+          "w": 226.39,
+          "h": 21,
+          "right": 1397.98,
+          "bottom": 340
+        },
+        "footRect": null,
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构，并梳理任务卡标题在五列看板、详细视图、紧凑视图、任务明细与回收站里的换行、截断、轮次面板和结论标签表现，输出修改前后截图与完整回归记录"
+      }
+    ],
+    "detailed-1024-dark": [
+      {
+        "id": "t-short",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 169.19,
+          "h": 176,
+          "right": 198.19,
+          "bottom": 279
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "短标题",
+              "width": 42
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "14px",
+          "lineHeight": "19px",
+          "fontWeight": "600",
+          "width": 113.19,
+          "height": 19,
+          "clientWidth": 113,
+          "scrollWidth": 113,
+          "clientHeight": 19,
+          "scrollHeight": 19,
+          "clamped": false,
+          "firstFill": 0.37,
+          "maxAvailable": 113.19
+        },
+        "titleRect": {
+          "x": 42,
+          "y": 144,
+          "w": 113.19,
+          "h": 19,
+          "right": 155.19,
+          "bottom": 163
+        },
+        "headRect": {
+          "x": 42,
+          "y": 144,
+          "w": 143.19,
+          "h": 19,
+          "right": 185.19,
+          "bottom": 163
+        },
+        "toggleRect": {
+          "x": 159.19,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 185.19,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 42,
+          "y": 169,
+          "w": 143.19,
+          "h": 20,
+          "right": 185.19,
+          "bottom": 189
+        },
+        "footRect": {
+          "x": 42,
+          "y": 241,
+          "w": 143.19,
+          "h": 25,
+          "right": 185.19,
+          "bottom": 266
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "短标题"
+      },
+      {
+        "id": "t-medium-proposed",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 287,
+          "w": 169.19,
+          "h": 195,
+          "right": 198.19,
+          "bottom": 482
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "补齐标题换行的窄",
+              "width": 112
+            },
+            {
+              "text": "列回归样例",
+              "width": 70
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "14px",
+          "lineHeight": "19px",
+          "fontWeight": "600",
+          "width": 113.19,
+          "height": 38,
+          "clientWidth": 113,
+          "scrollWidth": 113,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 113.19
+        },
+        "titleRect": {
+          "x": 42,
+          "y": 328,
+          "w": 113.19,
+          "h": 38,
+          "right": 155.19,
+          "bottom": 366
+        },
+        "headRect": {
+          "x": 42,
+          "y": 328,
+          "w": 143.19,
+          "h": 38,
+          "right": 185.19,
+          "bottom": 366
+        },
+        "toggleRect": {
+          "x": 159.19,
+          "y": 325,
+          "w": 26,
+          "h": 26,
+          "right": 185.19,
+          "bottom": 351
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 42,
+          "y": 372,
+          "w": 143.19,
+          "h": 20,
+          "right": 185.19,
+          "bottom": 392
+        },
+        "footRect": {
+          "x": 42,
+          "y": 444,
+          "w": 143.19,
+          "h": 25,
+          "right": 185.19,
+          "bottom": 469
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "补齐标题换行的窄列回归样例"
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "detailed",
+        "rect": {
+          "x": 228.19,
+          "y": 103,
+          "w": 169.2,
+          "h": 221,
+          "right": 397.39,
+          "bottom": 324
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "排队中：整理跨实",
+              "width": 112
+            },
+            {
+              "text": "例协议测试记录",
+              "width": 98
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "14px",
+          "lineHeight": "19px",
+          "fontWeight": "600",
+          "width": 113.2,
+          "height": 38,
+          "clientWidth": 113,
+          "scrollWidth": 113,
+          "clientHeight": 38,
+          "scrollHeight": 38,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 113.2
+        },
+        "titleRect": {
+          "x": 241.19,
+          "y": 170,
+          "w": 113.2,
+          "h": 38,
+          "right": 354.39,
+          "bottom": 208
+        },
+        "headRect": {
+          "x": 241.19,
+          "y": 170,
+          "w": 143.2,
+          "h": 38,
+          "right": 384.39,
+          "bottom": 208
+        },
+        "toggleRect": {
+          "x": 358.39,
+          "y": 167,
+          "w": 26,
+          "h": 26,
+          "right": 384.39,
+          "bottom": 193
+        },
+        "flagsRect": {
+          "x": 338.39,
+          "y": 142,
+          "w": 46,
+          "h": 22,
+          "right": 384.39,
+          "bottom": 164
+        },
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 241.19,
+          "y": 214,
+          "w": 143.2,
+          "h": 20,
+          "right": 384.39,
+          "bottom": 234
+        },
+        "footRect": {
+          "x": 241.19,
+          "y": 286,
+          "w": 143.2,
+          "h": 25,
+          "right": 384.39,
+          "bottom": 311
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "排队中：整理跨实例协议测试记录"
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "detailed",
+        "rect": {
+          "x": 228.19,
+          "y": 332,
+          "w": 169.2,
+          "h": 269,
+          "right": 397.39,
+          "bottom": 601
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "修复任务卡标题被",
+              "width": 112
+            },
+            {
+              "text": "强制平衡折成两行",
+              "width": 112
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "14px",
+          "lineHeight": "19px",
+          "fontWeight": "600",
+          "width": 113.2,
+          "height": 38,
+          "clientWidth": 113,
+          "scrollWidth": 113,
+          "clientHeight": 38,
+          "scrollHeight": 57,
+          "clamped": true,
+          "firstFill": 0.99,
+          "maxAvailable": 113.2
+        },
+        "titleRect": {
+          "x": 241.19,
+          "y": 373,
+          "w": 113.2,
+          "h": 38,
+          "right": 354.39,
+          "bottom": 411
+        },
+        "headRect": {
+          "x": 241.19,
+          "y": 373,
+          "w": 143.2,
+          "h": 38,
+          "right": 384.39,
+          "bottom": 411
+        },
+        "toggleRect": {
+          "x": 358.39,
+          "y": 370,
+          "w": 26,
+          "h": 26,
+          "right": 384.39,
+          "bottom": 396
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 241.19,
+          "y": 417,
+          "w": 143.2,
+          "h": 64,
+          "right": 384.39,
+          "bottom": 481
+        },
+        "footRect": {
+          "x": 241.19,
+          "y": 563,
+          "w": 143.2,
+          "h": 25,
+          "right": 384.39,
+          "bottom": 588
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "修复任务卡标题被强制平衡折成两行的问题"
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "detailed",
+        "rect": {
+          "x": 427.39,
+          "y": 103,
+          "w": 169.2,
+          "h": 197,
+          "right": 596.59,
+          "bottom": 300
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "等待确认后续派发",
+              "width": 112
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "14px",
+          "lineHeight": "19px",
+          "fontWeight": "600",
+          "width": 113.2,
+          "height": 19,
+          "clientWidth": 113,
+          "scrollWidth": 113,
+          "clientHeight": 19,
+          "scrollHeight": 19,
+          "clamped": false,
+          "firstFill": 0.99,
+          "maxAvailable": 113.2
+        },
+        "titleRect": {
+          "x": 440.39,
+          "y": 144,
+          "w": 113.2,
+          "h": 19,
+          "right": 553.59,
+          "bottom": 163
+        },
+        "headRect": {
+          "x": 440.39,
+          "y": 144,
+          "w": 143.2,
+          "h": 19,
+          "right": 583.59,
+          "bottom": 163
+        },
+        "toggleRect": {
+          "x": 557.59,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 583.59,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 440.39,
+          "y": 169,
+          "w": 143.2,
+          "h": 20,
+          "right": 583.59,
+          "bottom": 189
+        },
+        "footRect": {
+          "x": 440.39,
+          "y": 262,
+          "w": 143.2,
+          "h": 25,
+          "right": 583.59,
+          "bottom": 287
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "等待确认后续派发"
+      },
+      {
+        "id": "t-research",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 626.59,
+          "y": 103,
+          "w": 169.2,
+          "h": 326,
+          "right": 795.8,
+          "bottom": 429
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "调研 dsh-",
+              "width": 63.02
+            },
+            {
+              "text": "commander 跨实",
+              "width": 112.09
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "14px",
+          "lineHeight": "19px",
+          "fontWeight": "600",
+          "width": 113.2,
+          "height": 38,
+          "clientWidth": 113,
+          "scrollWidth": 113,
+          "clientHeight": 38,
+          "scrollHeight": 76,
+          "clamped": true,
+          "firstFill": 0.56,
+          "maxAvailable": 113.2
+        },
+        "titleRect": {
+          "x": 639.59,
+          "y": 144,
+          "w": 113.2,
+          "h": 38,
+          "right": 752.8,
+          "bottom": 182
+        },
+        "headRect": {
+          "x": 639.59,
+          "y": 144,
+          "w": 143.2,
+          "h": 38,
+          "right": 782.8,
+          "bottom": 182
+        },
+        "toggleRect": {
+          "x": 756.8,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 782.8,
+          "bottom": 167
+        },
+        "flagsRect": {
+          "x": 746.8,
+          "y": 116,
+          "w": 36,
+          "h": 22,
+          "right": 782.8,
+          "bottom": 138
+        },
+        "reviewRect": {
+          "x": 639.59,
+          "y": 260,
+          "w": 143.2,
+          "h": 113,
+          "right": 782.8,
+          "bottom": 373
+        },
+        "roundWellRect": {
+          "x": 646.59,
+          "y": 266,
+          "w": 129.2,
+          "h": 25,
+          "right": 775.8,
+          "bottom": 291
+        },
+        "conclKwRect": {
+          "x": 646.59,
+          "y": 295,
+          "w": 129.2,
+          "h": 72,
+          "right": 775.8,
+          "bottom": 367
+        },
+        "metricsRect": {
+          "x": 639.59,
+          "y": 188,
+          "w": 143.2,
+          "h": 20,
+          "right": 782.8,
+          "bottom": 208
+        },
+        "footRect": {
+          "x": 639.59,
+          "y": 379,
+          "w": 143.2,
+          "h": 37,
+          "right": 782.8,
+          "bottom": 416
+        },
+        "hasReviewPanel": true,
+        "hasRoundWell": true,
+        "hasConclKw": true,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构"
+      },
+      {
+        "id": "t-done",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 825.8,
+          "y": 103,
+          "w": 169.19,
+          "h": 195,
+          "right": 994.98,
+          "bottom": 298
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "已完成：任务卡标",
+              "width": 112
+            },
+            {
+              "text": "题自然换行修复与",
+              "width": 112
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "14px",
+          "lineHeight": "19px",
+          "fontWeight": "600",
+          "width": 113.19,
+          "height": 38,
+          "clientWidth": 113,
+          "scrollWidth": 113,
+          "clientHeight": 38,
+          "scrollHeight": 57,
+          "clamped": true,
+          "firstFill": 0.99,
+          "maxAvailable": 113.19
+        },
+        "titleRect": {
+          "x": 838.8,
+          "y": 144,
+          "w": 113.19,
+          "h": 38,
+          "right": 951.98,
+          "bottom": 182
+        },
+        "headRect": {
+          "x": 838.8,
+          "y": 144,
+          "w": 143.19,
+          "h": 38,
+          "right": 981.98,
+          "bottom": 182
+        },
+        "toggleRect": {
+          "x": 955.98,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 981.98,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 838.8,
+          "y": 188,
+          "w": 143.19,
+          "h": 20,
+          "right": 981.98,
+          "bottom": 208
+        },
+        "footRect": {
+          "x": 838.8,
+          "y": 260,
+          "w": 143.19,
+          "h": 25,
+          "right": 981.98,
+          "bottom": 285
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "已完成：任务卡标题自然换行修复与回归验证"
+      },
+      {
+        "id": "t-long",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 825.8,
+          "y": 306,
+          "w": 169.19,
+          "h": 195,
+          "right": 994.98,
+          "bottom": 501
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "调研 dsh-",
+              "width": 63.02
+            },
+            {
+              "text": "commander 跨实",
+              "width": 112.09
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "14px",
+          "lineHeight": "19px",
+          "fontWeight": "600",
+          "width": 113.19,
+          "height": 38,
+          "clientWidth": 113,
+          "scrollWidth": 113,
+          "clientHeight": 38,
+          "scrollHeight": 247,
+          "clamped": true,
+          "firstFill": 0.56,
+          "maxAvailable": 113.19
+        },
+        "titleRect": {
+          "x": 838.8,
+          "y": 347,
+          "w": 113.19,
+          "h": 38,
+          "right": 951.98,
+          "bottom": 385
+        },
+        "headRect": {
+          "x": 838.8,
+          "y": 347,
+          "w": 143.19,
+          "h": 38,
+          "right": 981.98,
+          "bottom": 385
+        },
+        "toggleRect": {
+          "x": 955.98,
+          "y": 344,
+          "w": 26,
+          "h": 26,
+          "right": 981.98,
+          "bottom": 370
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 838.8,
+          "y": 391,
+          "w": 143.19,
+          "h": 20,
+          "right": 981.98,
+          "bottom": 411
+        },
+        "footRect": {
+          "x": 838.8,
+          "y": 463,
+          "w": 143.19,
+          "h": 25,
+          "right": 981.98,
+          "bottom": 488
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构，并梳理任务卡标题在五列看板、详细视图、紧凑视图、任务明细与回收站里的换行、截断、轮次面板和结论标签表现，输出修改前后截图与完整回归记录"
+      }
+    ],
+    "detailed-1920-dark": [
+      {
+        "id": "t-short",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 348.39,
+          "h": 178,
+          "right": 377.39,
+          "bottom": 281
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "短标题",
+              "width": 45
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 292.39,
+          "height": 20,
+          "clientWidth": 292,
+          "scrollWidth": 292,
+          "clientHeight": 20,
+          "scrollHeight": 20,
+          "clamped": false,
+          "firstFill": 0.15,
+          "maxAvailable": 292.39
+        },
+        "titleRect": {
+          "x": 42,
+          "y": 144,
+          "w": 292.39,
+          "h": 20,
+          "right": 334.39,
+          "bottom": 164
+        },
+        "headRect": {
+          "x": 42,
+          "y": 144,
+          "w": 322.39,
+          "h": 20,
+          "right": 364.39,
+          "bottom": 164
+        },
+        "toggleRect": {
+          "x": 338.39,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 364.39,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 42,
+          "y": 170,
+          "w": 322.39,
+          "h": 21,
+          "right": 364.39,
+          "bottom": 191
+        },
+        "footRect": {
+          "x": 42,
+          "y": 243,
+          "w": 322.39,
+          "h": 25,
+          "right": 364.39,
+          "bottom": 268
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "短标题"
+      },
+      {
+        "id": "t-medium-proposed",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 289,
+          "w": 348.39,
+          "h": 178,
+          "right": 377.39,
+          "bottom": 467
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "补齐标题换行的窄列回归样例",
+              "width": 195
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 292.39,
+          "height": 20,
+          "clientWidth": 292,
+          "scrollWidth": 292,
+          "clientHeight": 20,
+          "scrollHeight": 20,
+          "clamped": false,
+          "firstFill": 0.67,
+          "maxAvailable": 292.39
+        },
+        "titleRect": {
+          "x": 42,
+          "y": 330,
+          "w": 292.39,
+          "h": 20,
+          "right": 334.39,
+          "bottom": 350
+        },
+        "headRect": {
+          "x": 42,
+          "y": 330,
+          "w": 322.39,
+          "h": 20,
+          "right": 364.39,
+          "bottom": 350
+        },
+        "toggleRect": {
+          "x": 338.39,
+          "y": 327,
+          "w": 26,
+          "h": 26,
+          "right": 364.39,
+          "bottom": 353
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 42,
+          "y": 356,
+          "w": 322.39,
+          "h": 21,
+          "right": 364.39,
+          "bottom": 377
+        },
+        "footRect": {
+          "x": 42,
+          "y": 429,
+          "w": 322.39,
+          "h": 25,
+          "right": 364.39,
+          "bottom": 454
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "补齐标题换行的窄列回归样例"
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "detailed",
+        "rect": {
+          "x": 407.39,
+          "y": 103,
+          "w": 348.41,
+          "h": 178,
+          "right": 755.8,
+          "bottom": 281
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "排队中：整理跨实例协议测试记录",
+              "width": 225
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 292.41,
+          "height": 20,
+          "clientWidth": 292,
+          "scrollWidth": 292,
+          "clientHeight": 20,
+          "scrollHeight": 20,
+          "clamped": false,
+          "firstFill": 0.77,
+          "maxAvailable": 292.41
+        },
+        "titleRect": {
+          "x": 420.39,
+          "y": 144,
+          "w": 292.41,
+          "h": 20,
+          "right": 712.8,
+          "bottom": 164
+        },
+        "headRect": {
+          "x": 420.39,
+          "y": 144,
+          "w": 322.41,
+          "h": 20,
+          "right": 742.8,
+          "bottom": 164
+        },
+        "toggleRect": {
+          "x": 716.8,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 742.8,
+          "bottom": 167
+        },
+        "flagsRect": {
+          "x": 696.8,
+          "y": 116,
+          "w": 46,
+          "h": 22,
+          "right": 742.8,
+          "bottom": 138
+        },
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 420.39,
+          "y": 170,
+          "w": 322.41,
+          "h": 21,
+          "right": 742.8,
+          "bottom": 191
+        },
+        "footRect": {
+          "x": 420.39,
+          "y": 243,
+          "w": 322.41,
+          "h": 25,
+          "right": 742.8,
+          "bottom": 268
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "排队中：整理跨实例协议测试记录"
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "detailed",
+        "rect": {
+          "x": 407.39,
+          "y": 289,
+          "w": 348.41,
+          "h": 208,
+          "right": 755.8,
+          "bottom": 497
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "修复任务卡标题被强制平衡折成两行的问题",
+              "width": 285
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 292.41,
+          "height": 20,
+          "clientWidth": 292,
+          "scrollWidth": 292,
+          "clientHeight": 20,
+          "scrollHeight": 20,
+          "clamped": false,
+          "firstFill": 0.97,
+          "maxAvailable": 292.41
+        },
+        "titleRect": {
+          "x": 420.39,
+          "y": 330,
+          "w": 292.41,
+          "h": 20,
+          "right": 712.8,
+          "bottom": 350
+        },
+        "headRect": {
+          "x": 420.39,
+          "y": 330,
+          "w": 322.41,
+          "h": 20,
+          "right": 742.8,
+          "bottom": 350
+        },
+        "toggleRect": {
+          "x": 716.8,
+          "y": 327,
+          "w": 26,
+          "h": 26,
+          "right": 742.8,
+          "bottom": 353
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 420.39,
+          "y": 356,
+          "w": 322.41,
+          "h": 21,
+          "right": 742.8,
+          "bottom": 377
+        },
+        "footRect": {
+          "x": 420.39,
+          "y": 459,
+          "w": 322.41,
+          "h": 25,
+          "right": 742.8,
+          "bottom": 484
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "修复任务卡标题被强制平衡折成两行的问题"
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "detailed",
+        "rect": {
+          "x": 785.8,
+          "y": 103,
+          "w": 348.39,
+          "h": 199,
+          "right": 1134.19,
+          "bottom": 302
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "等待确认后续派发",
+              "width": 120
+            }
+          ],
+          "lineCount": 1,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 292.39,
+          "height": 20,
+          "clientWidth": 292,
+          "scrollWidth": 292,
+          "clientHeight": 20,
+          "scrollHeight": 20,
+          "clamped": false,
+          "firstFill": 0.41,
+          "maxAvailable": 292.39
+        },
+        "titleRect": {
+          "x": 798.8,
+          "y": 144,
+          "w": 292.39,
+          "h": 20,
+          "right": 1091.19,
+          "bottom": 164
+        },
+        "headRect": {
+          "x": 798.8,
+          "y": 144,
+          "w": 322.39,
+          "h": 20,
+          "right": 1121.19,
+          "bottom": 164
+        },
+        "toggleRect": {
+          "x": 1095.19,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 1121.19,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 798.8,
+          "y": 170,
+          "w": 322.39,
+          "h": 21,
+          "right": 1121.19,
+          "bottom": 191
+        },
+        "footRect": {
+          "x": 798.8,
+          "y": 264,
+          "w": 322.39,
+          "h": 25,
+          "right": 1121.19,
+          "bottom": 289
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "等待确认后续派发"
+      },
+      {
+        "id": "t-research",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 1164.19,
+          "y": 103,
+          "w": 348.41,
+          "h": 285,
+          "right": 1512.59,
+          "bottom": 388
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "调研 dsh-commander 跨实例的 Agent 协",
+              "width": 281.59
+            },
+            {
+              "text": "议与架构",
+              "width": 60
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 292.41,
+          "height": 40,
+          "clientWidth": 292,
+          "scrollWidth": 292,
+          "clientHeight": 40,
+          "scrollHeight": 40,
+          "clamped": false,
+          "firstFill": 0.96,
+          "maxAvailable": 292.41
+        },
+        "titleRect": {
+          "x": 1177.19,
+          "y": 144,
+          "w": 292.41,
+          "h": 40,
+          "right": 1469.59,
+          "bottom": 184
+        },
+        "headRect": {
+          "x": 1177.19,
+          "y": 144,
+          "w": 322.41,
+          "h": 40,
+          "right": 1499.59,
+          "bottom": 184
+        },
+        "toggleRect": {
+          "x": 1473.59,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 1499.59,
+          "bottom": 167
+        },
+        "flagsRect": {
+          "x": 1463.59,
+          "y": 116,
+          "w": 36,
+          "h": 22,
+          "right": 1499.59,
+          "bottom": 138
+        },
+        "reviewRect": {
+          "x": 1177.19,
+          "y": 263,
+          "w": 322.41,
+          "h": 83,
+          "right": 1499.59,
+          "bottom": 346
+        },
+        "roundWellRect": {
+          "x": 1186.19,
+          "y": 270,
+          "w": 304.41,
+          "h": 27,
+          "right": 1490.59,
+          "bottom": 297
+        },
+        "conclKwRect": {
+          "x": 1186.19,
+          "y": 303,
+          "w": 304.41,
+          "h": 36,
+          "right": 1490.59,
+          "bottom": 339
+        },
+        "metricsRect": {
+          "x": 1177.19,
+          "y": 190,
+          "w": 322.41,
+          "h": 21,
+          "right": 1499.59,
+          "bottom": 211
+        },
+        "footRect": {
+          "x": 1177.19,
+          "y": 352,
+          "w": 322.41,
+          "h": 23,
+          "right": 1499.59,
+          "bottom": 375
+        },
+        "hasReviewPanel": true,
+        "hasRoundWell": true,
+        "hasConclKw": true,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构"
+      },
+      {
+        "id": "t-done",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 1542.59,
+          "y": 103,
+          "w": 348.39,
+          "h": 198,
+          "right": 1890.98,
+          "bottom": 301
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "已完成：任务卡标题自然换行修复与回归验",
+              "width": 285
+            },
+            {
+              "text": "证",
+              "width": 15
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 292.39,
+          "height": 40,
+          "clientWidth": 292,
+          "scrollWidth": 292,
+          "clientHeight": 40,
+          "scrollHeight": 40,
+          "clamped": false,
+          "firstFill": 0.97,
+          "maxAvailable": 292.39
+        },
+        "titleRect": {
+          "x": 1555.59,
+          "y": 144,
+          "w": 292.39,
+          "h": 40,
+          "right": 1847.98,
+          "bottom": 184
+        },
+        "headRect": {
+          "x": 1555.59,
+          "y": 144,
+          "w": 322.39,
+          "h": 40,
+          "right": 1877.98,
+          "bottom": 184
+        },
+        "toggleRect": {
+          "x": 1851.98,
+          "y": 141,
+          "w": 26,
+          "h": 26,
+          "right": 1877.98,
+          "bottom": 167
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 1555.59,
+          "y": 190,
+          "w": 322.39,
+          "h": 21,
+          "right": 1877.98,
+          "bottom": 211
+        },
+        "footRect": {
+          "x": 1555.59,
+          "y": 263,
+          "w": 322.39,
+          "h": 25,
+          "right": 1877.98,
+          "bottom": 288
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "已完成：任务卡标题自然换行修复与回归验证"
+      },
+      {
+        "id": "t-long",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 1542.59,
+          "y": 309,
+          "w": 348.39,
+          "h": 198,
+          "right": 1890.98,
+          "bottom": 507
+        },
+        "title": {
+          "lines": [
+            {
+              "text": "调研 dsh-commander 跨实例的 Agent 协",
+              "width": 281.59
+            },
+            {
+              "text": "议与架构，并梳理任务卡标题在五列看板、",
+              "width": 285
+            }
+          ],
+          "lineCount": 2,
+          "textWrap": "wrap",
+          "textWrapStyle": "auto",
+          "webkitLineClamp": "2",
+          "display": "flow-root",
+          "overflow": "hidden",
+          "overflowWrap": "anywhere",
+          "fontSize": "15px",
+          "lineHeight": "20px",
+          "fontWeight": "600",
+          "width": 292.39,
+          "height": 40,
+          "clientWidth": 292,
+          "scrollWidth": 292,
+          "clientHeight": 40,
+          "scrollHeight": 100,
+          "clamped": true,
+          "firstFill": 0.96,
+          "maxAvailable": 292.39
+        },
+        "titleRect": {
+          "x": 1555.59,
+          "y": 350,
+          "w": 292.39,
+          "h": 40,
+          "right": 1847.98,
+          "bottom": 390
+        },
+        "headRect": {
+          "x": 1555.59,
+          "y": 350,
+          "w": 322.39,
+          "h": 40,
+          "right": 1877.98,
+          "bottom": 390
+        },
+        "toggleRect": {
+          "x": 1851.98,
+          "y": 347,
+          "w": 26,
+          "h": 26,
+          "right": 1877.98,
+          "bottom": 373
+        },
+        "flagsRect": null,
+        "reviewRect": null,
+        "roundWellRect": null,
+        "conclKwRect": null,
+        "metricsRect": {
+          "x": 1555.59,
+          "y": 396,
+          "w": 322.39,
+          "h": 21,
+          "right": 1877.98,
+          "bottom": 417
+        },
+        "footRect": {
+          "x": 1555.59,
+          "y": 469,
+          "w": 322.39,
+          "h": 25,
+          "right": 1877.98,
+          "bottom": 494
+        },
+        "hasReviewPanel": false,
+        "hasRoundWell": false,
+        "hasConclKw": false,
+        "toggleOverlap": false,
+        "overflowX": 0,
+        "descendantOverflow": 0,
+        "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构，并梳理任务卡标题在五列看板、详细视图、紧凑视图、任务明细与回收站里的换行、截断、轮次面板和结论标签表现，输出修改前后截图与完整回归记录"
+      }
+    ],
+    "forced": {
+      "164": {
+        "cards": [
+          {
+            "id": "t-short",
+            "status": "proposed",
+            "density": "detailed",
+            "rect": {
+              "x": 21,
+              "y": 58,
+              "w": 164,
+              "h": 176,
+              "right": 185,
+              "bottom": 234
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "短标题",
+                  "width": 42
+                }
+              ],
+              "lineCount": 1,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 108,
+              "height": 19,
+              "clientWidth": 108,
+              "scrollWidth": 108,
+              "clientHeight": 19,
+              "scrollHeight": 19,
+              "clamped": false,
+              "firstFill": 0.39,
+              "maxAvailable": 108
+            },
+            "titleRect": {
+              "x": 34,
+              "y": 99,
+              "w": 108,
+              "h": 19,
+              "right": 142,
+              "bottom": 118
+            },
+            "headRect": {
+              "x": 34,
+              "y": 99,
+              "w": 138,
+              "h": 19,
+              "right": 172,
+              "bottom": 118
+            },
+            "toggleRect": {
+              "x": 146,
+              "y": 96,
+              "w": 26,
+              "h": 26,
+              "right": 172,
+              "bottom": 122
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 34,
+              "y": 124,
+              "w": 138,
+              "h": 20,
+              "right": 172,
+              "bottom": 144
+            },
+            "footRect": {
+              "x": 34,
+              "y": 196,
+              "w": 138,
+              "h": 25,
+              "right": 172,
+              "bottom": 221
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "短标题"
+          },
+          {
+            "id": "t-medium-proposed",
+            "status": "proposed",
+            "density": "detailed",
+            "rect": {
+              "x": 21,
+              "y": 242,
+              "w": 164,
+              "h": 195,
+              "right": 185,
+              "bottom": 437
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "补齐标题换行的",
+                  "width": 98
+                },
+                {
+                  "text": "窄列回归样例",
+                  "width": 84
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 108,
+              "height": 38,
+              "clientWidth": 108,
+              "scrollWidth": 108,
+              "clientHeight": 38,
+              "scrollHeight": 38,
+              "clamped": false,
+              "firstFill": 0.91,
+              "maxAvailable": 108
+            },
+            "titleRect": {
+              "x": 34,
+              "y": 283,
+              "w": 108,
+              "h": 38,
+              "right": 142,
+              "bottom": 321
+            },
+            "headRect": {
+              "x": 34,
+              "y": 283,
+              "w": 138,
+              "h": 38,
+              "right": 172,
+              "bottom": 321
+            },
+            "toggleRect": {
+              "x": 146,
+              "y": 280,
+              "w": 26,
+              "h": 26,
+              "right": 172,
+              "bottom": 306
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 34,
+              "y": 327,
+              "w": 138,
+              "h": 20,
+              "right": 172,
+              "bottom": 347
+            },
+            "footRect": {
+              "x": 34,
+              "y": 399,
+              "w": 138,
+              "h": 25,
+              "right": 172,
+              "bottom": 424
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "补齐标题换行的窄列回归样例"
+          },
+          {
+            "id": "t-queued",
+            "status": "queued",
+            "density": "detailed",
+            "rect": {
+              "x": 211,
+              "y": 58,
+              "w": 164,
+              "h": 221,
+              "right": 375,
+              "bottom": 279
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "排队中：整理跨",
+                  "width": 98
+                },
+                {
+                  "text": "实例协议测试记",
+                  "width": 98
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 108,
+              "height": 38,
+              "clientWidth": 108,
+              "scrollWidth": 108,
+              "clientHeight": 38,
+              "scrollHeight": 57,
+              "clamped": true,
+              "firstFill": 0.91,
+              "maxAvailable": 108
+            },
+            "titleRect": {
+              "x": 224,
+              "y": 125,
+              "w": 108,
+              "h": 38,
+              "right": 332,
+              "bottom": 163
+            },
+            "headRect": {
+              "x": 224,
+              "y": 125,
+              "w": 138,
+              "h": 38,
+              "right": 362,
+              "bottom": 163
+            },
+            "toggleRect": {
+              "x": 336,
+              "y": 122,
+              "w": 26,
+              "h": 26,
+              "right": 362,
+              "bottom": 148
+            },
+            "flagsRect": {
+              "x": 316,
+              "y": 97,
+              "w": 46,
+              "h": 22,
+              "right": 362,
+              "bottom": 119
+            },
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 224,
+              "y": 169,
+              "w": 138,
+              "h": 20,
+              "right": 362,
+              "bottom": 189
+            },
+            "footRect": {
+              "x": 224,
+              "y": 241,
+              "w": 138,
+              "h": 25,
+              "right": 362,
+              "bottom": 266
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "排队中：整理跨实例协议测试记录"
+          },
+          {
+            "id": "t-running",
+            "status": "running",
+            "density": "detailed",
+            "rect": {
+              "x": 211,
+              "y": 287,
+              "w": 164,
+              "h": 269,
+              "right": 375,
+              "bottom": 556
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "修复任务卡标题",
+                  "width": 98
+                },
+                {
+                  "text": "被强制平衡折成",
+                  "width": 98
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 108,
+              "height": 38,
+              "clientWidth": 108,
+              "scrollWidth": 108,
+              "clientHeight": 38,
+              "scrollHeight": 57,
+              "clamped": true,
+              "firstFill": 0.91,
+              "maxAvailable": 108
+            },
+            "titleRect": {
+              "x": 224,
+              "y": 328,
+              "w": 108,
+              "h": 38,
+              "right": 332,
+              "bottom": 366
+            },
+            "headRect": {
+              "x": 224,
+              "y": 328,
+              "w": 138,
+              "h": 38,
+              "right": 362,
+              "bottom": 366
+            },
+            "toggleRect": {
+              "x": 336,
+              "y": 325,
+              "w": 26,
+              "h": 26,
+              "right": 362,
+              "bottom": 351
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 224,
+              "y": 372,
+              "w": 138,
+              "h": 64,
+              "right": 362,
+              "bottom": 436
+            },
+            "footRect": {
+              "x": 224,
+              "y": 518,
+              "w": 138,
+              "h": 25,
+              "right": 362,
+              "bottom": 543
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "修复任务卡标题被强制平衡折成两行的问题"
+          },
+          {
+            "id": "t-blocked",
+            "status": "blocked",
+            "density": "detailed",
+            "rect": {
+              "x": 401,
+              "y": 58,
+              "w": 164,
+              "h": 216,
+              "right": 565,
+              "bottom": 274
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "等待确认后续派",
+                  "width": 98
+                },
+                {
+                  "text": "发",
+                  "width": 14
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 108,
+              "height": 38,
+              "clientWidth": 108,
+              "scrollWidth": 108,
+              "clientHeight": 38,
+              "scrollHeight": 38,
+              "clamped": false,
+              "firstFill": 0.91,
+              "maxAvailable": 108
+            },
+            "titleRect": {
+              "x": 414,
+              "y": 99,
+              "w": 108,
+              "h": 38,
+              "right": 522,
+              "bottom": 137
+            },
+            "headRect": {
+              "x": 414,
+              "y": 99,
+              "w": 138,
+              "h": 38,
+              "right": 552,
+              "bottom": 137
+            },
+            "toggleRect": {
+              "x": 526,
+              "y": 96,
+              "w": 26,
+              "h": 26,
+              "right": 552,
+              "bottom": 122
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 414,
+              "y": 143,
+              "w": 138,
+              "h": 20,
+              "right": 552,
+              "bottom": 163
+            },
+            "footRect": {
+              "x": 414,
+              "y": 236,
+              "w": 138,
+              "h": 25,
+              "right": 552,
+              "bottom": 261
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "等待确认后续派发"
+          },
+          {
+            "id": "t-research",
+            "status": "review",
+            "density": "detailed",
+            "rect": {
+              "x": 591,
+              "y": 58,
+              "w": 164,
+              "h": 348,
+              "right": 755,
+              "bottom": 406
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "调研 dsh-",
+                  "width": 63.02
+                },
+                {
+                  "text": "commander 跨",
+                  "width": 98.09
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 108,
+              "height": 38,
+              "clientWidth": 108,
+              "scrollWidth": 108,
+              "clientHeight": 38,
+              "scrollHeight": 76,
+              "clamped": true,
+              "firstFill": 0.58,
+              "maxAvailable": 108
+            },
+            "titleRect": {
+              "x": 604,
+              "y": 99,
+              "w": 108,
+              "h": 38,
+              "right": 712,
+              "bottom": 137
+            },
+            "headRect": {
+              "x": 604,
+              "y": 99,
+              "w": 138,
+              "h": 38,
+              "right": 742,
+              "bottom": 137
+            },
+            "toggleRect": {
+              "x": 716,
+              "y": 96,
+              "w": 26,
+              "h": 26,
+              "right": 742,
+              "bottom": 122
+            },
+            "flagsRect": {
+              "x": 706,
+              "y": 71,
+              "w": 36,
+              "h": 22,
+              "right": 742,
+              "bottom": 93
+            },
+            "reviewRect": {
+              "x": 604,
+              "y": 237,
+              "w": 138,
+              "h": 113,
+              "right": 742,
+              "bottom": 350
+            },
+            "roundWellRect": {
+              "x": 611,
+              "y": 243,
+              "w": 124,
+              "h": 25,
+              "right": 735,
+              "bottom": 268
+            },
+            "conclKwRect": {
+              "x": 611,
+              "y": 272,
+              "w": 124,
+              "h": 72,
+              "right": 735,
+              "bottom": 344
+            },
+            "metricsRect": {
+              "x": 604,
+              "y": 143,
+              "w": 138,
+              "h": 42,
+              "right": 742,
+              "bottom": 185
+            },
+            "footRect": {
+              "x": 604,
+              "y": 356,
+              "w": 138,
+              "h": 37,
+              "right": 742,
+              "bottom": 393
+            },
+            "hasReviewPanel": true,
+            "hasRoundWell": true,
+            "hasConclKw": true,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构"
+          },
+          {
+            "id": "t-done",
+            "status": "done",
+            "density": "detailed",
+            "rect": {
+              "x": 781,
+              "y": 58,
+              "w": 164,
+              "h": 195,
+              "right": 945,
+              "bottom": 253
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "已完成：任务卡",
+                  "width": 98
+                },
+                {
+                  "text": "标题自然换行修",
+                  "width": 98
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 108,
+              "height": 38,
+              "clientWidth": 108,
+              "scrollWidth": 108,
+              "clientHeight": 38,
+              "scrollHeight": 57,
+              "clamped": true,
+              "firstFill": 0.91,
+              "maxAvailable": 108
+            },
+            "titleRect": {
+              "x": 794,
+              "y": 99,
+              "w": 108,
+              "h": 38,
+              "right": 902,
+              "bottom": 137
+            },
+            "headRect": {
+              "x": 794,
+              "y": 99,
+              "w": 138,
+              "h": 38,
+              "right": 932,
+              "bottom": 137
+            },
+            "toggleRect": {
+              "x": 906,
+              "y": 96,
+              "w": 26,
+              "h": 26,
+              "right": 932,
+              "bottom": 122
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 794,
+              "y": 143,
+              "w": 138,
+              "h": 20,
+              "right": 932,
+              "bottom": 163
+            },
+            "footRect": {
+              "x": 794,
+              "y": 215,
+              "w": 138,
+              "h": 25,
+              "right": 932,
+              "bottom": 240
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "已完成：任务卡标题自然换行修复与回归验证"
+          },
+          {
+            "id": "t-long",
+            "status": "done",
+            "density": "detailed",
+            "rect": {
+              "x": 781,
+              "y": 261,
+              "w": 164,
+              "h": 195,
+              "right": 945,
+              "bottom": 456
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "调研 dsh-",
+                  "width": 63.02
+                },
+                {
+                  "text": "commander 跨",
+                  "width": 98.09
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 108,
+              "height": 38,
+              "clientWidth": 108,
+              "scrollWidth": 108,
+              "clientHeight": 38,
+              "scrollHeight": 266,
+              "clamped": true,
+              "firstFill": 0.58,
+              "maxAvailable": 108
+            },
+            "titleRect": {
+              "x": 794,
+              "y": 302,
+              "w": 108,
+              "h": 38,
+              "right": 902,
+              "bottom": 340
+            },
+            "headRect": {
+              "x": 794,
+              "y": 302,
+              "w": 138,
+              "h": 38,
+              "right": 932,
+              "bottom": 340
+            },
+            "toggleRect": {
+              "x": 906,
+              "y": 299,
+              "w": 26,
+              "h": 26,
+              "right": 932,
+              "bottom": 325
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 794,
+              "y": 346,
+              "w": 138,
+              "h": 20,
+              "right": 932,
+              "bottom": 366
+            },
+            "footRect": {
+              "x": 794,
+              "y": 418,
+              "w": 138,
+              "h": 25,
+              "right": 932,
+              "bottom": 443
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构，并梳理任务卡标题在五列看板、详细视图、紧凑视图、任务明细与回收站里的换行、截断、轮次面板和结论标签表现，输出修改前后截图与完整回归记录"
+          }
+        ],
+        "viewport": {
+          "w": 1440,
+          "h": 4200,
+          "sw": 1440
+        },
+        "balanceRuleCount": 0
+      },
+      "208": {
+        "cards": [
+          {
+            "id": "t-short",
+            "status": "proposed",
+            "density": "detailed",
+            "rect": {
+              "x": 21,
+              "y": 58,
+              "w": 208,
+              "h": 176,
+              "right": 229,
+              "bottom": 234
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "短标题",
+                  "width": 42
+                }
+              ],
+              "lineCount": 1,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 152,
+              "height": 19,
+              "clientWidth": 152,
+              "scrollWidth": 152,
+              "clientHeight": 19,
+              "scrollHeight": 19,
+              "clamped": false,
+              "firstFill": 0.28,
+              "maxAvailable": 152
+            },
+            "titleRect": {
+              "x": 34,
+              "y": 99,
+              "w": 152,
+              "h": 19,
+              "right": 186,
+              "bottom": 118
+            },
+            "headRect": {
+              "x": 34,
+              "y": 99,
+              "w": 182,
+              "h": 19,
+              "right": 216,
+              "bottom": 118
+            },
+            "toggleRect": {
+              "x": 190,
+              "y": 96,
+              "w": 26,
+              "h": 26,
+              "right": 216,
+              "bottom": 122
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 34,
+              "y": 124,
+              "w": 182,
+              "h": 20,
+              "right": 216,
+              "bottom": 144
+            },
+            "footRect": {
+              "x": 34,
+              "y": 196,
+              "w": 182,
+              "h": 25,
+              "right": 216,
+              "bottom": 221
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "短标题"
+          },
+          {
+            "id": "t-medium-proposed",
+            "status": "proposed",
+            "density": "detailed",
+            "rect": {
+              "x": 21,
+              "y": 242,
+              "w": 208,
+              "h": 195,
+              "right": 229,
+              "bottom": 437
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "补齐标题换行的窄列回",
+                  "width": 140
+                },
+                {
+                  "text": "归样例",
+                  "width": 42
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 152,
+              "height": 38,
+              "clientWidth": 152,
+              "scrollWidth": 152,
+              "clientHeight": 38,
+              "scrollHeight": 38,
+              "clamped": false,
+              "firstFill": 0.92,
+              "maxAvailable": 152
+            },
+            "titleRect": {
+              "x": 34,
+              "y": 283,
+              "w": 152,
+              "h": 38,
+              "right": 186,
+              "bottom": 321
+            },
+            "headRect": {
+              "x": 34,
+              "y": 283,
+              "w": 182,
+              "h": 38,
+              "right": 216,
+              "bottom": 321
+            },
+            "toggleRect": {
+              "x": 190,
+              "y": 280,
+              "w": 26,
+              "h": 26,
+              "right": 216,
+              "bottom": 306
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 34,
+              "y": 327,
+              "w": 182,
+              "h": 20,
+              "right": 216,
+              "bottom": 347
+            },
+            "footRect": {
+              "x": 34,
+              "y": 399,
+              "w": 182,
+              "h": 25,
+              "right": 216,
+              "bottom": 424
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "补齐标题换行的窄列回归样例"
+          },
+          {
+            "id": "t-queued",
+            "status": "queued",
+            "density": "detailed",
+            "rect": {
+              "x": 255,
+              "y": 58,
+              "w": 208,
+              "h": 195,
+              "right": 463,
+              "bottom": 253
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "排队中：整理跨实例协",
+                  "width": 140
+                },
+                {
+                  "text": "议测试记录",
+                  "width": 70
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 152,
+              "height": 38,
+              "clientWidth": 152,
+              "scrollWidth": 152,
+              "clientHeight": 38,
+              "scrollHeight": 38,
+              "clamped": false,
+              "firstFill": 0.92,
+              "maxAvailable": 152
+            },
+            "titleRect": {
+              "x": 268,
+              "y": 99,
+              "w": 152,
+              "h": 38,
+              "right": 420,
+              "bottom": 137
+            },
+            "headRect": {
+              "x": 268,
+              "y": 99,
+              "w": 182,
+              "h": 38,
+              "right": 450,
+              "bottom": 137
+            },
+            "toggleRect": {
+              "x": 424,
+              "y": 96,
+              "w": 26,
+              "h": 26,
+              "right": 450,
+              "bottom": 122
+            },
+            "flagsRect": {
+              "x": 404,
+              "y": 71,
+              "w": 46,
+              "h": 22,
+              "right": 450,
+              "bottom": 93
+            },
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 268,
+              "y": 143,
+              "w": 182,
+              "h": 20,
+              "right": 450,
+              "bottom": 163
+            },
+            "footRect": {
+              "x": 268,
+              "y": 215,
+              "w": 182,
+              "h": 25,
+              "right": 450,
+              "bottom": 240
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "排队中：整理跨实例协议测试记录"
+          },
+          {
+            "id": "t-running",
+            "status": "running",
+            "density": "detailed",
+            "rect": {
+              "x": 255,
+              "y": 261,
+              "w": 208,
+              "h": 247,
+              "right": 463,
+              "bottom": 508
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "修复任务卡标题被强制",
+                  "width": 140
+                },
+                {
+                  "text": "平衡折成两行的问题",
+                  "width": 126
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 152,
+              "height": 38,
+              "clientWidth": 152,
+              "scrollWidth": 152,
+              "clientHeight": 38,
+              "scrollHeight": 38,
+              "clamped": false,
+              "firstFill": 0.92,
+              "maxAvailable": 152
+            },
+            "titleRect": {
+              "x": 268,
+              "y": 302,
+              "w": 152,
+              "h": 38,
+              "right": 420,
+              "bottom": 340
+            },
+            "headRect": {
+              "x": 268,
+              "y": 302,
+              "w": 182,
+              "h": 38,
+              "right": 450,
+              "bottom": 340
+            },
+            "toggleRect": {
+              "x": 424,
+              "y": 299,
+              "w": 26,
+              "h": 26,
+              "right": 450,
+              "bottom": 325
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 268,
+              "y": 346,
+              "w": 182,
+              "h": 42,
+              "right": 450,
+              "bottom": 388
+            },
+            "footRect": {
+              "x": 268,
+              "y": 470,
+              "w": 182,
+              "h": 25,
+              "right": 450,
+              "bottom": 495
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "修复任务卡标题被强制平衡折成两行的问题"
+          },
+          {
+            "id": "t-blocked",
+            "status": "blocked",
+            "density": "detailed",
+            "rect": {
+              "x": 489,
+              "y": 58,
+              "w": 208,
+              "h": 197,
+              "right": 697,
+              "bottom": 255
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "等待确认后续派发",
+                  "width": 112
+                }
+              ],
+              "lineCount": 1,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 152,
+              "height": 19,
+              "clientWidth": 152,
+              "scrollWidth": 152,
+              "clientHeight": 19,
+              "scrollHeight": 19,
+              "clamped": false,
+              "firstFill": 0.74,
+              "maxAvailable": 152
+            },
+            "titleRect": {
+              "x": 502,
+              "y": 99,
+              "w": 152,
+              "h": 19,
+              "right": 654,
+              "bottom": 118
+            },
+            "headRect": {
+              "x": 502,
+              "y": 99,
+              "w": 182,
+              "h": 19,
+              "right": 684,
+              "bottom": 118
+            },
+            "toggleRect": {
+              "x": 658,
+              "y": 96,
+              "w": 26,
+              "h": 26,
+              "right": 684,
+              "bottom": 122
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 502,
+              "y": 124,
+              "w": 182,
+              "h": 20,
+              "right": 684,
+              "bottom": 144
+            },
+            "footRect": {
+              "x": 502,
+              "y": 217,
+              "w": 182,
+              "h": 25,
+              "right": 684,
+              "bottom": 242
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "等待确认后续派发"
+          },
+          {
+            "id": "t-research",
+            "status": "review",
+            "density": "detailed",
+            "rect": {
+              "x": 723,
+              "y": 58,
+              "w": 208,
+              "h": 312,
+              "right": 931,
+              "bottom": 370
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "调研 dsh-commander",
+                  "width": 143.55
+                },
+                {
+                  "text": "跨实例的 Agent 协议与",
+                  "width": 145.22
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 152,
+              "height": 38,
+              "clientWidth": 152,
+              "scrollWidth": 152,
+              "clientHeight": 38,
+              "scrollHeight": 57,
+              "clamped": true,
+              "firstFill": 0.94,
+              "maxAvailable": 152
+            },
+            "titleRect": {
+              "x": 736,
+              "y": 99,
+              "w": 152,
+              "h": 38,
+              "right": 888,
+              "bottom": 137
+            },
+            "headRect": {
+              "x": 736,
+              "y": 99,
+              "w": 182,
+              "h": 38,
+              "right": 918,
+              "bottom": 137
+            },
+            "toggleRect": {
+              "x": 892,
+              "y": 96,
+              "w": 26,
+              "h": 26,
+              "right": 918,
+              "bottom": 122
+            },
+            "flagsRect": {
+              "x": 882,
+              "y": 71,
+              "w": 36,
+              "h": 22,
+              "right": 918,
+              "bottom": 93
+            },
+            "reviewRect": {
+              "x": 736,
+              "y": 215,
+              "w": 182,
+              "h": 113,
+              "right": 918,
+              "bottom": 328
+            },
+            "roundWellRect": {
+              "x": 743,
+              "y": 221,
+              "w": 168,
+              "h": 25,
+              "right": 911,
+              "bottom": 246
+            },
+            "conclKwRect": {
+              "x": 743,
+              "y": 250,
+              "w": 168,
+              "h": 72,
+              "right": 911,
+              "bottom": 322
+            },
+            "metricsRect": {
+              "x": 736,
+              "y": 143,
+              "w": 182,
+              "h": 20,
+              "right": 918,
+              "bottom": 163
+            },
+            "footRect": {
+              "x": 736,
+              "y": 334,
+              "w": 182,
+              "h": 23,
+              "right": 918,
+              "bottom": 357
+            },
+            "hasReviewPanel": true,
+            "hasRoundWell": true,
+            "hasConclKw": true,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构"
+          },
+          {
+            "id": "t-done",
+            "status": "done",
+            "density": "detailed",
+            "rect": {
+              "x": 957,
+              "y": 58,
+              "w": 208,
+              "h": 195,
+              "right": 1165,
+              "bottom": 253
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "已完成：任务卡标题自",
+                  "width": 140
+                },
+                {
+                  "text": "然换行修复与回归验证",
+                  "width": 140
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 152,
+              "height": 38,
+              "clientWidth": 152,
+              "scrollWidth": 152,
+              "clientHeight": 38,
+              "scrollHeight": 38,
+              "clamped": false,
+              "firstFill": 0.92,
+              "maxAvailable": 152
+            },
+            "titleRect": {
+              "x": 970,
+              "y": 99,
+              "w": 152,
+              "h": 38,
+              "right": 1122,
+              "bottom": 137
+            },
+            "headRect": {
+              "x": 970,
+              "y": 99,
+              "w": 182,
+              "h": 38,
+              "right": 1152,
+              "bottom": 137
+            },
+            "toggleRect": {
+              "x": 1126,
+              "y": 96,
+              "w": 26,
+              "h": 26,
+              "right": 1152,
+              "bottom": 122
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 970,
+              "y": 143,
+              "w": 182,
+              "h": 20,
+              "right": 1152,
+              "bottom": 163
+            },
+            "footRect": {
+              "x": 970,
+              "y": 215,
+              "w": 182,
+              "h": 25,
+              "right": 1152,
+              "bottom": 240
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "已完成：任务卡标题自然换行修复与回归验证"
+          },
+          {
+            "id": "t-long",
+            "status": "done",
+            "density": "detailed",
+            "rect": {
+              "x": 957,
+              "y": 261,
+              "w": 208,
+              "h": 195,
+              "right": 1165,
+              "bottom": 456
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "调研 dsh-commander",
+                  "width": 143.55
+                },
+                {
+                  "text": "跨实例的 Agent 协议与",
+                  "width": 145.22
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "14px",
+              "lineHeight": "19px",
+              "fontWeight": "600",
+              "width": 152,
+              "height": 38,
+              "clientWidth": 152,
+              "scrollWidth": 152,
+              "clientHeight": 38,
+              "scrollHeight": 171,
+              "clamped": true,
+              "firstFill": 0.94,
+              "maxAvailable": 152
+            },
+            "titleRect": {
+              "x": 970,
+              "y": 302,
+              "w": 152,
+              "h": 38,
+              "right": 1122,
+              "bottom": 340
+            },
+            "headRect": {
+              "x": 970,
+              "y": 302,
+              "w": 182,
+              "h": 38,
+              "right": 1152,
+              "bottom": 340
+            },
+            "toggleRect": {
+              "x": 1126,
+              "y": 299,
+              "w": 26,
+              "h": 26,
+              "right": 1152,
+              "bottom": 325
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 970,
+              "y": 346,
+              "w": 182,
+              "h": 20,
+              "right": 1152,
+              "bottom": 366
+            },
+            "footRect": {
+              "x": 970,
+              "y": 418,
+              "w": 182,
+              "h": 25,
+              "right": 1152,
+              "bottom": 443
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构，并梳理任务卡标题在五列看板、详细视图、紧凑视图、任务明细与回收站里的换行、截断、轮次面板和结论标签表现，输出修改前后截图与完整回归记录"
+          }
+        ],
+        "viewport": {
+          "w": 1440,
+          "h": 4200,
+          "sw": 1440
+        },
+        "balanceRuleCount": 0
+      },
+      "252": {
+        "cards": [
+          {
+            "id": "t-short",
+            "status": "proposed",
+            "density": "detailed",
+            "rect": {
+              "x": 21,
+              "y": 58,
+              "w": 252,
+              "h": 178,
+              "right": 273,
+              "bottom": 236
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "短标题",
+                  "width": 45
+                }
+              ],
+              "lineCount": 1,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "15px",
+              "lineHeight": "20px",
+              "fontWeight": "600",
+              "width": 196,
+              "height": 20,
+              "clientWidth": 196,
+              "scrollWidth": 196,
+              "clientHeight": 20,
+              "scrollHeight": 20,
+              "clamped": false,
+              "firstFill": 0.23,
+              "maxAvailable": 196
+            },
+            "titleRect": {
+              "x": 34,
+              "y": 99,
+              "w": 196,
+              "h": 20,
+              "right": 230,
+              "bottom": 119
+            },
+            "headRect": {
+              "x": 34,
+              "y": 99,
+              "w": 226,
+              "h": 20,
+              "right": 260,
+              "bottom": 119
+            },
+            "toggleRect": {
+              "x": 234,
+              "y": 96,
+              "w": 26,
+              "h": 26,
+              "right": 260,
+              "bottom": 122
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 34,
+              "y": 125,
+              "w": 226,
+              "h": 21,
+              "right": 260,
+              "bottom": 146
+            },
+            "footRect": {
+              "x": 34,
+              "y": 198,
+              "w": 226,
+              "h": 25,
+              "right": 260,
+              "bottom": 223
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "短标题"
+          },
+          {
+            "id": "t-medium-proposed",
+            "status": "proposed",
+            "density": "detailed",
+            "rect": {
+              "x": 21,
+              "y": 244,
+              "w": 252,
+              "h": 178,
+              "right": 273,
+              "bottom": 422
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "补齐标题换行的窄列回归样例",
+                  "width": 195
+                }
+              ],
+              "lineCount": 1,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "15px",
+              "lineHeight": "20px",
+              "fontWeight": "600",
+              "width": 196,
+              "height": 20,
+              "clientWidth": 196,
+              "scrollWidth": 196,
+              "clientHeight": 20,
+              "scrollHeight": 20,
+              "clamped": false,
+              "firstFill": 0.99,
+              "maxAvailable": 196
+            },
+            "titleRect": {
+              "x": 34,
+              "y": 285,
+              "w": 196,
+              "h": 20,
+              "right": 230,
+              "bottom": 305
+            },
+            "headRect": {
+              "x": 34,
+              "y": 285,
+              "w": 226,
+              "h": 20,
+              "right": 260,
+              "bottom": 305
+            },
+            "toggleRect": {
+              "x": 234,
+              "y": 282,
+              "w": 26,
+              "h": 26,
+              "right": 260,
+              "bottom": 308
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 34,
+              "y": 311,
+              "w": 226,
+              "h": 21,
+              "right": 260,
+              "bottom": 332
+            },
+            "footRect": {
+              "x": 34,
+              "y": 384,
+              "w": 226,
+              "h": 25,
+              "right": 260,
+              "bottom": 409
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "补齐标题换行的窄列回归样例"
+          },
+          {
+            "id": "t-queued",
+            "status": "queued",
+            "density": "detailed",
+            "rect": {
+              "x": 299,
+              "y": 58,
+              "w": 252,
+              "h": 198,
+              "right": 551,
+              "bottom": 256
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "排队中：整理跨实例协议测试",
+                  "width": 195
+                },
+                {
+                  "text": "记录",
+                  "width": 30
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "15px",
+              "lineHeight": "20px",
+              "fontWeight": "600",
+              "width": 196,
+              "height": 40,
+              "clientWidth": 196,
+              "scrollWidth": 196,
+              "clientHeight": 40,
+              "scrollHeight": 40,
+              "clamped": false,
+              "firstFill": 0.99,
+              "maxAvailable": 196
+            },
+            "titleRect": {
+              "x": 312,
+              "y": 99,
+              "w": 196,
+              "h": 40,
+              "right": 508,
+              "bottom": 139
+            },
+            "headRect": {
+              "x": 312,
+              "y": 99,
+              "w": 226,
+              "h": 40,
+              "right": 538,
+              "bottom": 139
+            },
+            "toggleRect": {
+              "x": 512,
+              "y": 96,
+              "w": 26,
+              "h": 26,
+              "right": 538,
+              "bottom": 122
+            },
+            "flagsRect": {
+              "x": 492,
+              "y": 71,
+              "w": 46,
+              "h": 22,
+              "right": 538,
+              "bottom": 93
+            },
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 312,
+              "y": 145,
+              "w": 226,
+              "h": 21,
+              "right": 538,
+              "bottom": 166
+            },
+            "footRect": {
+              "x": 312,
+              "y": 218,
+              "w": 226,
+              "h": 25,
+              "right": 538,
+              "bottom": 243
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "排队中：整理跨实例协议测试记录"
+          },
+          {
+            "id": "t-running",
+            "status": "running",
+            "density": "detailed",
+            "rect": {
+              "x": 299,
+              "y": 264,
+              "w": 252,
+              "h": 251,
+              "right": 551,
+              "bottom": 515
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "修复任务卡标题被强制平衡折",
+                  "width": 195
+                },
+                {
+                  "text": "成两行的问题",
+                  "width": 90
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "15px",
+              "lineHeight": "20px",
+              "fontWeight": "600",
+              "width": 196,
+              "height": 40,
+              "clientWidth": 196,
+              "scrollWidth": 196,
+              "clientHeight": 40,
+              "scrollHeight": 40,
+              "clamped": false,
+              "firstFill": 0.99,
+              "maxAvailable": 196
+            },
+            "titleRect": {
+              "x": 312,
+              "y": 305,
+              "w": 196,
+              "h": 40,
+              "right": 508,
+              "bottom": 345
+            },
+            "headRect": {
+              "x": 312,
+              "y": 305,
+              "w": 226,
+              "h": 40,
+              "right": 538,
+              "bottom": 345
+            },
+            "toggleRect": {
+              "x": 512,
+              "y": 302,
+              "w": 26,
+              "h": 26,
+              "right": 538,
+              "bottom": 328
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 312,
+              "y": 351,
+              "w": 226,
+              "h": 44,
+              "right": 538,
+              "bottom": 395
+            },
+            "footRect": {
+              "x": 312,
+              "y": 477,
+              "w": 226,
+              "h": 25,
+              "right": 538,
+              "bottom": 502
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "修复任务卡标题被强制平衡折成两行的问题"
+          },
+          {
+            "id": "t-blocked",
+            "status": "blocked",
+            "density": "detailed",
+            "rect": {
+              "x": 577,
+              "y": 58,
+              "w": 252,
+              "h": 199,
+              "right": 829,
+              "bottom": 257
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "等待确认后续派发",
+                  "width": 120
+                }
+              ],
+              "lineCount": 1,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "15px",
+              "lineHeight": "20px",
+              "fontWeight": "600",
+              "width": 196,
+              "height": 20,
+              "clientWidth": 196,
+              "scrollWidth": 196,
+              "clientHeight": 20,
+              "scrollHeight": 20,
+              "clamped": false,
+              "firstFill": 0.61,
+              "maxAvailable": 196
+            },
+            "titleRect": {
+              "x": 590,
+              "y": 99,
+              "w": 196,
+              "h": 20,
+              "right": 786,
+              "bottom": 119
+            },
+            "headRect": {
+              "x": 590,
+              "y": 99,
+              "w": 226,
+              "h": 20,
+              "right": 816,
+              "bottom": 119
+            },
+            "toggleRect": {
+              "x": 790,
+              "y": 96,
+              "w": 26,
+              "h": 26,
+              "right": 816,
+              "bottom": 122
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 590,
+              "y": 125,
+              "w": 226,
+              "h": 21,
+              "right": 816,
+              "bottom": 146
+            },
+            "footRect": {
+              "x": 590,
+              "y": 219,
+              "w": 226,
+              "h": 25,
+              "right": 816,
+              "bottom": 244
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "等待确认后续派发"
+          },
+          {
+            "id": "t-research",
+            "status": "review",
+            "density": "detailed",
+            "rect": {
+              "x": 855,
+              "y": 58,
+              "w": 252,
+              "h": 285,
+              "right": 1107,
+              "bottom": 343
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "调研 dsh-commander 跨实",
+                  "width": 186.52
+                },
+                {
+                  "text": "例的 Agent 协议与架构",
+                  "width": 155.08
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "15px",
+              "lineHeight": "20px",
+              "fontWeight": "600",
+              "width": 196,
+              "height": 40,
+              "clientWidth": 196,
+              "scrollWidth": 196,
+              "clientHeight": 40,
+              "scrollHeight": 40,
+              "clamped": false,
+              "firstFill": 0.95,
+              "maxAvailable": 196
+            },
+            "titleRect": {
+              "x": 868,
+              "y": 99,
+              "w": 196,
+              "h": 40,
+              "right": 1064,
+              "bottom": 139
+            },
+            "headRect": {
+              "x": 868,
+              "y": 99,
+              "w": 226,
+              "h": 40,
+              "right": 1094,
+              "bottom": 139
+            },
+            "toggleRect": {
+              "x": 1068,
+              "y": 96,
+              "w": 26,
+              "h": 26,
+              "right": 1094,
+              "bottom": 122
+            },
+            "flagsRect": {
+              "x": 1058,
+              "y": 71,
+              "w": 36,
+              "h": 22,
+              "right": 1094,
+              "bottom": 93
+            },
+            "reviewRect": {
+              "x": 868,
+              "y": 218,
+              "w": 226,
+              "h": 83,
+              "right": 1094,
+              "bottom": 301
+            },
+            "roundWellRect": {
+              "x": 877,
+              "y": 225,
+              "w": 208,
+              "h": 27,
+              "right": 1085,
+              "bottom": 252
+            },
+            "conclKwRect": {
+              "x": 877,
+              "y": 258,
+              "w": 208,
+              "h": 36,
+              "right": 1085,
+              "bottom": 294
+            },
+            "metricsRect": {
+              "x": 868,
+              "y": 145,
+              "w": 226,
+              "h": 21,
+              "right": 1094,
+              "bottom": 166
+            },
+            "footRect": {
+              "x": 868,
+              "y": 307,
+              "w": 226,
+              "h": 23,
+              "right": 1094,
+              "bottom": 330
+            },
+            "hasReviewPanel": true,
+            "hasRoundWell": true,
+            "hasConclKw": true,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构"
+          },
+          {
+            "id": "t-done",
+            "status": "done",
+            "density": "detailed",
+            "rect": {
+              "x": 1133,
+              "y": 58,
+              "w": 252,
+              "h": 198,
+              "right": 1385,
+              "bottom": 256
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "已完成：任务卡标题自然换行",
+                  "width": 195
+                },
+                {
+                  "text": "修复与回归验证",
+                  "width": 105
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "15px",
+              "lineHeight": "20px",
+              "fontWeight": "600",
+              "width": 196,
+              "height": 40,
+              "clientWidth": 196,
+              "scrollWidth": 196,
+              "clientHeight": 40,
+              "scrollHeight": 40,
+              "clamped": false,
+              "firstFill": 0.99,
+              "maxAvailable": 196
+            },
+            "titleRect": {
+              "x": 1146,
+              "y": 99,
+              "w": 196,
+              "h": 40,
+              "right": 1342,
+              "bottom": 139
+            },
+            "headRect": {
+              "x": 1146,
+              "y": 99,
+              "w": 226,
+              "h": 40,
+              "right": 1372,
+              "bottom": 139
+            },
+            "toggleRect": {
+              "x": 1346,
+              "y": 96,
+              "w": 26,
+              "h": 26,
+              "right": 1372,
+              "bottom": 122
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 1146,
+              "y": 145,
+              "w": 226,
+              "h": 21,
+              "right": 1372,
+              "bottom": 166
+            },
+            "footRect": {
+              "x": 1146,
+              "y": 218,
+              "w": 226,
+              "h": 25,
+              "right": 1372,
+              "bottom": 243
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "已完成：任务卡标题自然换行修复与回归验证"
+          },
+          {
+            "id": "t-long",
+            "status": "done",
+            "density": "detailed",
+            "rect": {
+              "x": 1133,
+              "y": 264,
+              "w": 252,
+              "h": 198,
+              "right": 1385,
+              "bottom": 462
+            },
+            "title": {
+              "lines": [
+                {
+                  "text": "调研 dsh-commander 跨实",
+                  "width": 186.52
+                },
+                {
+                  "text": "例的 Agent 协议与架构，并",
+                  "width": 185.08
+                }
+              ],
+              "lineCount": 2,
+              "textWrap": "wrap",
+              "textWrapStyle": "auto",
+              "webkitLineClamp": "2",
+              "display": "flow-root",
+              "overflow": "hidden",
+              "overflowWrap": "anywhere",
+              "fontSize": "15px",
+              "lineHeight": "20px",
+              "fontWeight": "600",
+              "width": 196,
+              "height": 40,
+              "clientWidth": 196,
+              "scrollWidth": 196,
+              "clientHeight": 40,
+              "scrollHeight": 160,
+              "clamped": true,
+              "firstFill": 0.95,
+              "maxAvailable": 196
+            },
+            "titleRect": {
+              "x": 1146,
+              "y": 305,
+              "w": 196,
+              "h": 40,
+              "right": 1342,
+              "bottom": 345
+            },
+            "headRect": {
+              "x": 1146,
+              "y": 305,
+              "w": 226,
+              "h": 40,
+              "right": 1372,
+              "bottom": 345
+            },
+            "toggleRect": {
+              "x": 1346,
+              "y": 302,
+              "w": 26,
+              "h": 26,
+              "right": 1372,
+              "bottom": 328
+            },
+            "flagsRect": null,
+            "reviewRect": null,
+            "roundWellRect": null,
+            "conclKwRect": null,
+            "metricsRect": {
+              "x": 1146,
+              "y": 351,
+              "w": 226,
+              "h": 21,
+              "right": 1372,
+              "bottom": 372
+            },
+            "footRect": {
+              "x": 1146,
+              "y": 424,
+              "w": 226,
+              "h": 25,
+              "right": 1372,
+              "bottom": 449
+            },
+            "hasReviewPanel": false,
+            "hasRoundWell": false,
+            "hasConclKw": false,
+            "toggleOverlap": false,
+            "overflowX": 0,
+            "descendantOverflow": 0,
+            "titleText": "调研 dsh-commander 跨实例的 Agent 协议与架构，并梳理任务卡标题在五列看板、详细视图、紧凑视图、任务明细与回收站里的换行、截断、轮次面板和结论标签表现，输出修改前后截图与完整回归记录"
+          }
+        ],
+        "viewport": {
+          "w": 1440,
+          "h": 4200,
+          "sw": 1440
+        },
+        "balanceRuleCount": 0
+      }
+    }
+  }
+}

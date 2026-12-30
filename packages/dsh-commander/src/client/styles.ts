@@ -3892,7 +3892,9 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   font-size: 15px;
   line-height: 20px;
   font-weight: 600;
-  text-wrap: balance;
+  /* 标题自然换行：首行填满卡片可用宽度（已扣除右侧 30px 密度按钮槽），只有真正放不下才折行，
+     不再强制两行等长（v0.5.28 的平衡规则会把截图里的标题配平成两行）。
+     两行截断仍由基础规则 -webkit-line-clamp: 2 兜底，超长标题保持 2 行 + 省略号。 */
 }
 .dshc-board-card-identity { gap: 4px; }
 .dshc-board-card-identity-row { height: 18px; gap: 6px; }

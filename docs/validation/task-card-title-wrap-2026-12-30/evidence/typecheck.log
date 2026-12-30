@@ -1,0 +1,4 @@
+(node:59357) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+$ tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.client.json --noEmit
+TYPECHECK_EXIT=0

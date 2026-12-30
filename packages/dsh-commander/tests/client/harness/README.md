@@ -182,3 +182,19 @@ before 对照：同一脚本加 `DSH_COMMANDER_VIEW_TABS_BEFORE=1` 只记录旧�
 标题 15/20（≤208 → 14/19）/ chip 22 在 detailed 与 compact 完全相同。30/30 checks。
 默认产物 `tests/artifacts/board-density-unified/{result.json,shots/,fixture-*.html}`；
 可用 `DSH_COMMANDER_DENSITY_OUT` 指向验证目录重跑；无 Chrome 时 SKIP。
+
+### 任务卡标题自然换行（v0.5.52）
+
+`board-title-wrap.mjs`：真实 `lib/client.js` + jsdom 生成 detailed / compact 静态页，再由无头 Chrome 量真实行盒。
+夹具 8 张卡覆盖五列 / 六种状态：用户截图同款 Research review 卡「调研 dsh-commander 跨实例的 Agent 协议与架构」
+（轮次面板 + 结论关键词 + 4/4 验收）、超长标题（>60 字，验证两行 clamp + 省略号）、短标题（单行）、
+中等标题（自然折行）。断言：`text-wrap` 计算结果为 `wrap`（不是 `balance`/`pretty`），样式表无
+`text-wrap: balance|pretty` 规则；目标标题在 1440 下首行 186.52 / 196.41px（95%）且比第二行长，
+1920 宽屏下首行 281.59 / 292.41px（96%），不再与第二行近似等长；长标题仍只显示 2 行 + 省略号；
+短标题仍单行；`-webkit-line-clamp: 2` + `overflow: hidden` + `overflow-wrap: anywhere` 保留；标题
+不压右侧密度按钮、不横向溢出、不越出卡片；轮次面板 / chip 行 / 指标带 / 页脚几何与改前一致；
+detailed/compact 共用同一标题样式；1024 与强制 164/208/252 窄卡无溢出。1440/1920/1024 × 明暗、
+`DSH_COMMANDER_TITLE_WRAP_BEFORE=1` 时用旧 bundle 记录 balance 基线（3 checks）。
+默认产物 `tests/artifacts/board-title-wrap/{result-before.json,result-after.json,shots/,fixture-*.html}`；
+可用 `DSH_COMMANDER_TITLE_WRAP_OUT` 指向验证目录、`DSH_COMMANDER_TITLE_WRAP_SHOTS=0` 关闭截图。
+完整全量 harness 纳入本脚本；无 Chrome 时 SKIP。

@@ -1,0 +1,4 @@
+PASS BEFORE: every card title computes text-wrap: balance — ["balance"]
+PASS BEFORE: target Research title is split into two balanced lines — [{"text":"调研 dsh-commander 跨","width":171.52},{"text":"实例的 Agent 协议与架构","width":170.08}] available=196.41
+PASS BEFORE: review card has round panel + conclusion tags
+[title-wrap:before] 3/3 checks passed → /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/task-card-title-wrap-2026-12-30/evidence/before/result-before.json

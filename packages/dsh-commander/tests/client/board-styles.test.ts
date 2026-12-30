@@ -71,6 +71,28 @@ test('card title is 13.5px/600 with 18px line and the two-line clamp preserved',
 })
 
 /**
+ * v0.5.52 标题自然换行：v0.5.28 的 `text-wrap: balance` 与两行 clamp 叠加会把标题强制配平
+ * （用户截图「调研 dsh-commander 跨 / 实例的 Agent 协议与架构」）。标题应先用满可用宽度再折行。
+ */
+test('task card titles wrap naturally: no text-wrap balance/pretty; all card forms share the fixed rule', () => {
+  // 全表不得再有任何 balance/pretty 强制配平（独立单测会从 styles.ts 整段读）。
+  const css = STYLES.replace(/\/\*[\s\S]*?\*\//g, '')
+  assert.equal(/text-wrap\s*:\s*(?:balance|pretty)/u.test(css), false, 'forced balanced wrapping must stay removed')
+  const title = block(STYLES, '.dshc-board-card-title')
+  assert.match(title, /-webkit-line-clamp:\s*2;/u, 'two-line clamp stays')
+  assert.match(title, /overflow-wrap:\s*anywhere;/u, 'long token wrapping stays')
+  // 五列看板（详细/紧凑共用同一卡片节点）与运行中列的外来会话卡共用 .dshc-board-card-title。
+  const boardSource = readFileSync(join(CLIENT_DIR, 'BoardPage.tsx'), 'utf8')
+  const foreignSource = readFileSync(join(CLIENT_DIR, 'ForeignSessionCard.tsx'), 'utf8')
+  assert.match(boardSource, /className="dshc-board-card-title"/u)
+  assert.match(foreignSource, /className="dshc-board-card-title dshc-foreign-card-title"/u)
+  // TaskModal（.dshc-dm-title，桌面 nowrap+ellipsis / ≤640 自然折行）与 ArchivePane（h4，两行 clamp）
+  // 本来就从未使用 balance，保持原样、不受本轮影响。
+  assert.doesNotMatch(block(STYLES, '.dshc-dm-title'), /text-wrap/u)
+  assert.doesNotMatch(block(STYLES, '.dshc-archive-card h4'), /text-wrap/u)
+})
+
+/**
  * v0.5.45 密度统一：紧凑不再有自己的字号 / 内边距 / 列间距，直接复用详细卡的容器规则；
  * 紧凑只保留 顶行 + 标题 + 指标胶囊行，其余正文在 JSX 不渲染。
  */

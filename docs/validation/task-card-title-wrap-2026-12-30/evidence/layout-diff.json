@@ -1,0 +1,26 @@
+{
+  "groups": [
+    "detailed-1440-dark",
+    "detailed-1440-light",
+    "compact-1440-dark",
+    "detailed-1024-dark",
+    "detailed-1920-dark",
+    "forced-164",
+    "forced-208",
+    "forced-252"
+  ],
+  "fields": [
+    "rect",
+    "titleRect",
+    "headRect",
+    "toggleRect",
+    "flagsRect",
+    "reviewRect",
+    "roundWellRect",
+    "conclKwRect",
+    "metricsRect",
+    "footRect"
+  ],
+  "diffCount": 0,
+  "diffs": []
+}

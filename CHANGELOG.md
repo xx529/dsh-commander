@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.52 — 2026-12-30
+
+### 修复（任务卡标题被 `text-wrap: balance` 强制配平两行）
+
+- **根因**：v0.5.28 `.dshc-board-card-title` 的 `text-wrap: balance`（修复前 `styles.ts:3895`）与基础规则 `-webkit-line-clamp: 2`（`styles.ts:922`）叠加，浏览器把标题配平成近似等长的两行——即使第一行后面还有可用宽度。用户截图「调研 dsh-commander 跨 / 实例的 Agent 协议与架构」即此；Chrome 实测 1440 两行 171.52/170.08px（可用 196.41px），1920 宽屏仍 171.52/170.08px（首行仅占 59%）。
+- **修复**：删除该 `text-wrap: balance`（`styles.ts:3891-3898`），标题自然换行、首行尽量填满卡片可用宽度（已扣除右侧 30px 密度按钮槽）；保留 `-webkit-line-clamp: 2` + `overflow: hidden` + `overflow-wrap: anywhere` 的两行截断与超长省略号。只改共用标题规则，五列看板全部状态 + detailed/compact 共用样式 + 外来会话卡一次覆盖；TaskModal（`.dshc-dm-title`）与 ArchivePane（`h4`）从未使用 balance，未改；chip 行/轮次面板/结论标签/密度按钮几何零变化。
+- **证据**：1440 目标卡首行 87% → 95%（行1 加入「实」）；1920 首行 59% → 96%；长标题仍 2 行 + 省略号、短标题仍单行；8 卡 × 5 组视口/密度 + 强制 164/208/252 窄卡 bbox 差异 0 条。
+- **测试**：typecheck PASS；全量单测/集成/client **1466/1466 PASS**；build/build:native/verify-bundle PASS；新增真实 Chrome harness `board-title-wrap.mjs`（before 3/3、after 18/18）并纳入全量 client harness。详见 `docs/validation/task-card-title-wrap-2026-12-30/REPORT.md`。
+
 ## 0.5.51 — 2026-12-30
 
 ### 优化（指挥官运行中确认派发 → 当前回合下一个安全 step 即注入）

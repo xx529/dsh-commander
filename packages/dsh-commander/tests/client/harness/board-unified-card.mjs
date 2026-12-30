@@ -232,7 +232,7 @@ check('queued：既有「排队中」角标在顶行 flags；非 review 不渲�
   return queued !== null && textOf(queued) === '排队中'
     && ['t-draft', 't-proposed', 't-queued', 't-running', 't-blocked', 't-done'].every(id => cardOf(id)?.querySelector('.dshc-concl-verdict') === null)
 })())
-check('v0.5.28 标题独立：title 15/600/20 + balance；卡 padding 12 / gap 6', cards.every(card => card.querySelector('.dshc-board-card-head .dshc-board-card-title') !== null && card.querySelector('.dshc-board-card-head .dshc-board-badge') === null) && STYLES.includes('font-size: 15px;') && STYLES.includes('text-wrap: balance;') && STYLES.includes('padding: 12px;') && STYLES.includes('gap: 6px;'))
+check('v0.5.28 标题独立：title 15/600/20 + 自然换行；卡 padding 12 / gap 6', cards.every(card => card.querySelector('.dshc-board-card-head .dshc-board-card-title') !== null && card.querySelector('.dshc-board-card-head .dshc-board-badge') === null) && STYLES.includes('font-size: 15px;') && !STYLES.includes('text-wrap: balance;') && STYLES.includes('padding: 12px;') && STYLES.includes('gap: 6px;'))
 check('review 关键词 well：微标题/计数/list 已移除，chips 直接在外围框内；chip 无内描边', (() => {
   const kw = cardOf('t-review')?.querySelector('.dshc-concl-kw--board')
   return kw !== null && kw.querySelector('.dshc-concl-kw-head, .dshc-concl-kw-title, .dshc-concl-kw-count, .dshc-concl-kw-list') === null
