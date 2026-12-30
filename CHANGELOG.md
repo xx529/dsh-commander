@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.46 — 2026-12-30
+
+### 修复（任务卡元信息行补回能力数量）
+
+- **根因**：`BoardCardMetrics` 从未渲染 capability；v0.5.28 起 footer 能力 span 只在 `noSelection` 时渲染，`applied` 态整卡看不到能力数量。数据并未丢失：Host `capabilitySummary()` 把 `capabilities.enabled.length` / `disabledCount` 投影为 `task.capability.enabledCount/disabledCount`（全状态卡可用）；不是宽度裁剪（`.dshc-card-metrics { flex-wrap: wrap }`）。
+- **修复**：body 元信息行新增 `data-metric="capability"` 胶囊（网格图标 + `enabled/total`），位于 agents 之后、priority 之前；所有有 `task.capability` 数据的 status 都显示。无数据 / `none` / 非未选中非降级 0/0 隐藏；`no_capability_selected` 显示 `0/N`；degraded 且 0 数量显示 `—`。`capabilityNeeds` 是派发草稿提示，不计入。footer 旧 `.dshc-board-card-cap` 移除，避免重复（时间 / 轮次 / 操作条不变）。
+- **示例**：running 卡 A（enabled 13、disabledCount 177）→ `13/190`；review 卡 B（enabled 23、disabledCount 161）→ `23/184`。
+- **改动**：`packages/dsh-commander/src/client/BoardPage.tsx:394,450-459,496-504,626-648,2184,2288`；`src/client/board.ts:673-676`；`src/client/styles.ts:3962`；新增契约 `docs/architecture/board-card-capability-metric-patch.md`。
+- **验证**：typecheck / 全量单测 1443/1443 / build / build:native / verify-bundle PASS；全量 client harness 45 脚本 / 42 份汇总 / 2380 checks / 0 FAIL（`board-density-unified.mjs` 30/30、`board-duration-width.mjs` 408/408）。
+- **部署**：仅 Client 改动；安装 v0.5.46 后先硬刷新（⌘R），仍加载旧 Client 时再手动完全退出并重开 DSH（不自动重启）。
+
 ## 0.5.45 — 2026-12-30
 
 ### 优化（任务卡详细 / 紧凑统一：紧凑保留指标胶囊行 + 密度按钮统一锚点）

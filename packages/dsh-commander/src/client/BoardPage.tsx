@@ -13,7 +13,7 @@ import type { ReactNode } from 'react'
 import type { CommanderStore, CommanderView } from './store'
 import type { TaskRuntimeView, TaskSessionMembersView, TaskView } from './types'
 import {
-  BOARD_COLUMNS, BOARD_PRIORITIES, boardCapabilityBadge, buildBoardPatch, canAcceptTask, canArchiveTask, canRepairReply,
+  BOARD_COLUMNS, BOARD_PRIORITIES, boardCapabilityBadge, boardCapabilityCountText, buildBoardPatch, canAcceptTask, canArchiveTask, canRepairReply,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText,
   boardColumnOf, boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS, workspaceDisplayName,
   createHoverHysteresis, boardVisibleTasks, boardWorkspaceFilterOptions, boardWorkspaceFilterSummary,
@@ -30,7 +30,7 @@ import {
   boardCardDensity, toggleBoardCardDensity, taskReferenceText,
 } from './board'
 import type {
-  BoardColumnId, BoardDensity, BoardDensityOverrides, BoardFilter, BoardFilterOption, BoardReadMap, BoardTimeRange,
+  BoardCapabilityBadge, BoardColumnId, BoardDensity, BoardDensityOverrides, BoardFilter, BoardFilterOption, BoardReadMap, BoardTimeRange,
   BoardWorkspaceOption,
 } from './board'
 import { assignWorkspaceTones } from './board-colors'
@@ -391,7 +391,7 @@ interface ContextUsageView {
   windowTokens?: number | undefined
 }
 
-type BoardMetricKind = 'duration' | 'steps' | 'tokens' | 'context' | 'agents' | 'priority'
+type BoardMetricKind = 'duration' | 'steps' | 'tokens' | 'context' | 'agents' | 'capability' | 'priority'
 
 function BoardMetricIcon({ kind, pct }: { kind: Exclude<BoardMetricKind, 'priority'>; pct?: number }): ReactNode {
   if (kind === 'duration') {
@@ -447,6 +447,16 @@ function BoardMetricIcon({ kind, pct }: { kind: Exclude<BoardMetricKind, 'priori
       </svg>
     )
   }
+  if (kind === 'capability') {
+    return (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden focusable="false">
+        <rect x="2.4" y="2.4" width="4.4" height="4.4" rx="1" />
+        <rect x="9.2" y="2.4" width="4.4" height="4.4" rx="1" />
+        <rect x="2.4" y="9.2" width="4.4" height="4.4" rx="1" />
+        <rect x="9.2" y="9.2" width="4.4" height="4.4" rx="1" />
+      </svg>
+    )
+  }
   return null
 }
 
@@ -482,13 +492,14 @@ function BoardMetric({ kind, value, title, level, icon, valueClassName, valuePla
   )
 }
 
-/** 标题下的 body 指标带：时间 / 步数 / 本轮 tokens / 上下文 / 智能体 / 优先级 / 待验收证据 verdict。无数据的项不渲染。 */
-function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, members, priority, priorityText, verdict, onVerdictClick, t }: {
+/** 标题下的 body 指标带：时间 / 步数 / 本轮 tokens / 上下文 / 智能体 / 能力 / 优先级 / 待验收证据 verdict。无数据的项不渲染。 */
+function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, members, capability, priority, priorityText, verdict, onVerdictClick, t }: {
   runtime: TaskRuntimeView | undefined
   showsRun: boolean
   contextUsage: ContextUsageView | undefined
   showsContext: boolean
   members?: TaskSessionMembersView | undefined
+  capability?: BoardCapabilityBadge | null | undefined
   priority: string | undefined
   priorityText: string
   verdict?: ConclusionVerdictView | undefined
@@ -609,6 +620,29 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
         value={String(agentCount)}
         title={t('board.card.agentsHint', { n: String(agentCount), teammates: String(teammateCount) })}
         icon={<BoardMetricIcon kind="agents" />}
+      />,
+    )
+  }
+  // v0.5.46：能力数量进入 body 指标带（所有有 task.capability 数据的状态卡共用）。
+  // 只取 Host capabilitySummary 投影的 enabled/total；capabilityNeeds 是草稿提示，不计入。
+  if (capability !== undefined && capability !== null) {
+    const countText = boardCapabilityCountText(capability)
+    const disabled = Math.max(0, capability.total - capability.enabled)
+    const countDetail = capability.noSelection
+      ? t('task.capabilityNoSelectionHint')
+      : t('task.capabilityCount', { enabled: String(capability.enabled), disabled: String(disabled) })
+    const label = capability.noSelection ? t('task.capabilityNoSelection') : t('task.capability')
+    const skipped = capability.unclosableCount !== undefined && capability.unclosableCount > 0
+      ? ` · ${t('task.capabilitySkipped', { count: String(capability.unclosableCount) })}`
+      : ''
+    const hint = `${label} ${countText} · ${countDetail}${skipped}`
+    metrics.push(
+      <BoardMetric
+        key="capability"
+        kind="capability"
+        value={countText}
+        title={hint}
+        icon={<BoardMetricIcon kind="capability" />}
       />,
     )
   }
@@ -2147,6 +2181,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                       })
                     : undefined
                   const conclusion = isReviewColumn ? (viewingHistory ? historyVerdict : conclusionVerdictOf(task)) : undefined
+                  const capabilityBadge = boardCapabilityBadge(task)
                   const conclusionTags = isReviewColumn
                     ? (viewingHistory ? conclusionTagsOf({ conclusionTags: roundView?.conclusionTags ?? [] }) : conclusionTagsOf(task))
                     : []
@@ -2243,13 +2278,14 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                         onClick={() => { toggleCardDensity(task.id) }}
                       />
                     </div>
-                    {/* 指标胶囊行两种密度共用：时间 / 步数 / tokens / 上下文 / 优先级 / 待验收结论。 */}
+                    {/* 指标胶囊行两种密度共用：时间 / 步数 / tokens / 上下文 / 智能体 / 能力 / 优先级 / 待验收结论。 */}
                     <BoardCardMetrics
                       runtime={showsRun ? task.runtime as TaskRuntimeView : undefined}
                       showsRun={showsRun}
                       contextUsage={contextUsage}
                       showsContext={showsContext}
                       members={isPrimarySession ? task.sessionMembers : undefined}
+                      capability={capabilityBadge}
                       priority={task.priority}
                       priorityText={priorityText}
                       verdict={conclusion}
@@ -2435,7 +2471,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                       </div>
                     ) : null}
                     <div className="dshc-board-card-foot" data-round-time={hasRoundTime ? 'true' : undefined}>
-                      {/* 脚注字段顺序：时间在最前 → 能力计数（最右）。运行中卡的计时/步数在顶行右侧角标组（v0.5.19）。 */}
+                      {/* 脚注字段顺序：时间在最前 → 轮次标签。能力数量在 body 指标带（v0.5.46）。 */}
                       <span className="dshc-board-card-run-group">
                         {cardTime === '' ? null : roundArrowAt >= 0 ? (
                           <span className="dshc-board-card-when" data-round-time="true">
@@ -2449,21 +2485,6 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                       {!hasRoundSwitch && hasRoundNumber ? (
                         <span className="dshc-board-card-identity-status dshc-round-metric" data-kind="round" title={roundText}>{roundText}</span>
                       ) : null}
-                      {(() => {
-                        // 运行中/待验收共用同一数据源（task.capability enabled/total）；缺失则隐藏。
-                        const capability = boardCapabilityBadge(task)
-                        if (capability === null || !capability.noSelection) return null
-                        // 卡片只展示数量；降级/原因仍留在任务 state 与明细里，不在这里露出。
-                        // 降级回退时数量可能为 0（未增删），用「—」占位，避免底行空白导致布局跳动。
-                        const count = capability.degraded && capability.total === 0
-                          ? '—'
-                          : `${capability.enabled}/${capability.total}`
-                        const label = t('task.capabilityNoSelection')
-                        const skipped = capability.unclosableCount !== undefined && capability.unclosableCount > 0
-                          ? ` · ${t('task.capabilitySkipped', { count: String(capability.unclosableCount) })}`
-                          : ''
-                        return <span className="dshc-board-card-cap" data-field="capability" title={`${t('task.capabilityHint')}${skipped}`}>{`${label} ${count}`}</span>
-                      })()}
                     <div className="dshc-board-card-actions" role="group" aria-label={t('board.card.actions')}>
                       {sessionId === undefined || (openSession === undefined && previewSession === undefined) ? null : (
                         <BoardCardAction

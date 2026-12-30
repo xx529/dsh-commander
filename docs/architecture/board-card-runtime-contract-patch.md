@@ -134,7 +134,7 @@ runtime?: {
 
 - v0.5.28 起，标题下方、需求/会话行上方为统一的 body 指标带（淡色 tint 胶囊）：运行时长（时钟）、步数（列表，只显示数字）、本轮 tokens（三层堆叠令牌图标 + `414k` 这类紧凑数量，不用闪电、不显示百分比）、上下文（圆环 + `%`，按占用绿/琥珀/红，50/80 为界）、优先级（旗帜 + 低/普通/高/紧急）。运行时长/步数/本轮 tokens 仅 running 当前轮渲染；上下文对所有有主会话且当前轮可用的状态渲染；优先级所有详细卡渲染。完整数值（本轮 12,345 tokens、上下文窗口 128,000 tokens、会话上下文已用 47% 等）放在 `title`/`aria-label`。
 - 运行中卡优先用同事件更新的 `runtime.contextPct/contextUsedTokens/contextWindowTokens`（缺失时回退 `sessionContext`）；其它状态用 Host 的 `sessionContext`。旧 Host / 缺字段时对应指标不渲染（不再显示 `—` 占位），其余指标与状态不受影响；紧凑卡不渲染 body 指标带；待验收看历史轮（`roundView.sessionId !== primarySessionId`）时不把当前会话占比冒充历史轮。
-- 优先级从需求行右侧移到指标带（不重复）；第 1 轮与普通优先级默认隐藏。待验收的轮次切换与结论关键词合并到同一个 `dshc-review-panel`（浅底描边 + hairline 分隔）；正常能力计数不再常驻底栏，只保留“未选中能力”计数。
+- 优先级从需求行右侧移到指标带（不重复）；第 1 轮与普通优先级默认隐藏。待验收的轮次切换与结论关键词合并到同一个 `dshc-review-panel`（浅底描边 + hairline 分隔）；正常能力计数不再常驻底栏，只保留“未选中能力”计数。**v0.5.46 修订**：能力数量改为 body 指标带的一枚 `data-metric="capability"` 胶囊（`enabled/total`，所有有 `task.capability` 数据的状态卡显示，无数据隐藏），footer 旧 `.dshc-board-card-cap` 移除；详见 `docs/architecture/board-card-capability-metric-patch.md`。
 
 ### 5.4 全状态 `sessionContext`（v0.5.27 加法）
 

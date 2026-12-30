@@ -283,7 +283,7 @@ try {
   detailed1440 = await measure()
   const d1440h = detailed1440.cards.map(c => Math.round(c.rect.h))
   check('1440 detailed renders 8 cards / 6 statuses', detailed1440.cards.length === 8 && new Set(detailed1440.cards.map(c => c.status)).size === 6, detailed1440.cards.map(c => c.status).join(','))
-  check('1440 detailed heights 198–325 (design range)', MIN(d1440h) >= 198 && MAX(d1440h) <= 325 && d1440h.includes(278) && d1440h.includes(325), d1440h.join(','))
+  check('1440 detailed heights 198–325 (with capability chip: running 278 → 301)', MIN(d1440h) >= 198 && MAX(d1440h) <= 325 && d1440h.includes(301) && d1440h.includes(325), d1440h.join(','))
   check('1440 detailed anchor: 26×26 right 13 / top 38 on all 8 cards', detailed1440.cards.every(c => c.anchor && near(c.anchor.w, 26) && near(c.anchor.h, 26) && near(c.anchor.right, 13) && near(c.anchor.top, 38)), JSON.stringify([...new Set(detailed1440.cards.map(c => `${c.anchor.right}/${c.anchor.top}/${c.anchor.w}`))]))
   check('1440 detailed flags right inset = baseline 13px on all flagged cards', detailed1440.cards.filter(c => c.flags).length === 4 && detailed1440.cards.filter(c => c.flags).every(c => near(c.flags.right, 13)), JSON.stringify(detailed1440.cards.filter(c => c.flags).map(c => [c.id, c.flags.right])))
   check('1440 detailed: no horizontal overflow / descendant clip / flag-anchor overlap', detailed1440.cards.every(c => c.overflowX <= 0.5 && c.descendantOverflow === 0 && c.metricOverlap === 0 && (c.flags === null || c.flags.overlapAnchor === false)), JSON.stringify(detailed1440.cards.map(c => [c.id, c.overflowX, c.descendantOverflow, c.metricOverlap])))
@@ -293,8 +293,8 @@ try {
   const pc = await measure()
   const preCard = detailed1440.cards.find(c => c.id === 't-running')
   const postCard = pc.cards.find(c => c.id === 't-running')
-  check('single-card toggle result: card top & anchor screen bbox unchanged (Δ=0), height 278 → 121',
-    postCard.density === 'compact' && postCard.rect.y === preCard.rect.y && bboxEqual(preCard.anchorAbs, postCard.anchorAbs) && Math.round(postCard.rect.h) === 121 && Math.round(preCard.rect.h) === 278,
+  check('single-card toggle result: card top & anchor screen bbox unchanged (Δ=0), height 301 → 144',
+    postCard.density === 'compact' && postCard.rect.y === preCard.rect.y && bboxEqual(preCard.anchorAbs, postCard.anchorAbs) && Math.round(postCard.rect.h) === 144 && Math.round(preCard.rect.h) === 301,
     JSON.stringify({ before: preCard.anchorAbs, after: postCard.anchorAbs, h: [preCard.rect.h, postCard.rect.h] }))
   check('single-card compact does not move cards below or other columns in that snapshot',
     pc.cards.filter(c => c.id !== 't-running').every(c => Math.round(c.rect.h) === Math.round(detailed1440.cards.find(d => d.id === c.id).rect.h)),
@@ -305,17 +305,17 @@ try {
   await loadSnapshot('compact', 1440, 900, 'dark')
   compact1440 = await measure()
   const c1440h = compact1440.cards.map(c => Math.round(c.rect.h))
-  check('1440 compact heights 101–121 (design range)', MIN(c1440h) >= 101 && MAX(c1440h) <= 121 && Math.max(...c1440h) < Math.min(...d1440h), c1440h.join(','))
+  check('1440 compact heights 101–144 (with capability chip)', MIN(c1440h) >= 101 && MAX(c1440h) <= 144 && Math.max(...c1440h) < Math.min(...d1440h), c1440h.join(','))
   check('1440 compact keeps top + head + metrics on all cards; hides the rest', compact1440.cards.every(c => c.has.top && c.has.head && c.has.metrics && !c.has.identity && !c.has.review && !c.has.timeline && !c.has.activity && !c.has.foot && !c.has.actions && !c.has.legacyCompact), JSON.stringify(compact1440.cards.map(c => [c.id, c.has])))
   check('anchor card-relative bbox identical per card detailed ⇄ compact (max Δ = 0)', compact1440.cards.every(c => { const d = detailed1440.cards.find(x => x.id === c.id); return bboxEqual(d.anchor, c.anchor) }), JSON.stringify(compact1440.cards.map(c => [c.id, c.anchor])))
   check('1440 compact anchor: all right 13 / top 38 / 26×26', compact1440.cards.every(c => near(c.anchor.right, 13) && near(c.anchor.top, 38) && near(c.anchor.w, 26) && near(c.anchor.h, 26)))
   check('1440 compact flags right inset stays 13 (not shifted by the density button)', compact1440.cards.filter(c => c.flags).every(c => near(c.flags.right, 13)) && compact1440.cards.filter(c => c.flags).every(c => c.flags.overlapAnchor === false))
   check('detailed & compact share container styles (padding 12 / gap 6 / radius 10 / same title font)', compact1440.cards.every(c => { const d = detailed1440.cards.find(x => x.id === c.id); return c.style.padding === d.style.padding && c.style.gap === d.style.gap && c.style.radius === d.style.radius && c.style.bg === d.style.bg && c.style.borderTop === d.style.borderTop && c.style.titleFont === d.style.titleFont && c.style.titleLine === d.style.titleLine && c.style.titleWeight === d.style.titleWeight && c.chipHeight === d.chipHeight }), compact1440.cards[0].style.padding + ' / ' + compact1440.cards[0].style.gap + ' / ' + compact1440.cards[0].style.titleFont + ' / chip ' + compact1440.cards[0].chipHeight)
   check('1440 compact: no horizontal overflow / descendant clip / metric overlap', compact1440.cards.every(c => c.overflowX <= 0.5 && c.descendantOverflow === 0 && c.metricOverlap === 0), JSON.stringify(compact1440.cards.map(c => [c.id, c.overflowX, c.descendantOverflow, c.metricOverlap])))
-  check('compact keeps the exact same metric counts per card (review-1 = context+priority+verdict = 3)',
+  check('compact keeps the exact same metric counts per card (review-1 = context+capability+priority+verdict = 4)',
     compact1440.cards.every(c => c.metrics === (detailed1440.cards.find(x => x.id === c.id)?.metrics ?? -1))
-    && (compact1440.cards.find(c => c.id === 't-review-1')?.metrics ?? 0) === 3
-    && (compact1440.cards.find(c => c.id === 't-running')?.metrics ?? 0) === 5,
+    && (compact1440.cards.find(c => c.id === 't-review-1')?.metrics ?? 0) === 4
+    && (compact1440.cards.find(c => c.id === 't-running')?.metrics ?? 0) === 6,
     JSON.stringify(compact1440.cards.map(c => [c.id, c.metrics])))
 
   // ——— light 1440 ———
@@ -334,7 +334,7 @@ try {
   const d1024 = await measure()
   await loadSnapshot('compact', 1024, 768, 'dark')
   const c1024 = await measure()
-  check('1024 detailed heights 215–351 / compact 118–144', MIN(d1024.cards.map(c => c.rect.h)) >= 215 && MAX(d1024.cards.map(c => c.rect.h)) <= 351 && MIN(c1024.cards.map(c => c.rect.h)) >= 118 && MAX(c1024.cards.map(c => c.rect.h)) <= 144, `${d1024.cards.map(c => Math.round(c.rect.h)).join(',')} | ${c1024.cards.map(c => Math.round(c.rect.h)).join(',')}`)
+  check('1024 detailed heights 195–373 / compact 118–166 (with capability chip)', MIN(d1024.cards.map(c => c.rect.h)) >= 195 && MAX(d1024.cards.map(c => c.rect.h)) <= 373 && MIN(c1024.cards.map(c => c.rect.h)) >= 118 && MAX(c1024.cards.map(c => c.rect.h)) <= 166, `${d1024.cards.map(c => Math.round(c.rect.h)).join(',')} | ${c1024.cards.map(c => Math.round(c.rect.h)).join(',')}`)
   check('1024 anchor right 13; top 38 or 64 (wrapped flag row); equal per card in both densities', d1024.cards.every(c => near(c.anchor.right, 13) && (near(c.anchor.top, 38) || near(c.anchor.top, 64))) && c1024.cards.every(c => bboxEqual(d1024.cards.find(x => x.id === c.id).anchor, c.anchor)) && d1024.cards.filter(c => near(c.anchor.top, 64)).length === 4, JSON.stringify([...new Set(d1024.cards.map(c => `${c.anchor.right}/${c.anchor.top}`))]))
   check('1024 flags right inset still 13 / no overlap with anchor', d1024.cards.filter(c => c.flags).every(c => near(c.flags.right, 13) && c.flags.overlapAnchor === false) && c1024.cards.filter(c => c.flags).every(c => near(c.flags.right, 13) && c.flags.overlapAnchor === false))
   check('1024 title steps down to 14/19 and compact equals detailed', d1024.cards.every(c => c.style.titleFont === '14px' && c.style.titleLine === '19px') && c1024.cards.every(c => { const d = d1024.cards.find(x => x.id === c.id); return c.style.titleFont === d.style.titleFont && c.style.titleLine === d.style.titleLine && c.style.padding === d.style.padding && c.style.gap === d.style.gap }), d1024.cards[0].style.titleFont + '/' + d1024.cards[0].style.titleLine)

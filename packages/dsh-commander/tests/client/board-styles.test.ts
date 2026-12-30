@@ -45,6 +45,7 @@ test('ready dependency edges stay visible on the board background', () => {
 
 test('agents metric chip reuses the existing metric band accent (no new layout/width rules)', () => {
   assert.match(STYLES, /\.dshc-card-metric\[data-metric='agents'\] \{ --dshc-metric-accent: var\(--dsw-alias-label-secondary\); \}/u)
+  assert.match(STYLES, /\.dshc-card-metric\[data-metric='capability'\] \{ --dshc-metric-accent: var\(--dsw-alias-label-secondary\); \}/u)
   assert.equal(STYLES.includes("data-metric='subagents'"), false, 'old subagents chip accent removed')
   assert.equal(STYLES.includes("data-metric='teammates'"), false, 'old teammates chip accent removed')
   // 沿用同一条指标带：可换行 + 原有容器查询，不新增 fixed width / nowrap 整带规则。

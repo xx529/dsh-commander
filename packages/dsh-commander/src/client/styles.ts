@@ -3959,6 +3959,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 .dshc-card-metric[data-metric='context'][data-level='mid'] { --dshc-metric-accent: var(--dsw-alias-state-warn-primary); }
 .dshc-card-metric[data-metric='context'][data-level='high'] { --dshc-metric-accent: var(--dsw-alias-state-error-primary); }
 .dshc-card-metric[data-metric='agents'] { --dshc-metric-accent: var(--dsw-alias-label-secondary); }
+.dshc-card-metric[data-metric='capability'] { --dshc-metric-accent: var(--dsw-alias-label-secondary); }
 .dshc-card-metric[data-metric='priority'][data-level='low'] { --dshc-metric-accent: var(--dsw-alias-label-tertiary); }
 .dshc-card-metric[data-metric='priority'][data-level='normal'] { --dshc-metric-accent: var(--dsw-alias-label-secondary); }
 .dshc-card-metric[data-metric='priority'][data-level='high'] { --dshc-metric-accent: var(--dsw-alias-state-warn-primary); }

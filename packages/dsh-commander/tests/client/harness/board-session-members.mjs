@@ -174,8 +174,8 @@ check('both 14/14: agents 有机器人 agents-outline 线性图标，包在 .dsh
       && (icon.innerHTML ?? '').includes('M11.95 4.45H12.15')
       && !(icon.innerHTML ?? '').includes('M6.18 8.2275')
   })())
-check('both 14/14: 指标带顺序 = context → agents → priority → verdict（其它指标原序不变）',
-  JSON.stringify(kindsOf('t-both')) === JSON.stringify(['context', 'agents', 'priority', 'verdict']), kindsOf('t-both').join(','))
+check('both 14/14: 指标带顺序 = context → agents → capability → priority → verdict（其它指标原序不变）',
+  JSON.stringify(kindsOf('t-both')) === JSON.stringify(['context', 'agents', 'capability', 'priority', 'verdict']), kindsOf('t-both').join(','))
 check('subagent-only 1/0: 一枚「智能体 1」胶囊，tooltip 如实写 teammate 0',
   textOf(metricOf('t-sub', 'agents')) === '1'
   && metricOf('t-sub', 'agents')?.getAttribute('title') === '智能体 1：子 agent 1，其中 teammate 0')

@@ -669,6 +669,11 @@ export function boardCapabilityBadge(task: TaskView): BoardCapabilityBadge | nul
   }
 }
 
+/** 能力胶囊的数值文本：已启用/总数；降级且数量为 0 时用「—」占位。 */
+export function boardCapabilityCountText(badge: BoardCapabilityBadge): string {
+  return badge.degraded && badge.total === 0 ? '—' : `${badge.enabled}/${badge.total}`
+}
+
 /** Group snapshot tasks into the five columns (trash excluded; see `trashTasks`). */
 export function groupBoardTasks(tasks: readonly TaskView[]): Record<BoardColumnId, TaskView[]> {
   const grouped: Record<BoardColumnId, TaskView[]> = { proposed: [], running: [], blocked: [], review: [], done: [] }

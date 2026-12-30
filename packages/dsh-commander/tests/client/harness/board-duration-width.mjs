@@ -472,8 +472,8 @@ try {
         const measured = await readMeasurement()
         const cards = measured.cards
 
-        const hasMetricRow = cards.length === DURATIONS.length && cards.every((card) => card.metrics.length === 5 && card.duration !== null)
-        if (density === 'detailed' || hasMetricRow) {
+        const hasMetricRow = cards.length === DURATIONS.length && cards.every((card) => card.metrics.length === 6 && card.duration !== null)
+        if (hasMetricRow) {
           const durations = cards.map((card) => card.duration).filter(Boolean)
           const cardWidthSpread = spread(cards.map((card) => card.width))
           check(`${id} 渲染 ${DURATIONS.length} 张 ${density} 卡且主题/宽度正确`,
@@ -516,7 +516,7 @@ try {
           check(`${id} 1/2 等单字等宽（tabular-nums + tnum 生效）`, durations.every((d) => d.fontVariantNumeric.includes('tabular-nums') && d.fontFeatureSettings.includes('tnum')) && Math.abs(width1 - width2) <= 0.05 && width1 > 0,
             `width1=${width1} width2=${width2} fvn=${durations[0]?.fontVariantNumeric} features=${durations[0]?.fontFeatureSettings}`)
           check(`${id} 相邻胶囊不被挤压变形（宽度各自稳定），紧随计时右侧自然让位`, cards.every((card) => {
-            return ['steps', 'tokens', 'context', 'priority'].every((kind) => {
+            return ['steps', 'tokens', 'context', 'capability', 'priority'].every((kind) => {
               const widthsOfKind = cards.map((c) => c.metrics.find((m) => m.kind === kind)).filter(Boolean).map((m) => m.width)
               return widthsOfKind.length === cards.length && spread(widthsOfKind) <= 0.05
             })
@@ -527,7 +527,7 @@ try {
           }), `step widths=${[...new Set(cards.map((c) => c.metrics.find((m) => m.kind === 'steps')?.width))].join(',')} stepsX=${[...new Set(cards.map((c) => c.metrics.find((m) => m.kind === 'steps')?.relX))].join(',')}`)
           check(`${id} 行布局符合自然最小必要换行（flex-wrap 预期）`, cards.every((card) => JSON.stringify(actualRowKinds(card)) === JSON.stringify(expectedRowKinds(card))),
             `actualRows=${[...new Set(cards.map((card) => JSON.stringify(actualRowKinds(card))))].join(' | ')}`)
-          check(`${id} 无胶囊重叠、指标顺序不变、图标/文字垂直居中`, cards.every((card) => card.overlap === 0 && card.kinds.join(',') === 'duration,steps,tokens,context,priority' && (() => { const iconCy = card.metrics[0]?.iconCy; const textRect = card.duration?.textRect ?? null; const textMid = textRect ? (textRect.y + textRect.h / 2) : null; return iconCy !== null && iconCy !== undefined && textMid !== null && Math.abs((card.rect.y + iconCy) - textMid) <= 0.75 })()),
+          check(`${id} 无胶囊重叠、指标顺序不变、图标/文字垂直居中`, cards.every((card) => card.overlap === 0 && card.kinds.join(',') === 'duration,steps,tokens,context,capability,priority' && (() => { const iconCy = card.metrics[0]?.iconCy; const textRect = card.duration?.textRect ?? null; const textMid = textRect ? (textRect.y + textRect.h / 2) : null; return iconCy !== null && iconCy !== undefined && textMid !== null && Math.abs((card.rect.y + iconCy) - textMid) <= 0.75 })()),
             `overlap=${Math.max(...cards.map((c) => c.overlap))} kinds=${cards[0]?.kinds.join(',')}`)
           check(`${id} tooltip/aria 与既有语义保持`, durations.every((d, i) => { const metric = cards[i].metrics.find((m) => m.kind === 'duration'); return metric !== undefined && metric.title === metric.aria && metric.title.startsWith('运行时长 ') }) && cards.every((card) => card.metrics.every((m) => m.title !== '' && m.title === m.aria)),
             cards[0]?.metrics.find((m) => m.kind === 'duration')?.title ?? '')
@@ -539,7 +539,7 @@ try {
           check(`${id} 卡片宽度稳定、高度只随必要换行成组变化`, cardWidthSpread <= 0.05 && [...heightGroups.values()].every((group) => spread(group) <= 0.05),
             `widthSpread=${cardWidthSpread.toFixed(3)} heightsByRows=${[...heightGroups.entries()].map(([rows, group]) => `${rows}row:${group[0]}`).join(',')}`)
         } else {
-          check(`${id} 旧基线 compact 无指标带（既有设计）且无溢出`, cards.length === DURATIONS.length && cards.every((card) => card.density === 'compact' && card.metrics.length === 0 && !card.overflowX) && measured.viewport.scrollWidth <= measured.viewport.width + 1,
+          check(`${id} 元信息行 6 项指标齐全且无溢出（v0.5.45 紧凑保留 + v0.5.46 capability）`, false,
             `cards=${cards.length} metrics=${[...new Set(cards.map((c) => c.metrics.length))].join(',')} doc=${measured.viewport.scrollWidth}/${measured.viewport.width}`)
         }
 

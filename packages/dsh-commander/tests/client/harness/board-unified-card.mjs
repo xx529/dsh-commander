@@ -118,12 +118,12 @@ const ACTIVITY = {
 const baseTasks = () => [
   task('t-draft', 'draft', { title: '待派发：先确认范围', priority: 'high', workspaceId: 'ws-b', primarySessionId: 'sess-t-draft', sessionContext: context(35) }),
   // 待派发且没有会话信息：不显示上下文占比（用户：「待派发（如果已经有会话信息）」）。
-  task('t-proposed', 'proposed', { title: '待派发：等待确认的提案', priority: 'low', primarySessionId: undefined, primarySessionTitle: undefined }),
+  task('t-proposed', 'proposed', { title: '待派发：等待确认的提案', priority: 'low', primarySessionId: undefined, primarySessionTitle: undefined, capability: null }),
   task('t-queued', 'queued', { title: '排队中的任务', sessionContext: context(12) }),
-  task('t-running', 'running', { title: '运行中的任务', runtime, sessionContext: context(47), roundStartedAt: at(30), roundEndedAt: at(10), createdAt: at(40) }),
+  task('t-running', 'running', { title: '运行中的任务', runtime, sessionContext: context(47), roundStartedAt: at(30), roundEndedAt: at(10), createdAt: at(40), capability: { status: 'applied', enabledCount: 13, disabledCount: 177 } }),
   task('t-timeline', 'running', { title: '修复定位回报时重复出现的顶部说明条', runtime: { ...runtime, sessionRunning: true, sessionLive: true, activity: ACTIVITY }, sessionContext: context(47), workTimeline: TIMELINE, roundStartedAt: at(30), roundEndedAt: at(10), createdAt: at(40) }),
   task('t-blocked', 'blocked', { title: '受阻的任务', priority: 'urgent', sessionContext: context(52) }),
-  task('t-review', 'review', { title: '待验收的统一卡', workspaceId: 'ws-b', round: 1, roundStartedAt: at(20), roundEndedAt: at(10), conclusionTags: [{ text: '当前结论', tone: 'positive' }], acceptanceCount: 1, reportOutcome: 'delivered', pendingDispatch: true, rounds: [reviewRound], sessionContext: context(61) }),
+  task('t-review', 'review', { title: '待验收的统一卡', workspaceId: 'ws-b', round: 1, roundStartedAt: at(20), roundEndedAt: at(10), conclusionTags: [{ text: '当前结论', tone: 'positive' }], acceptanceCount: 1, reportOutcome: 'delivered', pendingDispatch: true, rounds: [reviewRound], sessionContext: context(61), capability: { status: 'applied', enabledCount: 23, disabledCount: 161 } }),
   task('t-review-four', 'review', { title: '待验收的四角标', round: 1, roundStartedAt: at(20), roundEndedAt: at(10), conclusionTags: [{ text: '四角标', tone: 'positive' }], acceptanceCount: 1, reportOutcome: 'delivered', pendingDispatch: true, pendingContinue: true, rounds: [{ ...reviewRound, sessionId: 'sess-t-review-four', sessionTitle: '会话 t-review-four' }], sessionContext: context(23) }),
   task('t-legacy', 'review', { title: '旧记录没有关键词', acceptanceCount: 2, reportOutcome: 'delivered', rounds: [], sessionContext: context(44) }),
   task('t-done', 'done', { title: '已验收的任务', acceptanceCount: 2, reportOutcome: 'delivered', sessionContext: context(71) }),
@@ -250,7 +250,16 @@ check('旧记录无 conclusionTags：无关键词块、无空框，但仍有顶�
 })())
 const metricsOf = (id) => cardOf(id)?.querySelector('.dshc-card-metrics')
 const metricOf = (id, kind) => cardOf(id)?.querySelector(`.dshc-card-metrics .dshc-card-metric[data-metric="${kind}"]`)
-check('各列 footer 保留 when；正常能力计数不再常驻', cards.every(card => card.querySelector('.dshc-board-card-when') !== null) && cards.every(card => card.querySelector('.dshc-board-card-cap') === null))
+check('各列 footer 保留 when；旧 footer 能力 span 已移除', cards.every(card => card.querySelector('.dshc-board-card-when') !== null) && cards.every(card => card.querySelector('.dshc-board-card-cap') === null))
+check('v0.5.46 元信息行能力数量：两张示例卡 13/190、23/184，值来自 task.capability', textOf(metricOf('t-running', 'capability')) === '13/190'
+  && metricOf('t-running', 'capability')?.getAttribute('title')?.includes('能力 13/190 · 启用 13 项 / 未启用 177 项') === true
+  && textOf(metricOf('t-review', 'capability')) === '23/184'
+  && metricOf('t-review', 'capability')?.getAttribute('title')?.includes('能力 23/184 · 启用 23 项 / 未启用 161 项') === true
+  && metricOf('t-running', 'capability')?.querySelector('.dshc-card-metric-icon svg') !== null,
+  `${textOf(metricOf('t-running', 'capability'))} | ${textOf(metricOf('t-review', 'capability'))}`)
+check('v0.5.46 能力数量所有有数据状态都显示（含 done / draft / queued / blocked），缺数据隐藏', ['t-draft', 't-queued', 't-timeline', 't-blocked', 't-review-four', 't-legacy', 't-done'].every(id => textOf(metricOf(id, 'capability')) === '2/5')
+  && metricOf('t-proposed', 'capability') === null
+  && cards.every(card => card.querySelector('.dshc-board-card-foot [data-metric="capability"]') === null))
 check('v0.5.28 运行中卡：body 指标带五项（时间/步数/用量/上下文/优先级），无旧顶行角标', ['t-running', 't-timeline'].every(id => {
   const card = cardOf(id)
   const metrics = metricsOf(id)
@@ -260,6 +269,7 @@ check('v0.5.28 运行中卡：body 指标带五项（时间/步数/用量/上下
   const steps = metricOf(id, 'steps')?.querySelector('.dshc-board-card-steps')
   const token = metricOf(id, 'tokens')?.querySelector('.dshc-board-card-tokens')
   const context = metricOf(id, 'context')
+  const capability = metricOf(id, 'capability')
   const priority = metricOf(id, 'priority')
   return metrics !== null && metrics !== undefined && head !== null && identity !== null
     && (head.compareDocumentPosition(metrics) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
@@ -271,6 +281,7 @@ check('v0.5.28 运行中卡：body 指标带五项（时间/步数/用量/上下
     && metricOf(id, 'tokens')?.getAttribute('title')?.includes('12,345 tokens') === true
     && metricOf(id, 'tokens')?.getAttribute('title')?.includes('128,000 tokens') === true
     && textOf(context) === '47%' && context?.getAttribute('title')?.includes('最近一次请求 60k / 128k tokens') === true
+    && textOf(capability) === (id === 't-running' ? '13/190' : '2/5')
     && textOf(priority) === 'P2' && priority?.getAttribute('title') === '优先级：P2'
     && metricOf(id, 'tokens')?.querySelector('svg') !== null && metricOf(id, 'priority')?.querySelector('svg') === null
     && metricOf(id, 'priority')?.querySelector('.dshc-card-metric-icon') === null
@@ -323,7 +334,7 @@ check('v0.5.38：第 1 轮也在 footer 同一位置显示「第 1 轮」；轮�
   return footerRoundOk && noIdentityRound && reviewWell && switchNoFooterRound
 })(), ['t-done', 't-running', 't-review'].map(id => `${id}:${footOf(id)?.querySelector('[data-kind="round"]')?.textContent ?? '-'}`).join(','))
 check('v0.5.28：body 指标带/胶囊样式存在，窄卡不再靠旧 13.5 标题规则', STYLES.includes('.dshc-card-metrics {') && STYLES.includes('.dshc-card-metric {') && STYLES.includes('.dshc-review-panel {') && STYLES.includes('.dshc-card-metric[data-metric=\'tokens\']') && STYLES.includes('.dshc-card-metric[data-metric=\'priority\'][data-level=\'urgent\']'))
-check('v0.5.28：footer 仍可换行，时间在能力之前；运行指标已移入 body', styleBlock('.dshc-board-card-foot').includes('flex-wrap: wrap;') && (() => {
+check('v0.5.28：footer 仍可换行，旧能力 span 已移出；运行指标已移入 body', styleBlock('.dshc-board-card-foot').includes('flex-wrap: wrap;') && (() => {
   const f = footOf('t-running'); const when = f?.querySelector('.dshc-board-card-when')
   return when !== null && when !== undefined && f?.querySelector('.dshc-board-card-cap') === null && f?.querySelector('.dshc-board-card-run') === null && f?.querySelector('.dshc-board-card-steps') === null
 })())
@@ -378,6 +389,7 @@ check('v0.5.28 无数据分支：缺 token/context 不渲染，时间/步数/Tim
     && card.querySelector('.dshc-card-metric[data-metric="duration"] .dshc-board-card-run') !== null
     && card.querySelector('.dshc-card-metric[data-metric="steps"] .dshc-board-card-steps') !== null
     && card.querySelector('.dshc-card-metric[data-metric="priority"]') !== null
+    && card.querySelector('.dshc-card-metric[data-metric="capability"]') !== null
     && card.querySelector('.dshc-wtl-badge') !== null && card.querySelector('.dshc-activity') !== null
 })())
 if (htmlMissingOut !== undefined) { (await import('node:fs')).writeFileSync(htmlMissingOut, '<!doctype html>\n' + document.documentElement.outerHTML); console.log('html missing → ' + htmlMissingOut) }

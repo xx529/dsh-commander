@@ -248,14 +248,14 @@ check('非待验收卡不显示未读角标', (() => {
 check('卡片轮次不再带 data-current 高亮', await waitFor(() =>
   doc.querySelector('.dshc-board-card[data-task-id="t_v"] .dshc-board-card-foot [data-kind="round"]')?.getAttribute('data-current') === null))
 const cardWsChip = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-ws-chip`)
-check('v0.5.28：运行中卡不再常驻正常能力计数', await waitFor(() =>
-  doc.querySelector('.dshc-board-card[data-task-id="t_r"] [data-field="capability"]') === null))
-check('v0.5.28：待验收卡不再常驻正常能力计数', await waitFor(() =>
-  doc.querySelector('.dshc-board-card[data-task-id="t_v"] [data-field="capability"]') === null))
-check('v0.5.28：降级但非「未选中能力」也不常驻', await waitFor(() =>
-  doc.querySelector('.dshc-board-card[data-task-id="t_b"] [data-field="capability"]') === null))
-check('v0.5.28：降级且数量为 0 也不占底栏', await waitFor(() =>
-  doc.querySelector('.dshc-board-card[data-task-id="t_q"] [data-field="capability"]') === null))
+const capOf = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-card-metric[data-metric="capability"]`)
+const capText = id => (capOf(id)?.textContent ?? '').trim()
+check('v0.5.46：运行中卡元信息行显示能力 3/5', await waitFor(() => capText('t_r') === '3/5' && capOf('t_r')?.getAttribute('title')?.includes('启用 3 项 / 未启用 2 项') === true))
+check('v0.5.46：待验收卡元信息行显示能力 1/2', await waitFor(() => capText('t_v') === '1/2'))
+check('v0.5.46：降级但数量非 0 仍显示实际数量 2/3（不暴露原因）', await waitFor(() => capText('t_b') === '2/3'))
+check('v0.5.46：降级且数量为 0 用 — 占位', await waitFor(() => capText('t_q') === '—'))
+check('v0.5.46：无能力数据的 draft / done 卡隐藏 capability 指标', await waitFor(() => capOf('t_p') === null && capOf('t_d') === null))
+check('v0.5.46：footer 旧能力 span 已移除', doc.querySelector('.dshc-board-card [data-field="capability"]') === null)
 check('看板不出现能力降级/原因/错误码文案', (() => {
   const text = doc.querySelector('.dshc-board')?.textContent ?? ''
   return !text.includes('能力降级') && !text.includes('rank_failed') && !text.includes('bad-request')

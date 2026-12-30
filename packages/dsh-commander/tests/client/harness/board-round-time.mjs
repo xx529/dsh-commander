@@ -209,21 +209,21 @@ const runMetrics = runCard?.querySelector('.dshc-card-metrics')
 const runDur = runCard?.querySelector('.dshc-card-metric[data-metric="duration"] .dshc-board-card-run')
 const runSteps = runCard?.querySelector('.dshc-card-metric[data-metric="steps"] .dshc-board-card-steps')
 const runFlags = runCard?.querySelector('.dshc-board-card-top .dshc-board-card-flags')
-check('v0.5.36 running 卡：footer 当前轮开始 今日 10:20；计时 13:59 + 步数 38 在 body 指标带；正常能力计数隐藏', textOf(runWhen) === '今日 10:20' && textOf(runDur) === '13:59' && textOf(runSteps) === '38' && runCard?.querySelector('.dshc-board-card-cap') === null && runFlags === null, `${textOf(runWhen)} | ${textOf(runDur)} | ${textOf(runSteps)}`)
+check('v0.5.36 running 卡：footer 当前轮开始 今日 10:20；计时 13:59 + 步数 38 在 body 指标带；旧 footer 能力 span 不渲染（能力 3/5 在元信息行）', textOf(runWhen) === '今日 10:20' && textOf(runDur) === '13:59' && textOf(runSteps) === '38' && runCard?.querySelector('.dshc-board-card-cap') === null && textOf(runCard?.querySelector('.dshc-card-metric[data-metric="capability"]')) === '3/5' && runFlags === null, `${textOf(runWhen)} | ${textOf(runDur)} | ${textOf(runSteps)}`)
 check('v0.5.28 running 卡：duration < steps 同在 body 指标带；footer 只有 when，不含 run/steps', follows(runDur, runSteps) && runMetrics?.contains(runDur) === true && runMetrics?.contains(runSteps) === true && runCard?.querySelector('.dshc-board-card-foot .dshc-board-card-run') === null && runCard?.querySelector('.dshc-board-card-foot .dshc-board-card-steps') === null)
-check('v0.5.28 review 卡：footer 只有时间区间；正常能力计数隐藏；无 runtime', footOf('t-24')?.querySelector('.dshc-board-card-cap') === null && cardOf('t-24')?.querySelector('.dshc-board-card-run') === null)
+check('v0.5.28 review 卡：footer 只有时间区间；旧 footer 能力 span 不渲染；无 runtime', footOf('t-24')?.querySelector('.dshc-board-card-cap') === null && textOf(cardOf('t-24')?.querySelector('.dshc-card-metric[data-metric="capability"]')) === '3/5' && cardOf('t-24')?.querySelector('.dshc-board-card-run') === null)
 
 const statusExpected = { 't-draft': '今日 10:15', 't-queued': '今日 09:05', 't-blocked': '今日 09:30', 't-proposed': legacyExpected, 't-done': legacyExpected }
 for (const [id, expected] of Object.entries(statusExpected)) {
   const card = cardOf(id)
   check(`${id} 卡：脚注时间 = ${expected}（今日/日期沿用）`, textOf(whenOf(id)) === expected, textOf(whenOf(id)))
-  check(`${id} 卡：正常能力计数隐藏，且无运行时长/步数`, card?.querySelector('.dshc-board-card-cap') === null && card?.querySelector('.dshc-board-card-run') === null && card?.querySelector('.dshc-board-card-steps') === null)
+  check(`${id} 卡：旧 footer 能力 span 不渲染（能力 3/5 在元信息行），且无运行时长/步数`, card?.querySelector('.dshc-board-card-cap') === null && textOf(card?.querySelector('.dshc-card-metric[data-metric="capability"]')) === '3/5' && card?.querySelector('.dshc-board-card-run') === null && card?.querySelector('.dshc-board-card-steps') === null)
 }
 check('CSS：review 轮次时间仍可在窄卡显示（data-round-time 规则 display:inline 覆盖旧隐藏）', STYLES.includes(".dshc-board-card-when[data-round-time='true'] { display: inline; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 14px; }"))
 check('CSS：窄卡不再隐藏绝对时间；所有列 footer/run-group 都可换行', !STYLES.includes(".dshc-board-card-when, .dshc-board-card-sep[data-when-sep='true'] { display: none; }") && STYLES.includes('display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; min-height: 14px; padding-top: 5px;') && STYLES.includes('display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; min-width: 0;'))
 
-// 4) 其它脚注元素未坏：能力计数仍在、无 tooltip 提示节点；CSS 新规则存在
-check('v0.5.28 review 卡脚注不再常驻正常能力计数', footOf('t-24')?.querySelector('.dshc-board-card-cap') === null)
+// 4) 其它脚注元素未坏：旧 footer 能力 span 已移除、无 tooltip 提示节点；CSS 新规则存在
+check('v0.5.46 review 卡能力数量在元信息行 3/5，footer 旧能力 span 不渲染', footOf('t-24')?.querySelector('.dshc-board-card-cap') === null && textOf(cardOf('t-24')?.querySelector('.dshc-card-metric[data-metric="capability"]')) === '3/5')
 check('CSS 含 data-round-time 的 footer 换行 / run-group 可换行 / when-part 不断行规则', STYLES.includes(".dshc-board-card-foot[data-round-time='true'] { flex-wrap: wrap; row-gap: 2px; }") && STYLES.includes(".dshc-board-card-when[data-round-time='true']") && STYLES.includes('.dshc-board-card-when-part { display: inline-block; white-space: nowrap; }'))
 check('没有结论 tooltip 残留在 DOM（.dshc-concl-tip）', q('.dshc-concl-tip') === null)
 

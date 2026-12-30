@@ -158,6 +158,20 @@ test('pending replay and threshold default remain applied (not degraded)', async
 
 test('capabilitySummary exposes degraded/reason/attempts/disabledCount', () => {
   assert.deepEqual(capabilitySummary({ capabilities: undefined }), { status: 'none', enabledCount: 0, disabledCount: 0 })
+  // 卡片能力数量口径：enabledCount 来自 capabilities.enabled.length；disabled 空数组也用 disabledCount 总数。
+  const applied = capabilitySummary({
+    capabilities: {
+      policy: 'auto',
+      executor: 'capability-panel',
+      status: 'applied',
+      enabled: Array.from({ length: 13 }, (_, index) => `cap_${String(index)}`),
+      disabled: [],
+      disabledCount: 177,
+      at: 1,
+    },
+  })
+  assert.equal(applied.enabledCount, 13)
+  assert.equal(applied.disabledCount, 177)
   assert.equal(capabilitySummary({ capabilities: { policy: 'inherit', executor: 'capability-panel', status: 'inherited', enabled: [], disabled: [], at: 1 } }).status, 'inherit')
   assert.equal(capabilitySummary({ capabilities: { policy: 'auto', executor: 'capability-panel', status: 'applied', enabled: ['a', 'b'], disabled: [], disabledCount: 5, durationMs: 3, at: 1 } }).disabledCount, 5)
   const degraded = capabilitySummary({

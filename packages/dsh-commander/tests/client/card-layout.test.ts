@@ -203,7 +203,7 @@ test('card never renders a status word or status node', () => {
   assert.match(SOURCE, /task\.status === 'queued'\).*dshc-board-badge/u)
 })
 
-test('body metrics strip carries duration/steps/tokens/context/priority; footer keeps time and meaningful capability only', () => {
+test('body metrics strip carries duration/steps/tokens/context/agents/capability/priority; footer keeps time and round only', () => {
   const body = cardBody()
   const top = between(body, 'dshc-board-card-top', 'dshc-board-card-head')
   const foot = between(body, 'dshc-board-card-foot', 'dshc-board-card-actions')
@@ -215,11 +215,13 @@ test('body metrics strip carries duration/steps/tokens/context/priority; footer 
   assert.ok(body.indexOf('<BoardCardMetrics') < body.indexOf('dshc-board-card-identity'))
   assert.match(foot, /dshc-board-card-run-group/u)
   assert.match(foot, /dshc-board-card-when/u)
-  assert.match(foot, /dshc-board-card-cap/u)
+  assert.equal(foot.includes('dshc-board-card-cap'), false)
+  assert.equal(foot.includes('data-field="capability"'), false)
   assert.equal(foot.includes('data-when-sep'), false)
   assert.equal(foot.includes('dshc-board-card-steps'), false)
   assert.doesNotMatch(foot, /className="dshc-board-card-run"/u)
-  assert.ok(foot.indexOf('dshc-board-card-run-group') < foot.indexOf('dshc-board-card-cap'))
+  assert.match(SOURCE, /const capabilityBadge = boardCapabilityBadge\(task\)/u)
+  assert.match(body, /capability=\{capabilityBadge\}/u)
 
   const metrics = between(SOURCE, 'function BoardCardMetrics', 'function BoardWorkspaceMultiSelect')
   assert.match(metrics, /formatRunDurationCompact\(elapsed\)/u)
@@ -231,6 +233,10 @@ test('body metrics strip carries duration/steps/tokens/context/priority; footer 
   assert.match(metrics, /BoardMetricIcon kind="tokens"/u)
   assert.match(metrics, /kind="priority"/u)
   assert.equal(SOURCE.includes('BoardMetricIcon kind="priority"'), false)
+  assert.match(metrics, /kind="capability"/u)
+  assert.match(metrics, /BoardMetricIcon kind="capability"/u)
+  assert.match(metrics, /boardCapabilityCountText\(capability\)/u)
+  assert.match(metrics, /capability\.total - capability\.enabled/u)
   assert.match(metrics, /board\.card\.durationHint/u)
   assert.match(metrics, /board\.card\.priorityHint/u)
   assert.match(metrics, /valueClassName="dshc-board-card-run"/u)
@@ -238,10 +244,11 @@ test('body metrics strip carries duration/steps/tokens/context/priority; footer 
   assert.match(metrics, /valueClassName="dshc-board-card-tokens"/u)
 })
 
-test('runtime metrics leave flagCount; footer order is time → optional round → capability', () => {
+test('runtime metrics leave flagCount; footer order is time → optional round (capability moved to metrics)', () => {
   const body = cardBody()
   const foot = between(body, 'dshc-board-card-foot', 'dshc-board-card-actions')
-  assert.ok(foot.indexOf('dshc-board-card-when') < foot.indexOf('dshc-board-card-cap'))
+  assert.ok(foot.indexOf('dshc-board-card-when') < foot.indexOf('dshc-round-metric'))
+  assert.equal(foot.includes('capability'), false)
   assert.equal(SOURCE.includes('const runStat = showsRun'), false)
   assert.match(SOURCE, /const flagCount = cardBadges\.length \+ \(ownerTag === null \? 0 : 1\)/u)
   assert.match(body, /\{ownerTag\}\s*\{cardBadges\}/u)
@@ -273,17 +280,21 @@ test('context metric lives in the body metrics strip; showsContext logic is pres
   assert.match(metrics, /title=\{hint\}/u)
 })
 
-test('card capability line shows only the count, never the degradation reason', () => {
+test('card capability metric lives in the body metrics strip and never shows the degradation reason', () => {
   const body = cardBody()
   assert.equal(body.includes('capabilityDegraded'), false)
   assert.equal(body.includes('rank_failed'), false)
   assert.equal(body.includes('data-degraded'), false)
-  assert.match(body, /capability === null \|\| !capability\.noSelection/u)
-  assert.match(body, /t\('task\.capabilityNoSelection'\)/u)
-  assert.equal(body.includes("t('task.capability')"), false)
-  assert.match(body, /`\$\{label\} \$\{count\}`/u)
-  assert.doesNotMatch(body, /`\$\{label\} \(\$\{count\}\)`/u)
-  assert.match(body, /capability\.degraded && capability\.total === 0/u)
+  assert.equal(body.includes('dshc-board-card-cap'), false)
+  const metrics = between(SOURCE, 'function BoardCardMetrics', 'function BoardWorkspaceMultiSelect')
+  assert.match(metrics, /capability !== undefined && capability !== null/u)
+  assert.match(metrics, /t\('task\.capabilityNoSelection'\)/u)
+  assert.match(metrics, /t\('task\.capabilityNoSelectionHint'\)/u)
+  assert.match(metrics, /t\('task\.capabilityCount', \{ enabled: String\(capability\.enabled\), disabled: String\(disabled\) \}\)/u)
+  assert.match(metrics, /unclosableCount/u)
+  // 数量文本由 boardCapabilityCountText 统一生产（degraded 且 0 数量 → 「—」，否则 enabled/total）。
+  assert.match(metrics, /value=\{countText\}/u)
+  assert.doesNotMatch(metrics, /capability\.degraded && capability\.total === 0/u)
 })
 
 test('card actions do not occupy a permanent row', () => {
@@ -366,7 +377,7 @@ test('agents metric: one merged total chip (no subagents/teammates chips), order
   const metrics = between(SOURCE, 'function BoardCardMetrics', 'function BoardWorkspaceMultiSelect')
   const body = cardBody()
   assert.match(body, /members=\{isPrimarySession \? task\.sessionMembers : undefined\}/u)
-  assert.match(SOURCE, /type BoardMetricKind = 'duration' \| 'steps' \| 'tokens' \| 'context' \| 'agents' \| 'priority'/u)
+  assert.match(SOURCE, /type BoardMetricKind = 'duration' \| 'steps' \| 'tokens' \| 'context' \| 'agents' \| 'capability' \| 'priority'/u)
   assert.match(metrics, /kind="agents"/u)
   assert.match(metrics, /BoardMetricIcon kind="agents"/u)
   assert.match(metrics, /members\?\.subagents/u)
@@ -380,12 +391,13 @@ test('agents metric: one merged total chip (no subagents/teammates chips), order
   assert.equal(metrics.includes('kind="teammates"'), false, 'old teammates chip must be gone')
   assert.equal(metrics.includes('key="teammates"'), false, 'no second teammate metric entry')
   assert.equal(metrics.includes('key="subagents"'), false)
-  // 既有相对顺序不变：context → agents → priority → verdict。
+  // 相对顺序：context → agents → capability → priority → verdict。
   const iContext = metrics.indexOf('key="context"')
   const iAgents = metrics.indexOf('key="agents"')
+  const iCapability = metrics.indexOf('key="capability"')
   const iPriority = metrics.indexOf('key="priority"')
   const iVerdict = metrics.indexOf('key="verdict"')
-  assert.ok(iContext >= 0 && iAgents > iContext && iPriority > iAgents && iVerdict > iPriority, `unexpected order: ${String(iContext)},${String(iAgents)},${String(iPriority)},${String(iVerdict)}`)
+  assert.ok(iContext >= 0 && iAgents > iContext && iCapability > iAgents && iPriority > iCapability && iVerdict > iPriority, `unexpected order: ${String(iContext)},${String(iAgents)},${String(iCapability)},${String(iPriority)},${String(iVerdict)}`)
   // 线性图标进 .dshc-card-metric-icon wrapper（v0.5.29 垂直居中约定）；priority 仍是唯一纯文本。
   const icons = between(SOURCE, 'function BoardMetricIcon', 'function BoardMetric(')
   assert.match(icons, /kind === 'agents'[\s\S]*?<svg viewBox="0 0 16 16" fill="none" stroke="currentColor"/u)
