@@ -1,0 +1,4 @@
+7d9bfa2c46e8bb2877fc1750f25358b50bdcf5aa0259b075ff0c8383c10f06f4  packages/dsh-commander/lib/client.js
+9fa38320fdcf2d51b048f7b34ac2f5df6747de1914b65d242ed897c3eb196d63  packages/dsh-commander/lib/window.js
+e26494b31da422bdaa5bb2a335253d8c1cc9e2e16cf19ea71291fa3d56af9288  packages/dsh-commander/lib/host/index.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell

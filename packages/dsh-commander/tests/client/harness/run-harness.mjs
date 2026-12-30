@@ -58,6 +58,7 @@ const scripts = [
   { name: 'board-duration-width.mjs', args: [clientPath] },
   { name: 'board-view-tabs.mjs', args: [clientPath] },
   { name: 'board-round-switch.mjs', args: [clientPath] },
+  { name: 'board-comment-history.mjs', args: [clientPath] },
   { name: 'board-work-timeline-responsive.mjs', args: [] },
   { name: 'board-motion.mjs', args: [clientPath] },
   { name: 'board-hover.mjs', args: [clientPath] },

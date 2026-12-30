@@ -23,6 +23,7 @@
 | `board-density-toggle-chip.mjs` | 密度按钮移到指标行最后一个 chip 之后（v0.5.53）：jsdom 结构/点击切换/同节点 + Chrome 间距/换行/hover 显隐/1440·1024·164·208·252 无溢出 + before/after 截图（含截图同款 42%/11/P2/10/10 review 卡） | 32 |
 | `board-title-wrap.mjs` | 标题自然换行（v0.5.52）：no text-wrap balance/pretty、首行填满可用宽、两行 clamp、长标题省略、窄卡/明暗/两密度无溢出 | 18 |
 | `board-activity-shot.mjs` | 运行中卡片实时活动：默认一行折叠（icon + 工具名/摘要/耗时）、点击展开最近 5 条/再点/点外部/Esc 收起、已完成时间冻结而进行中每秒递增、缺 endTime 不显示时间、新 tool 入场 `data-fresh`、`prefers-reduced-motion` 直接跳变、紧凑卡单行脉冲点+工具名、queued 卡无活动块；**状态只由 icon 表达**（折叠/展开都不渲染「执行中/完成/失败」文字，icon 带 aria-label）；**展开列表已完成行必须是勾、不得是转圈**，running→done 的 `task.updated` 到达后 icon 立即切换且耗时冻结；**description 优先**与展开混排；icon→工具名间距 `getComputedStyle(...).columnGap === 6px`（复用身份行变量）；输出折叠/展开/过渡帧/前后对照 HTML | — |
+| `board-comment-history.mjs` | 任务卡评论历史（53 checks）：打开评论区拉 `GET /commander/tasks/:id` 的 `comments`；按 `parentId` 一级分组；角色 / 第 N 轮 / 评论时状态 / 当天只显示 HH:mm、非当天 MM-DD HH:mm / `title` 到秒；两行小字移除；图标 toggle 保留草稿；发送中 pending → 成功追加（保持展开、清空、聚焦、toast）与失败保留草稿；长评论按渲染溢出展开/收起；10 串窗口（最近 8 串 + 更早的 N 条）；新回复 pill（不在底部不抢滚动，点击跳转聚焦）与在底部自动滚；空态 / 错误重试；归档卡复用评论区并走 detail。 |
 | `attention.mjs` | jsdom 加载真实 `lib/window.js`（`role=bubble`）+ 多卡平铺：审批完整原因/工具/命令、黄色主题、提问完整题干/单选自动跳题/多选/末题提交、派发取消、B 卡头/图标/命令标签/标题换行、无展开/card、悬停不灭卡、有卡 hover 输入/提交/离开只收输入、6px 紧间距、卡/输入同宽、1–3 卡不压扁/紧凑、每题自由输入/草稿、打开会话/失败提示、m/n+三色点、末题无跳过、派发目标/候选/自定义入口、超时自动移除、会话下拉 | 52 |
 | `approval-reject.mjs` | 审批拒绝一次点击只发一次 POST 并收卡（平铺）；无「确认允许/确认拒绝」 | 5 |
 | `peek-actions.mjs` | 审批允许/提问选项+提交/派发采用都能在 336×124 peek 直接完成，全程不展开 card；多卡通过 set_bubble_stack 自适应高度 | 12 |

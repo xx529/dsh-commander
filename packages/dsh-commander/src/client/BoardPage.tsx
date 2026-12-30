@@ -38,6 +38,7 @@ import { subscribeBoardColumnFocus } from './board-nav'
 import { formatRound, roundNumber } from './locales'
 import { STYLES } from './styles'
 import { ArchivePane } from './ArchivePane'
+import { CommentTray } from './TaskComments'
 import { BoardDependencyStrip, DependencyOverlay } from './BoardDependencies'
 import { useBoardMotion } from './useBoardMotion'
 import { TaskModal, type TaskDetailLoad } from './TaskModal'
@@ -355,86 +356,6 @@ function BoardContinueComposer({ taskId, draft, nextRound, sessionName, t, onCha
             >{t('board.continue.cancel')}</button>
           </>
         )}
-      </div>
-    </div>
-  )
-}
-
-/** 任意状态任务卡的通用评论输入区（只落评论并注入指挥官，不改状态/轮次/pendingInstruction）。 */
-function BoardCommentComposer({ taskId, draft, t, onChange, onSubmit, onCancel }: {
-  taskId: string
-  draft: CommentDraft
-  t: Translate
-  onChange: (text: string) => void
-  onSubmit: () => void
-  onCancel: () => void
-}): ReactNode {
-  const inputRef = React.useRef<HTMLTextAreaElement | null>(null)
-  React.useEffect(() => {
-    const node = inputRef.current
-    if (node === null) return
-    node.focus()
-    try { node.setSelectionRange(node.value.length, node.value.length) } catch { /* 某些环境不支持 */ }
-  }, [])
-  const length = draft.text.length
-  const over = length > 4000
-  return (
-    <div
-      className="dshc-board-comment"
-      data-role="comment-composer"
-      data-task-id={taskId}
-      onClick={event => { event.stopPropagation() }}
-    >
-      <div className="dshc-board-comment-head">
-        <b>{t('board.comment.title')}</b>
-        <span>{t('board.comment.hint')}</span>
-      </div>
-      <textarea
-        ref={inputRef}
-        className="dshc-board-comment-input"
-        data-role="comment-input"
-        value={draft.text}
-        maxLength={4000}
-        disabled={draft.submitting}
-        placeholder={t('board.comment.placeholder')}
-        aria-label={t('board.comment.inputAria')}
-        onChange={event => { onChange(event.target.value) }}
-        onKeyDown={event => {
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            event.stopPropagation()
-            onCancel()
-            return
-          }
-          if (event.key !== 'Enter' || event.shiftKey) return
-          if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
-          event.preventDefault()
-          if (draft.text.trim() !== '') onSubmit()
-        }}
-      />
-      <div className="dshc-board-comment-meta">
-        <span>{t('board.comment.persisted')}</span>
-        <span className="dshc-board-comment-count" data-over={over ? 'true' : 'false'}>{length}/4000</span>
-      </div>
-      <div className="dshc-board-comment-actions">
-        <button
-          type="button"
-          className="dshc-button"
-          data-variant="primary"
-          data-size="sm"
-          data-action="comment-submit"
-          disabled={draft.submitting || over || draft.text.trim() === ''}
-          onClick={onSubmit}
-        >{draft.submitting ? t('board.comment.submitting') : t('board.comment.submit')}</button>
-        <button
-          type="button"
-          className="dshc-button"
-          data-variant="ghost"
-          data-size="sm"
-          data-action="comment-cancel"
-          disabled={draft.submitting}
-          onClick={onCancel}
-        >{t('board.comment.cancel')}</button>
       </div>
     </div>
   )
@@ -1331,13 +1252,6 @@ interface ContinueDraft {
   submitting: boolean
 }
 
-/** 卡内通用评论草稿：取消只收起并保留 text；提交成功才清空。 */
-interface CommentDraft {
-  open: boolean
-  text: string
-  submitting: boolean
-}
-
 /** Detail load state for one task (shared with the centered modal). */
 type DrawerState = TaskDetailLoad
 
@@ -1481,9 +1395,8 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
   const [continueDrafts, setContinueDrafts] = React.useState<Record<string, ContinueDraft>>({})
   const continueDraftsRef = React.useRef<Record<string, ContinueDraft>>(continueDrafts)
   continueDraftsRef.current = continueDrafts
-  const [commentDrafts, setCommentDrafts] = React.useState<Record<string, CommentDraft>>({})
-  const commentDraftsRef = React.useRef<Record<string, CommentDraft>>(commentDrafts)
-  commentDraftsRef.current = commentDrafts
+  /** 评论区展开态（按 taskId）。草稿 / 已加载评论 / 展开态由常驻挂载的 CommentTray 自己保留。 */
+  const [commentOpenByTask, setCommentOpenByTask] = React.useState<Record<string, boolean>>({})
   const boardMountedRef = React.useRef(true)
   React.useEffect(() => () => { boardMountedRef.current = false }, [])
   const roundSignature = state.tasks.map(task => `${task.id}:${taskRoundOf(task)}:${task.status ?? ''}`).join('|')
@@ -2061,27 +1974,11 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
     patchContinueDraft(taskId, { text, confirmEmpty: false })
   }
 
-  const patchCommentDraft = (taskId: string, patch: Partial<CommentDraft>): void => {
-    setCommentDrafts(current => {
-      const base: CommentDraft = current[taskId] ?? { open: false, text: '', submitting: false }
-      return { ...current, [taskId]: { ...base, ...patch } }
-    })
+  const toggleCommentOpen = (taskId: string): void => {
+    setCommentOpenByTask(current => ({ ...current, [taskId]: current[taskId] !== true }))
   }
-  const openCommentDraft = (task: TaskView): void => {
-    const existing = commentDraftsRef.current[task.id]
-    if (existing?.open === true) return
-    patchCommentDraft(task.id, {
-      open: true,
-      submitting: false,
-      ...(existing === undefined ? { text: '' } : {}),
-    })
-  }
-  const closeCommentDraft = (taskId: string, toast?: string): void => {
-    patchCommentDraft(taskId, { open: false, submitting: false })
-    if (toast !== undefined) showGateToast(toast)
-  }
-  const updateCommentText = (taskId: string, text: string): void => {
-    patchCommentDraft(taskId, { text })
+  const closeCommentTray = (taskId: string): void => {
+    setCommentOpenByTask(current => (current[taskId] === true ? { ...current, [taskId]: false } : current))
   }
   const commentTask = async (task: TaskView, text: string): Promise<{ ok: boolean; notified?: boolean; message?: string }> => {
     const result = await store.commentTask(task.id, text)
@@ -2089,21 +1986,6 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
     refreshDrawer(task.id)
     return { ok: true, notified: result.data.notified, ...(result.data.message === undefined ? {} : { message: result.data.message }) }
   }
-  const submitCommentDraft = async (task: TaskView): Promise<void> => {
-    const draft = commentDraftsRef.current[task.id]
-    if (draft === undefined || draft.submitting || draft.text.trim() === '') return
-    patchCommentDraft(task.id, { submitting: true })
-    const result = await commentTask(task, draft.text)
-    if (!boardMountedRef.current) return
-    if (result.ok) {
-      patchCommentDraft(task.id, { open: false, text: '', submitting: false })
-      showGateToast(result.notified === true ? t('board.comment.saved') : t('board.comment.savedNotNotified'))
-    } else {
-      patchCommentDraft(task.id, { submitting: false })
-      showGateToast(result.message ?? t('board.comment.failed'))
-    }
-  }
-
   return (
     <div
       className="dshc-board dshc-root"
@@ -2193,8 +2075,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                   const viewingHistory = isReviewColumn && viewRound !== currentRoundNumber
                   const continueDraft = isReviewColumn ? continueDrafts[task.id] : undefined
                   const continueOpen = continueDraft?.open === true
-                  const commentDraft = commentDrafts[task.id]
-                  const commentOpen = commentDraft?.open === true
+                  const commentOpen = commentOpenByTask[task.id] === true
                   const sessionId = roundView?.sessionId ?? (viewingHistory ? undefined : task.primarySessionId)
                   const isPrimarySession = sessionId !== undefined && sessionId === task.primarySessionId
                   const sessionTitle = sessionId === undefined || sessionId === ''
@@ -2652,7 +2533,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                         title={t('board.comment.actionLabel')}
                         tip={t('board.comment.actionLabel')}
                         expanded={commentOpen}
-                        onClick={() => { openCommentDraft(task) }}
+                        onClick={() => { toggleCommentOpen(task.id) }}
                       />
                       {canPauseTask(task) ? (
                         <BoardCardAction
@@ -2709,18 +2590,22 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                         onCancel={() => { closeContinueDraft(task.id, t('board.continue.cancelledToast')) }}
                       />
                     ) : null}
-                    {commentOpen && commentDraft !== undefined ? (
-                      <BoardCommentComposer
-                        taskId={task.id}
-                        draft={commentDraft}
-                        t={t}
-                        onChange={text => { updateCommentText(task.id, text) }}
-                        onSubmit={() => { void submitCommentDraft(task) }}
-                        onCancel={() => { closeCommentDraft(task.id, t('board.comment.cancelledToast')) }}
-                      />
-                    ) : null}
                     </>
                     )}
+                    {/* 评论区：详细卡入口打开；常驻挂载以保留草稿 / 已加载评论 / 展开态。紧凑卡不显示入口。 */}
+                    <CommentTray
+                      taskId={task.id}
+                      taskStatus={task.status}
+                      taskRound={taskRoundOf(task)}
+                      taskUpdatedAt={task.updatedAt}
+                      open={!compact && commentOpen}
+                      t={t}
+                      getDetail={store.getTaskDetail}
+                      postComment={store.commentTask}
+                      onClose={() => { closeCommentTray(task.id) }}
+                      onToast={showGateToast}
+                      onSaved={(taskId) => { refreshDrawer(taskId) }}
+                    />
                   </article>
                   )
                 })}

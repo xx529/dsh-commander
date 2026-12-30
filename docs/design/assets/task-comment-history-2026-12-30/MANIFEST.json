@@ -1,0 +1,79 @@
+[
+  {
+    "file": "01-main-board-dark.png",
+    "width": 2880,
+    "height": 2000,
+    "bytes": 339390,
+    "sha256": "1502d58a9230869702bf9b66b0ce9b27f7b3f21399b38a3202d1ac115c74b31b"
+  },
+  {
+    "file": "02-main-card.png",
+    "width": 1640,
+    "height": 1792,
+    "bytes": 424577,
+    "sha256": "554055cbbbcebea3048d01fbb48fdcae39434ea7f903a6dbe27b0315dac0b2fa"
+  },
+  {
+    "file": "03-states-empty-loading-error.png",
+    "width": 2480,
+    "height": 1302,
+    "bytes": 411605,
+    "sha256": "66566dbfbd6b3e5cc76672ef402e61317b13a2a436052b0d70d69225e5f4a1e9"
+  },
+  {
+    "file": "04-many-threads-scroll.png",
+    "width": 1640,
+    "height": 1880,
+    "bytes": 382306,
+    "sha256": "89c6db9a1c43cf83b88c96b73710a1b44b6ad6b1a5db672c82e4fbbbed4b8aa1"
+  },
+  {
+    "file": "05-new-reply.png",
+    "width": 1800,
+    "height": 1848,
+    "bytes": 559466,
+    "sha256": "a43e2d9496d19c0c7e51272423ce37952b15094b34ab82bea6161a573509ffc4"
+  },
+  {
+    "file": "06-long-comment.png",
+    "width": 1800,
+    "height": 1802,
+    "bytes": 526488,
+    "sha256": "a07b9017eba6a31eac278397941cbfb0445339b691475f692cd404c1bd3e4742"
+  },
+  {
+    "file": "07-sending-sent.png",
+    "width": 1800,
+    "height": 1834,
+    "bytes": 581477,
+    "sha256": "be4ebfa35e9c1d4f4f8c621e76ec36e7515908289c3b50006bafc4467d59af76"
+  },
+  {
+    "file": "08-english-narrow.png",
+    "width": 1640,
+    "height": 1822,
+    "bytes": 364765,
+    "sha256": "d614bc74ccb6234e57674971e36a39f81bdeac0929fca634e39f345eb3336222"
+  },
+  {
+    "file": "09-archive-real-comments.png",
+    "width": 1720,
+    "height": 1660,
+    "bytes": 395524,
+    "sha256": "1405000baa4cf5b9f2373a8683fb73dd46a68409252c2d40dc69cde0e681257a"
+  },
+  {
+    "file": "10-unnotified.png",
+    "width": 1640,
+    "height": 1428,
+    "bytes": 334070,
+    "sha256": "e8fe114a24bafe088f8dd8699cf94f529dfeffa2ffa3efd0f086fec12d6bebb5"
+  },
+  {
+    "file": "11-archive-board-dark.png",
+    "width": 2880,
+    "height": 2000,
+    "bytes": 280538,
+    "sha256": "0968479a0eecc5819fda6ae09061ef78dbe58f13f3c58d393ff806ddaae72145"
+  }
+]

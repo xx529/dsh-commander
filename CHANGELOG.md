@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.54 — 2026-12-30
+
+### 新增（任务卡评论区历史评论：按已确认设计实现 + 用户两处调整）
+
+- **评论区**：点详细卡评论图标 → 卡片底部展开完整评论区：头部「评论」+ 总数 pill（comments.length，含回复）+「收起」；历史列表在上、composer 固定在下。再点评论图标 = 收起（旧实现是 no-op）；取消 / Esc 收起并保留草稿；`CommentTray` 常驻挂载，重开仍保留草稿与已加载评论。
+- **字段**：只用真实 `TaskComment` 字段 —— 头像/作者（你 / 指挥官）、第 N 轮 chip、`status` 与当前不同时的「评论时 · 状态」chip、`notifiedAt` 缺省时「未通知指挥官」警示、刚发送成功的短暂「已通知指挥官」；正文 11/17px；`parentId` 一级分组（缩进 + 竖线）；孤立 parentId 降级顶层不丢评论。不显示 requestId / commanderSessionId，不造已读/编辑/删除等不存在字段。
+- **用户调整 A（移除两行小字）**：任务卡评论区不再渲染「评论只通知指挥官，不改状态、不自动派发」与「独立保存，不随时间线折叠」；`board.comment.persisted` 从 zh/en 字典删除，旧 `.dshc-board-comment-head` 样式清理；`board.comment.hint` 仍被 `TaskModal` 评论栏使用，key 保留（本轮按边界不改 TaskModal）。placeholder / 字数 / 发送 / 取消保留。
+- **用户调整 B（日期）**：评论可见时间——当天 `HH:mm`（无日期）；非当天同年 `MM-DD HH:mm`；跨年 `YYYY-MM-DD HH:mm`；完整到秒 `YYYY-MM-DD HH:mm:ss` 保留在 `title` / `datetime` / `aria-label`。新增纯 helper `formatCommentTime` / `formatCommentFullTime`（`comment-history.ts`）与跨日 / 跨年边界单测。
+- **取数**：看板快照 / SSE `task.updated` 的 task 行不含 comments；打开评论区时调 `GET /commander/tasks/:id`（`store.getTaskDetail`）取 `detail.comments`；`task.updatedAt` 变化 150ms 防抖重拉；发送成功后也用 detail 校准。空态一行、加载中 spinner、失败内联 warn + 重试（textarea 始终可用）。
+- **交互**：发送中本地 pending 行（不落库、不计入 count）；成功：count +1、追加到列表末尾并滚到可见/高亮、清空并聚焦 textarea、评论区保持展开、toast；失败：移除 pending、保留草稿、toast。长评论未展开最多 5 行（`-webkit-line-clamp:5`），按实际 `scrollHeight` 判断是否给「展开全文」/「收起」。默认只显示最近 8 个讨论串；`更早的 N 条` 每次再加载 8 串并保持滚动锚点；`max-height: min(272px, 42vh)` 内部滚动。
+- **新回复**：距底部 >24px 时只浮可点击 `↓ N 条新回复`（`button` + `aria-label`），不改 `scrollTop`；点击后（必要时先展开窗口把较早讨论串纳入）滚到新回复并聚焦/高亮。在底部且新回复属于最后一串 → 自动滚到可见并高亮，不弹 pill；`aria-live=polite` 只播报计数。
+- **归档 / 取消**：`ArchivePane` 复用同一 `CommentTray`；归档列表行不含 comments → 打开时同样走 detail；用 store rev 当 SSE 刷新信号；真实归档评论显示「评论时 · 待验收 / 已验收」。
+- **测试**：新增 `tests/client/comment-history.test.ts`（日期 / 分组 / 窗口 / i18n / 两行小字移除，11 项）+ `tests/client/harness/board-comment-history.mjs`（53/53，真实 `lib/client.js` + jsdom：打开、分组、日期、发送 pending/成功/失败、长文展开、分页、新回复 pill、空/错/重试、归档复用）；`card-layout.test.ts` 旧组件名断言改 `<CommentTray`。typecheck PASS；全量单测 / 集成 / client **1477/1477 PASS**；build / build:native / verify-bundle PASS；全量 client harness PASS（含新脚本）。实现后真实 Chrome 2× 截图见 `docs/validation/task-comment-history-2026-12-30/evidence/after-card-comment-history-2x.png`。
+- 设计依据：`docs/design/task-comment-history-2026-12-30.md`。详见 `docs/validation/task-comment-history-2026-12-30/REPORT.md`。
+
 ## 0.5.53 — 2026-12-30
 
 ### 调整（任务卡详细↔紧凑切换按钮移到元信息行最后一个 chip 之后）
