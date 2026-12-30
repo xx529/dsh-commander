@@ -1,0 +1,2 @@
+364c8d438a470b35d05f32e5f7a7761ddd5bfd3d2c7db05bb5819570d3a5b3a0  downloaded-release.tgz
+364c8d438a470b35d05f32e5f7a7761ddd5bfd3d2c7db05bb5819570d3a5b3a0  dsh-commander-0.5.55-release.tgz
