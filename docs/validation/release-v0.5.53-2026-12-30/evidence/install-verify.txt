@@ -1,0 +1,7 @@
+installed: dsh-commander 0.5.53 scripts.prepare= False
+dependencies.dsh-commander: https://github.com/xx529/dsh-commander/releases/download/v0.5.53/dsh-commander-0.5.53-release.tgz
+--- cmp installed vs repo build ---
+same lib/window.js
+same lib/client.js
+same lib/host/index.js
+same native/dist/darwin-arm64/dsh-commander-shell
