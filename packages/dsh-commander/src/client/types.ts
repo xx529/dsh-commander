@@ -261,6 +261,18 @@ export interface WorkspaceView {
 }
 
 /** Task row as exposed by `GET /commander/state` (M0: empty). */
+/** 能力的类型（Host rank 的 kind；`tool` = 面板里的 Plugin 单元）。 */
+export interface CapabilityEnabledItem {
+  id: string
+  name: string
+  kind: 'skill' | 'mcp' | 'tool'
+  source?: 'project' | 'global' | 'external'
+  origin?: string
+  channel?: string
+  hostInjected?: boolean
+  toolCount?: number
+}
+
 /** Capability summary derived by the Host for `tasks[]` (m1-contract-patch §3.2). */
 export interface TaskCapabilitySummary {
   status?: string
@@ -274,6 +286,10 @@ export interface TaskCapabilitySummary {
   errorCode?: string
   errorSummary?: string
   unclosableCount?: number
+  /** 派发时记录的能力名称（旧 Host/旧任务也可能有；Host 新投影优先）。 */
+  enabled?: string[]
+  /** 新 Host：派发时落库的名称 + 类型 + 来源快照；旧任务缺省 → 只显示名称，不猜标签。 */
+  enabledItems?: CapabilityEnabledItem[]
 }
 
 /** 当前轮运行统计（Host 加法字段；旧宿主缺省）。 */
@@ -323,6 +339,8 @@ export interface TaskRuntimeView {
   roundTokensSubagents?: number
   /** 用量缺失（读不到 / 样本无效）的后代会话数；仅能枚举后代时存在。 */
   roundTokensMissing?: number
+  /** 本轮按后代会话拆分的用量（仅后代，不含主会话；旧 Host 缺省 → 只显示聚合，不列假名）。 */
+  roundTokensByAgent?: TaskRoundTokenAgent[]
   /** 当前会话上下文占用 0..100；旧 Host / 缺分子或窗口时缺省。 */
   contextPct?: number
   /** 最近一次 provider usage 的 prompt 侧 token（input + cache read/write）。 */
@@ -337,6 +355,15 @@ export interface TaskRuntimeView {
   turnStateKnown: boolean
   /** 当前轮实时工具活动（可选；旧 Host 不返回时卡片不渲染活动块）。 */
   activity?: TaskRoundActivityView
+}
+
+/** 本轮 Token 的后代分项（`sessionId` 与 `TaskSessionAgentView.id` 同源）。 */
+export interface TaskRoundTokenAgent {
+  sessionId: string
+  /** 当前轮该后代会话已知用量；读不到/样本无效时缺省。 */
+  tokens?: number
+  /** 日志读不到，或本轮有 usage 载体但无有效样本。 */
+  missing: boolean
 }
 
 export type PrimarySessionTitleState = 'ready' | 'pending' | 'missing'
@@ -455,6 +482,8 @@ export interface TaskView {
   sessionContext?: TaskSessionContextView
   /** 主会话的协作成员计数（Host 只读派生；旧 Host 缺省 → 不显示）。 */
   sessionMembers?: TaskSessionMembersView
+  /** 主会话协作成员明细（Host 加法投影；旧 Host 缺省 → 智能体浮窗只显示总数/teammate 计数）。 */
+  sessionAgents?: TaskSessionAgentView[]
   /** 主会话是否仍挂在宿主 sessions 服务（running/queued/blocked；旧 Host 缺省）。 */
   sessionLive?: boolean
   /** 主会话当前是否仍在执行回合（running/queued/blocked；旧 Host 缺省）。 */
@@ -480,6 +509,33 @@ export interface TaskSessionMembersView {
   subagents: number
   /** Team 开启时可寻址的 continuable teammate 数（不含根 Lead）；Team 关闭时为 0。 */
   teammates: number
+}
+
+/** 智能体浮窗里的任务板任务（来自 agentTeam 投影；deleted 已由 Host 过滤）。 */
+export interface TaskSessionAgentTaskView {
+  id: string
+  subject: string
+  status: 'pending' | 'in_progress' | 'completed'
+  ready?: boolean
+}
+
+/** 智能体浮窗的单成员明细（Host 加法投影；旧 Host 缺省 → 只显示总数/teammate 计数）。 */
+export interface TaskSessionAgentView {
+  id: string
+  /** Host 确定性展示名：path ?? name ?? label ?? 短 id。 */
+  name: string
+  rawName?: string
+  label?: string
+  path?: string
+  mode?: string
+  kind?: string
+  teammate: boolean
+  /** true = agents.status running；false = 非 running；undefined = 未知。 */
+  working?: boolean
+  tasks?: TaskSessionAgentTaskView[]
+  /** 目录不可读/无法解析：短 id + 「目录不可读」，不伪装名字。 */
+  diagnostic?: boolean
+  reason?: string
 }
 
 /** 单任务看板已读记录（Host config.boardRead；旧 Host 缺省时本地降级）。 */

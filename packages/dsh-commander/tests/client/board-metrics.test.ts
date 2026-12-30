@@ -132,7 +132,7 @@ test('v0.5.28 narrow container query steps down metric size', () => {
 test('v0.5.28 component reads runtime data directly and omits missing metrics', () => {
   assert.match(SOURCE, /runtime\.roundTokensTotal \?\? runtime\.roundTokens/u)
   assert.match(SOURCE, /runtime\.contextWindowTokens/u)
-  assert.match(SOURCE, /formatTokenCount\(roundTokenValue\)/u)
+  assert.match(SOURCE, /formatRoundTokens\(roundTokenValue\)/u)
   assert.match(SOURCE, /showsRun && runtime !== undefined/u)
   assert.match(SOURCE, /contextUsage !== undefined && contextPct !== undefined/u)
   assert.match(SOURCE, /metrics\.length === 0\) return null/u)

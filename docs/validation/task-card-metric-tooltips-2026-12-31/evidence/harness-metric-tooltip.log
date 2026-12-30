@@ -1,0 +1,119 @@
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] ctx.inject unavailable; commander task @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false,
+  taskMention: false
+}
+PASS 运行中卡渲染 7 类 chip（顺序 duration→steps→tokens→context→agents→capability→priority） — duration,steps,tokens,context,agents,capability,priority
+PASS 7 类 chip 均可键盘聚焦（tabIndex=0）、无原生 title、aria-label 为语义摘要
+PASS review 卡保留 verdict button（不参与悬停；不加 tabIndex 属性、无 tooltip 描述）
+PASS 聚焦 verdict 不打开浮窗
+PASS 悬停 verdict 350ms 后仍不打开浮窗（verdict 不做悬停）
+PASS duration aria-label：完整时长 — 运行时长 23 分 5 秒
+PASS steps aria-label：步数 — 本轮已执行 90 步
+PASS tokens chip 可见值统一 M/B（54.2M）+ aria 精确原值 — 54.2M / 本轮 Token，54,210,947 tokens（主会话 + 子 agent + teammate 合计）
+PASS context aria-label：百分比 + 用量 — 会话上下文已用 68% · 最近一次请求 87,040 / 128,000 tokens
+PASS agents aria-label：数量 + teammate — 智能体 3 个 · teammate 3 个
+PASS capability aria-label：数量 — 能力 24 项
+PASS priority aria-label：P 文案 — 优先级：P2
+PASS focus 立即打开（0ms）duration 浮窗
+PASS 同一时刻仅一个浮窗；触发 chip 设置 aria-describedby 指向浮窗 id
+PASS duration 浮窗：标题/第 3 轮/英雄时长 — 运行时长 | 23 分 5 秒
+PASS duration 行：开始/结束/状态 = 今日 HH:mm / 已冻结 — 今日 01:09 | 今日 01:32 | 已冻结
+PASS 浮窗只读：无 button/a 且不抢焦点（无 tabindex）、无 aria-live
+PASS 浮窗固定在 BoardPage 根节点内（列滚动容器外），z-index 35
+PASS blur 后 50ms 仍保持（120ms 宽限）
+PASS blur 后 120ms 关闭并移除 aria-describedby
+PASS steps 浮窗：步数/范围/状态 — 本轮 · 全部 turn|已冻结
+PASS tokens 浮窗：主指标 54.2M tokens + 摘要主会话 38.2M / 子 3 个 16.0M
+PASS tokens 分项按目录顺序列名（adk-beeai / ms-openai / lang-crew-platform）与 M 值
+PASS tokens 分项 aria-label 保留精确原值（不嵌套 title）
+PASS tokens 摘要行 aria 精确原值；不重复 contextWindow
+PASS tokens 列表可滚动（max-height 220px / overflow-y auto / overscroll-behavior contain）
+PASS tokens 列表容器标记 data-metric-tip-scroll
+PASS context 浮窗：68% + 已用 87,040 tokens / 窗口 128,000 tokens
+PASS agents 浮窗：主会话 · Agent Team / 3 / 状态 0 工作中 · 3 空闲
+PASS agents 列表 3 行：名称 + 空闲（空心点）+ 无任务板任务 + 委托 label
+PASS agents 全 teammate 时行内不重复 teammate 标签
+PASS agents 多成员：8 个真实名称 + 排序（working 先前）+ 状态/任务摘要 — 2 工作中 · 6 空闲|4 进行中 · 1 待处理 · 4 已完成
+PASS agents 排序 working→idle 且组内保持目录顺序；任务文本 +N / 已认领未运行 / 状态色 data-tone
+PASS agents 列表 data-metric-tip-scroll + CSS max-height 372px
+PASS capability 浮窗：能力 / 24 项；无「未启用/已启用/状态」行
+PASS capability kicker 是类型图标计数：MCP 5 → SKILL 19（role=img + aria/title 语义） — [{"kind":"MCP","count":"5","aria":"类型：MCP","title":"类型：MCP","role":"img"},{"kind":"SKILL","count":"19","aria":"类型：SKILL","title":"类型：SKILL","role":"img"}]
+PASS capability 24 行按 MCP→SKILL 名称 A→Z 排序，行序 来源胶囊 → 类型图标 → 名称
+PASS capability 名称 title 与读屏全名；列表 role=list/listitem；CSS max-height 420px
+PASS capability 混合态：未知 kind → unknown 图标（role=img + aria/title 类型：未知）；缺失 source → 未知虚线胶囊
+PASS capability 混合态：含 MCP/SKILL/Plugin 图标语义与来源胶囊（全局/项目/外部）
+PASS capability 混合态排序：MCP → SKILL → Plugin → 未知，同类型 A→Z 大小写不敏感 — AnySearch,robot-ssh,unknown-source,autonomous-investigation,computer-use,htdot-order-supply,dsh-commander,mystery-tool,unknown-kind
+PASS 旧任务只有 enabled 名称：仅名称列表（无图标/胶囊）+ 「类型与来源暂不可用」
+PASS 旧 Host 无 sessionAgents：只显示总数 + teammate 计数 + 明细暂不可用（不编名字/任务）
+PASS priority 浮窗：P2 / 普通 / 档位；无来源行（已设置）
+PASS 开始交互前无浮窗残留
+PASS hover 240ms 尚未打开（需 350ms）
+PASS hover 350ms 后打开 duration 浮窗
+PASS 离开 50ms 仍保持（120ms 宽限）
+PASS 离开 120ms 后关闭并清 aria-describedby
+PASS 鼠标移入浮窗后保持打开（可悬停查看/滚动）
+PASS 离开浮窗 40ms 仍保持（120ms 宽限）
+PASS 离开浮窗 120ms 后关闭
+PASS 热切换前：duration 打开
+PASS 热切换 35ms：仍显示 duration（80ms 才切换）
+PASS 热切换 80ms 后：只剩一个 steps 浮窗，aria-describedby 只在新 chip
+PASS 热切换后离开关闭
+PASS focus 0ms 立即打开
+PASS Esc 关闭浮窗（preventDefault）并保留 chip 焦点 + 清 aria-describedby
+PASS blur 40ms 仍保持（120ms 宽限）
+PASS blur 120ms 后关闭
+PASS 下方放不下 → 翻转上方（data-placement=top，top=rect.top-height-8，不压 chip） — top top=556px
+PASS 右缘溢出 → 水平夹取到 12px 边距，箭头 x 跟随并夹在 ±18px 内 — left=724px top=228px arrow=270px
+PASS 默认下方 gap 8px、水平居中、箭头 x 指向 chip 中心 — top=228px left=186px arrow=144px
+PASS scroll（capture）后重新定位：top 随 chip 移动到 128px — 128px
+PASS chip 滚出视口 → 关闭浮窗
+PASS resize 后重新夹取到新视口宽度 — 586px → 500px
+PASS 上下都放不下（浮窗高于视口可用区）→ 夹取进视口（top=12px） — 12px/top
+PASS 焦点在 chip：↓ 滚动浮窗（+44，preventDefault） — prevented=true top=44
+PASS PageDown 向下翻页（+336，preventDefault） — top=380
+PASS ↑ 向上滚（-44，preventDefault） — top=336
+PASS PageUp 向上翻页（-336，preventDefault） — top=0
+PASS 滚动位置夹在 [0, scrollHeight-clientHeight] 之内 — top=480
+PASS 浮窗自身不被键盘聚焦（activeElement 仍是 chip）
+PASS 紧凑浮窗无滚动列表：ArrowDown 不 preventDefault
+PASS 触屏（touchstart 后）不模拟 hover 打开
+PASS 超过触屏抑制窗口后 hover 恢复正常
+PASS 计时中 duration：状态 计时中、无结束行、kicker 第 1 轮 — 计时中/2 分 12 秒
+PASS running 时长每秒刷新：hero 从「2 分 12 秒」变为「2 分 13 秒」
+PASS SSE 前 tokens 浮窗 54.2M tokens
+PASS SSE 更新时原地更新（同一浮窗节点、hero→60.0M tokens、仍只有一个浮窗） — 60.0M tokens
+PASS SSE 更新 agents：同一浮窗内 working 排序重排 + 状态摘要更新 — scout→wire-dev / 1 工作中 · 7 空闲|4 进行中 · 1 待处理 · 4 已完成
+PASS DOM 移除前 tokens 浮窗打开
+PASS chip 离开 DOM（SSE 状态变化）→ 浮窗关闭
+PASS 英文：7 类 chip 仍渲染
+PASS 英文 tokens 浮窗：Tokens this round / 主会话 / Subagents / teammates · 3（组件文案）
+PASS 英文 agents 浮窗：Agents / Main session · Agent Team / Status / Idle / No board task / Brief
+PASS 英文 capability 浮窗：Capabilities / 24 items / type icons aria "Type: MCP" / source Global
+PASS 英文 context 浮窗：Context used / Main session · latest request / Used / Window
+PASS 英文 priority 浮窗：Priority / Meaning Normal / Scale
+PASS 英文 unknown 图标语义：Type: Unknown
+PASS Chrome 实测：紧凑浮窗宽 288px；列表浮窗（tokens/agents/capability）宽 336px — zh-duration:288 zh-tokens:336 zh-capability:336
+PASS Chrome 实测：默认下方 gap 8px、箭头指向 chip、不超出 12px 视口边距 — zh-duration:bottom@217 zh-tokens:bottom@217 zh-capability:bottom@240
+PASS Chrome 实测：圆角 12px / z-index 35 / border token 生效 — 12px/35/rgb(44, 49, 56)
+PASS Chrome 实测：列表浮窗可滚动（overflow-y auto；capability 24 项 scrollHeight > clientHeight 且 ≤420；agents 列表 ≤372） — cap 420/528 agents 343/343
+PASS Chrome 实测：浅色主题背景与深色不同（走主题 token 自动适配）；浅色背景为亮色 — dark=rgb(36, 40, 46) light=rgb(242, 244, 247)
+PASS Chrome 实测：浅色主题文字仍为深色（可读） — rgb(23, 26, 31)
+PASS Chrome 实测：capability 24 项截图完整（tooltip 高度 > 420 且底边在视口内） — h=510 bottom=750/1000
+
+97/97 checks passed; 20 screenshots → /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/tests/artifacts/board-metric-tooltip/shots

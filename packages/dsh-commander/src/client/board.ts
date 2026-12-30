@@ -6,7 +6,7 @@
  * card formatting so they can be unit-tested without a DOM.
  */
 import type {
-  BoardEditView, BoardPatchRequest, BoardReadMap, BoardTaskReadRecord, ConclusionTagView, ReportMaterialView, TaskAcceptanceRoundView, TaskAcceptanceView, TaskDetailView, TaskDispatchDetailView,
+  BoardEditView, BoardPatchRequest, BoardReadMap, BoardTaskReadRecord, CapabilityEnabledItem, ConclusionTagView, ReportMaterialView, TaskAcceptanceRoundView, TaskAcceptanceView, TaskDetailView, TaskDispatchDetailView,
   TaskDependencyEdgeView, TaskSessionLinkView, TaskTimelineView, TaskView,
 } from './types'
 export type { BoardReadMap, BoardTaskReadRecord } from './types'
@@ -649,6 +649,10 @@ export interface BoardCapabilityBadge {
   /** 降级只用于卡片上的空数量占位；原因/错误码不进入卡片展示。 */
   degraded: boolean
   unclosableCount?: number
+  /** 能力名称（旧 Host / 旧任务也能从 capability.enabled 读出；缺省=没有名称可列）。 */
+  enabledNames?: string[]
+  /** 名称 + kind/source 快照（新 Host；旧任务缺省 → 悬浮浮窗只列名称，不猜标签）。 */
+  enabledItems?: CapabilityEnabledItem[]
 }
 
 export function boardCapabilityBadge(task: TaskView): BoardCapabilityBadge | null {
@@ -661,12 +665,20 @@ export function boardCapabilityBadge(task: TaskView): BoardCapabilityBadge | nul
   const total = enabled + disabled
   const noSelection = capability.reason === 'no_capability_selected'
   if (total === 0 && !noSelection && capability.degraded !== true) return null
+  const enabledNames = Array.isArray(capability.enabled)
+    ? capability.enabled.filter((name): name is string => typeof name === 'string' && name !== '')
+    : undefined
+  const enabledItems = Array.isArray(capability.enabledItems)
+    ? capability.enabledItems.filter(item => typeof item === 'object' && item !== null && typeof item.name === 'string' && item.name !== '')
+    : undefined
   return {
     enabled,
     total,
     noSelection,
     degraded: capability.degraded === true,
     ...(typeof capability.unclosableCount === 'number' ? { unclosableCount: capability.unclosableCount } : {}),
+    ...(enabledNames !== undefined ? { enabledNames } : {}),
+    ...(enabledItems !== undefined ? { enabledItems } : {}),
   }
 }
 
@@ -915,6 +927,46 @@ export function formatTokenCount(tokens: number): string {
     return k >= 999.5 ? `${scaled(value / 1_000_000)}M` : `${scaled(k)}k`
   }
   return `${scaled(value / 1_000_000)}M`
+}
+
+/**
+ * 任务卡「本轮 Token」专用格式（设计 §2.2）：chip、主指标、摘要、分项统一 M/B。
+ *
+ * | n | 可见格式 |
+ * | 0 | `0M` |
+ * | 0 < n < 10,000 | `<0.01M` |
+ * | 10,000 ≤ n < 1,000,000 | M 两位小数 |
+ * | 1,000,000 ≤ n < 1,000,000,000 | M 一位小数 |
+ * | n ≥ 1,000,000,000 | B 两位小数 |
+ *
+ * 四舍五入为 half-up，且完全用整数商/余数判断，避免 `1.05 * 10 = 10.499…` 的浮点误差。
+ * 非法（非数字/NaN/Infinity/负数）→ `—`。
+ */
+export function formatRoundTokens(tokens: number | undefined | null): string {
+  if (typeof tokens !== 'number' || !Number.isFinite(tokens) || tokens < 0) return '—'
+  if (tokens === 0) return '0M'
+  if (tokens < 10_000) return '<0.01M'
+  const roundHalfUp = (divisor: number): number => {
+    const quotient = Math.floor(tokens / divisor)
+    const remainder = tokens - quotient * divisor
+    return remainder * 2 >= divisor ? quotient + 1 : quotient
+  }
+  if (tokens < 1_000_000) {
+    const hundredths = roundHalfUp(10_000)
+    return `${String(Math.floor(hundredths / 100))}.${String(hundredths % 100).padStart(2, '0')}M`
+  }
+  if (tokens < 1_000_000_000) {
+    const tenths = roundHalfUp(100_000)
+    return `${String(Math.floor(tenths / 10))}.${String(tenths % 10)}M`
+  }
+  const hundredths = roundHalfUp(10_000_000)
+  return `${String(Math.floor(hundredths / 100))}.${String(hundredths % 100).padStart(2, '0')}B`
+}
+
+/** 精确 token 数（千分位、无单位）：87,040；非法/缺失 → `—`。 */
+export function formatExactTokenCount(tokens: number | undefined | null): string {
+  if (typeof tokens !== 'number' || !Number.isFinite(tokens) || tokens < 0) return '—'
+  return Math.round(tokens).toLocaleString('en-US')
 }
 
 /**

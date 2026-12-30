@@ -379,3 +379,103 @@ test('a child event recovers a missing child log incrementally and marks complet
   assert.equal(second?.roundTokensMissing, 0)
   h.tracker.dispose()
 })
+
+test('roundTokensByAgent: two descendants in catalog order — one with tokens, one missing', async () => {
+  const h = makeHarness({
+    logs: {
+      'sess-main': mainLog([usageEvent(1, 1_100, 1, 1, { inputTokens: 100, outputTokens: 0 })]),
+      'sess-ok': mainLog([
+        ev(1, 'turn/start', 1_150),
+        usageEvent(2, 1_200, 1, 1, { inputTokens: 20, outputTokens: 5 }),
+        usageEvent(3, 1_300, 1, 2, { inputTokens: 4, outputTokens: 1 }),
+      ]),
+      'sess-lost': undefined,
+    },
+    descendants: [['sess-ok', 'sess-lost']],
+  })
+  const runtime = await h.tracker.ensure(h.task)
+  assert.deepEqual(runtime?.roundTokensByAgent, [
+    { sessionId: 'sess-ok', tokens: 30, missing: false },
+    { sessionId: 'sess-lost', missing: true },
+  ])
+  // 聚合口径不变：主会话 + 已知后代 = 合计；缺失不计 0、不进合计。
+  assert.equal(runtime?.roundTokens, 100)
+  assert.equal(runtime?.roundTokensSubagents, 30)
+  assert.equal(runtime?.roundTokensTotal, 130)
+  assert.equal(runtime?.roundTokensMissing, 1)
+  assert.equal(runtime?.roundTokensComplete, false)
+  h.tracker.dispose()
+})
+
+test('roundTokensByAgent: readable child without usage this round is not missing; invalid sample is missing', async () => {
+  const h = makeHarness({
+    logs: {
+      'sess-main': mainLog([usageEvent(1, 1_100, 1, 1, { inputTokens: 100, outputTokens: 0 })]),
+      'sess-idle': mainLog([ev(1, 'turn/start', 1_150)]),
+      'sess-bad-sample': mainLog([
+        ev(1, 'turn/start', 1_150),
+        usageEvent(2, 1_200, 1, 1, { inputTokens: -1, outputTokens: 0 }),
+      ]),
+    },
+    descendants: [['sess-idle', 'sess-bad-sample']],
+  })
+  const runtime = await h.tracker.ensure(h.task)
+  assert.deepEqual(runtime?.roundTokensByAgent, [
+    { sessionId: 'sess-idle', missing: false },
+    { sessionId: 'sess-bad-sample', missing: true },
+  ])
+  assert.equal(runtime?.roundTokensMissing, 1)
+  assert.equal(runtime?.roundTokensComplete, false)
+  h.tracker.dispose()
+})
+
+test('roundTokensByAgent: omitted when descendants cannot be enumerated (descendantsKnown=false)', async () => {
+  const h = makeHarness({
+    logs: { 'sess-main': mainLog([usageEvent(1, 1_100, 1, 1, { inputTokens: 100, outputTokens: 0 })]) },
+    descendants: [undefined],
+  })
+  const runtime = await h.tracker.ensure(h.task)
+  assert.ok(runtime !== undefined)
+  assert.equal('roundTokensByAgent' in runtime, false)
+  assert.equal(runtime.roundTokensByAgent, undefined)
+  // 其余聚合降级口径不变。
+  assert.equal(runtime.roundTokensTotal, 100)
+  assert.equal(runtime.roundTokensComplete, false)
+  assert.equal(runtime.roundTokensMissing, undefined)
+  h.tracker.dispose()
+})
+
+test('roundTokensByAgent: follows catalog order, updates on catalog add and child usage events', async () => {
+  const h = makeHarness({
+    logs: {
+      'sess-main': mainLog([usageEvent(1, 1_100, 1, 1, { inputTokens: 100, outputTokens: 0 })]),
+      'sess-b': mainLog([usageEvent(1, 1_200, 1, 1, { inputTokens: 7, outputTokens: 0 })]),
+      'sess-a': mainLog([usageEvent(1, 1_250, 1, 1, { inputTokens: 11, outputTokens: 0 })]),
+    },
+    descendants: [['sess-b', 'sess-a'], ['sess-b', 'sess-a', 'sess-c']],
+  })
+  const first = await h.tracker.ensure(h.task)
+  // 顺序 = listDescendants 目录顺序（不是按 token 大小/名字排序）；不含主会话。
+  assert.deepEqual(first?.roundTokensByAgent, [
+    { sessionId: 'sess-b', tokens: 7, missing: false },
+    { sessionId: 'sess-a', tokens: 11, missing: false },
+  ])
+
+  // catalog 增员 → 重新枚举（已有后代保留水位）；新后代日志可读后带分项。
+  h.logs['sess-c'] = mainLog([usageEvent(1, 1_300, 1, 1, { inputTokens: 13, outputTokens: 0 })])
+  await h.tracker.handleEvent('sess-main', ev(5, 'subagent/catalog', 1_450))
+  assert.deepEqual(h.tracker.get(h.task.id)?.roundTokensByAgent, [
+    { sessionId: 'sess-b', tokens: 7, missing: false },
+    { sessionId: 'sess-a', tokens: 11, missing: false },
+    { sessionId: 'sess-c', tokens: 13, missing: false },
+  ])
+
+  // 子会话增量 usage → 该分项实时更新。
+  await h.tracker.handleEvent('sess-a', usageEvent(2, 1_500, 1, 2, { inputTokens: 5, outputTokens: 0 }))
+  assert.deepEqual(h.tracker.get(h.task.id)?.roundTokensByAgent, [
+    { sessionId: 'sess-b', tokens: 7, missing: false },
+    { sessionId: 'sess-a', tokens: 16, missing: false },
+    { sessionId: 'sess-c', tokens: 13, missing: false },
+  ])
+  h.tracker.dispose()
+})

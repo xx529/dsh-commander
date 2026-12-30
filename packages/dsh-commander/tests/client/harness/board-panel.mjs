@@ -250,7 +250,7 @@ check('卡片轮次不再带 data-current 高亮', await waitFor(() =>
 const cardWsChip = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-ws-chip`)
 const capOf = id => doc.querySelector(`.dshc-board-card[data-task-id="${id}"] .dshc-card-metric[data-metric="capability"]`)
 const capText = id => (capOf(id)?.textContent ?? '').trim()
-check('v0.5.47：运行中卡元信息行只显示已启用数 3（不再显示总数/斜杠）', await waitFor(() => capText('t_r') === '3' && capOf('t_r')?.getAttribute('title')?.includes('能力 3 · 派发时由能力面板自动启用的能力数量') === true && capOf('t_r')?.getAttribute('title')?.includes('/') === false))
+check('v0.5.47：运行中卡元信息行只显示已启用数 3（不再显示总数/斜杠；aria 摘要，无原生 title）', await waitFor(() => capText('t_r') === '3' && capOf('t_r')?.getAttribute('aria-label') === '能力 3 项' && capOf('t_r')?.getAttribute('title') === null && capOf('t_r')?.getAttribute('aria-label')?.includes('/') === false))
 check('v0.5.47：待验收卡元信息行显示已启用数 1', await waitFor(() => capText('t_v') === '1'))
 check('v0.5.47：降级但数量非 0 仍显示已启用数 2（不暴露原因）', await waitFor(() => capText('t_b') === '2'))
 check('v0.5.46：降级且数量为 0 用 — 占位', await waitFor(() => capText('t_q') === '—'))

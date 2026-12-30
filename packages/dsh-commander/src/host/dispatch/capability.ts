@@ -12,7 +12,7 @@ import {
 } from '../config.ts'
 import { resolvePanel } from '../api/panel.ts'
 import type { CordisContext } from '../dsh-types.ts'
-import type { CapabilityPlan, TaskRecord } from '../schema.ts'
+import type { CapabilityEnabledItem, CapabilityPlan, TaskRecord } from '../schema.ts'
 
 export type CapabilityFallbackReason =
   | 'panel_unavailable'
@@ -28,6 +28,12 @@ export interface RankItemLike {
   id?: unknown
   name?: unknown
   kind?: unknown
+  /** DSH capability-settings `JevRankItem`：来源 scope（project/global/external）。 */
+  source?: unknown
+  origin?: unknown
+  channel?: unknown
+  hostInjected?: unknown
+  toolCount?: unknown
   score?: unknown
   applicable?: unknown
   enabledInSession?: unknown
@@ -74,6 +80,34 @@ interface AttemptFailure {
 const asNumber = (value: unknown): number | undefined => (typeof value === 'number' && Number.isFinite(value) ? value : undefined)
 const asString = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined)
 const clampText = (value: unknown, max = 300): string => String((value as Error)?.message ?? value ?? '').slice(0, max)
+
+const CAPABILITY_KINDS: ReadonlySet<string> = new Set(['skill', 'mcp', 'tool'])
+const CAPABILITY_SOURCES: ReadonlySet<string> = new Set(['project', 'global', 'external'])
+
+/**
+ * 选中项 → enabledItems 快照（字段逐项按 DSH rank 真实取值容错读取，绝不按名字猜）：
+ * - id/name 必填非空字符串；
+ * - kind 必填且只接受 skill/mcp/tool；缺失/非法时整条不写入快照（enabled 名称仍保留）；
+ * - source 仅接受 project/global/external；origin/channel 非空字符串；hostInjected 布尔；
+ *   toolCount 非负有限数；可选字段非法/缺失时只省略该字段。
+ */
+function enabledItemOf(item: RankItemLike): CapabilityEnabledItem | undefined {
+  const id = asString(item.id)
+  const name = asString(item.name)
+  if (id === undefined || name === undefined) return undefined
+  if (typeof item.kind !== 'string' || !CAPABILITY_KINDS.has(item.kind)) return undefined
+  const out: CapabilityEnabledItem = { id, name, kind: item.kind as CapabilityEnabledItem['kind'] }
+  if (typeof item.source === 'string' && CAPABILITY_SOURCES.has(item.source)) {
+    out.source = item.source as NonNullable<CapabilityEnabledItem['source']>
+  }
+  const origin = asString(item.origin)
+  if (origin !== undefined) out.origin = origin
+  const channel = asString(item.channel)
+  if (channel !== undefined) out.channel = channel
+  if (typeof item.hostInjected === 'boolean') out.hostInjected = item.hostInjected
+  if (typeof item.toolCount === 'number' && Number.isFinite(item.toolCount) && item.toolCount >= 0) out.toolCount = item.toolCount
+  return out
+}
 
 /** 归一化 capabilityNeeds：非数组 → undefined；空数组 → []（显式清空）；最多 10 条/120 字。 */
 export function normalizeCapabilityNeeds(value: unknown): string[] | undefined {
@@ -245,6 +279,10 @@ export async function runAutoCapability(input: CapabilityRunInput): Promise<Capa
   const submitted = [...new Set(selected.map((item) => String(item.name)))]
   // 0 项也提交空 plan：面板语义是「目标集合为空 = 关闭全部可应用能力」，不是不写。
   const apiPlan = selected.map((item) => ({ id: String(item.id), name: String(item.name), enabled: true as const }))
+  // 选中项的 kind/source 快照；rank 里 kind 缺失/非法的项不写入（不按名字猜），enabled 名称仍保留。
+  const enabledItems = selected
+    .map((item) => enabledItemOf(item))
+    .filter((item): item is CapabilityEnabledItem => item !== undefined)
 
   let applyAttempts = 0
   let applyFailure: AttemptFailure | undefined
@@ -311,6 +349,7 @@ export async function runAutoCapability(input: CapabilityRunInput): Promise<Capa
       executor: 'capability-panel',
       status: 'applied',
       enabled: submitted,
+      enabledItems,
       disabled: [],
       ...(disabledCount !== undefined ? { disabledCount } : {}),
       ...(unclosableCount > 0 ? { unclosableCount } : {}),
@@ -333,6 +372,8 @@ export function capabilitySummary(task: Pick<TaskRecord, 'capabilities'>): {
   status: string
   enabledCount: number
   disabledCount: number
+  enabled: string[]
+  enabledItems?: CapabilityEnabledItem[]
   durationMs?: number
   degraded?: boolean
   reason?: string
@@ -343,13 +384,15 @@ export function capabilitySummary(task: Pick<TaskRecord, 'capabilities'>): {
   unclosableCount?: number
 } {
   const plan = task.capabilities
-  if (plan === undefined) return { status: 'none', enabledCount: 0, disabledCount: 0 }
+  if (plan === undefined) return { status: 'none', enabledCount: 0, disabledCount: 0, enabled: [] }
   const status = plan.reason === 'pending_replay_on_agent_created' ? 'pending' : plan.status === 'inherited' ? 'inherit' : plan.status
   const degraded = plan.degraded === true || plan.status === 'fallback'
   return {
     status,
     enabledCount: plan.enabled.length,
     disabledCount: plan.disabledCount ?? plan.disabled.length,
+    enabled: [...plan.enabled],
+    ...(plan.enabledItems !== undefined ? { enabledItems: plan.enabledItems.map((item) => ({ ...item })) } : {}),
     ...(plan.durationMs !== undefined ? { durationMs: plan.durationMs } : {}),
     ...(degraded ? { degraded: true } : {}),
     ...(plan.reason !== undefined ? { reason: plan.reason } : {}),

@@ -230,6 +230,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     const sessionId = task.primarySessionId
     const sessionContext = sessionId === undefined ? undefined : sessionContextTracker.get(sessionId)
     const sessionMembers = sessionId === undefined ? undefined : sessionMembersTracker.get(sessionId)
+    const sessionAgents = sessionId === undefined ? undefined : sessionMembersTracker.getAgents(sessionId)
     const title = sessionId === undefined ? undefined : sessionTitleMemo.get(sessionId)
     const workspaceName = workspaceNameOfTaskSync(task, stores)
     const workTimeline = workTimelineOverride === undefined
@@ -247,6 +248,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
       ...(currentRuntime !== undefined ? { runtime: currentRuntime } : {}),
       ...(sessionContext !== undefined ? { sessionContext } : {}),
       ...(sessionMembers !== undefined ? { sessionMembers } : {}),
+      ...(sessionAgents !== undefined ? { sessionAgents } : {}),
       ...(sessionState !== undefined ? { sessionState } : {}),
       ...(workTimeline !== undefined ? { workTimeline } : {}),
       ...(rounds !== undefined ? { rounds } : {}),

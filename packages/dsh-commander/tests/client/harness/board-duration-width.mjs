@@ -539,8 +539,8 @@ try {
             `actualRows=${[...new Set(cards.map((card) => JSON.stringify(actualRowKinds(card))))].join(' | ')}`)
           check(`${id} 无胶囊重叠、指标顺序不变、图标/文字垂直居中`, cards.every((card) => card.overlap === 0 && card.kinds.join(',') === 'duration,steps,tokens,context,capability,priority' && (() => { const iconCy = card.metrics[0]?.iconCy; const textRect = card.duration?.textRect ?? null; const textMid = textRect ? (textRect.y + textRect.h / 2) : null; return iconCy !== null && iconCy !== undefined && textMid !== null && Math.abs((card.rect.y + iconCy) - textMid) <= 0.75 })()),
             `overlap=${Math.max(...cards.map((c) => c.overlap))} kinds=${cards[0]?.kinds.join(',')}`)
-          check(`${id} tooltip/aria 与既有语义保持`, durations.every((d, i) => { const metric = cards[i].metrics.find((m) => m.kind === 'duration'); return metric !== undefined && metric.title === metric.aria && metric.title.startsWith('运行时长 ') }) && cards.every((card) => card.metrics.every((m) => m.title !== '' && m.title === m.aria)),
-            cards[0]?.metrics.find((m) => m.kind === 'duration')?.title ?? '')
+          check(`${id} aria 语义保持（无原生 title，避免与新浮窗双提示）`, durations.every((d, i) => { const metric = cards[i].metrics.find((m) => m.kind === 'duration'); return metric !== undefined && metric.title === '' && metric.aria.startsWith('运行时长 ') }) && cards.every((card) => card.metrics.every((m) => m.title === '' && m.aria !== '')),
+            cards[0]?.metrics.find((m) => m.kind === 'duration')?.aria ?? '')
           const heightGroups = new Map()
           for (const card of cards) {
             if (!heightGroups.has(card.rowCount)) heightGroups.set(card.rowCount, [])

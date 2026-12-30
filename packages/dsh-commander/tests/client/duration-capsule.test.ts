@@ -95,7 +95,7 @@ test('v0.5.44 源码：不压字/不缩放；隐藏占位只作 data 属性，�
   assert.match(SOURCE, /value:\s*ReactNode/u)
   assert.match(SOURCE, /valuePlaceholder\?:\s*string/u)
   assert.match(metrics, /valueClassName="dshc-board-card-run"/u)
-  assert.match(metrics, /title=\{t\('board\.card\.durationHint', \{ duration: formatRunDuration\(elapsed, t\) \}\)\}/u)
+  assert.match(metrics, /ariaLabel=\{t\('board\.card\.durationHint', \{ duration: formatRunDuration\(elapsed, t\) \}\)\}/u)
   assert.match(metrics, /dataRunning=\{ticking \? 'true' : 'false'\}/u)
   assert.match(metrics, /setInterval\(\(\) => \{ setNow\(Date\.now\(\)\) \}, 1_000\)/u)
 })

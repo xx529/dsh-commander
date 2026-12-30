@@ -23,7 +23,7 @@ import type { WorkTimelineView } from '../work-timeline.ts'
 import { showsWorkTimeline, workTimelineShouldRender } from '../work-timeline.ts'
 import { buildTaskRoundsSummary, type TaskRoundSummaryView } from '../query/task-rounds.ts'
 import type { TaskSessionContext } from '../query/session-context.ts'
-import type { TaskSessionMembers } from '../query/session-members.ts'
+import type { TaskSessionAgentView, TaskSessionMembers } from '../query/session-members.ts'
 
 export interface WorkspaceView {
   id: string
@@ -85,7 +85,8 @@ export interface TaskView {
   evidenceInsufficientCount: number
   archivedAt?: number
   lastActivityAt: number
-  capability?: { status: string; enabledCount: number; disabledCount: number; durationMs?: number }
+  /** 能力摘要（capabilitySummary 全量透传：计数 + enabled 名称 + enabledItems 快照；旧 Host 无 enabled/enabledItems）。 */
+  capability?: ReturnType<typeof capabilitySummary>
   updatedAt: number
   /** task-state-machine-final §6：依赖与派生 ready（Host 只读派生）。 */
   dependsOn: string[]
@@ -126,6 +127,11 @@ export interface TaskView {
    * subagents = 根的可达 subagent 后代（排除根）；teammates = Team 开启时的 continuable teammate。
    */
   sessionMembers?: TaskSessionMembers
+  /**
+   * 主会话逐成员投影（名称/工作态/任务/teammate；加法字段，旧 Host 缺省）。
+   * 顺序 = listDescendants 目录顺序；与 sessionMembers 同源同去重。
+   */
+  sessionAgents?: TaskSessionAgentView[]
   /** 主会话是否仍挂在宿主 sessions 服务（running/queued/blocked；旧 Host 缺省）。 */
   sessionLive?: boolean
   /** 主会话当前是否仍在执行回合（running/queued/blocked；旧 Host 缺省）。 */
@@ -205,6 +211,7 @@ export interface SnapshotDeps {
   sessionMembers?: {
     refresh(sessionIds: readonly string[]): Promise<Map<string, TaskSessionMembers>>
     get(sessionId: string): TaskSessionMembers | undefined
+    getAgents?(sessionId: string): TaskSessionAgentView[] | undefined
   }
   /** 可选：读工作会话 timeline 投影给 running/blocked 卡（缺省不输出该字段）。 */
   workTimeline?: (task: TaskRecord) => Promise<WorkTimelineView | undefined>
@@ -283,7 +290,7 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
 }
 
 /** 任务记录 → 看板行（snapshot 与 SSE `task.updated` 共用，保证两端字段一致）。 */
-export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: TaskDependencyLookup; pendingDispatchTaskId?: string; tasks?: readonly TaskDependencyFact[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime; sessionContext?: TaskSessionContext; sessionMembers?: TaskSessionMembers; sessionState?: TaskSessionState; workTimeline?: WorkTimelineView; rounds?: TaskRoundSummaryView[] }): TaskView {
+export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: TaskDependencyLookup; pendingDispatchTaskId?: string; tasks?: readonly TaskDependencyFact[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime; sessionContext?: TaskSessionContext; sessionMembers?: TaskSessionMembers; sessionAgents?: TaskSessionAgentView[]; sessionState?: TaskSessionState; workTimeline?: WorkTimelineView; rounds?: TaskRoundSummaryView[] }): TaskView {
   const lookup = dependencies?.lookup ?? (() => undefined)
   const waiting = waitingFor(task, lookup)
   const gatedWaiting = gatingWaitingFor(task, lookup)
@@ -360,6 +367,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: TaskDe
     ...(dependencies?.runtime !== undefined ? { runtime: dependencies.runtime } : {}),
     ...(dependencies?.sessionContext !== undefined ? { sessionContext: dependencies.sessionContext } : {}),
     ...(dependencies?.sessionMembers !== undefined ? { sessionMembers: dependencies.sessionMembers } : {}),
+    ...(dependencies?.sessionAgents !== undefined ? { sessionAgents: dependencies.sessionAgents } : {}),
     ...(dependencies?.sessionState !== undefined
       ? { sessionLive: dependencies.sessionState.live, sessionRunning: dependencies.sessionState.running }
       : {}),
@@ -536,11 +544,24 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
   // 主会话协作成员计数（subagent / teammate）：与 sessionContext 同批主会话，只读 catalog 投影；
   // 失败/无服务不影响快照（sessionMembers 缺省 → Client 不显示）。
   let sessionMembers: Map<string, TaskSessionMembers> | undefined
+  // 逐成员投影（sessionAgents）：与 sessionMembers 同一次 refresh 后同步读缓存；无值不输出该字段。
+  let sessionAgents: Map<string, TaskSessionAgentView[]> | undefined
   if (deps.sessionMembers !== undefined) {
     try {
       sessionMembers = await deps.sessionMembers.refresh(tasks.map((task) => task.primarySessionId ?? '').filter((id) => id !== ''))
+      if (deps.sessionMembers.getAgents !== undefined) {
+        const agentsBySession = new Map<string, TaskSessionAgentView[]>()
+        for (const task of tasks) {
+          const sessionId = task.primarySessionId ?? ''
+          if (sessionId === '' || agentsBySession.has(sessionId)) continue
+          const agents = deps.sessionMembers.getAgents(sessionId)
+          if (agents !== undefined) agentsBySession.set(sessionId, agents)
+        }
+        sessionAgents = agentsBySession
+      }
     } catch {
       sessionMembers = undefined
+      sessionAgents = undefined
     }
   }
   // 会话运行态：暂停按钮按 session 实际状态显示（blocked keepSession / 默认已停、queued 等）。
@@ -649,6 +670,9 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
         : {}),
       ...(sessionMembers !== undefined && task.primarySessionId !== undefined && sessionMembers.get(task.primarySessionId) !== undefined
         ? { sessionMembers: sessionMembers.get(task.primarySessionId) as TaskSessionMembers }
+        : {}),
+      ...(sessionAgents !== undefined && task.primarySessionId !== undefined && sessionAgents.get(task.primarySessionId) !== undefined
+        ? { sessionAgents: sessionAgents.get(task.primarySessionId) as TaskSessionAgentView[] }
         : {}),
       ...(sessionStates.get(task.id) !== undefined ? { sessionState: sessionStates.get(task.id) as TaskSessionState } : {}),
       ...(workTimelines.get(task.id) !== undefined ? { workTimeline: workTimelines.get(task.id) as WorkTimelineView } : {}),

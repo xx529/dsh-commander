@@ -9,6 +9,11 @@
 //   主会话 + 其全部 subagent/teammate 后代（嵌套、按会话 id 去重；同一轮时间窗；
 //   fork 继承前缀 seq < inheritedEventCount 不计；读不到/样本残缺 → roundTokensComplete=false，
 //   只报已知下限，不把缺失当 0）。`roundTokensComplete` 缺省（旧 Host / 无合计）时 Client 不声称合计。
+//   `roundTokensByAgent` 是后代（仅 subagent/teammate，不含主会话）的逐会话分项：仅在成功枚举后代
+//   （descendantsKnown=true）时给出，顺序 = listDescendants 目录顺序（= state.descendants Map 插入顺序）；
+//   每项 tokens 仅当该后代本轮有有效 usage 样本时给出；missing = 日志读不到，或本轮见过 usage 载体
+//   但样本无效（与 roundTokensMissing 同口径，缺失不得当 0）。聚合口径不变：
+//   Σ 后代已知 tokens + 主会话 roundTokens = roundTokensTotal；主会话用量仍读 roundTokens，不在数组里。
 // - 上下文占用：最近一次 provider usage 的 prompt 侧 token（input + cache read/write）
 //   / 最近一条 `request/context.contextWindow`，与 DSH contextOccupancy 同一百分比算法。
 // - 会话是否仍在跑 = 当前轮最后一次 `turn/start` 晚于最后一次 `turn/end`，并用 sessions 服务是否仍持有
@@ -33,6 +38,15 @@ import {
 } from './tool-activity.ts'
 
 /** 卡片可消费的当前轮运行视图（字段均为加法；旧 Client 忽略）。 */
+export interface TaskRoundTokenAgent {
+  /** 后代会话 id（与 sessionAgents[].id 同一键；不含主会话）。 */
+  sessionId: string
+  /** 该后代当前轮已知 token 用量；日志读不到/样本无效/本轮无 usage 时缺省（不伪造 0）。 */
+  tokens?: number
+  /** 日志读不到，或本轮有 usage 载体但无有效样本。 */
+  missing: boolean
+}
+
 export interface TaskRoundRuntime {
   /** 快照里的任务轮次，用于丢弃跨轮旧数据。 */
   round: number
@@ -57,6 +71,11 @@ export interface TaskRoundRuntime {
   roundTokensSubagents?: number
   /** 后代中用量样本缺失（日志读不到 / usage 字段无效）的会话数；仅在能枚举后代时给出。 */
   roundTokensMissing?: number
+  /**
+   * 后代会话当前轮 token 分项（仅后代、不含主会话；按 listDescendants 目录顺序）。
+   * 仅当后代清单可枚举（descendantsKnown=true）时输出；不可枚举/旧 Host 缺省（Client 不编造分项）。
+   */
+  roundTokensByAgent?: TaskRoundTokenAgent[]
   /** 当前会话上下文占用 0..100（最近请求 prompt / 最近 window）；缺分子或窗口时缺省。 */
   contextPct?: number
   /** 最近一次 provider usage 的 prompt 侧 token（input + cache read + cache write）。 */
@@ -426,6 +445,17 @@ function viewOf(state: RuntimeState, now: number): TaskRoundRuntime {
     ...(state.roundTokensComplete !== undefined ? { roundTokensComplete: state.roundTokensComplete } : {}),
     ...(state.roundTokensSubagents !== undefined ? { roundTokensSubagents: state.roundTokensSubagents } : {}),
     ...(state.roundTokensMissing !== undefined ? { roundTokensMissing: state.roundTokensMissing } : {}),
+    // 仅后代清单可枚举时输出分项（descendantsKnown=false 不编造）；顺序 = descendants Map 插入顺序
+    // = listDescendants 目录顺序；tokens 仅在有有效样本时给出；missing 与 roundTokensMissing 同口径。
+    ...(state.descendantsKnown === true
+      ? {
+          roundTokensByAgent: [...state.descendants].map(([sessionId, usage]): TaskRoundTokenAgent => ({
+            sessionId,
+            ...(usage.roundTokens !== undefined ? { tokens: usage.roundTokens } : {}),
+            missing: usage.missing || (usage.roundTokens === undefined && usage.sawUsageEvent),
+          })),
+        }
+      : {}),
     ...(state.contextPct !== undefined ? { contextPct: state.contextPct } : {}),
     ...(state.contextUsedTokens !== undefined ? { contextUsedTokens: state.contextUsedTokens } : {}),
     ...(state.contextWindowTokens !== undefined ? { contextWindowTokens: state.contextWindowTokens } : {}),

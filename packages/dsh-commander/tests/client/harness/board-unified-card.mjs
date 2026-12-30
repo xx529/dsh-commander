@@ -251,12 +251,14 @@ check('旧记录无 conclusionTags：无关键词块、无空框，但仍有顶�
 const metricsOf = (id) => cardOf(id)?.querySelector('.dshc-card-metrics')
 const metricOf = (id, kind) => cardOf(id)?.querySelector(`.dshc-card-metrics .dshc-card-metric[data-metric="${kind}"]`)
 check('各列 footer 保留 when；旧 footer 能力 span 已移除', cards.every(card => card.querySelector('.dshc-board-card-when') !== null) && cards.every(card => card.querySelector('.dshc-board-card-cap') === null))
-check('v0.5.47 元信息行能力数量：只显示已启用数 13、23，无总数/斜杠，值来自 task.capability', textOf(metricOf('t-running', 'capability')) === '13'
-  && metricOf('t-running', 'capability')?.getAttribute('title')?.includes('能力 13 · 派发时由能力面板自动启用的能力数量') === true
+check('v0.5.47 元信息行能力数量：只显示已启用数 13、23，无总数/斜杠；aria 为语义摘要（无原生 title）', textOf(metricOf('t-running', 'capability')) === '13'
+  && metricOf('t-running', 'capability')?.getAttribute('aria-label') === '能力 13 项'
+  && metricOf('t-running', 'capability')?.getAttribute('title') === null
   && textOf(metricOf('t-review', 'capability')) === '23'
-  && metricOf('t-review', 'capability')?.getAttribute('title')?.includes('能力 23 · 派发时由能力面板自动启用的能力数量') === true
-  && metricOf('t-running', 'capability')?.getAttribute('title')?.includes('/') === false
-  && metricOf('t-running', 'capability')?.getAttribute('title')?.includes('177') === false
+  && metricOf('t-review', 'capability')?.getAttribute('aria-label') === '能力 23 项'
+  && metricOf('t-review', 'capability')?.getAttribute('title') === null
+  && metricOf('t-running', 'capability')?.getAttribute('aria-label')?.includes('/') === false
+  && metricOf('t-running', 'capability')?.getAttribute('aria-label')?.includes('177') === false
   && metricOf('t-running', 'capability')?.querySelector('.dshc-card-metric-icon svg path')?.getAttribute('d') === 'M12 2.2 14.1 9.9 21.8 12 14.1 14.1 12 21.8 9.9 14.1 2.2 12 9.9 9.9Z'
   && metricOf('t-running', 'capability')?.querySelector('.dshc-card-metric-icon svg rect') === null,
   `${textOf(metricOf('t-running', 'capability'))} | ${textOf(metricOf('t-review', 'capability'))}`)
@@ -279,13 +281,14 @@ check('v0.5.28 运行中卡：body 指标带五项（时间/步数/用量/上下
     && (metrics.compareDocumentPosition(identity) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
     && run !== null && run !== undefined && /^\d+:\d{2}(?::\d{2})?$/u.test(textOf(run)) && run.getAttribute('data-running') === 'false'
     && steps !== null && steps !== undefined && textOf(steps) === '38'
-    && metricOf(id, 'steps')?.getAttribute('title')?.includes('38 步') === true
-    && token !== null && token !== undefined && textOf(token) === '12.3k'
-    && metricOf(id, 'tokens')?.getAttribute('title')?.includes('12,345 tokens') === true
-    && metricOf(id, 'tokens')?.getAttribute('title')?.includes('128,000 tokens') === true
-    && textOf(context) === '47%' && context?.getAttribute('title')?.includes('最近一次请求 60k / 128k tokens') === true
+    && metricOf(id, 'steps')?.getAttribute('aria-label')?.includes('38 步') === true
+    && token !== null && token !== undefined && textOf(token) === '0.01M'
+    && metricOf(id, 'tokens')?.getAttribute('aria-label')?.includes('12,345 tokens') === true
+    && metricOf(id, 'tokens')?.getAttribute('aria-label')?.includes('128,000 tokens') === false
+    && metricOf(id, 'tokens')?.getAttribute('title') === null
+    && textOf(context) === '47%' && context?.getAttribute('aria-label')?.includes('最近一次请求 60,000 / 128,000 tokens') === true
     && textOf(capability) === (id === 't-running' ? '13' : '2')
-    && textOf(priority) === 'P2' && priority?.getAttribute('title') === '优先级：P2'
+    && textOf(priority) === 'P2' && priority?.getAttribute('aria-label') === '优先级：P2'
     && metricOf(id, 'tokens')?.querySelector('svg') !== null && metricOf(id, 'priority')?.querySelector('svg') === null
     && metricOf(id, 'priority')?.querySelector('.dshc-card-metric-icon') === null
     && card?.querySelector('.dshc-board-card-top .dshc-board-card-run-badge') === null
@@ -297,7 +300,7 @@ check('v0.5.31 优先级四档：data-level 与 P 级文案/tooltip 对应，且
   ['t-draft', 'high', 'P1'], ['t-proposed', 'low', 'P3'], ['t-blocked', 'urgent', 'P0'], ['t-running', 'normal', 'P2'],
 ].every(([id, level, label]) => {
   const metric = metricOf(id, 'priority')
-  return metric?.dataset.level === level && metric?.dataset.priority === level && textOf(metric) === label && metric?.getAttribute('title') === `优先级：${label}`
+  return metric?.dataset.level === level && metric?.dataset.priority === level && textOf(metric) === label && metric?.getAttribute('aria-label') === `优先级：${label}` && metric?.getAttribute('title') === null
     && metric?.querySelector('svg') === null && metric?.querySelector('.dshc-card-metric-icon') === null
 }))
 check('v0.5.28 tokens 用堆叠令牌图标（ellipse），上下文仍是双圆环', metricOf('t-running', 'tokens')?.querySelector('ellipse') !== null && metricOf('t-running', 'context')?.querySelectorAll('circle').length === 2)
@@ -316,7 +319,7 @@ check('v0.5.28 全状态有会话的卡：上下文圆环指标在 body 指标�
   if (id === 't-proposed') return context === null
   const expected = expectedContexts[id]
   return expected !== undefined && textOf(context) === expected
-    && context?.getAttribute('title')?.includes('最近一次请求') === true
+    && context?.getAttribute('aria-label')?.includes('最近一次请求') === true
     && context?.getAttribute('aria-label')?.includes(`会话上下文已用 ${expected.slice(0, -1)}%`) === true
     && metrics !== null && metrics !== undefined && context !== null && context !== undefined
     && metrics.contains(context)
@@ -364,8 +367,8 @@ const pushTasks = async (tasks) => {
 await pushTasks(state.tasks.map(t => t.id === 't-running' && t.runtime !== undefined
   ? { ...t, runtime: { ...t.runtime, steps: 39, roundTokens: 13_100, contextPct: 48, contextUsedTokens: 61_440, contextWindowTokens: 128_000 } }
   : t))
-check('v0.5.28 实时刷新：步骤 39 / 本轮 13.1k / 上下文 48% 随 store 更新立即重绘', textOf(cardOf('t-running')?.querySelector('.dshc-card-metric[data-metric="steps"] .dshc-board-card-steps')) === '39'
-  && textOf(cardOf('t-running')?.querySelector('.dshc-card-metric[data-metric="tokens"] .dshc-board-card-tokens')) === '13.1k'
+check('v0.5.28 实时刷新：步骤 39 / 本轮 0.01M（13,100）/ 上下文 48% 随 store 更新立即重绘', textOf(cardOf('t-running')?.querySelector('.dshc-card-metric[data-metric="steps"] .dshc-board-card-steps')) === '39'
+  && textOf(cardOf('t-running')?.querySelector('.dshc-card-metric[data-metric="tokens"] .dshc-board-card-tokens')) === '0.01M'
   && textOf(cardOf('t-running')?.querySelector('.dshc-card-metric[data-metric="context"]')) === '48%')
 await pushTasks(state.tasks.map(t => t.id === 't-review' && t.sessionContext !== undefined
   ? { ...t, sessionContext: { ...t.sessionContext, pct: 62 } }

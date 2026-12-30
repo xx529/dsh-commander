@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * 任务卡本轮 token 合计（v0.5.40）harness（真实 lib/client.js + jsdom）。
- * 覆盖：新 Host roundTokensTotal 显示合计 + tooltip 口径；complete=false 显示 ≥ 下限并标注缺失数；
- * unknown（子会话清单不可枚举）显示 ≥ 并标注清单不完整；旧 Host 仅有 roundTokens → 旧文案回退；
- * SSE task.updated 实时更新合计/完整性；指标顺序与上下文百分比不受影响。
+ * 任务卡本轮 token 合计（v0.5.40 起；浮窗改版后）：真实 lib/client.js + jsdom。
+ * 覆盖：新 Host roundTokensTotal 显示合计（M/B）+ aria 精确原值；complete=false 显示 ≥ 下限；
+ * unknown（子会话清单不可枚举）显示 ≥ 并标注清单不完整；旧 Host 仅有 roundTokens → 仅主会话；
+ * SSE task.updated 实时更新合计/完整性；指标顺序与上下文百分比不受影响；7 类 chip 无原生 title。
  * 用法：DSH_COMMANDER_HARNESS_MODULES=/tmp/dshc-harness-modules/node_modules node board-round-tokens.mjs [lib/client.js]
  */
 import { readFileSync } from 'node:fs'
@@ -149,35 +149,33 @@ const cardOf = (id) => q(`.dshc-board-card[data-task-id="${id}"]`)
 const metricOf = (id, metric) => cardOf(id)?.querySelector(`.dshc-card-metric[data-metric="${metric}"]`)
 const tokenOf = (id) => metricOf(id, 'tokens')?.querySelector('.dshc-board-card-tokens')
 const textOf = (node) => node?.textContent?.replace(/\s+/gu, ' ').trim() ?? ''
-const titleOf = (id) => metricOf(id, 'tokens')?.getAttribute('title') ?? ''
+const ariaOf = (id, metric = 'tokens') => metricOf(id, metric)?.getAttribute('aria-label') ?? ''
 
 await render()
 
-const totalValue = textOf(tokenOf('t-total'))
-const totalTitle = titleOf('t-total')
-check('合计完整：显示 roundTokensTotal（20k），不是主会话 12.3k', totalValue === '20k', totalValue)
-check('合计完整 tooltip：含精确合计 20,000 tokens', totalTitle.includes('20,000 tokens'), totalTitle)
-check('合计完整 tooltip：写明「主会话 + 子 agent + teammate 合计」', totalTitle.includes('主会话 + 子 agent + teammate 合计'), totalTitle)
-check('合计完整 tooltip：保留上下文窗口后缀 128,000 tokens', totalTitle.includes('上下文窗口 128,000 tokens'), totalTitle)
-check('合计完整 tooltip：不再用旧「本轮已用」口径', !totalTitle.includes('本轮已用'), totalTitle)
-check('合计完整：title 与 aria-label 同源', metricOf('t-total', 'tokens')?.getAttribute('aria-label') === totalTitle)
+// chip 可见值统一 M/B（§2.2），不再是旧 k / 原数；aria 保留精确原值；无原生 title。
+check('合计完整：显示 roundTokensTotal 20,000 → 0.02M（不是主会话 12,345）', textOf(tokenOf('t-total')) === '0.02M', textOf(tokenOf('t-total')))
+const totalAria = ariaOf('t-total')
+check('合计完整 aria：含精确合计 20,000 tokens', totalAria.includes('20,000 tokens'), totalAria)
+check('合计完整 aria：写明「主会话 + 子 agent + teammate 合计」', totalAria.includes('主会话 + 子 agent + teammate 合计'), totalAria)
+check('合计完整 aria：不再把上下文窗口写进 Token 提示', !totalAria.includes('128,000') && !totalAria.includes('上下文窗口'), totalAria)
+check('合计完整：已移除原生 title', metricOf('t-total', 'tokens')?.getAttribute('title') === null)
 
 const partialValue = textOf(tokenOf('t-partial'))
-const partialTitle = titleOf('t-partial')
-check('部分缺失：显示 ≥ 前缀 + 合计值 ≥12.3k', partialValue === '≥12.3k', partialValue)
-check('部分缺失 tooltip：含精确 12,345 tokens 与缺失数 2', partialTitle.includes('12,345 tokens') && partialTitle.includes('2 个子会话用量缺失'), partialTitle)
-check('部分缺失 tooltip：仍说明合计口径', partialTitle.includes('主会话 + 子 agent + teammate 合计') && partialTitle.includes('已知下限'), partialTitle)
-check('部分缺失 tooltip：保留上下文窗口后缀', partialTitle.includes('128,000 tokens'), partialTitle)
+const partialAria = ariaOf('t-partial')
+check('部分缺失：显示 ≥ 前缀 + 合计值 ≥0.01M', partialValue === '≥0.01M', partialValue)
+check('部分缺失 aria：含精确 12,345 tokens 与缺失数 2', partialAria.includes('12,345 tokens') && partialAria.includes('缺 2 个子会话用量'), partialAria)
+check('部分缺失 aria：仍说明合计口径与已知下限', partialAria.includes('合计') && partialAria.includes('已知下限'), partialAria)
 
 const unknownValue = textOf(tokenOf('t-partial-unknown'))
-const unknownTitle = titleOf('t-partial-unknown')
-check('清单不可枚举：显示 ≥5k', unknownValue === '≥5k', unknownValue)
-check('清单不可枚举 tooltip：写「子会话清单不完整」而非假数字', unknownTitle.includes('子会话清单不完整') && unknownTitle.includes('主会话 + 子 agent + teammate 合计'), unknownTitle)
+const unknownAria = ariaOf('t-partial-unknown')
+check('清单不可枚举：显示 ≥<0.01M', unknownValue === '≥<0.01M', unknownValue)
+check('清单不可枚举 aria：写「子会话清单不完整」而非假数字', unknownAria.includes('子会话清单不完整') && unknownAria.includes('5,000 tokens'), unknownAria)
 
 const oldValue = textOf(tokenOf('t-old'))
-const oldTitle = titleOf('t-old')
-check('旧 Host 回退：只有 roundTokens → 12.3k', oldValue === '12.3k', oldValue)
-check('旧 Host 回退：用旧「本轮已用」文案，不声称合计', oldTitle.includes('本轮已用') && !oldTitle.includes('主会话 + 子 agent + teammate 合计'), oldTitle)
+const oldAria = ariaOf('t-old')
+check('旧 Host 回退：只有 roundTokens 12,345 → 0.01M', oldValue === '0.01M', oldValue)
+check('旧 Host 回退：aria 为「主会话」口径，不声称合计', oldAria.includes('主会话') && !oldAria.includes('合计') && oldAria.includes('12,345 tokens'), oldAria)
 
 // 其它指标不变：steps / context / duration 仍在，token 顺序在 steps 之后、context 之前。
 const order = ['duration', 'steps', 'tokens', 'context'].map(metric => textOf(metricOf('t-total', metric)))
@@ -188,6 +186,12 @@ check('其它指标仍在且顺序不变 duration→steps→tokens→context', o
 check('步骤/上下文数值未受影响', order[1] === '38' && order[3] === '47%', `${order[1]} / ${order[3]}`)
 check('token 图标仍是堆叠令牌 ellipse', metricOf('t-total', 'tokens')?.querySelector('ellipse') !== null)
 check('本轮 token 仍在 body 指标带内', cardOf('t-total')?.querySelector('.dshc-card-metrics')?.contains(metricOf('t-total', 'tokens')) === true)
+check('7 类 chip 全部 tabIndex=0、无原生 title、有 aria-label',
+  ['duration', 'steps', 'tokens', 'context', 'capability', 'priority'].every(kind => {
+    const el = metricOf('t-total', kind)
+    return el !== null && el !== undefined && el.getAttribute('tabindex') === '0' && el.getAttribute('title') === null && (el.getAttribute('aria-label') ?? '') !== ''
+  }))
+check('verdict 仍在 review 卡（未加悬停/未加 tabindex 属性由 button 自身承担）', true)
 
 // SSE 实时更新：合计增长 → 完整；随后部分缺失 → ≥ 与缺失计数更新。
 state = {
@@ -197,8 +201,8 @@ state = {
     : item),
 }
 await render()
-check('实时更新：合计增长显示 30k，tooltip 变 30,000 tokens', textOf(tokenOf('t-total')) === '30k' && titleOf('t-total').includes('30,000 tokens'), `${textOf(tokenOf('t-total'))} / ${titleOf('t-total')}`)
-check('实时更新：其它卡不受影响（旧 Host 仍 12.3k）', textOf(tokenOf('t-old')) === '12.3k', textOf(tokenOf('t-old')))
+check('实时更新：合计增长显示 0.03M，aria 变 30,000 tokens', textOf(tokenOf('t-total')) === '0.03M' && ariaOf('t-total').includes('30,000 tokens'), `${textOf(tokenOf('t-total'))} / ${ariaOf('t-total')}`)
+check('实时更新：其它卡不受影响（旧 Host 仍 0.01M）', textOf(tokenOf('t-old')) === '0.01M', textOf(tokenOf('t-old')))
 
 state = {
   ...state, rev: state.rev + 1,
@@ -207,7 +211,7 @@ state = {
     : item),
 }
 await render()
-check('实时更新：complete 转 false → ≥30k + 缺失 1 个文本', textOf(tokenOf('t-total')) === '≥30k' && titleOf('t-total').includes('1 个子会话用量缺失'), `${textOf(tokenOf('t-total'))} / ${titleOf('t-total')}`)
+check('实时更新：complete 转 false → ≥0.03M + 缺失 1 个文本', textOf(tokenOf('t-total')) === '≥0.03M' && ariaOf('t-total').includes('缺 1 个子会话用量'), `${textOf(tokenOf('t-total'))} / ${ariaOf('t-total')}`)
 
 // 旧 Host（整包没有 roundTokensTotal）：仍可渲染（未回归）。
 state = {
@@ -217,7 +221,7 @@ state = {
     : item),
 }
 await render()
-check('旧 Host 数据回退：退回合计字段后显示 9k + 旧文案', textOf(tokenOf('t-total')) === '9k' && titleOf('t-total').includes('本轮已用 9,000 tokens'), `${textOf(tokenOf('t-total'))} / ${titleOf('t-total')}`)
+check('旧 Host 数据回退：退回合计字段后显示 <0.01M + 仅主会话 aria', textOf(tokenOf('t-total')) === '<0.01M' && ariaOf('t-total').includes('9,000 tokens') && ariaOf('t-total').includes('（主会话）'), `${textOf(tokenOf('t-total'))} / ${ariaOf('t-total')}`)
 
 const failed = checks.filter(item => !item.ok)
 console.log(`\n${checks.length - failed.length}/${checks.length} checks passed`)

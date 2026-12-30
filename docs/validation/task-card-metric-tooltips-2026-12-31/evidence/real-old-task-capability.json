@@ -1,0 +1,25 @@
+{
+  "taskId": "task_my8fvmqvb03122",
+  "status": "review",
+  "round": 3,
+  "capabilityKeys": [
+    "disabledCount",
+    "durationMs",
+    "enabled",
+    "enabledCount",
+    "status",
+    "unclosableCount"
+  ],
+  "enabledCount": 24,
+  "enabledNames": 24,
+  "enabledNamesFirst3": [
+    "autonomous-investigation",
+    "Parallel-Search",
+    "tavily"
+  ],
+  "enabledItemsPresent": false,
+  "planHasEnabledItems": false,
+  "summaryEqual": true,
+  "runtimePresent": false,
+  "sessionAgentsPresent": false
+}

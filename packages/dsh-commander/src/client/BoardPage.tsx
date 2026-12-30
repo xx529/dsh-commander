@@ -11,14 +11,14 @@
 import * as React from 'react'
 import type { ReactNode } from 'react'
 import type { CommanderStore, CommanderView } from './store'
-import type { TaskRuntimeView, TaskSessionMembersView, TaskView } from './types'
+import type { TaskRuntimeView, TaskSessionAgentView, TaskSessionMembersView, TaskView } from './types'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, boardCapabilityBadge, boardCapabilityCountText, buildBoardPatch, canAcceptTask, canArchiveTask, canRepairReply,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText,
   boardColumnOf, boardHighlightGroups, boardWorkspaceCounts, buildBoardSessionIndex, boardRequirementKey, REQUIREMENT_MAX_CHARS, workspaceDisplayName,
   createHoverHysteresis, boardVisibleTasks, boardWorkspaceFilterOptions, boardWorkspaceFilterSummary,
   filterBoardTasks, hasBoardFilter, boardFilterActiveCount, EMPTY_BOARD_FILTER,
-  formatBoardTime, formatRoundWindow, formatRunDuration, formatRunDurationCompact, durationWidthPlaceholder, formatTokenCount, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
+  formatBoardTime, formatRoundWindow, formatRunDuration, formatRunDurationCompact, durationWidthPlaceholder, formatExactTokenCount, formatRoundTokens, groupBoardTasks, hasPendingDispatch, normalizeBoardColumnFr, taskRoundOf,
   activeRoundStartOfCard,
   archiveCount, isAutoContinueRecoveringTask, isReportPendingTask, isReviewTaskUnread, markBoardTaskSeen, priorityLabelKey, readStoredBoardRead, reconcileReviewAnchors, resizeBoardColumnFr,
   storeBoardRead, BOARD_FILTER_UNSET, boardRequirementFilterOptions, boardSessionFilterOptions, toggleBoardFilterValue,
@@ -54,6 +54,9 @@ import { locateRoundReport } from './round-locate'
 import { EMPTY_FOREIGN_SESSIONS_SNAPSHOT, filterForeignSessionCards, workspaceIdForCwd } from './foreign-sessions'
 import type { ForeignSessionCard as ForeignSessionCardModel, ForeignSessionsSnapshot, ForeignSessionsSource } from './foreign-sessions'
 import { ForeignSessionCard } from './ForeignSessionCard'
+import { MetricTooltipContext, useMetricTooltipController } from './MetricTooltip'
+import type { MetricTooltipKind, MetricTooltipSource } from './metric-tooltip'
+import { metricTooltipElapsed, metricTooltipTicking } from './metric-tooltip'
 
 /** 标题 pending 兜底：首次看到未就绪标题后，隔多久补一次 board 快照（每会话只一次）。 */
 const TITLE_PENDING_RETRY_MS = 4_000
@@ -462,25 +465,39 @@ function BoardMetricIcon({ kind, pct }: { kind: Exclude<BoardMetricKind, 'priori
   return null
 }
 
-function BoardMetric({ kind, value, title, level, icon, valueClassName, valuePlaceholder, dataRunning, dataPriority }: {
+function BoardMetric({ kind, value, ariaLabel, level, icon, valueClassName, valuePlaceholder, dataRunning, dataPriority, tipKey, tipSource }: {
   kind: BoardMetricKind
   value: ReactNode
-  title: string
+  /** 语义摘要（aria-label）；可见浮窗内容由 MetricTooltip 提供，不再写原生 title（避免双提示）。 */
+  ariaLabel: string
   level?: string
   icon?: ReactNode
   valueClassName?: string
   valuePlaceholder?: string
   dataRunning?: string
   dataPriority?: string
+  /** 悬停浮窗的 chip key（`${taskId}:${kind}`）与实时数据源；verdict 不参与。 */
+  tipKey?: string
+  tipSource?: MetricTooltipSource
 }): ReactNode {
+  const tip = React.useContext(MetricTooltipContext)
+  const hasTip = tip !== null && tipKey !== undefined && tipSource !== undefined
+  if (tip !== null && tipKey !== undefined && tipSource !== undefined) tip.registerSource(tipKey, tipSource)
+  const tipActive = hasTip && tip !== null && tip.activeKey === tipKey
   return (
     <span
       className="dshc-card-metric"
       data-metric={kind}
       data-level={level}
       data-priority={dataPriority}
-      title={title}
-      aria-label={title}
+      aria-label={ariaLabel}
+      aria-describedby={tipActive && tip !== null ? tip.tooltipId : undefined}
+      tabIndex={0}
+      onMouseEnter={tip !== null && tipKey !== undefined ? event => { tip.enterChip(tipKey, event.currentTarget) } : undefined}
+      onMouseLeave={tip !== null && tipKey !== undefined ? () => { tip.leaveChip(tipKey) } : undefined}
+      onFocus={tip !== null && tipKey !== undefined ? event => { tip.focusChip(tipKey, event.currentTarget) } : undefined}
+      onBlur={tip !== null && tipKey !== undefined ? () => { tip.blurChip(tipKey) } : undefined}
+      onKeyDown={tip !== null && tipKey !== undefined ? event => { tip.keyDownChip(tipKey, event) } : undefined}
     >
       {icon === undefined ? null : <span className="dshc-card-metric-icon" aria-hidden>{icon}</span>}
       <span
@@ -495,12 +512,14 @@ function BoardMetric({ kind, value, title, level, icon, valueClassName, valuePla
 }
 
 /** 标题下的 body 指标带：时间 / 步数 / 本轮 tokens / 上下文 / 智能体 / 能力 / 优先级 / 待验收证据 verdict。无数据的项不渲染。 */
-function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, members, capability, priority, priorityText, verdict, onVerdictClick, t, densityToggle }: {
+function BoardCardMetrics({ taskId, runtime, showsRun, contextUsage, showsContext, members, sessionAgents, capability, priority, priorityText, verdict, onVerdictClick, t, densityToggle }: {
+  taskId: string
   runtime: TaskRuntimeView | undefined
   showsRun: boolean
   contextUsage: ContextUsageView | undefined
   showsContext: boolean
   members?: TaskSessionMembersView | undefined
+  sessionAgents?: TaskSessionAgentView[] | undefined
   capability?: BoardCapabilityBadge | null | undefined
   priority: string | undefined
   priorityText: string
@@ -510,7 +529,7 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
   /** 单卡密度切换按钮：紧跟最后一个 chip 之后，作为指标行最后一个 flex 子项参与换行。 */
   densityToggle?: ReactNode
 }): ReactNode {
-  const ticking = showsRun && runtime !== undefined && runtime.sessionRunning && runtime.endedAt === undefined
+  const ticking = showsRun && runtime !== undefined && metricTooltipTicking(runtime)
   const [now, setNow] = React.useState(() => Date.now())
   React.useEffect(() => {
     if (!ticking) return undefined
@@ -519,69 +538,68 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
     return () => { window.clearInterval(timer) }
   }, [ticking, runtime?.round, runtime?.startedAt])
 
+  const tipKeyOf = (kind: BoardMetricKind): string => `${taskId}:${kind}`
   const metrics: ReactNode[] = []
   if (showsRun && runtime !== undefined) {
-    const end = runtime.endedAt ?? (ticking ? now : undefined)
-    const elapsed = end === undefined ? runtime.elapsedMs : Math.max(0, end - runtime.startedAt)
+    const elapsed = metricTooltipElapsed(runtime, now)
     const durationText = formatRunDurationCompact(elapsed)
     metrics.push(
       <BoardMetric
         key="duration"
         kind="duration"
         value={<span className="dshc-duration-value">{durationText}</span>}
-        title={t('board.card.durationHint', { duration: formatRunDuration(elapsed, t) })}
+        ariaLabel={t('board.card.durationHint', { duration: formatRunDuration(elapsed, t) })}
         icon={<BoardMetricIcon kind="duration" />}
         valueClassName="dshc-board-card-run"
         valuePlaceholder={durationWidthPlaceholder(durationText)}
         dataRunning={ticking ? 'true' : 'false'}
+        tipKey={tipKeyOf('duration')}
+        tipSource={{ kind: 'duration', runtime }}
       />,
     )
+    const stepsText = typeof runtime.steps === 'number' && Number.isFinite(runtime.steps) && runtime.steps >= 0
+      ? String(Math.trunc(runtime.steps))
+      : '—'
     metrics.push(
       <BoardMetric
         key="steps"
         kind="steps"
-        value={String(runtime.steps)}
-        title={t('board.card.stepsHint', { steps: String(runtime.steps) })}
+        value={stepsText}
+        ariaLabel={t('board.card.stepsHint', { steps: stepsText })}
         icon={<BoardMetricIcon kind="steps" />}
         valueClassName="dshc-board-card-steps"
+        tipKey={tipKeyOf('steps')}
+        tipSource={{ kind: 'steps', runtime }}
       />,
     )
     // 本轮 token：新 Host 给 roundTokensTotal（主会话 + 子 agent + teammate 合计）；
-    // 旧 Host 只有 roundTokens（主会话）→ 回退旧文案，不冒充合计。缺数据（complete=false）显示 ≥ 下限。
+    // 旧 Host 只有 roundTokens（主会话）→ 回退，不冒充合计。可见值与浮窗统一 M/B 格式（§2.2）；
+    // 精确原值只进 aria-label。complete=false → 可见值带 ≥ 前缀。
     const roundTokenValue = runtime.roundTokensTotal ?? runtime.roundTokens
     if (roundTokenValue !== undefined) {
       const aggregate = runtime.roundTokensTotal !== undefined
-      const partial = aggregate && runtime.roundTokensComplete === false
-      const tokensExact = roundTokenValue.toLocaleString('en-US')
-      const windowExact = runtime.contextWindowTokens?.toLocaleString('en-US')
-      let tokenTitle: string
-      if (!aggregate) {
-        tokenTitle = windowExact === undefined
-          ? t('board.card.tokenHint', { tokens: tokensExact })
-          : t('board.card.tokenHintWindow', { tokens: tokensExact, window: windowExact })
-      } else if (partial) {
-        if (runtime.roundTokensMissing === undefined) {
-          tokenTitle = windowExact === undefined
-            ? t('board.card.tokenHintTotalPartialUnknown', { tokens: tokensExact })
-            : t('board.card.tokenHintTotalPartialUnknownWindow', { tokens: tokensExact, window: windowExact })
-        } else {
-          tokenTitle = windowExact === undefined
-            ? t('board.card.tokenHintTotalPartial', { tokens: tokensExact, missing: String(runtime.roundTokensMissing) })
-            : t('board.card.tokenHintTotalPartialWindow', { tokens: tokensExact, missing: String(runtime.roundTokensMissing), window: windowExact })
-        }
-      } else {
-        tokenTitle = windowExact === undefined
-          ? t('board.card.tokenHintTotal', { tokens: tokensExact })
-          : t('board.card.tokenHintTotalWindow', { tokens: tokensExact, window: windowExact })
-      }
+      const partial = runtime.roundTokensComplete === false
+      const tokensExact = formatExactTokenCount(roundTokenValue)
+      const tokenLabel = !aggregate
+        ? t('board.metricTip.chip.tokensMain', { tokens: tokensExact })
+        : partial
+          ? t('board.metricTip.chip.tokensPartial', {
+              tokens: tokensExact,
+              note: runtime.roundTokensMissing !== undefined
+                ? t('board.metricTip.tokens.missing', { n: String(runtime.roundTokensMissing) })
+                : t('board.metricTip.tokens.listIncomplete'),
+            })
+          : t('board.metricTip.chip.tokensTotal', { tokens: tokensExact })
       metrics.push(
         <BoardMetric
           key="tokens"
           kind="tokens"
-          value={partial ? `≥${formatTokenCount(roundTokenValue)}` : formatTokenCount(roundTokenValue)}
-          title={tokenTitle}
+          value={`${partial ? '≥' : ''}${formatRoundTokens(roundTokenValue)}`}
+          ariaLabel={tokenLabel}
           icon={<BoardMetricIcon kind="tokens" />}
           valueClassName="dshc-board-card-tokens"
+          tipKey={tipKeyOf('tokens')}
+          tipSource={{ kind: 'tokens', runtime, sessionAgents }}
         />,
       )
     }
@@ -591,8 +609,8 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
     const hint = contextUsage.usedTokens !== undefined && contextUsage.windowTokens !== undefined
       ? t('board.card.contextUsageHint', {
           percent: contextPct,
-          used: formatTokenCount(contextUsage.usedTokens),
-          window: formatTokenCount(contextUsage.windowTokens),
+          used: formatExactTokenCount(contextUsage.usedTokens),
+          window: formatExactTokenCount(contextUsage.windowTokens),
         })
       : t('board.card.contextUsageHintNoWindow', { percent: contextPct })
     const level = contextPct < 50 ? 'low' : contextPct < 80 ? 'mid' : 'high'
@@ -601,9 +619,11 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
         key="context"
         kind="context"
         value={t('board.card.contextUsage', { percent: contextPct })}
-        title={hint}
+        ariaLabel={hint}
         level={level}
         icon={<BoardMetricIcon kind="context" pct={contextPct} />}
+        tipKey={tipKeyOf('context')}
+        tipSource={{ kind: 'context', contextUsage }}
       />,
     )
   }
@@ -622,8 +642,10 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
         key="agents"
         kind="agents"
         value={String(agentCount)}
-        title={t('board.card.agentsHint', { n: String(agentCount), teammates: String(teammateCount) })}
+        ariaLabel={t('board.metricTip.chip.agents', { n: String(agentCount), teammates: String(teammateCount) })}
         icon={<BoardMetricIcon kind="agents" />}
+        tipKey={tipKeyOf('agents')}
+        tipSource={{ kind: 'agents', members, sessionAgents }}
       />,
     )
   }
@@ -632,21 +654,20 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
   // capabilityNeeds 是草稿提示，不计入。
   if (capability !== undefined && capability !== null) {
     const countText = boardCapabilityCountText(capability)
-    const countDetail = capability.noSelection
-      ? t('task.capabilityNoSelectionHint')
-      : t('task.capabilityHint')
-    const label = capability.noSelection ? t('task.capabilityNoSelection') : t('task.capability')
-    const skipped = capability.unclosableCount !== undefined && capability.unclosableCount > 0
-      ? ` · ${t('task.capabilitySkipped', { count: String(capability.unclosableCount) })}`
-      : ''
-    const hint = `${label} ${countText} · ${countDetail}${skipped}`
+    const capabilityLabel = capability.noSelection
+      ? t('task.capabilityNoSelection')
+      : capability.degraded && capability.total === 0
+        ? t('task.capabilityDegraded')
+        : t('board.metricTip.chip.capability', { count: countText })
     metrics.push(
       <BoardMetric
         key="capability"
         kind="capability"
         value={countText}
-        title={hint}
+        ariaLabel={capabilityLabel}
         icon={<BoardMetricIcon kind="capability" />}
+        tipKey={tipKeyOf('capability')}
+        tipSource={{ kind: 'capability', capability }}
       />,
     )
   }
@@ -656,9 +677,11 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
       key="priority"
       kind="priority"
       value={priorityText}
-      title={t('board.card.priorityHint', { priority: priorityText })}
+      ariaLabel={t('board.card.priorityHint', { priority: priorityText })}
       level={priorityLevel}
       dataPriority={priorityLevel}
+      tipKey={tipKeyOf('priority')}
+      tipSource={{ kind: 'priority', priority, priorityText }}
     />,
   )
   if (verdict !== undefined) {
@@ -1986,7 +2009,23 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
     refreshDrawer(task.id)
     return { ok: true, notified: result.data.notified, ...(result.data.message === undefined ? {} : { message: result.data.message }) }
   }
+  const metricTip = useMetricTooltipController({
+    t,
+    icon: (kind: MetricTooltipKind, source: MetricTooltipSource) => {
+      if (kind === 'priority') return null
+      if (kind === 'context') {
+        const pct = source.contextUsage?.pct
+        return pct === undefined ? <BoardMetricIcon kind="context" /> : <BoardMetricIcon kind="context" pct={pct} />
+      }
+      return <BoardMetricIcon kind={kind} />
+    },
+  })
+  // 打开详情遮罩时收掉悬停浮窗（遮罩在上层；关闭详情后不留下过期浮窗）。
+  React.useEffect(() => {
+    if (drawer !== null) metricTip.close()
+  }, [drawer, metricTip.close])
   return (
+    <MetricTooltipContext.Provider value={metricTip.context}>
     <div
       className="dshc-board dshc-root"
       ref={boardRef}
@@ -2296,11 +2335,13 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                     {/* 指标胶囊行两种密度共用：时间 / 步数 / tokens / 上下文 / 智能体 / 能力 / 优先级 / 待验收结论；
                         密度按钮作为最后一个子项紧跟末 chip，随 chip 行一起 flex-wrap。 */}
                     <BoardCardMetrics
+                      taskId={task.id}
                       runtime={showsRun ? task.runtime as TaskRuntimeView : undefined}
                       showsRun={showsRun}
                       contextUsage={contextUsage}
                       showsContext={showsContext}
                       members={isPrimarySession ? task.sessionMembers : undefined}
+                      sessionAgents={isPrimarySession ? task.sessionAgents : undefined}
                       capability={capabilityBadge}
                       priority={task.priority}
                       priorityText={priorityText}
@@ -2710,9 +2751,12 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
         />
       )}
 
+      {/* 元信息 chip 悬停浮窗：固定定位在 BoardPage 根节点内（列滚动容器外），z-index 35。 */}
+      {metricTip.tooltip}
       {/* 飞层固定在看板根节点内、列滚动容器外：ghost 不会被列 body 的 overflow 裁掉。 */}
       <div className="dshc-board-flight-layer" ref={flightLayerRef} aria-hidden="true" />
     </div>
+    </MetricTooltipContext.Provider>
   )
 }
 

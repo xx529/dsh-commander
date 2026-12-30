@@ -227,9 +227,12 @@ test('body metrics strip carries duration/steps/tokens/context/agents/capability
   const metrics = between(SOURCE, 'function BoardCardMetrics', 'function BoardWorkspaceMultiSelect')
   assert.match(metrics, /formatRunDurationCompact\(elapsed\)/u)
   assert.match(metrics, /board\.card\.stepsHint/u)
-  assert.match(metrics, /board\.card\.tokenHintTotalWindow/u)
+  // 本轮 Token 改为 M/B 格式（§2.2）：chip / 浮窗用新语义，不再写旧 tokenHint（含上下文窗口）。
+  assert.match(metrics, /board\.metricTip\.chip\.tokensTotal/u)
+  assert.match(metrics, /board\.metricTip\.chip\.tokensPartial/u)
+  assert.match(metrics, /board\.metricTip\.chip\.tokensMain/u)
   assert.match(metrics, /runtime\.roundTokensTotal \?\? runtime\.roundTokens/u)
-  assert.match(metrics, /formatTokenCount\(roundTokenValue\)/u)
+  assert.match(metrics, /formatRoundTokens\(roundTokenValue\)/u)
   assert.match(metrics, /kind="tokens"/u)
   assert.match(metrics, /BoardMetricIcon kind="tokens"/u)
   assert.match(metrics, /kind="priority"/u)
@@ -278,7 +281,7 @@ test('context metric lives in the body metrics strip; showsContext logic is pres
   assert.match(metrics, /contextPct < 50 \? 'low' : contextPct < 80 \? 'mid' : 'high'/u)
   assert.match(metrics, /kind="context"/u)
   assert.match(metrics, /pct=\{contextPct\}/u)
-  assert.match(metrics, /title=\{hint\}/u)
+  assert.match(metrics, /ariaLabel=\{hint\}/u)
 })
 
 test('card capability metric lives in the body metrics strip and never shows the degradation reason', () => {
@@ -290,14 +293,13 @@ test('card capability metric lives in the body metrics strip and never shows the
   const metrics = between(SOURCE, 'function BoardCardMetrics', 'function BoardWorkspaceMultiSelect')
   assert.match(metrics, /capability !== undefined && capability !== null/u)
   assert.match(metrics, /t\('task\.capabilityNoSelection'\)/u)
-  assert.match(metrics, /t\('task\.capabilityNoSelectionHint'\)/u)
-  assert.match(metrics, /t\('task\.capabilityHint'\)/u)
+  assert.match(metrics, /t\('task\.capabilityDegraded'\)/u)
+  assert.match(metrics, /board\.metricTip\.chip\.capability/u)
   assert.equal(metrics.includes("t('task.capabilityCount'"), false)
-  assert.match(metrics, /unclosableCount/u)
+  assert.match(metrics, /capability\.degraded && capability\.total === 0/u)
   // 数量文本由 boardCapabilityCountText 统一生产（degraded 且 0 数量 → 「—」，否则只显示 enabled）。
   assert.match(metrics, /value=\{countText\}/u)
   assert.doesNotMatch(metrics, /capability\.total - capability\.enabled/u)
-  assert.doesNotMatch(metrics, /capability\.degraded && capability\.total === 0/u)
 })
 
 test('v0.5.47 capability icon reuses the capability panel sparkle path; grid icon removed', () => {
@@ -411,10 +413,10 @@ test('agents metric: one merged total chip (no subagents/teammates chips), order
   assert.match(metrics, /members\?\.subagents/u)
   assert.match(metrics, /members\?\.teammates/u)
   assert.match(metrics, /agentCount > 0/u)
-  assert.match(metrics, /board\.card\.agentsHint/u)
+  assert.match(metrics, /board\.metricTip\.chip\.agents/u)
   // N = subagents（总数）；teammates 仅进 tooltip 明细，不再单独渲染。
   assert.match(metrics, /value=\{String\(agentCount\)\}/u)
-  assert.match(metrics, /title=\{t\('board\.card\.agentsHint', \{ n: String\(agentCount\), teammates: String\(teammateCount\) \}\)\}/u)
+  assert.match(metrics, /ariaLabel=\{t\('board\.metricTip\.chip\.agents', \{ n: String\(agentCount\), teammates: String\(teammateCount\) \}\)\}/u)
   assert.equal(metrics.includes('kind="subagents"'), false, 'old subagents chip must be gone')
   assert.equal(metrics.includes('kind="teammates"'), false, 'old teammates chip must be gone')
   assert.equal(metrics.includes('key="teammates"'), false, 'no second teammate metric entry')

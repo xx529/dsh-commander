@@ -267,12 +267,32 @@ export interface AcceptNote {
   round?: number
 }
 
+/**
+ * 派发时选中的能力项快照（DSH capability-settings `jev.rank` 的 kind/source 等字段）。
+ * 加法字段：旧记录没有该数组，Client 只按 `enabled` 名称列表降级（不按名字猜类型/来源）。
+ */
+export interface CapabilityEnabledItem {
+  /** rank item.id（`cap_…`）。 */
+  id: string
+  /** rank item.name（MCP 为净化后的 serverName）。 */
+  name: string
+  /** 能力种类；`tool` = Plugin（DSH 的 Tools 插件单元，展示层映射）。 */
+  kind: 'skill' | 'mcp' | 'tool'
+  source?: 'project' | 'global' | 'external'
+  origin?: string
+  channel?: string
+  hostInjected?: boolean
+  toolCount?: number
+}
+
 export interface CapabilityPlan {
   policy: 'inherit' | 'auto'
   executor: 'capability-panel'
   status: 'inherited' | 'applied' | 'fallback' | 'failed'
   enabled: string[]
   disabled: string[]
+  /** 选中项的 kind/source 快照（仅成功 applied 时写入；旧记录缺省）。 */
+  enabledItems?: CapabilityEnabledItem[]
   /** apply 实际关闭的可应用能力数量（apply 只回计数，不回名称）。 */
   disabledCount?: number
   /** rank 里 applicable=false 的数量（基础/安全/宿主注入，不可关闭）。 */
@@ -784,6 +804,17 @@ export const isTaskComment: Validator<TaskComment> = (value) =>
   isOptional(isNumber)(value.notifiedAt) &&
   isOptional(isEnum(TASK_STATUSES))(value.status)
 
+export const isCapabilityEnabledItem: Validator<CapabilityEnabledItem> = (value) =>
+  isObject(value) &&
+  isString(value.id, 1) &&
+  isString(value.name, 1) &&
+  isEnum(['skill', 'mcp', 'tool'] as const)(value.kind) &&
+  isOptional(isEnum(['project', 'global', 'external'] as const))(value.source) &&
+  isOptional(isString)(value.origin) &&
+  isOptional(isString)(value.channel) &&
+  isOptional(isBool)(value.hostInjected) &&
+  isOptional((toolCount: unknown) => isNumber(toolCount) && toolCount >= 0)(value.toolCount)
+
 export const isCapabilityPlan: Validator<CapabilityPlan> = (value) =>
   isObject(value) &&
   isEnum(['inherit', 'auto'] as const)(value.policy) &&
@@ -791,6 +822,7 @@ export const isCapabilityPlan: Validator<CapabilityPlan> = (value) =>
   isEnum(['inherited', 'applied', 'fallback', 'failed'] as const)(value.status) &&
   isArrayOf(isString)(value.enabled) &&
   isArrayOf(isString)(value.disabled) &&
+  isOptional(isArrayOf(isCapabilityEnabledItem))(value.enabledItems) &&
   isOptional(isInt)(value.disabledCount) &&
   isOptional(isInt)(value.unclosableCount) &&
   isOptional(isNumber)(value.durationMs) &&

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { capabilitySummary, normalizeCapabilityNeeds, runAutoCapability } from '../../src/host/dispatch/capability.ts'
+import { createValueSchema, isCapabilityPlan, type CapabilityPlan } from '../../src/host/schema.ts'
 import { createFakeCtx } from '../fakes/fakes.ts'
 
 const ctx = createFakeCtx()
@@ -157,7 +158,7 @@ test('pending replay and threshold default remain applied (not degraded)', async
 })
 
 test('capabilitySummary exposes degraded/reason/attempts/disabledCount', () => {
-  assert.deepEqual(capabilitySummary({ capabilities: undefined }), { status: 'none', enabledCount: 0, disabledCount: 0 })
+  assert.deepEqual(capabilitySummary({ capabilities: undefined }), { status: 'none', enabledCount: 0, disabledCount: 0, enabled: [] })
   // 卡片能力数量口径：enabledCount 来自 capabilities.enabled.length；disabled 空数组也用 disabledCount 总数。
   const applied = capabilitySummary({
     capabilities: {
@@ -207,4 +208,147 @@ test('normalizeCapabilityNeeds trims, limits and distinguishes absent from []', 
   const many = Array.from({ length: 20 }, (_, index) => `n${String(index)}`)
   assert.equal(normalizeCapabilityNeeds(many)?.length, 10)
   assert.equal(normalizeCapabilityNeeds(['x'.repeat(200)])?.[0]?.length, 120)
+})
+
+test('enabledItems: selected rank items snapshot kind/source/origin/channel/hostInjected/toolCount', async () => {
+  const result = await runAutoCapability({
+    ...base,
+    panelOverride: panelOf({
+      rank: () => ({
+        ok: true,
+        items: [
+          {
+            id: 'cap_skill', name: 'autonomous-investigation', kind: 'skill', source: 'global',
+            origin: 'bundled', channel: 'host-preset', hostInjected: true, toolCount: 0, score: 0.9,
+          },
+          { id: 'cap_mcp', name: 'context7', kind: 'mcp', source: 'project', score: 0.8 },
+          { id: 'cap_tool', name: 'dsh-commander', kind: 'tool', source: 'external', origin: 'plugin', channel: 'dsh-commander', toolCount: 10, score: 0.7 },
+          { id: 'cap_low', name: 'not-selected', kind: 'mcp', source: 'global', score: 0.1 },
+        ],
+      }),
+      apply: () => ({ ok: true, elapsedMs: 3 }),
+    }),
+  })
+  assert.equal(result.plan.status, 'applied')
+  assert.deepEqual(result.plan.enabled, ['autonomous-investigation', 'context7', 'dsh-commander'])
+  assert.deepEqual(result.plan.enabledItems, [
+    {
+      id: 'cap_skill', name: 'autonomous-investigation', kind: 'skill', source: 'global',
+      origin: 'bundled', channel: 'host-preset', hostInjected: true, toolCount: 0,
+    },
+    { id: 'cap_mcp', name: 'context7', kind: 'mcp', source: 'project' },
+    { id: 'cap_tool', name: 'dsh-commander', kind: 'tool', source: 'external', origin: 'plugin', channel: 'dsh-commander', toolCount: 10 },
+  ])
+})
+
+test('enabledItems: invalid kind drops the snapshot item (never guessed by name); invalid optional fields are omitted', async () => {
+  const result = await runAutoCapability({
+    ...base,
+    panelOverride: panelOf({
+      rank: () => ({
+        ok: true,
+        items: [
+          { id: 'cap_bad_kind', name: 'some-skill', kind: 'plugin', source: 'global', score: 1 },
+          { id: 'cap_missing_kind', name: 'another-skill', source: 'global', score: 1 },
+          { id: 'cap_bad_source', name: 'mcp-a', kind: 'mcp', source: 'workspace', origin: 42, channel: '', hostInjected: 'yes', toolCount: -1, score: 1 },
+          { id: 'cap_nan', name: 'mcp-b', kind: 'mcp', toolCount: Number.NaN, score: 1 },
+          { id: 'cap_ok', name: 'skill-a', kind: 'skill', source: 'external', score: 1 },
+        ],
+      }),
+      apply: () => ({ ok: true }),
+    }),
+  })
+  assert.equal(result.plan.status, 'applied')
+  // enabled 名称保留全部选中项（含 kind 非法的项），不按名字猜 kind。
+  assert.deepEqual(result.plan.enabled, ['some-skill', 'another-skill', 'mcp-a', 'mcp-b', 'skill-a'])
+  assert.deepEqual(result.plan.enabledItems, [
+    { id: 'cap_bad_source', name: 'mcp-a', kind: 'mcp' },
+    { id: 'cap_nan', name: 'mcp-b', kind: 'mcp' },
+    { id: 'cap_ok', name: 'skill-a', kind: 'skill', source: 'external' },
+  ])
+})
+
+test('enabledItems: applied with empty selection writes an empty array; fallback/failed plans omit the field', async () => {
+  const empty = await runAutoCapability({
+    ...base,
+    panelOverride: panelOf({
+      rank: () => ({ ok: true, items: [{ id: 'cap_1', name: 'a', kind: 'mcp', score: 0.2 }] }),
+      apply: () => ({ ok: true }),
+    }),
+  })
+  assert.equal(empty.plan.status, 'applied')
+  assert.deepEqual(empty.plan.enabledItems, [])
+
+  const rankFailed = await runAutoCapability({
+    ...base,
+    panelOverride: panelOf({ rank: () => ({ ok: false, code: 'bad-request', errors: ['bad'] }) }),
+  })
+  assert.equal(rankFailed.plan.status, 'fallback')
+  assert.equal('enabledItems' in rankFailed.plan, false)
+
+  const applyFailed = await runAutoCapability({
+    ...base,
+    panelOverride: panelOf({
+      rank: () => ({ ok: true, items: [{ id: 'cap_1', name: 'a', kind: 'mcp', score: 1 }] }),
+      apply: () => ({ ok: false, code: 'bad-request', errors: ['bad'] }),
+    }),
+  })
+  assert.equal(applyFailed.plan.status, 'fallback')
+  assert.equal('enabledItems' in applyFailed.plan, false)
+})
+
+test('capabilitySummary: enabled is always a copy; enabledItems only when the plan has the snapshot', () => {
+  const oldPlan: CapabilityPlan = {
+    policy: 'auto', executor: 'capability-panel', status: 'applied', enabled: ['a', 'b'], disabled: [], at: 1,
+  }
+  const legacy = capabilitySummary({ capabilities: oldPlan })
+  assert.deepEqual(legacy.enabled, ['a', 'b'])
+  assert.equal('enabledItems' in legacy, false)
+  // 拷贝：改摘要不影响任务记录。
+  legacy.enabled.push('mutated')
+  assert.deepEqual(oldPlan.enabled, ['a', 'b'])
+
+  const items = [
+    { id: 'cap_1', name: 'a', kind: 'mcp' as const, source: 'global' as const },
+    { id: 'cap_2', name: 'b', kind: 'skill' as const, source: 'external' as const, hostInjected: true },
+  ]
+  const newPlan: CapabilityPlan = { ...oldPlan, enabledItems: items }
+  const summary = capabilitySummary({ capabilities: newPlan })
+  assert.deepEqual(summary.enabled, ['a', 'b'])
+  assert.deepEqual(summary.enabledItems, items)
+  assert.notEqual(summary.enabledItems, items, 'enabledItems 也是拷贝')
+  assert.notEqual(summary.enabledItems?.[0], items[0])
+
+  const none = capabilitySummary({ capabilities: undefined })
+  assert.deepEqual(none.enabled, [])
+  assert.equal('enabledItems' in none, false)
+})
+
+test('isCapabilityPlan accepts legacy records and new enabledItems snapshots, rejects invalid items', () => {
+  const legacy: CapabilityPlan = {
+    policy: 'auto', executor: 'capability-panel', status: 'applied', enabled: ['a'], disabled: [], at: 1,
+  }
+  assert.equal(isCapabilityPlan(legacy), true)
+  const withItems: CapabilityPlan = {
+    ...legacy,
+    enabledItems: [
+      { id: 'cap_1', name: 'a', kind: 'tool', source: 'external', origin: 'plugin', channel: 'ch', hostInjected: false, toolCount: 3 },
+      { id: 'cap_2', name: 'b', kind: 'skill' },
+    ],
+  }
+  assert.equal(isCapabilityPlan(withItems), true)
+  // store 的 valueSchema.parse 原样保留 enabledItems（读写不丢字段）。
+  const parsed = createValueSchema(isCapabilityPlan, 'tasks').parse(withItems) as CapabilityPlan
+  assert.deepEqual(parsed.enabledItems, withItems.enabledItems)
+
+  const bad = (enabledItems: unknown) => isCapabilityPlan({ ...legacy, enabledItems })
+  assert.equal(bad('x'), false)
+  assert.equal(bad([{ id: 'cap_1', name: 'a', kind: 'plugin' }]), false)
+  assert.equal(bad([{ id: 'cap_1', name: 'a', kind: 'mcp', source: 'workspace' }]), false)
+  assert.equal(bad([{ id: 'cap_1', name: 'a', kind: 'mcp', toolCount: -1 }]), false)
+  assert.equal(bad([{ id: 'cap_1', name: 'a', kind: 'mcp', toolCount: Number.NaN }]), false)
+  assert.equal(bad([{ id: 'cap_1', name: 'a', kind: 'mcp', hostInjected: 'yes' }]), false)
+  assert.equal(bad([{ id: '', name: 'a', kind: 'mcp' }]), false)
+  assert.equal(bad([{ id: 'cap_1', kind: 'mcp' }]), false)
+  assert.equal(bad([{ id: 'cap_1', name: 'a', kind: 'mcp', source: 'external', origin: 'plugin', hostInjected: true, toolCount: 0 }]), true)
 })

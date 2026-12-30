@@ -220,3 +220,22 @@ chip 数/换行模式/间距一致；hover 前 opacity 0 / pointer-events none�
 默认产物 `tests/artifacts/board-density-toggle-chip/{result-after.json,shots/,fixture-*.html}`；
 `DSH_COMMANDER_TOGGLE_BEFORE=1` + 旧 bundle 可采集 before 几何与截图（`result-before.json`）；
 `DSH_COMMANDER_TOGGLE_OUT` 指定输出目录、`DSH_COMMANDER_TOGGLE_SHOTS=0` 关闭截图；无 Chrome 时 SKIP。
+
+### 任务卡元信息 chip 悬停浮窗（7 类，2026-12-31）
+
+`board-metric-tooltip.mjs`：真实 `lib/client.js` + jsdom + 无头 Chrome。7 类可悬停 chip
+（duration/steps/tokens/context/agents/capability/priority；verdict 不做悬停）：
+真实证据数值（主会话 38,192,989；子会话 2,992,513 / 3,929,184 / 9,096,261；合计 54,210,947；
+24 个真实能力名称 + Qwen 8 个 teammate 任务）与旧 Host/旧任务/未知类型降级夹具。
+jsdom：7 类内容（zh/en、M/B 与精确 aria、能力排序/来源/类型图标语义、agents 排序/任务选择/+N/已认领未运行/
+diagnostic、旧 Host 只显示聚合/计数）；hover 350ms、focus 0ms、离开 120ms、热切换 80ms、鼠标移入浮窗保持；
+单浮窗；Esc 关闭并保留焦点；`aria-describedby` 仅打开时设置；role=tooltip 只读、无 aria-live、
+不抢焦点；下方 gap 8 / 翻转上方 / 水平夹取 / 箭头 x；resize/scroll(capture) 重定位、出视口/DOM 移除关闭；
+键盘 ↓↑/PageDown/PageUp 滚动并 preventDefault；running 时长每秒刷新；SSE 原地更新；触屏不模拟 hover。
+Chrome：实测紧凑 288 / 列表 336、圆角 12、z-index 35、列表 max-height 与可滚动、浅色/深色主题 token
+（背景+文字对比）、完整截图；无 Chrome 时 SKIP 几何与截图，jsdom 部分仍运行。
+产物默认 `tests/artifacts/board-metric-tooltip/{result.json,fixtures/,shots/}`（20 张截图：zh 7 类 + agents-many +
+capability-unknown/names + English + light + overview）；可用 `DSH_COMMANDER_METRIC_TIP_PORT` 改 CDP 端口。
+同步更新：`board-round-tokens.mjs`（M/B + aria 精确原值 + 无 title）、`board-session-members.mjs`（新 agents
+aria 摘要）、`board-duration-width.mjs`（aria 替代 title 对照）、`board-unified-card.mjs` / `board-panel.mjs`
+（能力 aria 摘要）、`run-harness.mjs` 列表。
