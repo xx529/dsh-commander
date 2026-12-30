@@ -220,6 +220,56 @@ const baseTasks = () => [
     sessionMembers: { subagents: 3, teammates: 3 },
   }),
 ]
+/* ---- supplemental fixtures for states not reachable on live (round 8) ---- */
+const MANY_TOKEN_AGENTS = Array.from({ length: 12 }, (_, i) => ({
+  id: `mt-${String(i + 1)}`, name: `worker-${String(i + 1)}`, teammate: true, working: false, tasks: [],
+}))
+const MANY_TOKEN_BY_AGENT = MANY_TOKEN_AGENTS.map((agent, i) => ({ sessionId: agent.id, tokens: (i + 1) * 1_100_000, missing: false }))
+const MANY_TOKEN_SUM = MANY_TOKEN_BY_AGENT.reduce((sum, item) => sum + item.tokens, 0)
+const MIXED_AGENTS = [
+  { id: 'xa', name: 'leadish', teammate: false, working: true, tasks: [{ id: 'xt1', subject: '进行中的任务（非 teammate）', status: 'in_progress' }] },
+  { id: 'xb', name: 'helper', teammate: true, working: false, tasks: [{ id: 'xt2', subject: '待处理任务', status: 'pending' }] },
+  { id: 'xc', name: 'orphan', teammate: false, tasks: [], label: '只有委托说明' },
+]
+const supplementalTasks = () => [
+  task('t-tokens-many', 'running', {
+    title: '本轮 Token 分项 12 行（列表滚动）', statusEnteredAt: NOW - 2_000, roundStartedAt: NOW - 300_000,
+    runtime: {
+      round: 3, startedAt: NOW - 300_000, elapsedMs: 300_000, steps: 7,
+      roundTokens: 1_000_000, roundTokensTotal: 1_000_000 + MANY_TOKEN_SUM, roundTokensComplete: true,
+      roundTokensSubagents: MANY_TOKEN_SUM, roundTokensMissing: 0, roundTokensByAgent: MANY_TOKEN_BY_AGENT,
+      contextPct: 10, contextUsedTokens: 12_800, contextWindowTokens: 128_000,
+      sessionRunning: false, sessionLive: true, turnStateKnown: true,
+    },
+    sessionMembers: { subagents: 12, teammates: 12 }, sessionAgents: MANY_TOKEN_AGENTS,
+  }),
+  task('t-tokens-partial', 'running', {
+    title: '本轮 Token 不完整态（≥ / — / 缺失）', statusEnteredAt: NOW - 3_000, roundStartedAt: NOW - 300_000,
+    runtime: {
+      round: 3, startedAt: NOW - 300_000, elapsedMs: 300_000, steps: 5,
+      roundTokens: 38_192_989, roundTokensTotal: 54_210_947, roundTokensComplete: false,
+      roundTokensSubagents: 16_017_958, roundTokensMissing: 2,
+      roundTokensByAgent: [
+        { sessionId: IDS.adk, tokens: 2_992_513, missing: false },
+        { sessionId: IDS.ms, tokens: 3_929_184, missing: false },
+        { sessionId: IDS.lang, missing: true },
+      ],
+      contextPct: 68, contextUsedTokens: 87_040, contextWindowTokens: 128_000,
+      sessionRunning: false, sessionLive: true, turnStateKnown: true,
+    },
+    sessionMembers: { subagents: 3, teammates: 3 }, sessionAgents: researchAgents,
+  }),
+  task('t-agents-mixed', 'running', {
+    title: '智能体混合 teammate（行内标签）', statusEnteredAt: NOW - 4_000, roundStartedAt: NOW - 300_000,
+    runtime: {
+      round: 3, startedAt: NOW - 300_000, elapsedMs: 300_000, steps: 3,
+      roundTokens: 2_000_000, roundTokensTotal: 2_000_000, roundTokensComplete: true, roundTokensSubagents: 0, roundTokensMissing: 0,
+      contextPct: 5, contextUsedTokens: 6_400, contextWindowTokens: 128_000,
+      sessionRunning: false, sessionLive: true, turnStateKnown: true,
+    },
+    sessionMembers: { subagents: 3, teammates: 1 }, sessionAgents: MIXED_AGENTS,
+  }),
+]
 let state = {
   rev: 1, connection: 'live',
   binding: { sessionId: 'sess_commander', workspaceId: 'ws-a', workspacePath: '/tmp/a', model: { provider: 'deepseek', model: 'deepseek-flash' } },
@@ -581,6 +631,53 @@ check('priority 浮窗：P2 / 普通 / 档位；无来源行（已设置）',
 saveFixture('zh-priority')
 await pressEscape()
 
+/* ================= supplemental: states not reachable on live (round 8) ================= */
+await pushTasks([...baseTasks(), ...supplementalTasks()])
+await openByFocus('t-tokens-many', 'tokens')
+let extraTip = tipOf(container)
+const manyTokenRows = [...(extraTip?.querySelectorAll('.dshc-metric-tip-token-row') ?? [])]
+check('tokens 12 个分项：全部渲染（目录顺序 worker-1…worker-12），hero 为合计，列表标记可滚动',
+  manyTokenRows.length === 12
+  && textOf(manyTokenRows[0]?.querySelector('.dshc-metric-tip-token-name')) === 'worker-1'
+  && textOf(manyTokenRows[11]?.querySelector('.dshc-metric-tip-token-name')) === 'worker-12'
+  && textOf(extraTip?.querySelector('.dshc-metric-tip-hero')) === '86.8M tokens'
+  && extraTip?.querySelector('.dshc-metric-tip-token-list')?.getAttribute('data-metric-tip-scroll') === 'true')
+saveFixture('zh-tokens-many')
+await pressEscape()
+await blurActive()
+
+await openByFocus('t-tokens-partial', 'tokens')
+extraTip = tipOf(container)
+check('tokens 不完整态：hero ≥54.2M tokens、子小计 ≥16.0M、缺失行 —、缺 2 个子会话用量',
+  textOf(extraTip?.querySelector('.dshc-metric-tip-hero')) === '≥54.2M tokens'
+  && JSON.stringify(textsOf('.dshc-metric-tip-value', extraTip)) === JSON.stringify(['38.2M', '≥16.0M'])
+  && JSON.stringify([...extraTip.querySelectorAll('.dshc-metric-tip-token-row')].map(row => textOf(row.querySelector('.dshc-metric-tip-token-value')))) === JSON.stringify(['3.0M', '3.9M', '—'])
+  && JSON.stringify(textsOf('.dshc-metric-tip-note', extraTip)) === JSON.stringify(['缺 2 个子会话用量']))
+saveFixture('zh-tokens-partial')
+await pressEscape()
+await blurActive()
+
+await openByFocus('t-agents-mixed', 'agents')
+extraTip = tipOf(container)
+const mixedAgentRows = [...(extraTip?.querySelectorAll('.dshc-metric-tip-agent') ?? [])]
+check('agents 混合 teammate：仅 teammate 行有标签（1 个）；working/idle/unknown 三态、任务三态、委托空态',
+  mixedAgentRows.length === 3
+  && extraTip.querySelectorAll('.dshc-metric-tip-teammate').length === 1
+  && textOf(extraTip.querySelector('.dshc-metric-tip-kicker')) === '主会话'
+  && textOf(mixedAgentRows[0]?.querySelector('.dshc-metric-tip-agent-name')) === 'leadish'
+  && textOf(mixedAgentRows[1]?.querySelector('.dshc-metric-tip-agent-name')) === 'helper'
+  && textOf(mixedAgentRows[2]?.querySelector('.dshc-metric-tip-agent-name')) === 'orphan'
+  && textOf(mixedAgentRows[1]?.querySelector('.dshc-metric-tip-teammate')) === 'teammate'
+  && JSON.stringify(textsOf('.dshc-metric-tip-value', extraTip)) === JSON.stringify(['1 工作中 · 1 空闲 · 1 状态未知', '1 进行中 · 1 待处理 · 0 已完成'])
+  && textOf(mixedAgentRows[0]?.querySelector('.dshc-metric-tip-agent-task')) === '进行中 · 进行中的任务（非 teammate）'
+  && textOf(mixedAgentRows[1]?.querySelector('.dshc-metric-tip-agent-task')) === '待处理 · 待处理任务'
+  && textOf(mixedAgentRows[2]?.querySelector('.dshc-metric-tip-agent-task')) === '无任务板任务'
+  && textOf(mixedAgentRows[2]?.querySelector('.dshc-metric-tip-agent-sub')) === '委托：只有委托说明')
+saveFixture('zh-agents-mixed')
+await pressEscape()
+await blurActive()
+await pushTasks(baseTasks())
+
 /* =========================== interactions (jsdom) =========================== */
 /* hover 350ms open + leave 120ms close */
 const dChip = chipOf('t-run-research', 'duration')
@@ -871,6 +968,39 @@ if (existsSync(chromePath)) {
     const cs = getComputedStyle(tip);
     const scroller = tip.querySelector('[data-metric-tip-scroll="true"]');
     const scs = scroller ? getComputedStyle(scroller) : null;
+    // 优先级「档位」行：用 Range 的 client rects 数出行数（span 作为 flex/grid item 的
+    // getClientRects 只给块盒，不反映换行）；scrollWidth/clientWidth 看是否被截断/溢出。
+    const scaleRow = [...tip.querySelectorAll('.dshc-metric-tip-row')].find(row => {
+      const label = row.querySelector('.dshc-metric-tip-label');
+      const text = label ? label.textContent : '';
+      return text === '档位' || text === 'Scale';
+    });
+    let priorityScale = null;
+    if (scaleRow) {
+      const value = scaleRow.querySelector('.dshc-metric-tip-value');
+      const label = scaleRow.querySelector('.dshc-metric-tip-label');
+      const range = document.createRange();
+      range.selectNodeContents(value);
+      const rects = [...range.getClientRects()];
+      const vr = value.getBoundingClientRect();
+      const lr = label.getBoundingClientRect();
+      priorityScale = {
+        text: value.textContent,
+        lines: rects.length,
+        lineWidth: Math.round(rects[0] ? rects[0].width : 0),
+        valueW: Math.round(vr.width),
+        scrollW: value.scrollWidth,
+        clientW: value.clientWidth,
+        rowH: Math.round(scaleRow.getBoundingClientRect().height),
+        labelTop: Math.round(lr.top),
+        valueTop: Math.round(vr.top),
+        whiteSpace: getComputedStyle(value).whiteSpace,
+        textOverflow: getComputedStyle(value).textOverflow,
+        overflow: getComputedStyle(value).overflow,
+        display: getComputedStyle(scaleRow).display,
+        flexWrap: getComputedStyle(scaleRow).flexWrap,
+      };
+    }
     return {
       tip: { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom },
       chip: c ? { x: c.x, y: c.y, w: c.width, h: c.height, top: c.top, bottom: c.bottom } : null,
@@ -879,6 +1009,9 @@ if (existsSync(chromePath)) {
       fontSize: cs.fontSize, maxWidth: cs.maxWidth,
       overflowY: scs ? scs.overflowY : null, scrollable: scroller ? scroller.scrollHeight > scroller.clientHeight : null,
       scrollHeight: scroller ? scroller.scrollHeight : null, clientHeight: scroller ? scroller.clientHeight : null,
+      priorityScale,
+      text: tip.textContent.replace(/\\s+/gu, ' ').trim(),
+      teammateBadges: tip.querySelectorAll('.dshc-metric-tip-teammate').length,
       viewport: { w: innerWidth, h: innerHeight },
     };
   })()`
@@ -894,6 +1027,9 @@ if (existsSync(chromePath)) {
       { name: 'zh-capability-unknown', theme: 'dark', cards: 7 },
       { name: 'zh-capability-names', theme: 'dark', cards: 7 },
       { name: 'zh-priority', theme: 'dark', cards: 7 },
+      { name: 'zh-tokens-many', theme: 'dark', cards: 10 },
+      { name: 'zh-tokens-partial', theme: 'dark', cards: 10 },
+      { name: 'zh-agents-mixed', theme: 'dark', cards: 10 },
       { name: 'en-tokens', theme: 'dark', cards: 7 },
       { name: 'en-agents', theme: 'dark', cards: 7 },
       { name: 'en-capability', theme: 'dark', cards: 7 },
@@ -938,6 +1074,32 @@ if (existsSync(chromePath)) {
       ['zh-duration', 'zh-steps', 'zh-context', 'zh-priority'].every(k => Math.round(g[k].tip.w) === 288)
       && ['zh-tokens', 'zh-agents', 'zh-agents-many', 'zh-capability'].every(k => Math.round(g[k].tip.w) === 336),
       ['zh-duration', 'zh-tokens', 'zh-capability'].map(k => `${k}:${g[k].tip.w}`).join(' '))
+    // 第 8 轮 P3 修复：优先级档位全文在 288px 紧凑浮窗里单行（中文 label+value 同行；英文长值
+    // 整段换到下一行仍单行），不折行成孤字、不截断/省略/溢出。
+    const zhScale = g['zh-priority'] ? g['zh-priority'].priorityScale : null
+    const enScale = g['en-priority'] ? g['en-priority'].priorityScale : null
+    check('Chrome 实测：优先级档位中文全文单行（288px；不折行、不截断、不溢出）',
+      zhScale !== null
+      && zhScale.text === 'P0 紧急 > P1 高 > P2 普通 > P3 低'
+      && zhScale.lines === 1
+      && zhScale.scrollW <= zhScale.clientW + 1
+      && zhScale.valueW > zhScale.lineWidth
+      && zhScale.rowH <= 17
+      && zhScale.labelTop === zhScale.valueTop
+      && zhScale.textOverflow !== 'ellipsis'
+      && Math.round(g['zh-priority'].tip.w) === 288
+      && zhScale.display === 'flex' && zhScale.flexWrap === 'wrap',
+      JSON.stringify(zhScale))
+    check('Chrome 实测：优先级档位英文全文单行（长值整段换行到下一行；288px；不截断/不溢出）',
+      enScale !== null
+      && enScale.text === 'P0 Urgent > P1 High > P2 Normal > P3 Low'
+      && enScale.lines === 1
+      && enScale.scrollW <= enScale.clientW + 1
+      && enScale.rowH > 17
+      && enScale.valueTop > enScale.labelTop
+      && enScale.textOverflow !== 'ellipsis'
+      && Math.round(g['en-priority'].tip.w) === 288,
+      JSON.stringify(enScale))
     check('Chrome 实测：默认下方 gap 8px、箭头指向 chip、不超出 12px 视口边距',
       ['zh-duration', 'zh-steps', 'zh-tokens', 'zh-context', 'zh-agents', 'zh-capability', 'zh-priority'].every(k => g[k].placement === 'bottom' && Math.abs(g[k].tip.y - (g[k].chip.bottom + 8)) <= 1 && g[k].tip.x >= 12 && g[k].tip.right <= g[k].viewport.w - 12),
       ['zh-duration', 'zh-tokens', 'zh-capability'].map(k => `${k}:${g[k].placement}@${g[k].tip.y}`).join(' '))
@@ -952,6 +1114,18 @@ if (existsSync(chromePath)) {
       `dark=${darkTokensInfo?.bg} light=${lightTokensInfo?.bg}`)
     check('Chrome 实测：浅色主题文字仍为深色（可读）', (() => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/u.exec(lightTokensInfo?.color ?? ''); if (m === null) return false; return (Number(m[1]) + Number(m[2]) + Number(m[3])) / 3 < 120 })(), lightTokensInfo?.color)
     check('Chrome 实测：capability 24 项截图完整（tooltip 高度 > 420 且底边在视口内）', g['zh-capability'].tip.h > 420 && g['zh-capability'].tip.bottom <= g['zh-capability'].viewport.h - 12, `h=${g['zh-capability'].tip.h} bottom=${g['zh-capability'].tip.bottom}/${g['zh-capability'].viewport.h}`)
+    check('Chrome 实测：tokens 12 分项列表可滚动（clientHeight ≤ 220 且 scrollHeight > clientHeight）',
+      g['zh-tokens-many'].overflowY === 'auto' && g['zh-tokens-many'].scrollable === true
+      && g['zh-tokens-many'].clientHeight <= 220 && g['zh-tokens-many'].scrollHeight > g['zh-tokens-many'].clientHeight,
+      `client=${g['zh-tokens-many'].clientHeight} scroll=${g['zh-tokens-many'].scrollHeight}`)
+    check('Chrome 实测：tokens 不完整态可见 ≥54.2M / ≥16.0M / — / 缺 2 个子会话用量',
+      g['zh-tokens-partial'].text.includes('≥54.2M tokens') && g['zh-tokens-partial'].text.includes('≥16.0M')
+      && g['zh-tokens-partial'].text.includes('—') && g['zh-tokens-partial'].text.includes('缺 2 个子会话用量')
+      && Math.round(g['zh-tokens-partial'].tip.w) === 336,
+      g['zh-tokens-partial'].text.slice(0, 160))
+    check('Chrome 实测：agents 混合 teammate 仅 teammate 行有标签（1 个）',
+      g['zh-agents-mixed'].teammateBadges === 1 && g['zh-agents-mixed'].text.includes('teammate'),
+      `badges=${g['zh-agents-mixed'].teammateBadges}`)
   } finally {
     await chrome.close()
   }

@@ -670,3 +670,32 @@ test('component invariants: timings, single read-only tooltip, aria, verdict unt
     assert.ok(STYLES.includes(fragment), `styles.ts missing ${fragment}`)
   }
 })
+
+test('P3 fix: priority rows use a wrapping flex layout so the full scale stays single-line at 288px', () => {
+  // 第 7 轮实机 P3：固定 78px 标签列下，档位全文在 288px 浮窗里把「低」挤成孤行。
+  // 修复：priority 行改为可换行 flex（label 自然宽 + value 占剩余；英文长值整段换行），
+  // 不用截断/省略/nowrap 掩盖。
+  const STYLES = readFileSync(new URL('../../src/client/styles.ts', import.meta.url), 'utf8')
+  const start = STYLES.indexOf(".dshc-metric-tip[data-kind='priority'] .dshc-metric-tip-row {")
+  assert.ok(start >= 0, 'priority flex row rule missing')
+  const rule = STYLES.slice(start, STYLES.indexOf('}', start) + 1)
+  assert.match(rule, /display: flex;/u)
+  assert.match(rule, /flex-wrap: wrap;/u)
+  assert.match(rule, /column-gap: 10px;/u)
+  assert.ok(STYLES.includes(".dshc-metric-tip[data-kind='priority'] .dshc-metric-tip-label { flex: none; }"))
+  assert.ok(STYLES.includes(".dshc-metric-tip[data-kind='priority'] .dshc-metric-tip-value { flex: 1 1 auto; }"))
+  // 浮窗宽度仍是 288px 紧凑规格，priority 没有单独加宽。
+  assert.equal(/\.dshc-metric-tip\[data-kind='priority'\][^{]*\{[^}]*width:/u.test(STYLES), false)
+  // priority 值上没有省略号/裁剪规则（不能靠截断掩盖）。
+  const priorityValueRule = /\.dshc-metric-tip\[data-kind='priority'\][^{]*\.dshc-metric-tip-value[^{]*\{([^}]*)\}/u.exec(STYLES)
+  assert.ok(priorityValueRule !== null)
+  assert.equal(/text-overflow:\s*ellipsis/u.test(priorityValueRule[1]), false)
+  assert.equal(/overflow:\s*hidden/u.test(priorityValueRule[1]), false)
+
+  const zh = build({ kind: 'priority', priority: 'normal', priorityText: 'P2' })
+  assert.ok(zh)
+  assert.equal(zh.rows.find(row => row.label === '档位')?.value, 'P0 紧急 > P1 高 > P2 普通 > P3 低')
+  const en = build({ kind: 'priority', priority: 'normal', priorityText: 'P2' }, enT)
+  assert.ok(en)
+  assert.equal(en.rows.find(row => row.label === 'Scale')?.value, 'P0 Urgent > P1 High > P2 Normal > P3 Low')
+})

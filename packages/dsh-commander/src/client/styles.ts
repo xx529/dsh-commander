@@ -4523,6 +4523,19 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
+/* 优先级浮窗：含义 / 档位 / 来源是短标签 + 可能很长的值（档位全文）。
+   固定 78px 标签列只剩 174px，中文档位全文 182px 会把「低」挤成孤行（第 7 轮实机 P3）。
+   改用可换行 flex 行：label 取自然宽，value 占满剩余；中文档位全文在 288px 内单行，
+   英文更长时整段值换到下一行（仍单行、不截断、不省略、不溢出）。 */
+.dshc-metric-tip[data-kind='priority'] .dshc-metric-tip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 2px;
+}
+.dshc-metric-tip[data-kind='priority'] .dshc-metric-tip-label { flex: none; }
+.dshc-metric-tip[data-kind='priority'] .dshc-metric-tip-value { flex: 1 1 auto; }
 .dshc-metric-tip[data-kind='tokens'] .dshc-metric-tip-row,
 .dshc-metric-tip[data-kind='agents'] .dshc-metric-tip-row { grid-template-columns: minmax(0, 1fr) auto; }
 .dshc-metric-tip[data-kind='tokens'] .dshc-metric-tip-label,
