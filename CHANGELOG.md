@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.50 — 2026-12-30
+
+### 修复（任务评论上下文卡仍显示「收到执行请求」）
+
+- **根因**：Client 注入预览标题桥 `collectInjectionTitles` 只接纳 `source.kind` 以 `commander-` 开头的节点；v0.5.48 按用户批注把评论 source kind 定为 `task-comment`，被桥过滤掉，DSH 的封闭 kind switch 回落到默认「收到执行请求」。
+- **修复**：`collectInjectionTitles` 显式接纳 `task-comment`；仍按 Host 固化在 `source.previewTitle` 的「任务评论 · <任务标题>」改写 turn-trigger 卡片标题，不改宿主源码/系统配置。历史没有 `previewTitle` 的旧消息不回填。
+- **测试**：`injection-titles` 单测覆盖 `task-comment` 映射与渲染标题非「收到执行请求」；真实 bundle harness 新增评论卡断言。
+- **说明**：v0.5.49 已发布但未安装 desktop；v0.5.50 为含标题修复的最终版本。
+
 ## 0.5.49 — 2026-12-30
 
 ### 精简（评论回复参数收口 + review 独立继续派发入口移除）
@@ -7,6 +16,7 @@
 - **工具签名**：`commander_comment_reply({ reply_to_commentId, text, requestId })`；去掉 `taskId`，`commentId` 按语义改名 `reply_to_commentId`。服务按该评论 id 全局唯一解析所属 taskId；缺失/非顶层用户评论/越权照旧拒绝，`requestId` 仍是持久幂等键。
 - **旧参数**：缺少 `reply_to_commentId` 会被工具参数校验拒绝；额外携带旧 `taskId`/`commentId` 会在 execute 返回 `invalid_request`。不再保留旧签名兼容。
 - **注入提示**：`[task-comment]` 给指挥官的调用示例改为 `commander_comment_reply(reply_to_commentId=…, text=…, requestId=…)`。
+- **通知标题修复**：Client 预览标题桥此前只接纳 `commander-*` source.kind，`task-comment` 被漏掉，会话 turn-trigger 卡片回落 DSH 默认「收到执行请求」；现已显式接纳 `task-comment`，按 `source.previewTitle` 显示「任务评论 · <任务标题>」。历史无 `previewTitle` 的旧消息不回填。
 - **UI 收口**：review 任务卡与详情 footer 不再渲染独立「继续派发」按钮/composer；仍保留通用「评论」入口。旧 `/continue` 后端、`pendingInstruction` 与 `[task-continue]` 处理保留给旧客户端/历史链接。
 - **语义边界**：评论可承载「请继续派发下一轮 / 执行某任务」意图，指挥官推理后走既有 dispatch（仍需人工确认）；评论/回复本身仍不改状态/轮次/pendingInstruction，不自动派发/取消/recover/steer。
 - **验证**：见 v0.5.49 验证与发布报告。

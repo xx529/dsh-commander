@@ -85,7 +85,7 @@ function nodesOf(snapshot: unknown): readonly unknown[] {
 
 /**
  * 从 Chat 快照收集「节点 key → 预览标题」。
- * 只收 `source.kind` 以 `commander-` 开头且带非空 `previewTitle` 的节点。
+ * 只收指挥官来源（`commander-*` 与 `task-comment`）且带非空 `previewTitle` 的节点。
  * @param snapshot - session-scoped `useChat` 给出的 Chat 快照。
  * @returns 可安全用于 DOM 替换的只读映射。
  */
@@ -98,7 +98,9 @@ export function collectInjectionTitles(snapshot: unknown): Map<string, string> {
     const source = recordOf(data?.['source'])
     if (source === undefined) continue
     const kind = typeof source['kind'] === 'string' ? source['kind'] : ''
-    if (!kind.startsWith('commander-')) continue
+    // task-comment 的 source.kind 按用户批注统一叫 task-comment（不带 commander- 前缀）；
+    // DSH 封闭的 kind switch 会把它落到默认「收到执行请求」，必须同样走 previewTitle 桥。
+    if (!kind.startsWith('commander-') && kind !== 'task-comment') continue
     const title = typeof source[INJECTION_PREVIEW_FIELD] === 'string'
       ? (source[INJECTION_PREVIEW_FIELD] as string).trim()
       : ''

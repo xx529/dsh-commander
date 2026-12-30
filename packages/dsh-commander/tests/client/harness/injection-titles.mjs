@@ -131,12 +131,14 @@ function makeCard(key) {
 const ours = makeCard('node-continue')
 const oursTextNode = ours.title.firstChild
 const reply = makeCard('node-reply')
+const comment = makeCard('node-comment')
 const other = makeCard('node-other')
 const snapshot = {
   nodes: {
     values: () => [
       { key: 'node-continue', data: { source: { kind: 'commander-task-continue', previewTitle: '任务续派 · 优化登录重试' } } },
       { key: 'node-reply', data: { source: { kind: 'commander-session-reply', previewTitle: '任务回报 · 登录重试 · 第 1 轮' } } },
+      { key: 'node-comment', data: { source: { kind: 'task-comment', previewTitle: '任务评论 · 联调' } } },
       { key: 'node-other', data: { source: { kind: 'diff-comment' } } },
       // 映射里已有、但卡片晚出现的节点：用来验证首帧补写不再依赖 rAF。
       { key: 'node-late', data: { source: { kind: 'commander-task-continue', previewTitle: '任务续派 · 晚出现的卡片' } } },
@@ -157,6 +159,8 @@ await act(async () => { await new Promise(resolve => window.requestAnimationFram
 
 check('commander task-continue card retitled', ours.title.textContent === '任务续派 · 优化登录重试', ours.title.textContent)
 check('commander session-reply card retitled with round', reply.title.textContent === '任务回报 · 登录重试 · 第 1 轮', reply.title.textContent)
+check('task-comment card retitled with comment preview (not DSH default)', comment.title.textContent === '任务评论 · 联调'
+  && comment.title.textContent !== '收到执行请求', comment.title.textContent)
 check('non-commander card untouched', other.title.textContent === '收到执行请求', other.title.textContent)
 check('retitled card marked', ours.card.hasAttribute('data-commander-injection-title'))
 check('retitle keeps the React-owned text node', ours.title.firstChild === oursTextNode)
@@ -171,6 +175,7 @@ for (let index = 0; index < 10; index += 1) {
       values: () => [
         { key: 'node-continue', data: { source: { kind: 'commander-task-continue', previewTitle: '任务续派 · 优化登录重试' } } },
         { key: 'node-reply', data: { source: { kind: 'commander-session-reply', previewTitle: '任务回报 · 登录重试 · 第 1 轮' } } },
+        { key: 'node-comment', data: { source: { kind: 'task-comment', previewTitle: '任务评论 · 联调' } } },
         { key: 'node-other', data: { source: { kind: 'diff-comment' } } },
         { key: 'node-late', data: { source: { kind: 'commander-task-continue', previewTitle: '任务续派 · 晚出现的卡片' } } },
         { key: 'node-streaming', data: { source: { kind: 'assistant-step' }, text: `chunk-${index}` } },

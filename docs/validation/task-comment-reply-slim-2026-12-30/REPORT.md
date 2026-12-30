@@ -1,5 +1,7 @@
 # 评论回复参数收口与 review 续派入口移除（v0.5.49）
 
+> v0.5.49 已发布但未安装 desktop；随后用户补充的「评论卡片仍显示收到执行请求」标题修复合入 v0.5.50（见 `task-comment-title-fix-2026-12-30/REPORT.md`）。v0.5.50 为最终安装版本。
+
 ## 改动
 
 - **工具签名**：`commander_comment_reply({ reply_to_commentId, text, requestId })`。删除 `taskId`；`commentId` 按语义改名为 `reply_to_commentId`。`reply_to_commentId` 是「要回复的顶层用户评论 id」，服务遍历 `TaskRecord.comments` 全局唯一定位所属任务；不存在返回 `not_found`，非顶层/非用户评论返回 `invalid_request`，同一 id 命中多个任务返回 `conflict`。

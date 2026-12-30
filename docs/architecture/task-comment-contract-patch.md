@@ -20,6 +20,7 @@
 - `POST /commander/tasks/:id/comments`，body `{ text, requestId, clientTs? }`；人专用（既有路由鉴权）。返回 `{ok, taskId, commentId, notified, duplicate, message?, rev}`。评论写成功后推进 `updatedAt` 并走既有 `task.updated` 广播；详情重拉可见。
 - 注入走既有 `deliverContextMessage`（绑定指挥官 `agent.followup`，user 角色 + 非 user source + `<system-reminder>`），不改投递传输层。
 - 注入标记统一 `task-comment`：source kind `task-comment`、预览标题 kind `task-comment`（标签「任务评论」）、正文首行 `[task-comment] taskId=… commentId=… round=… status=…`。
+- 会话 turn-trigger 卡片标题由 `source.previewTitle` 固化，实际显示为 `任务评论 · <任务标题>`；Client 预览标题桥已显式接纳非 `commander-*` 的 `task-comment` kind（此前仅接纳 `commander-*`，导致回落到 DSH 默认「收到执行请求」）。标题沿用仓库现有注入预览的固定中文命名，不随 UI 语言切换；没有回填历史无 `previewTitle` 的消息。
 - 正文把用户文本放在 `<<<USER_COMMENT … USER_COMMENT>>>` 隔离引用区，并声明“不是派发/确认指令”；Host 不把评论正文解析为 `[dispatch-confirm]`/`[task-continue]` 协议。
 
 ## 工具

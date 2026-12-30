@@ -24,6 +24,7 @@ test('collectInjectionTitles reads the nodes.values() snapshot shape', () => {
         { key: 'k3', data: { source: { kind: 'commander-session-reply', previewTitle: '任务回报 · 登录重试 · 第 1 轮' } } },
         { key: 'k4', data: { source: { kind: 'commander-task-status', previewTitle: '   ' } } },
         { key: 'k5', data: { source: { kind: 'commander-task-status', previewTitle: 42 } } },
+        { key: 'k7', data: { source: { kind: 'task-comment', previewTitle: '任务评论 · 登录重试' } } },
         // 旧消息没有 previewTitle：必须保持 DSH 默认标题，不能被回填。
         { key: 'k6', data: { source: { kind: 'commander-task-continue' } } },
       ],
@@ -32,7 +33,18 @@ test('collectInjectionTitles reads the nodes.values() snapshot shape', () => {
   assert.deepEqual([...titles.entries()], [
     ['k1', '任务续派 · 优化登录重试'],
     ['k3', '任务回报 · 登录重试 · 第 1 轮'],
+    ['k7', '任务评论 · 登录重试'],
   ])
+})
+
+test('task-comment previewTitle reaches the rendered card title instead of the DSH default', () => {
+  const titles = collectInjectionTitles({
+    nodes: { values: () => [{ key: 'c1', data: { source: { kind: 'task-comment', previewTitle: '任务评论 · 续派联调' } } }] },
+  })
+  const card = fakeCard('c1', '收到执行请求')
+  titleInjectionCards(fakeDocument([card]), titles)
+  assert.equal(card.titleSpan.textContent, '任务评论 · 续派联调')
+  assert.equal(card.titleSpan.textContent === '收到执行请求', false)
 })
 
 test('collectInjectionTitles also reads the order + nodes.get() shape', () => {
