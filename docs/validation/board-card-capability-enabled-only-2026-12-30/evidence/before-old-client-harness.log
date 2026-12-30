@@ -1,0 +1,62 @@
+(node:23902) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] ctx.inject unavailable; commander task @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false,
+  taskMention: false
+}
+html → /tmp/r2-before.html
+PASS 五列十卡（含 3/4 角标 review 与 Timeline+activity 的 running 卡）全部渲染 — 10
+PASS 所有状态列：顶行在工作区 chip 与角标，标题独立下一行
+PASS 所有状态列：属性网格只有需求 / 会话两行，用 ICON + aria-label，不再有文字标签
+PASS 工作区 chip 保留颜色底 + 文件夹 icon + 文本（全列）；紧凑版 24px、左内边距 7px、icon 16px
+PASS 顶行角标统一壳（非 verdict）：22px / radius6 / padding7 / 10px 650 / currentColor 13% 浅底
+PASS v0.5.30 待确认/未读仍在顶行 flags（2 个）；verdict 已移出
+PASS v0.5.30 review-four：flags 组 data-flag-count=3，含未读/待确认/继续派发；verdict 已移出
+PASS 顶行可整组换行（flex-wrap:wrap），flags 组带 margin-left:auto；不会拆成单个角标换行（4/5 个用网格）
+PASS 顶行工作区颜色随 workspace 变（两个 workspace tone 都非 unknown）
+PASS v0.5.30 review：verdict 在标题下指标带，不在顶行/评审面板；round-well 在属性网格之后
+PASS queued：既有「排队中」角标在顶行 flags；非 review 不渲染 verdict
+PASS v0.5.28 标题独立：title 15/600/20 + balance；卡 padding 12 / gap 6
+PASS review 关键词 well：微标题/计数/list 已移除，chips 直接在外围框内；chip 无内描边
+PASS v0.5.28 review panel 统一承载 round-well + 关键词（8px / 1px / 3% 表面）
+PASS 旧记录无 conclusionTags：无关键词块、无空框，但仍有顶行 / 标题 / 两行属性 / verdict
+PASS 各列 footer 保留 when；旧 footer 能力 span 已移除
+FAIL v0.5.47 元信息行能力数量：只显示已启用数 13、23，无总数/斜杠，值来自 task.capability — 13/190 | 23/184
+FAIL v0.5.47 能力数量所有有数据状态都显示（只显示已启用数 2；含 done / draft / queued / blocked），缺数据隐藏
+FAIL v0.5.28 运行中卡：body 指标带五项（时间/步数/用量/上下文/优先级），无旧顶行角标
+PASS v0.5.28：非 running 卡无 runtime 指标；Timeline + activity 仍保留
+PASS v0.5.28：顶行 flags 不再包含 runtime badge
+PASS v0.5.31 优先级四档：data-level 与 P 级文案/tooltip 对应，且无旗帜图标
+PASS v0.5.28 tokens 用堆叠令牌图标（ellipse），上下文仍是双圆环
+PASS v0.5.29 除纯文本 priority 外，每个指标图标都包在 .dshc-card-metric-icon 居中 wrapper 内
+PASS v0.5.28 全状态有会话的卡：上下文圆环指标在 body 指标带内
+PASS v0.5.28：待派发无会话不渲染上下文；非运行中不渲染本轮 token；所有卡有优先级指标
+PASS v0.5.38：第 1 轮也在 footer 同一位置显示「第 1 轮」；轮次不在会话行；review round-switch 仍用 review-panel 的 round-well — t-done:第 1 轮,t-running:第 1 轮,t-review:-
+PASS v0.5.28：body 指标带/胶囊样式存在，窄卡不再靠旧 13.5 标题规则
+PASS v0.5.28：footer 仍可换行，旧能力 span 已移出；运行指标已移入 body
+PASS v0.5.28 owner 仍可加到运行中卡 flags；runtime 不再占用 flags
+PASS v0.5.30 owner 角标：review 卡 flags 2→3 / 3→4（verdict 已移出，网格规则由 flagCount 驱动）
+PASS v0.5.28 实时刷新：步骤 39 / 本轮 13.1k / 上下文 48% 随 store 更新立即重绘
+PASS v0.5.28 实时刷新：非运行中卡随 sessionContext 整行更新立即重绘
+PASS v0.5.28 旧 Host / 无 sessionContext：非运行中卡不渲染上下文指标
+PASS v0.5.28 无数据分支：缺 token/context 不渲染，时间/步数/Timeline/activity 仍完整
+PASS v0.5.45 compact：保留顶行 + 标题 + 指标胶囊行，身份/底行/活动收起
+
+33/36 checks passed
+FAILED: v0.5.47 元信息行能力数量：只显示已启用数 13、23，无总数/斜杠，值来自 task.capability | v0.5.47 能力数量所有有数据状态都显示（只显示已启用数 2；含 done / draft / queued / blocked），缺数据隐藏 | v0.5.28 运行中卡：body 指标带五项（时间/步数/用量/上下文/优先级），无旧顶行角标

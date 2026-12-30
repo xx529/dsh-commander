@@ -251,13 +251,16 @@ check('旧记录无 conclusionTags：无关键词块、无空框，但仍有顶�
 const metricsOf = (id) => cardOf(id)?.querySelector('.dshc-card-metrics')
 const metricOf = (id, kind) => cardOf(id)?.querySelector(`.dshc-card-metrics .dshc-card-metric[data-metric="${kind}"]`)
 check('各列 footer 保留 when；旧 footer 能力 span 已移除', cards.every(card => card.querySelector('.dshc-board-card-when') !== null) && cards.every(card => card.querySelector('.dshc-board-card-cap') === null))
-check('v0.5.46 元信息行能力数量：两张示例卡 13/190、23/184，值来自 task.capability', textOf(metricOf('t-running', 'capability')) === '13/190'
-  && metricOf('t-running', 'capability')?.getAttribute('title')?.includes('能力 13/190 · 启用 13 项 / 未启用 177 项') === true
-  && textOf(metricOf('t-review', 'capability')) === '23/184'
-  && metricOf('t-review', 'capability')?.getAttribute('title')?.includes('能力 23/184 · 启用 23 项 / 未启用 161 项') === true
-  && metricOf('t-running', 'capability')?.querySelector('.dshc-card-metric-icon svg') !== null,
+check('v0.5.47 元信息行能力数量：只显示已启用数 13、23，无总数/斜杠，值来自 task.capability', textOf(metricOf('t-running', 'capability')) === '13'
+  && metricOf('t-running', 'capability')?.getAttribute('title')?.includes('能力 13 · 派发时由能力面板自动启用的能力数量') === true
+  && textOf(metricOf('t-review', 'capability')) === '23'
+  && metricOf('t-review', 'capability')?.getAttribute('title')?.includes('能力 23 · 派发时由能力面板自动启用的能力数量') === true
+  && metricOf('t-running', 'capability')?.getAttribute('title')?.includes('/') === false
+  && metricOf('t-running', 'capability')?.getAttribute('title')?.includes('177') === false
+  && metricOf('t-running', 'capability')?.querySelector('.dshc-card-metric-icon svg path')?.getAttribute('d') === 'M12 2.2 14.1 9.9 21.8 12 14.1 14.1 12 21.8 9.9 14.1 2.2 12 9.9 9.9Z'
+  && metricOf('t-running', 'capability')?.querySelector('.dshc-card-metric-icon svg rect') === null,
   `${textOf(metricOf('t-running', 'capability'))} | ${textOf(metricOf('t-review', 'capability'))}`)
-check('v0.5.46 能力数量所有有数据状态都显示（含 done / draft / queued / blocked），缺数据隐藏', ['t-draft', 't-queued', 't-timeline', 't-blocked', 't-review-four', 't-legacy', 't-done'].every(id => textOf(metricOf(id, 'capability')) === '2/5')
+check('v0.5.47 能力数量所有有数据状态都显示（只显示已启用数 2；含 done / draft / queued / blocked），缺数据隐藏', ['t-draft', 't-queued', 't-timeline', 't-blocked', 't-review-four', 't-legacy', 't-done'].every(id => textOf(metricOf(id, 'capability')) === '2')
   && metricOf('t-proposed', 'capability') === null
   && cards.every(card => card.querySelector('.dshc-board-card-foot [data-metric="capability"]') === null))
 check('v0.5.28 运行中卡：body 指标带五项（时间/步数/用量/上下文/优先级），无旧顶行角标', ['t-running', 't-timeline'].every(id => {
@@ -281,7 +284,7 @@ check('v0.5.28 运行中卡：body 指标带五项（时间/步数/用量/上下
     && metricOf(id, 'tokens')?.getAttribute('title')?.includes('12,345 tokens') === true
     && metricOf(id, 'tokens')?.getAttribute('title')?.includes('128,000 tokens') === true
     && textOf(context) === '47%' && context?.getAttribute('title')?.includes('最近一次请求 60k / 128k tokens') === true
-    && textOf(capability) === (id === 't-running' ? '13/190' : '2/5')
+    && textOf(capability) === (id === 't-running' ? '13' : '2')
     && textOf(priority) === 'P2' && priority?.getAttribute('title') === '优先级：P2'
     && metricOf(id, 'tokens')?.querySelector('svg') !== null && metricOf(id, 'priority')?.querySelector('svg') === null
     && metricOf(id, 'priority')?.querySelector('.dshc-card-metric-icon') === null

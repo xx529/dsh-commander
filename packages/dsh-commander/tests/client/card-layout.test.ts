@@ -236,7 +236,7 @@ test('body metrics strip carries duration/steps/tokens/context/agents/capability
   assert.match(metrics, /kind="capability"/u)
   assert.match(metrics, /BoardMetricIcon kind="capability"/u)
   assert.match(metrics, /boardCapabilityCountText\(capability\)/u)
-  assert.match(metrics, /capability\.total - capability\.enabled/u)
+  assert.doesNotMatch(metrics, /capability\.total - capability\.enabled/u)
   assert.match(metrics, /board\.card\.durationHint/u)
   assert.match(metrics, /board\.card\.priorityHint/u)
   assert.match(metrics, /valueClassName="dshc-board-card-run"/u)
@@ -290,11 +290,22 @@ test('card capability metric lives in the body metrics strip and never shows the
   assert.match(metrics, /capability !== undefined && capability !== null/u)
   assert.match(metrics, /t\('task\.capabilityNoSelection'\)/u)
   assert.match(metrics, /t\('task\.capabilityNoSelectionHint'\)/u)
-  assert.match(metrics, /t\('task\.capabilityCount', \{ enabled: String\(capability\.enabled\), disabled: String\(disabled\) \}\)/u)
+  assert.match(metrics, /t\('task\.capabilityHint'\)/u)
+  assert.equal(metrics.includes("t('task.capabilityCount'"), false)
   assert.match(metrics, /unclosableCount/u)
-  // 数量文本由 boardCapabilityCountText 统一生产（degraded 且 0 数量 → 「—」，否则 enabled/total）。
+  // 数量文本由 boardCapabilityCountText 统一生产（degraded 且 0 数量 → 「—」，否则只显示 enabled）。
   assert.match(metrics, /value=\{countText\}/u)
+  assert.doesNotMatch(metrics, /capability\.total - capability\.enabled/u)
   assert.doesNotMatch(metrics, /capability\.degraded && capability\.total === 0/u)
+})
+
+test('v0.5.47 capability icon reuses the capability panel sparkle path; grid icon removed', () => {
+  const icons = between(SOURCE, 'function BoardMetricIcon', 'function BoardMetric(')
+  const capability = between(icons, "if (kind === 'capability')", 'return null')
+  assert.match(capability, /viewBox="0 0 24 24"/u)
+  assert.match(capability, /M12 2\.2 14\.1 9\.9 21\.8 12 14\.1 14\.1 12 21\.8 9\.9 14\.1 2\.2 12 9\.9 9\.9Z/u)
+  assert.match(capability, /fill="currentColor"/u)
+  assert.equal(capability.includes('<rect'), false, 'old grid icon must be gone from capability metric')
 })
 
 test('card actions do not occupy a permanent row', () => {

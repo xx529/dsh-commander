@@ -638,8 +638,9 @@ export function toggleBoardFilterValue(
 }
 
 /**
- * Capability badge data for one board card (running/review share the same source:
- * `TaskView.capability` enabled/total). `null` = no usable data, render nothing.
+ * Capability badge data for one board card (all statuses share the same source:
+ * `TaskView.capability`). `total` is used only for visibility/degraded boundaries;
+ * the metric capsule renders `enabled` (selected count) only. `null` = no usable data, render nothing.
  */
 export interface BoardCapabilityBadge {
   enabled: number
@@ -669,9 +670,9 @@ export function boardCapabilityBadge(task: TaskView): BoardCapabilityBadge | nul
   }
 }
 
-/** 能力胶囊的数值文本：已启用/总数；降级且数量为 0 时用「—」占位。 */
+/** 能力胶囊的数值文本：只显示已启用（已选择）数量；降级且数量为 0 时用「—」占位。 */
 export function boardCapabilityCountText(badge: BoardCapabilityBadge): string {
-  return badge.degraded && badge.total === 0 ? '—' : `${badge.enabled}/${badge.total}`
+  return badge.degraded && badge.total === 0 ? '—' : String(badge.enabled)
 }
 
 /** Group snapshot tasks into the five columns (trash excluded; see `trashTasks`). */

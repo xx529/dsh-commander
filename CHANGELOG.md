@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.47 — 2026-12-30
+
+### 返工（能力胶囊：能力面板同源星标 + 只显示已启用数）
+
+- **用户反馈**：图标要使用侧边栏「能力面板」的星形；数字只需显示选择了多少（`4/190` → `4`），不要总数、斜杠、`disabledCount`。
+- **图标**：`BoardMetricIcon kind="capability"` 改为与 `dsh-capability-settings` 侧边栏入口 `CapabilityPanelNavIcon`（`src/client/panel-entry.tsx:56-66`）同源的四角星 path（`viewBox 0 0 24 24`、`fill=currentColor`）；移除旧网格 rect 图标。
+- **数字**：`boardCapabilityCountText(badge)` 只返回 `String(badge.enabled)`（`4/190` → `4`）。`no_capability_selected` 显示 `0`（tooltip 仍标明未选中能力）；degraded 0/0 维持 `—`；degraded 且 enabled>0 显示 enabled；无数据/none 隐藏。`capabilityNeeds` 仍不计入；Host / `capabilities` / `disabledCount` 未改。
+- **文案**：tooltip/aria 改为 `能力 {count} · 派发时由能力面板自动启用的能力数量`，不再含总数/disabled。
+- **验证**：typecheck PASS；全量单测/集成/client 1444/1444；build / build:native / verify-bundle PASS；全量 client harness 45 脚本 / 42 份汇总 / 2380 checks / 0 FAIL；density-unified 30/30、duration-width 408/408。
+- **部署**：仅 Client 改动；安装 v0.5.47 后需手动完全退出并重开 DSH（不自动重启）。
+
 ## 0.5.46 — 2026-12-30
 
 ### 修复（任务卡元信息行补回能力数量）

@@ -1653,27 +1653,29 @@ test('capability badge uses task.capability for running and review alike', () =>
 
 test('capability metric count comes from capabilities summary across statuses; missing data hides it', () => {
   // Host capabilitySummary: enabledCount = capabilities.enabled.length, disabledCount = disabledCount ?? disabled.length。
-  // 示例卡 A：enabled 13 项，disabledCount 177 → 13/190。
+  // 示例卡 A：enabled 13 项，disabledCount 177 → 只显示已启用（已选择）数 13。
   const cardA = boardCapabilityBadge(task({ id: 'a', status: 'running', capability: { status: 'applied', enabledCount: 13, disabledCount: 177 } }))
   assert.ok(cardA !== null)
-  assert.equal(boardCapabilityCountText(cardA), '13/190')
-  // 示例卡 B：enabled 23 项，disabledCount 161 → 23/184。
+  assert.equal(boardCapabilityCountText(cardA), '13')
+  assert.equal(boardCapabilityCountText(cardA).includes('/'), false)
+  // 示例卡 B：enabled 23 项，disabledCount 161 → 只显示 23。
   const cardB = boardCapabilityBadge(task({ id: 'b', status: 'review', capability: { status: 'applied', enabledCount: 23, disabledCount: 161 } }))
   assert.ok(cardB !== null)
-  assert.equal(boardCapabilityCountText(cardB), '23/184')
+  assert.equal(boardCapabilityCountText(cardB), '23')
   // done / proposed 等其它状态同样取 task.capability，不按 status 白名单。
   for (const status of ['draft', 'proposed', 'queued', 'blocked', 'done']) {
     const badge = boardCapabilityBadge(task({ id: status, status, capability: { status: 'applied', enabledCount: 4, disabledCount: 6 } }))
     assert.ok(badge !== null, `${status} should yield a capability badge`)
-    assert.equal(boardCapabilityCountText(badge), '4/10')
+    assert.equal(boardCapabilityCountText(badge), '4')
   }
   // 无能力数据 / none：不渲染（null → 元信息行没有 capability 胶囊）。
   assert.equal(boardCapabilityBadge(task({ id: 'none', status: 'done' })), null)
   assert.equal(boardCapabilityBadge(task({ id: 'none2', status: 'done', capability: null })), null)
   assert.equal(boardCapabilityBadge(task({ id: 'none3', status: 'done', capability: { status: 'none' } })), null)
-  // 降级：数量保留，0 数量用 —；未选中：0/N 仍显示。
+  // 降级：已启用数保留，0 数量用 —；未选中：只显示 0（不再显示总数）。
   assert.equal(boardCapabilityCountText(boardCapabilityBadge(task({ id: 'd', status: 'running', capability: { status: 'fallback', enabledCount: 0, disabledCount: 0, degraded: true } }))!), '—')
-  assert.equal(boardCapabilityCountText(boardCapabilityBadge(task({ id: 'n', status: 'running', capability: { status: 'applied', enabledCount: 0, disabledCount: 8, reason: 'no_capability_selected' } }))!), '0/8')
+  assert.equal(boardCapabilityCountText(boardCapabilityBadge(task({ id: 'n', status: 'running', capability: { status: 'applied', enabledCount: 0, disabledCount: 8, reason: 'no_capability_selected' } }))!), '0')
+  assert.equal(boardCapabilityCountText(boardCapabilityBadge(task({ id: 'dg', status: 'running', capability: { status: 'fallback', enabledCount: 2, disabledCount: 1, degraded: true } }))!), '2')
   // capabilityNeeds 不参与：仅有 capabilityNeeds（草稿提示）而无 capability 数据时仍隐藏。
   assert.equal(boardCapabilityBadge(task({ id: 'needs', status: 'proposed', capability: null, capabilityNeeds: ['a', 'b'] })), null)
 })

@@ -448,12 +448,11 @@ function BoardMetricIcon({ kind, pct }: { kind: Exclude<BoardMetricKind, 'priori
     )
   }
   if (kind === 'capability') {
+    // 与 dsh-capability-settings 侧边栏「能力面板」入口同源：panel-entry.tsx 的 CapabilityPanelNavIcon
+    // （viewBox 0 0 24 24 四角星 path，currentColor）；不另画近似图标。
     return (
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden focusable="false">
-        <rect x="2.4" y="2.4" width="4.4" height="4.4" rx="1" />
-        <rect x="9.2" y="2.4" width="4.4" height="4.4" rx="1" />
-        <rect x="2.4" y="9.2" width="4.4" height="4.4" rx="1" />
-        <rect x="9.2" y="9.2" width="4.4" height="4.4" rx="1" />
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden focusable="false">
+        <path d="M12 2.2 14.1 9.9 21.8 12 14.1 14.1 12 21.8 9.9 14.1 2.2 12 9.9 9.9Z" fill="currentColor" />
       </svg>
     )
   }
@@ -624,13 +623,13 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
     )
   }
   // v0.5.46：能力数量进入 body 指标带（所有有 task.capability 数据的状态卡共用）。
-  // 只取 Host capabilitySummary 投影的 enabled/total；capabilityNeeds 是草稿提示，不计入。
+  // 只取 Host capabilitySummary 投影的已启用（已选择）数量 enabled；不展示总数/disabledCount。
+  // capabilityNeeds 是草稿提示，不计入。
   if (capability !== undefined && capability !== null) {
     const countText = boardCapabilityCountText(capability)
-    const disabled = Math.max(0, capability.total - capability.enabled)
     const countDetail = capability.noSelection
       ? t('task.capabilityNoSelectionHint')
-      : t('task.capabilityCount', { enabled: String(capability.enabled), disabled: String(disabled) })
+      : t('task.capabilityHint')
     const label = capability.noSelection ? t('task.capabilityNoSelection') : t('task.capability')
     const skipped = capability.unclosableCount !== undefined && capability.unclosableCount > 0
       ? ` · ${t('task.capabilitySkipped', { count: String(capability.unclosableCount) })}`
