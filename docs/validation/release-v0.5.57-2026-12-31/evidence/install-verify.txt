@@ -1,0 +1,17 @@
+== installed package.json ==
+name dsh-commander version 0.5.57 scripts.prepare None
+== profile dep spec ==
+20:    "dsh-commander": "https://github.com/xx529/dsh-commander/releases/download/v0.5.57/dsh-commander-0.5.57-release.tgz",
+87:        "dsh-commander"
+== installed file sha ==
+6a7cbd7a02a85b22479d58492bd25907102975b10c1ab02aacee7f1b9adb8784  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+525141c97e1f4029c633e06e7f951f8d7c8301a55d5041e5453e110bad870cb4  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+b4d09555fcfaf0c2a3cd48f9ededb6fe020e917bd8a4e8b46e3b1a07eb0febc0  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/index.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+== compare with repo build ==
+cmp ok lib/client.js
+cmp ok lib/window.js
+cmp ok lib/host/index.js
+cmp ok native/dist/darwin-arm64/dsh-commander-shell
+== installed client contains priority flex fix ==
+1
