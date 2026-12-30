@@ -1,0 +1,14 @@
+--- installed package ---
+name: dsh-commander version: 0.5.50
+scripts.prepare present: false
+profile dep: https://github.com/xx529/dsh-commander/releases/download/v0.5.50/dsh-commander-0.5.50-release.tgz
+--- installed files match repo build ---
+lib/host/index.js: e26494b31da422bdaa5bb2a335253d8c1cc9e2e16cf19ea71291fa3d56af9288
+lib/client.js: d27490c610bcd2a51105e70f30b03c74a603c52c1aa3b4ce3489665a522c9647
+lib/window.js: f454cbeca76e13b0c946e02f454560ae35384ddf9d012a3fd33e9e4638e56f12
+native: ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05
+--- plugin_manager ---
+remove_bundle: changed=true, application=applied, warnings=[]
+install_bundle: enabled=true, changed=true, version=0.5.50, warnings=[], application=restart-required, restartReason=unmanaged-plugin
+--- no automatic restart ---
+DSH was not restarted by the agent.

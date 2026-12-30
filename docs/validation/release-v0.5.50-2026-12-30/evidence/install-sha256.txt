@@ -1,0 +1,8 @@
+d27490c610bcd2a51105e70f30b03c74a603c52c1aa3b4ce3489665a522c9647  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+d27490c610bcd2a51105e70f30b03c74a603c52c1aa3b4ce3489665a522c9647  packages/dsh-commander/lib/client.js
+f454cbeca76e13b0c946e02f454560ae35384ddf9d012a3fd33e9e4638e56f12  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+f454cbeca76e13b0c946e02f454560ae35384ddf9d012a3fd33e9e4638e56f12  packages/dsh-commander/lib/window.js
+e26494b31da422bdaa5bb2a335253d8c1cc9e2e16cf19ea71291fa3d56af9288  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/index.js
+e26494b31da422bdaa5bb2a335253d8c1cc9e2e16cf19ea71291fa3d56af9288  packages/dsh-commander/lib/host/index.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
