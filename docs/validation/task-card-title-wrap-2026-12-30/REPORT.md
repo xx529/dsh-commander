@@ -172,7 +172,11 @@ TaskModal / ArchivePane 本就未受影响，未改。
 
 ## 5. 发布、安装与生效
 
-（见 `docs/validation/release-v0.5.52-2026-12-30/REPORT.md`，发版安装后回填摘要。）
+- 实现提交：`feda1d7144d819ad251455fd4299d8455e45cf75`（`fix(commander): 任务卡标题改回自然换行，去掉 text-wrap: balance — v0.5.52`），已 push `origin/master`。
+- annotated tag `v0.5.52`（tag object `4352256c…` → `feda1d7…`）已 push；GitHub Release <https://github.com/xx529/dsh-commander/releases/tag/v0.5.52>（非 draft / 非 prerelease，3 资产齐全）。
+- 资产：`dsh-commander-0.5.52-release.tgz` `3569bd3e…62a4`（3,354,731 B，已移除 `scripts.prepare`）、`dsh-commander-shell-darwin-arm64` `ad975b38…7e05`、`.sha256` `4b5dd921…fdfe`；下载复算与 Release digest 一致。
+- desktop profile 安装：旧 0.5.51 已备份到 `/tmp/dsh-commander-before-release-0.5.52/dsh-commander`；`remove_bundle` → `applied`；`install_bundle` 返回 `version=0.5.52`、`enabled=true`、`changed=true`、`warnings=[]`、`application=restart-required`、`restartReason=unmanaged-plugin`。安装目录 `cmp` 与仓库构建一致（client `901ef3d0…` / window `856c0c63…` / native `ad975b38…` / host index `e26494b3…`）；`install-live-m0.sh` 只读预检 **PASS**。
+- **未自动重启 DSH**：需要用户手动完全退出并重新打开 DSH 后生效。完整记录见 `docs/validation/release-v0.5.52-2026-12-30/REPORT.md`。
 
 ## 6. 未验证点 / 边界
 
