@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.53 — 2026-12-30
+
+### 调整（任务卡详细↔紧凑切换按钮移到元信息行最后一个 chip 之后）
+
+- **用户批注**：详细 / 紧凑切换按钮从任务卡标题行右上角移到指标胶囊行（`.dshc-card-metrics`）最后一个 chip 后面，紧接其后、同排对齐，UI 样式保持一致。
+- **实现**：`BoardCardMetrics` 新增 `densityToggle` prop，在 `{metrics}` 之后同一 flex-wrap 容器内渲染；`BoardCardDensityToggle` 从 `.dshc-board-card-head` 移入 `.dshc-card-metrics` 作为最后一个子项。`.dshc-board-card-head` 去掉 `position:relative; padding-right:30px` 的按钮槽位（标题可用宽 +30px）；`.dshc-board-card-density-toggle` 去掉绝对定位，新增 `margin:-3px 0` 抵消 26px 对 20px 指标行的高度影响；26×26 / 圆角 6 / 14px 双箭头 / 透明边框与底色 / hover / focus-visible / 常态隐藏 / `hover:none` 常显 / `aria-label` / `aria-expanded` / `data-target-density` 全部保持原样。
+- **换行 / 窄卡**：按钮参与 chip 行的 `flex-wrap`；同排时距末 chip 3px 且垂直居中，放不下时落到下一行左缘。≤208 容器 chip 19px、按钮所在行 20px（+1px）。1440 / 1024 / 明暗 / 强制 164·208·252 无重叠、无溢出、无裁剪；详细⇄紧凑逐卡 chip 数 / 换行 / 几何一致；点击切换仍为同一 DOM 节点、焦点保留、不打开明细。
+- **测试**：typecheck PASS；全量单测 / 集成 / client **1466/1466 PASS**；build / verify-bundle PASS；全量 client harness PASS；新增 `board-density-toggle-chip.mjs` 32/32（含截图同款 42% / 11 / P2 / 10/10 review 卡 before/after 截图）；`board-density-unified.mjs` 30/30；`board-title-wrap.mjs` 的精确换行断言随标题宽 +30px 更新后 18/18。详见 `docs/validation/task-card-density-toggle-after-chip-2026-12-30/REPORT.md`。
+
 ## 0.5.52 — 2026-12-30
 
 ### 修复（任务卡标题被 `text-wrap: balance` 强制配平两行）

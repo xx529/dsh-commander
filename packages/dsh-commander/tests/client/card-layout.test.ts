@@ -179,7 +179,7 @@ test('property grid rows keep titles and ellipsizing text; priority/round moved 
   assert.match(identity, /sessionMatch && sessionGroupSize > 1/u)
 })
 
-test('top row carries action badges in both densities; head carries the title + shared density toggle', () => {
+test('top row carries action badges in both densities; head carries only the title (toggle moved to metrics)', () => {
   const body = cardBody()
   const top = between(body, 'dshc-board-card-top', 'dshc-board-card-head')
   const head = between(body, 'dshc-board-card-head', '<BoardCardMetrics')
@@ -187,7 +187,8 @@ test('top row carries action badges in both densities; head carries the title + 
   assert.match(top, /\{ownerTag\}/u)
   assert.match(top, /\{cardBadges\}/u)
   assert.doesNotMatch(head, /cardBadges/u)
-  assert.match(head, /<BoardCardDensityToggle/u)
+  assert.match(head, /dshc-board-card-title/u)
+  assert.doesNotMatch(head, /<BoardCardDensityToggle/u)
   assert.equal(body.includes('dshc-board-card-compact-workspace'), false)
   assert.equal(body.includes('BoardActivityCompact'), false)
   for (const tone of ['pending', 'continue', 'queued']) {
@@ -352,15 +353,25 @@ test('per-card density feeds the motion signature while global density keeps res
   assert.match(between(SOURCE, 'useBoardMotion({', '})'), /resetKey:\s*density/u)
 })
 
-test('per-card density toggle is one shared node in the title row (same DOM node both densities)', () => {
+test('per-card density toggle is one shared node inside the metrics strip, rendered after the last chip', () => {
   const body = cardBody()
-  const head = between(body, 'dshc-board-card-head', '<BoardCardMetrics')
   assert.equal((body.match(/<BoardCardDensityToggle/gu) ?? []).length, 1)
-  assert.match(head, /<BoardCardDensityToggle\s+target=\{densityTarget\}/u)
+  const metricsAt = body.indexOf('<BoardCardMetrics')
+  const toggleAt = body.indexOf('<BoardCardDensityToggle')
+  const compactGuard = body.indexOf('{compact ? null : (')
+  assert.ok(metricsAt >= 0 && toggleAt > metricsAt && toggleAt < compactGuard, 'toggle must be passed to BoardCardMetrics (shared by both densities)')
+  assert.match(body, /<BoardCardDensityToggle\s+target=\{densityTarget\}/u)
+  assert.match(body, /densityToggle=\{\(/u)
   assert.equal(body.includes('floating'), false)
   assert.equal(body.includes('dshc-board-card-action-sep'), false)
-  assert.match(body, /<BoardCardDensityToggle\s+target=\{densityTarget\}/u)
   assert.equal((body.match(/onClick=\{\(\) => \{ toggleCardDensity\(task\.id\) \}\}/gu) ?? []).length, 1)
+  // BoardCardMetrics 把 {densityToggle} 放在 {metrics} 之后，同一个 .dshc-card-metrics 容器内。
+  const metricsFn = between(SOURCE, 'function BoardCardMetrics', 'function BoardWorkspaceMultiSelect')
+  assert.match(metricsFn, /className="dshc-card-metrics"/u)
+  const metricsSlot = metricsFn.indexOf('{metrics}')
+  const toggleSlot = metricsFn.indexOf('{densityToggle}', metricsSlot + 1)
+  assert.ok(metricsSlot >= 0 && toggleSlot > metricsSlot, 'densityToggle must render after {metrics} inside .dshc-card-metrics')
+  assert.match(metricsFn, /densityToggle\?: ReactNode/u)
   // 按钮本身：语义 label、目标形态 data 属性、阻止冒泡（不打开详情）。
   assert.match(SOURCE, /data-action="toggle-density"/u)
   assert.match(SOURCE, /data-target-density=\{target\}/u)

@@ -4,7 +4,7 @@
  *
  * 断言：
  *   1. 默认详细：筛选栏右侧有「详细 | 紧凑」分段控件，卡片仍是三段身份 + 底行。
- *   2. 单卡切换：两种密度共用标题行右端的同一个密度按钮（v0.5.45）；只改该卡，顶部仍按
+ *   2. 单卡切换：两种密度共用指标行末（最后一个 chip 之后）的同一个密度按钮（v0.5.53）；只改该卡，顶部仍按
  *      全局基准高亮（无混合 pill），点击不会打开详情/触发筛选。
  *   3. 全局重置：顶部「详细 / 紧凑」清空全部覆盖，所有卡统一形态。
  *   4. 覆盖持久化：`dshc:board-density-overrides:v1` 按 taskId 保存；重新挂载保留。
@@ -212,10 +212,14 @@ check('review card starts unread before the density switch',
   reviewCardBefore?.getAttribute('data-unread') === 'true')
 
 // ---- 2. per-card toggle: detailed → compact → detailed --------------------
-const detailedDensityButton = cardButton(main.container, 't_p', '.dshc-board-card-head [data-action="toggle-density"]')
-check('detailed card anchors the collapse toggle at the title-row right edge (not the action row)',
+const detailedDensityButton = cardButton(main.container, 't_p', '.dshc-card-metrics [data-action="toggle-density"]')
+check('detailed card places the collapse toggle last in the metrics strip, right after the last chip (not the action row)',
   detailedDensityButton !== null
-  && cardOf(main.container, 't_p')?.querySelector('.dshc-board-card-head [data-action="toggle-density"]') === detailedDensityButton
+  && cardOf(main.container, 't_p')?.querySelector('.dshc-card-metrics [data-action="toggle-density"]') === detailedDensityButton
+  && detailedDensityButton.parentElement?.classList.contains('dshc-card-metrics') === true
+  && detailedDensityButton.parentElement?.lastElementChild === detailedDensityButton
+  && detailedDensityButton.previousElementSibling?.classList.contains('dshc-card-metric') === true
+  && cardOf(main.container, 't_p')?.querySelector('.dshc-board-card-head [data-action="toggle-density"]') === null
   && cardOf(main.container, 't_p')?.querySelector('.dshc-board-card-actions [data-action="toggle-density"]') === null
   && detailedDensityButton?.getAttribute('aria-expanded') === 'true')
 check('detailed toggle targets compact with a Chinese tooltip',
@@ -238,12 +242,14 @@ check('single-card override is persisted by task id',
   overridesOf().t_p === 'compact', JSON.stringify(overridesOf()))
 const floatingExpand = cardButton(main.container, 't_p', '.dshc-board-card-density-toggle[data-action="toggle-density"]')
 check('density toggle keeps the same DOM node after switching density', floatingExpand === detailedDensityButton)
-check('compact card exposes the same title-row expand button',
+check('compact card exposes the same metrics-row expand button, last after the last chip',
   floatingExpand !== null
   && floatingExpand?.getAttribute('data-target-density') === 'detailed'
   && floatingExpand?.getAttribute('aria-label') === '展开为详细卡'
   && floatingExpand?.getAttribute('aria-expanded') === 'false'
-  && floatingExpand?.closest('.dshc-board-card-head') !== null,
+  && floatingExpand?.closest('.dshc-card-metrics') !== null
+  && floatingExpand?.parentElement?.lastElementChild === floatingExpand
+  && floatingExpand?.previousElementSibling?.classList.contains('dshc-card-metric') === true,
   floatingExpand?.getAttribute('aria-label') ?? 'missing')
 await act(async () => { floatingExpand.focus() })
 check('compact density button is keyboard reachable', document.activeElement === floatingExpand)
@@ -257,7 +263,7 @@ check('compact card toggle back restores detailed and clears the override',
   JSON.stringify(overridesOf()))
 
 // 再来一次，验证顶部「详细」一键清空覆盖。
-await click(cardButton(main.container, 't_p', '.dshc-board-card-head [data-action="toggle-density"]'))
+await click(cardButton(main.container, 't_p', '.dshc-card-metrics [data-action="toggle-density"]'))
 await click(detailedOption(main.container))
 check('global detailed resets every card and clears all overrides',
   cardsOf(main.container).every(card => card.getAttribute('data-density') === 'detailed')
@@ -386,7 +392,7 @@ check('sidebar toggle syncs the main board instance',
 check('main board returns to detailed rows after sync',
   remount2.container.querySelector('.dshc-board-card .dshc-board-card-identity-row') !== null)
 // 单卡覆盖也要跨主面板/侧栏同步。
-await click(cardButton(sidebar.container, 't_b', '.dshc-board-card-head [data-action="toggle-density"]'))
+await click(cardButton(sidebar.container, 't_b', '.dshc-card-metrics [data-action="toggle-density"]'))
 check('sidebar single-card override syncs the main board; both tops stay on detailed',
   densityOfCard(sidebar.container, 't_b') === 'compact'
   && densityOfCard(remount2.container, 't_b') === 'compact'

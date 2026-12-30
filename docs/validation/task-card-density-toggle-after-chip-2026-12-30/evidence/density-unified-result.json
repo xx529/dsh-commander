@@ -1,0 +1,1468 @@
+{
+  "viewport": {},
+  "summaries": {
+    "forced-164": {
+      "detailedHeights": [
+        196,
+        222,
+        222,
+        322,
+        217,
+        388,
+        282,
+        196
+      ],
+      "compactHeights": [
+        119,
+        145,
+        145,
+        163,
+        119,
+        167,
+        145,
+        119
+      ],
+      "cardWidth": 164
+    },
+    "forced-208": {
+      "detailedHeights": [
+        196,
+        196,
+        196,
+        302,
+        198,
+        313,
+        256,
+        196
+      ],
+      "compactHeights": [
+        119,
+        119,
+        119,
+        141,
+        100,
+        119,
+        119,
+        119
+      ],
+      "cardWidth": 208
+    },
+    "forced-252": {
+      "detailedHeights": [
+        198,
+        198,
+        198,
+        301,
+        199,
+        325,
+        245,
+        198
+      ],
+      "compactHeights": [
+        121,
+        121,
+        121,
+        144,
+        101,
+        121,
+        101,
+        121
+      ],
+      "cardWidth": 252
+    },
+    "1440-dark": {
+      "detailedHeights": [
+        198,
+        198,
+        198,
+        301,
+        199,
+        325,
+        245,
+        198
+      ],
+      "compactHeights": [
+        121,
+        121,
+        121,
+        144,
+        101,
+        121,
+        101,
+        121
+      ],
+      "detailedAvg": 232.8,
+      "compactAvg": 118.9,
+      "anchors": [
+        "157.78/84/26",
+        "109.89/84/26",
+        "157.8/107/26",
+        "116.73/64/26",
+        "68.66/84/26",
+        "109.89/64/26",
+        "109.88/84/26"
+      ],
+      "flagsRight": [
+        13
+      ]
+    },
+    "1024-dark": {
+      "detailedHeights": [
+        196,
+        222,
+        222,
+        322,
+        217,
+        374,
+        282,
+        196
+      ],
+      "compactHeights": [
+        119,
+        145,
+        145,
+        163,
+        119,
+        167,
+        145,
+        119
+      ]
+    }
+  },
+  "checks": [
+    {
+      "name": "1440 detailed renders 8 cards / 6 statuses",
+      "ok": true
+    },
+    {
+      "name": "1440 detailed heights 198–325 (with capability chip: running 278 → 301)",
+      "ok": true
+    },
+    {
+      "name": "1440 detailed: toggle is last in .dshc-card-metrics after the last chip, 26×26, same-row gap 3 or wrapped left",
+      "ok": true
+    },
+    {
+      "name": "1440 detailed flags right inset = baseline 13px on all flagged cards",
+      "ok": true
+    },
+    {
+      "name": "1440 detailed: no horizontal overflow / descendant clip / flag-anchor overlap; metrics row height not grown",
+      "ok": true
+    },
+    {
+      "name": "single-card toggle result: card top & anchor screen bbox unchanged (Δ=0), height 301 → 144",
+      "ok": true
+    },
+    {
+      "name": "single-card compact does not move cards below or other columns in that snapshot",
+      "ok": true
+    },
+    {
+      "name": "post-toggle compact card hides the body & keeps top/head/metrics",
+      "ok": true
+    },
+    {
+      "name": "1440 compact heights 101–144 (with capability chip)",
+      "ok": true
+    },
+    {
+      "name": "1440 compact keeps top + head + metrics on all cards; hides the rest",
+      "ok": true
+    },
+    {
+      "name": "anchor card-relative bbox identical per card detailed ⇄ compact (max Δ = 0)",
+      "ok": true
+    },
+    {
+      "name": "1440 compact: toggle is last in .dshc-card-metrics after the last chip, 26×26, same-row gap 3 or wrapped left",
+      "ok": true
+    },
+    {
+      "name": "1440 compact flags right inset stays 13 (not shifted by the density button)",
+      "ok": true
+    },
+    {
+      "name": "detailed & compact share container styles (padding 12 / gap 6 / radius 10 / same title font)",
+      "ok": true
+    },
+    {
+      "name": "1440 compact: no horizontal overflow / descendant clip / metric overlap; metrics row height not grown",
+      "ok": true
+    },
+    {
+      "name": "compact keeps the exact same metric counts per card (review-1 = context+capability+priority+verdict = 4)",
+      "ok": true
+    },
+    {
+      "name": "light theme: detailed/compact heights & toggle placement equal dark-theme layout",
+      "ok": true
+    },
+    {
+      "name": "1024 detailed heights 196–374 / compact 119–167 (≤208: chip 19px, toggle line 20px → +1px)",
+      "ok": true
+    },
+    {
+      "name": "1024: toggle is last in .dshc-card-metrics after the last chip, 26×26, same-row gap 3 or wrapped left; equal per card in both densities",
+      "ok": true
+    },
+    {
+      "name": "1024 flags right inset still 13 / no overlap with anchor",
+      "ok": true
+    },
+    {
+      "name": "1024 title steps down to 14/19 and compact equals detailed",
+      "ok": true
+    },
+    {
+      "name": "1024: no horizontal overflow / descendant clip / metric overlap; metrics row height = chips-only layout",
+      "ok": true
+    },
+    {
+      "name": "forced width 164: card width ≈ 164px, compact < detailed, no overflow",
+      "ok": true
+    },
+    {
+      "name": "forced width 164: toggle is last in .dshc-card-metrics after the last chip, 26×26, same-row 3px or wrapped left, equal across densities",
+      "ok": true
+    },
+    {
+      "name": "forced width 164: title 14/19 (≤208 container query)",
+      "ok": true
+    },
+    {
+      "name": "forced width 208: card width ≈ 208px, compact < detailed, no overflow",
+      "ok": true
+    },
+    {
+      "name": "forced width 208: toggle is last in .dshc-card-metrics after the last chip, 26×26, same-row 3px or wrapped left, equal across densities",
+      "ok": true
+    },
+    {
+      "name": "forced width 208: title 14/19 (≤208 container query)",
+      "ok": true
+    },
+    {
+      "name": "forced width 252: card width ≈ 252px, compact < detailed, no overflow",
+      "ok": true
+    },
+    {
+      "name": "forced width 252: toggle is last in .dshc-card-metrics after the last chip, 26×26, same-row 3px or wrapped left, equal across densities",
+      "ok": true
+    }
+  ],
+  "shots": [
+    "after-detailed-1440-dark.png",
+    "after-compact-1440-dark.png",
+    "after-detailed-1440-light.png",
+    "after-compact-1440-light.png",
+    "after-detailed-1024-dark.png",
+    "after-compact-1024-dark.png"
+  ],
+  "cards": {
+    "detailed1440": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 68.61,
+          "y": 84,
+          "w": 26,
+          "h": 26,
+          "right": 157.78,
+          "top": 84,
+          "cx": 81.61,
+          "cy": 97
+        },
+        "anchorAbs": {
+          "x": 97.61,
+          "y": 187,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 42,
+          "y": 190,
+          "w": 226.39,
+          "h": 21
+        },
+        "lastChipCy": 200,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 21,
+        "chipHeight": 22,
+        "lineCount": 1,
+        "metricsHeightDelta": 0,
+        "flags": null,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 2,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "detailed",
+        "rect": {
+          "x": 29,
+          "y": 309,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 68.61,
+          "y": 84,
+          "w": 26,
+          "h": 26,
+          "right": 157.78,
+          "top": 84,
+          "cx": 81.61,
+          "cy": 97
+        },
+        "anchorAbs": {
+          "x": 97.61,
+          "y": 393,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 42,
+          "y": 396,
+          "w": 226.39,
+          "h": 21
+        },
+        "lastChipCy": 406,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 21,
+        "chipHeight": 22,
+        "lineCount": 1,
+        "metricsHeightDelta": 0,
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 46,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 2,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 103,
+          "w": 252.41,
+          "h": 198
+        },
+        "anchor": {
+          "x": 116.52,
+          "y": 84,
+          "w": 26,
+          "h": 26,
+          "right": 109.89,
+          "top": 84,
+          "cx": 129.52,
+          "cy": 97
+        },
+        "anchorAbs": {
+          "x": 427.91,
+          "y": 187,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 324.39,
+          "y": 190,
+          "w": 226.41,
+          "h": 21
+        },
+        "lastChipCy": 200,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 21,
+        "chipHeight": 22,
+        "lineCount": 1,
+        "metricsHeightDelta": 0,
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 46,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 3,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "detailed",
+        "rect": {
+          "x": 311.39,
+          "y": 309,
+          "w": 252.41,
+          "h": 301
+        },
+        "anchor": {
+          "x": 68.61,
+          "y": 107,
+          "w": 26,
+          "h": 26,
+          "right": 157.8,
+          "top": 107,
+          "cx": 81.61,
+          "cy": 120
+        },
+        "anchorAbs": {
+          "x": 380,
+          "y": 416,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 324.39,
+          "y": 396,
+          "w": 226.41,
+          "h": 44
+        },
+        "lastChipCy": 429,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 44,
+        "chipHeight": 22,
+        "lineCount": 2,
+        "metricsHeightDelta": 0,
+        "flags": null,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": false,
+          "timeline": true,
+          "activity": true,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 6,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "detailed",
+        "rect": {
+          "x": 593.8,
+          "y": 103,
+          "w": 252.39,
+          "h": 199
+        },
+        "anchor": {
+          "x": 109.66,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 116.73,
+          "top": 64,
+          "cx": 122.66,
+          "cy": 77
+        },
+        "anchorAbs": {
+          "x": 703.45,
+          "y": 167,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 606.8,
+          "y": 170,
+          "w": 226.39,
+          "h": 21
+        },
+        "lastChipCy": 180,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 21,
+        "chipHeight": 22,
+        "lineCount": 1,
+        "metricsHeightDelta": 0,
+        "flags": null,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 3,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 876.19,
+          "y": 103,
+          "w": 252.41,
+          "h": 325
+        },
+        "anchor": {
+          "x": 157.75,
+          "y": 84,
+          "w": 26,
+          "h": 26,
+          "right": 68.66,
+          "top": 84,
+          "cx": 170.75,
+          "cy": 97
+        },
+        "anchorAbs": {
+          "x": 1033.94,
+          "y": 187,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 889.19,
+          "y": 190,
+          "w": 226.41,
+          "h": 21
+        },
+        "lastChipCy": 200,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 21,
+        "chipHeight": 22,
+        "lineCount": 1,
+        "metricsHeightDelta": 0,
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 36,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": true,
+          "timeline": false,
+          "activity": false,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 4,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "detailed",
+        "rect": {
+          "x": 876.19,
+          "y": 436,
+          "w": 252.41,
+          "h": 245
+        },
+        "anchor": {
+          "x": 116.52,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 109.89,
+          "top": 64,
+          "cx": 129.52,
+          "cy": 77
+        },
+        "anchorAbs": {
+          "x": 992.7,
+          "y": 500,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 889.19,
+          "y": 503,
+          "w": 226.41,
+          "h": 21
+        },
+        "lastChipCy": 513,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 21,
+        "chipHeight": 22,
+        "lineCount": 1,
+        "metricsHeightDelta": 0,
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 36,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": true,
+          "timeline": false,
+          "activity": false,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 3,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "detailed",
+        "rect": {
+          "x": 1158.59,
+          "y": 103,
+          "w": 252.39,
+          "h": 198
+        },
+        "anchor": {
+          "x": 116.52,
+          "y": 84,
+          "w": 26,
+          "h": 26,
+          "right": 109.88,
+          "top": 84,
+          "cx": 129.52,
+          "cy": 97
+        },
+        "anchorAbs": {
+          "x": 1275.11,
+          "y": 187,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 1171.59,
+          "y": 190,
+          "w": 226.39,
+          "h": 21
+        },
+        "lastChipCy": 200,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 21,
+        "chipHeight": 22,
+        "lineCount": 1,
+        "metricsHeightDelta": 0,
+        "flags": null,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": true,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": true,
+          "actions": true,
+          "legacyCompact": false
+        },
+        "metrics": 3,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      }
+    ],
+    "compact1440": [
+      {
+        "id": "t-proposed-1",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 103,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 68.61,
+          "y": 84,
+          "w": 26,
+          "h": 26,
+          "right": 157.78,
+          "top": 84,
+          "cx": 81.61,
+          "cy": 97
+        },
+        "anchorAbs": {
+          "x": 97.61,
+          "y": 187,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 42,
+          "y": 190,
+          "w": 226.39,
+          "h": 21
+        },
+        "lastChipCy": 200,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 21,
+        "chipHeight": 22,
+        "lineCount": 1,
+        "metricsHeightDelta": 0,
+        "flags": null,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 2,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-proposed-2",
+        "status": "proposed",
+        "density": "compact",
+        "rect": {
+          "x": 29,
+          "y": 232,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 68.61,
+          "y": 84,
+          "w": 26,
+          "h": 26,
+          "right": 157.78,
+          "top": 84,
+          "cx": 81.61,
+          "cy": 97
+        },
+        "anchorAbs": {
+          "x": 97.61,
+          "y": 316,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 42,
+          "y": 319,
+          "w": 226.39,
+          "h": 21
+        },
+        "lastChipCy": 329,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 21,
+        "chipHeight": 22,
+        "lineCount": 1,
+        "metricsHeightDelta": 0,
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 46,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 2,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-queued",
+        "status": "queued",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 103,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 116.52,
+          "y": 84,
+          "w": 26,
+          "h": 26,
+          "right": 109.89,
+          "top": 84,
+          "cx": 129.52,
+          "cy": 97
+        },
+        "anchorAbs": {
+          "x": 427.91,
+          "y": 187,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 324.39,
+          "y": 190,
+          "w": 226.41,
+          "h": 21
+        },
+        "lastChipCy": 200,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 21,
+        "chipHeight": 22,
+        "lineCount": 1,
+        "metricsHeightDelta": 0,
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 46,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 3,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-running",
+        "status": "running",
+        "density": "compact",
+        "rect": {
+          "x": 311.39,
+          "y": 232,
+          "w": 252.41,
+          "h": 144
+        },
+        "anchor": {
+          "x": 68.61,
+          "y": 107,
+          "w": 26,
+          "h": 26,
+          "right": 157.8,
+          "top": 107,
+          "cx": 81.61,
+          "cy": 120
+        },
+        "anchorAbs": {
+          "x": 380,
+          "y": 339,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 324.39,
+          "y": 319,
+          "w": 226.41,
+          "h": 44
+        },
+        "lastChipCy": 352,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 44,
+        "chipHeight": 22,
+        "lineCount": 2,
+        "metricsHeightDelta": 0,
+        "flags": null,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 6,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-blocked",
+        "status": "blocked",
+        "density": "compact",
+        "rect": {
+          "x": 593.8,
+          "y": 103,
+          "w": 252.39,
+          "h": 101
+        },
+        "anchor": {
+          "x": 109.66,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 116.73,
+          "top": 64,
+          "cx": 122.66,
+          "cy": 77
+        },
+        "anchorAbs": {
+          "x": 703.45,
+          "y": 167,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 606.8,
+          "y": 170,
+          "w": 226.39,
+          "h": 21
+        },
+        "lastChipCy": 180,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 21,
+        "chipHeight": 22,
+        "lineCount": 1,
+        "metricsHeightDelta": 0,
+        "flags": null,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 3,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-1",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 103,
+          "w": 252.41,
+          "h": 121
+        },
+        "anchor": {
+          "x": 157.75,
+          "y": 84,
+          "w": 26,
+          "h": 26,
+          "right": 68.66,
+          "top": 84,
+          "cx": 170.75,
+          "cy": 97
+        },
+        "anchorAbs": {
+          "x": 1033.94,
+          "y": 187,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 889.19,
+          "y": 190,
+          "w": 226.41,
+          "h": 21
+        },
+        "lastChipCy": 200,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 21,
+        "chipHeight": 22,
+        "lineCount": 1,
+        "metricsHeightDelta": 0,
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 36,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 4,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-review-2",
+        "status": "review",
+        "density": "compact",
+        "rect": {
+          "x": 876.19,
+          "y": 232,
+          "w": 252.41,
+          "h": 101
+        },
+        "anchor": {
+          "x": 116.52,
+          "y": 64,
+          "w": 26,
+          "h": 26,
+          "right": 109.89,
+          "top": 64,
+          "cx": 129.52,
+          "cy": 77
+        },
+        "anchorAbs": {
+          "x": 992.7,
+          "y": 296,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 889.19,
+          "y": 299,
+          "w": 226.41,
+          "h": 21
+        },
+        "lastChipCy": 309,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 21,
+        "chipHeight": 22,
+        "lineCount": 1,
+        "metricsHeightDelta": 0,
+        "flags": {
+          "right": 13,
+          "top": 13,
+          "w": 36,
+          "h": 22,
+          "overlapAnchor": false
+        },
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 3,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.41
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      },
+      {
+        "id": "t-done-1",
+        "status": "done",
+        "density": "compact",
+        "rect": {
+          "x": 1158.59,
+          "y": 103,
+          "w": 252.39,
+          "h": 121
+        },
+        "anchor": {
+          "x": 116.52,
+          "y": 84,
+          "w": 26,
+          "h": 26,
+          "right": 109.88,
+          "top": 84,
+          "cx": 129.52,
+          "cy": 97
+        },
+        "anchorAbs": {
+          "x": 1275.11,
+          "y": 187,
+          "w": 26,
+          "h": 26
+        },
+        "metricsAbs": {
+          "x": 1171.59,
+          "y": 190,
+          "w": 226.39,
+          "h": 21
+        },
+        "lastChipCy": 200,
+        "toggleInMetrics": true,
+        "toggleLast": true,
+        "togglePrevIsLastChip": true,
+        "sameRow": true,
+        "wrapped": false,
+        "gapAfterLast": 3,
+        "metricsHeight": 21,
+        "chipHeight": 22,
+        "lineCount": 1,
+        "metricsHeightDelta": 0,
+        "flags": null,
+        "has": {
+          "top": true,
+          "head": true,
+          "metrics": true,
+          "identity": false,
+          "review": false,
+          "timeline": false,
+          "activity": false,
+          "foot": false,
+          "actions": false,
+          "legacyCompact": false
+        },
+        "metrics": 3,
+        "metricOverlap": 0,
+        "style": {
+          "padding": "12px",
+          "gap": "6px",
+          "radius": "10px",
+          "bg": "rgb(27, 30, 35)",
+          "borderTop": "1px",
+          "titleFont": "15px",
+          "titleLine": "20px",
+          "titleWeight": "600",
+          "titleWidth": 226.39
+        },
+        "overflowX": 0,
+        "descendantOverflow": 0
+      }
+    ]
+  }
+}

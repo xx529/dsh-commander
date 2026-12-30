@@ -135,12 +135,12 @@ test('only the rail remains: absolutely positioned, no geometry change, header t
   assert.match(top, /gap:\s*3px 6px;/u)
   assert.match(top, /min-height:\s*24px;/u)
   assert.doesNotMatch(top, /(?:^|[\s;])(?:margin|padding):/u)
-  // v0.5.45：标题行成为密度按钮的定位上下文（position:relative + 右侧 30px 槽位），
-  // 但依旧没有任何 header 着色伪元素（上面的 ::before 断言）。
+  // v0.5.53：密度按钮移入指标行后，标题行不再是定位上下文、也不再预留右侧 30px 槽位；
+  // 依旧没有任何 header 着色伪元素（上面的 ::before 断言）。
   const head = block(STYLES, '.dshc-board-card-head')
-  assert.match(head, /position:\s*relative;/u)
+  assert.doesNotMatch(head, /position:\s*relative;/u)
   assert.match(head, /align-items:\s*flex-start;/u)
-  assert.match(head, /padding-right:\s*30px;/u)
+  assert.doesNotMatch(head, /padding-right:/u)
   assert.equal(STYLES.includes('.dshc-board-card-compact-workspace'), false)
   // 标题行继续沿用原来的字号与行高。
   assert.match(block(STYLES, '.dshc-board-card-title'), /font-size:\s*13\.5px;/u)

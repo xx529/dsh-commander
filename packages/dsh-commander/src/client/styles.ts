@@ -914,9 +914,9 @@ ${BOARD_COLOR_CSS_DARK}
   flex-wrap: wrap; justify-content: flex-end; align-content: flex-end; gap: 3px; height: auto; min-height: 22px;
 }
 .dshc-board-card-top .dshc-board-card-flags[data-flag-count='5'] { display: grid; grid-template-columns: repeat(3, auto); justify-content: end; }
-/* 标题行：两种密度共用同一套字体。右侧 30px 槽位放统一的密度按钮（26 + 4 间距），
-   按钮右缘与顶行状态徽标共用同一条右对齐线。 */
-.dshc-board-card-head { position: relative; display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding-right: 30px; }
+/* 标题行：两种密度共用同一套字体。密度按钮已移至指标胶囊行末（紧跟最后一个 chip），
+   标题行不再为按钮预留右侧槽位；外来会话卡也共用此容器。 */
+.dshc-board-card-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .dshc-board-card-title {
   flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; line-height: var(--dshc-board-title-line);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
@@ -1415,13 +1415,13 @@ ${WORKSPACE_CARD_TONE_CSS_LIGHT}
   .dshc-board-card-icon svg { width: 12px; height: 12px; }
   .dshc-board-card-action-sep { margin: 0 2px; }
 }
-/* 单卡密度按钮（密度统一）：详细 / 紧凑共用同一 DOM 节点，挂在标题行右端。
-   绝对定位于 head 的 padding box：top:-3px; right:0; 26×26 → 距卡片外框 right 13 / top 38（1440）。
-   顶行 padding-right 归零：状态徽标右缘恢复基线 13px，不再被槽位挤偏。 */
+/* 单卡密度按钮（密度统一）：详细 / 紧凑共用同一 DOM 节点，作为 .dshc-card-metrics
+   的最后一个 flex 子项，紧跟最后一个 chip 之后并随 chip 行 flex-wrap 换行。
+   26×26 比 20px 的 chip 高，用 ±3px 负外边距保持行高 20px 不变、图标与末 chip 垂直居中对齐。
+   视觉 token（圆角 6 / 1px 透明边框 / 14px 双箭头 / hover 底色 / focus 环 / 常态隐藏）保持原样。 */
 .dshc-board-card-density-toggle {
-  position: absolute; top: -3px; right: 0; z-index: 3;
   display: inline-flex; align-items: center; justify-content: center; flex: none;
-  box-sizing: border-box; width: 26px; height: 26px; padding: 0;
+  box-sizing: border-box; width: 26px; height: 26px; margin: -3px 0; padding: 0;
   border: 1px solid transparent; border-radius: 6px;
   background: transparent; color: var(--dsw-alias-label-tertiary); cursor: pointer;
   opacity: 0; pointer-events: none;
@@ -3892,7 +3892,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   font-size: 15px;
   line-height: 20px;
   font-weight: 600;
-  /* 标题自然换行：首行填满卡片可用宽度（已扣除右侧 30px 密度按钮槽），只有真正放不下才折行，
+  /* 标题自然换行：首行填满卡片可用宽度，只有真正放不下才折行，
      不再强制两行等长（v0.5.28 的平衡规则会把截图里的标题配平成两行）。
      两行截断仍由基础规则 -webkit-line-clamp: 2 兜底，超长标题保持 2 行 + 省略号。 */
 }

@@ -47,6 +47,7 @@ const scripts = [
   { name: 'board-card.mjs', args: [clientPath] },
   { name: 'board-density.mjs', args: [clientPath] },
   { name: 'board-density-unified.mjs', args: [clientPath] },
+  { name: 'board-density-toggle-chip.mjs', args: [clientPath] },
   { name: 'board-title-wrap.mjs', args: [clientPath] },
   { name: 'board-work-timeline.mjs', args: [clientPath] },
   { name: 'board-conclusion-tags.mjs', args: [clientPath] },

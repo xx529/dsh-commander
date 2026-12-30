@@ -19,6 +19,9 @@
 | `board-filter-scroll.mjs` | 用户截图场景（待派发 2 → 待验收 10/筛选后 6、已验收 15/筛选后 6）列内滚动 + 多维筛选：被列滚动区/横向容器裁剪但仍留在 DOM 的卡片不画线；滚动到底部/中间/恢复顶部、工作区/需求/优先级/时间筛选、隐藏列恢复、容器高度/列宽变化、动效结束后按实际可见卡片重算且坐标对齐（无悬空线） | 42 |
 | `board-keyword-hide.mjs` | 看板关键词模糊匹配 + 整列隐藏泳道：标题/需求/会话标题（含 `workSessions` 索引兜底）命中、大小写不敏感、中文子串、与工作区 AND、清空筛选、inline 高亮；隐藏按钮让整列（含列头）消失、grid 轨道减少、列计数/筛选语义不变、「已隐藏 N 列（列名）· 恢复」一键恢复、localStorage v2 持久化、重新挂载后保持 | 54 |
 | `board-density.mjs` | 全局 + 单卡密度：默认详细、单卡折叠/展开只改该卡、顶部按全局基准高亮（单卡覆盖不改顶部选中态、无 pill）、全局一键重置覆盖、覆盖表按 taskId 持久化、重挂载保留、主面板/侧栏同步、紧凑按钮键盘可达、点击不打开详情 | 42 |
+| `board-density-unified.mjs` | 密度统一（v0.5.45；v0.5.53 起按钮移至指标行末）：jsdom 三份快照 + 无头 Chrome 量 detailed/compact/override 的真实几何、容器 token、宽度带、无溢出/重叠 | 30 |
+| `board-density-toggle-chip.mjs` | 密度按钮移到指标行最后一个 chip 之后（v0.5.53）：jsdom 结构/点击切换/同节点 + Chrome 间距/换行/hover 显隐/1440·1024·164·208·252 无溢出 + before/after 截图（含截图同款 42%/11/P2/10/10 review 卡） | 32 |
+| `board-title-wrap.mjs` | 标题自然换行（v0.5.52）：no text-wrap balance/pretty、首行填满可用宽、两行 clamp、长标题省略、窄卡/明暗/两密度无溢出 | 18 |
 | `board-activity-shot.mjs` | 运行中卡片实时活动：默认一行折叠（icon + 工具名/摘要/耗时）、点击展开最近 5 条/再点/点外部/Esc 收起、已完成时间冻结而进行中每秒递增、缺 endTime 不显示时间、新 tool 入场 `data-fresh`、`prefers-reduced-motion` 直接跳变、紧凑卡单行脉冲点+工具名、queued 卡无活动块；**状态只由 icon 表达**（折叠/展开都不渲染「执行中/完成/失败」文字，icon 带 aria-label）；**展开列表已完成行必须是勾、不得是转圈**，running→done 的 `task.updated` 到达后 icon 立即切换且耗时冻结；**description 优先**与展开混排；icon→工具名间距 `getComputedStyle(...).columnGap === 6px`（复用身份行变量）；输出折叠/展开/过渡帧/前后对照 HTML | — |
 | `attention.mjs` | jsdom 加载真实 `lib/window.js`（`role=bubble`）+ 多卡平铺：审批完整原因/工具/命令、黄色主题、提问完整题干/单选自动跳题/多选/末题提交、派发取消、B 卡头/图标/命令标签/标题换行、无展开/card、悬停不灭卡、有卡 hover 输入/提交/离开只收输入、6px 紧间距、卡/输入同宽、1–3 卡不压扁/紧凑、每题自由输入/草稿、打开会话/失败提示、m/n+三色点、末题无跳过、派发目标/候选/自定义入口、超时自动移除、会话下拉 | 52 |
 | `approval-reject.mjs` | 审批拒绝一次点击只发一次 POST 并收卡（平铺）；无「确认允许/确认拒绝」 | 5 |
@@ -175,9 +178,11 @@ before 对照：同一脚本加 `DSH_COMMANDER_VIEW_TABS_BEFORE=1` 只记录旧�
 
 `board-density-unified.mjs`：真实 `lib/client.js` + jsdom 生成 detailed / compact / 单卡 override 三份生产快照，
 再由无头 Chrome 量真实几何。断言：紧凑共享 顶行 + 标题 + 指标胶囊行、其余正文不渲染；1440 详细 198–325 /
-紧凑 101–121，1024 详细 215–351 / 紧凑 118–144；两密度锚点逐卡相同（1440 全部 right13/top38/26×26；
-1024 right13，top38 或 64 随顶行 48px 换行；Δ=0）；顶行 flags 右缘 13px（与无按钮基线一致）；同一 override
-快照证明单卡切换到紧凑后锚点 bbox 不动、卡片高度 278→121；1440/1024 × 明暗 × 164/208/252 强制宽：
+紧凑 101–144，1024 详细 196–374 / 紧凑 119–167（≤208 时 chip 19px、按钮所在行 20px → +1px）；
+v0.5.53 起按钮在 `.dshc-card-metrics` 末尾、紧跟最后一个 chip：1440 全部同排 3px 居中 / 放不下时随
+flex-wrap 落到下一行左缘，26×26，detailed⇄compact 逐卡 bbox 相同（Δ=0）；顶行 flags 右缘 13px
+（与无按钮基线一致）；同一 override 快照证明单卡切换到紧凑后按钮 bbox 不动、卡片高度 301→144；
+1440/1024 × 明暗 × 164/208/252 强制宽：
 无横向溢出 / 无子元素越界 / 无胶囊重叠 / 无 flag-anchor 重叠；容器 padding 12 / gap 6 / radius 10 /
 标题 15/20（≤208 → 14/19）/ chip 22 在 detailed 与 compact 完全相同。30/30 checks。
 默认产物 `tests/artifacts/board-density-unified/{result.json,shots/,fixture-*.html}`；
@@ -198,3 +203,19 @@ detailed/compact 共用同一标题样式；1024 与强制 164/208/252 窄卡无
 默认产物 `tests/artifacts/board-title-wrap/{result-before.json,result-after.json,shots/,fixture-*.html}`；
 可用 `DSH_COMMANDER_TITLE_WRAP_OUT` 指向验证目录、`DSH_COMMANDER_TITLE_WRAP_SHOTS=0` 关闭截图。
 完整全量 harness 纳入本脚本；无 Chrome 时 SKIP。
+
+### 任务卡密度切换按钮移至指标行末 chip 之后（v0.5.53）
+
+`board-density-toggle-chip.mjs`：真实 `lib/client.js` + jsdom 做结构与交互，再由无头 Chrome 量真实布局。
+夹具 7 张卡覆盖 5 列 / 6 状态与 1–7 枚指标 chip，含用户截图同款 review 卡「设计任务卡评论区的历史评论展示界面」
+（四枚 chip `42% / 11 / P2 / 10/10`）。jsdom：每张卡唯一密度按钮在 `.dshc-card-metrics` 内、是最后一个子元素、
+前一个兄弟节点是最后一个 `.dshc-card-metric` chip；标题行不再有按钮；点击切换详细⇄紧凑、同一 DOM 节点、
+焦点保留、不打开明细、`aria-expanded` / `aria-label` / `data-target-density` 翻转；紧凑仍保留指标行 + 按钮。
+Chrome：1440/1024/明暗/强制 164·208·252：按钮 26×26、圆角 6、14px 双箭头、1px 透明边框、透明底；
+同排时距末 chip 3px 且垂直居中，放不下时随 chip 行 flex-wrap 落到下一行左缘；无 chip/toggle 重叠、无横向溢出、
+无子元素越界；指标行高度 = chips-only 行高（±3px 负外边距不撑高，≤208 窄卡 +1px）；detailed⇄compact 逐卡
+chip 数/换行模式/间距一致；hover 前 opacity 0 / pointer-events none，鼠标移入卡片后 opacity 1 且 bbox 不变，
+移出恢复。32/32 checks（jsdom 11 + Chrome 21）。
+默认产物 `tests/artifacts/board-density-toggle-chip/{result-after.json,shots/,fixture-*.html}`；
+`DSH_COMMANDER_TOGGLE_BEFORE=1` + 旧 bundle 可采集 before 几何与截图（`result-before.json`）；
+`DSH_COMMANDER_TOGGLE_OUT` 指定输出目录、`DSH_COMMANDER_TOGGLE_SHOTS=0` 关闭截图；无 Chrome 时 SKIP。

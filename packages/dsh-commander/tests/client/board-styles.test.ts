@@ -104,13 +104,18 @@ test('compact density has no compact-only type, padding or column-gap rules (reu
   assert.equal(STYLES.includes(".dshc-board-card[data-density='compact'] .dshc-card-metrics"), false)
 })
 
-test('density toggle is hover-only, anchored at the title-row right edge (26×26, right 13 / top 38 @1440)', () => {
+test('density toggle is hover-only, last flex item of the metrics strip after the last chip (26×26, radius 6)', () => {
   const toggle = block(STYLES, '.dshc-board-card-density-toggle')
-  assert.match(toggle, /position:\s*absolute;/u)
-  assert.match(toggle, /top:\s*-3px;/u)
-  assert.match(toggle, /right:\s*0;/u)
+  // v0.5.53：按钮移出标题行（不再绝对定位），进入指标行随 chip 一起 flex-wrap。
+  assert.doesNotMatch(toggle, /position:\s*absolute;/u)
+  assert.doesNotMatch(toggle, /top:\s*-3px;/u)
+  assert.doesNotMatch(toggle, /right:\s*0;/u)
+  assert.match(toggle, /display:\s*inline-flex;/u)
+  assert.match(toggle, /flex:\s*none;/u)
   assert.match(toggle, /width:\s*26px;/u)
   assert.match(toggle, /height:\s*26px;/u)
+  // 26px 按钮比 20px chip 高：±3px 负外边距保持指标行高不变（20px），垂直居中。
+  assert.match(toggle, /margin:\s*-3px 0;/u)
   assert.match(toggle, /border-radius:\s*6px;/u)
   assert.match(toggle, /opacity:\s*0;/u)
   assert.match(toggle, /pointer-events:\s*none;/u)
@@ -120,12 +125,17 @@ test('density toggle is hover-only, anchored at the title-row right edge (26×26
   assert.match(reveal, /pointer-events:\s*auto;/u)
   assert.match(STYLES, /@media \(hover: none\) \{\n  \.dshc-board-card-density-toggle \{ opacity: 1; pointer-events: auto; \}/u)
 
-  // 锚点挂在标题行右端：head 是定位上下文，右侧 30px 槽位（26 按钮 + 4 间距）；顶行不让位。
+  // 标题行不再为按钮预留 30px 槽位，也不再是定位上下文；顶行继续不让位。
   const head = block(STYLES, '.dshc-board-card-head')
-  assert.match(head, /position:\s*relative;/u)
-  assert.match(head, /padding-right:\s*30px;/u)
+  assert.doesNotMatch(head, /padding-right:/u)
+  assert.doesNotMatch(head, /position:\s*relative;/u)
   const top = block(STYLES, '.dshc-board-card-top')
   assert.doesNotMatch(top, /padding-right:/u)
+  // 指标行是 flex-wrap 容器，按钮作为最后一项参与换行（源文件见 card-layout 的结构断言）。
+  const metrics = block(STYLES, '.dshc-card-metrics')
+  assert.match(metrics, /display:\s*flex;/u)
+  assert.match(metrics, /flex-wrap:\s*wrap;/u)
+  assert.match(metrics, /align-items:\s*center;/u)
 })
 
 test('card property grid has two 16px rows with an icon column and auto right status', () => {

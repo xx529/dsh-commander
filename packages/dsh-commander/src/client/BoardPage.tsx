@@ -441,8 +441,8 @@ function BoardCommentComposer({ taskId, draft, t, onChange, onSubmit, onCancel }
 }
 
 /**
- * 单卡密度按钮：两种密度共用同一个 DOM 节点，绝对定位在标题行右端
- * （`.dshc-board-card-head` 内 top:-3px; right:0），与顶行状态徽标共用右对齐线。
+ * 单卡密度按钮：两种密度共用同一个 DOM 节点，作为 `.dshc-card-metrics` 的最后一个
+ * flex 子项紧跟在最后一个指标 chip 之后（随 chip 行自然换行、同排居中对齐）。
  * 图标表示目标形态；点击只切换这一张，`stopPropagation` 避免打开详情/触发字段筛选。
  */
 function BoardCardDensityToggle({ target, label, onClick }: {
@@ -574,7 +574,7 @@ function BoardMetric({ kind, value, title, level, icon, valueClassName, valuePla
 }
 
 /** 标题下的 body 指标带：时间 / 步数 / 本轮 tokens / 上下文 / 智能体 / 能力 / 优先级 / 待验收证据 verdict。无数据的项不渲染。 */
-function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, members, capability, priority, priorityText, verdict, onVerdictClick, t }: {
+function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, members, capability, priority, priorityText, verdict, onVerdictClick, t, densityToggle }: {
   runtime: TaskRuntimeView | undefined
   showsRun: boolean
   contextUsage: ContextUsageView | undefined
@@ -586,6 +586,8 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
   verdict?: ConclusionVerdictView | undefined
   onVerdictClick?: (() => void) | undefined
   t: Translate
+  /** 单卡密度切换按钮：紧跟最后一个 chip 之后，作为指标行最后一个 flex 子项参与换行。 */
+  densityToggle?: ReactNode
 }): ReactNode {
   const ticking = showsRun && runtime !== undefined && runtime.sessionRunning && runtime.endedAt === undefined
   const [now, setNow] = React.useState(() => Date.now())
@@ -758,6 +760,7 @@ function BoardCardMetrics({ runtime, showsRun, contextUsage, showsContext, membe
   return (
     <div className="dshc-card-metrics" role="group" aria-label={t('board.card.metricsLabel')}>
       {metrics}
+      {densityToggle}
     </div>
   )
 }
@@ -2408,14 +2411,9 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                           copyTaskReference(task)
                         }}
                       ><BoardKeywordText text={task.title ?? task.id} keyword={filter.keyword} /></button>
-                      {/* 密度按钮挂标题行右端：同一节点、同一坐标，与顶行状态徽标共用 13px 右对齐线。 */}
-                      <BoardCardDensityToggle
-                        target={densityTarget}
-                        label={densityToggleLabel}
-                        onClick={() => { toggleCardDensity(task.id) }}
-                      />
                     </div>
-                    {/* 指标胶囊行两种密度共用：时间 / 步数 / tokens / 上下文 / 智能体 / 能力 / 优先级 / 待验收结论。 */}
+                    {/* 指标胶囊行两种密度共用：时间 / 步数 / tokens / 上下文 / 智能体 / 能力 / 优先级 / 待验收结论；
+                        密度按钮作为最后一个子项紧跟末 chip，随 chip 行一起 flex-wrap。 */}
                     <BoardCardMetrics
                       runtime={showsRun ? task.runtime as TaskRuntimeView : undefined}
                       showsRun={showsRun}
@@ -2428,6 +2426,13 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                       verdict={conclusion}
                       onVerdictClick={() => { openDrawer(task.id) }}
                       t={t}
+                      densityToggle={(
+                        <BoardCardDensityToggle
+                          target={densityTarget}
+                          label={densityToggleLabel}
+                          onClick={() => { toggleCardDensity(task.id) }}
+                        />
+                      )}
                     />
                     {compact ? null : (
                     <>

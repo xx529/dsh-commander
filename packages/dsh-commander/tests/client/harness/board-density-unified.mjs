@@ -4,9 +4,10 @@
  *
  * 覆盖已确认的 round2 设计：
  *   - 紧凑 = 顶行（工作区 chip + 状态徽标）+ 标题 + 指标胶囊行；身份/验收面板/Timeline/活动/footer/操作条不渲染；
- *   - 按钮统一挂标题行右端：外框 26×26、right 13、top 38（1440）；1024 顶行换行时 top 64，详细/紧凑逐卡相同；
+ *   - v0.5.53：按钮在 .dshc-card-metrics 末尾、紧跟最后一个 chip（同排 gap 3px 居中 / 随 chip 行 flex-wrap
+ *     落到下一行左缘），外框 26×26；detailed/compact 逐卡 bbox 相同（Δ=0）；
  *   - 顶行不再给按钮让位，状态徽标右缘 = 无按钮基线 13px；
- *   - 两种密度共享同一容器尺寸/字体；紧凑高 1440 101–121、详细 198–325；1024 118–144 / 215–351；
+ *   - 两种密度共享同一容器尺寸/字体；紧凑高 1440 101–144、详细 198–325；1024 119–167 / 196–374；
  *   - 1440/1024/明暗/强制 164·208·252 窄卡；无越界、无裁剪、无胶囊重叠；点击按钮后锚点 bbox 不动、节点不重建。
  *
  * 用法：node board-density-unified.mjs [lib/client.js]
@@ -218,6 +219,14 @@ const MAX = (xs) => xs.length === 0 ? 0 : Math.max(...xs)
 const MIN = (xs) => xs.length === 0 ? 0 : Math.min(...xs)
 const near = (a, b, eps = 0.6) => Math.abs(a - b) <= eps
 const bboxEqual = (a, b) => a !== null && b !== null && near(a.x, b.x, 0.1) && near(a.y, b.y, 0.1) && near(a.w, b.w, 0.1) && near(a.h, b.h, 0.1)
+// v0.5.53：密度按钮在 .dshc-card-metrics 内、是最后一个子项、紧跟最后一个 chip；26×26。
+const togglePlaced = c => c.toggleInMetrics === true && c.toggleLast === true && c.togglePrevIsLastChip === true
+  && c.anchor !== null && near(c.anchor.w, 26) && near(c.anchor.h, 26)
+// 同排：距末 chip 3px 且垂直居中；换行：落到下一行指标行左缘。
+const toggleRow = c => (c.sameRow && near(c.gapAfterLast, 3) && near(c.anchorAbs.y + c.anchorAbs.h / 2, c.lastChipCy, 0.75))
+  || (c.wrapped && c.metricsAbs !== null && near(c.anchorAbs.x, c.metricsAbs.x, 0.75))
+// 26px 按钮（±3px 负外边距）不撑高 chip 行：实测行高 = 按行数推导的 chips-only 行高（≤208 窄卡 +1px）。
+const metricsRowOk = c => c.metricsHeightDelta !== null && Math.abs(c.metricsHeightDelta) <= 0.75
 
 const MEASURE = `(() => {
   const round = (n) => Math.round(n * 100) / 100
@@ -227,8 +236,12 @@ const MEASURE = `(() => {
     const toggle = q('.dshc-board-card-density-toggle')
     const tr = toggle?.getBoundingClientRect() ?? null
     const fr = q('.dshc-board-card-flags')?.getBoundingClientRect() ?? null
+    const metricsEl = q('.dshc-card-metrics')
     const metrics = [...card.querySelectorAll('.dshc-card-metrics > .dshc-card-metric')]
     const mrects = metrics.map(el => el.getBoundingClientRect())
+    const lastMetric = metrics.length > 0 ? metrics[metrics.length - 1] : null
+    const lr = lastMetric?.getBoundingClientRect() ?? null
+    const mr = metricsEl?.getBoundingClientRect() ?? null
     let metricOverlap = 0
     for (let i = 0; i < mrects.length; i += 1) for (let j = i + 1; j < mrects.length; j += 1) {
       const a = mrects[i], b = mrects[j]
@@ -246,11 +259,32 @@ const MEASURE = `(() => {
       if (r.width <= 0 || r.height <= 0) return false
       return r.left < cr.left - 1 || r.right > cr.right + 1
     }).length
+    const toggleInMetrics = toggle !== null && metricsEl !== null && toggle.parentElement === metricsEl
+    const toggleLast = metricsEl !== null && toggle !== null && metricsEl.lastElementChild === toggle
+    const togglePrevIsLastChip = toggle !== null && lastMetric !== null && toggle.previousElementSibling === lastMetric
+    const sameRow = tr !== null && lr !== null && Math.abs((tr.top + tr.height / 2) - (lr.top + lr.height / 2)) <= 0.75
+    const wrapped = tr !== null && lr !== null && tr.top >= lr.bottom - 0.6
+    const gapAfterLast = tr !== null && lr !== null ? round(tr.left - lr.right) : null
+    // 指标行应保持「chip 行」的自然高度：行数 × chip 高 + 行间 3px + 1px 底部 padding；
+    // 26px 按钮以 -3px 负外边距参与，其所在行 20px（≤208 时 chip 19px → 该行 +1px）。
+    const lineYs = []
+    for (const item of [...mrects, ...(tr ? [{ cy: tr.top + tr.height / 2 }] : [])]) {
+      const cy = item.top !== undefined ? item.top + item.height / 2 : item.cy
+      if (!lineYs.some(y => Math.abs(y - cy) <= 1.5)) lineYs.push(cy)
+    }
+    const lineCount = lineYs.length
+    const chipHeight = lr ? round(lr.height) : null
+    const expectedMetricsHeight = lr !== null ? lineCount * lr.height + (lineCount - 1) * 3 + 1 + (tr ? Math.max(0, 20 - lr.height) : 0) : null
+    const metricsHeightDelta = mr !== null && expectedMetricsHeight !== null ? round(mr.height - expectedMetricsHeight) : null
     return {
       id: card.dataset.taskId, status: card.dataset.status, density: card.dataset.density,
       rect: { x: round(cr.x), y: round(cr.y), w: round(cr.width), h: round(cr.height) },
       anchor: tr ? { x: round(tr.x - cr.x), y: round(tr.y - cr.y), w: round(tr.width), h: round(tr.height), right: round(cr.right - tr.right), top: round(tr.top - cr.top), cx: round(tr.x - cr.x + tr.width / 2), cy: round(tr.y - cr.top + tr.height / 2) } : null,
       anchorAbs: tr ? { x: round(tr.x), y: round(tr.y), w: round(tr.width), h: round(tr.height) } : null,
+      metricsAbs: mr ? { x: round(mr.x), y: round(mr.y), w: round(mr.width), h: round(mr.height) } : null,
+      lastChipCy: lr ? round(lr.top + lr.height / 2) : null,
+      toggleInMetrics, toggleLast, togglePrevIsLastChip, sameRow, wrapped, gapAfterLast,
+      metricsHeight: mr ? round(mr.height) : null, chipHeight, lineCount, metricsHeightDelta,
       flags: fr ? { right: round(cr.right - fr.right), top: round(fr.top - cr.y), w: round(fr.width), h: round(fr.height), overlapAnchor: tr !== null && Math.min(fr.right, tr.right) - Math.max(fr.left, tr.left) > 0.5 && Math.min(fr.bottom, tr.bottom) - Math.max(fr.top, tr.top) > 0.5 } : null,
       chipHeight: chipR ? round(chipR.height) : null,
       has: { top: q('.dshc-board-card-top') !== null, head: q('.dshc-board-card-head') !== null, metrics: q('.dshc-card-metrics') !== null, identity: q('.dshc-board-card-identity') !== null, review: q('.dshc-review-panel') !== null, timeline: q('.dshc-wtl-badge') !== null, activity: q('.dshc-activity') !== null, foot: q('.dshc-board-card-foot') !== null, actions: q('.dshc-board-card-actions') !== null, legacyCompact: q('.dshc-activity-compact') !== null || q('.dshc-board-card-compact-workspace') !== null },
@@ -284,9 +318,9 @@ try {
   const d1440h = detailed1440.cards.map(c => Math.round(c.rect.h))
   check('1440 detailed renders 8 cards / 6 statuses', detailed1440.cards.length === 8 && new Set(detailed1440.cards.map(c => c.status)).size === 6, detailed1440.cards.map(c => c.status).join(','))
   check('1440 detailed heights 198–325 (with capability chip: running 278 → 301)', MIN(d1440h) >= 198 && MAX(d1440h) <= 325 && d1440h.includes(301) && d1440h.includes(325), d1440h.join(','))
-  check('1440 detailed anchor: 26×26 right 13 / top 38 on all 8 cards', detailed1440.cards.every(c => c.anchor && near(c.anchor.w, 26) && near(c.anchor.h, 26) && near(c.anchor.right, 13) && near(c.anchor.top, 38)), JSON.stringify([...new Set(detailed1440.cards.map(c => `${c.anchor.right}/${c.anchor.top}/${c.anchor.w}`))]))
+  check('1440 detailed: toggle is last in .dshc-card-metrics after the last chip, 26×26, same-row gap 3 or wrapped left', detailed1440.cards.every(c => togglePlaced(c) && toggleRow(c)), JSON.stringify(detailed1440.cards.map(c => [c.id, c.sameRow, c.wrapped, c.gapAfterLast, c.metricsHeightDelta])))
   check('1440 detailed flags right inset = baseline 13px on all flagged cards', detailed1440.cards.filter(c => c.flags).length === 4 && detailed1440.cards.filter(c => c.flags).every(c => near(c.flags.right, 13)), JSON.stringify(detailed1440.cards.filter(c => c.flags).map(c => [c.id, c.flags.right])))
-  check('1440 detailed: no horizontal overflow / descendant clip / flag-anchor overlap', detailed1440.cards.every(c => c.overflowX <= 0.5 && c.descendantOverflow === 0 && c.metricOverlap === 0 && (c.flags === null || c.flags.overlapAnchor === false)), JSON.stringify(detailed1440.cards.map(c => [c.id, c.overflowX, c.descendantOverflow, c.metricOverlap])))
+  check('1440 detailed: no horizontal overflow / descendant clip / flag-anchor overlap; metrics row height not grown', detailed1440.cards.every(c => c.overflowX <= 0.5 && c.descendantOverflow === 0 && c.metricOverlap === 0 && metricsRowOk(c) && (c.flags === null || c.flags.overlapAnchor === false)), JSON.stringify(detailed1440.cards.map(c => [c.id, c.overflowX, c.descendantOverflow, c.metricOverlap, c.metricsHeightDelta])))
 
   // ——— 单卡切换后的几何：用“只有 t-running=compact”的快照（= 详细态点击它之后的真实 React 输出）————
   await loadSnapshot('override', 1440, 900, 'dark')
@@ -308,10 +342,10 @@ try {
   check('1440 compact heights 101–144 (with capability chip)', MIN(c1440h) >= 101 && MAX(c1440h) <= 144 && Math.max(...c1440h) < Math.min(...d1440h), c1440h.join(','))
   check('1440 compact keeps top + head + metrics on all cards; hides the rest', compact1440.cards.every(c => c.has.top && c.has.head && c.has.metrics && !c.has.identity && !c.has.review && !c.has.timeline && !c.has.activity && !c.has.foot && !c.has.actions && !c.has.legacyCompact), JSON.stringify(compact1440.cards.map(c => [c.id, c.has])))
   check('anchor card-relative bbox identical per card detailed ⇄ compact (max Δ = 0)', compact1440.cards.every(c => { const d = detailed1440.cards.find(x => x.id === c.id); return bboxEqual(d.anchor, c.anchor) }), JSON.stringify(compact1440.cards.map(c => [c.id, c.anchor])))
-  check('1440 compact anchor: all right 13 / top 38 / 26×26', compact1440.cards.every(c => near(c.anchor.right, 13) && near(c.anchor.top, 38) && near(c.anchor.w, 26) && near(c.anchor.h, 26)))
+  check('1440 compact: toggle is last in .dshc-card-metrics after the last chip, 26×26, same-row gap 3 or wrapped left', compact1440.cards.every(c => togglePlaced(c) && toggleRow(c)))
   check('1440 compact flags right inset stays 13 (not shifted by the density button)', compact1440.cards.filter(c => c.flags).every(c => near(c.flags.right, 13)) && compact1440.cards.filter(c => c.flags).every(c => c.flags.overlapAnchor === false))
   check('detailed & compact share container styles (padding 12 / gap 6 / radius 10 / same title font)', compact1440.cards.every(c => { const d = detailed1440.cards.find(x => x.id === c.id); return c.style.padding === d.style.padding && c.style.gap === d.style.gap && c.style.radius === d.style.radius && c.style.bg === d.style.bg && c.style.borderTop === d.style.borderTop && c.style.titleFont === d.style.titleFont && c.style.titleLine === d.style.titleLine && c.style.titleWeight === d.style.titleWeight && c.chipHeight === d.chipHeight }), compact1440.cards[0].style.padding + ' / ' + compact1440.cards[0].style.gap + ' / ' + compact1440.cards[0].style.titleFont + ' / chip ' + compact1440.cards[0].chipHeight)
-  check('1440 compact: no horizontal overflow / descendant clip / metric overlap', compact1440.cards.every(c => c.overflowX <= 0.5 && c.descendantOverflow === 0 && c.metricOverlap === 0), JSON.stringify(compact1440.cards.map(c => [c.id, c.overflowX, c.descendantOverflow, c.metricOverlap])))
+  check('1440 compact: no horizontal overflow / descendant clip / metric overlap; metrics row height not grown', compact1440.cards.every(c => c.overflowX <= 0.5 && c.descendantOverflow === 0 && c.metricOverlap === 0 && metricsRowOk(c)), JSON.stringify(compact1440.cards.map(c => [c.id, c.overflowX, c.descendantOverflow, c.metricOverlap, c.metricsHeightDelta])))
   check('compact keeps the exact same metric counts per card (review-1 = context+capability+priority+verdict = 4)',
     compact1440.cards.every(c => c.metrics === (detailed1440.cards.find(x => x.id === c.id)?.metrics ?? -1))
     && (compact1440.cards.find(c => c.id === 't-review-1')?.metrics ?? 0) === 4
@@ -323,10 +357,11 @@ try {
   const dLight = await measure()
   await loadSnapshot('compact', 1440, 900, 'light')
   const cLight = await measure()
-  check('light theme: detailed/compact heights & anchors equal dark-theme layout',
+  check('light theme: detailed/compact heights & toggle placement equal dark-theme layout',
     JSON.stringify(dLight.cards.map(c => Math.round(c.rect.h))) === JSON.stringify(d1440h)
     && JSON.stringify(cLight.cards.map(c => Math.round(c.rect.h))) === JSON.stringify(c1440h)
-    && cLight.cards.every(c => Math.abs(c.anchor.right - 13) <= 0.6 && Math.abs(c.anchor.top - 38) <= 0.6)
+    && dLight.cards.every(c => togglePlaced(c) && toggleRow(c))
+    && cLight.cards.every(c => togglePlaced(c) && toggleRow(c))
     && dLight.cards[0].style.bg !== detailed1440.cards[0].style.bg)
 
   // ——— 1024 dark: container query ≤208, wrapped flags top = 64 ———
@@ -334,11 +369,11 @@ try {
   const d1024 = await measure()
   await loadSnapshot('compact', 1024, 768, 'dark')
   const c1024 = await measure()
-  check('1024 detailed heights 195–373 / compact 118–166 (with capability chip)', MIN(d1024.cards.map(c => c.rect.h)) >= 195 && MAX(d1024.cards.map(c => c.rect.h)) <= 373 && MIN(c1024.cards.map(c => c.rect.h)) >= 118 && MAX(c1024.cards.map(c => c.rect.h)) <= 166, `${d1024.cards.map(c => Math.round(c.rect.h)).join(',')} | ${c1024.cards.map(c => Math.round(c.rect.h)).join(',')}`)
-  check('1024 anchor right 13; top 38 or 64 (wrapped flag row); equal per card in both densities', d1024.cards.every(c => near(c.anchor.right, 13) && (near(c.anchor.top, 38) || near(c.anchor.top, 64))) && c1024.cards.every(c => bboxEqual(d1024.cards.find(x => x.id === c.id).anchor, c.anchor)) && d1024.cards.filter(c => near(c.anchor.top, 64)).length === 4, JSON.stringify([...new Set(d1024.cards.map(c => `${c.anchor.right}/${c.anchor.top}`))]))
+  check('1024 detailed heights 196–374 / compact 119–167 (≤208: chip 19px, toggle line 20px → +1px)', MIN(d1024.cards.map(c => c.rect.h)) >= 196 && MAX(d1024.cards.map(c => c.rect.h)) <= 374 && MIN(c1024.cards.map(c => c.rect.h)) >= 119 && MAX(c1024.cards.map(c => c.rect.h)) <= 167, `${d1024.cards.map(c => Math.round(c.rect.h)).join(',')} | ${c1024.cards.map(c => Math.round(c.rect.h)).join(',')}`)
+  check('1024: toggle is last in .dshc-card-metrics after the last chip, 26×26, same-row gap 3 or wrapped left; equal per card in both densities', d1024.cards.every(c => togglePlaced(c) && toggleRow(c)) && c1024.cards.every(c => togglePlaced(c) && toggleRow(c)) && c1024.cards.every(c => bboxEqual(d1024.cards.find(x => x.id === c.id).anchor, c.anchor)), JSON.stringify(d1024.cards.map(c => [c.id, c.sameRow, c.wrapped, c.gapAfterLast])))
   check('1024 flags right inset still 13 / no overlap with anchor', d1024.cards.filter(c => c.flags).every(c => near(c.flags.right, 13) && c.flags.overlapAnchor === false) && c1024.cards.filter(c => c.flags).every(c => near(c.flags.right, 13) && c.flags.overlapAnchor === false))
   check('1024 title steps down to 14/19 and compact equals detailed', d1024.cards.every(c => c.style.titleFont === '14px' && c.style.titleLine === '19px') && c1024.cards.every(c => { const d = d1024.cards.find(x => x.id === c.id); return c.style.titleFont === d.style.titleFont && c.style.titleLine === d.style.titleLine && c.style.padding === d.style.padding && c.style.gap === d.style.gap }), d1024.cards[0].style.titleFont + '/' + d1024.cards[0].style.titleLine)
-  check('1024: no horizontal overflow / descendant clip / metric overlap', d1024.cards.concat(c1024.cards).every(c => c.overflowX <= 0.5 && c.descendantOverflow === 0 && c.metricOverlap === 0) && d1024.viewport.sw <= 1024 + 1 && c1024.viewport.sw <= 1024 + 1)
+  check('1024: no horizontal overflow / descendant clip / metric overlap; metrics row height = chips-only layout', d1024.cards.concat(c1024.cards).every(c => c.overflowX <= 0.5 && c.descendantOverflow === 0 && c.metricOverlap === 0 && metricsRowOk(c)) && d1024.viewport.sw <= 1024 + 1 && c1024.viewport.sw <= 1024 + 1)
 
   // ——— forced widths 164/208/252 ———
   for (const target of [164, 208, 252]) {
@@ -354,9 +389,9 @@ try {
     check(`forced width ${target}: card width ≈ ${target}px, compact < detailed, no overflow`,
       near(dw.cards[0].rect.w, target, 1) && cw.cards.every(c => c.rect.h < (dw.cards.find(x => x.id === c.id)?.rect.h ?? 0)) && dw.cards.every(c => c.overflowX <= 0.5 && c.descendantOverflow === 0) && cw.cards.every(c => c.overflowX <= 0.5 && c.descendantOverflow === 0),
       `${dw.cards[0].rect.w} ${dw.cards.map(c => Math.round(c.rect.h)).join(',')} | ${cw.cards.map(c => Math.round(c.rect.h)).join(',')}`)
-    check(`forced width ${target}: anchor 26×26 right 13 and equal across densities`,
-      dw.cards.every(c => near(c.anchor.right, 13) && near(c.anchor.w, 26)) && cw.cards.every(c => bboxEqual(dw.cards.find(x => x.id === c.id).anchor, c.anchor)),
-      JSON.stringify([...new Set(dw.cards.map(c => `${c.anchor.right}/${c.anchor.top}/${c.anchor.w}`))]))
+    check(`forced width ${target}: toggle is last in .dshc-card-metrics after the last chip, 26×26, same-row 3px or wrapped left, equal across densities`,
+      dw.cards.every(c => togglePlaced(c) && toggleRow(c) && metricsRowOk(c)) && cw.cards.every(c => togglePlaced(c) && toggleRow(c) && metricsRowOk(c) && bboxEqual(dw.cards.find(x => x.id === c.id).anchor, c.anchor)),
+      JSON.stringify(dw.cards.map(c => [c.id, c.sameRow, c.wrapped, c.gapAfterLast, c.metricsHeightDelta])))
     if (target <= 208) check(`forced width ${target}: title 14/19 (≤208 container query)`, dw.cards.every(c => c.style.titleFont === '14px' && c.style.titleLine === '19px') && cw.cards.every(c => c.style.titleFont === '14px' && c.style.titleLine === '19px'), dw.cards[0].style.titleFont + '/' + dw.cards[0].style.titleLine)
     report.summaries[`forced-${target}`] = { detailedHeights: dw.cards.map(c => Math.round(c.rect.h)), compactHeights: cw.cards.map(c => Math.round(c.rect.h)), cardWidth: dw.cards[0].rect.w }
   }

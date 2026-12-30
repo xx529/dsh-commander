@@ -402,7 +402,7 @@ check('v0.5.45 compact：保留顶行 + 标题 + 指标胶囊行，身份/底行
   const card = cardOf('t-running')
   return card?.dataset.density === 'compact'
     && card.querySelector('.dshc-board-card-top') !== null
-    && card.querySelector('.dshc-board-card-head .dshc-board-card-density-toggle') !== null
+    && card.querySelector('.dshc-card-metrics .dshc-board-card-density-toggle') !== null
     && card.querySelector('.dshc-card-metrics') !== null
     && card.querySelector('.dshc-card-metric[data-metric="duration"]') !== null
     && card.querySelector('.dshc-card-metric[data-metric="priority"]') !== null

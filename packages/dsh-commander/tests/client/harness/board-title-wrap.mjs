@@ -395,8 +395,10 @@ try {
     check('after: target Research title first line is longer than the second (not balanced)',
       research.title.lines[0].width > research.title.lines[1].width + 20,
       JSON.stringify(research.title.lines.map(l => l.width)))
-    check('after: target Research title line 1 now includes the extra "实" that balance pushed to line 2',
-      research.title.lines[0].text === '调研 dsh-commander 跨实' && research.title.lines[1].text === '例的 Agent 协议与架构',
+    // v0.5.53：密度按钮移入指标行后标题行不再预留右侧 30px，可用宽 +30px → 自然换行点再前移：
+    // 旧（196px 宽）「…跨实 / 例的 Agent 协议与架构」→ 新（226px 宽）「…跨实例的 / Agent 协议与架构」。
+    check('after: target Research title line 1 fills the wider (no toggle slot) title row: 跨实例的 / Agent 协议与架构',
+      research.title.lines[0].text === '调研 dsh-commander 跨实例的' && research.title.lines[1].text === 'Agent 协议与架构',
       JSON.stringify(research.title.lines.map(l => l.text)))
     check('after: Research review card still renders round panel, round well and conclusion keyword row',
       research.hasReviewPanel && research.hasRoundWell && research.hasConclKw && research.roundWellRect !== null && research.conclKwRect !== null,

@@ -301,7 +301,16 @@ const measureExpression = `(() => {
     });
     let overlap = 0;
     for (let i = 0; i < items.length; i += 1) for (let j = i + 1; j < items.length; j += 1) overlap += overlapArea(items[i].rect, items[j].rect);
-    const yRows = [...new Set(items.map((item) => item.relY))].sort((a, b) => a - b);
+    // v0.5.53：密度按钮在指标行末；它可能随 chip 行换行到下一行（同排时以中心线判同排，
+    // 因为 26px 按钮比 20px chip 高、顶边相差 3px）。行数统计必须把它所在行也算上，
+    // 否则「同 chip 行数但按钮多占一行」的卡会被误判为高度不一致。
+    const toggleEl = card.querySelector(':scope > .dshc-card-metrics > .dshc-board-card-density-toggle');
+    const toggleRect = toggleEl ? rectOf(toggleEl) : null;
+    const toggleCy = toggleRect ? round(toggleRect.y + toggleRect.h / 2 - cardRect.y) : null;
+    const yRows = [...new Set([
+      ...items.map((item) => round(item.relY + item.height / 2)),
+      ...(toggleCy !== null ? [toggleCy] : []),
+    ])].sort((a, b) => a - b);
     const duration = metrics.find((el) => el.dataset.metric === 'duration') ?? null;
     let durationInfo = null;
     if (duration !== null) {
@@ -391,6 +400,7 @@ const measureExpression = `(() => {
       overlap: round(overlap),
       rowCount: yRows.length,
       rows: yRows,
+      toggle: toggleRect ? { relX: round(toggleRect.x - cardRect.x), relY: round(toggleRect.y - cardRect.y), relCy: toggleCy } : null,
       layoutSignature: items.map((item) => item.kind + '@' + item.relX + ',' + item.relY + ',' + item.width).join('|'),
       duration: durationInfo,
     };
