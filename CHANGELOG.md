@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.51 — 2026-12-30
+
+### 优化（指挥官运行中确认派发 → 当前回合下一个安全 step 即注入）
+
+- **根因**：`deliverContextMessage` 对所有上下文注入一律 `agent.followup()`（DSH next-turn inbox）；指挥官 `Agent.status === 'running'` 时 `[dispatch-confirm]` 仍要等当前回合结束、下一轮才被 claim，确认后的派发延迟一整轮。
+- **修复**：仅为 `injection:'dispatch-confirm'` 的上下文注入加 opt-in `steerWhileRunning`；live Agent `status === 'running'` 且宿主提供 `steer()` 时改用 `agent.steer()` 写入 next-step inbox，由当前回合下一个安全 step claim（不打断工具、不清空/覆盖 inbox、不 cancel）。消息仍由 `buildContextMessage()` 生成，`source.kind='commander-dispatch-confirm'` / `<system-reminder>` / `decisionId/taskId/target/previewTitle` 全同。
+- **idle/能力降级**：`idle`、冷会话恢复、`status` 缺失或宿主无 `steer` → 保持既有 `agent.followup()`（开启新回合），行为不变。
+- **竞态回退**：`steer` 抛错且未入队 → 回退 `agent.followup()`；已写入 `inbox.nextStep/nextTurn` 后抛错 → 视为已送达，不再 followup（不重复）；两者均失败 → `prompt_failed` 且不标记送达（同 `requestId` 可重试）。不使用 `inject()`（状态竞态到 idle 时会悬挂）。
+- **边界不变**：确认卡协议/路由、`decisionId`/`confirmTarget` 校验、过期/取消/used 重放、任务状态机、评论/续派等其它注入语义、HTTP 响应字段均未改；仍需人点确认且模型带确认后的 `decisionId` 调 `commander_task_dispatch` 才真正派发。
+- **验证**：typecheck PASS；全量单测/集成/client **1465/1465 PASS**；build/verify-bundle/build:native PASS；`m1-e2e.mjs` **67/67 PASS**（新增 S4：running 中注入，慢速回合与确认后回复 `slowTurn=16 doneTurn=16` 同一回合）。详见 `docs/validation/dispatch-confirm-next-step-2026-12-30/REPORT.md`。
+
 ## 0.5.50 — 2026-12-30
 
 ### 修复（任务评论上下文卡仍显示「收到执行请求」）

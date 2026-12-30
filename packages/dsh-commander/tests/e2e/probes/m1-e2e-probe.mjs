@@ -92,6 +92,34 @@ async function* toolCallStream(call) {
 
 /** 根据用户标记决定本轮动作（纯函数，便于日志）。 */
 export function plannedAction(messages) {
+  // e2e 派发确认（next-step）驱动：上下文注入里的 [dispatch-confirm] 协议信封 → 真实调用 commander_task_dispatch。
+  // 先于 marker 分支判断：确认消息本身不带 M1E2E_* 标记，但仍要沿协议把确认派发走完。
+  let confirmIndex = -1
+  for (let i = (messages?.length ?? 0) - 1; i >= 0; i -= 1) {
+    if (messages[i]?.role !== 'user') continue
+    if (blockText(messages[i]).includes('[dispatch-confirm]')) { confirmIndex = i; break }
+  }
+  if (confirmIndex >= 0) {
+    const confirmText = blockText(messages[confirmIndex])
+    let toolCountAfter = 0
+    for (let i = confirmIndex + 1; i < (messages?.length ?? 0); i += 1) if (messages[i]?.role === 'tool') toolCountAfter += 1
+    if (toolCountAfter === 0) {
+      const field = (name) => confirmText.match(new RegExp(`(?:^|\\s)${name}=([^\\s]+)`))?.[1] ?? ''
+      const taskId = field('taskId')
+      const decisionId = field('decisionId')
+      const target = field('target')
+      const match = target.match(/^workspaceId:(.+?);mode:(new|attach)(?:;sessionId:(.+))?$/)
+      if (taskId !== '' && decisionId !== '' && match !== null) {
+        const confirmTarget = { workspaceId: match[1], mode: match[2], ...(match[2] === 'attach' && match[3] ? { sessionId: match[3] } : {}) }
+        return {
+          kind: 'tool-call',
+          name: 'commander_task_dispatch',
+          args: { taskId, decisionId, confirmTarget, requestId: `req_m1_confirm_steer_${Date.now()}` },
+        }
+      }
+    }
+    return { kind: 'text', text: 'm1-e2e-confirm-steered-done' }
+  }
   const text = markerText(messages)
   const toolCount = toolCallsSinceLastUser(messages)
   const line = (marker) => text.split('\n').find((item) => item.includes(marker)) ?? ''
@@ -454,6 +482,11 @@ export async function apply(ctx, config = {}) {
       const slowMs = Number(config.slowWorkerMs ?? 0)
       if (slowMs > 0 && allUserText.includes(WORKER_MARKER) && action.kind === 'text') {
         yield* slowTextStream(action.text, slowMs, Number(config.slowWorkerChunks ?? 30))
+        return
+      }
+      const slowCommanderMs = Number(config.slowCommanderMs ?? 0)
+      if (slowCommanderMs > 0 && markerText(messages).includes('M1E2E_SLOW') && action.kind === 'text') {
+        yield* slowTextStream(action.text, slowCommanderMs, Number(config.slowCommanderChunks ?? 30))
         return
       }
       yield* textStream(action.text)

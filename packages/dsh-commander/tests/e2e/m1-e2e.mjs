@@ -133,6 +133,8 @@ class Host {
       config:
         workspacePath: '${workspacePath}'
         panelMode: '${this.panelMode}'
+        slowCommanderMs: 8000
+        slowCommanderChunks: 40
     - id: m1-introspect
       name: 'file://${INTROSPECT}'
       config: {}
@@ -391,6 +393,65 @@ try {
       add('S1 Jev 不可用确认后仍可派发', dispatchedErr !== null, `status=${dispatchedErr?.task?.status}`)
     } else {
       blocked.push('Jev 不可用场景：第三个 commander_task_create 未产出任务')
+    }
+  }
+
+  // ================================================================ S4 running 中确认：next-step 注入（同一回合）
+  record('## ===== S4 指挥官 running 时 dispatch-confirm → next-step 注入（同一回合内完成确认派发）')
+  {
+    const existingIds = new Set((await hostA.tasks()).map((item) => item.taskId ?? item.id))
+    await sendMail(hostA, 'M1E2E_CREATE 创建 next-step 确认任务', 'req_m1_e2e_s4_create')
+    const task4 = await hostA.waitFor(async () => {
+      const list = await hostA.tasks()
+      return list.find((item) => !existingIds.has(item.taskId ?? item.id) && item.status === 'draft') ?? null
+    }, { timeoutMs: 20000 })
+    const task4Id = task4?.taskId ?? task4?.id ?? ''
+    add('S4 创建 next-step 确认任务', task4Id !== '', `taskId=${task4Id}`)
+    if (task4Id !== '') {
+      await sendMail(hostA, `M1E2E_DISPATCH:${task4Id} next-step 确认首次派发`, 'req_m1_e2e_s4_dispatch')
+      const pending4 = await hostA.waitPendingFor(task4Id)
+      writeJson('s4-pending.json', pending4)
+      add('S4 首次 dispatch → needs_confirmation pending', pending4 !== null, `decisionId=${pending4?.decisionId}`)
+      if (pending4 !== null) {
+        // 等指挥官空闲，再发一条慢速回合，确保确认发生在 running 期间
+        const idle4 = await hostA.waitFor(async () => {
+          const st = await hostA.state()
+          return st?.commanderBusy === false ? st : null
+        }, { timeoutMs: 20000 })
+        add('S4 注入前指挥官已 idle', idle4 !== null, `busy=${idle4?.commanderBusy}`)
+        const slowSent = await sendMail(hostA, 'M1E2E_SLOW 保持运行中的回合', 'req_m1_e2e_s4_slow')
+        add('S4 慢速回合消息 200 accepted', slowSent.status === 200 && slowSent.body?.accepted === true, `http=${slowSent.status}`)
+        const busy4 = await hostA.waitFor(async () => {
+          const st = await hostA.state()
+          return st?.commanderBusy === true ? st : null
+        }, { timeoutMs: 15000 })
+        add('S4 确认前指挥官 running（commanderBusy=true）', busy4 !== null, `busy=${busy4?.commanderBusy}`)
+        const targetWs4 = pending4.recommendation?.workspaceId ?? wsId
+        const targetMode4 = pending4.recommendation?.mode ?? 'new'
+        const injectionText = `[dispatch-confirm] 采用建议\ndecisionId=${pending4.decisionId} taskId=${task4Id}\ntarget=workspaceId:${targetWs4};mode:${targetMode4}`
+        const injected = await hostA.send('POST', '/commander/message', { text: injectionText, requestId: 'req_m1_e2e_s4_inject', injection: 'dispatch-confirm' })
+        writeJson('s4-injection-response.json', injected)
+        add('S4 running 中 POST injection=dispatch-confirm → 200 accepted', injected.status === 200 && injected.body?.accepted === true && injected.body?.injection === 'dispatch-confirm', `http=${injected.status} body=${JSON.stringify(injected.body).slice(0, 220)}`)
+        add('S4 注入响应 queued=true busy=true（提交时有进行中 turn）', injected.body?.queued === true && injected.body?.busy === true, `queued=${injected.body?.queued} busy=${injected.body?.busy}`)
+        const dispatched4 = await hostA.waitFor(async () => {
+          const d = (await hostA.get(`/commander/tasks/${task4Id}`)).body
+          return d?.task?.status === 'queued' || d?.task?.status === 'running' ? d : null
+        }, { timeoutMs: 30000 })
+        writeJson('s4-task-detail.json', dispatched4)
+        add('S4 确认后同回合内完成派发（task queued/running）', dispatched4 !== null, `status=${dispatched4?.task?.status}`)
+        const doneState = await hostA.waitFor(async () => {
+          const st = await hostA.state()
+          const msgs = Array.isArray(st?.messages) ? st.messages : []
+          return msgs.some((m) => typeof m.text === 'string' && m.text.includes('m1-e2e-confirm-steered-done')) ? st : null
+        }, { timeoutMs: 30000 })
+        writeJson('s4-state-after.json', doneState ?? await hostA.state())
+        const msgs4 = Array.isArray(doneState?.messages) ? doneState.messages : []
+        const slowMsg = msgs4.find((m) => m.role === 'assistant' && String(m.text ?? '').startsWith('m1-e2e-echo: M1E2E_SLOW'))
+        const doneMsg = msgs4.find((m) => m.role === 'assistant' && String(m.text ?? '').includes('m1-e2e-confirm-steered-done'))
+        add('S4 慢速回合与确认后回复都在消息环中', slowMsg !== undefined && doneMsg !== undefined, `slowTurn=${slowMsg?.turnId} doneTurn=${doneMsg?.turnId}`)
+        add('S4 确认上下文在下一个 step 被 claim：确认后 assistant 与慢速回合同一 turnId（不是下一轮）', slowMsg !== undefined && doneMsg !== undefined && slowMsg.turnId === doneMsg.turnId, `slowTurn=${slowMsg?.turnId} doneTurn=${doneMsg?.turnId}`)
+        add('S4 确认上下文不写用户消息环（仍只产生 assistant）', !msgs4.some((m) => m.role === 'user' && String(m.text ?? '').includes('[dispatch-confirm]')), 'context 注入不是用户消息')
+      }
     }
   }
   await hostA.stop()

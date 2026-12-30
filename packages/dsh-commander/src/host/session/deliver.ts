@@ -2,6 +2,8 @@
 // - 用户消息（面板输入）→ sessionController.prompt(mode:'queue')，懒 resume 由 prompt 自身完成；
 // - 上下文注入（工作会话回复 / 看板改动）→ live Agent 的 followup + 自定义 source（DSH 上下文卡 + <system-reminder> 提示词框架），
 //   冷会话回退 prompt（保证仍能触发一轮）。
+// - 例外：派发确认上下文（dispatch-confirm，opt-in `steerWhileRunning`）在指挥官 Agent 仍 running 时
+//   用 `agent.steer()` 进 next-step inbox（当前回合下一个安全 step claim）；idle/状态未知/无 steer 仍 followup。
 // 失败标 broken，不自动新建（implementation-plan §5.3/§5.5 + m0-contract-patch §1.3）。
 import { randomUUID } from 'node:crypto'
 import { PROMPT_TEXT_MAX } from '../config.ts'
@@ -46,6 +48,13 @@ export interface ContextDeliveryOptions {
    * 只允许标量；kind/form/senderSessionId/summary/generation 由构造器持有，不被覆盖。
    */
   metadata?: Readonly<Record<string, string | number | boolean>>
+  /**
+   * 仅 `[dispatch-confirm]` 确认上下文使用（dispatch-confirm-next-step-contract-patch）：
+   * 指挥官 Agent 仍处于 `running` 且宿主提供 `steer()` 时，改用 `agent.steer()` 把同一条上下文消息
+   * 投进 next-step inbox，由当前回合的下一个安全 step claim；`idle`、状态未知、旧宿主无 steer 时
+   * 仍走 `agent.followup()`（开启新回合）。未设置时行为与改动前完全一致。
+   */
+  steerWhileRunning?: boolean
 }
 
 const RESERVED_SOURCE_KEYS = new Set(['kind', 'form', 'senderSessionId', 'summary', 'previewTitle', 'generation', 'requestId'])
@@ -234,7 +243,9 @@ export function createDeliverer(deps: DeliverDeps) {
   }
 
   /**
-   * 投递一条上下文注入：`agent.followup(上下文消息)` 写入自定义 source（DSH 上下文卡，不产生用户气泡）。
+   * 投递一条上下文注入：`agent.followup(上下文消息)` 写入自定义 source（DSH 上下文卡，不产生用户气泡）；
+   * 仅当调用方设了 `options.steerWhileRunning` 且 Agent 正在 running 时改走 `agent.steer()`（next-step inbox，
+   * 当前回合下一个安全 step claim，不打断工具、不清空 inbox）；idle/未知状态/无 steer 仍 followup。
    * live registry 没有 Agent 时用 `sessionController.resolveAgent` 恢复后同样 followup；
    * 只有宿主没有可恢复 Agent（旧版本/测试桩）才回退 prompt，并在日志里标明 source 会退化为 user。
    */
@@ -245,9 +256,33 @@ export function createDeliverer(deps: DeliverDeps) {
     }
     const busyBefore = deps.isBusy()
     const agent = await resolveContextAgent(sessionId)
-    if (agent?.followup !== undefined) {
+    const canFollowup = agent?.followup !== undefined
+    const canSteer = options.steerWhileRunning === true && agent?.status === 'running' && typeof agent.steer === 'function'
+    if (agent !== undefined && (canFollowup || canSteer)) {
+      const message = buildContextMessage(trimmed, options, requestId)
+      let steerFailure: string | undefined
+      if (canSteer) {
+        try {
+          agent.steer?.(message)
+          if (requestId !== '') markDelivered(requestId)
+          return { accepted: true, queued: busyBefore, busy: deps.isBusy(), sessionId }
+        } catch (error) {
+          steerFailure = String((error as Error)?.message ?? error).slice(0, 200)
+          if (inboxHasMessage(agent, message.id)) {
+            // 消息已写进 next-step inbox 之后才报错（例如唤醒失败）：它仍会被 claim，不能再 followup 一次。
+            deps.logger?.warn?.(`[commander] context injection via agent.steer queued but reported an error: ${steerFailure}`)
+            if (requestId !== '') markDelivered(requestId)
+            return { accepted: true, queued: busyBefore, busy: deps.isBusy(), sessionId }
+          }
+          deps.logger?.warn?.(`[commander] context injection via agent.steer failed; falling back to agent.followup: ${steerFailure}`)
+        }
+      }
+      if (!canFollowup) {
+        // 只有 steer 可用且已失败：不静默，交给调用方重试。
+        throw new DeliverError('prompt_failed', steerFailure ?? 'agent.followup is unavailable')
+      }
       try {
-        agent.followup(buildContextMessage(trimmed, options, requestId))
+        agent.followup?.(message)
         if (requestId !== '') markDelivered(requestId)
         return { accepted: true, queued: busyBefore, busy: deps.isBusy(), sessionId }
       } catch (error) {
@@ -265,3 +300,12 @@ export function createDeliverer(deps: DeliverDeps) {
 }
 
 export type Deliverer = ReturnType<typeof createDeliverer>
+
+/** 该消息 id 是否已在 Agent 的 pending inbox（next-step / next-turn）中。 */
+function inboxHasMessage(agent: AgentLike, messageId: string): boolean {
+  const inbox = agent.inbox
+  if (inbox === undefined) return false
+  const queueHas = (queue: readonly unknown[] | undefined): boolean =>
+    Array.isArray(queue) && queue.some((item) => typeof item === 'object' && item !== null && (item as { id?: unknown }).id === messageId)
+  return queueHas(inbox.nextStep) || queueHas(inbox.nextTurn)
+}

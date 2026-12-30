@@ -787,6 +787,9 @@ export async function handleMessagePost(deps: ApiDeps, body: unknown): Promise<J
           ...(envelope.taskId !== undefined ? { taskId: envelope.taskId } : {}),
           ...(envelope.target !== undefined ? { target: envelope.target } : {}),
         },
+        // 仅确认卡上下文：指挥官仍在 running 时走 next-step inbox（steer），
+        // 当前回合下一个安全 step 就送达；idle/未知/无 steer 回退既有 followup。
+        steerWhileRunning: true,
       })
       // 上下文注入不进消息环、不广播 commander.message：主对话渲染成上下文卡，面板也不产生用户气泡。
       return {

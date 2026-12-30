@@ -483,6 +483,69 @@ test('POST message injection=dispatch-confirm resumes a cold session and keeps t
   disposeAll(host.ctx)
 })
 
+test('POST message injection=dispatch-confirm while commander is running: agent.steer (next-step), not followup', async () => {
+  const host = await createHost()
+  await invoke(host, 'POST', '/commander/binding', { mode: 'new', workspaceId: 'htdot-project', requestId: 'req_bind_inj_run_1' })
+  const agent = host.agents.add(host.sessionId, { status: 'running' })
+  const text = '[dispatch-confirm] 采用建议\ndecisionId=dec_0123456789abcdef01234567 taskId=task_1\ntarget=workspaceId:htdot-project;mode:new'
+  const sent = await invoke(host, 'POST', '/commander/message', { text, requestId: 'req_inj_run_1', injection: 'dispatch-confirm' })
+  assert.equal(sent.status, 200)
+  const body = sent.body as { ok: boolean; accepted: boolean; queued: boolean; busy: boolean; injection: string }
+  assert.equal(body.ok, true)
+  assert.equal(body.accepted, true)
+  assert.equal(body.injection, 'dispatch-confirm')
+  // 本用例未发 turn/start 事件，Host 的 commanderBusy 仍为 false；投递分叉以 live Agent.status 为准。
+  assert.equal(typeof body.queued, 'boolean')
+  assert.equal(typeof body.busy, 'boolean')
+  assert.equal(host.controller.prompts.length, 0)
+  assert.equal(agent.steered.length, 1, 'running 确认上下文必须进 next-step inbox')
+  assert.equal(agent.followups.length, 0, 'running 确认上下文不得进 next-turn inbox')
+  const message = agent.steered[0] as {
+    role: string
+    content: Array<{ text: string }>
+    source: Record<string, unknown>
+  }
+  assert.equal(message.role, 'user')
+  assert.equal(message.source.kind, 'commander-dispatch-confirm')
+  assert.equal(message.source.protocol, 'dispatch-confirm')
+  assert.equal(message.source.action, 'adopt')
+  assert.equal(message.source.decisionId, 'dec_0123456789abcdef01234567')
+  assert.equal(message.source.taskId, 'task_1')
+  assert.equal(message.source.target, 'workspaceId:htdot-project;mode:new')
+  assert.equal(message.source.requestId, 'req_inj_run_1')
+  assert.match(message.content[0]?.text ?? '', /^<system-reminder>\n\[dispatch-confirm\] 采用建议/)
+  assert.match(message.content[0]?.text ?? '', /<\/system-reminder>$/)
+  // 同一 requestId 重复确认：幂等，不再投递
+  const repeated = await invoke(host, 'POST', '/commander/message', { text, requestId: 'req_inj_run_1', injection: 'dispatch-confirm' })
+  assert.equal(repeated.status, 200)
+  assert.equal(agent.steered.length, 1)
+  assert.equal(agent.followups.length, 0)
+  // 不进用户消息环
+  const state = await invoke(host, 'GET', '/commander/state')
+  assert.deepEqual((state.body as { messages: unknown[] }).messages, [])
+  disposeAll(host.ctx)
+})
+
+test('POST message injection=dispatch-confirm race: steer throws before queue → falls back to followup', async () => {
+  const host = await createHost()
+  await invoke(host, 'POST', '/commander/binding', { mode: 'new', workspaceId: 'htdot-project', requestId: 'req_bind_inj_race_1' })
+  const agent = host.agents.add(host.sessionId, { status: 'running' })
+  agent.steer = () => {
+    throw new Error('agent stopped before steer')
+  }
+  const sent = await invoke(host, 'POST', '/commander/message', {
+    text: '[dispatch-confirm] 取消\ndecisionId=dec_race taskId=task_race',
+    requestId: 'req_inj_race_1',
+    injection: 'dispatch-confirm',
+  })
+  assert.equal(sent.status, 200)
+  assert.equal((sent.body as { accepted: boolean }).accepted, true)
+  assert.equal(agent.followups.length, 1, '竞态回退到既有 followup（新回合）')
+  assert.equal(agent.followups[0]?.source?.kind, 'commander-dispatch-confirm')
+  assert.equal(agent.followups[0]?.source?.action, 'cancel')
+  disposeAll(host.ctx)
+})
+
 test('POST message injection rejects a non-protocol body without writing any message', async () => {
   const host = await createHost()
   await invoke(host, 'POST', '/commander/binding', { mode: 'new', workspaceId: 'htdot-project', requestId: 'req_bind_inj_bad' })
