@@ -76,7 +76,16 @@
 
 ## 4. 发布 / 安装 / 生效
 
-（待发版后填入：实现提交、tag、GitHub Release 三资产 SHA、desktop profile 安装结果与重启提示。）
+- **实现 / 发布提交**：`bceef01fd26f3edfe39dccf1fe6e3e39c6788fe0`（`bceef01`，`fix(board): 任务卡元信息行展示能力数量 — v0.5.46`），已 push `origin/master`；本报告与发布后证据另走 `docs(validation)` 提交。
+- **tag**：annotated `v0.5.46`（tag object `8ac1e61d4e12b540b2264110ff065d1885771a16` → `bceef01…`），`git ls-remote --tags origin 'refs/tags/v0.5.46*'` 已确认；未 force push。
+- **GitHub Release**：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.46>（`isDraft=false`、`isPrerelease=false`），三资产：
+  - `dsh-commander-0.5.46-release.tgz` — `ae03ab16e1d6d11552ce774d190425049997d37fee7f9a13a036896e8480a45d`（3,345,920 B；解包确认 `version=0.5.46` 且无 `scripts.prepare`，三产物哈希与仓库构建一致）；
+  - `dsh-commander-shell-darwin-arm64` — `ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05`（native 未改）；
+  - `dsh-commander-shell-darwin-arm64.sha256` — `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`。
+  - 下载远端资产复算 SHA 与上表一致（`evidence/assets-sha256.txt`、`evidence/download-sha256.txt`、`evidence/gh-release-view.json`）。
+- **desktop profile 安装**：旧版 `0.5.45` 备份到 `/tmp/dsh-commander-before-release-0.5.46/dsh-commander` → `plugin_manager remove_bundle dsh-commander`（changed=true、warnings=[]、application=applied）→ `plugin_manager install_bundle https://github.com/xx529/dsh-commander/releases/download/v0.5.46/dsh-commander-0.5.46-release.tgz`（enabled=true、changed=true、version=0.5.46、warnings=[]、**application=restart-required、restartReason=unmanaged-plugin**）；**未自动重启**。
+- **安装后核对**（`evidence/install-verify.txt`）：desktop `dsh-commander@0.5.46`、无 `scripts.prepare`、profile dependency 指向 v0.5.46 release tarball；安装目录与仓库构建逐项 SHA 一致：`lib/client.js 4a761015…b0a7` / `lib/window.js 619fb371…94da` / `lib/host/index.js 84d99625…b0ed`（Host 未改）/ native `ad975b38…7e05`。
+- **生效方式**：仅 Client 改动；安装已返回 **restart-required**。请用户**手动完全退出并重新打开 DSH** 生效（可先试硬刷新 ⌘R；若仍加载旧 Client 再手动退出重开）。本流程不自动重启 DSH。
 
 ## 5. 未验证 / 风险
 
