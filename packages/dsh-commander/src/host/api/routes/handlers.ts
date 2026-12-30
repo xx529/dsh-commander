@@ -2,7 +2,7 @@
 // 只做校验 + 调 store/session 服务 + 组装响应；业务写逻辑在 store/session 模块。
 import type { ApiDeps } from '../server.ts'
 import { ApiError } from '../errors.ts'
-import { validateBindingBody, validateConfigPatch, validateMessageBody, validateRotationBody, validateWorkspacesBody } from '../validation.ts'
+import { validateBindingBody, validateConfigPatch, validateMessageBody, validateRotationBody, validateTaskCommentBody, validateWorkspacesBody } from '../validation.ts'
 import { buildSnapshot, buildWorkspaceViews, type CommanderSnapshot } from '../state.ts'
 import { historicalWorkspaceNameOf, readableWorkspaceName, resolveWorkspaceNames, workspaceNameOfTask, workspaceNameOfTaskSync } from '../../workspace-names.ts'
 import { listRegisteredWorkspaces } from '../../workspace-registry.ts'
@@ -25,6 +25,7 @@ import { dependenciesMet, hasPendingDependents, isReady, waitingFor, edgeMode, u
 import { buildDependencyTimeline } from '../../tasks/audit.ts'
 import { appendTimeline } from '../../store/base.ts'
 import { deriveStatusEnteredAt } from '../../tasks/status-entered.ts'
+import { mergeTaskTimeline } from '../../tasks/comments.ts'
 import type { BoardReadMap, BoardTaskReadRecord, TaskRecord } from '../../schema.ts'
 
 export interface JsonResult { status: number; body: unknown }
@@ -214,7 +215,8 @@ export async function handleTaskGet(deps: ApiDeps, taskId: string): Promise<Json
       ...(task.capabilities !== undefined ? { capabilities: task.capabilities } : { capabilities: null }),
       dispatch: dispatch ?? null,
       dispatches,
-      timeline: task.timeline,
+      timeline: mergeTaskTimeline(task),
+      comments: task.comments ?? [],
       sessions,
       boardEdits: deps.boardService?.detailBoardEdits(task.id) ?? [],
       ...(task.archivedAt !== undefined ? { archivedAt: task.archivedAt } : {}),
@@ -247,7 +249,8 @@ function taskSummary(deps: ApiDeps, task: import('../../schema.ts').TaskRecord) 
     ...(task.primarySessionId !== undefined ? { primarySessionId: task.primarySessionId } : {}),
     assignments: task.assignments,
     acceptance: task.acceptance,
-    timeline: task.timeline,
+    timeline: mergeTaskTimeline(task),
+    comments: task.comments ?? [],
     createdAt: task.createdAt,
     statusEnteredAt: deriveStatusEnteredAt(task),
     updatedAt: task.updatedAt,
@@ -1063,6 +1066,26 @@ export async function handleTaskContinue(deps: ApiDeps, taskId: string, body: un
   return {
     status: 200,
     body: { ok: true, task: taskSummary(deps, result.task), notified: result.notified, duplicate: result.duplicate, rev: deps.sse.rev },
+  }
+}
+
+/** POST /commander/tasks/:id/comments（人专用通用评论：独立落库 + [task-comment] context 注入）。 */
+export async function handleTaskCommentPost(deps: ApiDeps, taskId: string, body: unknown): Promise<JsonResult> {
+  if (deps.taskComments === undefined) throw new ApiError('internal', 'task comments are unavailable')
+  const input = validateTaskCommentBody(body)
+  const result = await deps.taskComments.comment({ taskId, text: input.text, requestId: input.requestId })
+  if (!result.ok) throw new ApiError(result.code === 'unknown_task' ? 'not_found' : result.code, result.message)
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      taskId: result.task.id,
+      commentId: result.comment.id,
+      notified: result.notified,
+      duplicate: result.duplicate,
+      ...(result.notice === undefined ? {} : { message: result.notice }),
+      rev: deps.sse.rev,
+    },
   }
 }
 

@@ -52,6 +52,7 @@ export interface TaskModalProps {
   onRequirement: (task: TaskView, requirement: string) => void
   onAccept: (task: TaskView, note?: string) => void
   onRework: (task: TaskView, comment: string) => void
+  onComment: (task: TaskView, text: string) => Promise<{ ok: boolean; notified?: boolean; message?: string }>
   /** 行内改一条依赖边的档位（卡片与抽屉共用；失败只 toast，不弹确认框）。 */
   onDependencyMode?: (taskId: string, dependencyId: string, mode: 'done' | 'report') => Promise<{ ok: boolean; message?: string }>
   /** 人专用依赖编辑器保存（全量替换；开工后也可用）。缺省时抽屉只读。 */
@@ -220,6 +221,8 @@ function kindKey(type: string | undefined): string {
     case 'accept': return 'board.timeline.kind.accept'
     case 'rework': return 'board.timeline.kind.rework'
     case 'continue_request': return 'board.timeline.kind.continueRequest'
+    case 'comment': return 'board.timeline.kind.comment'
+    case 'comment_reply': return 'board.timeline.kind.commentReply'
     case 'set_dependencies': return 'board.timeline.kind.dependencies'
     case 'block': return 'board.timeline.kind.block'
     case 'recover': return 'board.timeline.kind.recover'
@@ -603,12 +606,15 @@ function ConclusionChips({ tags, t, highlight }: {
 
 /** 居中双列任务明细弹窗。 */
 export function TaskModal({
-  t, load, task, state, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onRequirement, onAccept, onRework, onDependencyMode, onSetDependencies, conclusionFocusTag,
+  t, load, task, state, openSession, onClose, onArchive, onCancel, onPause, onPriority, onTitle, onRequirement, onAccept, onRework, onComment, onDependencyMode, onSetDependencies, conclusionFocusTag,
 }: TaskModalProps): ReactNode {
   const [confirmAccept, setConfirmAccept] = React.useState(false)
   const [acceptNote, setAcceptNote] = React.useState('')
   const [showRework, setShowRework] = React.useState(false)
   const [reworkComment, setReworkComment] = React.useState('')
+  const [showComment, setShowComment] = React.useState(false)
+  const [commentText, setCommentText] = React.useState('')
+  const [commentSubmitting, setCommentSubmitting] = React.useState(false)
   const [menuOpen, setMenuOpen] = React.useState(false)
   const [goalExpanded, setGoalExpanded] = React.useState(false)
   // 「从已有需求名里选择」：同一快照内的名称去重，避免同一需求多种写法。
@@ -707,6 +713,9 @@ export function TaskModal({
     setAcceptNote('')
     setShowRework(false)
     setReworkComment('')
+    setShowComment(false)
+    setCommentText('')
+    setCommentSubmitting(false)
     setMenuOpen(false)
     setGoalExpanded(false)
     setRoundFilter('all')
@@ -1041,6 +1050,75 @@ export function TaskModal({
     focusReworkTrigger.current = true
     onRework(task, comment)
   }
+  const submitComment = async (): Promise<void> => {
+    const text = commentText.trim()
+    if (text === '' || commentSubmitting) return
+    setCommentSubmitting(true)
+    const result = await onComment(task, text)
+    setCommentSubmitting(false)
+    if (!result.ok) {
+      showToast(result.message ?? t('board.comment.failed'))
+      return
+    }
+    setShowComment(false)
+    setCommentText('')
+    showToast(result.notified === true ? t('board.comment.saved') : t('board.comment.savedNotNotified'))
+  }
+  const renderCommentBar = (): ReactNode => (
+    <section className="dshc-dm-comment" data-role="detail-comment" onClick={event => { event.stopPropagation() }}>
+      {showComment ? (
+        <div className="dshc-dm-comment-box">
+          <div className="dshc-dm-comment-head">
+            <b>{t('board.comment.title')}</b>
+            <span>{t('board.comment.hint')}</span>
+          </div>
+          <textarea
+            className="dshc-field-textarea"
+            data-role="detail-comment-input"
+            value={commentText}
+            maxLength={4000}
+            disabled={commentSubmitting}
+            placeholder={t('board.comment.placeholder')}
+            aria-label={t('board.comment.inputAria')}
+            onChange={event => { setCommentText(event.target.value) }}
+          />
+          <div className="dshc-dm-comment-actions">
+            <span className="dshc-dm-comment-count">{commentText.length}/4000</span>
+            <button
+              type="button"
+              className="dshc-button"
+              data-variant="primary"
+              data-size="sm"
+              data-action="detail-comment-submit"
+              disabled={commentSubmitting || commentText.trim() === ''}
+              onClick={() => { void submitComment() }}
+            >{commentSubmitting ? t('board.comment.submitting') : t('board.comment.submit')}</button>
+            <button
+              type="button"
+              className="dshc-button"
+              data-variant="ghost"
+              data-size="sm"
+              data-action="detail-comment-cancel"
+              disabled={commentSubmitting}
+              onClick={() => { setShowComment(false) }}
+            >{t('board.comment.cancel')}</button>
+          </div>
+        </div>
+      ) : (
+        <div className="dshc-dm-comment-open">
+          <span>{t('board.comment.detailHint')}</span>
+          <button
+            type="button"
+            className="dshc-button"
+            data-variant="secondary"
+            data-size="sm"
+            data-action="detail-comment-open"
+            onClick={() => { setShowComment(true) }}
+          >{t('board.comment.actionLabel')}</button>
+        </div>
+      )}
+    </section>
+  )
   const renderFooter = (): ReactNode => {
     if (task.status === 'review') {
       if (showRework) {
@@ -1588,6 +1666,7 @@ export function TaskModal({
           </section>
         </div>
 
+        {renderCommentBar()}
         {renderFooter()}
       </section>
 
@@ -1715,6 +1794,10 @@ function TimelineEvent({ item, task, state, t, expanded, onToggle, roundView, op
 }
 
 function eventQuote(item: TaskTimelineView): string | null {
+  if (item.type === 'comment' || item.type === 'comment_reply') {
+    const text = (item.text ?? '').trim()
+    return text === '' ? null : text
+  }
   if (item.type === 'continue_request' || item.type === 'rework') {
     const text = (item.text ?? '').split('：').slice(1).join('：').trim()
     return text === '' ? null : text
@@ -1824,6 +1907,10 @@ function eventSummary(item: TaskTimelineView, roundView: TaskRoundView | undefin
       return t('board.timeline.summary.rework')
     case 'continue_request':
       return t('board.timeline.summary.continueRequest', { status: statusWord(currentStatus, t) })
+    case 'comment':
+      return t('board.timeline.summary.comment')
+    case 'comment_reply':
+      return t('board.timeline.summary.commentReply')
     case 'set_dependencies': {
       const added = item.deps?.added ?? []
       const removed = item.deps?.removed ?? []

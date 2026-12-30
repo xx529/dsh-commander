@@ -830,6 +830,31 @@ export interface TaskTimelineView {
   sessionId?: string
   seq?: number
   round?: number
+  /** Comment projection source id; replyTo points to the top-level comment id. */
+  commentId?: string
+  replyTo?: string
+}
+
+export interface TaskCommentView {
+  id: string
+  author: 'user' | 'commander'
+  text: string
+  at: number
+  round: number
+  requestId: string
+  parentId?: string
+  commanderSessionId?: string
+  notifiedAt?: number
+  status?: string
+}
+
+export interface TaskCommentResult {
+  ok: true
+  taskId: string
+  commentId: string
+  notified: boolean
+  duplicate: boolean
+  message?: string
 }
 
 /** Session link row inside `GET /commander/tasks/:id`. */
@@ -865,6 +890,7 @@ export interface TaskDetailView {
   /** M5: every dispatch record of this task (one per round). */
   dispatches?: TaskDispatchDetailView[]
   timeline?: TaskTimelineView[]
+  comments?: TaskCommentView[]
   sessions?: TaskSessionLinkView[]
   /** M2: recent human board edits (≤20), newest first. */
   boardEdits?: BoardEditView[]

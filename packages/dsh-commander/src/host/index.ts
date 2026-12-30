@@ -23,6 +23,7 @@ import { buildInjectionPreviewTitle, buildTaskReplyPreviewTitle } from './sessio
 import { createBoardService } from './board/service.ts'
 import { createTurnReplyInjector } from './trigger/injection.ts'
 import { createTaskActions } from './tasks/actions.ts'
+import { createTaskCommentService } from './tasks/comments.ts'
 import { createTaskStatusNotices } from './tasks/status-notices.ts'
 import { createTaskDependencyNotices } from './tasks/dependency-notices.ts'
 import { createDependencyNotifier } from './tasks/notifications.ts'
@@ -525,6 +526,13 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
   // 5) 投递器（懒 resume 由 sessionController.prompt 完成；失败 markBroken）
   const getInjectionMaxChars = (): number => resolveInjectionMaxChars(stores.config.get().injection)
   const deliverer = createDeliverer({ ctx, binding, isBusy: () => status.busy, logger, getInjectionMaxChars })
+  // 5a-0) 任务卡通用评论：独立落库 + [task-comment] context 注入；评论本身不派发/不改状态。
+  const taskComments = createTaskCommentService({
+    stores,
+    deliverer,
+    logger,
+    onTaskChanged: (task) => broadcastTaskChange(task),
+  })
   // 5a-1) 工作会话停止/消失（对账补 review）的指挥官专用注入：背景同步，不复用 [session-reply]。
   sessionStoppedNotice = createSessionStoppedNotifier({ deliverer, logger })
   const stoppedNotice = sessionStoppedNotice
@@ -588,6 +596,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     dependencyNotifier,
     onTaskSettled: (taskId) => dispatchService.invalidateTask(taskId),
     onWorkspaceChanged: async () => { await broadcastWorkspaceSnapshot?.() },
+    taskComments,
   })
   await commanderTools.prepare()
   ctx.effect(() => () => commanderTools.dispose())
@@ -960,6 +969,7 @@ export async function apply(ctx: CordisContext, _config: CommanderPluginConfig =
     getPendingDispatch: () => dispatchService.currentPending(),
     boardService,
     taskActions,
+    taskComments,
     ...(taskRuntime !== undefined ? { taskRuntime } : {}),
     sessionContext: sessionContextTracker,
     sessionMembers: sessionMembersTracker,

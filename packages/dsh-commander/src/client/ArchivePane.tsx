@@ -60,6 +60,10 @@ export function ArchivePane({ store, t, workspaces, workspaceName, allTotal, onR
   const [moreError, setMoreError] = React.useState('')
   const [restoring, setRestoring] = React.useState<ReadonlySet<string>>(new Set())
   const [confirmingId, setConfirmingId] = React.useState<string | null>(null)
+  const [commentingId, setCommentingId] = React.useState<string | null>(null)
+  const [commentText, setCommentText] = React.useState('')
+  const [commentSubmitting, setCommentSubmitting] = React.useState(false)
+  const [commentNotice, setCommentNotice] = React.useState<string | null>(null)
   const sequence = React.useRef(0)
 
   React.useEffect(() => {
@@ -143,6 +147,27 @@ export function ArchivePane({ store, t, workspaces, workspaceName, allTotal, onR
       return next
     })
     if (ok) await loadFirstPage()
+  }
+
+  const openComment = (task: TaskView): void => {
+    setConfirmingId(null)
+    setCommentingId(task.id)
+    setCommentText('')
+    setCommentNotice(null)
+  }
+  const submitComment = async (task: TaskView): Promise<void> => {
+    const text = commentText.trim()
+    if (text === '' || commentSubmitting) return
+    setCommentSubmitting(true)
+    const result = await store.commentTask(task.id, text)
+    setCommentSubmitting(false)
+    if (!result.ok) {
+      setCommentNotice(result.failure.message)
+      return
+    }
+    setCommentNotice(result.data.notified ? t('board.comment.saved') : t('board.comment.savedNotNotified'))
+    setCommentingId(null)
+    setCommentText('')
   }
 
   const filterActive = query.trim() !== '' || status !== 'all' || workspaceId !== 'all' || month !== 'all'
@@ -303,6 +328,12 @@ export function ArchivePane({ store, t, workspaces, workspaceName, allTotal, onR
                           <div className="dshc-archive-card-foot">
                             <span>{workspaceName(task.workspaceId, task.workspaceName)}</span>
                             <span>{formatRound(t, task.round)}</span>
+                            <button
+                              type="button"
+                              className="dshc-archive-comment-open"
+                              data-action="archive-comment"
+                              onClick={() => { openComment(task) }}
+                            >{t('board.comment.actionLabel')}</button>
                             {restoreAllowed(task) && confirmingId !== task.id ? (
                               <button
                                 type="button"
@@ -338,6 +369,40 @@ export function ArchivePane({ store, t, workspaces, workspaceName, allTotal, onR
                               </div>
                             </div>
                           ) : null}
+                          {commentingId === task.id ? (
+                            <div className="dshc-archive-comment" data-role="archive-comment-composer">
+                              <textarea
+                                className="dshc-field-textarea"
+                                data-role="archive-comment-input"
+                                value={commentText}
+                                maxLength={4000}
+                                disabled={commentSubmitting}
+                                placeholder={t('board.comment.placeholder')}
+                                aria-label={t('board.comment.inputAria')}
+                                onChange={event => { setCommentText(event.target.value) }}
+                              />
+                              <div className="dshc-archive-comment-actions">
+                                <button
+                                  type="button"
+                                  className="dshc-button"
+                                  data-variant="primary"
+                                  data-size="sm"
+                                  data-action="archive-comment-submit"
+                                  disabled={commentSubmitting || commentText.trim() === ''}
+                                  onClick={() => { void submitComment(task) }}
+                                >{commentSubmitting ? t('board.comment.submitting') : t('board.comment.submit')}</button>
+                                <button
+                                  type="button"
+                                  className="dshc-button"
+                                  data-variant="ghost"
+                                  data-size="sm"
+                                  data-action="archive-comment-cancel"
+                                  disabled={commentSubmitting}
+                                  onClick={() => { setCommentingId(null); setCommentText('') }}
+                                >{t('board.comment.cancel')}</button>
+                              </div>
+                            </div>
+                          ) : null}
                         </article>
                       ))}
                     </div>
@@ -346,6 +411,10 @@ export function ArchivePane({ store, t, workspaces, workspaceName, allTotal, onR
               </section>
             )
           }) : null}
+
+          {commentNotice === null ? null : (
+            <div className="dshc-archive-comment-notice" role="status">{commentNotice}</div>
+          )}
 
           {phase === 'ready' && tasks.length > 0 ? (
             <div className="dshc-archive-load">

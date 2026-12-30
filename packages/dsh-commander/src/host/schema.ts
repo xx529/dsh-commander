@@ -23,6 +23,7 @@ import {
   REPORT_SUMMARY_MAX,
   REQUIREMENT_MAX,
   REWORK_COMMENT_MAX,
+  TASK_COMMENT_MAX,
   ROTATION_CONTEXT_THRESHOLD_DEFAULT_PCT,
   ROTATION_CONTEXT_THRESHOLD_MAX_PCT,
   ROTATION_CONTEXT_THRESHOLD_MIN_PCT,
@@ -293,6 +294,24 @@ export interface CapabilityPlan {
 /** 审计事件的操作者；旧记录缺省，客户端按文案回退推断。 */
 export type TaskTimelineActor = 'user' | 'commander' | 'host'
 
+/** 任务卡通用评论 / 指挥官回复（独立持久化，不进有界 timeline）。 */
+export type TaskCommentAuthor = 'user' | 'commander'
+export interface TaskComment {
+  id: string
+  author: TaskCommentAuthor
+  text: string
+  at: number
+  round: number
+  requestId: string
+  /** 回复目标：必须指向本任务的一条顶层用户评论。 */
+  parentId?: string
+  commanderSessionId?: string
+  /** 评论写入后成功注入指挥官的时间；缺省表示已落库但尚未唤醒。 */
+  notifiedAt?: number
+  /** 评论当时的任务状态（仅上下文/审计展示，不参与状态机）。 */
+  status?: TaskStatus
+}
+
 /** 一次改动的字段差异（before/after 原样落库；客户端负责本地化展示）。 */
 export interface TaskTimelineChange {
   field: string
@@ -303,7 +322,7 @@ export interface TaskTimelineChange {
 export interface TaskTimelineItem {
   at: number
   type: 'created' | 'dispatch' | 'session_stop' | 'report' | 'status' | 'user_edit' | 'accept' | 'rework' | 'continue' | 'continue_request'
-    | 'edit' | 'set_dependencies' | 'block' | 'recover' | 'cancel' | 'gate'
+    | 'edit' | 'set_dependencies' | 'block' | 'recover' | 'cancel' | 'gate' | 'comment' | 'comment_reply'
   text: string
   /** 操作者：人 / 指挥官 / Host。审计展示用，不参与状态机。 */
   actor?: TaskTimelineActor
@@ -317,6 +336,9 @@ export interface TaskTimelineItem {
   seq?: number
   /** 所属轮次；旧记录缺省按 1 或由客户端按上下文推断。 */
   round?: number
+  /** 评论投影的来源 id；replyTo 指向顶层评论 id。 */
+  commentId?: string
+  replyTo?: string
 }
 
 /**
@@ -416,6 +438,8 @@ export interface TaskRecord {
   roundAnchors?: TaskRoundAnchor[]
   /** 看板「继续派发」批注；下一次 commander_task_dispatch 成功后删除。 */
   pendingInstruction?: PendingInstruction
+  /** 任务卡通用评论 / 指挥官回复（独立数组，不受 timeline 100 条折叠影响）。 */
+  comments?: TaskComment[]
   /** 本任务派发过的全部工作区（去重，按首次出现顺序）。 */
   workspaceIds?: string[]
   /** 最近一次 commander_task_report 的 summary 原文（来自工作会话最后回复；看板抽屉展示）。 */
@@ -732,7 +756,7 @@ export const isTimelineItem: Validator<TaskTimelineItem> = (value) =>
   isNumber(value.at) &&
   isEnum([
     'created', 'dispatch', 'session_stop', 'report', 'status', 'user_edit', 'accept', 'rework', 'continue', 'continue_request',
-    'edit', 'set_dependencies', 'block', 'recover', 'cancel', 'gate',
+    'edit', 'set_dependencies', 'block', 'recover', 'cancel', 'gate', 'comment', 'comment_reply',
   ] as const)(value.type) &&
   isString(value.text) &&
   isOptional(isEnum(['user', 'commander', 'host'] as const))(value.actor) &&
@@ -743,7 +767,22 @@ export const isTimelineItem: Validator<TaskTimelineItem> = (value) =>
   isOptional(isString)(value.reason) &&
   isOptional(isString)(value.sessionId) &&
   isOptional(isNumber)(value.seq) &&
-  (value.round === undefined || (isInt(value.round) && value.round >= 1))
+  (value.round === undefined || (isInt(value.round) && value.round >= 1)) &&
+  isOptional(isString)(value.commentId) &&
+  isOptional(isString)(value.replyTo)
+
+export const isTaskComment: Validator<TaskComment> = (value) =>
+  isObject(value) &&
+  isString(value.id, 1, 80) &&
+  (value.author === 'user' || value.author === 'commander') &&
+  isString(value.text, 1, TASK_COMMENT_MAX) &&
+  isNumber(value.at) &&
+  isInt(value.round) && value.round >= 1 &&
+  isString(value.requestId, 1, 64) &&
+  isOptional(isString)(value.parentId) &&
+  isOptional(isString)(value.commanderSessionId) &&
+  isOptional(isNumber)(value.notifiedAt) &&
+  isOptional(isEnum(TASK_STATUSES))(value.status)
 
 export const isCapabilityPlan: Validator<CapabilityPlan> = (value) =>
   isObject(value) &&
@@ -896,6 +935,7 @@ export const isTaskRecord: Validator<TaskRecord> = (value) =>
   isOptional(isArrayOf(isAcceptanceRound))(value.acceptanceHistory) &&
   isOptional((item: unknown) => isArrayOf(isTaskRoundAnchor)(item) && (item as unknown[]).length <= ROUND_ANCHOR_MAX)(value.roundAnchors) &&
   isOptional(isPendingInstruction)(value.pendingInstruction) &&
+  isOptional(isArrayOf(isTaskComment))(value.comments) &&
   isOptional(isArrayOf(isString))(value.workspaceIds) &&
   isOptional(isReportSummary)(value.reportSummary) &&
   isOptional(isArrayOf(isReportMaterial))(value.reportMaterials) &&

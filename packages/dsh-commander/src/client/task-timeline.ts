@@ -42,6 +42,8 @@ export const TIMELINE_KIND_KEYS: Readonly<Record<string, string>> = {
   accept: 'board.timeline.kind.accept',
   rework: 'board.timeline.kind.rework',
   continue_request: 'board.timeline.kind.continueRequest',
+  comment: 'board.timeline.kind.comment',
+  comment_reply: 'board.timeline.kind.commentReply',
   set_dependencies: 'board.timeline.kind.dependencies',
   block: 'board.timeline.kind.block',
   recover: 'board.timeline.kind.recover',

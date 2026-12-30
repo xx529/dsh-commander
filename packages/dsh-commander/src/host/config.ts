@@ -347,6 +347,8 @@ export const REPORT_PREVIEW_DOWNLOAD_MAX_BYTES = REPORT_FILE_MAX_BYTES
 export const REPORT_MATERIAL_WARNINGS_MAX = 10
 /** M3：rework 批注上限。 */
 export const REWORK_COMMENT_MAX = 1_000
+/** 任务卡通用评论 / 指挥官回复上限（与 steering 一致）。 */
+export const TASK_COMMENT_MAX = 4_000
 /** M3：快照 workSessions 上限。 */
 export const WORK_SESSIONS_MAX = 200
 /** M1 不启用 turn/end 注入（M3）；只做 turn/start 的 queued→running 机械状态更新。 */

@@ -56,6 +56,7 @@ test('every injection kind follows the shared 类型 · 任务名 · 第 N 轮 t
   const object = { title: '任务名' }
   const expected: Record<string, string> = {
     'task-continue': '任务续派 · 任务名',
+    'task-comment': '任务评论 · 任务名',
     'task-unblocked': '依赖解锁 · 任务名',
     'task-handoff': '上游交接 · 任务名',
     'task-upstream-reopened': '上游返工 · 任务名',

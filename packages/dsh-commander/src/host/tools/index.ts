@@ -33,8 +33,9 @@ import { performBlock } from '../tasks/actions.ts'
 import { buildDependencyTimeline, buildEditTimeline } from '../tasks/audit.ts'
 import { normalizeRequirement } from '../tasks/requirement.ts'
 import { createSteeringService } from '../tasks/steering.ts'
+import type { TaskCommentService } from '../tasks/comments.ts'
 
-export const COMMANDER_TOOL_NAMES = ['commander_task_create', 'commander_task_get', 'commander_task_update', 'commander_task_dispatch', 'commander_task_list', 'commander_task_report', 'commander_task_steer', 'commander_workspace_list', 'commander_workspace_update', 'commander_session_list'] as const
+export const COMMANDER_TOOL_NAMES = ['commander_task_create', 'commander_task_get', 'commander_task_update', 'commander_task_dispatch', 'commander_task_list', 'commander_task_report', 'commander_task_steer', 'commander_comment_reply', 'commander_workspace_list', 'commander_workspace_update', 'commander_session_list'] as const
 export type CommanderToolName = (typeof COMMANDER_TOOL_NAMES)[number]
 
 /**
@@ -181,6 +182,8 @@ export interface CommanderToolsDeps {
   onTaskSettled?: (taskId: string) => void
   /** 工作区摘要写入后通知 UI（广播整帧 snapshot；人类改同一字段时也走同一显示路径）。 */
   onWorkspaceChanged?: (record: WorkspaceRecord) => void | Promise<void>
+  /** 任务卡通用评论回复服务（不改变任务状态/轮次/pendingInstruction）。 */
+  taskComments?: TaskCommentService
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -1919,7 +1922,70 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         return result
       },
     })
-    return { commander_task_create, commander_task_get, commander_task_update, commander_task_dispatch, commander_task_list, commander_task_report, commander_task_steer, commander_workspace_list, commander_workspace_update, commander_session_list }
+    const commander_comment_reply = wrap({
+      name: 'commander_comment_reply',
+      description: 'Reply to one top-level user comment on a task. Writes the reply into the independent task comment store and projects it into the task detail timeline; it never changes task status, round, pendingInstruction, dispatch state or a work session. Only the current commander session may call it; taskId and commentId must belong together and the target must be a top-level user comment (not a reply). Retries with the same requestId are idempotent.',
+      parameters: {
+        taskId: { type: 'string', required: true, description: 'Task id that owns the comment' },
+        commentId: { type: 'string', required: true, description: 'Top-level user comment id to reply to' },
+        text: { type: 'string', required: true, description: 'Reply text (1..4000 chars)' },
+        requestId: { type: 'string', required: true, description: 'Idempotency key (8..64 chars of [A-Za-z0-9_-])' },
+      },
+      output: {
+        schema: {
+          oneOf: [
+            toolErrorSchema,
+            {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                ok: { type: 'boolean', enum: [true], required: true },
+                taskId: { type: 'string', required: true },
+                commentId: { type: 'string', required: true },
+                replyId: { type: 'string', required: true },
+                at: { type: 'number', required: true },
+                duplicate: { type: 'boolean', required: true },
+              },
+            },
+          ],
+        },
+        render: textRender((value) => {
+          const record = (value ?? {}) as { ok?: boolean; code?: string; message?: string; taskId?: string; commentId?: string; replyId?: string; duplicate?: boolean }
+          if (record.ok === false) return `Rejected: ${record.code ?? '?'}${record.message !== undefined ? ` — ${record.message}` : ''}`
+          return `${record.duplicate === true ? 'Already replied' : 'Replied'}: taskId=${record.taskId ?? '?'} commentId=${record.commentId ?? '?'} replyId=${record.replyId ?? '?'}`
+        }),
+      },
+      execute: async (args: Record<string, unknown>, exec: ToolExecLike) => {
+        exec.signal?.throwIfAborted?.()
+        const scoped = ensureCommanderScope(exec)
+        if (scoped !== null) return scoped
+        if (deps.taskComments === undefined) return failure('internal', 'task comments are unavailable')
+        const taskId = asString(args.taskId)
+        const commentId = asString(args.commentId)
+        const requestId = asString(args.requestId)
+        const text = typeof args.text === 'string' ? args.text : ''
+        if (taskId === undefined) return failure('invalid_request', 'taskId is required')
+        if (commentId === undefined) return failure('invalid_request', 'commentId is required')
+        if (requestId === undefined) return failure('invalid_request', 'requestId is required')
+        const result = await deps.taskComments.reply({
+          taskId,
+          commentId,
+          text,
+          requestId,
+          commanderSessionId: deps.commanderSessionId(),
+        })
+        if (!result.ok) return failure(result.code, result.message)
+        return {
+          ok: true as const,
+          taskId: result.task.id,
+          commentId: result.comment.parentId ?? commentId,
+          replyId: result.comment.id,
+          at: result.comment.at,
+          duplicate: result.duplicate,
+        }
+      },
+    })
+    return { commander_task_create, commander_task_get, commander_task_update, commander_task_dispatch, commander_task_list, commander_task_report, commander_task_steer, commander_comment_reply, commander_workspace_list, commander_workspace_update, commander_session_list }
   }
   const safeBuildSpecs = (): Record<CommanderToolName, unknown> | null => {
     try {
@@ -1978,7 +2044,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
       agentToolRegistryCtor = registryCtor ?? null
     },
     /**
-     * 在插件 apply 里注册一次：10 个工具归属本插件（插件面板才能正确识别来源），并把可见性/可调用性
+     * 在插件 apply 里注册一次：11 个工具归属本插件（插件面板才能正确识别来源），并把可见性/可调用性
      * 限定到当前指挥官会话（其它 agent 的 system prompt 看不到）。
      *
      * DSH 0.3.x 使用 `ctx.tools.include(AgentToolRegistry)` 并对每个 Agent 调用

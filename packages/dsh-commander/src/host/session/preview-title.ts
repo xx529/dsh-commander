@@ -12,6 +12,7 @@ export const PREVIEW_TITLE_OBJECT_MAX = 40
 /** 注入类型 → 预览标题前缀。新增注入类型必须同时在这里登记。 */
 export const INJECTION_PREVIEW_LABELS = {
   'task-continue': '任务续派',
+  'task-comment': '任务评论',
   'task-unblocked': '依赖解锁',
   'task-handoff': '上游交接',
   'task-upstream-reopened': '上游返工',

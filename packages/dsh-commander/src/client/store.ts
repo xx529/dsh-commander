@@ -9,7 +9,7 @@
 import type { HostObservable } from './types'
 import type {
   ApiFailure, ArchiveListResult, ArchiveQuery, BindingRequest, BoardPatchRequest, BoardPatchResult, BoardReadMap, ChatMessage, ConfigPatch, ConfigView,
-  ConnectionPhase, EntryPosition, JevTestResult, RepairReplyResult, RotationResult, ScheduleMigrationView, SendResult, SessionListResult, TaskDetailView, TaskView, UiConfig, WorkspacePatch,
+  ConnectionPhase, EntryPosition, JevTestResult, RepairReplyResult, RotationResult, ScheduleMigrationView, SendResult, SessionListResult, TaskCommentResult, TaskDetailView, TaskView, UiConfig, WorkspacePatch,
   WorkspaceView, WriteResult,
 } from './types'
 import {
@@ -19,7 +19,7 @@ import {
   mergeMessages, mergeUiConfig,
   newRequestId, normalizeFailure, patchBoardTask as requestBoardPatch, postBinding, postJevTest, postMessage, postRotation, putConfig,
   markBoardTaskRead as requestMarkBoardTaskRead,
-  putWorkspaces, requestJson, restoreTask as requestRestoreTask, reworkTask as requestReworkTask, setDependencyUnlock as requestSetDependencyUnlock, setTaskDependencies as requestSetTaskDependencies, upsertTask,
+  postTaskComment as requestTaskComment, putWorkspaces, requestJson, restoreTask as requestRestoreTask, reworkTask as requestReworkTask, setDependencyUnlock as requestSetDependencyUnlock, setTaskDependencies as requestSetTaskDependencies, upsertTask,
 } from './state.ts'
 import type { CommanderState, JevTestOptions, MessageInjection, SSEFrame } from './state.ts'
 import { markBoardTaskSeen } from './board.ts'
@@ -135,6 +135,8 @@ export interface CommanderStore extends HostObservable<CommanderView> {
   repairTaskReply(taskId: string): Promise<WriteResult<RepairReplyResult>>
   /** `POST /commander/tasks/:id/rework` — human-only review→running with a comment. */
   reworkTask(taskId: string, comment?: string): Promise<WriteResult<TaskView>>
+  /** `POST /commander/tasks/:id/comments` — 通用评论：独立落库并通知指挥官，不改状态/轮次/pendingInstruction。 */
+  commentTask(taskId: string, text: string): Promise<WriteResult<TaskCommentResult>>
   /**
    * `POST /commander/tasks/:id/continue` — 看板卡片快捷继续派发：只写批注并通知指挥官，不改状态/轮次。
    * 响应是 taskSummary（缺关键词/时间等投影字段），这里只合并 pendingContinue 并补一次快照，不整行覆盖。
@@ -854,6 +856,17 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     return { ok: true, data: merged }
   }
 
+  async function commentTask(taskId: string, text: string): Promise<WriteResult<TaskCommentResult>> {
+    const result = await requestTaskComment(baseUrl, taskId, text)
+    if (result.ok === false) {
+      notice('error', result.failure.message, result.failure)
+      return result
+    }
+    // 评论写 TaskRecord.comments 并推进 updatedAt；快照 SSE 与详情重拉都会看到。
+    void refresh()
+    return result
+  }
+
   function clearNotice(): void {
     if (extra.notice === null) return
     extra = { ...extra, notice: null }
@@ -931,6 +944,7 @@ export function createCommanderStore(options: CommanderStoreOptions = {}): Comma
     pauseTask,
     repairTaskReply,
     reworkTask,
+    commentTask,
     continueTask,
     setDependencyUnlock,
     setTaskDependencies,

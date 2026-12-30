@@ -14,6 +14,7 @@ import type {
   HttpResult, JevConfig, JevTestResult, PendingDispatchView, SessionListResult, SessionOptionView, TaskDetailView,
   TaskView, EntryPosition, UiConfig, WorkSessionView, WorkspacePatch, WorkspacePermissionPreset, WorkspaceView, WriteResult,
   RotationView, FormerCommander, RotationResult, ScheduleMigrationView, RepairReplyResult,
+  TaskCommentResult,
 } from './types'
 import { normalizeBoardReadMap } from './board.ts'
 
@@ -950,6 +951,17 @@ export async function reworkTask(baseUrl: string, taskId: string, comment?: stri
     return { ok: false, status: result.status, failure: { ok: false, code: 'internal', message: '返工响应缺少任务数据' } }
   }
   return { ok: true, status: result.status, data: task }
+}
+
+/** `POST /commander/tasks/:id/comments` — 人专用通用评论；落库并通知指挥官，不改状态。 */
+export async function postTaskComment(baseUrl: string, taskId: string, text: string): Promise<HttpResult<TaskCommentResult>> {
+  return requestJson<TaskCommentResult>(
+    apiUrl(baseUrl, `/commander/tasks/${encodeURIComponent(taskId)}/comments`),
+    {
+      method: 'POST',
+      body: { text, requestId: newRequestId('cmt'), clientTs: Date.now() },
+    },
+  )
 }
 
 /** `GET /commander/archive` — 回收站列表（m2m3 patch §2.5.1；只读）。 */

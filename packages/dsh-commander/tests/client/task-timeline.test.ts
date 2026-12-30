@@ -20,6 +20,8 @@ test('actor icon follows role, not action', () => {
   assert.equal(timelineActorOf(event({ type: 'session_stop', actor: 'host' })), 'session')
   assert.equal(timelineActorOf(event({ type: 'created', actor: 'commander' })), 'commander')
   assert.equal(timelineActorOf(event({ type: 'continue_request', actor: 'user' })), 'user')
+  assert.equal(timelineActorOf(event({ type: 'comment', actor: 'user' })), 'user')
+  assert.equal(timelineActorOf(event({ type: 'comment_reply', actor: 'commander' })), 'commander')
   assert.equal(timelineActorOf(event({ type: 'dispatch', actor: 'host' })), 'host')
   // 旧记录没有 actor：只从明确前缀推断，猜不出按系统处理。
   assert.equal(timelineActorOf(event({ type: 'edit', text: '用户改板' })), 'user')
@@ -36,6 +38,8 @@ test('risk colors only mark real danger or attention', () => {
   assert.equal(timelineRiskOf(event({ type: 'status', text: '状态 running → blocked' })), 'danger')
   assert.equal(timelineRiskOf(event({ type: 'report', text: '整理报告：outcome=delivered，验收 3 条（证据不足 0）' })), null)
   assert.equal(timelineRiskOf(event({ type: 'continue_request' })), null)
+  assert.equal(timelineRiskOf(event({ type: 'comment' })), null)
+  assert.equal(timelineRiskOf(event({ type: 'comment_reply' })), null)
 })
 
 test('report text parsing never invents missing fields', () => {

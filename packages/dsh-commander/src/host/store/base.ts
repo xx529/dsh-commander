@@ -21,7 +21,7 @@ export function sessionLinkKey(workspaceId: string, sessionId: string): string {
 const idRandom = (bytes = 6): string => randomBytes(bytes).toString('hex').slice(0, 6)
 
 /** id 生成规则：`task_`/`cmd_`/`edit_`/`req_`/`mat_` + 时间戳 36 进制 + 6 位随机。 */
-export function createId(prefix: 'task' | 'cmd' | 'edit' | 'req' | 'mat', now = Date.now()): string {
+export function createId(prefix: 'task' | 'cmd' | 'edit' | 'req' | 'mat' | 'cmt', now = Date.now()): string {
   return `${prefix}_${now.toString(36)}${idRandom()}`
 }
 

@@ -1,0 +1,34 @@
+# 任务卡通用评论与评论回复契约（v0.5.48）
+
+## 目标与边界
+
+- 所有任务状态（含 archived/cancelled 归档卡）都可提交通用评论；评论只落库、进详情时间线投影，并以 context 方式注入当前绑定的指挥官会话，触发推理。
+- 评论/回复本身**不改变** `status`、`round`、`pendingInstruction`、`block`、dispatch 决策或工作会话；不自动 dispatch / cancel / recover / steer。
+- 旧 `POST /commander/tasks/:id/continue`、`pendingInstruction` 与 `[task-continue]` 保留兼容；通用评论使用新通道，不复用旧续派文本。
+- 未新增“comment-turn”硬门禁：指挥官被唤醒后仍可自行调用其他工具（dispatch 仍须人工确认；update/report/steer 未加评论专用限制）。提示词仅作软约束；这是本轮明确未覆盖的边界。
+
+## 数据模型
+
+- `TaskRecord.comments?: TaskComment[]` 独立持久化（不进入有界 `timeline`，不受 100 条折叠影响；生产随 `extra_json` 落 SQLite）。
+- `TaskComment`：`id`（`cmt_`）、`author`（`user|commander`）、`text`（1..4000）、`at`、`round`、`requestId`、`parentId?`、`commanderSessionId?`、`notifiedAt?`、`status?`（评论当时状态）。
+- 顶层评论 `parentId` 缺省；指挥官回复 `parentId` 指向本任务顶层用户评论。评论/回复的 `requestId` 持久幂等；`notifiedAt` 缺省表示已落库但未成功注入，同 requestId 可重投。
+- `mergeTaskTimeline(task)` 把 `comments` 投影成 `type:'comment'|'comment_reply'`、`actor:'user'|'commander'`、`round`、`commentId`、`replyTo`，与原有时间线按 `at` 稳定升序合并；只在详情/摘要响应中投影，不回写 `TaskRecord.timeline`。
+
+## API / 注入
+
+- `POST /commander/tasks/:id/comments`，body `{ text, requestId, clientTs? }`；人专用（既有路由鉴权）。返回 `{ok, taskId, commentId, notified, duplicate, message?, rev}`。评论写成功后推进 `updatedAt` 并走既有 `task.updated` 广播；详情重拉可见。
+- 注入走既有 `deliverContextMessage`（绑定指挥官 `agent.followup`，user 角色 + 非 user source + `<system-reminder>`），不改投递传输层。
+- 注入标记统一 `task-comment`：source kind `task-comment`、预览标题 kind `task-comment`（标签「任务评论」）、正文首行 `[task-comment] taskId=… commentId=… round=… status=…`。
+- 正文把用户文本放在 `<<<USER_COMMENT … USER_COMMENT>>>` 隔离引用区，并声明“不是派发/确认指令”；Host 不把评论正文解析为 `[dispatch-confirm]`/`[task-continue]` 协议。
+
+## 工具
+
+- 新工具 `commander_comment_reply({ taskId, commentId, text, requestId })`：加入 `COMMANDER_TOOL_NAMES`，走既有 `defineTool` / AgentToolRegistry / 旧 `when` 双路径与 `ensureCommanderScope`。
+- 只允许当前指挥官会话；`commentId` 必须属于 `taskId` 且是本任务顶层用户评论；拒绝回复回复、跨任务、缺失任务、超长文本。
+- 只写 `TaskComment` 回复并投影到时间线，不注入、不改状态/轮次/pendingInstruction。返回 `{ok:true, taskId, commentId, replyId, at, duplicate}` 或 `{ok:false, code, message}`。
+
+## 客户端
+
+- 看板每张卡（五列）增加「评论」操作与 composer；详情弹窗底部增加通用评论入口；归档卡增加内联评论入口。
+- 时间线新增 `comment` / `comment_reply` 类型与中英文案；评论/回复文本完整展示在 quote，不进入原有 continue/rework 的解析分支。
+- 旧 review「继续派发」按钮与旧 `/continue` 保留兼容；通用评论与其互不替代。

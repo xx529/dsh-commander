@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.48 — 2026-12-30
+
+### 新增（任务卡通用评论 + commander_comment_reply）
+
+- **通用评论**：看板五列每张任务卡、详情弹窗、归档/取消卡均可评论；评论独立保存在 `TaskRecord.comments`，不进入有界 `timeline`，详情接口按 `comment` / `comment_reply` 投影展示，刷新/重开后仍在。
+- **注入**：`POST /commander/tasks/:id/comments` 落库后经既有 `deliverContextMessage` 以 `[task-comment]` context 注入绑定的指挥官并触发推理；source kind、预览标题、正文标记统一 `task-comment`；正文隔离引用，不当确认/续派协议解析。
+- **回复工具**：新增第 11 个工具 `commander_comment_reply({taskId,commentId,text,requestId})`；仅当前指挥官会话可调用，只能回复本任务顶层用户评论；持久幂等，只写回复与时间线投影，不改任务状态/轮次/pendingInstruction。
+- **边界**：评论链路本身不派发/取消/recover/steer；旧 `/continue` 与 `[task-continue]` 保留兼容；未新增 comment-turn 硬门禁，模型自行调用其他工具仍受既有规则约束（dispatch 仍须人工确认）。
+- **验证**：typecheck PASS；全量单测/集成/client 1454/1454；build PASS；全量 client harness 35 脚本 PASS（见 validation 报告）。
+
 ## 0.5.47 — 2026-12-30
 
 ### 返工（能力胶囊：能力面板同源星标 + 只显示已启用数）

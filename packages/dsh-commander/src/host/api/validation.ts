@@ -18,6 +18,7 @@ import {
   SESSION_CACHE_PREWARM_BUDGET_MAX_MS,
   SESSION_CACHE_TTL_MAX_MS,
   SESSION_CACHE_TTL_MIN_MS,
+  TASK_COMMENT_MAX,
   UI_ENTRY_POSITIONS,
   UI_THEMES,
   WORKSPACES_MAX,
@@ -79,6 +80,31 @@ export function validateMessageBody(body: unknown): MessageBody {
     requestId,
     ...(record.clientTs !== undefined ? { clientTs: record.clientTs as number } : {}),
     ...(record.injection !== undefined ? { injection: record.injection as MessageInjection } : {}),
+  }
+}
+
+// ---------------------------------------------------------------- POST /commander/tasks/:id/comments
+export interface TaskCommentBody {
+  text: string
+  requestId: string
+  clientTs?: number
+}
+
+/** 人专用通用评论：只校验文本/幂等键，不解析任何协议标记。 */
+export function validateTaskCommentBody(body: unknown): TaskCommentBody {
+  const record = requireObject(body)
+  rejectUnknown(record, ['text', 'requestId', 'clientTs'], 'body')
+  const text = typeof record.text === 'string' ? record.text.trim() : ''
+  if (text === '') throw invalid('text is required', 'text')
+  if (Array.from(text).length > TASK_COMMENT_MAX) {
+    throw invalid(`text exceeds ${TASK_COMMENT_MAX} characters`, 'text')
+  }
+  const requestId = requireRequestId(record.requestId)
+  if (record.clientTs !== undefined && !isNumber(record.clientTs)) throw invalid('clientTs must be a number', 'clientTs')
+  return {
+    text,
+    requestId,
+    ...(record.clientTs !== undefined ? { clientTs: record.clientTs as number } : {}),
   }
 }
 

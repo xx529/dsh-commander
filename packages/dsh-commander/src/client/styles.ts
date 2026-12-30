@@ -1807,6 +1807,15 @@ ${WORKSPACE_CARD_TONE_CSS_LIGHT}
 }
 .dshc-archive-restore:hover:not(:disabled) { border-color: var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
 .dshc-archive-restore:disabled { opacity: .45; cursor: default; }
+.dshc-archive-comment-open {
+  margin-left: auto; padding: 2px 7px; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 10px;
+  border: 1px solid transparent; background: transparent; color: var(--dsw-alias-label-tertiary);
+}
+.dshc-archive-comment-open:hover { border-color: var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); }
+.dshc-archive-comment { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--dsw-alias-border-l1); }
+.dshc-archive-comment .dshc-field-textarea { min-height: 56px; }
+.dshc-archive-comment-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.dshc-archive-comment-notice { font-size: 10px; color: var(--dsw-alias-label-tertiary); }
 .dshc-archive-confirm {
   display: flex; flex-direction: column; gap: 5px; padding-top: 5px;
   border-top: 1px dashed var(--dsw-alias-border-l1);
@@ -2601,6 +2610,15 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 .dshc-dm-foot-actions { flex: none; display: flex; align-items: center; gap: 7px; }
 .dshc-dm-foot-actions .dshc-button { height: 32px; }
 .dshc-dm-foot-hint { margin: 2px 0 0; color: var(--dsw-alias-label-quaternary); font-size: 9.5px; }
+.dshc-dm-comment { padding: 10px 20px 0; background: var(--dsw-alias-bg-layer-2); }
+.dshc-dm-comment-open { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 10px; color: var(--dsw-alias-label-tertiary); }
+.dshc-dm-comment-box { display: flex; flex-direction: column; gap: 6px; }
+.dshc-dm-comment-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 10.5px; color: var(--dsw-alias-label-secondary); }
+.dshc-dm-comment-head b { color: var(--dsw-alias-label-primary); font-weight: 600; }
+.dshc-dm-comment-head span { color: var(--dsw-alias-label-quaternary); font-size: 9.5px; }
+.dshc-dm-comment-box .dshc-field-textarea { min-height: 64px; }
+.dshc-dm-comment-actions { display: flex; align-items: center; gap: 7px; }
+.dshc-dm-comment-count { margin-right: auto; color: var(--dsw-alias-label-quaternary); font-size: 9.5px; font-variant-numeric: tabular-nums; }
 .dshc-dm-confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--dsw-alias-label-primary); font-size: 11.5px; }
 .dshc-dm-confirm .dshc-field-textarea { flex: 1 1 100%; min-height: 56px; }
 .dshc-dm-confirm-actions { display: flex; gap: 8px; margin-left: auto; }
@@ -3813,6 +3831,27 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   color: var(--dsw-alias-label-secondary);
 }
 .dshc-board-continue-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* 通用评论：所有状态共用；视觉与继续派发输入区一致。 */
+.dshc-board-comment {
+  display: flex; flex-direction: column; gap: 5px; padding: 7px; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, var(--dsw-alias-border-l1));
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, var(--dsw-alias-card-fill));
+  cursor: default;
+}
+.dshc-board-comment-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 10px; color: var(--dsw-alias-label-secondary); }
+.dshc-board-comment-head b { font-weight: 600; color: var(--dsw-alias-label-primary); }
+.dshc-board-comment-head span { font-size: 9px; color: var(--dsw-alias-label-quaternary); }
+.dshc-board-comment-input {
+  width: 100%; min-height: 48px; resize: vertical; box-sizing: border-box;
+  border-radius: 6px; border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-bg-base, var(--dsw-alias-card-fill)); color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 11px; line-height: 1.5; padding: 6px 7px;
+}
+.dshc-board-comment-input:focus { outline: 2px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 60%, transparent); outline-offset: 1px; border-color: var(--dsw-alias-brand-primary); }
+.dshc-board-comment-meta { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 9px; color: var(--dsw-alias-label-quaternary); }
+.dshc-board-comment-count { margin-left: auto; flex: none; font-variant-numeric: tabular-nums; }
+.dshc-board-comment-count[data-over='true'] { color: var(--dsw-alias-state-error-primary); }
+.dshc-board-comment-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 /* v0.5.26：运行中详细卡的上下文占用 chip（会话标题行，紧跟会话标题后）；只显示百分比，未知值仍占位不抖动。 */
 .dshc-board-card-context {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
@@ -4150,15 +4189,18 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 .dshc-board-card:focus-visible .dshc-board-card-actions,
 .dshc-board-card:focus-within .dshc-board-card-actions,
 .dshc-board-card[data-continue-open='true'] .dshc-board-card-actions { opacity: 1; pointer-events: auto; }
+.dshc-board-card[data-comment-open='true'] .dshc-board-card-actions { opacity: 1; pointer-events: auto; }
 /* 操作条接管右侧元数据位：能力计数（既有）与轮次标签（v0.5.36 补）淡出；保留占位。 */
 .dshc-board-card:hover .dshc-board-card-foot > .dshc-round-metric,
 .dshc-board-card:focus-visible .dshc-board-card-foot > .dshc-round-metric,
 .dshc-board-card:focus-within .dshc-board-card-foot > .dshc-round-metric,
 .dshc-board-card[data-continue-open='true'] .dshc-board-card-foot > .dshc-round-metric,
+.dshc-board-card[data-comment-open='true'] .dshc-board-card-foot > .dshc-round-metric,
 .dshc-board-card:hover .dshc-board-card-foot > .dshc-board-card-cap,
 .dshc-board-card:focus-visible .dshc-board-card-foot > .dshc-board-card-cap,
 .dshc-board-card:focus-within .dshc-board-card-foot > .dshc-board-card-cap,
 .dshc-board-card[data-continue-open='true'] .dshc-board-card-foot > .dshc-board-card-cap { opacity: 0; }
+.dshc-board-card[data-comment-open='true'] .dshc-board-card-foot > .dshc-board-card-cap { opacity: 0; }
 
 @container card (max-width: 340px) {
   /* 待验收的轮次窗口文字长（跨夜可达 ~147px），加上最多 7 个操作按钮在 ≤340 内容宽
@@ -4166,7 +4208,8 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   .dshc-board-card[data-status='review']:hover .dshc-board-card-foot > .dshc-board-card-run-group,
   .dshc-board-card[data-status='review']:focus-visible .dshc-board-card-foot > .dshc-board-card-run-group,
   .dshc-board-card[data-status='review']:focus-within .dshc-board-card-foot > .dshc-board-card-run-group,
-  .dshc-board-card[data-status='review'][data-continue-open='true'] .dshc-board-card-foot > .dshc-board-card-run-group { opacity: 0; }
+  .dshc-board-card[data-status='review'][data-continue-open='true'] .dshc-board-card-foot > .dshc-board-card-run-group,
+  .dshc-board-card[data-status='review'][data-comment-open='true'] .dshc-board-card-foot > .dshc-board-card-run-group { opacity: 0; }
 }
 
 @container card (max-width: 200px) {
@@ -4175,7 +4218,8 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   .dshc-board-card:hover .dshc-board-card-foot > .dshc-board-card-run-group,
   .dshc-board-card:focus-visible .dshc-board-card-foot > .dshc-board-card-run-group,
   .dshc-board-card:focus-within .dshc-board-card-foot > .dshc-board-card-run-group,
-  .dshc-board-card[data-continue-open='true'] .dshc-board-card-foot > .dshc-board-card-run-group { opacity: 0; }
+  .dshc-board-card[data-continue-open='true'] .dshc-board-card-foot > .dshc-board-card-run-group,
+  .dshc-board-card[data-comment-open='true'] .dshc-board-card-foot > .dshc-board-card-run-group { opacity: 0; }
 }
 
 @container card (max-width: 165px) {

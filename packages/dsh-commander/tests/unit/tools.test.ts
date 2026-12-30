@@ -23,10 +23,10 @@ async function setup() {
 
 type WhenFn = (context: { agent?: unknown }) => boolean
 
-test('install registers ten global tools (no commander_task_accept); when() admits only the commander session', async () => {
+test('install registers eleven global tools (no commander_task_accept); when() admits only the commander session', async () => {
   const { tools, toolsService } = await setup()
   assert.equal(tools.install(), true)
-  assert.deepEqual(toolsService.registered.map((item) => (item.definition as { name: string }).name).sort(), ['commander_session_list', 'commander_task_create', 'commander_task_dispatch', 'commander_task_get', 'commander_task_list', 'commander_task_report', 'commander_task_steer', 'commander_task_update', 'commander_workspace_list', 'commander_workspace_update'])
+  assert.deepEqual(toolsService.registered.map((item) => (item.definition as { name: string }).name).sort(), ['commander_comment_reply', 'commander_session_list', 'commander_task_create', 'commander_task_dispatch', 'commander_task_get', 'commander_task_list', 'commander_task_report', 'commander_task_steer', 'commander_task_update', 'commander_workspace_list', 'commander_workspace_update'])
   const when = toolsService.registered[0]?.options?.when as WhenFn | undefined
   assert.equal(typeof when, 'function')
   // 全局注册（归属=插件），但只有当前指挥官会话的 step 能看到/调用
@@ -534,23 +534,23 @@ test('DSH 0.3.x install：注册到 AgentToolRegistry、include 进 tools，并�
   assert.equal(legacyRegistered.length, 0, 'rc3 使用 include(AgentToolRegistry)，不再调用 register(tool,{when})')
   assert.equal(instances.length, 1)
   const registry = instances[0] as FakeAgentToolRegistryInstance
-  assert.deepEqual(registry.registered.map((item) => item.name).sort(), ['commander_session_list', 'commander_task_create', 'commander_task_dispatch', 'commander_task_get', 'commander_task_list', 'commander_task_report', 'commander_task_steer', 'commander_task_update', 'commander_workspace_list', 'commander_workspace_update'])
+  assert.deepEqual(registry.registered.map((item) => item.name).sort(), ['commander_comment_reply', 'commander_session_list', 'commander_task_create', 'commander_task_dispatch', 'commander_task_get', 'commander_task_list', 'commander_task_report', 'commander_task_steer', 'commander_task_update', 'commander_workspace_list', 'commander_workspace_update'])
   assert.deepEqual(included, [registry])
   const lastSet = (agent: unknown): string[] | undefined => [...registry.sets].reverse().find((item) => item.agent === agent)?.names
-  assert.equal(lastSet(commanderAgent)?.length, 10)
+  assert.equal(lastSet(commanderAgent)?.length, 11)
   assert.deepEqual(lastSet(workerAgent), [])
 
   // 绑定/换任：sync() 收回旧指挥官、授予新指挥官
   currentCommander = 'session-worker'
   tools.sync()
   assert.deepEqual(lastSet(commanderAgent), [])
-  assert.equal(lastSet(workerAgent)?.length, 10)
+  assert.equal(lastSet(workerAgent)?.length, 11)
 
   // 晚创建的 agent/created：直接按当前绑定授予
   const lateCommander: FakeAgentAgent = { id: 'session-new', session: { id: 'session-new', header: { id: 'session-new' } } }
   currentCommander = 'session-new'
   for (const listener of [...(listeners.get('agent/created') ?? [])]) listener({ agent: lateCommander })
-  assert.equal(lastSet(lateCommander)?.length, 10)
+  assert.equal(lastSet(lateCommander)?.length, 11)
 
   tools.dispose()
   assert.equal(included.length, 0, 'dispose 应移除 include')

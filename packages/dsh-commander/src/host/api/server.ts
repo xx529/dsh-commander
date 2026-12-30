@@ -36,6 +36,7 @@ import {
   handleTaskCancel,
   handleTaskPause,
   handleTaskContinue,
+  handleTaskCommentPost,
   handleTaskRepairReply,
   handleMessagePost,
   handlePrewarmTrigger,
@@ -54,6 +55,7 @@ export const API_PREFIX = '/commander'
 import type { BoardService } from '../board/service.ts'
 import type { TaskActions } from '../tasks/actions.ts'
 import type { TaskRecord } from '../schema.ts'
+import type { TaskCommentService } from '../tasks/comments.ts'
 import type { DependencyNotifier } from '../tasks/notifications.ts'
 import type { FormerCommander, RotationService, RotationView } from '../rotation/service.ts'
 import type { ScheduleMigrationInput, ScheduleMigrationResult } from '../schedule/migration.ts'
@@ -81,6 +83,8 @@ export interface ApiDeps {
   boardService?: BoardService
   /** M3：人专用 accept/rework 动作。 */
   taskActions?: TaskActions
+  /** 任务卡通用评论（独立持久化 + [task-comment] context 注入）。 */
+  taskComments?: TaskCommentService
   /** M3：人专用「补投回报」（running 卡卡住时重投最后一轮 [session-reply]，不改任务状态）。 */
   repairTaskReply?: (taskId: string) => Promise<import('../trigger/injection.ts').RepairOutcome>
   /** M5：任务结算（accept/archive）后清理未决派发确认。 */
@@ -772,6 +776,19 @@ export function createCommanderApi(deps: ApiDeps) {
       return
     }
     // M2/M3/M5 动态路由：POST /commander/tasks/:id/(archive|restore|accept|cancel|pause|continue|rework|repair-reply)
+    const commentMatch = method === 'POST' ? /^\/commander\/tasks\/([^/]+)\/comments$/.exec(path) : null
+    if (commentMatch !== null) {
+      try {
+        const body = await readOptionalJson(req)
+        const result = await handleTaskCommentPost(deps, decodeURIComponent(commentMatch[1] as string), body)
+        sendJson(res, result.status, result.body)
+      } catch (error) {
+        const apiError = toApiError(error)
+        deps.logger?.warn?.(`[commander] task comment error ${apiError.code}: ${apiError.message}`)
+        sendJson(res, API_ERROR_HTTP[apiError.code] ?? 500, errorBody(apiError))
+      }
+      return
+    }
     const actionMatch = method === 'POST' ? /^\/commander\/tasks\/([^/]+)\/(archive|restore|accept|cancel|pause|continue|rework|repair-reply)$/.exec(path) : null
     if (actionMatch !== null) {
       try {

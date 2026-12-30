@@ -63,6 +63,7 @@ test('sqlite task store round-trips timeline/dependsOn/unlock and CAS version', 
           sessionId: 'session-1', seq: 9, round: 1,
         },
       ],
+      comments: [{ id: 'cmt_sqlite_1', author: 'user', text: 'SQLite 评论', at: 250, round: 1, requestId: 'req_sqlite_cmt_1', status: 'draft' }],
     })
     await stores.tasks.put(dependent)
 
@@ -71,6 +72,7 @@ test('sqlite task store round-trips timeline/dependsOn/unlock and CAS version', 
     assert.deepEqual(loaded?.dependsOn, ['task_a', 'task_b'])
     assert.deepEqual(loaded?.unlock, { task_b: 'report' })
     assert.equal(loaded?.timeline.length, 2)
+    assert.deepEqual(loaded?.comments, dependent.comments)
     assert.deepEqual(loaded?.timeline[1]?.changes, [{ field: 'unlock.task_b', before: 'default', after: 'report' }])
 
     const updated = await stores.tasks.update('task_c', (current) => ({ ...current, title: 'renamed' }), loaded?.version)
