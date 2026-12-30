@@ -1924,10 +1924,9 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
     })
     const commander_comment_reply = wrap({
       name: 'commander_comment_reply',
-      description: 'Reply to one top-level user comment on a task. Writes the reply into the independent task comment store and projects it into the task detail timeline; it never changes task status, round, pendingInstruction, dispatch state or a work session. Only the current commander session may call it; taskId and commentId must belong together and the target must be a top-level user comment (not a reply). Retries with the same requestId are idempotent.',
+      description: 'Reply to one top-level user comment identified by reply_to_commentId. The comment id uniquely resolves its owning task. Writes the reply into the independent task comment store and projects it into the task detail timeline; it never changes task status, round, pendingInstruction, dispatch state or a work session. Only the current commander session may call it; the target must be a top-level user comment (not a reply). Retries with the same requestId are idempotent.',
       parameters: {
-        taskId: { type: 'string', required: true, description: 'Task id that owns the comment' },
-        commentId: { type: 'string', required: true, description: 'Top-level user comment id to reply to' },
+        reply_to_commentId: { type: 'string', required: true, description: 'Id of the top-level user comment to reply to; it uniquely resolves the owning task' },
         text: { type: 'string', required: true, description: 'Reply text (1..4000 chars)' },
         requestId: { type: 'string', required: true, description: 'Idempotency key (8..64 chars of [A-Za-z0-9_-])' },
       },
@@ -1941,7 +1940,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
               properties: {
                 ok: { type: 'boolean', enum: [true], required: true },
                 taskId: { type: 'string', required: true },
-                commentId: { type: 'string', required: true },
+                reply_to_commentId: { type: 'string', required: true },
                 replyId: { type: 'string', required: true },
                 at: { type: 'number', required: true },
                 duplicate: { type: 'boolean', required: true },
@@ -1950,9 +1949,9 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
           ],
         },
         render: textRender((value) => {
-          const record = (value ?? {}) as { ok?: boolean; code?: string; message?: string; taskId?: string; commentId?: string; replyId?: string; duplicate?: boolean }
+          const record = (value ?? {}) as { ok?: boolean; code?: string; message?: string; taskId?: string; reply_to_commentId?: string; replyId?: string; duplicate?: boolean }
           if (record.ok === false) return `Rejected: ${record.code ?? '?'}${record.message !== undefined ? ` — ${record.message}` : ''}`
-          return `${record.duplicate === true ? 'Already replied' : 'Replied'}: taskId=${record.taskId ?? '?'} commentId=${record.commentId ?? '?'} replyId=${record.replyId ?? '?'}`
+          return `${record.duplicate === true ? 'Already replied' : 'Replied'}: taskId=${record.taskId ?? '?'} reply_to_commentId=${record.reply_to_commentId ?? '?'} replyId=${record.replyId ?? '?'}`
         }),
       },
       execute: async (args: Record<string, unknown>, exec: ToolExecLike) => {
@@ -1960,16 +1959,16 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         const scoped = ensureCommanderScope(exec)
         if (scoped !== null) return scoped
         if (deps.taskComments === undefined) return failure('internal', 'task comments are unavailable')
-        const taskId = asString(args.taskId)
-        const commentId = asString(args.commentId)
+        // 旧签名不再兼容：taskId 被移除，commentId 改名为 reply_to_commentId。
+        if ('taskId' in args) return failure('invalid_request', 'taskId is no longer accepted; reply_to_commentId uniquely resolves the task')
+        if ('commentId' in args) return failure('invalid_request', 'commentId was renamed to reply_to_commentId')
+        const replyToCommentId = asString(args.reply_to_commentId)
         const requestId = asString(args.requestId)
         const text = typeof args.text === 'string' ? args.text : ''
-        if (taskId === undefined) return failure('invalid_request', 'taskId is required')
-        if (commentId === undefined) return failure('invalid_request', 'commentId is required')
+        if (replyToCommentId === undefined) return failure('invalid_request', 'reply_to_commentId is required')
         if (requestId === undefined) return failure('invalid_request', 'requestId is required')
         const result = await deps.taskComments.reply({
-          taskId,
-          commentId,
+          replyToCommentId,
           text,
           requestId,
           commanderSessionId: deps.commanderSessionId(),
@@ -1978,7 +1977,7 @@ export function createCommanderTools(deps: CommanderToolsDeps) {
         return {
           ok: true as const,
           taskId: result.task.id,
-          commentId: result.comment.parentId ?? commentId,
+          reply_to_commentId: result.comment.parentId ?? replyToCommentId,
           replyId: result.comment.id,
           at: result.comment.at,
           duplicate: result.duplicate,

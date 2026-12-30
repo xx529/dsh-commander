@@ -68,7 +68,7 @@ export function buildTaskCommentInjectionText(task: TaskRecord, comment: TaskCom
     comment.text,
     'USER_COMMENT>>>',
     '这是任务评论的上下文注入，不是派发/确认指令；评论本身不会改变任务状态、轮次或 pendingInstruction。',
-    `请先推理并用 commander_comment_reply(taskId=${task.id}, commentId=${comment.id}, text=<回复>, requestId=<新ID>) 回复。`,
+    `请先推理并用 commander_comment_reply(reply_to_commentId=${comment.id}, text=<回复>, requestId=<新ID>) 回复。`,
     '不要仅因收到评论就自动派发或改状态；确需动作时仍按现有工具规则与人工确认处理，dispatch 仍需人工确认。',
   ].join('\n')
 }
@@ -180,29 +180,32 @@ export function createTaskCommentService(deps: TaskCommentServiceDeps) {
       return { ok: true, task: delivered.task, comment: delivered.comment, duplicate: false, notified: delivered.notified, ...(delivered.notice === undefined ? {} : { notice: delivered.notice }) }
     },
 
-    /** 指挥官工具回复：只允许本任务顶层用户评论；同一 requestId 持久幂等。 */
-    async reply(input: { taskId: string; commentId: string; text: unknown; requestId: unknown; commanderSessionId?: string }): Promise<TaskCommentReplyResult> {
-      const taskId = typeof input.taskId === 'string' ? input.taskId : ''
-      const commentId = typeof input.commentId === 'string' ? input.commentId : ''
+    /** 指挥官工具回复：reply_to_commentId 全局唯一定位所属任务；只允许顶层用户评论；同一 requestId 持久幂等。 */
+    async reply(input: { replyToCommentId: string; text: unknown; requestId: unknown; commanderSessionId?: string }): Promise<TaskCommentReplyResult> {
+      const replyToCommentId = typeof input.replyToCommentId === 'string' ? input.replyToCommentId : ''
       const requestId = typeof input.requestId === 'string' ? input.requestId.trim() : ''
       const textResult = validateText(input.text)
       if (typeof textResult !== 'string') return textResult
-      if (taskId === '') return fail('unknown_task', 'taskId is required')
-      if (commentId === '') return fail('invalid_request', 'commentId is required')
+      if (replyToCommentId === '') return fail('invalid_request', 'reply_to_commentId is required')
       if (requestId === '') return fail('invalid_request', 'requestId is required')
-      const task = deps.stores.tasks.get(taskId)
-      if (task === undefined) return fail('unknown_task', `task '${taskId}' not found`)
-      const existing = (task.comments ?? []).find((item) => item.requestId === requestId)
-      if (existing !== undefined) {
-        if (existing.author !== 'commander' || existing.parentId !== commentId || existing.text !== textResult) {
+      // requestId 是回复幂等键：先全局找已有回复，重试必须返回同一结果而不是重复写入。
+      const allTasks = deps.stores.tasks.list()
+      const existingTask = allTasks.find((item) => (item.comments ?? []).some((comment) => comment.requestId === requestId))
+      const existing = existingTask?.comments?.find((item) => item.requestId === requestId)
+      if (existing !== undefined && existingTask !== undefined) {
+        if (existing.author !== 'commander' || existing.parentId !== replyToCommentId || existing.text !== textResult) {
           return fail('conflict', `requestId '${requestId}' was already used by another comment`)
         }
-        return { ok: true, task, comment: existing, duplicate: true }
+        return { ok: true, task: existingTask, comment: existing, duplicate: true }
       }
-      const target = (task.comments ?? []).find((item) => item.id === commentId)
-      if (target === undefined) return fail('not_found', `comment '${commentId}' not found on task '${taskId}'`)
+      const matches = allTasks.filter((item) => (item.comments ?? []).some((comment) => comment.id === replyToCommentId))
+      if (matches.length === 0) return fail('not_found', `comment '${replyToCommentId}' not found`)
+      if (matches.length > 1) return fail('conflict', `comment '${replyToCommentId}' is ambiguous across tasks`)
+      const task = matches[0] as TaskRecord
+      const target = (task.comments ?? []).find((item) => item.id === replyToCommentId)
+      if (target === undefined) return fail('not_found', `comment '${replyToCommentId}' not found`)
       if (target.author !== 'user' || target.parentId !== undefined) {
-        return fail('invalid_request', 'commentId must identify a top-level user comment on this task')
+        return fail('invalid_request', 'reply_to_commentId must identify a top-level user comment')
       }
       const at = now()
       const reply: TaskComment = {
@@ -212,7 +215,7 @@ export function createTaskCommentService(deps: TaskCommentServiceDeps) {
         at,
         round: task.round ?? 1,
         requestId,
-        parentId: commentId,
+        parentId: replyToCommentId,
         status: task.status,
         ...(input.commanderSessionId === undefined || input.commanderSessionId === '' ? {} : { commanderSessionId: input.commanderSessionId }),
       }

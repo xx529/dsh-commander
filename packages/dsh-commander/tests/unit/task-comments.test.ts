@@ -112,7 +112,7 @@ test('commander reply is idempotent, only writes comments and does not notify or
   assert.equal(created.ok, true)
   if (!created.ok) return
   const before = stores.tasks.get('task_1')!
-  const reply = await service.reply({ taskId: 'task_1', commentId: created.comment.id, text: '收到，稍后补证', requestId: 'req_reply_1', commanderSessionId: 'sess-cmd' })
+  const reply = await service.reply({ replyToCommentId: created.comment.id, text: '收到，稍后补证', requestId: 'req_reply_1', commanderSessionId: 'sess-cmd' })
   assert.equal(reply.ok, true)
   if (!reply.ok) return
   assert.equal(reply.comment.author, 'commander')
@@ -123,7 +123,7 @@ test('commander reply is idempotent, only writes comments and does not notify or
   assert.deepEqual(saved.pendingInstruction, before.pendingInstruction)
   assert.equal(saved.comments?.length, 2)
   assert.equal(deliveries.length, 1, 'reply must not re-inject commander')
-  const duplicate = await service.reply({ taskId: 'task_1', commentId: created.comment.id, text: '收到，稍后补证', requestId: 'req_reply_1' })
+  const duplicate = await service.reply({ replyToCommentId: created.comment.id, text: '收到，稍后补证', requestId: 'req_reply_1' })
   assert.equal(duplicate.ok, true)
   if (duplicate.ok) {
     assert.equal(duplicate.duplicate, true)
@@ -133,24 +133,33 @@ test('commander reply is idempotent, only writes comments and does not notify or
   assert.equal(timeline.some(item => item.type === 'comment_reply' && item.replyTo === created.comment.id), true)
 })
 
-test('reply rejects non-top-level targets, cross-task comments and missing tasks', async () => {
+test('reply resolves the owning task from commentId and rejects non-top-level or missing comments', async () => {
   const { stores, service } = await setup()
   await stores.tasks.put(task('task_2'))
   const root = await service.comment({ taskId: 'task_1', text: '根评论', requestId: 'req_root_2' })
   assert.equal(root.ok, true)
   if (!root.ok) return
-  const reply = await service.reply({ taskId: 'task_1', commentId: root.comment.id, text: '回复', requestId: 'req_reply_2' })
+  const reply = await service.reply({ replyToCommentId: root.comment.id, text: '回复', requestId: 'req_reply_2' })
   assert.equal(reply.ok, true)
   if (!reply.ok) return
-  const nested = await service.reply({ taskId: 'task_1', commentId: reply.comment.id, text: '再回复', requestId: 'req_reply_3' })
+  const nested = await service.reply({ replyToCommentId: reply.comment.id, text: '再回复', requestId: 'req_reply_3' })
   assert.equal(nested.ok, false)
   if (!nested.ok) assert.equal(nested.code, 'invalid_request')
-  const wrongTask = await service.reply({ taskId: 'task_2', commentId: root.comment.id, text: '跨任务', requestId: 'req_reply_4' })
-  assert.equal(wrongTask.ok, false)
-  if (!wrongTask.ok) assert.equal(wrongTask.code, 'not_found')
-  const missing = await service.reply({ taskId: 'task_x', commentId: root.comment.id, text: 'x', requestId: 'req_reply_5' })
+  // commentId 全局唯一即可解析所属任务：回复 task_2 的评论必须写到 task_2，而不是调用方臆测的任务。
+  const root2 = await service.comment({ taskId: 'task_2', text: '另一任务的根评论', requestId: 'req_root_2_other' })
+  assert.equal(root2.ok, true)
+  if (!root2.ok) return
+  const reply2 = await service.reply({ replyToCommentId: root2.comment.id, text: '回复另一任务', requestId: 'req_reply_4' })
+  assert.equal(reply2.ok, true)
+  if (reply2.ok) {
+    assert.equal(reply2.task.id, 'task_2')
+    assert.equal(reply2.comment.parentId, root2.comment.id)
+    assert.equal(stores.tasks.get('task_2')?.comments?.length, 2)
+    assert.equal(stores.tasks.get('task_1')?.comments?.length, 2)
+  }
+  const missing = await service.reply({ replyToCommentId: 'cmt_missing', text: 'x', requestId: 'req_reply_5' })
   assert.equal(missing.ok, false)
-  if (!missing.ok) assert.equal(missing.code, 'unknown_task')
+  if (!missing.ok) assert.equal(missing.code, 'not_found')
 })
 
 test('comment is accepted for all nine statuses without status/round changes', async () => {

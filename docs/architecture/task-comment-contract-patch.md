@@ -1,10 +1,11 @@
-# 任务卡通用评论与评论回复契约（v0.5.48）
+# 任务卡通用评论与评论回复契约（v0.5.48 起，v0.5.49 参数/入口收口）
 
 ## 目标与边界
 
 - 所有任务状态（含 archived/cancelled 归档卡）都可提交通用评论；评论只落库、进详情时间线投影，并以 context 方式注入当前绑定的指挥官会话，触发推理。
 - 评论/回复本身**不改变** `status`、`round`、`pendingInstruction`、`block`、dispatch 决策或工作会话；不自动 dispatch / cancel / recover / steer。
-- 旧 `POST /commander/tasks/:id/continue`、`pendingInstruction` 与 `[task-continue]` 保留兼容；通用评论使用新通道，不复用旧续派文本。
+- 评论可以承载「请继续派发下一轮 / 执行某任务」的意图：指挥官推理后仍可走既有 `commander_task_dispatch`（首次仍需人工确认）。评论链路本身不自动 dispatch/改状态。
+- 旧 `POST /commander/tasks/:id/continue`、`pendingInstruction` 与 `[task-continue]` 保留后端兼容；通用评论使用新通道，不复用旧续派文本。v0.5.49 起 review 任务卡/详情 footer 不再有独立「继续派发」按钮，只有「评论」入口。
 - 未新增“comment-turn”硬门禁：指挥官被唤醒后仍可自行调用其他工具（dispatch 仍须人工确认；update/report/steer 未加评论专用限制）。提示词仅作软约束；这是本轮明确未覆盖的边界。
 
 ## 数据模型
@@ -23,12 +24,13 @@
 
 ## 工具
 
-- 新工具 `commander_comment_reply({ taskId, commentId, text, requestId })`：加入 `COMMANDER_TOOL_NAMES`，走既有 `defineTool` / AgentToolRegistry / 旧 `when` 双路径与 `ensureCommanderScope`。
-- 只允许当前指挥官会话；`commentId` 必须属于 `taskId` 且是本任务顶层用户评论；拒绝回复回复、跨任务、缺失任务、超长文本。
-- 只写 `TaskComment` 回复并投影到时间线，不注入、不改状态/轮次/pendingInstruction。返回 `{ok:true, taskId, commentId, replyId, at, duplicate}` 或 `{ok:false, code, message}`。
+- 新工具 `commander_comment_reply({ reply_to_commentId, text, requestId })`：加入 `COMMANDER_TOOL_NAMES`，走既有 `defineTool` / AgentToolRegistry / 旧 `when` 双路径与 `ensureCommanderScope`。
+- `reply_to_commentId` 是**要回复的那条顶层用户评论 id**，全局唯一解析所属 taskId（无需也不接受 taskId 参数）。只允许当前指挥官会话；拒绝回复回复、缺失评论、歧义/非顶层目标、超长文本。
+- 旧参数：`taskId` 已移除，`commentId` 已改名为 `reply_to_commentId`；缺少 `reply_to_commentId` 会被工具参数校验拒绝，额外携带 `taskId`/`commentId` 会在 execute 中返回 `invalid_request`。`requestId` 仍是幂等键。
+- 只写 `TaskComment` 回复并投影到时间线，不注入、不改状态/轮次/pendingInstruction。返回 `{ok:true, taskId, reply_to_commentId, replyId, at, duplicate}` 或 `{ok:false, code, message}`。
 
 ## 客户端
 
 - 看板每张卡（五列）增加「评论」操作与 composer；详情弹窗底部增加通用评论入口；归档卡增加内联评论入口。
 - 时间线新增 `comment` / `comment_reply` 类型与中英文案；评论/回复文本完整展示在 quote，不进入原有 continue/rework 的解析分支。
-- 旧 review「继续派发」按钮与旧 `/continue` 保留兼容；通用评论与其互不替代。
+- review 的独立「继续派发」按钮已从看板卡与详情 footer 移除；旧 `/continue` 后端与 `[task-continue]` 处理保留给旧客户端/历史链接。评论框可提示“续派请直接说”。

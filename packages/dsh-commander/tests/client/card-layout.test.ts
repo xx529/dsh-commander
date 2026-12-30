@@ -384,6 +384,12 @@ test('compact shares top row, title and the metrics strip; only what follows met
   assert.ok(body.slice(guard).includes('BoardContinueComposer'))
 })
 
+test('review card no longer renders independent continue dispatch; generic comment remains', () => {
+  assert.equal(SOURCE.includes('action="continue"'), false)
+  assert.match(SOURCE, /action="comment"/u)
+  assert.match(SOURCE, /BoardCommentComposer/u)
+})
+
 test('agents metric: one merged total chip (no subagents/teammates chips), ordered, zero-hidden, agents icon', () => {
   const metrics = between(SOURCE, 'function BoardCardMetrics', 'function BoardWorkspaceMultiSelect')
   const body = cardBody()

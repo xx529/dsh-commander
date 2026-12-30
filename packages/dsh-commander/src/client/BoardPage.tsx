@@ -2649,18 +2649,6 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                         expanded={commentOpen}
                         onClick={() => { openCommentDraft(task) }}
                       />
-                      {isReviewColumn ? (
-                        <BoardCardAction
-                          action="continue"
-                          icon="continue"
-                          label={t('board.continue.actionLabel')}
-                          ariaLabel={t('board.continue.actionAria', { round: String(currentRoundNumber + 1) })}
-                          title={t('board.continue.actionTitle', { round: String(currentRoundNumber + 1) })}
-                          tip={t('board.continue.actionTitle', { round: String(currentRoundNumber + 1) })}
-                          expanded={continueOpen}
-                          onClick={() => { openContinueDraft(task) }}
-                        />
-                      ) : null}
                       {canPauseTask(task) ? (
                         <BoardCardAction
                           action="pause"

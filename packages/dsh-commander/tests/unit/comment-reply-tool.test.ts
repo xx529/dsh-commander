@@ -42,12 +42,18 @@ const workerExec = { agent: createFakeAgent({ sessionId: 'session-worker' }), si
 
 test('commander_comment_reply writes an idempotent reply without changing task state', async () => {
   const { stores, tools, rootCommentId } = await setup()
-  const spec = tools.specs()?.commander_comment_reply as { execute: (args: unknown, exec: unknown) => Promise<Record<string, unknown>> }
+  const spec = tools.specs()?.commander_comment_reply as { parameters?: Record<string, unknown>; execute: (args: unknown, exec: unknown) => Promise<Record<string, unknown>> }
   assert.equal(typeof spec?.execute, 'function')
+  const params = (spec.parameters?.properties as Record<string, unknown> | undefined) ?? spec.parameters ?? {}
+  assert.equal('reply_to_commentId' in params, true)
+  assert.equal('taskId' in params, false)
+  assert.equal('commentId' in params, false)
   const before = stores.tasks.get('task_tool')!
-  const first = await spec.execute({ taskId: 'task_tool', commentId: rootCommentId, text: '收到，已补充', requestId: 'req_reply_tool_1' }, commanderExec)
+  const first = await spec.execute({ reply_to_commentId: rootCommentId, text: '收到，已补充', requestId: 'req_reply_tool_1' }, commanderExec)
   assert.equal(first.ok, true)
   assert.equal(first.duplicate, false)
+  assert.equal(first.taskId, 'task_tool')
+  assert.equal(first.reply_to_commentId, rootCommentId)
   const saved = stores.tasks.get('task_tool')!
   assert.equal(saved.status, before.status)
   assert.equal(saved.round, before.round)
@@ -55,25 +61,40 @@ test('commander_comment_reply writes an idempotent reply without changing task s
   assert.equal(saved.comments?.length, 2)
   assert.equal(saved.comments?.[1]?.author, 'commander')
   assert.equal(saved.comments?.[1]?.parentId, rootCommentId)
-  const duplicate = await spec.execute({ taskId: 'task_tool', commentId: rootCommentId, text: '收到，已补充', requestId: 'req_reply_tool_1' }, commanderExec)
+  const duplicate = await spec.execute({ reply_to_commentId: rootCommentId, text: '收到，已补充', requestId: 'req_reply_tool_1' }, commanderExec)
   assert.equal(duplicate.ok, true)
   assert.equal(duplicate.duplicate, true)
   assert.equal(duplicate.replyId, first.replyId)
   assert.equal(stores.tasks.get('task_tool')?.comments?.length, 2)
+  // 旧参数不再被接受：taskId 已移除，commentId 已改名为 reply_to_commentId。
+  const legacyTask = await spec.execute({ taskId: 'task_tool', reply_to_commentId: rootCommentId, text: 'x', requestId: 'req_reply_legacy_task' }, commanderExec)
+  assert.equal(legacyTask.ok, false)
+  assert.equal(legacyTask.code, 'invalid_request')
+  await assert.rejects(
+    () => spec.execute({ commentId: rootCommentId, text: 'x', requestId: 'req_reply_legacy_name' }, commanderExec),
+    /missing required property "reply_to_commentId"/,
+  )
+  // 回复不是顶层用户评论，不能再次作为 reply_to_commentId。
+  const nested = await spec.execute({ reply_to_commentId: first.replyId, text: 'x', requestId: 'req_reply_nested' }, commanderExec)
+  assert.equal(nested.ok, false)
+  assert.equal(nested.code, 'invalid_request')
   tools.dispose()
 })
 
 test('commander_comment_reply rejects non-commander scope and invalid targets', async () => {
   const { tools, rootCommentId } = await setup()
   const spec = tools.specs()?.commander_comment_reply as { execute: (args: unknown, exec: unknown) => Promise<Record<string, unknown>> }
-  const scoped = await spec.execute({ taskId: 'task_tool', commentId: rootCommentId, text: 'x', requestId: 'req_reply_scope' }, workerExec)
+  const scoped = await spec.execute({ reply_to_commentId: rootCommentId, text: 'x', requestId: 'req_reply_scope' }, workerExec)
   assert.equal(scoped.ok, false)
   assert.equal(scoped.code, 'forbidden_scope')
-  const missing = await spec.execute({ taskId: 'task_tool', commentId: 'cmt_missing', text: 'x', requestId: 'req_reply_missing' }, commanderExec)
+  const missing = await spec.execute({ reply_to_commentId: 'cmt_missing', text: 'x', requestId: 'req_reply_missing' }, commanderExec)
   assert.equal(missing.ok, false)
-  const wrongTask = await spec.execute({ taskId: 'task_other', commentId: rootCommentId, text: 'x', requestId: 'req_reply_task' }, commanderExec)
-  assert.equal(wrongTask.ok, false)
-  const tooLong = await spec.execute({ taskId: 'task_tool', commentId: rootCommentId, text: 'x'.repeat(4001), requestId: 'req_reply_long' }, commanderExec)
+  assert.equal(missing.code, 'not_found')
+  const tooLong = await spec.execute({ reply_to_commentId: rootCommentId, text: 'x'.repeat(4001), requestId: 'req_reply_long' }, commanderExec)
   assert.equal(tooLong.ok, false)
+  await assert.rejects(
+    () => spec.execute({ text: 'x', requestId: 'req_reply_no_target' }, commanderExec),
+    /missing required property "reply_to_commentId"/,
+  )
   tools.dispose()
 })

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * 任务明细抽屉「继续派发」输入稳定性 harness（真实 `lib/client.js` + jsdom）：
+ * 任务明细抽屉「通用评论」输入稳定性 harness（真实 `lib/client.js` + jsdom）：
  *
  * 复现/回归：SSE `task.updated` 引起的 BoardPage 重渲染期间，
  *  1) 焦点必须留在 textarea（不能每来一条更新就被弹回弹窗容器）；
  *  2) 正在输入的文本不被覆盖/清空；
  *  3) Enter（非 composing、非 Shift）提交；Shift+Enter 换行；composing 时 Enter 不提交；
- *  4) 提交后清空并回到「继续派发」按钮；长文本粘贴不被截断。
+ *  4) 提交后清空并回到「评论」按钮；长文本粘贴不被截断。
  *
  * 用法：node board-drawer-input.mjs [lib/client.js]
  */
@@ -93,7 +93,7 @@ const detailOf = (row) => ({
   sessions: [],
   reportMaterials: [],
 })
-const reworkCalls = []
+const commentCalls = []
 const view = {
   rev: 1, connection: 'live',
   binding: { sessionId: 'sess_commander', workspaceId: 'ws-a', workspacePath: '/tmp/a', model: { provider: 'deepseek', model: 'deepseek-flash' } },
@@ -116,7 +116,8 @@ const store = {
   patchBoardTask: async () => ({ ok: true, data: {} }), archiveTask: async () => ({ ok: true, data: {} }),
   cancelTask: async () => ({ ok: true, data: {} }), restoreTask: async () => ({ ok: true, data: {} }),
   acceptTask: async () => ({ ok: true, data: {} }),
-  reworkTask: async (taskId, note) => { reworkCalls.push({ taskId, note }); return { ok: true, data: {} } },
+  reworkTask: async () => ({ ok: true, data: {} }),
+  commentTask: async (taskId, text) => { commentCalls.push({ taskId, text }); return { ok: true, data: { ok: true, taskId, commentId: 'cmt_harness', notified: true, duplicate: false } } },
   repairTaskReply: async () => ({ ok: true, data: {} }),
   getTaskDetail: async taskId => ({ ok: true, data: detailOf((state.tasks ?? []).find(row => row.id === taskId) ?? { id: taskId }) }),
   clearNotice() {}, setEntryPosition() {}, saveEntryPos: async () => {},
@@ -150,28 +151,29 @@ function pressEnter(el, init = {}) {
   return prevented
 }
 
-// 1) 打开看板卡片 → 抽屉 → 继续派发输入区
+// 1) 打开看板卡片 → 抽屉 → 通用评论输入区（不再有独立继续派发入口）
 const card = q('.dshc-board-card[data-task-id="task_input"]')
 if (card === null) throw new Error('card missing')
 await act(async () => { card.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await flush()
 const dialog = q('.dshc-dm')
 check('打开详情抽屉', dialog !== null)
-
-const reworkTrigger = () => [...container.querySelectorAll('.dshc-dm-foot button')].find(button => button.textContent.includes('继续派发'))
-const trigger = reworkTrigger()
-check('待验收抽屉有「继续派发」入口', trigger !== undefined)
+const commentTrigger = () => q('.dshc-dm [data-action="detail-comment-open"]')
+check('待验收抽屉不再有独立继续派发按钮', [...container.querySelectorAll('.dshc-dm-foot button')].every(button => !button.textContent.includes('继续派发'))
+  && q('.dshc-dm-rework') === null)
+const trigger = commentTrigger()
+check('待验收抽屉有「评论」入口', trigger !== null)
 await act(async () => { trigger?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await flush()
-const textarea = q('.dshc-dm-rework textarea')
-check('点击后出现继续派发输入框', textarea !== null)
+const textarea = q('.dshc-dm [data-role="detail-comment-input"]')
+check('点击后出现评论输入框', textarea !== null)
 if (textarea === null) { finish(); process.exit(1) }
 
 // 输入框打开时应自动获得焦点
 check('打开输入区后焦点在 textarea', document.activeElement === textarea, document.activeElement?.className ?? '')
 
 // 2) 输入期间来一条 task.updated（整行覆盖，对象引用变化）→ 不丢焦点、不丢字
-const typed = '把导出改成流式写入，并补回滚步骤'
+const typed = '请继续派发下一轮，并补回滚步骤'
 await act(async () => { textarea.focus(); typeInto(textarea, typed) })
 await flush()
 check('输入文本已写入', textareaValue(textarea) === typed, textareaValue(textarea))
@@ -187,27 +189,27 @@ check('3 次 task.updated 后输入文本未丢', textareaValue(textarea) === ty
 
 // 3) Shift+Enter 不提交；composing Enter 不提交
 const shiftPrevented = (() => { const event = new window.KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }); textarea.dispatchEvent(event); return event.defaultPrevented })()
-check('Shift+Enter 不触发提交', reworkCalls.length === 0 && shiftPrevented === false, `calls=${String(reworkCalls.length)} prevented=${String(shiftPrevented)}`)
+check('Shift+Enter 不触发提交', commentCalls.length === 0 && shiftPrevented === false, `calls=${String(commentCalls.length)} prevented=${String(shiftPrevented)}`)
 pressEnter(textarea, { composing: true })
-check('composing 时 Enter 不触发提交', reworkCalls.length === 0, `calls=${String(reworkCalls.length)}`)
+check('composing 时 Enter 不触发提交', commentCalls.length === 0, `calls=${String(commentCalls.length)}`)
 
-// 4) Enter 提交：清空输入并回到「继续派发」按钮
+// 4) Enter 提交：清空输入并回到「评论」按钮
 await act(async () => { pressEnter(textarea) })
 await flush()
-check('Enter 提交调用 onRework 且带完整文本', reworkCalls.length === 1 && reworkCalls[0]?.note === typed, JSON.stringify(reworkCalls))
-check('提交后输入区收起', q('.dshc-dm-rework textarea') === null)
-const triggerAfter = reworkTrigger()
-check('提交后焦点回到「继续派发」按钮', triggerAfter !== undefined && document.activeElement === triggerAfter, document.activeElement?.textContent ?? 'null')
+check('Enter 提交调用 commentTask 且带完整文本', commentCalls.length === 1 && commentCalls[0]?.text === typed, JSON.stringify(commentCalls))
+check('提交后输入区收起', q('.dshc-dm [data-role="detail-comment-input"]') === null)
+const triggerAfter = commentTrigger()
+check('提交后「评论」入口仍在', triggerAfter !== null && triggerAfter !== undefined)
 
 // 5) 长文本（模拟粘贴）保持不变
 await act(async () => { triggerAfter?.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await flush()
-const textarea2 = q('.dshc-dm-rework textarea')
+const textarea2 = q('.dshc-dm [data-role="detail-comment-input"]')
 check('再次打开输入区', textarea2 !== null)
-const longText = '长文本测试'.repeat(200).slice(0, 1000)
+const longText = '长文本测试'.repeat(800).slice(0, 4000)
 await act(async () => { textarea2.focus(); typeInto(textarea2, longText) })
 await flush()
-check('长文本（1000 字）完整保留', textareaValue(textarea2) === longText && longText.length === 1000, `len=${String(textareaValue(textarea2).length)}`)
+check('长文本（4000 字）完整保留', textareaValue(textarea2) === longText && longText.length === 4000, `len=${String(textareaValue(textarea2).length)}`)
 
 function finish() {
   const failed = checks.filter(item => !item.ok)

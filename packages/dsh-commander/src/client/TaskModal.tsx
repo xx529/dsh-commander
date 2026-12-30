@@ -632,6 +632,7 @@ export function TaskModal({
   const [depEditing, setDepEditing] = React.useState(false)
   const modalRef = React.useRef<HTMLElement | null>(null)
   const reworkRef = React.useRef<HTMLTextAreaElement | null>(null)
+  const commentRef = React.useRef<HTMLTextAreaElement | null>(null)
   const reworkTriggerRef = React.useRef<HTMLButtonElement | null>(null)
   /** 提交后把焦点还给「继续派发」按钮（等 showRework 收起后的下一帧）。 */
   const focusReworkTrigger = React.useRef(false)
@@ -659,6 +660,14 @@ export function TaskModal({
     node.focus()
     node.setSelectionRange(node.value.length, node.value.length)
   }, [showRework])
+
+  React.useEffect(() => {
+    if (!showComment) return
+    const node = commentRef.current
+    if (node === null) return
+    node.focus()
+    node.setSelectionRange(node.value.length, node.value.length)
+  }, [showComment])
 
   // 切换任务时退出依赖编辑态，避免把上一张卡的草稿带过去。
   React.useEffect(() => { setDepEditing(false) }, [task?.id])
@@ -1073,6 +1082,7 @@ export function TaskModal({
             <span>{t('board.comment.hint')}</span>
           </div>
           <textarea
+            ref={commentRef}
             className="dshc-field-textarea"
             data-role="detail-comment-input"
             value={commentText}
@@ -1081,6 +1091,18 @@ export function TaskModal({
             placeholder={t('board.comment.placeholder')}
             aria-label={t('board.comment.inputAria')}
             onChange={event => { setCommentText(event.target.value) }}
+            onKeyDown={event => {
+              if (event.key === 'Escape') {
+                event.preventDefault()
+                event.stopPropagation()
+                setShowComment(false)
+                return
+              }
+              if (event.key !== 'Enter' || event.shiftKey) return
+              if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
+              event.preventDefault()
+              void submitComment()
+            }}
           />
           <div className="dshc-dm-comment-actions">
             <span className="dshc-dm-comment-count">{commentText.length}/4000</span>
@@ -1121,42 +1143,6 @@ export function TaskModal({
   )
   const renderFooter = (): ReactNode => {
     if (task.status === 'review') {
-      if (showRework) {
-        return (
-          <footer className="dshc-dm-foot">
-            <div className="dshc-dm-rework">
-              <div className="dshc-dm-rework-head">
-                <b>{t('board.drawer.continueRound', { round: String((task.round ?? 0) + 1) })}</b>
-                <span>{t('board.drawer.continueHint')}</span>
-              </div>
-              <textarea
-                ref={reworkRef}
-                className="dshc-field-textarea"
-                value={reworkComment}
-                maxLength={1000}
-                placeholder={t('board.rework.placeholder')}
-                aria-label={t('board.rework.placeholder')}
-                onChange={event => { setReworkComment(event.target.value) }}
-                onKeyDown={event => {
-                  // Enter 提交；Shift+Enter 换行；输入法组合中（isComposing / keyCode 229）不提交。
-                  if (event.key !== 'Enter' || event.shiftKey) return
-                  if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
-                  event.preventDefault()
-                  submitRework()
-                }}
-              />
-              <div className="dshc-dm-rework-actions">
-                <button type="button" className="dshc-button" data-variant="primary" data-size="sm" onClick={() => { submitRework() }}>
-                  {t('board.rework.submit')}
-                </button>
-                <button type="button" className="dshc-button" data-variant="ghost" data-size="sm" onClick={() => { setShowRework(false) }}>
-                  {t('board.accept.cancel')}
-                </button>
-              </div>
-            </div>
-          </footer>
-        )
-      }
       return (
         <footer className="dshc-dm-foot">
           {confirmAccept ? (
@@ -1189,9 +1175,6 @@ export function TaskModal({
               <span>{reviewHint}</span>
             </div>
             <div className="dshc-dm-foot-actions">
-              <button type="button" ref={reworkTriggerRef} className="dshc-button" data-variant="secondary" onClick={() => { setConfirmAccept(false); setShowRework(true) }}>
-                <ModalIcon name="refresh" size={12} />{t('board.action.rework')}
-              </button>
               <button type="button" className="dshc-button" data-variant="primary" onClick={() => {
                 setShowRework(false)
                 if (task.hasPendingDependents === true) { setConfirmAccept(true); return }
@@ -1203,9 +1186,7 @@ export function TaskModal({
               </button>
             </div>
           </div>
-          <p className="dshc-dm-foot-hint">
-            {task.pendingContinue === true ? t('board.drawer.pendingContinue') : t('board.drawer.reworkHint')}
-          </p>
+          {task.pendingContinue === true ? <p className="dshc-dm-foot-hint">{t('board.drawer.pendingContinue')}</p> : null}
         </footer>
       )
     }

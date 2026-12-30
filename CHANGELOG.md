@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.49 — 2026-12-30
+
+### 精简（评论回复参数收口 + review 独立继续派发入口移除）
+
+- **工具签名**：`commander_comment_reply({ reply_to_commentId, text, requestId })`；去掉 `taskId`，`commentId` 按语义改名 `reply_to_commentId`。服务按该评论 id 全局唯一解析所属 taskId；缺失/非顶层用户评论/越权照旧拒绝，`requestId` 仍是持久幂等键。
+- **旧参数**：缺少 `reply_to_commentId` 会被工具参数校验拒绝；额外携带旧 `taskId`/`commentId` 会在 execute 返回 `invalid_request`。不再保留旧签名兼容。
+- **注入提示**：`[task-comment]` 给指挥官的调用示例改为 `commander_comment_reply(reply_to_commentId=…, text=…, requestId=…)`。
+- **UI 收口**：review 任务卡与详情 footer 不再渲染独立「继续派发」按钮/composer；仍保留通用「评论」入口。旧 `/continue` 后端、`pendingInstruction` 与 `[task-continue]` 处理保留给旧客户端/历史链接。
+- **语义边界**：评论可承载「请继续派发下一轮 / 执行某任务」意图，指挥官推理后走既有 dispatch（仍需人工确认）；评论/回复本身仍不改状态/轮次/pendingInstruction，不自动派发/取消/recover/steer。
+- **验证**：见 v0.5.49 验证与发布报告。
+
 ## 0.5.48 — 2026-12-30
 
 ### 新增（任务卡通用评论 + commander_comment_reply）

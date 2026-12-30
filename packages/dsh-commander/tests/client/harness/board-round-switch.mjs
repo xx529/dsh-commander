@@ -375,93 +375,15 @@ saveShot('not-found-toast')
 flowProbe.remove()
 cleanOverlays()
 
-// 7) 继续派发：同款纯图标按钮
-const continueBtn = cardOf()?.querySelector('[data-action="continue"]')
-const siblingBtn = cardOf()?.querySelector('[data-action="open-session"]')
-check('继续派发：纯图标 .dshc-board-card-icon 按钮，无可见文字，含 SVG', continueBtn !== null && continueBtn !== undefined
-  && continueBtn.classList.contains('dshc-board-card-icon')
-  && continueBtn.textContent.trim() === ''
-  && continueBtn.querySelector('svg') !== null)
-check('继续派发：与相邻操作同 class / SVG viewBox / 尺寸 / 描边', (() => {
-  const a = continueBtn?.querySelector('svg'); const b = siblingBtn?.querySelector('svg')
-  return siblingBtn !== null && siblingBtn !== undefined && a !== null && b !== null
-    && siblingBtn.classList.contains('dshc-board-card-icon')
-    && a.getAttribute('viewBox') === b.getAttribute('viewBox')
-    && a.getAttribute('width') === b.getAttribute('width')
-    && a.getAttribute('height') === b.getAttribute('height')
-    && a.getAttribute('stroke-width') === b.getAttribute('stroke-width')
-    && a.getAttribute('stroke') === b.getAttribute('stroke')
-})())
-check('继续派发：aria-label / title / data-tip 写明第 6 轮，aria-expanded=false', (() => {
-  return continueBtn?.getAttribute('aria-label')?.includes('继续派发') === true
-    && continueBtn.getAttribute('aria-label').includes('第 6 轮')
-    && continueBtn.getAttribute('title') === '继续派发 → 第 6 轮'
-    && continueBtn.getAttribute('data-tip') === '继续派发 → 第 6 轮'
-    && continueBtn.getAttribute('aria-expanded') === 'false'
-})())
-check('继续派发：tooltip CSS 含 hover / focus-visible', STYLES.includes('.dshc-board-card-icon[data-tip]:hover::after') && STYLES.includes('.dshc-board-card-icon[data-tip]:focus-visible::after'))
-
-// 8) 点开 composer
-await click(continueBtn)
-check('点继续派发图标：卡内出现 composer，aria-expanded=true', cardOf()?.querySelector('[data-role="continue-composer"]') !== null
-  && cardOf()?.querySelector('[data-action="continue"]')?.getAttribute('aria-expanded') === 'true'
-  && cardOf()?.dataset.continueOpen === 'true')
-const ta = () => cardOf()?.querySelector('[data-role="continue-input"]')
-check('composer：textarea 自动聚焦、placeholder、maxLength=1000', document.activeElement === ta() && ta()?.maxLength === 1000
-  && (ta()?.placeholder ?? '').includes('下一轮要做什么'), ta()?.placeholder ?? '')
-cleanOverlays()
-saveShot('composer')
-check('composer：头写「继续派发 → 第 6 轮」，主按钮 = 通知指挥官继续派发，计数 0/1000', (() => {
-  const head = textOf(cardOf()?.querySelector('.dshc-board-continue-head'))
-  return head.includes('继续派发') && head.includes('→ 第 6 轮')
-    && textOf(cardOf()?.querySelector('[data-action="continue-submit"]')) === '通知指挥官继续派发'
-    && textOf(cardOf()?.querySelector('.dshc-board-continue-count')) === '0/1000'
-})(), textOf(cardOf()?.querySelector('.dshc-board-continue-head')))
-
-// 9) 空输入确认
-await click(cardOf()?.querySelector('[data-action="continue-submit"]'))
-check('空输入：不直接提交，先出「无批注」确认', continueCalls.length === 0
-  && cardOf()?.querySelector('[data-kind="confirm-empty"]') !== null
-  && cardOf()?.querySelector('[data-kind="confirm-empty"]')?.textContent.includes('没有填写批注')
-  && cardOf()?.querySelector('[data-action="continue-confirm-empty"]') !== null)
-check('空输入确认：主按钮变「确认继续派发」+ 返回修改', textOf(cardOf()?.querySelector('[data-action="continue-confirm-empty"]')) === '确认继续派发'
-  && cardOf()?.querySelector('[data-action="continue-dismiss-confirm"]') !== null)
-await click(cardOf()?.querySelector('[data-action="continue-dismiss-confirm"]'))
-check('返回修改：确认说明消失，仍可编辑', cardOf()?.querySelector('[data-kind="confirm-empty"]') === null && ta() !== null)
-
-// 10) 输入 + Shift+Enter 不提交 + 计数
-await typeInto(ta(), '补一次真实云端联调')
-check('输入：计数同步 9/1000', textOf(cardOf()?.querySelector('.dshc-board-continue-count')) === '9/1000', textOf(cardOf()?.querySelector('.dshc-board-continue-count')))
-const preventedShift = await pressKey(ta(), 'Enter', { shiftKey: true })
-check('Shift+Enter：不提交、composer 仍在', preventedShift === false && continueCalls.length === 0 && ta() !== null)
-
-// 11) 取消保留草稿
-await click(cardOf()?.querySelector('[data-action="continue-cancel"]'))
-check('取消：收起 composer、不调用 continueTask、toast 说明草稿保留', cardOf()?.querySelector('[data-role="continue-composer"]') === null
-  && continueCalls.length === 0 && textOf(document.querySelector('.dshc-gate-toast')).includes('草稿保留'))
-await click(cardOf()?.querySelector('[data-action="continue"]'))
-check('再次打开：草稿文本还在', ta()?.value === '补一次真实云端联调', ta()?.value ?? '')
-await pressKey(ta(), 'Escape')
-check('Esc：收起 composer、草稿保留', cardOf()?.querySelector('[data-role="continue-composer"]') === null && continueCalls.length === 0)
-await click(cardOf()?.querySelector('[data-action="continue"]'))
-check('Esc 后再次打开：草稿仍保留', ta()?.value === '补一次真实云端联调')
-
-// 12) Enter 提交
-await pressKey(ta(), 'Enter')
-await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
-await flush()
-check('Enter：提交调用 store.continueTask(taskId, 文本)', continueCalls.length === 1
-  && continueCalls[0]?.taskId === 'task_rounds' && continueCalls[0]?.comment === '补一次真实云端联调', JSON.stringify(continueCalls))
-check('提交成功：composer 收起、草稿清空、toast 说明等指挥官确认', cardOf()?.querySelector('[data-role="continue-composer"]') === null
-  && textOf(document.querySelector('.dshc-gate-toast')).includes('第 6 轮') && textOf(document.querySelector('.dshc-gate-toast')).includes('等待指挥官确认'))
-
-// 13) 空输入确认后提交无批注
-await click(cardOf()?.querySelector('[data-action="continue"]'))
-await click(cardOf()?.querySelector('[data-action="continue-submit"]'))
-await click(cardOf()?.querySelector('[data-action="continue-confirm-empty"]'))
-await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
-await flush()
-check('空输入确认后：调用 continueTask，comment 为空', continueCalls.length === 2 && continueCalls[1]?.comment === undefined, JSON.stringify(continueCalls[1] ?? null))
+// 7) review 卡：独立「继续派发」入口已收口，只保留评论入口。
+const commentBtn = cardOf()?.querySelector('[data-action="comment"]')
+check('review 卡不再有独立继续派发按钮，评论入口仍在', cardOf()?.querySelector('[data-action="continue"]') === null
+  && commentBtn !== null && commentBtn !== undefined)
+check('review 卡无旧继续派发 composer', cardOf()?.querySelector('[data-role="continue-composer"]') === null)
+await click(commentBtn)
+check('review 评论入口可打开输入区', cardOf()?.querySelector('[data-role="comment-composer"]') !== null
+  && cardOf()?.querySelector('[data-role="comment-input"]') !== null)
+await click(cardOf()?.querySelector('[data-action="comment-cancel"]'))
 
 // 14) 轮次推进（确认派发）→ 自动回当前最新轮
 await click(cardOf()?.querySelector('[data-action="round-prev"]'))
@@ -479,9 +401,7 @@ check('确认派发后：› 禁用、‹ 可点；标签 = 第 6 轮', cardOf()
 // 15) pendingContinue 状态：显示等待确认行；再点图标不重开输入框，toast 提示等待确认
 await notifyState({ tasks: [reviewTask({ round: 6, pendingContinue: true, rounds: nextRounds }), otherTask('task-running', 'running'), otherTask('task-done', 'done')] })
 check('pendingContinue：显示「已请求继续派发第 7 轮，等待指挥官确认」行', textOf(cardOf()?.querySelector('[data-role="continue-pending"]')).includes('第 7 轮'))
-await click(cardOf()?.querySelector('[data-action="continue"]'))
-check('等待确认中再点继续派发：不重开 composer，toast 提示等待确认', cardOf()?.querySelector('[data-role="continue-composer"]') === null
-  && textOf(document.querySelector('.dshc-gate-toast')).includes('等待指挥官确认'))
+check('等待确认中也没有独立继续派发按钮', cardOf()?.querySelector('[data-action="continue"]') === null)
 
 check('全程布局状态一致（左右栏展开/宽度/可见性不变，未调用 layout 切换）', JSON.stringify(layoutState) === layoutSnapshot && showConversationCalls === 0, JSON.stringify({ calls: showConversationCalls, layoutState }))
 

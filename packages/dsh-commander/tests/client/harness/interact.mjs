@@ -1539,13 +1539,15 @@ check('replay-report posts the Host repair route without opening the detail draw
   boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.repairReply === 'task_a').length === repairsBefore + 1
   && boardContainer.querySelector('.dshc-board-drawer') === null)
 
-// M3: review modal accept + rework (human-only routes).
+// M3: review modal accept + generic comment (independent continue dispatch is gone).
 const reviewCard = [...boardContainer.querySelectorAll('.dshc-board-card')].find(card => card.textContent.includes('待验收任务'))
 await act(async () => { reviewCard.dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 await act(async () => {})
 const reviewModal = boardContainer.querySelector('.dshc-dm')
-check('review modal shows accept/rework actions', findButton(reviewModal, 'board.action.accept') !== undefined
-  && findButton(reviewModal, 'board.action.rework') !== undefined)
+check('review modal shows accept and comment, not an independent continue dispatch action', findButton(reviewModal, 'board.action.accept') !== undefined
+  && findButton(reviewModal, 'board.action.rework') === undefined
+  && reviewModal.querySelector('[data-action="detail-comment-open"]') !== null
+  && reviewModal.querySelector('.dshc-dm-rework') === null)
 check('review modal states the review rule', reviewModal.textContent.includes('board.modal.reviewPlain')
   || reviewModal.textContent.includes('board.modal.reviewDependents'))
 const reviewTitle = reviewModal.querySelector('.dshc-dm-title-input')
@@ -1584,15 +1586,6 @@ await act(async () => {})
 check('accept without pending dependents posts directly without a second confirmation',
   !reviewModal.textContent.includes('board.accept.confirm')
     && boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.accept === 'task_r').length === acceptsBeforeDrawer + 1)
-await act(async () => { findButton(reviewModal, 'board.action.rework').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
-const reworkArea = reviewModal.querySelector('.dshc-dm-rework textarea')
-check('rework opens the comment box', reworkArea !== null)
-await act(async () => { setTextareaValue(reworkArea, '请补充截图证据') })
-await act(async () => { findButton(reviewModal, 'board.rework.submit').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
-await act(async () => {})
-check('rework posts the comment to /rework',
-  boardStore.sent.some(entry => entry !== null && typeof entry === 'object' && entry.rework === 'task_r' && entry.comment === '请补充截图证据'),
-  JSON.stringify(boardStore.sent.filter(entry => entry !== null && typeof entry === 'object' && entry.rework)))
 await act(async () => { boardContainer.querySelector('.dshc-dm-backdrop').dispatchEvent(new window.MouseEvent('click', { bubbles: true })) })
 
 // 有未终结后继任务：仍先确认并填交接说明，二次确认后才 POST。
