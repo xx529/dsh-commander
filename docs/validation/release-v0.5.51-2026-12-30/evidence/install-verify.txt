@@ -1,0 +1,10 @@
+installed: dsh-commander 0.5.51 scripts.prepare=False
+profile.dep: https://github.com/xx529/dsh-commander/releases/download/v0.5.51/dsh-commander-0.5.51-release.tgz
+--- cmp installed vs repo build ---
+same lib/window.js
+same lib/client.js
+same lib/host/session/deliver.js
+same lib/host/api/routes/handlers.js
+same native/dist/darwin-arm64/dsh-commander-shell
+--- installed deliver.js has steerWhileRunning ---
+3
