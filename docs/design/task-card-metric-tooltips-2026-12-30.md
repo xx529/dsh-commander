@@ -281,7 +281,7 @@ lang-crew-platform               9.1M
 |---|---|---|
 | 名称 | `ctx.subagents.listDescendants(root)` 的 `name?`（catalog v3，`path?` 为根到成员路径，`label?` 为创建说明） | `parseDescendantRows()` 只保留 `id/kind/mode`，**丢弃** |
 | 是否 teammate | `agentTeam.enabled === true` + `kind:'child' && mode:'continuable'`（teammate ⊆ subagent，不重复计数） | 现有 `membersFromDescendantRows()` 只算计数，不保留每成员 |
-| 是否工作中 | `ctx.agents.get(id)?.status === 'running'`（`AgentStatus = 'idle'|'running'`）；无 `agents` 服务/找不到 → 未知 | 当前完全没有按成员读 |
+| 是否工作中 | `ctx.agents.get(id)?.status === 'running'`（`AgentStatus = 'idle'|'running'`）；无 `agents` 服务 → 未知；**服务可用但 get 不到 → 空闲（2027-01-01 修正，见下）** | 当前完全没有按成员读 |
 | 当前任务 | `agentTeam` Session projection 的 `tasks[]`：`subject`、`status`（pending/in_progress/completed，deleted 已被投影过滤）、`ownerId`（SessionId，权威）、`ownerName?`（可缺省）；匹配 `ownerId === agent.id` | `teamEnabledFromProjectionRead()` 只读 `enabled`，**丢弃 tasks** |
 | 任务板开关/失败 | 同一投影 `agentTeam.enabled` / `failure?`；Team 关闭时无任务 | 现有只读 `enabled` |
 
@@ -292,6 +292,20 @@ lang-crew-platform               9.1M
 - `.../dsh-agent-team/src/types.ts:61-103`：`TeamTaskView`（`subject/status/ownerId/ownerName?`）；`projection.ts:175-181` 过滤 `deleted`；`task-board.ts:153-155` claim 写 `ownerId/ownerName`；`reassign` 也是按 `ownerId`。
 - 任务 `status` 没有「已认领但未运行」独立状态；`in_progress` 只表示任务被认领/在进行，**不能单独当工作中**。工作态以 `agents.status` 为准。
 - `agentTeam.tasks` 无时间戳/历史，多个 `in_progress` 按投影顺序取第一条；无法判断“最新”。
+
+> **2027-01-01 口径修正（v0.5.61，task_mybr2b69dc439b）**：上文「找不到 → 未知」把两种事实混为一谈。
+> DSH 的 live Agent 注册表只包含存活 Agent：`dsh-agent/src/index.ts:644-650` 的 `get()` 文档写明
+> 「undefined when no live agent has that id」；子 agent 回合结算后
+> `dsh-subagent/src/manager.ts:1172,1199,1241,1304` 会 `finishDisposal` → `handle.dispose()` 并从
+> `resident` 移除，此时 `agents.get(id) === undefined`。DSH 官方
+> `dsh-tool-subagent-control/src/list-agents.ts:21-23` 的 `statusOf` 正是
+> `agents.get(id)?.status === 'running' ? 'running' : 'inactive'`，并说明 inactive 是
+> 「no turn is executing; it does not indicate task completion, success, or failure」。
+> 因此 **get 不到 = 当前没有执行中的回合 = 空闲**，不是未知。修订后的 `working`：
+> agents 服务可用时 `working = agents.get(id)?.status === 'running'`（get 返回空 / 返回 idle → false；
+> 返回 running → true）；只有无 agents 服务、读取抛错或状态值非法才 `undefined`（状态未知）；
+> diagnostic 行不判工作态。`空闲` 仍只表示无执行中回合，不代表完成/成功/失败（「已完成」只用于任务状态）。
+> 这正是截图 6 个已结算 continuable subagent 全部显示「状态未知」的原因。
 
 **需要新增的 Host 投影（建议）**
 

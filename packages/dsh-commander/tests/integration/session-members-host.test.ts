@@ -13,6 +13,7 @@ interface TaskRow {
   id: string
   status: string
   sessionMembers?: Members
+  sessionAgents?: Array<{ id: string; name: string; working?: boolean; label?: string }>
 }
 
 function task(id: string, status: TaskRecord['status'], primarySessionId?: string): TaskRecord {
@@ -133,4 +134,51 @@ test('Host snapshot without the subagents service: no sessionMembers (degrades, 
   const row = (first.body as { tasks: TaskRow[] }).tasks.find(item => item.id === 'task_sm_nd')
   assert.ok(row !== undefined)
   assert.equal(row!.sessionMembers, undefined)
+})
+
+test('Host snapshot: sessionAgents.working 由 agents.get 决定；子 agent 已释放（get 返回空）= 空闲，不再状态未知', async () => {
+  const storage = createFakeStorageDomain()
+  const domain = await storage.open(commanderDomainSpec)
+  const stores = createStores(domain)
+  const rows = [
+    child('c-run', 'continuable'),
+    child('c-done', 'continuable'),
+    child('c-err', 'continuable'),
+  ]
+  const ctx = createFakeCtx({
+    services: {
+      storageDomain: storage,
+      webServer: createFakeWebServer(),
+      sessionController: createFakeSessionController(),
+      workspaceRegistry: createFakeWorkspaceRegistry([{ id: 'ws-sm', name: 'SM WS', path: '/tmp/sm', sessionIds: ['sess-sa'] }]),
+      sessions: { get: (id: string) => (id === 'sess-sa' ? { id } : undefined) },
+      sessionQuery: { readSession: async () => ({ events: [] }), listSessions: async () => [{ header: { id: 'sess-sa' } }] },
+      subagents: { listDescendants: async () => rows },
+      sessionProjections: {
+        getProjections: () => ({ values: { agentTeam: { enabled: false, tasks: [] } } }),
+        getProjectionsFromCache: () => ({ values: { agentTeam: { enabled: false, tasks: [] } } }),
+      },
+      agents: {
+        get: (id: string): unknown => {
+          if (id === 'c-run') return { status: 'running' }
+          if (id === 'c-done') return undefined // 已结算释放：DSH live 注册表里没有该 agent
+          if (id === 'c-err') throw new Error('agents.get read failed')
+          return undefined
+        },
+      },
+    },
+  })
+  await stores.tasks.put(task('task_sa', 'review', 'sess-sa'))
+  await stores.workspaces.replaceAll([{ ...defaultWorkspaceRecord({ id: 'ws-sm', name: 'SM WS', path: '/tmp/sm' }), allowed: true }])
+  await apply(ctx)
+  const webServer = ctx.services.get('webServer') as ReturnType<typeof createFakeWebServer>
+  const response = await webServer.invoke('GET', '/commander/state')
+  assert.equal(response.status, 200)
+  const row = (response.body as { tasks: TaskRow[] }).tasks.find(item => item.id === 'task_sa')
+  const byId = new Map((row?.sessionAgents ?? []).map(agent => [agent.id, agent]))
+  assert.equal(byId.get('c-run')?.working, true)
+  assert.equal(byId.get('c-done')?.working, false, 'agents.get 返回空 → working=false（Client 显示空闲）')
+  assert.equal(byId.get('c-err')?.working, undefined, '读取抛错 → working 缺省（未知）')
+  assert.equal('working' in (byId.get('c-err') ?? {}), false)
+  assert.equal(byId.get('c-done')?.label, undefined, 'label 缺省不伪造')
 })

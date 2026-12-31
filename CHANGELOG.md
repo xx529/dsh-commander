@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.61 — 2027-01-01
+
+### 修复（任务卡「智能体」浮窗：已结算子 agent 全部显示「状态未知」—— task_mybr2b69dc439b 第 1 轮）
+
+- **用户反馈**：「任务板对于子agent的状态为什么是有未知的状态，是不是bug？」附图为 Research 任务（task_mybq1dg77078a9）的「智能体」浮窗：6 个子 agent 全部「状态未知」+「无任务板任务」+ 委托说明。
+- **根因**：Host `workingOf` 把 `agents.get(id)` 返回 `undefined`（未加载/已释放）当未知。DSH 的 live Agent 注册表只含存活 Agent（`AgentRegistry.get` 文档：no live agent → undefined），子 agent 回合结算后 `watchLocalSettlement` → `finishDisposal` → `handle.dispose()` 立刻移出注册表。DSH 官方 `list_agents` 对同一事实用 `agents.get(id)?.status === 'running' ? 'running' : 'inactive'`，并写明 inactive = 无执行中回合（不代表完成/失败）。另：根 `agentTeam.tasks=[]` → 这 6 个是普通 continuable subagent（不是 teammate），「无任务板任务」是正确预期。
+- **现场证据**（只读）：Research 第 1 轮 `list_agents` 在 23:51:05（seq 853）报 5×`inactive` + codex-time `running`（23:51:19 结束）；6 个子会话 turn/end 全为 `completed`（23:45:16–23:51:19）；根 turn/end 23:57:52；截图 mtime 23:59:15 → 当时应为「6 空闲」。
+- **修复**：`workingOf` 在 agents 服务可用时把 `agents.get` 返回空归为 `working:false`（空闲）；`status==='idle'` → false，`running` → true；只有无 agents 服务 / 读取抛错 / 状态非法才 undefined（状态未知）；diagnostic 行不判工作态。Client 与文案不变（`working:false` 已渲染「空闲」）。设计文档 §3.5 补 2027-01-01 口径修正。
+- **测试**：单测 `session-members.test.ts` 新增「只有无 agents 服务/读取异常/状态非法才是未知；get 返回空归空闲」；集成 `session-members-host.test.ts` 新增真实 `GET /commander/state` 快照断言（running→true / 已释放→false / 读取抛错→缺省）。全量 **1541/1541 PASS**；typecheck / build / verify-bundle / `board-metric-tooltip.mjs` 109/109 / 全量 client harness PASS。详见 `docs/validation/subagent-unknown-status-2027-01-01/REPORT.md`。
+- 发版与安装见 `docs/validation/release-v0.5.61-2027-01-01/REPORT.md`；安装返回 `restart-required`，需用户手动完全退出并重开 DSH 后 live 生效（未自动重启）。
+
 ## 0.5.60 — 2026-12-31
 
 ### 修复（任务卡 chip 悬停浮窗底色发灰、文字发虚 —— task_mybc7kfh05baac 第 1 轮）

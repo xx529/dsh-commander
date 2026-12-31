@@ -1,0 +1,160 @@
+{
+  "taskId": "task_mybq1dg77078a9",
+  "rootSessionId": "session-674335f6-b3b1-4961-a61d-cb18b277fb4a",
+  "rootTurn1End": 1798732672188,
+  "rootTurn1EndISO": "2026-12-31T23:57:52.188000",
+  "taskStatusEnteredAt": 1798732672188,
+  "taskStatusEnteredAtISO": "2026-12-31T23:57:52.188000",
+  "taskUpdatedAt": 1798732716747,
+  "taskUpdatedAtISO": "2026-12-31T23:58:36.747000",
+  "screenshotMtimeISO": "2026-12-31T23:59:15.614000",
+  "userScreenshot": "user-screenshot.png",
+  "rootAgentTeamProjectionAtRead": {
+    "id": "session-674335f6-b3b1-4961-a61d-cb18b277fb4a",
+    "tasks": [],
+    "nextTaskNumber": 1
+  },
+  "rootSubagentCatalogAtRead": [
+    {
+      "id": "ce2f2b60-6f39-4ce4-8f94-6383bdcf41f8",
+      "name": "claude-time",
+      "mode": "continuable",
+      "label": "核实 Claude Code 时间感知"
+    },
+    {
+      "id": "03c2100b-78b2-46fe-9bdd-28e0d0e2ce18",
+      "name": "aider-time",
+      "mode": "continuable",
+      "label": "核实 Aider 时间感知"
+    },
+    {
+      "id": "762b033f-79be-4fe4-8c51-28b836e1dc82",
+      "name": "codex-time",
+      "mode": "continuable",
+      "label": "核实 Codex CLI 时间感知"
+    },
+    {
+      "id": "f3c0856c-45fe-4f45-80f2-d47a1a088257",
+      "name": "cline-time",
+      "mode": "continuable",
+      "label": "核实 Cline 时间感知"
+    },
+    {
+      "id": "8c43671a-8dcc-47d1-bbf5-fd6d91944dd0",
+      "name": "gemini-time",
+      "mode": "continuable",
+      "label": "核实 Gemini CLI 时间感知"
+    },
+    {
+      "id": "0fa38162-1db6-4094-b4af-397065aa6974",
+      "name": "openhands-time",
+      "mode": "continuable",
+      "label": "核实 OpenHands 时间感知"
+    }
+  ],
+  "children": [
+    {
+      "name": "claude-time",
+      "id": "ce2f2b60-6f39-4ce4-8f94-6383bdcf41f8",
+      "mode": "continuable",
+      "kind": "child",
+      "turn1Start": 1798731380166,
+      "turn1StartISO": "2026-12-31T23:36:20.166000",
+      "turn1End": 1798731916561,
+      "turn1EndISO": "2026-12-31T23:45:16.561000",
+      "turn1Reason": "completed",
+      "turnsStarted_totalAtRead": 2
+    },
+    {
+      "name": "aider-time",
+      "id": "03c2100b-78b2-46fe-9bdd-28e0d0e2ce18",
+      "mode": "continuable",
+      "kind": "child",
+      "turn1Start": 1798731381364,
+      "turn1StartISO": "2026-12-31T23:36:21.364000",
+      "turn1End": 1798732254335,
+      "turn1EndISO": "2026-12-31T23:50:54.335000",
+      "turn1Reason": "completed",
+      "turnsStarted_totalAtRead": 1
+    },
+    {
+      "name": "codex-time",
+      "id": "762b033f-79be-4fe4-8c51-28b836e1dc82",
+      "mode": "continuable",
+      "kind": "child",
+      "turn1Start": 1798731381413,
+      "turn1StartISO": "2026-12-31T23:36:21.413000",
+      "turn1End": 1798732279366,
+      "turn1EndISO": "2026-12-31T23:51:19.366000",
+      "turn1Reason": "completed",
+      "turnsStarted_totalAtRead": 2
+    },
+    {
+      "name": "cline-time",
+      "id": "f3c0856c-45fe-4f45-80f2-d47a1a088257",
+      "mode": "continuable",
+      "kind": "child",
+      "turn1Start": 1798731381489,
+      "turn1StartISO": "2026-12-31T23:36:21.489000",
+      "turn1End": 1798732260847,
+      "turn1EndISO": "2026-12-31T23:51:00.847000",
+      "turn1Reason": "completed",
+      "turnsStarted_totalAtRead": 2
+    },
+    {
+      "name": "gemini-time",
+      "id": "8c43671a-8dcc-47d1-bbf5-fd6d91944dd0",
+      "mode": "continuable",
+      "kind": "child",
+      "turn1Start": 1798731381574,
+      "turn1StartISO": "2026-12-31T23:36:21.574000",
+      "turn1End": 1798732067958,
+      "turn1EndISO": "2026-12-31T23:47:47.958000",
+      "turn1Reason": "completed",
+      "turnsStarted_totalAtRead": 2
+    },
+    {
+      "name": "openhands-time",
+      "id": "0fa38162-1db6-4094-b4af-397065aa6974",
+      "mode": "continuable",
+      "kind": "child",
+      "turn1Start": 1798731381633,
+      "turn1StartISO": "2026-12-31T23:36:21.633000",
+      "turn1End": 1798732262718,
+      "turn1EndISO": "2026-12-31T23:51:02.718000",
+      "turn1Reason": "completed",
+      "turnsStarted_totalAtRead": 2
+    }
+  ],
+  "listAgentsCalls": [
+    {
+      "callSeq": 452,
+      "callTime": 1798731505259,
+      "callTimeISO": "2026-12-31T23:38:25.259000",
+      "resultSeq": 453,
+      "text": "Subagent capacity: running=6, limit=64\nlead [running] — root agent\nclaude-time [running] — 核实 Claude Code 时间感知\naider-time [running] — 核实 Aider 时间感知\ncodex-time [running] — 核实 Codex CLI 时间感知\ncline-time [running] — 核实 Cline 时间感知\ngemini-time [running] — 核实 Gemini CLI 时间感知\nopenhands-time [running] — 核实 OpenHands 时间感知"
+    },
+    {
+      "callSeq": 535,
+      "callTime": 1798731582292,
+      "callTimeISO": "2026-12-31T23:39:42.292000",
+      "resultSeq": 536,
+      "text": "Subagent capacity: running=6, limit=64\nlead [running] — root agent\nclaude-time [running] — 核实 Claude Code 时间感知\naider-time [running] — 核实 Aider 时间感知\ncodex-time [running] — 核实 Codex CLI 时间感知\ncline-time [running] — 核实 Cline 时间感知\ngemini-time [running] — 核实 Gemini CLI 时间感知\nopenhands-time [running] — 核实 OpenHands 时间感知"
+    },
+    {
+      "callSeq": 638,
+      "callTime": 1798731884982,
+      "callTimeISO": "2026-12-31T23:44:44.982000",
+      "resultSeq": 639,
+      "text": "Subagent capacity: running=6, limit=64\nlead [running] — root agent\nclaude-time [running] — 核实 Claude Code 时间感知\naider-time [running] — 核实 Aider 时间感知\ncodex-time [running] — 核实 Codex CLI 时间感知\ncline-time [running] — 核实 Cline 时间感知\ngemini-time [running] — 核实 Gemini CLI 时间感知\nopenhands-time [running] — 核实 OpenHands 时间感知"
+    },
+    {
+      "callSeq": 852,
+      "callTime": 1798732265761,
+      "callTimeISO": "2026-12-31T23:51:05.761000",
+      "resultSeq": 853,
+      "text": "Subagent capacity: running=1, limit=64\nlead [running] — root agent\nclaude-time [inactive] — 核实 Claude Code 时间感知\naider-time [inactive] — 核实 Aider 时间感知\ncodex-time [running] — 核实 Codex CLI 时间感知\ncline-time [inactive] — 核实 Cline 时间感知\ngemini-time [inactive] — 核实 Gemini CLI 时间感知\nopenhands-time [inactive] — 核实 OpenHands 时间感知"
+    }
+  ],
+  "note": "第 1 轮 / 截图时点的只读证据。2027-01-01T00:06 起 Research 会话被用户以新的第 2 轮消息继续运行（turn 2），此后子会话 timing 变化，不再属于本证据时点。"
+}

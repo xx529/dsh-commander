@@ -12,7 +12,9 @@
 // - sessionAgents（逐成员投影，加法字段）：每个可达后代一行，顺序保持 listDescendants 目录顺序
 //   （working 排序由 Client 做）。name 是确定性展示名 = path ?? name ?? label ?? 短 id；
 //   rawName 保留 catalog 原始 name；working 只读 ctx.agents.get(id)?.status === 'running'
-//   （缺 agents 服务/找不到 → undefined；拿到非 running → false）；tasks 只取根 agentTeam 投影
+//   （找到但非 running → false；agents 服务可用但 get 返回空 = 该成员未加载/已释放，
+//   当前没有执行中的回合 → false，与 DSH list_agents 的 inactive 同口径；无 agents 服务 /
+//   查询抛错 / 状态非法 → undefined）；tasks 只取根 agentTeam 投影
 //   tasks[] 中 ownerId === 该成员 id 的非 deleted 任务（仅 pending/in_progress/completed，按投影顺序）；
 //   ownerId 缺失时仅当 ownerName 在该 root 成员 rawName/path 中唯一匹配才归属（歧义/无匹配不归属，
 //   不按名字猜）。diagnostic 行（kind='diagnostic'）name 用短 id，带 diagnostic:true 与 reason，
@@ -51,7 +53,11 @@ export interface TaskSessionAgentView {
   kind?: string
   /** teamEnabled && kind === 'child' && mode === 'continuable'（与 teammates 计数同口径）。 */
   teammate: boolean
-  /** true = agents.get(id)?.status === 'running'；false = 拿到非 running；undefined = 无 agents 服务/找不到。 */
+  /**
+   * true = agents.get(id)?.status === 'running'；false = 已加载但非 running，或 agents 服务可用
+   * 但 get 返回空（未加载/已释放 ⇒ 当前无执行中回合，DSH list_agents 的 inactive 口径）；
+   * undefined = 无 agents 服务 / 查询抛错 / 状态非法（未知）。
+   */
   working?: boolean
   /** 仅 ownerId 归属该成员的未删除任务，按 agentTeam 投影顺序；投影不可读时缺省。 */
   tasks?: TaskSessionAgentTaskView[]
@@ -197,7 +203,7 @@ export function teamTasksFromProjectionRead(read: unknown): TeamTaskLike[] | und
  * 行 → 逐成员投影（与 membersFromDescendantRows 同源、按 Session id 去重、保持目录顺序）。
  * - 名称：diagnostic → 短 id；否则 path ?? name ?? label ?? 短 id。
  * - teammate：teamEnabled && kind === 'child' && mode === 'continuable'。
- * - working：由 workingOf 提供（无 agents 服务/找不到 → undefined）。
+ * - working：由 workingOf 提供（false 含未加载/已释放；无 agents 服务/读取异常 → undefined）。
  * - tasks：仅当 tasks 可读（agentTeam 投影 tasks 为数组）时输出数组；ownerId === id 权威，
  *   ownerId 缺失时仅当 ownerName 在成员 rawName/path 中唯一匹配才归属（多成员同名 → 不归属）。
  */
@@ -255,7 +261,8 @@ export function agentsFromDescendantRows(
     const name = diagnostic
       ? shortIdOf(row.id)
       : (row.path ?? row.name ?? row.label ?? shortIdOf(row.id))
-    const working = options.workingOf?.(row.id)
+    // 诊断行（目录不可读/不支持）没有可信的工作态，不把 get 返回空误标成空闲。
+    const working = diagnostic ? undefined : options.workingOf?.(row.id)
     const tasks = options.tasks !== undefined ? (tasksByAgent.get(row.id) ?? []) : undefined
     return {
       id: row.id,
@@ -425,15 +432,25 @@ export function createSessionMembersTracker(deps: {
       for (const id of coldIds) teamByRoot.set(id, await readTeamProjection(id, true))
     }
 
-    // live Agent 工作态（agents.get(id)?.status === 'running'）：无 agents 服务/找不到 → undefined。
+    // live Agent 工作态（agents.get(id)?.status === 'running'）：
+    // - 无 agents 服务 / get 不是函数 → undefined（旧宿主无该能力，不猜）。
+    // - 服务可用但 get 返回空 → false：DSH 的 live Agent 注册表只存活 Agent（dsh-agent
+    //   AgentRegistry.get 的「no live agent」），子 agent 结算后会被 dispose 并移出注册表。
+    //   DSH 官方 list_agents 同样把「get 不到」归为 inactive（无执行中回合，不表示完成/失败）。
+    // - 拿到对象：status === 'running' → true；status === 'idle' → false；其他/缺失 → undefined。
+    // - 读取抛错 → undefined（不把一次异常读当成空闲）。
     const agentsService = service<AgentsService>('agents')
     const workingOf = (sessionId: string): boolean | undefined => {
       const get = agentsService?.get
       if (typeof get !== 'function') return undefined
       try {
         const agent = get.call(agentsService, sessionId)
-        if (agent === undefined || agent === null || typeof agent !== 'object') return undefined
-        return agent.status === 'running'
+        if (agent === undefined || agent === null) return false
+        if (typeof agent !== 'object') return undefined
+        const status = (agent as { status?: unknown }).status
+        if (status === 'running') return true
+        if (status === 'idle') return false
+        return undefined
       } catch {
         return undefined
       }

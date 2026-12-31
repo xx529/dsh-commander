@@ -1,0 +1,5 @@
+814b93d72a41d81aa17d08c85582b6ec5609ab19c10a40a651d4d14d331d4d5d  packages/dsh-commander/lib/host/index.js
+d5d0702f55496572cfc188a51272c4d9d5bb3f050ec35ea4101da6e4505bc7e3  packages/dsh-commander/lib/host/query/session-members.js
+5297ab3209d2e32f49dd7f022af0a554d45b1ba2ffc9923fe8afc19ab4cb7286  packages/dsh-commander/lib/client.js
+1b299479596485c9d5aa6cbdb31b56bbe0ba612c8341a6a12c43dbde7775fc8f  packages/dsh-commander/lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell

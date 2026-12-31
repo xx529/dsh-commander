@@ -271,7 +271,7 @@ test('teamTasksFromProjectionRead filters deleted/invalid tasks and keeps projec
   assert.equal(teamTasksFromProjectionRead({ values: { agentTeam: { enabled: true } } }), undefined)
 })
 
-test('tracker.getAgents: names/labels/path, working true/false/undefined, tasks by ownerId and unique ownerName', async () => {
+test('tracker.getAgents: names/labels/path, working true/false（含 agents.get 返回空 = 未加载） , tasks by ownerId and unique ownerName', async () => {
   const rows = [
     { kind: 'child', id: 's-a', mode: 'continuable', name: 'alpha', label: '调研 A', path: 'alpha', parentId: 's-root', depth: 1 },
     { kind: 'child', id: 's-b', mode: 'one-shot', name: 'beta', label: 'B', path: 'beta', parentId: 's-root', depth: 1 },
@@ -330,13 +330,51 @@ test('tracker.getAgents: names/labels/path, working true/false/undefined, tasks 
   assert.equal(byId.get('s-dup1')?.working, false)
   assert.equal(byId.get('s-dup1')?.teammate, true)
   assert.deepEqual(byId.get('s-dup1')?.tasks, [])
-  assert.equal(byId.get('s-dup2')?.working, undefined)
-  assert.equal('working' in (byId.get('s-dup2') ?? {}), false)
+  // agents.get 返回 undefined（未加载/已释放）→ false（空闲），不是未知：
+  // DSH 官方 list_agents 对同一事实报 inactive；活 Agent 注册表只存活 Agent，子 agent 结算即被 dispose。
+  assert.equal(byId.get('s-dup2')?.working, false)
   assert.deepEqual(byId.get('s-dup2')?.tasks, [])
   assert.deepEqual(byId.get('diag-1234567890'), {
     id: 'diag-1234567890', name: 'diag-123', teammate: false, kind: 'diagnostic',
     tasks: [], diagnostic: true, reason: 'corrupt',
   })
+  tracker.dispose()
+})
+
+test('tracker.getAgents: 只有无 agents 服务/读取异常/状态非法才是未知；agents.get 返回空归空闲', async () => {
+  const rows = [
+    child('s-gone', 'continuable', { name: 'gone' }),
+    child('s-weird', 'continuable', { name: 'weird' }),
+    child('s-boom', 'continuable', { name: 'boom' }),
+    child('s-null', 'continuable', { name: 'null' }),
+    child('s-str', 'continuable', { name: 'str' }),
+  ]
+  const ctx = createFakeCtx({
+    services: {
+      sessions: { get: () => ({ id: 's-root' }) },
+      subagents: { listDescendants: async () => rows },
+      sessionProjections: { getProjections: () => ({ values: { agentTeam: { enabled: false, tasks: [] } } }) },
+      agents: {
+        get: (id: string): unknown => {
+          if (id === 's-gone') return undefined
+          if (id === 's-null') return null
+          if (id === 's-boom') throw new Error('read failed')
+          if (id === 's-str') return 'not-an-agent'
+          return { status: 'something-else' }
+        },
+      },
+    },
+  })
+  const tracker = createSessionMembersTracker({ ctx })
+  await tracker.refresh(['s-root'])
+  const byId = new Map((tracker.getAgents('s-root') ?? []).map((view) => [view.id, view]))
+  assert.equal(byId.get('s-gone')?.working, false, 'agents.get 返回 undefined = 已释放/未加载 → 空闲（DSH list_agents inactive）')
+  assert.equal(byId.get('s-null')?.working, false)
+  assert.equal(byId.get('s-weird')?.working, undefined)
+  assert.equal('working' in (byId.get('s-weird') ?? {}), false)
+  assert.equal(byId.get('s-boom')?.working, undefined, '读取抛错 → 未知，不伪装空闲')
+  assert.equal('working' in (byId.get('s-boom') ?? {}), false)
+  assert.equal(byId.get('s-str')?.working, undefined, '非对象返回值 → 未知')
   tracker.dispose()
 })
 
