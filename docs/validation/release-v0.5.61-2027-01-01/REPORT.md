@@ -3,7 +3,7 @@
 - 日期：2027-01-01（Asia/Shanghai）
 - 功能报告：`docs/validation/subagent-unknown-status-2027-01-01/REPORT.md`（`task_mybr2b69dc439b` 第 1 轮）
 - 实现提交：`86089239b350cd3cfe751df696c2d41c279c681a`（`fix(commander): 已结算子 agent 归空闲而非状态未知 — v0.5.61`），已 push `origin/master`
-- 发布文档提交：见本目录文件入库后的 `docs(validation): v0.5.61 发布、desktop 安装核对与子 agent 状态修复说明` 提交
+- 发布文档提交：`5dd3038c3069e53c21e4a1c89c65ddf3b96e09ab`（`docs(validation): v0.5.61 发布、desktop 安装核对与子 agent 状态修复说明`）
 - annotated tag：`v0.5.61`（tag object `3686a53c1fddcdff8685c7ec3bf377b9a46cea7c` → `8608923…`）
 - GitHub Release：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.61>（`isDraft=false`、`isPrerelease=false`）
 - 基线：`b1f54d1`（v0.5.60 发布文档）／`a32a7cb`（v0.5.60 实现）
