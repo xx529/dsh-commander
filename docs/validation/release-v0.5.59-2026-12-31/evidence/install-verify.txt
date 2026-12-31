@@ -1,0 +1,26 @@
+== installed package.json
+dsh-commander 0.5.59 has prepare= False
+== profile deps
+dependencies https://github.com/xx529/dsh-commander/releases/download/v0.5.59/dsh-commander-0.5.59-release.tgz
+== installed sha
+5da475de885314d777fb5a10c6324e6fe09ac13e00f7b8620093cc158eefc35c  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+b1f60d531e0db0a9610d41d89ffc09f1450c3e665e95b1f20c848cfb34289f32  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+814b93d72a41d81aa17d08c85582b6ec5609ab19c10a40a651d4d14d331d4d5d  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/index.js
+e4953c90c0a3905ca55459ba2f8cbfe70c20cc40b7b822abc38490dd19900f8d  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/query/session-model.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+== repo sha
+5da475de885314d777fb5a10c6324e6fe09ac13e00f7b8620093cc158eefc35c  packages/dsh-commander/lib/client.js
+b1f60d531e0db0a9610d41d89ffc09f1450c3e665e95b1f20c848cfb34289f32  packages/dsh-commander/lib/window.js
+814b93d72a41d81aa17d08c85582b6ec5609ab19c10a40a651d4d14d331d4d5d  packages/dsh-commander/lib/host/index.js
+e4953c90c0a3905ca55459ba2f8cbfe70c20cc40b7b822abc38490dd19900f8d  packages/dsh-commander/lib/host/query/session-model.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+== cmp
+SAME lib/client.js
+SAME lib/window.js
+SAME lib/host/index.js
+SAME lib/host/query/session-model.js
+SAME native/dist/darwin-arm64/dsh-commander-shell
+== installed bundle markers
+old-zh-effort-high: 0
+new-model-chip: 2
+host-label: 2

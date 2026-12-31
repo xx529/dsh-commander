@@ -1,0 +1,22 @@
+{
+  "remove": {
+    "stage": "remove",
+    "target": "dsh-commander",
+    "changed": true,
+    "application": "restart-required",
+    "restartReason": "unmanaged-plugin",
+    "warnings": [],
+    "packageResult": { "exitCode": 0 }
+  },
+  "install": {
+    "stage": "enable",
+    "target": "https://github.com/xx529/dsh-commander/releases/download/v0.5.59/dsh-commander-0.5.59-release.tgz",
+    "enabled": true,
+    "changed": true,
+    "application": "restart-required",
+    "restartReason": "unmanaged-plugin",
+    "version": "0.5.59",
+    "warnings": [],
+    "packageResult": { "exitCode": 0 }
+  }
+}

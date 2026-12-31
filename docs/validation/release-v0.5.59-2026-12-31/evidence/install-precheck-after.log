@@ -1,0 +1,32 @@
+[install-live-m0] repo=/Users/lzx/Documents/GitHub/dsh-commander
+[install-live-m0] package=/Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander
+[install-live-m0] desktop_profile=/Users/lzx/.dsh/profiles/desktop
+[install-live-m0] mode=check
+[install-live-m0] build artifacts: host=ok client=1460290B
+[install-live-m0] desktop profile before: dsh-commander installed=yes bundleListed=yes
+[install-live-m0] live lib 文件与 repo 一致（114 个 .js）
+[install-live-m0] fast baseline -> /Users/lzx/Documents/GitHub/dsh-commander/docs/validation/m0-live-artifacts/live-baseline-before-fast.txt
+
+================ M0-1 live 安装命令（由 Lead/用户在自己的终端执行）================
+# 0) 构建（devops 侧已完成；若代码有更新先重跑）
+cd /Users/lzx/Documents/GitHub/dsh-commander && pnpm --filter dsh-commander build
+
+# 1) 预检（只读；本脚本可重复跑）
+bash /Users/lzx/Documents/GitHub/dsh-commander/tools/dev/install-live-m0.sh
+
+# 2) 安装到 desktop profile（绝对路径；需要写 ~/.dsh，agent 沙箱不允许 → 由你在终端执行）
+dsh plugin --profile desktop add /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander
+
+# 3) 校验 profile 合成（应出现 commander 行；退出码 0）
+dsh --profile desktop --dump-config | grep -n -A3 "name: 'dsh-commander'"
+
+# 4) 重启 DSH：退出并重新打开 DeepSeek Harness（重启会中断当前会话/agent 进程）
+
+# 5) 安装后健康检查（用浏览器地址栏 URL 的完整 origin+token）
+node /Users/lzx/Documents/GitHub/dsh-commander/tools/dev/verify-live-m0.mjs --url '<浏览器地址栏完整 URL，含 ?token=…>'
+
+# 回滚（任一步失败或验收不过时）
+dsh plugin --profile desktop remove dsh-commander
+# 回滚后同样需要重启 DSH；再跑 verify-live-m0.mjs 应提示 /commander/health 不可达
+===============================================================================
+[install-live-m0] RESULT: PASS（预检通过，未写 live profile）
