@@ -1,0 +1,218 @@
+=== DSH 0.3.0-rc.5 composer model selector effort label source ===
+--- @deepseek-ai/dsh-client-ui-model-selection/src/client/ModelSelect.tsx:153-170
+  const currentChoice = choices[selectedIndex]
+  const reasoning = currentChoice?.model.reasoning
+  const effectiveEffort = state.current?.reasoningEffort ?? reasoning?.defaultEffort
+  const effortLabel = currentChoice === undefined
+    ? undefined
+    : reasoning === undefined
+      ? state.retainedEffort
+      : effectiveEffort === undefined
+        ? t('effort.providerDefault')
+        : reasoning.efforts.find(level => level.id === effectiveEffort)?.name ?? effectiveEffort
+  const hidesOff = currentChoice !== undefined && OFF_HIDDEN_PROVIDERS.has(currentChoice.selection.provider)
+  const effortChoices = useMemo<readonly EffortChoice[]>(() => {
+    if (reasoning === undefined) return []
+    const offered = hidesOff
+      ? reasoning.efforts.filter(effort => effort.id !== 'off' || effort.id === reasoning.defaultEffort)
+      : reasoning.efforts
+    return [
+      ...reasoning.defaultEffort === undefined
+
+--- ModelSelect.tsx:460-475 (trigger label/aria)
+  const modelLabel = waiting
+    ? t('trigger.loading')
+    : currentChoice?.model.name
+      ?? t('trigger.fallback')
+  const triggerLabel = effortLabel === undefined ? modelLabel : `${modelLabel} · ${effortLabel}`
+  const triggerAria = waiting
+    ? t('trigger.loading')
+    : currentChoice === undefined
+      ? t('trigger.selectAria')
+      : effortLabel === undefined
+        ? t('trigger.aria', { model: modelLabel })
+        : t('trigger.ariaEffort', { model: modelLabel, effort: effortLabel })
+  const renderModelLabel = (
+    provider: ModelLabelOwner['provider'], model: ModelLabelOwner['model'],
+    placement: ModelLabelOwner['placement'], selected: boolean,
+  ) => (
+
+--- ModelSelect.tsx:538-548 (trigger visible effort span)
+        }}
+      >
+        <IconDataOutlineRegular className={css.triggerIcon} size={16} />
+        <span className={css.triggerLabel}>
+          {currentChoice === undefined ? modelLabel : renderModelLabel(currentChoice.group.provider, currentChoice.model, 'trigger', true)}
+        </span>
+        {effortLabel !== undefined && <span className={css.triggerEffort}>{effortLabel}</span>}
+        {busy
+          ? <StateDot state="ongoing" />
+          : <IconChevronDownOutlineRegular className={clsx(css.chevron, open && css.chevronOpen)} />}
+      </button>
+
+--- @deepseek-ai/dsh-client-ui-model-selection/src/client/locales.ts:10-30 (zh dictionary)
+ * model".
+ */
+
+/** Simplified Chinese dictionary (the key-set source of truth). */
+export const zh = {
+  'provider.account': 'DeepSeek 账号',
+  'command.label': '模型',
+  'command.description': '选择本会话使用的模型',
+  'option.loadError': '目录加载失败：{message}',
+  'trigger.fallback': '请选择模型',
+  'trigger.loading': '正在加载模型…',
+  'trigger.selectAria': '请选择模型',
+  'trigger.aria': '选择模型，当前 {model}',
+  'trigger.ariaEffort': '选择模型，当前 {model}，推理等级 {effort}',
+  'menu.aria': '模型与推理等级',
+  'menu.model': '模型',
+  'menu.effort': '推理等级',
+  'effort.providerDefault': 'Default',
+  'status.loading': '正在刷新模型列表…',
+  'error.action': '模型操作失败：{message}',
+  'error.sessionInUse': '当前会话已被占用，可能是其他正在运行的 DSH 导致的（如其他 dsh web、桌面端），请退出其他正在运行的 DSH 后重试。',
+
+--- locales.ts:40-60 (en dictionary effort.providerDefault)
+/** The model namespace key union. */
+export type ModelKey = keyof typeof zh
+
+/** English dictionary, checked complete against the zh key set. */
+export const en = {
+  'provider.account': 'DeepSeek Account',
+  'command.label': 'Model',
+  'command.description': 'Select the model for this conversation',
+  'option.loadError': 'Catalog failed to load: {message}',
+  'trigger.fallback': 'Select model',
+  'trigger.loading': 'Loading models…',
+  'trigger.selectAria': 'Select model',
+  'trigger.aria': 'Select model, current {model}',
+  'trigger.ariaEffort': 'Select model, current {model}, reasoning effort {effort}',
+  'menu.aria': 'Model and reasoning effort',
+  'menu.model': 'Model',
+  'menu.effort': 'Effort',
+  'effort.providerDefault': 'Default',
+  'status.loading': 'Refreshing model list…',
+  'error.action': 'Model operation failed: {message}',
+  'error.sessionInUse': 'This session is already in use, possibly by another running DSH instance (such as dsh web or the desktop app). Quit other running DSH instances and try again.',
+
+--- @deepseek-ai/dsh-client-ui-model-selection/src/client/directory.ts:169-194 (current selection)
+    const projected = modelSelectionProjection(this.projected.getSnapshot())
+    const defaultSelection = this.address() === undefined
+      ? catalog.value?.default
+      : undefined
+    const intended = projected?.next ?? defaultSelection
+    const reasoning = intended === undefined ? undefined : this.catalog.reasoningFor(intended)
+    const effort = intended?.reasoningEffort ?? reasoning?.defaultEffort
+    const retainedEffort = effort === undefined ? undefined
+      : reasoning?.efforts.find(level => level.id === effort)?.name ?? effort
+    if (catalog.status !== 'ready' || catalog.value === null || projected === undefined) {
+      this.store.set({
+        current: catalog.value === null ? null : this.store.getSnapshot().current,
+        ...retainedEffort === undefined ? {} : { retainedEffort },
+        routable: null,
+        groups: catalog.value?.groups ?? [],
+        failures: catalog.value?.failures ?? [],
+        status: catalog.status === 'error' ? 'error' : 'loading',
+        pending: this.store.getSnapshot().pending,
+        error: catalog.error,
+      })
+      return
+    }
+    const selection = projected.next ?? defaultSelection
+    const routable = selection !== undefined && catalog.value.groups.some(group => group.id === selection.provider
+      && group.models.some(model => model.id === selection.model))
+    this.store.set({
+
+--- @deepseek-ai/dsh-llm-deepseek/src/model-info.ts:10-41 (provider-authored names)
+const LOW_REASONING_EFFORT = brandString<ReasoningEffortId>('low')
+const HIGH_REASONING_EFFORT = brandString<ReasoningEffortId>('high')
+const MAX_REASONING_EFFORT = brandString<ReasoningEffortId>('max')
+const REASONING_EFFORTS = [
+  {
+    id: OFF_REASONING_EFFORT,
+    name: 'Off',
+    description: 'Use for simple tasks that do not need reasoning.',
+  },
+  {
+    id: LOW_REASONING_EFFORT,
+    name: 'Low',
+    description: 'Prefer for routine or latency-sensitive tasks.',
+  },
+  {
+    id: HIGH_REASONING_EFFORT,
+    name: 'High',
+    description: 'The default balance for most tasks.',
+  },
+  {
+    id: MAX_REASONING_EFFORT,
+    name: 'Max',
+    description: 'Reserve for the hardest quality-first tasks.',
+  },
+] as const
+const OFF_ONLY_REASONING_EFFORTS = [
+  {
+    id: OFF_REASONING_EFFORT,
+    name: 'Off',
+    description: 'Use for simple tasks that do not need reasoning.',
+  },
+] as const
+
+--- @deepseek-ai/dsh-llm-pi-ai/src/adapter.ts:240-256 (pi-ai level names = Capitalize(level))
+ */
+function reasoningInfo(
+  model: Model<Api>,
+  defaultLevel: ModelThinkingLevel | undefined,
+): Pick<LlmResolvedModelInfo, 'reasoning'> | Record<string, never> {
+  if (!model.reasoning) return {}
+  const levels = getSupportedThinkingLevels(model)
+  return {
+    reasoning: {
+      efforts: levels.map(level => ({
+        id: brandString<ReasoningEffortIdType>(level),
+        name: `${level.charAt(0).toUpperCase()}${level.slice(1)}`,
+      })),
+      ...defaultLevel === undefined ? {} : { defaultEffort: brandString<ReasoningEffortIdType>(defaultLevel) },
+    },
+  }
+}
+
+--- @earendil-works/pi-ai/dist/models.js:712-728 (thinking level universe)
+    usage.cost.total = usage.cost.input + usage.cost.output + usage.cost.cacheRead + usage.cost.cacheWrite;
+    usage.cost.totalFromProvider = false;
+    return usage.cost;
+}
+const EXTENDED_THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
+export function getSupportedThinkingLevels(model) {
+    if (!model.reasoning)
+        return ["off"];
+    return EXTENDED_THINKING_LEVELS.filter((level) => {
+        const mapped = model.thinkingLevelMap?.[level];
+        if (mapped === null)
+            return false;
+        if (level === "xhigh" || level === "max")
+            return mapped !== undefined;
+        return true;
+    });
+}
+
+--- @deepseek-ai/dsh-llm/src/types.ts:416-434 (LlmReasoningEffortInfo / LlmModelReasoningInfo)
+export interface LlmReasoningEffortInfo {
+  /** Opaque stable value accepted by {@link GenerateOptions.reasoningEffort}. */
+  id: ReasoningEffortId
+  /** Human-readable effort name for selectors and diagnostics. */
+  name: string
+  /** Optional user-facing distinction from otherwise similar efforts. */
+  description?: string
+}
+
+/** Selectable reasoning efforts for one exact provider/model route. */
+export interface LlmModelReasoningInfo {
+  /** Supported efforts from least to greatest selectable reasoning effort, not predicted token use or latency. */
+  efforts: readonly LlmReasoningEffortInfo[]
+  /**
+   * Adapter-configured default materialized into requests when callers omit
+   * an effort. Absence preserves the provider's own default.
+   */
+  defaultEffort?: ReasoningEffortId
+}

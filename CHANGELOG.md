@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.59 — 2026-12-31
+
+### 修复（第 2 轮：思考强度文案与输入框模型选择器统一）
+
+- **用户反馈**：任务卡 chip 显示中文「高」，与 DSH 输入框模型选择器显示的 `deepseek-flash High` 不一致。
+- **真实口径**（DSH 0.3.0-rc.5 `@deepseek-ai/dsh-client-ui-model-selection/src/client/ModelSelect.tsx:155-163`）：`effectiveEffort = reasoningEffort ?? reasoning.defaultEffort`，展示名 = `reasoning.efforts.find(id)?.name ?? effectiveEffort`，无档位才用 `effort.providerDefault`。`efforts[].name` 由 provider catalog 给出、**不本地化**（DeepSeek：`Off/Low/High/Max`；pi-ai：`Off/Minimal/Low/Medium/High/Xhigh/Max`）；`providerDefault` 在 zh/en 字典里都是字面量 `Default`。因此中文界面也显示 `High` / `Default`，未知 id 原样显示。
+- **改动**：Host `TaskSessionModel` additive 新增 `reasoningEffortLabel`（`ctx.llm.resolveModelInfo()` 的 `reasoning` 元数据按上述公式解析；30s 缓存 / in-flight 去重 / 1s 超时，失败回退）；Client `reasoningEffortLabel()` 优先 Host label，否则按同一命名规则兜底（全 7 档 + 缺省 `Default` + 未知原样），chip、浮窗「思考强度」值与 aria-label 三处同步；删除 16 个本地化档位 key。其它 7 类浮窗与既有行为不变。
+- **测试**：全量 **1538/1538 PASS**；`board-session-model.mjs` 39 → **49/49**（全档位/缺省/Host label 优先），`board-metric-tooltip.mjs` 105/105 回归；typecheck / build / verify-bundle / 全量 client harness 50 脚本 PASS。详见 `docs/validation/task-card-session-model-chip-effort-label-2026-12-31/REPORT.md`。
+- 发布与安装见 `docs/validation/release-v0.5.59-2026-12-31/REPORT.md`；安装返回 `restart-required`，需用户手动完全退出并重开 DSH 后 live 生效（未自动重启）。
+
 ## 0.5.58 — 2026-12-31
 
 ### 新增（任务卡元信息行「会话模型 + 思考强度」chip，第 1 轮 task_myb1xh8o432ea8）

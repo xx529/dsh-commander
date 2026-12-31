@@ -705,34 +705,40 @@ function buildPriority(source: MetricTooltipSource, t: MetricTooltipTranslate): 
  * §3.8 会话模型（model + reasoning effort；悬停显示 provider）
  * ------------------------------------------------------------------------ */
 /**
- * 思考强度 id → 展示标签。常见档位（DSH DeepSeek adapter 的 off/low/high/max，
- * 以及通用 minimal/medium/xhigh）本地化；未知 id 原样显示，不猜档位。
- * 缺省 = adapter 默认（DSH 语义：omission follows adapter defaults），显示「默认 / Default」。
+ * 思考强度展示文案的统一口径 = DSH 输入框模型选择器（dsh-client-ui-model-selection
+ * ModelSelect.tsx:155-163）：
+ *   effectiveEffort = selection.reasoningEffort ?? reasoning.defaultEffort
+ *   label = reasoning.efforts.find(id)?.name ?? effectiveEffort
+ *   effectiveEffort 空 → DSH 选择器的 providerDefault 文案（zh/en 都是 'Default'，不随语言变化）
+ * 名称是 provider-authored（DeepSeek: Off/Low/High/Max；pi-ai: Off/Minimal/Low/Medium/High/Xhigh/Max），
+ * 不本地化。Host 已从 ctx.llm.resolveModelInfo 解析出 reasoningEffortLabel 时优先使用；
+ * Host 未解析（旧 Host / 元数据不可用）时按同一命名规则兜底：常见 id → 英文名，未知 id 原样。
  */
-export function reasoningEffortLabel(effort: string | undefined, t: MetricTooltipTranslate): string {
-  const raw = typeof effort === 'string' ? effort.trim() : ''
-  if (raw === '') return t('board.metricTip.model.effortDefault')
-  const key = EFFORT_LABEL_KEYS[raw.toLowerCase()]
-  return key === undefined ? raw : t(key)
+export function reasoningEffortLabel(model: Pick<TaskSessionModelView, 'reasoningEffort' | 'reasoningEffortLabel'>): string {
+  const hostLabel = typeof model.reasoningEffortLabel === 'string' ? model.reasoningEffortLabel.trim() : ''
+  if (hostLabel !== '') return hostLabel
+  const raw = typeof model.reasoningEffort === 'string' ? model.reasoningEffort.trim() : ''
+  if (raw === '') return 'Default'
+  return EFFORT_FALLBACK_NAMES[raw.toLowerCase()] ?? raw
 }
 
-const EFFORT_LABEL_KEYS: Record<string, string> = {
-  off: 'board.metricTip.model.effortOff',
-  minimal: 'board.metricTip.model.effortMinimal',
-  low: 'board.metricTip.model.effortLow',
-  medium: 'board.metricTip.model.effortMedium',
-  high: 'board.metricTip.model.effortHigh',
-  xhigh: 'board.metricTip.model.effortXHigh',
-  'x-high': 'board.metricTip.model.effortXHigh',
-  max: 'board.metricTip.model.effortMax',
+/** DSH 各 adapter 的 effort.name 字面量（不本地化）：DeepSeek model-info.ts 与 pi-ai adapter.ts。 */
+const EFFORT_FALLBACK_NAMES: Record<string, string> = {
+  off: 'Off',
+  minimal: 'Minimal',
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+  xhigh: 'Xhigh',
+  max: 'Max',
 }
 
 /** chip 可见值：模型 + 思考强度两段（模型可截断，强度不截断）。空模型 → null（不渲染 chip）。 */
-export function modelChipValue(model: TaskSessionModelView | undefined, t: MetricTooltipTranslate): { model: string; effort: string } | null {
+export function modelChipValue(model: TaskSessionModelView | undefined): { model: string; effort: string } | null {
   if (model === undefined || model === null) return null
   const name = typeof model.model === 'string' ? model.model.trim() : ''
   if (name === '') return null
-  return { model: name, effort: reasoningEffortLabel(model.reasoningEffort, t) }
+  return { model: name, effort: reasoningEffortLabel(model) }
 }
 
 /** 供应商展示名：优先 Host 解析的 llm provider name，缺省回退 provider route id。 */
@@ -744,7 +750,7 @@ export function modelProviderLabel(model: TaskSessionModelView): string {
 
 function buildModel(source: MetricTooltipSource, t: MetricTooltipTranslate): MetricTooltipContent | null {
   const model = source.sessionModel
-  const parts = modelChipValue(model, t)
+  const parts = modelChipValue(model)
   if (model === undefined || parts === null) return null
   const provider = modelProviderLabel(model)
   const rows: MetricTooltipRow[] = []

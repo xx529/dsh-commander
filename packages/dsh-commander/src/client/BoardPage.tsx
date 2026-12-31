@@ -685,7 +685,7 @@ function BoardCardMetrics({ taskId, runtime, showsRun, contextUsage, showsContex
   }
   // v0.5.58：会话模型 chip（模型 + 思考强度）；悬停显示供应商（provider）。
   // 只对当前主会话传入（历史轮 / 无 session / 旧 Host 缺省 → 不显示，不造假）。
-  const modelParts = modelChipValue(sessionModel, t)
+  const modelParts = modelChipValue(sessionModel)
   if (sessionModel !== undefined && modelParts !== null) {
     metrics.push(
       <BoardMetric

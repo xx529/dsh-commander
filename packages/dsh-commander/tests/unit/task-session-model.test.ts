@@ -204,3 +204,115 @@ test('tracker: session/event (model/selection, request/header) refreshes and not
   assert.equal(tracker.get('s1')?.model, 'm1')
   assert.equal(changed.length, 3)
 })
+
+test('effortLabelFromReasoning: mirrors DSH ModelSelect (efforts[].name / defaultEffort / Default / raw id)', async () => {
+  const { effortLabelFromReasoning, reasoningFromModelInfo } = await import('../../src/host/query/session-model.ts')
+  const deepseek = reasoningFromModelInfo({
+    reasoning: {
+      efforts: [
+        { id: 'off', name: 'Off' },
+        { id: 'low', name: 'Low' },
+        { id: 'high', name: 'High' },
+        { id: 'max', name: 'Max' },
+      ],
+      defaultEffort: 'high',
+    },
+  })
+  assert.ok(deepseek)
+  assert.equal(effortLabelFromReasoning({ reasoningEffort: 'high' }, deepseek), 'High')
+  assert.equal(effortLabelFromReasoning({ reasoningEffort: 'low' }, deepseek), 'Low')
+  assert.equal(effortLabelFromReasoning({ reasoningEffort: 'max' }, deepseek), 'Max')
+  // 选择未带 effort → DSH effectiveEffort 取 reasoning.defaultEffort 的 name
+  assert.equal(effortLabelFromReasoning({}, deepseek), 'High')
+  // 未知 id → find(...)?.name ?? effectiveEffort（原样）
+  assert.equal(effortLabelFromReasoning({ reasoningEffort: 'ultra' }, deepseek), 'ultra')
+
+  // 有 reasoning 但没有 defaultEffort、也没选 effort → 选择器用 effort.providerDefault = 'Default'
+  const noDefault = reasoningFromModelInfo({ reasoning: { efforts: [{ id: 'medium', name: 'Medium' }] } })
+  assert.equal(effortLabelFromReasoning({}, noDefault), 'Default')
+  assert.equal(effortLabelFromReasoning({ reasoningEffort: 'medium' }, noDefault), 'Medium')
+
+  // 无 reasoning 元数据 / 非法输入 → undefined（Client 兜底）
+  assert.equal(reasoningFromModelInfo({}), undefined)
+  assert.equal(reasoningFromModelInfo(null), undefined)
+  assert.equal(reasoningFromModelInfo({ reasoning: null }), undefined)
+  assert.equal(effortLabelFromReasoning({ reasoningEffort: 'high' }, undefined), undefined)
+  const partial = reasoningFromModelInfo({
+    reasoning: { efforts: [{ id: 'high', name: '' }, { id: 'low', name: 'Low' }, null, 'x'], defaultEffort: '  ' },
+  })
+  assert.deepEqual([...(partial?.efforts ?? [])], [['low', 'Low']])
+  assert.equal(partial?.defaultEffort, undefined)
+})
+
+test('tracker: Host resolves reasoningEffortLabel from ctx.llm.resolveModelInfo (catalog name / defaultEffort); cached per route', async () => {
+  let selection: { provider: string; model: string; reasoningEffort?: string } = {
+    provider: 'tokfans', model: 'deepseek-flash', reasoningEffort: 'high',
+  }
+  const calls: string[] = []
+  const ctx = createFakeCtx({
+    services: {
+      sessions: { get: () => ({ id: 's1' }) },
+      sessionProjections: {
+        getProjections: () => ({ values: { modelSelection: { lastUsed: selection, next: selection } } }),
+      },
+      llm: {
+        listProviders: () => [{ id: 'tokfans', name: 'tokfans-deepseek' }],
+        resolveModelInfo: async (provider: string, model: string) => {
+          calls.push(`${provider}/${model}`)
+          return {
+            provider, id: model, name: model,
+            reasoning: {
+              efforts: [
+                { id: 'off', name: 'Off' }, { id: 'low', name: 'Low' },
+                { id: 'high', name: 'High' }, { id: 'max', name: 'Max' },
+              ],
+              defaultEffort: 'high',
+            },
+          }
+        },
+      },
+    },
+  })
+  const tracker = createSessionModelTracker({ ctx })
+  const first = await tracker.refresh(['s1'])
+  assert.deepEqual(first.get('s1'), {
+    provider: 'tokfans', providerName: 'tokfans-deepseek', model: 'deepseek-flash',
+    reasoningEffort: 'high', reasoningEffortLabel: 'High',
+  })
+  // 缓存：同一 route 再次 refresh 不重复调用 resolveModelInfo
+  await tracker.refresh(['s1'])
+  assert.equal(calls.length, 1, 'resolveModelInfo cached per provider/model route')
+
+  // 选择未带 reasoningEffort → label = defaultEffort 的 name（'High'），不是 'Default'
+  selection = { provider: 'tokfans', model: 'deepseek-flash' }
+  const second = await tracker.refresh(['s1'])
+  assert.equal(second.get('s1')?.reasoningEffort, undefined)
+  assert.equal(second.get('s1')?.reasoningEffortLabel, 'High')
+
+  // 未知 id → 原样 id（同选择器 find(...)?.name ?? effectiveEffort）
+  selection = { provider: 'tokfans', model: 'deepseek-flash', reasoningEffort: 'ultra' }
+  const third = await tracker.refresh(['s1'])
+  assert.equal(third.get('s1')?.reasoningEffortLabel, 'ultra')
+})
+
+test('tracker: resolveModelInfo failure/no reasoning metadata → no label field (Client fallback, no fake)', async () => {
+  const selection = { provider: 'p', model: 'm', reasoningEffort: 'high' }
+  const mk = (resolveModelInfo: (p: string, m: string) => Promise<unknown>) => createSessionModelTracker({
+    ctx: createFakeCtx({
+      services: {
+        sessions: { get: () => ({ id: 's1' }) },
+        sessionProjections: { getProjections: () => ({ values: { modelSelection: { lastUsed: selection, next: selection } } }) },
+        llm: { listProviders: () => [], resolveModelInfo },
+      },
+    }),
+  })
+  const thrower = mk(async () => { throw new Error('adapter down') })
+  assert.deepEqual((await thrower.refresh(['s1'])).get('s1'), { provider: 'p', model: 'm', reasoningEffort: 'high' })
+
+  const bare = mk(async () => ({ reasoning: { efforts: [], defaultEffort: 'high' } }))
+  // reasoning 存在但 defaultEffort 无对应 name、显式 high 也不在 efforts → 选择器同口径回落 id（'high'）
+  assert.equal((await bare.refresh(['s1'])).get('s1')?.reasoningEffortLabel, 'high')
+
+  const noReasoning = mk(async () => ({ id: 'm' }))
+  assert.equal((await noReasoning.refresh(['s1'])).get('s1')?.reasoningEffortLabel, undefined)
+})

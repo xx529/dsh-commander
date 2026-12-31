@@ -1379,14 +1379,6 @@ const zh: LocaleDict = {
   'board.metricTip.model.provider': '供应商',
   'board.metricTip.model.model': '模型',
   'board.metricTip.model.effort': '思考强度',
-  'board.metricTip.model.effortDefault': '默认',
-  'board.metricTip.model.effortOff': '关闭',
-  'board.metricTip.model.effortMinimal': '极低',
-  'board.metricTip.model.effortLow': '低',
-  'board.metricTip.model.effortMedium': '中',
-  'board.metricTip.model.effortHigh': '高',
-  'board.metricTip.model.effortXHigh': '极高',
-  'board.metricTip.model.effortMax': '最大',
   'board.metricTip.chip.model': '会话模型 {model} · 思考强度 {effort}',
 }
 
@@ -2761,14 +2753,6 @@ const en: LocaleDict = {
   'board.metricTip.model.provider': 'Provider',
   'board.metricTip.model.model': 'Model',
   'board.metricTip.model.effort': 'Reasoning',
-  'board.metricTip.model.effortDefault': 'Default',
-  'board.metricTip.model.effortOff': 'Off',
-  'board.metricTip.model.effortMinimal': 'Minimal',
-  'board.metricTip.model.effortLow': 'Low',
-  'board.metricTip.model.effortMedium': 'Medium',
-  'board.metricTip.model.effortHigh': 'High',
-  'board.metricTip.model.effortXHigh': 'Extra high',
-  'board.metricTip.model.effortMax': 'Max',
   'board.metricTip.chip.model': 'Session model {model} · reasoning effort {effort}',
 }
 

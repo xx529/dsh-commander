@@ -518,6 +518,11 @@ export interface TaskSessionModelView {
   model: string
   /** 思考强度 id（如 high / low / max）；缺省 = adapter 默认。 */
   reasoningEffort?: string
+  /**
+   * 思考强度展示名（Host 按 DSH 模型选择器口径解析：catalog efforts[].name /
+   * defaultEffort 的 name / 'Default' / 未知原样）；缺省时 Client 按同一命名规则兜底。
+   */
+  reasoningEffortLabel?: string
 }
 
 /** 主会话协作成员计数（Host 从 subagentCatalog 子树 + agentTeam 投影派生）。 */

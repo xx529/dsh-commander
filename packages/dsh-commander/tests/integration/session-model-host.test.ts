@@ -185,3 +185,56 @@ test('Host snapshot: projection present but modelSelection null (no model chosen
   assert.ok(row !== undefined)
   assert.equal(row!.sessionModel, undefined)
 })
+
+test('Host snapshot: reasoningEffortLabel follows DSH selector catalog reasoning (efforts[].name / defaultEffort)', async () => {
+  const storage = createFakeStorageDomain()
+  const domain = await storage.open(commanderDomainSpec)
+  const stores = createStores(domain)
+  const models: Record<string, { provider: string; model: string; reasoningEffort?: string }> = {
+    'sess-high': { provider: 'tokfans', model: 'deepseek-flash', reasoningEffort: 'high' },
+    'sess-default': { provider: 'tokfans', model: 'deepseek-flash' },
+    'sess-low': { provider: 'tokfans', model: 'deepseek-flash', reasoningEffort: 'low' },
+  }
+  const ctx = createFakeCtx({
+    services: {
+      storageDomain: storage,
+      webServer: createFakeWebServer(),
+      sessionController: createFakeSessionController(),
+      workspaceRegistry: createFakeWorkspaceRegistry([{ id: 'ws-sm', name: 'SM WS', path: '/tmp/sm', sessionIds: Object.keys(models) }]),
+      sessions: { get: () => undefined },
+      sessionQuery: { readSession: async () => ({ events: [] }), listSessions: async () => Object.keys(models).map(id => ({ header: { id } })) },
+      sessionProjections: {
+        getProjections: () => ({ values: {} }),
+        getProjectionsFromCache: (header: unknown) => {
+          const id = (header as { id?: string }).id ?? ''
+          const m = models[id]
+          return { values: m === undefined ? {} : { modelSelection: { lastUsed: m, next: m } } }
+        },
+      },
+      llm: {
+        listProviders: () => [{ id: 'tokfans', name: 'tokfans-deepseek' }],
+        resolveModelInfo: async (provider: string, model: string) => ({
+          provider, id: model, name: model,
+          reasoning: {
+            efforts: [{ id: 'off', name: 'Off' }, { id: 'low', name: 'Low' }, { id: 'high', name: 'High' }],
+            defaultEffort: 'high',
+          },
+        }),
+      },
+    },
+  })
+  for (const id of Object.keys(models)) await stores.tasks.put(task(`task_${id}`, 'done', id))
+  await stores.workspaces.replaceAll([{ ...defaultWorkspaceRecord({ id: 'ws-sm', name: 'SM WS', path: '/tmp/sm' }), allowed: true }])
+  await apply(ctx)
+  const webServer = ctx.services.get('webServer') as ReturnType<typeof createFakeWebServer>
+  const first = await webServer.invoke('GET', '/commander/state')
+  assert.equal(first.status, 200)
+  const rows = (first.body as { tasks: TaskRow[] }).tasks
+  const get = (id: string) => rows.find(item => item.id === id)?.sessionModel as (ModelRow & { reasoningEffortLabel?: string }) | undefined
+  assert.equal(get('task_sess-high')?.reasoningEffortLabel, 'High')
+  assert.equal(get('task_sess-high')?.reasoningEffort, 'high')
+  // 选择未带 effort → 选择器 effectiveEffort 回退 defaultEffort 的 name（High），不是本地化/Default
+  assert.equal(get('task_sess-default')?.reasoningEffort, undefined)
+  assert.equal(get('task_sess-default')?.reasoningEffortLabel, 'High')
+  assert.equal(get('task_sess-low')?.reasoningEffortLabel, 'Low')
+})

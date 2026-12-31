@@ -115,7 +115,7 @@ const runtime = () => ({
 })
 const baseTasks = () => [
   task('t-model', 'running', {
-    title: '会话模型 chip：running 当前轮（deepseek-flash · 高）',
+    title: '会话模型 chip：running 当前轮（deepseek-flash · High）',
     runtime: runtime(), sessionModel: MODEL_HIGH,
   }),
   task('t-noname', 'review', {
@@ -274,10 +274,10 @@ await mountBoard(zhT)
 
 const modelChip = chipOf('t-model', 'model')
 check('running 卡渲染 model chip', modelChip !== null && modelChip !== undefined)
-check('model chip 文案 = 模型 + 思考强度（deepseek-flash·高）', textOf(modelChip) === 'deepseek-flash·高', textOf(modelChip))
+check('model chip 文案 = 模型 + 思考强度（deepseek-flash·High，与模型选择器一致）', textOf(modelChip) === 'deepseek-flash·High', textOf(modelChip))
 check('model chip 无原生 title、tabIndex=0、aria-label 语义摘要',
   attr(modelChip, 'title') === null && attr(modelChip, 'tabindex') === '0'
-  && attr(modelChip, 'aria-label') === '会话模型 deepseek-flash · 思考强度 高',
+  && attr(modelChip, 'aria-label') === '会话模型 deepseek-flash · 思考强度 High',
   String(attr(modelChip, 'aria-label')))
 const reviewKinds = [...(cardOf('t-noname')?.querySelectorAll('.dshc-card-metrics .dshc-card-metric') ?? [])].map(el => el.dataset.metric)
 check('review 卡顺序：model → priority → verdict（verdict 仍在末尾）',
@@ -298,9 +298,9 @@ check('model 浮窗：标题会话模型 / kicker 当前会话 / hero deepseek-f
   && textOf(tip?.querySelector('.dshc-metric-tip-kicker')) === '当前会话'
   && textOf(tip?.querySelector('.dshc-metric-tip-hero')) === 'deepseek-flash',
   `${textOf(tip?.querySelector('.dshc-metric-tip-title'))} | ${textOf(tip?.querySelector('.dshc-metric-tip-hero'))}`)
-check('model 浮窗行：供应商 tokfans-deepseek / 模型 deepseek-flash / 思考强度 高',
+check('model 浮窗行：供应商 tokfans-deepseek / 模型 deepseek-flash / 思考强度 High',
   JSON.stringify(textsOf('.dshc-metric-tip-label', tip)) === JSON.stringify(['供应商', '模型', '思考强度'])
-  && JSON.stringify(textsOf('.dshc-metric-tip-value', tip)) === JSON.stringify(['tokfans-deepseek', 'deepseek-flash', '高']),
+  && JSON.stringify(textsOf('.dshc-metric-tip-value', tip)) === JSON.stringify(['tokfans-deepseek', 'deepseek-flash', 'High']),
   textsOf('.dshc-metric-tip-value', tip).join(' | '))
 check('浮窗只读：无 button/link、无 aria-live', tip.querySelectorAll('button,a').length === 0 && tip.getAttribute('aria-live') === null)
 check('model 浮窗不参与列表滚动（无 scroll 容器）', tip.querySelector('[data-metric-tip-scroll="true"]') === null)
@@ -333,11 +333,11 @@ check('离开 120ms 后关闭', tipCount(container) === 0)
 /* 无 providerName / 无 effort → 回退 provider id / 默认 */
 await openByFocus('t-noname', 'model')
 tip = tipOf(container)
-check('无 providerName 回退 provider id；无 effort = 默认；长模型名完整显示',
-  JSON.stringify(textsOf('.dshc-metric-tip-value', tip)) === JSON.stringify(['deepseek-official', 'deepseek-v4.1-flash-1214', '默认'])
+check('无 providerName 回退 provider id；无 effort = Default；长模型名完整显示',
+  JSON.stringify(textsOf('.dshc-metric-tip-value', tip)) === JSON.stringify(['deepseek-official', 'deepseek-v4.1-flash-1214', 'Default'])
   && textOf(tip?.querySelector('.dshc-metric-tip-hero')) === 'deepseek-v4.1-flash-1214',
   textsOf('.dshc-metric-tip-value', tip).join(' | '))
-check('无 effort 的 chip 仍显示「· 默认」（textContent 无空格，靠 flex gap）', textOf(chipOf('t-noname', 'model')) === 'deepseek-v4.1-flash-1214·默认', textOf(chipOf('t-noname', 'model')))
+check('无 effort 的 chip 仍显示「· Default」（textContent 无空格，靠 flex gap）', textOf(chipOf('t-noname', 'model')) === 'deepseek-v4.1-flash-1214·Default', textOf(chipOf('t-noname', 'model')))
 saveFixture('zh-model-default')
 await pressEscape()
 await blurActive()
@@ -362,15 +362,52 @@ check('空模型（model=""）→ 无 model chip', chipOf('t-emptymodel', 'model
 const oldKinds = [...(cardOf('t-oldhost')?.querySelectorAll('.dshc-card-metric') ?? [])].map(el => el.dataset.metric)
 check('旧 Host 卡其它 chip 不受影响（仅 priority）', JSON.stringify(oldKinds) === JSON.stringify(['priority']), oldKinds.join(','))
 
+/* 各思考强度值统一为 DSH 模型选择器文案（zh 界面也显示英文名，不本地化） */
+for (const [effort, label] of [['off', 'Off'], ['minimal', 'Minimal'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['xhigh', 'Xhigh'], ['max', 'Max']]) {
+  const list = baseTasks()
+  list[0] = { ...list[0], sessionModel: { ...MODEL_HIGH, reasoningEffort: effort } }
+  await pushTasks(list)
+  const effortChip = chipOf('t-model', 'model')
+  check(`zh 界面 effort=${effort} → chip 显示 ${label}（不本地化）`,
+    textOf(effortChip) === `deepseek-flash·${label}`
+    && (attr(effortChip, 'aria-label') ?? '') === `会话模型 deepseek-flash · 思考强度 ${label}`,
+    textOf(effortChip))
+}
+// 缺省：DSH 的 effort.providerDefault -> Default（zh 界面也是英文 Default）
+{
+  const list = baseTasks()
+  list[0] = { ...list[0], sessionModel: { provider: 'tokfans', providerName: 'tokfans-deepseek', model: 'deepseek-flash' } }
+  await pushTasks(list)
+  check('zh 界面 effort 缺省 → Default', textOf(chipOf('t-model', 'model')) === 'deepseek-flash·Default', textOf(chipOf('t-model', 'model')))
+  await openByFocus('t-model', 'model')
+  check('zh 浮窗 effort 缺省 → Default', textsOf('.dshc-metric-tip-value', tipOf(container)).at(-1) === 'Default', textsOf('.dshc-metric-tip-value', tipOf(container)).join(' | '))
+  await pressEscape()
+  await blurActive()
+}
+// Host 按选择器目录解析出的 effort.name 优先（自定义名 / defaultEffort 的 name）
+{
+  const list = baseTasks()
+  list[0] = { ...list[0], sessionModel: { ...MODEL_HIGH, reasoningEffortLabel: 'Deep' } }
+  await pushTasks(list)
+  await openByFocus('t-model', 'model')
+  check('Host 解析的 reasoningEffortLabel 优先（catalog name）',
+    textOf(chipOf('t-model', 'model')) === 'deepseek-flash·Deep'
+    && textsOf('.dshc-metric-tip-value', tipOf(container)).at(-1) === 'Deep',
+    `${textOf(chipOf('t-model', 'model'))} / ${textsOf('.dshc-metric-tip-value', tipOf(container)).join(' | ')}`)
+  await pressEscape()
+  await blurActive()
+}
+await pushTasks(baseTasks())
+
 /* SSE 热更新：chip + 打开的浮窗同步更新；移除后 chip 消失 */
 chip = await openByFocus('t-model', 'model')
 let tasks = baseTasks()
 tasks[0] = { ...tasks[0], sessionModel: { provider: 'deepseek-official', providerName: 'DeepSeek 官方', model: 'deepseek-pro', reasoningEffort: 'max' } }
 await pushTasks(tasks)
-check('SSE 更新后 chip 文案更新（deepseek-pro·最大）', textOf(chipOf('t-model', 'model')) === 'deepseek-pro·最大', textOf(chipOf('t-model', 'model')))
+check('SSE 更新后 chip 文案更新（deepseek-pro·Max）', textOf(chipOf('t-model', 'model')) === 'deepseek-pro·Max', textOf(chipOf('t-model', 'model')))
 tip = tipOf(container)
 check('SSE 更新后已打开的浮窗原地刷新（供应商/模型/强度）',
-  tip !== null && JSON.stringify(textsOf('.dshc-metric-tip-value', tip)) === JSON.stringify(['DeepSeek 官方', 'deepseek-pro', '最大']),
+  tip !== null && JSON.stringify(textsOf('.dshc-metric-tip-value', tip)) === JSON.stringify(['DeepSeek 官方', 'deepseek-pro', 'Max']),
   textsOf('.dshc-metric-tip-value', tip).join(' | '))
 tasks = baseTasks()
 tasks[0] = { ...tasks[0], sessionModel: undefined }
@@ -487,14 +524,14 @@ if (existsSync(chromePath)) {
       `${z?.placement}@${z?.tip.y} chipBottom=${z ? z.chip.y + z.chip.h : '?'}`)
     check('Chrome 实测：chip 不溢出卡片、模型文本可截断（长模型名）、文案含模型与强度',
       z !== null && z.card !== null && z.chip !== null && z.chip.right <= z.card.right + 1
-      && z.chipOverflow === false && z.chipText === 'deepseek-flash·高',
+      && z.chipOverflow === false && z.chipText === 'deepseek-flash·High',
       `chipRight=${z?.chip?.right} cardRight=${z?.card?.right} chipText=${z?.chipText}`)
     check('Chrome 实测：长模型 chip 在窄宽度下由 ellipsis 截断而不撑破卡片（zh-model-custom 卡）',
       seen['zh-model-custom'] !== null && seen['zh-model-custom'].chip !== null && seen['zh-model-custom'].card !== null
       && seen['zh-model-custom'].chip.right <= seen['zh-model-custom'].card.right + 1,
       `chipRight=${seen['zh-model-custom']?.chip?.right} cardRight=${seen['zh-model-custom']?.card?.right} clipped=${seen['zh-model-custom']?.modelClipped}`)
-    check('Chrome 实测：浮窗文本 = 会话模型 当前会话 deepseek-flash 供应商 tokfans-deepseek 模型 deepseek-flash 思考强度 高',
-      z !== null && (z.text ?? '').replace(/\\s+/gu, '') === '会话模型当前会话deepseek-flash供应商tokfans-deepseek模型deepseek-flash思考强度高', z?.text)
+    check('Chrome 实测：浮窗文本 = 会话模型 当前会话 deepseek-flash 供应商 tokfans-deepseek 模型 deepseek-flash 思考强度 High',
+      z !== null && (z.text ?? '').replace(/\\s+/gu, '') === '会话模型当前会话deepseek-flash供应商tokfans-deepseek模型deepseek-flash思考强度High', z?.text)
     check('Chrome 实测：浅色主题背景为亮色、文字为深色（主题 token 自适应）',
       l !== null && l.bg !== z?.bg && (() => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/u.exec(l.bg ?? ''); return m !== null && (Number(m[1]) + Number(m[2]) + Number(m[3])) / 3 > 180 })()
       && (() => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/u.exec(l.color ?? ''); return m !== null && (Number(m[1]) + Number(m[2]) + Number(m[3])) / 3 < 120 })(),

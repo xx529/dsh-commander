@@ -618,7 +618,8 @@ test('priority: P0–P3 meaning + scale; unset/unknown adds source row; zh/en', 
 })
 
 /* ------------------------------- model -------------------------------- */
-test('model: chip value = model + effort; tooltip shows provider/model/effort (zh/en)', () => {
+// 第二轮：思考强度文案统一到 DSH 输入框模型选择器口径（High/Medium/Low/Default，不本地化）。
+test('model: zh and en both use the DSH selector effort name (high → High, not 高)', () => {
   const source: MetricTooltipSource = {
     kind: 'model',
     sessionModel: { provider: 'tokfans', providerName: 'tokfans-deepseek', model: 'deepseek-flash', reasoningEffort: 'high' },
@@ -632,10 +633,12 @@ test('model: chip value = model + effort; tooltip shows provider/model/effort (z
   assert.deepEqual(zh.rows, [
     { label: '供应商', value: 'tokfans-deepseek' },
     { label: '模型', value: 'deepseek-flash' },
-    { label: '思考强度', value: '高' },
+    { label: '思考强度', value: 'High' },
   ])
   assert.equal(isMetricTooltipKind('model'), true)
-  assert.deepEqual(modelChipValue(source.sessionModel, zhT), { model: 'deepseek-flash', effort: '高' })
+  assert.deepEqual(modelChipValue(source.sessionModel), { model: 'deepseek-flash', effort: 'High' })
+  // 中文界面也不得出现本地化的「高」档位名
+  assert.equal(zh.rows.some(row => row.value === '高'), false)
 
   const en = build(source, enT)
   assert.ok(en)
@@ -647,10 +650,60 @@ test('model: chip value = model + effort; tooltip shows provider/model/effort (z
     { label: 'Model', value: 'deepseek-flash' },
     { label: 'Reasoning', value: 'High' },
   ])
-  assert.deepEqual(modelChipValue(source.sessionModel, enT), { model: 'deepseek-flash', effort: 'High' })
+  assert.deepEqual(modelChipValue(source.sessionModel), { model: 'deepseek-flash', effort: 'High' })
 })
 
-test('model: missing providerName falls back to provider id; missing effort = adapter default; unknown effort raw', () => {
+test('model: every DSH effort id maps to the selector name in both languages; missing → Default; unknown raw', () => {
+  // DeepSeek adapter: Off/Low/High/Max（dsh-llm-deepseek/src/model-info.ts）
+  // pi-ai adapter: Off/Minimal/Low/Medium/High/Xhigh/Max（dsh-llm-pi-ai/src/adapter.ts:251）
+  const cases: Array<[string, string]> = [
+    ['off', 'Off'],
+    ['minimal', 'Minimal'],
+    ['low', 'Low'],
+    ['medium', 'Medium'],
+    ['high', 'High'],
+    ['xhigh', 'Xhigh'],
+    ['max', 'Max'],
+    ['HIGH', 'High'],
+  ]
+  for (const [id, expected] of cases) {
+    assert.equal(reasoningEffortLabel({ reasoningEffort: id }), expected, `effort ${id}`)
+    const zh = build({ kind: 'model', sessionModel: { provider: 'p', model: 'm', reasoningEffort: id } })
+    const en = build({ kind: 'model', sessionModel: { provider: 'p', model: 'm', reasoningEffort: id } }, enT)
+    assert.equal(zh?.rows.at(-1)?.value, expected, `zh ${id}`)
+    assert.equal(en?.rows.at(-1)?.value, expected, `en ${id}`)
+    assert.deepEqual(modelChipValue({ provider: 'p', model: 'm', reasoningEffort: id }), { model: 'm', effort: expected })
+  }
+  // 缺省：DSH 的 effort.providerDefault —— zh/en 字典都是字面量 Default
+  assert.equal(reasoningEffortLabel({}), 'Default')
+  assert.equal(build({ kind: 'model', sessionModel: { provider: 'p', model: 'm' } })?.rows.at(-1)?.value, 'Default')
+  assert.equal(build({ kind: 'model', sessionModel: { provider: 'p', model: 'm' } }, enT)?.rows.at(-1)?.value, 'Default')
+  assert.deepEqual(modelChipValue({ provider: 'p', model: 'm' }), { model: 'm', effort: 'Default' })
+  // 未知 id：选择器 `find(...)?.name ?? effectiveEffort` 原样显示
+  assert.equal(reasoningEffortLabel({ reasoningEffort: 'custom-tier' }), 'custom-tier')
+  assert.equal(build({ kind: 'model', sessionModel: { provider: 'p', model: 'm', reasoningEffort: 'custom-tier' } })?.rows.at(-1)?.value, 'custom-tier')
+})
+
+test('model: Host-resolved reasoningEffortLabel (catalog name / defaultEffort name) wins over the fallback', () => {
+  // Host 从 ctx.llm.resolveModelInfo 的 reasoning.efforts[].name / defaultEffort 得到展示名
+  const explicit: MetricTooltipSource = {
+    kind: 'model',
+    sessionModel: { provider: 'p', model: 'm', reasoningEffort: 'deep', reasoningEffortLabel: 'Deep Thinking' },
+  }
+  assert.equal(build(explicit)?.rows.at(-1)?.value, 'Deep Thinking')
+  assert.equal(build(explicit, enT)?.rows.at(-1)?.value, 'Deep Thinking')
+  assert.deepEqual(modelChipValue(explicit.sessionModel), { model: 'm', effort: 'Deep Thinking' })
+
+  // 选择未带 reasoningEffort，但 Host 按 defaultEffort 解析出默认档位的 name（与选择器一致：不是 'Default'）
+  const defaulted = { provider: 'p', model: 'm', reasoningEffortLabel: 'High' }
+  assert.equal(reasoningEffortLabel(defaulted), 'High')
+  assert.deepEqual(modelChipValue(defaulted), { model: 'm', effort: 'High' })
+
+  // 空白 Host label 视为缺失 → 回退
+  assert.equal(reasoningEffortLabel({ reasoningEffort: 'high', reasoningEffortLabel: '   ' }), 'High')
+})
+
+test('model: providerName fallback to id; missing provider row omitted; missing/empty model hides', () => {
   const noName: MetricTooltipSource = {
     kind: 'model',
     sessionModel: { provider: 'deepseek-official', model: 'deepseek-v4.1-flash-1214' },
@@ -661,34 +714,23 @@ test('model: missing providerName falls back to provider id; missing effort = ad
   assert.deepEqual(zh.rows, [
     { label: '供应商', value: 'deepseek-official' },
     { label: '模型', value: 'deepseek-v4.1-flash-1214' },
-    { label: '思考强度', value: '默认' },
+    { label: '思考强度', value: 'Default' },
   ])
-  assert.equal(reasoningEffortLabel(undefined, zhT), '默认')
-  assert.equal(reasoningEffortLabel(undefined, enT), 'Default')
-  assert.equal(reasoningEffortLabel('low', zhT), '低')
-  assert.equal(reasoningEffortLabel('low', enT), 'Low')
-  assert.equal(reasoningEffortLabel('off', zhT), '关闭')
-  assert.equal(reasoningEffortLabel('max', enT), 'Max')
-  assert.equal(reasoningEffortLabel('xhigh', enT), 'Extra high')
-  assert.equal(reasoningEffortLabel('custom-tier', zhT), 'custom-tier', 'unknown effort id is shown as-is, never guessed')
 
-  // provider id 空白 + 无 providerName → 不渲染「供应商」行（不显示空值）。
   const noProvider: MetricTooltipSource = {
     kind: 'model',
     sessionModel: { provider: '   ', model: 'm', reasoningEffort: 'medium' },
   }
   const rows = build(noProvider)?.rows ?? []
   assert.equal(rows.some(row => row.label === '供应商'), false)
-  assert.equal(rows.find(row => row.label === '思考强度')?.value, '中')
-})
+  assert.equal(rows.find(row => row.label === '思考强度')?.value, 'Medium')
 
-test('model: missing/empty model hides the chip and tooltip (old Host / no session degrade)', () => {
   assert.equal(build({ kind: 'model' }), null)
   assert.equal(build({ kind: 'model', sessionModel: { provider: 'p', model: '' } }), null)
   assert.equal(build({ kind: 'model', sessionModel: { provider: 'p', model: '   ' } }), null)
-  assert.equal(modelChipValue(undefined, zhT), null)
-  assert.equal(modelChipValue({ provider: 'p', model: '' }, zhT), null)
-  assert.equal(modelChipValue({ provider: 'p', model: 'm' }, zhT)?.model, 'm')
+  assert.equal(modelChipValue(undefined), null)
+  assert.equal(modelChipValue({ provider: 'p', model: '' }), null)
+  assert.equal(modelChipValue({ provider: 'p', model: 'm' })?.model, 'm')
 })
 
 /* ------------------------------ i18n/a11y ----------------------------- */
