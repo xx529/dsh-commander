@@ -1,0 +1,24 @@
+== installed package.json
+dsh-commander 0.5.60 has prepare= False
+== profile deps
+dependencies https://github.com/xx529/dsh-commander/releases/download/v0.5.60/dsh-commander-0.5.60-release.tgz
+bundleListed true
+== installed sha
+5297ab3209d2e32f49dd7f022af0a554d45b1ba2ffc9923fe8afc19ab4cb7286  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/client.js
+1b299479596485c9d5aa6cbdb31b56bbe0ba612c8341a6a12c43dbde7775fc8f  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/window.js
+814b93d72a41d81aa17d08c85582b6ec5609ab19c10a40a651d4d14d331d4d5d  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/lib/host/index.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  /Users/lzx/.dsh/profiles/desktop/node_modules/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+== repo sha
+5297ab3209d2e32f49dd7f022af0a554d45b1ba2ffc9923fe8afc19ab4cb7286  packages/dsh-commander/lib/client.js
+1b299479596485c9d5aa6cbdb31b56bbe0ba612c8341a6a12c43dbde7775fc8f  packages/dsh-commander/lib/window.js
+814b93d72a41d81aa17d08c85582b6ec5609ab19c10a40a651d4d14d331d4d5d  packages/dsh-commander/lib/host/index.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  packages/dsh-commander/native/dist/darwin-arm64/dsh-commander-shell
+== cmp
+SAME lib/client.js
+SAME lib/window.js
+SAME lib/host/index.js
+SAME native/dist/darwin-arm64/dsh-commander-shell
+== installed bundle markers
+metric-tip-rule-bg-layer-2: True
+metric-tip-rule-bg-overlay: False
+v0.5.60-comment: True
