@@ -1,0 +1,15 @@
+✓ Lockfile passes supply-chain policies (verified 6h ago)
+Progress: resolved 0, reused 1, downloaded 0, added 0
+Progress: resolved 31, reused 8, downloaded 0, added 0
+Progress: resolved 32, reused 9, downloaded 0, added 0
+Progress: resolved 32, reused 9, downloaded 1, added 0
+[WARN] Issues with peer dependencies found. Run "pnpm peers check" to list them.
+Packages: +5 -36
++++++------------------------------------
+Progress: resolved 406, reused 13, downloaded 1, added 0
+Progress: resolved 406, reused 13, downloaded 1, added 5, done
+
+dependencies:
++ dsh-commander 0.5.61
+
+Done in 48.2s using pnpm v11.28.5

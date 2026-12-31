@@ -147,7 +147,7 @@ Client 不需要改：`working:false` 的 tone / 文案 / 排序已有实现和�
 | build（host / client / window） | PASS | `evidence/build.log` |
 | verify-bundle（client.js） | `ok: true` | `evidence/verify-bundle.json` |
 | `board-metric-tooltip.mjs` harness（真实 client.js + jsdom + Chrome） | **109/109 PASS**（23 张截图） | `evidence/harness-board-metric-tooltip.log` |
-| 全量 client harness | 见 §4.1 | `evidence/harness-full.log` |
+| 全量 client harness | PASS，exit 0 | `evidence/harness-full.log` |
 
 `lib/client.js`、`lib/window.js`、`lib/host/index.js`、native shell 的 SHA 与 v0.5.60 相同；
 变更在 `lib/host/query/session-members.js`（v0.5.60 → v0.5.61）：
@@ -168,8 +168,11 @@ session-members.js  修复后 d5d0702f55496572cfc188a51272c4d9d5bb3f050ec35ea410
 
 ## 5. 发版与 desktop 安装
 
-见 `docs/validation/release-v0.5.61-2027-01-01/REPORT.md`（同一提交内补全）。
-**安装后返回 restart-required；未自动重启 DSH，需用户手动完全退出并重开。**
+已发布 **v0.5.61**：实现提交 `8608923…`、annotated tag `v0.5.61`、GitHub Release
+<https://github.com/xx529/dsh-commander/releases/tag/v0.5.61>（tgz sha256 `f55020ae…e2ce`）；
+并已安装到 desktop profile（`dsh-commander@0.5.61`、bundleListed=true、安装文件 SHA 与仓库构建一致）。
+`plugin_manager set_bundle` 返回 **`restart-required`**；**未自动重启 DSH**，需用户手动完全退出并重开。
+完整资产/安装/网络绕行记录见 `docs/validation/release-v0.5.61-2027-01-01/REPORT.md`。
 
 ## 6. 未覆盖 / 建议
 

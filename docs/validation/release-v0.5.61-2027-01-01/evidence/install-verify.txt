@@ -1,0 +1,19 @@
+[dsh-commander install verify @ 2027-01-01T00:33+08:00]
+
+profile dependency:
+dsh-commander -> https://github.com/xx529/dsh-commander/releases/download/v0.5.61/dsh-commander-0.5.61-release.tgz
+
+installed package.json: dsh-commander 0.5.61 ; scripts.prepare absent
+bundleListed: true (dsh.profile.bundles includes "dsh-commander")
+missing declared dependencies: 0
+
+installed files sha256 (== repo build):
+d5d0702f55496572cfc188a51272c4d9d5bb3f050ec35ea4101da6e4505bc7e3  lib/host/query/session-members.js
+814b93d72a41d81aa17d08c85582b6ec5609ab19c10a40a651d4d14d331d4d5d  lib/host/index.js
+5297ab3209d2e32f49dd7f022af0a554d45b1ba2ffc9923fe8afc19ab4cb7286  lib/client.js
+1b299479596485c9d5aa6cbdb31b56bbe0ba612c8341a6a12c43dbde7775fc8f  lib/window.js
+ad975b38d4ba39f156f47b21fd44b4b49bac4f5ee725651fecb02b0653fb7e05  native/dist/darwin-arm64/dsh-commander-shell
+
+precheck before: PASS (install-live-m0.sh; evidence/install-precheck-before.log)
+precheck after : PASS (install-live-m0.sh; "dsh-commander installed=yes bundleListed=yes"; "live lib ... 114 个 .js")
+（注意：install-live-m0.sh 的一致性检查只比文件集合/数量，不比内容哈希；内容一致以上面的 shasum 为准）
