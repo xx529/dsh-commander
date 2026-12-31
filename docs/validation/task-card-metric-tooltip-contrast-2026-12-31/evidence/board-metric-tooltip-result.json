@@ -1,0 +1,2828 @@
+{
+  "at": "2026-12-31T09:23:14.169Z",
+  "total": 109,
+  "passed": 109,
+  "failed": [],
+  "checks": [
+    {
+      "id": "运行中卡渲染 7 类 chip（顺序 duration→steps→tokens→context→agents→capability→priority）",
+      "ok": true,
+      "detail": "duration,steps,tokens,context,agents,capability,priority"
+    },
+    {
+      "id": "7 类 chip 均可键盘聚焦（tabIndex=0）、无原生 title、aria-label 为语义摘要",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "review 卡保留 verdict button（不参与悬停；不加 tabIndex 属性、无 tooltip 描述）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "聚焦 verdict 不打开浮窗",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "悬停 verdict 350ms 后仍不打开浮窗（verdict 不做悬停）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "duration aria-label：完整时长",
+      "ok": true,
+      "detail": "运行时长 23 分 5 秒"
+    },
+    {
+      "id": "steps aria-label：步数",
+      "ok": true,
+      "detail": "本轮已执行 90 步"
+    },
+    {
+      "id": "tokens chip 可见值统一 M/B（54.2M）+ aria 精确原值",
+      "ok": true,
+      "detail": "54.2M / 本轮 Token，54,210,947 tokens（主会话 + 子 agent + teammate 合计）"
+    },
+    {
+      "id": "context aria-label：百分比 + 用量",
+      "ok": true,
+      "detail": "会话上下文已用 68% · 最近一次请求 87,040 / 128,000 tokens"
+    },
+    {
+      "id": "agents aria-label：数量 + teammate",
+      "ok": true,
+      "detail": "智能体 3 个 · teammate 3 个"
+    },
+    {
+      "id": "capability aria-label：数量",
+      "ok": true,
+      "detail": "能力 24 项"
+    },
+    {
+      "id": "priority aria-label：P 文案",
+      "ok": true,
+      "detail": "优先级：P2"
+    },
+    {
+      "id": "focus 立即打开（0ms）duration 浮窗",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "同一时刻仅一个浮窗；触发 chip 设置 aria-describedby 指向浮窗 id",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "duration 浮窗：标题/第 3 轮/英雄时长",
+      "ok": true,
+      "detail": "运行时长 | 23 分 5 秒"
+    },
+    {
+      "id": "duration 行：开始/结束/状态 = 今日 HH:mm / 已冻结",
+      "ok": true,
+      "detail": "今日 16:59 | 今日 17:22 | 已冻结"
+    },
+    {
+      "id": "浮窗只读：无 button/a 且不抢焦点（无 tabindex）、无 aria-live",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "浮窗固定在 BoardPage 根节点内（列滚动容器外），z-index 35",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "blur 后 50ms 仍保持（120ms 宽限）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "blur 后 120ms 关闭并移除 aria-describedby",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "steps 浮窗：步数/范围/状态",
+      "ok": true,
+      "detail": "本轮 · 全部 turn|已冻结"
+    },
+    {
+      "id": "tokens 浮窗：主指标 54.2M tokens + 摘要主会话 38.2M / 子 3 个 16.0M",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "tokens 分项按目录顺序列名（adk-beeai / ms-openai / lang-crew-platform）与 M 值",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "tokens 分项 aria-label 保留精确原值（不嵌套 title）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "tokens 摘要行 aria 精确原值；不重复 contextWindow",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "tokens 列表可滚动（max-height 220px / overflow-y auto / overscroll-behavior contain）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "tokens 列表容器标记 data-metric-tip-scroll",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "context 浮窗：68% + 已用 87,040 tokens / 窗口 128,000 tokens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "agents 浮窗：主会话 · Agent Team / 3 / 状态 0 工作中 · 3 空闲",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "agents 列表 3 行：名称 + 空闲（空心点）+ 无任务板任务 + 委托 label",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "agents 全 teammate 时行内不重复 teammate 标签",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "agents 多成员：8 个真实名称 + 排序（working 先前）+ 状态/任务摘要",
+      "ok": true,
+      "detail": "2 工作中 · 6 空闲|4 进行中 · 1 待处理 · 4 已完成"
+    },
+    {
+      "id": "agents 排序 working→idle 且组内保持目录顺序；任务文本 +N / 已认领未运行 / 状态色 data-tone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "agents 列表 data-metric-tip-scroll + CSS max-height 372px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "capability 浮窗：能力 / 24 项；无「未启用/已启用/状态」行",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "capability kicker 是类型图标计数：MCP 5 → SKILL 19（role=img + aria/title 语义）",
+      "ok": true,
+      "detail": "[{\"kind\":\"MCP\",\"count\":\"5\",\"aria\":\"类型：MCP\",\"title\":\"类型：MCP\",\"role\":\"img\"},{\"kind\":\"SKILL\",\"count\":\"19\",\"aria\":\"类型：SKILL\",\"title\":\"类型：SKILL\",\"role\":\"img\"}]"
+    },
+    {
+      "id": "capability 24 行按 MCP→SKILL 名称 A→Z 排序，行序 来源胶囊 → 类型图标 → 名称",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "capability 名称 title 与读屏全名；列表 role=list/listitem；CSS max-height 420px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "capability 混合态：未知 kind → unknown 图标（role=img + aria/title 类型：未知）；缺失 source → 未知虚线胶囊",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "capability 混合态：含 MCP/SKILL/Plugin 图标语义与来源胶囊（全局/项目/外部）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "capability 混合态排序：MCP → SKILL → Plugin → 未知，同类型 A→Z 大小写不敏感",
+      "ok": true,
+      "detail": "AnySearch,robot-ssh,unknown-source,autonomous-investigation,computer-use,htdot-order-supply,dsh-commander,mystery-tool,unknown-kind"
+    },
+    {
+      "id": "旧任务只有 enabled 名称：仅名称列表（无图标/胶囊）+ 「类型与来源暂不可用」",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "旧 Host 无 sessionAgents：只显示总数 + teammate 计数 + 明细暂不可用（不编名字/任务）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "priority 浮窗：P2 / 普通 / 档位；无来源行（已设置）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "tokens 12 个分项：全部渲染（目录顺序 worker-1…worker-12），hero 为合计，列表标记可滚动",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "tokens 不完整态：hero ≥54.2M tokens、子小计 ≥16.0M、缺失行 —、缺 2 个子会话用量",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "agents 混合 teammate：仅 teammate 行有标签（1 个）；working/idle/unknown 三态、任务三态、委托空态",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "开始交互前无浮窗残留",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "hover 240ms 尚未打开（需 350ms）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "hover 350ms 后打开 duration 浮窗",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "离开 50ms 仍保持（120ms 宽限）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "离开 120ms 后关闭并清 aria-describedby",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "鼠标移入浮窗后保持打开（可悬停查看/滚动）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "离开浮窗 40ms 仍保持（120ms 宽限）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "离开浮窗 120ms 后关闭",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "热切换前：duration 打开",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "热切换 35ms：仍显示 duration（80ms 才切换）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "热切换 80ms 后：只剩一个 steps 浮窗，aria-describedby 只在新 chip",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "热切换后离开关闭",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "focus 0ms 立即打开",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "Esc 关闭浮窗（preventDefault）并保留 chip 焦点 + 清 aria-describedby",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "blur 40ms 仍保持（120ms 宽限）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "blur 120ms 后关闭",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "下方放不下 → 翻转上方（data-placement=top，top=rect.top-height-8，不压 chip）",
+      "ok": true,
+      "detail": "top top=556px"
+    },
+    {
+      "id": "右缘溢出 → 水平夹取到 12px 边距，箭头 x 跟随并夹在 ±18px 内",
+      "ok": true,
+      "detail": "left=724px top=228px arrow=270px"
+    },
+    {
+      "id": "默认下方 gap 8px、水平居中、箭头 x 指向 chip 中心",
+      "ok": true,
+      "detail": "top=228px left=186px arrow=144px"
+    },
+    {
+      "id": "scroll（capture）后重新定位：top 随 chip 移动到 128px",
+      "ok": true,
+      "detail": "128px"
+    },
+    {
+      "id": "chip 滚出视口 → 关闭浮窗",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "resize 后重新夹取到新视口宽度",
+      "ok": true,
+      "detail": "586px → 500px"
+    },
+    {
+      "id": "上下都放不下（浮窗高于视口可用区）→ 夹取进视口（top=12px）",
+      "ok": true,
+      "detail": "12px/top"
+    },
+    {
+      "id": "焦点在 chip：↓ 滚动浮窗（+44，preventDefault）",
+      "ok": true,
+      "detail": "prevented=true top=44"
+    },
+    {
+      "id": "PageDown 向下翻页（+336，preventDefault）",
+      "ok": true,
+      "detail": "top=380"
+    },
+    {
+      "id": "↑ 向上滚（-44，preventDefault）",
+      "ok": true,
+      "detail": "top=336"
+    },
+    {
+      "id": "PageUp 向上翻页（-336，preventDefault）",
+      "ok": true,
+      "detail": "top=0"
+    },
+    {
+      "id": "滚动位置夹在 [0, scrollHeight-clientHeight] 之内",
+      "ok": true,
+      "detail": "top=480"
+    },
+    {
+      "id": "浮窗自身不被键盘聚焦（activeElement 仍是 chip）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "紧凑浮窗无滚动列表：ArrowDown 不 preventDefault",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "触屏（touchstart 后）不模拟 hover 打开",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "超过触屏抑制窗口后 hover 恢复正常",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "计时中 duration：状态 计时中、无结束行、kicker 第 1 轮",
+      "ok": true,
+      "detail": "计时中/2 分 13 秒"
+    },
+    {
+      "id": "running 时长每秒刷新：hero 从「2 分 13 秒」变为「2 分 14 秒」",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "SSE 前 tokens 浮窗 54.2M tokens",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "SSE 更新时原地更新（同一浮窗节点、hero→60.0M tokens、仍只有一个浮窗）",
+      "ok": true,
+      "detail": "60.0M tokens"
+    },
+    {
+      "id": "SSE 更新 agents：同一浮窗内 working 排序重排 + 状态摘要更新",
+      "ok": true,
+      "detail": "scout→wire-dev / 1 工作中 · 7 空闲|4 进行中 · 1 待处理 · 4 已完成"
+    },
+    {
+      "id": "DOM 移除前 tokens 浮窗打开",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "chip 离开 DOM（SSE 状态变化）→ 浮窗关闭",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "英文：7 类 chip 仍渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "英文 tokens 浮窗：Tokens this round / 主会话 / Subagents / teammates · 3（组件文案）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "英文 agents 浮窗：Agents / Main session · Agent Team / Status / Idle / No board task / Brief",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "英文 capability 浮窗：Capabilities / 24 items / type icons aria \"Type: MCP\" / source Global",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "英文 context 浮窗：Context used / Main session · latest request / Used / Window",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "英文 priority 浮窗：Priority / Meaning Normal / Scale",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "英文 unknown 图标语义：Type: Unknown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "Chrome 实测：紧凑浮窗宽 288px；列表浮窗（tokens/agents/capability）宽 336px",
+      "ok": true,
+      "detail": "zh-duration:288 zh-tokens:336 zh-capability:336"
+    },
+    {
+      "id": "Chrome 实测：优先级档位中文全文单行（288px；不折行、不截断、不溢出）",
+      "ok": true,
+      "detail": "{\"text\":\"P0 紧急 > P1 高 > P2 普通 > P3 低\",\"lines\":1,\"lineWidth\":182,\"valueW\":229,\"scrollW\":229,\"clientW\":229,\"rowH\":17,\"labelTop\":340,\"valueTop\":340,\"whiteSpace\":\"normal\",\"textOverflow\":\"clip\",\"overflow\":\"visible\",\"display\":\"flex\",\"flexWrap\":\"wrap\"}"
+    },
+    {
+      "id": "Chrome 实测：优先级档位英文全文单行（长值整段换行到下一行；288px；不截断/不溢出）",
+      "ok": true,
+      "detail": "{\"text\":\"P0 Urgent > P1 High > P2 Normal > P3 Low\",\"lines\":1,\"lineWidth\":237,\"valueW\":262,\"scrollW\":262,\"clientW\":262,\"rowH\":36,\"labelTop\":340,\"valueTop\":359,\"whiteSpace\":\"normal\",\"textOverflow\":\"clip\",\"overflow\":\"visible\",\"display\":\"flex\",\"flexWrap\":\"wrap\"}"
+    },
+    {
+      "id": "Chrome 实测：默认下方 gap 8px、箭头指向 chip、不超出 12px 视口边距",
+      "ok": true,
+      "detail": "zh-duration:bottom@217 zh-tokens:bottom@217 zh-capability:bottom@240"
+    },
+    {
+      "id": "Chrome 实测：圆角 12px / z-index 35 / border token 生效",
+      "ok": true,
+      "detail": "12px/35/rgba(255, 255, 255, 0.12)"
+    },
+    {
+      "id": "Chrome 实测：列表浮窗可滚动（overflow-y auto；capability 24 项 scrollHeight > clientHeight 且 ≤420；agents 列表 ≤372）",
+      "ok": true,
+      "detail": "cap 420/528 agents 343/343"
+    },
+    {
+      "id": "Chrome 实测：浅色主题背景与深色不同（走主题 token 自动适配）；浅色背景为亮色",
+      "ok": true,
+      "detail": "dark=rgb(44, 44, 46) light=rgb(255, 255, 255)"
+    },
+    {
+      "id": "Chrome 实测：浅色主题文字仍为深色（可读）",
+      "ok": true,
+      "detail": "rgb(15, 17, 21)"
+    },
+    {
+      "id": "Chrome 实测：8 类浮窗深色底色为不透明 layer-2 rgb(44,44,46)（不再取 bg-overlay 中灰 rgb(97,102,107)）",
+      "ok": true,
+      "detail": "zh-duration:rgb(44, 44, 46) zh-steps:rgb(44, 44, 46) zh-tokens:rgb(44, 44, 46)"
+    },
+    {
+      "id": "Chrome 实测：浅色浮窗底色为不透明 #fff（layer-2）",
+      "ok": true,
+      "detail": "light-tokens:rgb(255, 255, 255) light-agents:rgb(255, 255, 255) light-capability:rgb(255, 255, 255)"
+    },
+    {
+      "id": "Chrome 实测：浮窗无 backdrop-filter/filter/text-shadow/混合模式，稳定态 opacity=1 transform=none",
+      "ok": true,
+      "detail": "zh-duration:none/none/none/none zh-steps:none/none/none/none"
+    },
+    {
+      "id": "Chrome 实测：浮窗正文/标签/说明对比度均 ≥ 4.5:1（深色 + 浅色，全部 8 类）",
+      "ok": true,
+      "detail": "min=5.80:1"
+    },
+    {
+      "id": "Chrome 实测：capability 24 项截图完整（tooltip 高度 > 420 且底边在视口内）",
+      "ok": true,
+      "detail": "h=510 bottom=750/1000"
+    },
+    {
+      "id": "Chrome 实测：tokens 12 分项列表可滚动（clientHeight ≤ 220 且 scrollHeight > clientHeight）",
+      "ok": true,
+      "detail": "client=220 scroll=276"
+    },
+    {
+      "id": "Chrome 实测：tokens 不完整态可见 ≥54.2M / ≥16.0M / — / 缺 2 个子会话用量",
+      "ok": true,
+      "detail": "本轮 Token第 3 轮≥54.2M tokens主会话38.2M子 agent / teammate · 3 个≥16.0M缺 2 个子会话用量adk-beeai3.0Mms-openai3.9Mlang-crew-platform—"
+    },
+    {
+      "id": "Chrome 实测：agents 混合 teammate 仅 teammate 行有标签（1 个）",
+      "ok": true,
+      "detail": "badges=1"
+    }
+  ],
+  "geometry": {
+    "zh-duration": {
+      "tip": {
+        "x": 206,
+        "y": 217,
+        "w": 288,
+        "h": 149,
+        "right": 494,
+        "bottom": 366
+      },
+      "chip": {
+        "x": 324.390625,
+        "y": 189,
+        "w": 51.796875,
+        "h": 20,
+        "top": 189,
+        "bottom": 209
+      },
+      "kind": "duration",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "overflowY": null,
+      "scrollable": null,
+      "scrollHeight": null,
+      "clientHeight": null,
+      "priorityScale": null,
+      "text": "运行时长第 3 轮23 分 5 秒开始今日 16:59结束今日 17:22状态已冻结",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "zh-steps": {
+      "tip": {
+        "x": 253,
+        "y": 217,
+        "w": 288,
+        "h": 128,
+        "right": 541,
+        "bottom": 345
+      },
+      "chip": {
+        "x": 379.1875,
+        "y": 189,
+        "w": 34.703125,
+        "h": 20,
+        "top": 189,
+        "bottom": 209
+      },
+      "kind": "steps",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "overflowY": null,
+      "scrollable": null,
+      "scrollHeight": null,
+      "clientHeight": null,
+      "priorityScale": null,
+      "text": "步数第 3 轮90 步范围本轮 · 全部 turn状态已冻结",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "zh-tokens": {
+      "tip": {
+        "x": 276,
+        "y": 217,
+        "w": 336,
+        "h": 212,
+        "right": 612,
+        "bottom": 429
+      },
+      "chip": {
+        "x": 416.890625,
+        "y": 189,
+        "w": 54.328125,
+        "h": 20,
+        "top": 189,
+        "bottom": 209
+      },
+      "kind": "tokens",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": false,
+      "scrollHeight": 69,
+      "clientHeight": 69,
+      "priorityScale": null,
+      "text": "本轮 Token第 3 轮54.2M tokens主会话38.2M子 agent / teammate · 3 个16.0Madk-beeai3.0Mms-openai3.9Mlang-crew-platform9.1M",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "zh-context": {
+      "tip": {
+        "x": 353,
+        "y": 217,
+        "w": 288,
+        "h": 128,
+        "right": 641,
+        "bottom": 345
+      },
+      "chip": {
+        "x": 474.21875,
+        "y": 189,
+        "w": 44.90625,
+        "h": 20,
+        "top": 189,
+        "bottom": 209
+      },
+      "kind": "context",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "overflowY": null,
+      "scrollable": null,
+      "scrollHeight": null,
+      "clientHeight": null,
+      "priorityScale": null,
+      "text": "上下文占用主会话 · 最近一次请求68%已用87,040 tokens窗口128,000 tokens",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "zh-agents": {
+      "tip": {
+        "x": 368,
+        "y": 217,
+        "w": 336,
+        "h": 301,
+        "right": 704,
+        "bottom": 518
+      },
+      "chip": {
+        "x": 522.125,
+        "y": 189,
+        "w": 27.859375,
+        "h": 20,
+        "top": 189,
+        "bottom": 209
+      },
+      "kind": "agents",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-sub",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-sub",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-sub",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": false,
+      "scrollHeight": 179,
+      "clientHeight": 179,
+      "priorityScale": null,
+      "text": "智能体主会话 · Agent Team3状态0 工作中 · 3 空闲adk-beeai空闲无任务板任务委托：调研 ADK / official SDK / BeeAIms-openai空闲无任务板任务委托：调研微软 / OpenAI Agent A2Alang-crew-platform空闲无任务板任务委托：调研 LangGraph / CrewAI / 平台",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "zh-agents-many": {
+      "tip": {
+        "x": 170,
+        "y": 469,
+        "w": 336,
+        "h": 486,
+        "right": 506,
+        "bottom": 955
+      },
+      "chip": {
+        "x": 324.390625,
+        "y": 441,
+        "w": 27.859375,
+        "h": 20,
+        "top": 441,
+        "bottom": 461
+      },
+      "kind": "agents",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": false,
+      "scrollHeight": 343,
+      "clientHeight": 343,
+      "priorityScale": null,
+      "text": "智能体主会话 · Agent Team8状态2 工作中 · 6 空闲任务4 进行中 · 1 待处理 · 4 已完成scout工作中进行中 · 迁移盘点：旧 Qwen 能力→C++ 落点 + 网关改接评估 +1wire-dev工作中进行中 · C++ WSS 客户端 qwen_wire（TLS/RFC6455）adapter-dev空闲已完成 · C++ Qwen Realtime 适配器 + ReplyPermit 控制面service-dev空闲待处理 · C++ 回环 HTTP 服务 + main + 本地构建page-dev空闲已完成 · C++ 驱动的 Qwen Realtime Web 测试页tester空闲已认领 · 未运行 · 真实 Qwen 联调脚本 + 脱敏证据 + 既有回归e2e-dev空闲已完成 · R3-E2E：CES 主路径真实云端端到端（Linux gtest fixture）bridge-dev空闲已完成 · R3-Bridge：ABI2 voice.capture 桥 + EventPump/HTTP client",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "zh-capability": {
+      "tip": {
+        "x": 174,
+        "y": 240,
+        "w": 336,
+        "h": 510,
+        "right": 510,
+        "bottom": 750
+      },
+      "chip": {
+        "x": 324.390625,
+        "y": 212,
+        "w": 34.703125,
+        "h": 20,
+        "top": 212,
+        "bottom": 232
+      },
+      "kind": "capability",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": true,
+      "scrollHeight": 528,
+      "clientHeight": 420,
+      "priorityScale": null,
+      "text": "能力51924 项全局AnySearch全局context7全局deepwiki全局Parallel-Search全局tavily全局as-is-process-investigator全局assumptions-constraints-log全局autonomous-investigation全局constraint-detector全局deliverable-consistency-check全局diagram-design全局evidence-gap-review全局functional-vs-nonfunctional-splitter全局intelligence-collection-disciplines全局pm-plan-roadmap全局process-model-spec全局process-modelling-and-improvement全局requirements-gap-auditor全局requirements-prioritizer全局roadmap-planning全局stack-diagram全局strategy-analysis全局to-be-process-designer全局use-case-specification",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "zh-capability-unknown": {
+      "tip": {
+        "x": 735,
+        "y": 448,
+        "w": 336,
+        "h": 305,
+        "right": 1071,
+        "bottom": 753
+      },
+      "chip": {
+        "x": 889.1875,
+        "y": 420,
+        "w": 27.859375,
+        "h": 20,
+        "top": 420,
+        "bottom": 440
+      },
+      "kind": "capability",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": false,
+      "scrollHeight": 215,
+      "clientHeight": 215,
+      "priorityScale": null,
+      "text": "能力33129 项全局AnySearch项目robot-ssh未知unknown-source全局autonomous-investigation外部computer-use项目htdot-order-supply外部dsh-commander未知mystery-tool全局unknown-kind",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "zh-capability-names": {
+      "tip": {
+        "x": 1021,
+        "y": 217,
+        "w": 336,
+        "h": 525,
+        "right": 1357,
+        "bottom": 742
+      },
+      "chip": {
+        "x": 1171.59375,
+        "y": 189,
+        "w": 34.703125,
+        "h": 20,
+        "top": 189,
+        "bottom": 209
+      },
+      "kind": "capability",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-note",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": true,
+      "scrollHeight": 528,
+      "clientHeight": 420,
+      "priorityScale": null,
+      "text": "能力24 项类型与来源暂不可用AnySearchcontext7deepwikiParallel-Searchtavilyas-is-process-investigatorassumptions-constraints-logautonomous-investigationconstraint-detectordeliverable-consistency-checkdiagram-designevidence-gap-reviewfunctional-vs-nonfunctional-splitterintelligence-collection-disciplinespm-plan-roadmapprocess-model-specprocess-modelling-and-improvementrequirements-gap-auditorrequirements-prioritizerroadmap-planningstack-diagramstrategy-analysisto-be-process-designeruse-case-specification",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "zh-priority": {
+      "tip": {
+        "x": 229,
+        "y": 240,
+        "w": 288,
+        "h": 128,
+        "right": 517,
+        "bottom": 368
+      },
+      "chip": {
+        "x": 362.09375,
+        "y": 212,
+        "w": 21.75,
+        "h": 20,
+        "top": 212,
+        "bottom": 232
+      },
+      "kind": "priority",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "overflowY": null,
+      "scrollable": null,
+      "scrollHeight": null,
+      "clientHeight": null,
+      "priorityScale": {
+        "text": "P0 紧急 > P1 高 > P2 普通 > P3 低",
+        "lines": 1,
+        "lineWidth": 182,
+        "valueW": 229,
+        "scrollW": 229,
+        "clientW": 229,
+        "rowH": 17,
+        "labelTop": 340,
+        "valueTop": 340,
+        "whiteSpace": "normal",
+        "textOverflow": "clip",
+        "overflow": "visible",
+        "display": "flex",
+        "flexWrap": "wrap"
+      },
+      "text": "优先级P2P2含义普通档位P0 紧急 > P1 高 > P2 普通 > P3 低",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "zh-tokens-many": {
+      "tip": {
+        "x": 262,
+        "y": 217,
+        "w": 336,
+        "h": 363,
+        "right": 598,
+        "bottom": 580
+      },
+      "chip": {
+        "x": 403.203125,
+        "y": 189,
+        "w": 54.328125,
+        "h": 20,
+        "top": 189,
+        "bottom": 209
+      },
+      "kind": "tokens",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": true,
+      "scrollHeight": 276,
+      "clientHeight": 220,
+      "priorityScale": null,
+      "text": "本轮 Token第 3 轮86.8M tokens主会话1.0M子 agent / teammate · 12 个85.8Mworker-11.1Mworker-22.2Mworker-33.3Mworker-44.4Mworker-55.5Mworker-66.6Mworker-77.7Mworker-88.8Mworker-99.9Mworker-1011.0Mworker-1112.1Mworker-1213.2M",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "zh-tokens-partial": {
+      "tip": {
+        "x": 266,
+        "y": 446,
+        "w": 336,
+        "h": 232,
+        "right": 602,
+        "bottom": 678
+      },
+      "chip": {
+        "x": 403.203125,
+        "y": 418,
+        "w": 61.171875,
+        "h": 20,
+        "top": 418,
+        "bottom": 438
+      },
+      "kind": "tokens",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-note",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": false,
+      "scrollHeight": 69,
+      "clientHeight": 69,
+      "priorityScale": null,
+      "text": "本轮 Token第 3 轮≥54.2M tokens主会话38.2M子 agent / teammate · 3 个≥16.0M缺 2 个子会话用量adk-beeai3.0Mms-openai3.9Mlang-crew-platform—",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "zh-agents-mixed": {
+      "tip": {
+        "x": 341,
+        "y": 675,
+        "w": 336,
+        "h": 288,
+        "right": 677,
+        "bottom": 963
+      },
+      "chip": {
+        "x": 494.734375,
+        "y": 647,
+        "w": 27.859375,
+        "h": 20,
+        "top": 647,
+        "bottom": 667
+      },
+      "kind": "agents",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-teammate",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-sub",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": false,
+      "scrollHeight": 145,
+      "clientHeight": 145,
+      "priorityScale": null,
+      "text": "智能体主会话3状态1 工作中 · 1 空闲 · 1 状态未知任务1 进行中 · 1 待处理 · 0 已完成leadish工作中进行中 · 进行中的任务（非 teammate）helperteammate空闲待处理 · 待处理任务orphan状态未知无任务板任务委托：只有委托说明",
+      "teammateBadges": 1,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "en-tokens": {
+      "tip": {
+        "x": 276,
+        "y": 217,
+        "w": 336,
+        "h": 212,
+        "right": 612,
+        "bottom": 429
+      },
+      "chip": {
+        "x": 416.890625,
+        "y": 189,
+        "w": 54.328125,
+        "h": 20,
+        "top": 189,
+        "bottom": 209
+      },
+      "kind": "tokens",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(249, 250, 251)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": false,
+      "scrollHeight": 69,
+      "clientHeight": 69,
+      "priorityScale": null,
+      "text": "Tokens this roundRound 354.2M tokensMain session38.2MSubagents / teammates · 316.0Madk-beeai3.0Mms-openai3.9Mlang-crew-platform9.1M",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "en-agents": {
+      "tip": {
+        "x": 368,
+        "y": 217,
+        "w": 336,
+        "h": 301,
+        "right": 704,
+        "bottom": 518
+      },
+      "chip": {
+        "x": 522.125,
+        "y": 189,
+        "w": 27.859375,
+        "h": 20,
+        "top": 189,
+        "bottom": 209
+      },
+      "kind": "agents",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-sub",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-sub",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-sub",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": false,
+      "scrollHeight": 179,
+      "clientHeight": 179,
+      "priorityScale": null,
+      "text": "AgentsMain session · Agent Team3Status0 working · 3 idleadk-beeaiIdleNo board taskBrief: 调研 ADK / official SDK / BeeAIms-openaiIdleNo board taskBrief: 调研微软 / OpenAI Agent A2Alang-crew-platformIdleNo board taskBrief: 调研 LangGraph / CrewAI / 平台",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "en-capability": {
+      "tip": {
+        "x": 174,
+        "y": 240,
+        "w": 336,
+        "h": 510,
+        "right": 510,
+        "bottom": 750
+      },
+      "chip": {
+        "x": 324.390625,
+        "y": 212,
+        "w": 34.703125,
+        "h": 20,
+        "top": 212,
+        "bottom": 232
+      },
+      "kind": "capability",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": true,
+      "scrollHeight": 528,
+      "clientHeight": 420,
+      "priorityScale": null,
+      "text": "Capabilities51924 itemsGlobalAnySearchGlobalcontext7GlobaldeepwikiGlobalParallel-SearchGlobaltavilyGlobalas-is-process-investigatorGlobalassumptions-constraints-logGlobalautonomous-investigationGlobalconstraint-detectorGlobaldeliverable-consistency-checkGlobaldiagram-designGlobalevidence-gap-reviewGlobalfunctional-vs-nonfunctional-splitterGlobalintelligence-collection-disciplinesGlobalpm-plan-roadmapGlobalprocess-model-specGlobalprocess-modelling-and-improvementGlobalrequirements-gap-auditorGlobalrequirements-prioritizerGlobalroadmap-planningGlobalstack-diagramGlobalstrategy-analysisGlobalto-be-process-designerGlobaluse-case-specification",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "en-context": {
+      "tip": {
+        "x": 353,
+        "y": 217,
+        "w": 288,
+        "h": 128,
+        "right": 641,
+        "bottom": 345
+      },
+      "chip": {
+        "x": 474.21875,
+        "y": 189,
+        "w": 44.90625,
+        "h": 20,
+        "top": 189,
+        "bottom": 209
+      },
+      "kind": "context",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "overflowY": null,
+      "scrollable": null,
+      "scrollHeight": null,
+      "clientHeight": null,
+      "priorityScale": null,
+      "text": "Context usedMain session · latest request68%Used87,040 tokensWindow128,000 tokens",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "en-priority": {
+      "tip": {
+        "x": 229,
+        "y": 240,
+        "w": 288,
+        "h": 147,
+        "right": 517,
+        "bottom": 387
+      },
+      "chip": {
+        "x": 362.09375,
+        "y": 212,
+        "w": 21.75,
+        "h": 20,
+        "top": 212,
+        "bottom": 232
+      },
+      "kind": "priority",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "overflowY": null,
+      "scrollable": null,
+      "scrollHeight": null,
+      "clientHeight": null,
+      "priorityScale": {
+        "text": "P0 Urgent > P1 High > P2 Normal > P3 Low",
+        "lines": 1,
+        "lineWidth": 237,
+        "valueW": 262,
+        "scrollW": 262,
+        "clientW": 262,
+        "rowH": 36,
+        "labelTop": 340,
+        "valueTop": 359,
+        "whiteSpace": "normal",
+        "textOverflow": "clip",
+        "overflow": "visible",
+        "display": "flex",
+        "flexWrap": "wrap"
+      },
+      "text": "PriorityP2P2MeaningNormalScaleP0 Urgent > P1 High > P2 Normal > P3 Low",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "en-capability-unknown": {
+      "tip": {
+        "x": 735,
+        "y": 448,
+        "w": 336,
+        "h": 305,
+        "right": 1071,
+        "bottom": 753
+      },
+      "chip": {
+        "x": 889.1875,
+        "y": 420,
+        "w": 27.859375,
+        "h": 20,
+        "top": 420,
+        "bottom": 440
+      },
+      "kind": "capability",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": false,
+      "scrollHeight": 215,
+      "clientHeight": 215,
+      "priorityScale": null,
+      "text": "Capabilities33129 itemsGlobalAnySearchProjectrobot-sshUnknownunknown-sourceGlobalautonomous-investigationExternalcomputer-useProjecthtdot-order-supplyExternaldsh-commanderUnknownmystery-toolGlobalunknown-kind",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "light-tokens": {
+      "tip": {
+        "x": 276,
+        "y": 217,
+        "w": 336,
+        "h": 212,
+        "right": 612,
+        "bottom": 429
+      },
+      "chip": {
+        "x": 416.890625,
+        "y": 189,
+        "w": 54.328125,
+        "h": 20,
+        "top": 189,
+        "bottom": 209
+      },
+      "kind": "tokens",
+      "placement": "bottom",
+      "bg": "rgb(255, 255, 255)",
+      "color": "rgb(15, 17, 21)",
+      "borderColor": "rgba(0, 0, 0, 0.1)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-name",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-token-value",
+          "color": "rgb(15, 17, 21)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": false,
+      "scrollHeight": 69,
+      "clientHeight": 69,
+      "priorityScale": null,
+      "text": "本轮 Token第 3 轮54.2M tokens主会话38.2M子 agent / teammate · 3 个16.0Madk-beeai3.0Mms-openai3.9Mlang-crew-platform9.1M",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "light-agents": {
+      "tip": {
+        "x": 368,
+        "y": 217,
+        "w": 336,
+        "h": 301,
+        "right": 704,
+        "bottom": 518
+      },
+      "chip": {
+        "x": 522.125,
+        "y": 189,
+        "w": 27.859375,
+        "h": 20,
+        "top": 189,
+        "bottom": 209
+      },
+      "kind": "agents",
+      "placement": "bottom",
+      "bg": "rgb(255, 255, 255)",
+      "color": "rgb(15, 17, 21)",
+      "borderColor": "rgba(0, 0, 0, 0.1)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-name",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-sub",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-sub",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-agent-sub",
+          "color": "rgb(97, 102, 107)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": false,
+      "scrollHeight": 179,
+      "clientHeight": 179,
+      "priorityScale": null,
+      "text": "智能体主会话 · Agent Team3状态0 工作中 · 3 空闲adk-beeai空闲无任务板任务委托：调研 ADK / official SDK / BeeAIms-openai空闲无任务板任务委托：调研微软 / OpenAI Agent A2Alang-crew-platform空闲无任务板任务委托：调研 LangGraph / CrewAI / 平台",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "light-capability": {
+      "tip": {
+        "x": 174,
+        "y": 240,
+        "w": 336,
+        "h": 510,
+        "right": 510,
+        "bottom": 750
+      },
+      "chip": {
+        "x": 324.390625,
+        "y": 212,
+        "w": 34.703125,
+        "h": 20,
+        "top": 212,
+        "bottom": 232
+      },
+      "kind": "capability",
+      "placement": "bottom",
+      "bg": "rgb(255, 255, 255)",
+      "color": "rgb(15, 17, 21)",
+      "borderColor": "rgba(0, 0, 0, 0.1)",
+      "radius": "12px",
+      "zIndex": "35",
+      "fontSize": "16px",
+      "maxWidth": "1416px",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-cap-tag",
+          "color": "rgb(97, 102, 107)"
+        }
+      ],
+      "overflowY": "auto",
+      "scrollable": true,
+      "scrollHeight": 528,
+      "clientHeight": 420,
+      "priorityScale": null,
+      "text": "能力51924 项全局AnySearch全局context7全局deepwiki全局Parallel-Search全局tavily全局as-is-process-investigator全局assumptions-constraints-log全局autonomous-investigation全局constraint-detector全局deliverable-consistency-check全局diagram-design全局evidence-gap-review全局functional-vs-nonfunctional-splitter全局intelligence-collection-disciplines全局pm-plan-roadmap全局process-model-spec全局process-modelling-and-improvement全局requirements-gap-auditor全局requirements-prioritizer全局roadmap-planning全局stack-diagram全局strategy-analysis全局to-be-process-designer全局use-case-specification",
+      "teammateBadges": 0,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    }
+  },
+  "shots": [
+    "zh-duration.png",
+    "zh-steps.png",
+    "zh-tokens.png",
+    "overview-dark-tokens.png",
+    "zh-context.png",
+    "zh-agents.png",
+    "zh-agents-many.png",
+    "zh-capability.png",
+    "zh-capability-unknown.png",
+    "zh-capability-names.png",
+    "zh-priority.png",
+    "zh-tokens-many.png",
+    "zh-tokens-partial.png",
+    "zh-agents-mixed.png",
+    "en-tokens.png",
+    "en-agents.png",
+    "en-capability.png",
+    "en-context.png",
+    "en-priority.png",
+    "en-capability-unknown.png",
+    "light-tokens.png",
+    "light-agents.png",
+    "light-capability.png"
+  ]
+}

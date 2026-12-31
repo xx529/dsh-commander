@@ -1,0 +1,688 @@
+{
+  "at": "2026-12-31T09:23:21.298Z",
+  "total": 52,
+  "passed": 52,
+  "failed": [],
+  "checks": [
+    {
+      "id": "running 卡渲染 model chip",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "model chip 文案 = 模型 + 思考强度（deepseek-flash·High，与模型选择器一致）",
+      "ok": true,
+      "detail": "deepseek-flash·High"
+    },
+    {
+      "id": "model chip 无原生 title、tabIndex=0、aria-label 语义摘要",
+      "ok": true,
+      "detail": "会话模型 deepseek-flash · 思考强度 High"
+    },
+    {
+      "id": "review 卡顺序：model → priority → verdict（verdict 仍在末尾）",
+      "ok": true,
+      "detail": "model,priority,verdict"
+    },
+    {
+      "id": "聚焦 verdict 仍不打开浮窗（不破坏验收证据不悬停）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "focus 立即打开 model 浮窗（0ms）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "同一时刻仅一个浮窗；aria-describedby 指向浮窗 id；role=tooltip",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "model 浮窗：标题会话模型 / kicker 当前会话 / hero deepseek-flash",
+      "ok": true,
+      "detail": "会话模型 | deepseek-flash"
+    },
+    {
+      "id": "model 浮窗行：供应商 tokfans-deepseek / 模型 deepseek-flash / 思考强度 High",
+      "ok": true,
+      "detail": "tokfans-deepseek | deepseek-flash | High"
+    },
+    {
+      "id": "浮窗只读：无 button/link、无 aria-live",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "model 浮窗不参与列表滚动（无 scroll 容器）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "Esc 关闭浮窗且保留 chip 焦点",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "热切换起点：priority 浮窗打开",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "热切换后仅一个浮窗且为 model",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "hover 200ms 时尚未打开（350ms 延迟）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "hover 超过 350ms 打开 model 浮窗",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "离开 50ms 时仍保持（120ms 关闭延迟）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "离开 120ms 后关闭",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "无 providerName 回退 provider id；无 effort = Default；长模型名完整显示",
+      "ok": true,
+      "detail": "deepseek-official | deepseek-v4.1-flash-1214 | Default"
+    },
+    {
+      "id": "无 effort 的 chip 仍显示「· Default」（textContent 无空格，靠 flex gap）",
+      "ok": true,
+      "detail": "deepseek-v4.1-flash-1214·Default"
+    },
+    {
+      "id": "未知 effort id 原样显示（custom-tier），providerName 优先",
+      "ok": true,
+      "detail": "Custom Gateway | custom-vendor-super-long-model-name-2026-12-31 | custom-tier"
+    },
+    {
+      "id": "长模型名 chip 有可截断结构（dshc-model-chip-model）且 aria-label 保留完整模型名",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "旧 Host 无 sessionModel → 无 model chip",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "空模型（model=\"\"）→ 无 model chip",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "旧 Host 卡其它 chip 不受影响（仅 priority）",
+      "ok": true,
+      "detail": "priority"
+    },
+    {
+      "id": "zh 界面 effort=off → chip 显示 Off（不本地化）",
+      "ok": true,
+      "detail": "deepseek-flash·Off"
+    },
+    {
+      "id": "zh 界面 effort=minimal → chip 显示 Minimal（不本地化）",
+      "ok": true,
+      "detail": "deepseek-flash·Minimal"
+    },
+    {
+      "id": "zh 界面 effort=low → chip 显示 Low（不本地化）",
+      "ok": true,
+      "detail": "deepseek-flash·Low"
+    },
+    {
+      "id": "zh 界面 effort=medium → chip 显示 Medium（不本地化）",
+      "ok": true,
+      "detail": "deepseek-flash·Medium"
+    },
+    {
+      "id": "zh 界面 effort=high → chip 显示 High（不本地化）",
+      "ok": true,
+      "detail": "deepseek-flash·High"
+    },
+    {
+      "id": "zh 界面 effort=xhigh → chip 显示 Xhigh（不本地化）",
+      "ok": true,
+      "detail": "deepseek-flash·Xhigh"
+    },
+    {
+      "id": "zh 界面 effort=max → chip 显示 Max（不本地化）",
+      "ok": true,
+      "detail": "deepseek-flash·Max"
+    },
+    {
+      "id": "zh 界面 effort 缺省 → Default",
+      "ok": true,
+      "detail": "deepseek-flash·Default"
+    },
+    {
+      "id": "zh 浮窗 effort 缺省 → Default",
+      "ok": true,
+      "detail": "tokfans-deepseek | deepseek-flash | Default"
+    },
+    {
+      "id": "Host 解析的 reasoningEffortLabel 优先（catalog name）",
+      "ok": true,
+      "detail": "deepseek-flash·Deep / tokfans-deepseek | deepseek-flash | Deep"
+    },
+    {
+      "id": "SSE 更新后 chip 文案更新（deepseek-pro·Max）",
+      "ok": true,
+      "detail": "deepseek-pro·Max"
+    },
+    {
+      "id": "SSE 更新后已打开的浮窗原地刷新（供应商/模型/强度）",
+      "ok": true,
+      "detail": "DeepSeek 官方 | deepseek-pro | Max"
+    },
+    {
+      "id": "SSE 移除 sessionModel → chip 消失、浮窗关闭",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "English chip：deepseek-flash·High",
+      "ok": true,
+      "detail": "deepseek-flash·High"
+    },
+    {
+      "id": "English aria-label：Session model … reasoning effort High",
+      "ok": true,
+      "detail": "Session model deepseek-flash · reasoning effort High"
+    },
+    {
+      "id": "English 浮窗：Session model / Current session / Provider · Model · Reasoning",
+      "ok": true,
+      "detail": "tokfans-deepseek | deepseek-flash | High"
+    },
+    {
+      "id": "English 默认档位：Default",
+      "ok": true,
+      "detail": "deepseek-official | deepseek-v4.1-flash-1214 | Default"
+    },
+    {
+      "id": "Chrome 实测：model 浮窗仍为紧凑 288px 宽（圆角 12px / z-index 35）",
+      "ok": true,
+      "detail": "w=288 r=12px z=35"
+    },
+    {
+      "id": "Chrome 实测：英文浮窗同样 288px 宽",
+      "ok": true,
+      "detail": "w=288"
+    },
+    {
+      "id": "Chrome 实测：默认下方 gap 8px、不超出 12px 视口边距",
+      "ok": true,
+      "detail": "bottom@217 chipBottom=209"
+    },
+    {
+      "id": "Chrome 实测：chip 不溢出卡片、模型文本可截断（长模型名）、文案含模型与强度",
+      "ok": true,
+      "detail": "chipRight=537.5 cardRight=563.796875 chipText=deepseek-flash·High"
+    },
+    {
+      "id": "Chrome 实测：长模型 chip 在窄宽度下由 ellipsis 截断而不撑破卡片（zh-model-custom 卡）",
+      "ok": true,
+      "detail": "chipRight=1397.984375 cardRight=1410.984375 clipped=true"
+    },
+    {
+      "id": "Chrome 实测：浮窗文本 = 会话模型 当前会话 deepseek-flash 供应商 tokfans-deepseek 模型 deepseek-flash 思考强度 High",
+      "ok": true,
+      "detail": "会话模型当前会话deepseek-flash供应商tokfans-deepseek模型deepseek-flash思考强度High"
+    },
+    {
+      "id": "Chrome 实测：浅色主题背景为亮色、文字为深色（主题 token 自适应）",
+      "ok": true,
+      "detail": "dark=rgb(44, 44, 46) light=rgb(255, 255, 255)"
+    },
+    {
+      "id": "Chrome 实测：model 浮窗底色为不透明 layer-2（深色 rgb(44,44,46) / 浅色 rgb(255,255,255)），不再是 bg-overlay 中灰",
+      "ok": true,
+      "detail": "dark=rgb(44, 44, 46) light=rgb(255, 255, 255)"
+    },
+    {
+      "id": "Chrome 实测：model 浮窗无 backdrop-filter/filter/text-shadow/混合模式，稳定态 opacity=1 transform=none",
+      "ok": true,
+      "detail": "none/none/none/none"
+    },
+    {
+      "id": "Chrome 实测：model 浮窗 title/hero/label/value/kicker 对比度均 ≥ 4.5:1（深色 + 浅色 + 英文）",
+      "ok": true,
+      "detail": "min=5.80:1"
+    }
+  ],
+  "geometry": {
+    "zh-model": {
+      "tip": {
+        "x": 326,
+        "y": 217,
+        "w": 288,
+        "h": 149,
+        "right": 614,
+        "bottom": 366
+      },
+      "chip": {
+        "x": 403.203125,
+        "y": 189,
+        "w": 134.296875,
+        "h": 20,
+        "right": 537.5
+      },
+      "card": {
+        "x": 311.390625,
+        "width": 252.40625,
+        "right": 563.796875
+      },
+      "kind": "model",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "text": "会话模型当前会话deepseek-flash供应商tokfans-deepseek模型deepseek-flash思考强度High",
+      "chipText": "deepseek-flash·High",
+      "chipOverflow": false,
+      "modelClipped": false,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "zh-model-default": {
+      "tip": {
+        "x": 849,
+        "y": 403,
+        "w": 288,
+        "h": 177,
+        "right": 1137,
+        "bottom": 580
+      },
+      "chip": {
+        "x": 889.1875,
+        "y": 375,
+        "w": 208.484375,
+        "h": 20,
+        "right": 1097.671875
+      },
+      "card": {
+        "x": 876.1875,
+        "width": 252.40625,
+        "right": 1128.59375
+      },
+      "kind": "model",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "text": "会话模型当前会话deepseek-v4.1-flash-1214供应商deepseek-official模型deepseek-v4.1-flash-1214思考强度Default",
+      "chipText": "deepseek-v4.1-flash-1214·Default",
+      "chipOverflow": false,
+      "modelClipped": false,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "zh-model-custom": {
+      "tip": {
+        "x": 1140,
+        "y": 217,
+        "w": 288,
+        "h": 222,
+        "right": 1428,
+        "bottom": 439
+      },
+      "chip": {
+        "x": 1171.59375,
+        "y": 189,
+        "w": 226.390625,
+        "h": 20,
+        "right": 1397.984375
+      },
+      "card": {
+        "x": 1158.59375,
+        "width": 252.390625,
+        "right": 1410.984375
+      },
+      "kind": "model",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "text": "会话模型当前会话custom-vendor-super-long-model-name-2026-12-31供应商Custom Gateway模型custom-vendor-super-long-model-name-2026-12-31思考强度custom-tier",
+      "chipText": "custom-vendor-super-long-model-name-2026-12-31·custom-tier",
+      "chipOverflow": false,
+      "modelClipped": true,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "en-model": {
+      "tip": {
+        "x": 326,
+        "y": 217,
+        "w": 288,
+        "h": 149,
+        "right": 614,
+        "bottom": 366
+      },
+      "chip": {
+        "x": 403.203125,
+        "y": 189,
+        "w": 134.296875,
+        "h": 20,
+        "right": 537.5
+      },
+      "card": {
+        "x": 311.390625,
+        "width": 252.40625,
+        "right": 563.796875
+      },
+      "kind": "model",
+      "placement": "bottom",
+      "bg": "rgb(44, 44, 46)",
+      "color": "rgb(249, 250, 251)",
+      "borderColor": "rgba(255, 255, 255, 0.12)",
+      "radius": "12px",
+      "zIndex": "35",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(207, 211, 214)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(249, 250, 251)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(207, 211, 214)"
+        }
+      ],
+      "text": "Session modelCurrent sessiondeepseek-flashProvidertokfans-deepseekModeldeepseek-flashReasoningHigh",
+      "chipText": "deepseek-flash·High",
+      "chipOverflow": false,
+      "modelClipped": false,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    },
+    "light-model": {
+      "tip": {
+        "x": 326,
+        "y": 217,
+        "w": 288,
+        "h": 149,
+        "right": 614,
+        "bottom": 366
+      },
+      "chip": {
+        "x": 403.203125,
+        "y": 189,
+        "w": 134.296875,
+        "h": 20,
+        "right": 537.5
+      },
+      "card": {
+        "x": 311.390625,
+        "width": 252.40625,
+        "right": 563.796875
+      },
+      "kind": "model",
+      "placement": "bottom",
+      "bg": "rgb(255, 255, 255)",
+      "color": "rgb(15, 17, 21)",
+      "borderColor": "rgba(0, 0, 0, 0.1)",
+      "radius": "12px",
+      "zIndex": "35",
+      "backdropFilter": "none",
+      "filter": "none",
+      "textShadow": "none",
+      "opacity": "1",
+      "mixBlendMode": "normal",
+      "transform": "none",
+      "backgroundImage": "none",
+      "textProbe": [
+        {
+          "sel": ".dshc-metric-tip-title",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-hero",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-label",
+          "color": "rgb(97, 102, 107)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-value",
+          "color": "rgb(15, 17, 21)"
+        },
+        {
+          "sel": ".dshc-metric-tip-kicker",
+          "color": "rgb(97, 102, 107)"
+        }
+      ],
+      "text": "会话模型当前会话deepseek-flash供应商tokfans-deepseek模型deepseek-flash思考强度High",
+      "chipText": "deepseek-flash·High",
+      "chipOverflow": false,
+      "modelClipped": false,
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      }
+    }
+  },
+  "shots": [
+    "zh-model.png",
+    "overview-dark-model.png",
+    "zh-model-default.png",
+    "zh-model-custom.png",
+    "en-model.png",
+    "light-model.png"
+  ]
+}

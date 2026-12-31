@@ -1,0 +1,74 @@
+[dsh-commander] client apply begin
+[dsh-commander] ctx.inject unavailable; commander workspace @ shortcut disabled
+[dsh-commander] ctx.inject unavailable; commander task @ shortcut disabled
+[dsh-commander] slots registered { overlay: true, settings: true, board: true, nav: true }
+[dsh-commander] client apply ok {
+  overlay: 'commander.floating',
+  settings: 'commander',
+  board: 'commander-board',
+  sessionPreview: 'commander.session-preview',
+  nav: 'commander-board',
+  boardCard: true,
+  injectionTitles: true,
+  injectionTitleBridge: true,
+  locale: false,
+  layout: false,
+  openSession: true,
+  approvalSource: true,
+  workspaceMention: false,
+  taskMention: false
+}
+PASS running 卡渲染 model chip
+PASS model chip 文案 = 模型 + 思考强度（deepseek-flash·High，与模型选择器一致） — deepseek-flash·High
+PASS model chip 无原生 title、tabIndex=0、aria-label 语义摘要 — 会话模型 deepseek-flash · 思考强度 High
+PASS review 卡顺序：model → priority → verdict（verdict 仍在末尾） — model,priority,verdict
+PASS 聚焦 verdict 仍不打开浮窗（不破坏验收证据不悬停）
+PASS focus 立即打开 model 浮窗（0ms）
+PASS 同一时刻仅一个浮窗；aria-describedby 指向浮窗 id；role=tooltip
+PASS model 浮窗：标题会话模型 / kicker 当前会话 / hero deepseek-flash — 会话模型 | deepseek-flash
+PASS model 浮窗行：供应商 tokfans-deepseek / 模型 deepseek-flash / 思考强度 High — tokfans-deepseek | deepseek-flash | High
+PASS 浮窗只读：无 button/link、无 aria-live
+PASS model 浮窗不参与列表滚动（无 scroll 容器）
+PASS Esc 关闭浮窗且保留 chip 焦点
+PASS 热切换起点：priority 浮窗打开
+PASS 热切换后仅一个浮窗且为 model
+PASS hover 200ms 时尚未打开（350ms 延迟）
+PASS hover 超过 350ms 打开 model 浮窗
+PASS 离开 50ms 时仍保持（120ms 关闭延迟）
+PASS 离开 120ms 后关闭
+PASS 无 providerName 回退 provider id；无 effort = Default；长模型名完整显示 — deepseek-official | deepseek-v4.1-flash-1214 | Default
+PASS 无 effort 的 chip 仍显示「· Default」（textContent 无空格，靠 flex gap） — deepseek-v4.1-flash-1214·Default
+PASS 未知 effort id 原样显示（custom-tier），providerName 优先 — Custom Gateway | custom-vendor-super-long-model-name-2026-12-31 | custom-tier
+PASS 长模型名 chip 有可截断结构（dshc-model-chip-model）且 aria-label 保留完整模型名
+PASS 旧 Host 无 sessionModel → 无 model chip
+PASS 空模型（model=""）→ 无 model chip
+PASS 旧 Host 卡其它 chip 不受影响（仅 priority） — priority
+PASS zh 界面 effort=off → chip 显示 Off（不本地化） — deepseek-flash·Off
+PASS zh 界面 effort=minimal → chip 显示 Minimal（不本地化） — deepseek-flash·Minimal
+PASS zh 界面 effort=low → chip 显示 Low（不本地化） — deepseek-flash·Low
+PASS zh 界面 effort=medium → chip 显示 Medium（不本地化） — deepseek-flash·Medium
+PASS zh 界面 effort=high → chip 显示 High（不本地化） — deepseek-flash·High
+PASS zh 界面 effort=xhigh → chip 显示 Xhigh（不本地化） — deepseek-flash·Xhigh
+PASS zh 界面 effort=max → chip 显示 Max（不本地化） — deepseek-flash·Max
+PASS zh 界面 effort 缺省 → Default — deepseek-flash·Default
+PASS zh 浮窗 effort 缺省 → Default — tokfans-deepseek | deepseek-flash | Default
+PASS Host 解析的 reasoningEffortLabel 优先（catalog name） — deepseek-flash·Deep / tokfans-deepseek | deepseek-flash | Deep
+PASS SSE 更新后 chip 文案更新（deepseek-pro·Max） — deepseek-pro·Max
+PASS SSE 更新后已打开的浮窗原地刷新（供应商/模型/强度） — DeepSeek 官方 | deepseek-pro | Max
+PASS SSE 移除 sessionModel → chip 消失、浮窗关闭
+PASS English chip：deepseek-flash·High — deepseek-flash·High
+PASS English aria-label：Session model … reasoning effort High — Session model deepseek-flash · reasoning effort High
+PASS English 浮窗：Session model / Current session / Provider · Model · Reasoning — tokfans-deepseek | deepseek-flash | High
+PASS English 默认档位：Default — deepseek-official | deepseek-v4.1-flash-1214 | Default
+PASS Chrome 实测：model 浮窗仍为紧凑 288px 宽（圆角 12px / z-index 35） — w=288 r=12px z=35
+PASS Chrome 实测：英文浮窗同样 288px 宽 — w=288
+PASS Chrome 实测：默认下方 gap 8px、不超出 12px 视口边距 — bottom@217 chipBottom=209
+PASS Chrome 实测：chip 不溢出卡片、模型文本可截断（长模型名）、文案含模型与强度 — chipRight=537.5 cardRight=563.796875 chipText=deepseek-flash·High
+PASS Chrome 实测：长模型 chip 在窄宽度下由 ellipsis 截断而不撑破卡片（zh-model-custom 卡） — chipRight=1397.984375 cardRight=1410.984375 clipped=true
+PASS Chrome 实测：浮窗文本 = 会话模型 当前会话 deepseek-flash 供应商 tokfans-deepseek 模型 deepseek-flash 思考强度 High — 会话模型当前会话deepseek-flash供应商tokfans-deepseek模型deepseek-flash思考强度High
+PASS Chrome 实测：浅色主题背景为亮色、文字为深色（主题 token 自适应） — dark=rgb(44, 44, 46) light=rgb(255, 255, 255)
+PASS Chrome 实测：model 浮窗底色为不透明 layer-2（深色 rgb(44,44,46) / 浅色 rgb(255,255,255)），不再是 bg-overlay 中灰 — dark=rgb(44, 44, 46) light=rgb(255, 255, 255)
+PASS Chrome 实测：model 浮窗无 backdrop-filter/filter/text-shadow/混合模式，稳定态 opacity=1 transform=none — none/none/none/none
+PASS Chrome 实测：model 浮窗 title/hero/label/value/kicker 对比度均 ≥ 4.5:1（深色 + 浅色 + 英文） — min=5.80:1
+
+52/52 checks passed; 6 screenshots → /Users/lzx/Documents/GitHub/dsh-commander/packages/dsh-commander/tests/artifacts/board-session-model/shots

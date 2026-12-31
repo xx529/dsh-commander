@@ -815,3 +815,33 @@ test('P3 fix: priority rows use a wrapping flex layout so the full scale stays s
   assert.ok(en)
   assert.equal(en.rows.find(row => row.label === 'Scale')?.value, 'P0 Urgent > P1 High > P2 Normal > P3 Low')
 })
+
+test('v0.5.60: tooltip surface is opaque layer-2 (never bg-overlay), no blur/filter, accessible text tokens', () => {
+  // 用户反馈：深色任务卡 chip 浮窗「底色发灰、文字发虚」。根因是 --dsw-alias-bg-overlay 在 DSH
+  // 深色主题里是中灰 #61666b（浅色 #e9ecf2），而文字 token 按深色表面设计 → 对比度掉到 2.7–3.9:1。
+  // 修复：换实色表面 --dsw-alias-bg-layer-2，标签 secondary、值 primary；入场动画只留 opacity。
+  const STYLES = readFileSync(new URL('../../src/client/styles.ts', import.meta.url), 'utf8')
+  const ruleOf = (selector: string): string => {
+    const start = STYLES.indexOf(`${selector} {`)
+    assert.ok(start >= 0, `missing rule ${selector}`)
+    return STYLES.slice(start, STYLES.indexOf('}', start) + 1)
+  }
+  const tip = ruleOf('.dshc-metric-tip')
+  assert.match(tip, /background: var\(--dsw-alias-bg-layer-2\);/u)
+  assert.equal(tip.includes('bg-overlay'), false, 'metric tooltip must not use the gray bg-overlay token')
+  assert.equal(/backdrop-filter|(?:^|[;\s])filter\s*:|text-shadow|\bopacity\s*:/u.test(tip), false, 'tooltip surface must not blur/text-shadow/tint itself')
+  const arrow = ruleOf('.dshc-metric-tip::before')
+  assert.match(arrow, /background: var\(--dsw-alias-bg-layer-2\);/u)
+  assert.equal(arrow.includes('bg-overlay'), false)
+  // 从浮窗首条规则到样式表结尾都不能再引用发灰的 overlay token（7 类 + model 共用同一块）。
+  assert.equal(STYLES.slice(STYLES.indexOf('.dshc-metric-tip {')).includes('--dsw-alias-bg-overlay'), false)
+  const keyframesStart = STYLES.indexOf('@keyframes dshc-metric-tip-in {')
+  const keyframes = STYLES.slice(keyframesStart, STYLES.indexOf('}', STYLES.indexOf('to {', keyframesStart)) + 1)
+  assert.equal(/transform|scale/u.test(keyframes), false, 'entrance animation must not scale the text layer')
+  assert.match(keyframes, /from \{ opacity: 0; \}/u)
+  assert.match(keyframes, /to \{ opacity: 1; \}/u)
+  assert.match(ruleOf('.dshc-metric-tip-label'), /color: var\(--dsw-alias-label-secondary\);/u)
+  assert.match(ruleOf('.dshc-metric-tip-value'), /color: var\(--dsw-alias-label-primary\);/u)
+  assert.match(ruleOf('.dshc-metric-tip-kicker'), /color: var\(--dsw-alias-label-secondary\);/u)
+  assert.match(ruleOf('.dshc-metric-tip-note'), /color: var\(--dsw-alias-label-secondary\);/u)
+})

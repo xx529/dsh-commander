@@ -4416,10 +4416,20 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   .dshc-board-filter-tail { flex-wrap: wrap; row-gap: 6px; }
 }
 /* ---------------------------------------------------------------------------
- * 任务卡元信息 chip 悬停浮窗（7 类，只读；docs/design/task-card-metric-tooltips-2026-12-30 §2/§4）。
+ * 任务卡元信息 chip 悬停浮窗（v0.5.58 起 8 类：原 7 类 + 会话模型，只读；
+ * docs/design/task-card-metric-tooltips-2026-12-30 §2/§4）。
  *
  * 固定定位在 BoardPage 根节点内（列滚动容器之外），z-index 35 与 WorkTimeline 同层，
  * 低于详情遮罩 40。紧凑 288px / 列表 336px；max-width 收窄；主题 token 保证浅色适配。
+ *
+ * v0.5.60：底色/文字对比度修复（用户反馈「底色和文字看着模糊掉了」）。
+ * 根因是 .dshc-metric-tip 用 --dsw-alias-bg-overlay 当浮层底色：DSH 深色主题里它是
+ * 中灰 rgb(97,102,107)=#61666b（浅色 #e9ecf2），而浮窗文字仍是按深色表面设计的
+ * label-primary/secondary/tertiary → 深色下 label-tertiary 对比度仅 2.7:1、secondary
+ * 3.9:1，像蒙了一层雾（并非半透明/滤镜：实测 backdrop-filter/filter/text-shadow 均为 none）。
+ * 修复：改用与 DSH 弹出面板同源的实色表面 --dsw-alias-bg-layer-2（深色 #2c2c2e /
+ * 浅色 #fff），并让标签/说明提到 secondary、值提到 primary；同时去掉入场动画的
+ * scale 变形（140ms 内亚像素缩放会让文字临时发虚），只保留 opacity 淡入。
  * ------------------------------------------------------------------------- */
 .dshc-card-metric[tabindex='0']:focus-visible {
   outline: 2px solid var(--dsw-alias-border-selected, var(--dsw-alias-brand-primary));
@@ -4435,7 +4445,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   padding: 12px 12px 10px;
   border-radius: 12px;
   border: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-bg-overlay, var(--dsw-alias-bg-layer-2));
+  background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-primary);
   box-shadow: 0 24px 64px rgba(0, 0, 0, .24), 0 3px 10px rgba(0, 0, 0, .10);
   font-family: inherit;
@@ -4447,8 +4457,8 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 .dshc-metric-tip[data-kind='agents'],
 .dshc-metric-tip[data-kind='capability'] { width: 336px; }
 @keyframes dshc-metric-tip-in {
-  from { opacity: 0; transform: translateY(-2px) scale(.992); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dshc-metric-tip { animation: none; }
@@ -4459,7 +4469,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   left: var(--arrow-x);
   width: 10px;
   height: 10px;
-  background: var(--dsw-alias-bg-overlay, var(--dsw-alias-bg-layer-2));
+  background: var(--dsw-alias-bg-layer-2);
   border-left: 1px solid var(--dsw-alias-border-l2);
   border-top: 1px solid var(--dsw-alias-border-l2);
   transform: translateX(-50%) rotate(45deg);
@@ -4510,7 +4520,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 .dshc-metric-tip-kicker {
   flex: none;
   margin-left: auto;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-secondary);
   font-size: 10.5px;
   line-height: 15px;
   font-weight: 500;
@@ -4537,10 +4547,10 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   line-height: 17px;
 }
 .dshc-metric-tip-row + .dshc-metric-tip-row { margin-top: 4px; }
-.dshc-metric-tip-label { color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+.dshc-metric-tip-label { color: var(--dsw-alias-label-secondary); white-space: nowrap; }
 .dshc-metric-tip-value {
   min-width: 0;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-primary);
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
@@ -4569,7 +4579,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 }
 .dshc-metric-tip-note {
   margin-top: 5px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-secondary);
   font-size: 10.5px;
   line-height: 15px;
 }
@@ -4646,7 +4656,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 .dshc-metric-tip-agent-status {
   flex: none;
   margin-left: auto;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-secondary);
   font-size: 10.5px;
   line-height: 15px;
   white-space: nowrap;
@@ -4659,7 +4669,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   padding: 0 4px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-secondary);
   font-size: 9px;
   line-height: 14px;
 }
@@ -4680,7 +4690,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 .dshc-metric-tip-agent-task[data-tone='claimed'] { color: var(--dsw-alias-label-secondary); }
 .dshc-metric-tip-agent-task[data-tone='none'] { color: var(--dsw-alias-label-secondary); }
 .dshc-metric-tip-agent-sub {
-  color: var(--dsw-alias-label-quaternary);
+  color: var(--dsw-alias-label-secondary);
   font-size: 10px;
 }
 .dshc-metric-tip-capability-list {
@@ -4717,7 +4727,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   padding: 0 5px;
   border: 1px solid var(--dsw-alias-border-l1);
   border-radius: 4px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-secondary);
   background: color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent);
   font-size: 9.5px;
   line-height: 15px;
@@ -4731,14 +4741,14 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   background: color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent);
 }
 .dshc-metric-tip-cap-tag[data-scope='external'] {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-secondary);
   border-style: dashed;
   border-color: var(--dsw-alias-label-quaternary);
   background: transparent;
 }
 .dshc-metric-tip-cap-tag[data-scope='unknown'] {
   border-style: dashed;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-secondary);
   background: transparent;
 }
 .dshc-metric-tip-type-icon {
@@ -4764,7 +4774,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-secondary);
   font-size: 10.5px;
   line-height: 15px;
   font-weight: 500;

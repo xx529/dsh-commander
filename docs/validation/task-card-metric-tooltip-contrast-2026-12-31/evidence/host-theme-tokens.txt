@@ -1,0 +1,23 @@
+来源：本机安装的 DSH Desktop，/Applications/DeepSeek Harness.app/Contents/Resources/app.asar 内
+Web 壳样式 body{...}（浅色）与 body[data-ds-dark-theme]{...}（深色）的 alias -> static 解析值。
+
+token                                light       dark
+--dsw-alias-bg-overlay               #e9ecf2     #61666b   （旧浮窗使用的「overlay」中灰）
+--dsw-alias-bg-layer-2               #fff        #2c2c2e   （修复后浮窗/箭头使用的实色表面）
+--dsw-alias-bg-layer-1               #fff        #232324
+--dsw-alias-bg-layer-3               #fff        #353638
+--dsw-alias-card-fill                #fafafa     #212123
+--dsw-alias-label-primary            #0f1115     #f9fafb
+--dsw-alias-label-secondary          #61666b     #cfd3d6
+--dsw-alias-label-tertiary           #81858c     #adb2b8
+--dsw-alias-border-l1                #0000000a   #ffffff0f
+--dsw-alias-border-l2                #0000001a   #ffffff1f
+
+WCAG 2.x 对比度（对浮窗底色）
+                     旧 bg-overlay                   新 bg-layer-2
+深色 primary/hero    5.55:1 (#f9fafb on #61666b)     13.34:1 (#f9fafb on #2c2c2e)
+深色 secondary       3.85:1 (#cfd3d6 on #61666b)      9.25:1 (#cfd3d6 on #2c2c2e)
+深色 tertiary        2.72:1 (#adb2b8 on #61666b)      6.53:1 (#adb2b8 on #2c2c2e)
+浅色 primary/hero   15.97:1 (#0f1115 on #e9ecf2)     18.90:1 (#0f1115 on #fff)
+浅色 secondary        4.90:1 (#61666b on #e9ecf2)      5.80:1 (#61666b on #fff)
+浅色 tertiary         3.13:1 (#81858c on #e9ecf2)      3.71:1 (#81858c on #fff)

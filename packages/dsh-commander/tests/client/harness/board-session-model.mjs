@@ -20,6 +20,7 @@ import { DICTIONARIES, fallbackTranslate, interpolate } from '../../../src/clien
 import { STYLES } from '../../../src/client/styles.ts'
 import { WINDOW_STYLES } from '../../../src/client/window-styles.ts'
 import { launchChrome } from './duration-width-chrome.mjs'
+import { DSH_HOST_THEME_CSS, contrastRatio, parseCssRgb } from './host-theme.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 function depRequire() {
@@ -160,6 +161,11 @@ const store = {
 const style = document.createElement('style')
 style.textContent = `${WINDOW_STYLES}\n${STYLES}\nhtml, body { margin: 0; height: 100%; }\n#root { height: 100vh; }\n`
 document.head.appendChild(style)
+// 与 board-metric-tooltip 相同：补齐 DSH 宿主真实主题 token（尤其 bg-overlay=#61666b 中灰），
+// 否则旧代码 fallback 到 bg-layer-2 会让 model 浮窗「发灰」问题在 harness 里漏检。
+const hostThemeStyle = document.createElement('style')
+hostThemeStyle.textContent = DSH_HOST_THEME_CSS
+document.head.appendChild(hostThemeStyle)
 const container = document.getElementById('root')
 
 /* -------------------- jsdom rect stubs -------------------- */
@@ -471,6 +477,10 @@ if (existsSync(chromePath)) {
       card: cr ? { x: cr.x, width: cr.width, right: cr.right } : null,
       kind: tip.dataset.kind, placement: tip.dataset.placement,
       bg: cs.backgroundColor, color: cs.color, borderColor: cs.borderColor, radius: cs.borderTopLeftRadius, zIndex: cs.zIndex,
+      backdropFilter: cs.backdropFilter, filter: cs.filter, textShadow: cs.textShadow,
+      opacity: cs.opacity, mixBlendMode: cs.mixBlendMode, transform: cs.transform, backgroundImage: cs.backgroundImage,
+      textProbe: ['.dshc-metric-tip-title', '.dshc-metric-tip-hero', '.dshc-metric-tip-label', '.dshc-metric-tip-value', '.dshc-metric-tip-kicker']
+        .flatMap(sel => [...tip.querySelectorAll(sel)].map(el => ({ sel, color: getComputedStyle(el).color }))),
       text: tip.textContent.replace(/\\s+/gu, ' ').trim(),
       chipText: chip ? chip.textContent.replace(/\\s+/gu, ' ').trim() : null,
       chipOverflow: chip ? chip.scrollWidth > chip.clientWidth + 1 : null,
@@ -536,6 +546,28 @@ if (existsSync(chromePath)) {
       l !== null && l.bg !== z?.bg && (() => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/u.exec(l.bg ?? ''); return m !== null && (Number(m[1]) + Number(m[2]) + Number(m[3])) / 3 > 180 })()
       && (() => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/u.exec(l.color ?? ''); return m !== null && (Number(m[1]) + Number(m[2]) + Number(m[3])) / 3 < 120 })(),
       `dark=${z?.bg} light=${l?.bg}`)
+    // v0.5.60：model 浮窗与 7 类旧浮窗统一：不透明 layer-2 实色底 + 无滤镜/阴影 + 正文对比度 ≥4.5。
+    const opaque = (value) => { const p = parseCssRgb(value ?? ''); return p !== null && p[3] === 1 }
+    check('Chrome 实测：model 浮窗底色为不透明 layer-2（深色 rgb(44,44,46) / 浅色 rgb(255,255,255)），不再是 bg-overlay 中灰',
+      z !== null && l !== null && opaque(z.bg) && z.bg === 'rgb(44, 44, 46)' && opaque(l.bg) && l.bg === 'rgb(255, 255, 255)',
+      `dark=${z?.bg} light=${l?.bg}`)
+    check('Chrome 实测：model 浮窗无 backdrop-filter/filter/text-shadow/混合模式，稳定态 opacity=1 transform=none',
+      z !== null && z.backdropFilter === 'none' && z.filter === 'none' && z.textShadow === 'none' && z.mixBlendMode === 'normal'
+      && z.opacity === '1' && z.transform === 'none' && z.backgroundImage === 'none',
+      `${z?.backdropFilter}/${z?.filter}/${z?.textShadow}/${z?.transform}`)
+    const modelProbes = Object.values(seen).filter(Boolean)
+    const failures = []
+    let minContrast = Infinity
+    for (const info of modelProbes) {
+      for (const probe of info.textProbe ?? []) {
+        const ratio = contrastRatio(probe.color, info.bg)
+        if (ratio !== null) minContrast = Math.min(minContrast, ratio)
+        if (ratio === null || ratio < 4.5) failures.push(`${probe.sel}:${probe.color}@${info.bg}=${ratio}`)
+      }
+    }
+    check('Chrome 实测：model 浮窗 title/hero/label/value/kicker 对比度均 ≥ 4.5:1（深色 + 浅色 + 英文）',
+      failures.length === 0 && Number.isFinite(minContrast),
+      failures.length === 0 ? `min=${minContrast.toFixed(2)}:1` : failures.slice(0, 4).join(' | '))
   } finally {
     await chrome.close()
   }

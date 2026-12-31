@@ -1,0 +1,24 @@
+{
+  "method": "无头 Chrome (CDP) 加载真实 lib/client.js 渲染的 zh-model fixture；注入 DSH 宿主真实 alias token 后量 getComputedStyle。before=旧 styles（v0.5.59），after=新 styles（v0.5.60）。",
+  "before": {
+    "theme": "dark", "bg": "rgb(97, 102, 107)", "bgAlpha": 1,
+    "backdropFilter": "none", "filter": "none", "textShadow": "none", "opacity": "1", "mixBlendMode": "normal",
+    "title": "rgb(249, 250, 251)", "hero": "rgb(249, 250, 251)",
+    "label": "rgb(173, 178, 184)", "value": "rgb(207, 211, 214)", "kicker": "rgb(173, 178, 184)",
+    "contrast": { "title": 5.55, "hero": 5.55, "label": 2.72, "value": 3.85, "kicker": 2.72 }
+  },
+  "afterDark": {
+    "bg": "rgb(44, 44, 46)", "bgAlpha": 1,
+    "backdropFilter": "none", "filter": "none", "textShadow": "none", "opacity": "1", "mixBlendMode": "normal", "transform": "none",
+    "title": "rgb(249, 250, 251)", "hero": "rgb(249, 250, 251)",
+    "label": "rgb(207, 211, 214)", "value": "rgb(249, 250, 251)", "kicker": "rgb(207, 211, 214)",
+    "contrast": { "title": 13.34, "hero": 13.34, "label": 9.25, "value": 13.34, "kicker": 9.25 }
+  },
+  "afterLight": {
+    "bg": "rgb(255, 255, 255)", "bgAlpha": 1,
+    "backdropFilter": "none", "filter": "none", "textShadow": "none", "opacity": "1", "mixBlendMode": "normal", "transform": "none",
+    "title": "rgb(15, 17, 21)", "hero": "rgb(15, 17, 21)",
+    "label": "rgb(97, 102, 107)", "value": "rgb(15, 17, 21)", "kicker": "rgb(97, 102, 107)",
+    "contrast": { "title": 18.9, "hero": 18.9, "label": 5.8, "value": 18.9, "kicker": 5.8 }
+  }
+}

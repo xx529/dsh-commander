@@ -20,6 +20,7 @@ import { DICTIONARIES, fallbackTranslate, interpolate } from '../../../src/clien
 import { STYLES } from '../../../src/client/styles.ts'
 import { WINDOW_STYLES } from '../../../src/client/window-styles.ts'
 import { launchChrome } from './duration-width-chrome.mjs'
+import { DSH_HOST_THEME_CSS, contrastRatio, parseCssRgb } from './host-theme.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 function depRequire() {
@@ -300,6 +301,11 @@ const store = {
 const style = document.createElement('style')
 style.textContent = `${WINDOW_STYLES}\n${STYLES}\nhtml, body { margin: 0; height: 100%; }\n#root { height: 100vh; }\n`
 document.head.appendChild(style)
+// 覆盖为 DSH 宿主真实主题 token（含 bg-overlay=#61666b 中灰）。WINDOW_STYLES 的近似 token
+// 没有 bg-overlay，旧代码 fallback 到 bg-layer-2 会掩盖「浮层底色发灰、文字发虚」。
+const hostThemeStyle = document.createElement('style')
+hostThemeStyle.textContent = DSH_HOST_THEME_CSS
+document.head.appendChild(hostThemeStyle)
 const container = document.getElementById('root')
 
 /* -------------------- jsdom rect stubs (deterministic placement) -------------------- */
@@ -1007,6 +1013,12 @@ if (existsSync(chromePath)) {
       kind: tip.dataset.kind, placement: tip.dataset.placement,
       bg: cs.backgroundColor, color: cs.color, borderColor: cs.borderColor, radius: cs.borderTopLeftRadius, zIndex: cs.zIndex,
       fontSize: cs.fontSize, maxWidth: cs.maxWidth,
+      backdropFilter: cs.backdropFilter, filter: cs.filter, textShadow: cs.textShadow,
+      opacity: cs.opacity, mixBlendMode: cs.mixBlendMode, transform: cs.transform, backgroundImage: cs.backgroundImage,
+      textProbe: ['.dshc-metric-tip-title', '.dshc-metric-tip-hero', '.dshc-metric-tip-label', '.dshc-metric-tip-value',
+        '.dshc-metric-tip-kicker', '.dshc-metric-tip-note', '.dshc-metric-tip-cap-tag', '.dshc-metric-tip-teammate',
+        '.dshc-metric-tip-token-name', '.dshc-metric-tip-token-value', '.dshc-metric-tip-agent-name', '.dshc-metric-tip-agent-sub']
+        .flatMap(sel => [...tip.querySelectorAll(sel)].map(el => ({ sel, color: getComputedStyle(el).color }))),
       overflowY: scs ? scs.overflowY : null, scrollable: scroller ? scroller.scrollHeight > scroller.clientHeight : null,
       scrollHeight: scroller ? scroller.scrollHeight : null, clientHeight: scroller ? scroller.clientHeight : null,
       priorityScale,
@@ -1113,6 +1125,33 @@ if (existsSync(chromePath)) {
       darkTokensInfo?.bg !== lightTokensInfo?.bg && (() => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/u.exec(lightTokensInfo?.bg ?? ''); if (m === null) return false; return (Number(m[1]) + Number(m[2]) + Number(m[3])) / 3 > 180 })(),
       `dark=${darkTokensInfo?.bg} light=${lightTokensInfo?.bg}`)
     check('Chrome 实测：浅色主题文字仍为深色（可读）', (() => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/u.exec(lightTokensInfo?.color ?? ''); if (m === null) return false; return (Number(m[1]) + Number(m[2]) + Number(m[3])) / 3 < 120 })(), lightTokensInfo?.color)
+    // v0.5.60：浮层底色必须是不透明实色表面 layer-2；不能再用 bg-overlay 的中灰（深色 #61666b）。
+    const darkKeys = specs.filter(s => s.theme === 'dark').map(s => s.label ?? s.name)
+    const lightKeys = specs.filter(s => s.theme === 'light').map(s => s.label ?? s.name)
+    const opaque = (value) => { const p = parseCssRgb(value ?? ''); return p !== null && p[3] === 1 }
+    check('Chrome 实测：8 类浮窗深色底色为不透明 layer-2 rgb(44,44,46)（不再取 bg-overlay 中灰 rgb(97,102,107)）',
+      darkKeys.every(k => opaque(g[k].bg) && g[k].bg === 'rgb(44, 44, 46)'),
+      darkKeys.slice(0, 3).map(k => `${k}:${g[k].bg}`).join(' '))
+    check('Chrome 实测：浅色浮窗底色为不透明 #fff（layer-2）',
+      lightKeys.every(k => opaque(g[k].bg) && g[k].bg === 'rgb(255, 255, 255)'),
+      lightKeys.map(k => `${k}:${g[k].bg}`).join(' '))
+    check('Chrome 实测：浮窗无 backdrop-filter/filter/text-shadow/混合模式，稳定态 opacity=1 transform=none',
+      darkKeys.every(k => g[k].backdropFilter === 'none' && g[k].filter === 'none' && g[k].textShadow === 'none'
+        && g[k].mixBlendMode === 'normal' && g[k].opacity === '1' && g[k].transform === 'none' && g[k].backgroundImage === 'none'),
+      darkKeys.slice(0, 2).map(k => `${k}:${g[k].backdropFilter}/${g[k].filter}/${g[k].textShadow}/${g[k].transform}`).join(' '))
+    const contrastFailures = []
+    let minContrast = Infinity
+    for (const info of Object.values(g)) {
+      if (!info) continue
+      for (const probe of info.textProbe ?? []) {
+        const ratio = contrastRatio(probe.color, info.bg)
+        if (ratio !== null) minContrast = Math.min(minContrast, ratio)
+        if (ratio === null || ratio < 4.5) contrastFailures.push(`${info.kind}/${probe.sel}:${probe.color}@${info.bg}=${ratio}`)
+      }
+    }
+    check('Chrome 实测：浮窗正文/标签/说明对比度均 ≥ 4.5:1（深色 + 浅色，全部 8 类）',
+      contrastFailures.length === 0 && Number.isFinite(minContrast),
+      contrastFailures.length === 0 ? `min=${minContrast.toFixed(2)}:1` : contrastFailures.slice(0, 4).join(' | '))
     check('Chrome 实测：capability 24 项截图完整（tooltip 高度 > 420 且底边在视口内）', g['zh-capability'].tip.h > 420 && g['zh-capability'].tip.bottom <= g['zh-capability'].viewport.h - 12, `h=${g['zh-capability'].tip.h} bottom=${g['zh-capability'].tip.bottom}/${g['zh-capability'].viewport.h}`)
     check('Chrome 实测：tokens 12 分项列表可滚动（clientHeight ≤ 220 且 scrollHeight > clientHeight）',
       g['zh-tokens-many'].overflowY === 'auto' && g['zh-tokens-many'].scrollable === true

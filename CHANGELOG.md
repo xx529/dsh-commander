@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.60 — 2026-12-31
+
+### 修复（任务卡 chip 悬停浮窗底色发灰、文字发虚 —— task_mybc7kfh05baac 第 1 轮）
+
+- **用户反馈**：「在 dsh 内的任务卡 chip 悬停浮窗，这个底色和文字看着模糊掉了，不好看」；附图为模型 chip 的「会话模型」浮窗（deepseek-flash / tokfans-deepseek / High）底色发灰、文字发虚。
+- **根因**：`.dshc-metric-tip` 与箭头 `::before` 底色用了 `--dsw-alias-bg-overlay`；DSH 深色主题里该 token 是 `#61666b` 中灰（浅色 `#e9ecf2`），而文字 `label-primary/secondary/tertiary` 按深色表面设计 → 深色下 label 2.72:1、secondary 3.85:1，11.5px 小字低对比看起来发虚。实测 `backdrop-filter/filter/text-shadow` 均为 none、opacity 1，**不是滤镜/半透明**。旧 harness 的近似 token 集缺 `--dsw-alias-bg-overlay`，fallback 到 `bg-layer-2` 把问题掩盖了。
+- **修复**：底色/箭头改 DSH 弹出面板同源的实色表面 `--dsw-alias-bg-layer-2`（深色 `#2c2c2e` / 浅色 `#fff`）；label/kicker/note/agent 状态等提到 `label-secondary`、value 提到 `label-primary`；入场动画去掉 `scale(.992)` 只保留 140ms opacity 淡入。288px 宽度、位置/翻转、12px 圆角、hover/focus/Esc/热切换/滚动/ARIA/只读内容结构与设计层级全部不变；原 7 类 + 模型（第 8 类）共用同一 class 一并修复。
+- **测试**：新增单测 1 条（样式 token / 无滤镜阴影 / 动画无 transform）；新增 `host-theme.mjs` 注入真实 DSH 宿主 token 到 Chrome harness（含 `bg-overlay=#61666b`），`board-metric-tooltip.mjs` 105 → **109/109**、`board-session-model.mjs` 49 → **52/52**（底色 alpha=1 / layer-2 值 / 无 backdrop-filter/filter/text-shadow / 稳定态 transform:none / 全部文本探针 ≥4.5:1）。typecheck PASS；全量单测/集成/client **1539/1539 PASS**；build / verify-bundle PASS；全量 client harness 50 脚本 PASS。
+- 发布与安装见 `docs/validation/release-v0.5.60-2026-12-31/REPORT.md`；安装返回 `restart-required`，需用户手动完全退出并重开 DSH 后 live 生效（未自动重启）。详见 `docs/validation/task-card-metric-tooltip-contrast-2026-12-31/REPORT.md`。
+
 ## 0.5.59 — 2026-12-31
 
 ### 修复（第 2 轮：思考强度文案与输入框模型选择器统一）
