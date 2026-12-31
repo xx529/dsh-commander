@@ -19,7 +19,7 @@
 - `dsh-commander-shell-darwin-arm64` — `ad975b38…7e05`（5,799,808 B）。
 - `dsh-commander-shell-darwin-arm64.sha256` — 99 B（digest `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`）。
 - GitHub Release 资产 digest（`evidence/gh-release-view.json`，与 `gh release view v0.5.60 --json …` 返回一致）：tgz `sha256:b2465352…5516`、shell `sha256:ad975b38…7e05`、sha256 文件 `sha256:4b5dd921…fdfe`；从 Release 重新下载复算 `evidence/download-sha256.txt` 与本地一致。
-- 远端（最终）：`evidence/remote-tag.txt`（master = `797f6a7…`（发布文档）；`refs/tags/v0.5.60` = `fc98b964…` → `a32a7cb…`）。
+- 远端 tag：`evidence/remote-tag.txt`（`refs/tags/v0.5.60` = `fc98b964…` → `a32a7cb…`；该文件为发布验证时快照，master 当时为 `797f6a7…`，随后 docs 落盘提交 `a81bb24…` 亦已 push）。
 
 ## 2. desktop profile 安装
 
