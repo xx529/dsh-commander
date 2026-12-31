@@ -1374,6 +1374,20 @@ const zh: LocaleDict = {
   'board.metricTip.chip.tokensTotal': '本轮 Token，{tokens} tokens（主会话 + 子 agent + teammate 合计）',
   'board.metricTip.chip.agents': '智能体 {n} 个 · teammate {teammates} 个',
   'board.metricTip.chip.capability': '能力 {count} 项',
+  'board.metricTip.model.title': '会话模型',
+  'board.metricTip.model.kicker': '当前会话',
+  'board.metricTip.model.provider': '供应商',
+  'board.metricTip.model.model': '模型',
+  'board.metricTip.model.effort': '思考强度',
+  'board.metricTip.model.effortDefault': '默认',
+  'board.metricTip.model.effortOff': '关闭',
+  'board.metricTip.model.effortMinimal': '极低',
+  'board.metricTip.model.effortLow': '低',
+  'board.metricTip.model.effortMedium': '中',
+  'board.metricTip.model.effortHigh': '高',
+  'board.metricTip.model.effortXHigh': '极高',
+  'board.metricTip.model.effortMax': '最大',
+  'board.metricTip.chip.model': '会话模型 {model} · 思考强度 {effort}',
 }
 
 const en: LocaleDict = {
@@ -2742,6 +2756,20 @@ const en: LocaleDict = {
   'board.metricTip.chip.tokensTotal': 'Tokens this round, {tokens} tokens (main session + subagents + teammates combined)',
   'board.metricTip.chip.agents': '{n} agents · {teammates} teammates',
   'board.metricTip.chip.capability': 'Capabilities: {count}',
+  'board.metricTip.model.title': 'Session model',
+  'board.metricTip.model.kicker': 'Current session',
+  'board.metricTip.model.provider': 'Provider',
+  'board.metricTip.model.model': 'Model',
+  'board.metricTip.model.effort': 'Reasoning',
+  'board.metricTip.model.effortDefault': 'Default',
+  'board.metricTip.model.effortOff': 'Off',
+  'board.metricTip.model.effortMinimal': 'Minimal',
+  'board.metricTip.model.effortLow': 'Low',
+  'board.metricTip.model.effortMedium': 'Medium',
+  'board.metricTip.model.effortHigh': 'High',
+  'board.metricTip.model.effortXHigh': 'Extra high',
+  'board.metricTip.model.effortMax': 'Max',
+  'board.metricTip.chip.model': 'Session model {model} · reasoning effort {effort}',
 }
 
 /** Dictionaries handed to `ctx.locale.register`. */

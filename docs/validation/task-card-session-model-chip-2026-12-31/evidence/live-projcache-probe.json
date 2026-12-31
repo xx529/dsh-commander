@@ -1,0 +1,123 @@
+{
+  "scanned_files": 1277,
+  "with_modelSelection_row": 1199,
+  "with_current_selection": 1116,
+  "null_selection": 83,
+  "providers": [
+    [
+      "tokfans",
+      1106
+    ],
+    [
+      "deepseek-official",
+      5
+    ],
+    [
+      "claude-code",
+      3
+    ],
+    [
+      "lumintoken",
+      1
+    ],
+    [
+      "shaojuan",
+      1
+    ]
+  ],
+  "models": [
+    [
+      "deepseek-flash",
+      1109
+    ],
+    [
+      "deepseek-v4.1-flash-1214",
+      3
+    ],
+    [
+      "opus",
+      3
+    ],
+    [
+      "gpt-5.6-sol",
+      1
+    ]
+  ],
+  "reasoningEffort": [
+    [
+      "None",
+      571
+    ],
+    [
+      "high",
+      521
+    ],
+    [
+      "low",
+      24
+    ]
+  ],
+  "samples": [
+    {
+      "file": "8298474d-7f1e-483f-97b5-2c784fa1dde7.json",
+      "ver": 3,
+      "seq": 926,
+      "val": {
+        "lastUsed": {
+          "provider": "tokfans",
+          "model": "deepseek-flash"
+        },
+        "pending": null
+      }
+    },
+    {
+      "file": "8a600894-0eef-412f-88d8-873544029dc6.json",
+      "ver": 3,
+      "seq": 5448,
+      "val": {
+        "lastUsed": {
+          "provider": "tokfans",
+          "model": "deepseek-flash"
+        },
+        "pending": null
+      }
+    },
+    {
+      "file": "session-d9bda680-e342-47ba-ae06-87e84c517bae.json",
+      "ver": 3,
+      "seq": 1695,
+      "val": {
+        "lastUsed": {
+          "provider": "tokfans",
+          "model": "deepseek-flash",
+          "reasoningEffort": "high"
+        },
+        "pending": null
+      }
+    },
+    {
+      "file": "session-c2ac6d8e-d876-47a3-9b94-1e52c5df66bc.json",
+      "ver": 3,
+      "seq": 2504,
+      "val": {
+        "lastUsed": {
+          "provider": "tokfans",
+          "model": "deepseek-flash"
+        },
+        "pending": null
+      }
+    },
+    {
+      "file": "192a977f-217b-43aa-88f7-e2eaf852fe4b.json",
+      "ver": 3,
+      "seq": 656,
+      "val": {
+        "lastUsed": {
+          "provider": "tokfans",
+          "model": "deepseek-flash"
+        },
+        "pending": null
+      }
+    }
+  ]
+}

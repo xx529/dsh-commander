@@ -1,11 +1,11 @@
 /**
- * 任务卡元信息 chip 悬停浮窗（7 类：duration / steps / tokens / context / agents / capability / priority）
+ * 任务卡元信息 chip 悬停浮窗（8 类：duration / steps / tokens / context / agents / capability / priority / model）
  * 的纯内容模型。设计依据：docs/design/task-card-metric-tooltips-2026-12-30.md §2/§3。
  *
  * 本模块不依赖 React / DOM，只负责把「卡片上这一枚 chip 的真实数据」构建成浮窗内容：
  * 标题、kicker、hero、摘要行、列表项与降级提示。`MetricTooltip.tsx` 只做只读渲染与定位/悬停交互。
  */
-import type { TaskRuntimeView, TaskSessionAgentTaskView, TaskSessionAgentView, TaskSessionMembersView } from './types.ts'
+import type { TaskRuntimeView, TaskSessionAgentTaskView, TaskSessionAgentView, TaskSessionMembersView, TaskSessionModelView } from './types.ts'
 import type { BoardCapabilityBadge } from './board.ts'
 import {
   boardCapabilityCountText, formatBoardTime, formatExactTokenCount, formatRoundTokens, formatRunDuration, priorityLabelKey,
@@ -13,11 +13,11 @@ import {
 
 export type MetricTooltipTranslate = (key: string, vars?: Record<string, string | number>) => string
 
-/** 可悬停的 7 类 chip；verdict 不在此列（本轮不做悬停）。 */
-export type MetricTooltipKind = 'duration' | 'steps' | 'tokens' | 'context' | 'agents' | 'capability' | 'priority'
+/** 可悬停的 8 类 chip；verdict 不在此列（不做悬停）。 */
+export type MetricTooltipKind = 'duration' | 'steps' | 'tokens' | 'context' | 'agents' | 'capability' | 'priority' | 'model'
 
 export const METRIC_TOOLTIP_KINDS: readonly MetricTooltipKind[] = [
-  'duration', 'steps', 'tokens', 'context', 'agents', 'capability', 'priority',
+  'duration', 'steps', 'tokens', 'context', 'agents', 'capability', 'priority', 'model',
 ]
 
 export function isMetricTooltipKind(value: unknown): value is MetricTooltipKind {
@@ -44,6 +44,7 @@ export interface MetricTooltipSource {
   capability?: BoardCapabilityBadge | null | undefined
   priority?: string | undefined
   priorityText?: string | undefined
+  sessionModel?: TaskSessionModelView | undefined
 }
 
 export interface MetricTooltipRow {
@@ -700,6 +701,66 @@ function buildPriority(source: MetricTooltipSource, t: MetricTooltipTranslate): 
   }
 }
 
+/* --------------------------------------------------------------------------
+ * §3.8 会话模型（model + reasoning effort；悬停显示 provider）
+ * ------------------------------------------------------------------------ */
+/**
+ * 思考强度 id → 展示标签。常见档位（DSH DeepSeek adapter 的 off/low/high/max，
+ * 以及通用 minimal/medium/xhigh）本地化；未知 id 原样显示，不猜档位。
+ * 缺省 = adapter 默认（DSH 语义：omission follows adapter defaults），显示「默认 / Default」。
+ */
+export function reasoningEffortLabel(effort: string | undefined, t: MetricTooltipTranslate): string {
+  const raw = typeof effort === 'string' ? effort.trim() : ''
+  if (raw === '') return t('board.metricTip.model.effortDefault')
+  const key = EFFORT_LABEL_KEYS[raw.toLowerCase()]
+  return key === undefined ? raw : t(key)
+}
+
+const EFFORT_LABEL_KEYS: Record<string, string> = {
+  off: 'board.metricTip.model.effortOff',
+  minimal: 'board.metricTip.model.effortMinimal',
+  low: 'board.metricTip.model.effortLow',
+  medium: 'board.metricTip.model.effortMedium',
+  high: 'board.metricTip.model.effortHigh',
+  xhigh: 'board.metricTip.model.effortXHigh',
+  'x-high': 'board.metricTip.model.effortXHigh',
+  max: 'board.metricTip.model.effortMax',
+}
+
+/** chip 可见值：模型 + 思考强度两段（模型可截断，强度不截断）。空模型 → null（不渲染 chip）。 */
+export function modelChipValue(model: TaskSessionModelView | undefined, t: MetricTooltipTranslate): { model: string; effort: string } | null {
+  if (model === undefined || model === null) return null
+  const name = typeof model.model === 'string' ? model.model.trim() : ''
+  if (name === '') return null
+  return { model: name, effort: reasoningEffortLabel(model.reasoningEffort, t) }
+}
+
+/** 供应商展示名：优先 Host 解析的 llm provider name，缺省回退 provider route id。 */
+export function modelProviderLabel(model: TaskSessionModelView): string {
+  const name = typeof model.providerName === 'string' ? model.providerName.trim() : ''
+  if (name !== '') return name
+  return typeof model.provider === 'string' ? model.provider.trim() : ''
+}
+
+function buildModel(source: MetricTooltipSource, t: MetricTooltipTranslate): MetricTooltipContent | null {
+  const model = source.sessionModel
+  const parts = modelChipValue(model, t)
+  if (model === undefined || parts === null) return null
+  const provider = modelProviderLabel(model)
+  const rows: MetricTooltipRow[] = []
+  if (provider !== '') rows.push({ label: t('board.metricTip.model.provider'), value: provider })
+  rows.push({ label: t('board.metricTip.model.model'), value: parts.model })
+  rows.push({ label: t('board.metricTip.model.effort'), value: parts.effort })
+  return {
+    kind: 'model',
+    title: t('board.metricTip.model.title'),
+    kicker: t('board.metricTip.model.kicker'),
+    hero: parts.model,
+    rows,
+    notes: [],
+  }
+}
+
 /**
  * 单一入口：按 chip 类型构建浮窗内容；该 chip 当前不应存在（缺字段/非法）时返回 null。
  * `now` 仅影响计时中时长与「今日」时间判断，可注入以稳定测试/预览。
@@ -717,5 +778,6 @@ export function buildMetricTooltipContent(
     case 'agents': return buildAgents(source, t)
     case 'capability': return buildCapability(source, t)
     case 'priority': return buildPriority(source, t)
+    case 'model': return buildModel(source, t)
   }
 }

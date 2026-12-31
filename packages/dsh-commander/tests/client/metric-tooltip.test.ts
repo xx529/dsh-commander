@@ -9,7 +9,7 @@ import { boardCapabilityBadge, formatRoundTokens } from '../../src/client/board.
 import { DICTIONARIES, interpolate } from '../../src/client/locales.ts'
 import {
   buildMetricTooltipContent, capabilityScopeLabel, capabilityTypeAriaLabel, capabilityTypeLabel,
-  isMetricTooltipKind, metricTooltipElapsed, metricTooltipTicking,
+  isMetricTooltipKind, metricTooltipElapsed, metricTooltipTicking, modelChipValue, modelProviderLabel, reasoningEffortLabel,
 } from '../../src/client/metric-tooltip.ts'
 import type { MetricTooltipSource } from '../../src/client/metric-tooltip.ts'
 import type {
@@ -615,6 +615,80 @@ test('priority: P0–P3 meaning + scale; unset/unknown adds source row; zh/en', 
     { label: 'Scale', value: 'P0 Urgent > P1 High > P2 Normal > P3 Low' },
     { label: 'Source', value: 'Not set · shown as P2' },
   ])
+})
+
+/* ------------------------------- model -------------------------------- */
+test('model: chip value = model + effort; tooltip shows provider/model/effort (zh/en)', () => {
+  const source: MetricTooltipSource = {
+    kind: 'model',
+    sessionModel: { provider: 'tokfans', providerName: 'tokfans-deepseek', model: 'deepseek-flash', reasoningEffort: 'high' },
+  }
+  const zh = build(source)
+  assert.ok(zh)
+  assert.equal(zh.kind, 'model')
+  assert.equal(zh.title, '会话模型')
+  assert.equal(zh.kicker, '当前会话')
+  assert.equal(zh.hero, 'deepseek-flash')
+  assert.deepEqual(zh.rows, [
+    { label: '供应商', value: 'tokfans-deepseek' },
+    { label: '模型', value: 'deepseek-flash' },
+    { label: '思考强度', value: '高' },
+  ])
+  assert.equal(isMetricTooltipKind('model'), true)
+  assert.deepEqual(modelChipValue(source.sessionModel, zhT), { model: 'deepseek-flash', effort: '高' })
+
+  const en = build(source, enT)
+  assert.ok(en)
+  assert.equal(en.title, 'Session model')
+  assert.equal(en.kicker, 'Current session')
+  assert.equal(en.hero, 'deepseek-flash')
+  assert.deepEqual(en.rows, [
+    { label: 'Provider', value: 'tokfans-deepseek' },
+    { label: 'Model', value: 'deepseek-flash' },
+    { label: 'Reasoning', value: 'High' },
+  ])
+  assert.deepEqual(modelChipValue(source.sessionModel, enT), { model: 'deepseek-flash', effort: 'High' })
+})
+
+test('model: missing providerName falls back to provider id; missing effort = adapter default; unknown effort raw', () => {
+  const noName: MetricTooltipSource = {
+    kind: 'model',
+    sessionModel: { provider: 'deepseek-official', model: 'deepseek-v4.1-flash-1214' },
+  }
+  const zh = build(noName)
+  assert.ok(zh)
+  assert.equal(modelProviderLabel(noName.sessionModel!), 'deepseek-official')
+  assert.deepEqual(zh.rows, [
+    { label: '供应商', value: 'deepseek-official' },
+    { label: '模型', value: 'deepseek-v4.1-flash-1214' },
+    { label: '思考强度', value: '默认' },
+  ])
+  assert.equal(reasoningEffortLabel(undefined, zhT), '默认')
+  assert.equal(reasoningEffortLabel(undefined, enT), 'Default')
+  assert.equal(reasoningEffortLabel('low', zhT), '低')
+  assert.equal(reasoningEffortLabel('low', enT), 'Low')
+  assert.equal(reasoningEffortLabel('off', zhT), '关闭')
+  assert.equal(reasoningEffortLabel('max', enT), 'Max')
+  assert.equal(reasoningEffortLabel('xhigh', enT), 'Extra high')
+  assert.equal(reasoningEffortLabel('custom-tier', zhT), 'custom-tier', 'unknown effort id is shown as-is, never guessed')
+
+  // provider id 空白 + 无 providerName → 不渲染「供应商」行（不显示空值）。
+  const noProvider: MetricTooltipSource = {
+    kind: 'model',
+    sessionModel: { provider: '   ', model: 'm', reasoningEffort: 'medium' },
+  }
+  const rows = build(noProvider)?.rows ?? []
+  assert.equal(rows.some(row => row.label === '供应商'), false)
+  assert.equal(rows.find(row => row.label === '思考强度')?.value, '中')
+})
+
+test('model: missing/empty model hides the chip and tooltip (old Host / no session degrade)', () => {
+  assert.equal(build({ kind: 'model' }), null)
+  assert.equal(build({ kind: 'model', sessionModel: { provider: 'p', model: '' } }), null)
+  assert.equal(build({ kind: 'model', sessionModel: { provider: 'p', model: '   ' } }), null)
+  assert.equal(modelChipValue(undefined, zhT), null)
+  assert.equal(modelChipValue({ provider: 'p', model: '' }, zhT), null)
+  assert.equal(modelChipValue({ provider: 'p', model: 'm' }, zhT)?.model, 'm')
 })
 
 /* ------------------------------ i18n/a11y ----------------------------- */

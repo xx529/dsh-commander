@@ -480,6 +480,11 @@ export interface TaskView {
   runtime?: TaskRuntimeView
   /** 当前主会话的上下文占用（任意状态、有 primarySessionId 时；Host 加法字段，旧 Host 缺省）。 */
   sessionContext?: TaskSessionContextView
+  /**
+   * 主会话当前模型选择（Host 从 DSH `modelSelection` 投影派生；旧 Host 缺省 → 不显示 chip）。
+   * 只给当前主会话显示：待验收看历史轮时不把当前会话的模型冒充历史轮。
+   */
+  sessionModel?: TaskSessionModelView
   /** 主会话的协作成员计数（Host 只读派生；旧 Host 缺省 → 不显示）。 */
   sessionMembers?: TaskSessionMembersView
   /** 主会话协作成员明细（Host 加法投影；旧 Host 缺省 → 智能体浮窗只显示总数/teammate 计数）。 */
@@ -501,6 +506,18 @@ export interface TaskSessionContextView {
   usedTokens: number
   /** 最近一条 request/context 的上下文窗口 token 数。 */
   windowTokens: number
+}
+
+/** 主会话当前模型选择（Host 从 DSH modelSelection 投影派生；旧 Host 缺省）。 */
+export interface TaskSessionModelView {
+  /** DSH provider route id（modelSelection.provider）。 */
+  provider: string
+  /** 供应商展示名（ctx.llm.listProviders() 的 name；拿不到时缺省 → 浮窗回退 id）。 */
+  providerName?: string
+  /** provider 自有 model id（modelSelection.model）。 */
+  model: string
+  /** 思考强度 id（如 high / low / max）；缺省 = adapter 默认。 */
+  reasoningEffort?: string
 }
 
 /** 主会话协作成员计数（Host 从 subagentCatalog 子树 + agentTeam 投影派生）。 */

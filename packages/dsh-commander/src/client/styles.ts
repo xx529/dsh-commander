@@ -4106,6 +4106,26 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
   font-weight: 500;
 }
 .dshc-card-metric[data-metric='duration'] .dshc-card-metric-value { color: var(--dsw-alias-label-secondary); }
+
+/* v0.5.58：模型 + 思考强度 chip（模型可截断，思考强度不截断；窄卡不撑破指标行）。 */
+.dshc-card-metric[data-metric='model'] { --dshc-metric-accent: var(--dsw-alias-label-secondary); max-width: 100%; }
+.dshc-card-metric[data-metric='model'] .dshc-card-metric-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+}
+/* 模型 id 可截断（完整值在 aria-label / 浮窗），思考强度不截断；窄卡不撑破指标行。 */
+.dshc-model-chip-model {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dshc-model-chip-sep { flex: none; opacity: .5; }
+.dshc-model-chip-effort { flex: none; font-weight: 600; }
 .dshc-card-metric.dshc-concl-verdict {
   --dshc-metric-accent: var(--dshc-concl-tone);
   gap: 3px;
@@ -4477,6 +4497,7 @@ button.dshc-d-session:hover { border-color: var(--dsw-alias-border-l3); }
 .dshc-metric-tip[data-kind='tokens'] .dshc-metric-tip-icon { color: var(--dsw-alias-state-warn-primary); }
 .dshc-metric-tip[data-kind='agents'] .dshc-metric-tip-icon,
 .dshc-metric-tip[data-kind='capability'] .dshc-metric-tip-icon { color: var(--dsw-alias-label-secondary); }
+.dshc-metric-tip[data-kind='model'] .dshc-metric-tip-icon { color: var(--dsw-alias-label-secondary); }
 .dshc-metric-tip[data-kind='context'][data-level='low'] .dshc-metric-tip-icon { color: var(--dsw-alias-state-success-primary); }
 .dshc-metric-tip[data-kind='context'][data-level='mid'] .dshc-metric-tip-icon { color: var(--dsw-alias-state-warn-primary); }
 .dshc-metric-tip[data-kind='context'][data-level='high'] .dshc-metric-tip-icon { color: var(--dsw-alias-state-error-primary); }

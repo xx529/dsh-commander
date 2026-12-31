@@ -24,6 +24,7 @@ import { showsWorkTimeline, workTimelineShouldRender } from '../work-timeline.ts
 import { buildTaskRoundsSummary, type TaskRoundSummaryView } from '../query/task-rounds.ts'
 import type { TaskSessionContext } from '../query/session-context.ts'
 import type { TaskSessionAgentView, TaskSessionMembers } from '../query/session-members.ts'
+import type { TaskSessionModel } from '../query/session-model.ts'
 
 export interface WorkspaceView {
   id: string
@@ -132,6 +133,11 @@ export interface TaskView {
    * 顺序 = listDescendants 目录顺序；与 sessionMembers 同源同去重。
    */
   sessionAgents?: TaskSessionAgentView[]
+  /**
+   * 主会话当前模型选择（provider / model / reasoningEffort；加法字段，旧 Host 缺省 → 不显示 chip）。
+   * 来自 DSH `modelSelection` 投影的 next（= pending ?? lastUsed）。
+   */
+  sessionModel?: TaskSessionModel
   /** 主会话是否仍挂在宿主 sessions 服务（running/queued/blocked；旧 Host 缺省）。 */
   sessionLive?: boolean
   /** 主会话当前是否仍在执行回合（running/queued/blocked；旧 Host 缺省）。 */
@@ -206,6 +212,11 @@ export interface SnapshotDeps {
   sessionContext?: {
     refresh(sessionIds: readonly string[]): Promise<Map<string, TaskSessionContext>>
     get(sessionId: string): TaskSessionContext | undefined
+  }
+  /** 主会话模型选择（可选；缺省不输出该字段，旧宿主兼容）。 */
+  sessionModel?: {
+    refresh(sessionIds: readonly string[]): Promise<Map<string, TaskSessionModel>>
+    get(sessionId: string): TaskSessionModel | undefined
   }
   /** 主会话协作成员计数（可选；缺省不输出该字段，旧宿主兼容）。 */
   sessionMembers?: {
@@ -290,7 +301,7 @@ export async function buildWorkspaceViews(ctx: CordisContext, stores: StoreSet):
 }
 
 /** 任务记录 → 看板行（snapshot 与 SSE `task.updated` 共用，保证两端字段一致）。 */
-export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: TaskDependencyLookup; pendingDispatchTaskId?: string; tasks?: readonly TaskDependencyFact[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime; sessionContext?: TaskSessionContext; sessionMembers?: TaskSessionMembers; sessionAgents?: TaskSessionAgentView[]; sessionState?: TaskSessionState; workTimeline?: WorkTimelineView; rounds?: TaskRoundSummaryView[] }): TaskView {
+export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: TaskDependencyLookup; pendingDispatchTaskId?: string; tasks?: readonly TaskDependencyFact[]; sessionTitles?: ReadonlyMap<string, string>; sessionTitleStates?: ReadonlyMap<string, PrimarySessionTitleState>; workspaceNames?: ReadonlyMap<string, string>; runtime?: TaskRoundRuntime; sessionContext?: TaskSessionContext; sessionModel?: TaskSessionModel; sessionMembers?: TaskSessionMembers; sessionAgents?: TaskSessionAgentView[]; sessionState?: TaskSessionState; workTimeline?: WorkTimelineView; rounds?: TaskRoundSummaryView[] }): TaskView {
   const lookup = dependencies?.lookup ?? (() => undefined)
   const waiting = waitingFor(task, lookup)
   const gatedWaiting = gatingWaitingFor(task, lookup)
@@ -366,6 +377,7 @@ export function buildTaskView(task: TaskRecord, dependencies?: { lookup?: TaskDe
     ...(task.reportOutcome !== undefined ? { reportOutcome: task.reportOutcome } : {}),
     ...(dependencies?.runtime !== undefined ? { runtime: dependencies.runtime } : {}),
     ...(dependencies?.sessionContext !== undefined ? { sessionContext: dependencies.sessionContext } : {}),
+    ...(dependencies?.sessionModel !== undefined ? { sessionModel: dependencies.sessionModel } : {}),
     ...(dependencies?.sessionMembers !== undefined ? { sessionMembers: dependencies.sessionMembers } : {}),
     ...(dependencies?.sessionAgents !== undefined ? { sessionAgents: dependencies.sessionAgents } : {}),
     ...(dependencies?.sessionState !== undefined
@@ -541,6 +553,16 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
       sessionContexts = undefined
     }
   }
+  // 主会话当前模型选择（modelSelection 投影）：所有带主会话的活跃任务都读；
+  // 失败/无投影不影响快照（sessionModel 缺省 → Client 不显示 chip）。
+  let sessionModels: Map<string, TaskSessionModel> | undefined
+  if (deps.sessionModel !== undefined) {
+    try {
+      sessionModels = await deps.sessionModel.refresh(tasks.map((task) => task.primarySessionId ?? '').filter((id) => id !== ''))
+    } catch {
+      sessionModels = undefined
+    }
+  }
   // 主会话协作成员计数（subagent / teammate）：与 sessionContext 同批主会话，只读 catalog 投影；
   // 失败/无服务不影响快照（sessionMembers 缺省 → Client 不显示）。
   let sessionMembers: Map<string, TaskSessionMembers> | undefined
@@ -667,6 +689,9 @@ export async function buildSnapshot(deps: SnapshotDeps): Promise<CommanderSnapsh
       ...(task.status === 'running' && deps.runtime?.get(task.id) !== undefined && deps.runtime.get(task.id)?.round === (task.round ?? 1) ? { runtime: deps.runtime.get(task.id) as TaskRoundRuntime } : {}),
       ...(sessionContexts !== undefined && task.primarySessionId !== undefined && sessionContexts.get(task.primarySessionId) !== undefined
         ? { sessionContext: sessionContexts.get(task.primarySessionId) as TaskSessionContext }
+        : {}),
+      ...(sessionModels !== undefined && task.primarySessionId !== undefined && sessionModels.get(task.primarySessionId) !== undefined
+        ? { sessionModel: sessionModels.get(task.primarySessionId) as TaskSessionModel }
         : {}),
       ...(sessionMembers !== undefined && task.primarySessionId !== undefined && sessionMembers.get(task.primarySessionId) !== undefined
         ? { sessionMembers: sessionMembers.get(task.primarySessionId) as TaskSessionMembers }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.58 — 2026-12-31
+
+### 新增（任务卡元信息行「会话模型 + 思考强度」chip，第 1 轮 task_myb1xh8o432ea8）
+
+- **数据源（真实字段，additive）**：DSH 0.3.0-rc.5 的 `sessionProjections` → `modelSelection` 视图 `{ lastUsed, next }`（`next = pending ?? lastUsed`，与 DSH 模型选择器同口径）。Host 新增 `TaskView.sessionModel = { provider, providerName?, model, reasoningEffort? }`；`providerName` 来自 `ctx.llm.listProviders()` 的 `{ id, name }`，拿不到回退 provider id；`reasoningEffort` 缺省 = adapter 默认（不猜档位）。旧 Host / 无投影 / 投影 null / 无主会话 / 模型为空 → 缺省不显示，不造假。
+- **Client**：第 8 个元信息 chip `data-metric="model"`（位于能力之后、优先级之前）：CPU 图标 + `模型 · 思考强度`（zh `deepseek-flash · 高` / en `deepseek-flash · High`；缺省 `默认` / `Default`，未知 id 原样）；模型 id 可 ellipsis，强度不截断、窄卡不溢出。复用 `MetricTooltip` 全套 hover/focus/Esc/热切换/翻转/键盘/无障碍；288px 浮窗显示 **会话模型 / 当前会话 / 供应商 / 模型 / 思考强度**；既有 7 类浮窗内容与行为不变，验收证据 chip 仍不悬停；中英文字典齐全。
+- **Host 接线**：新增 `src/host/query/session-model.ts`（live `getProjections` + 冷缓存 `getProjectionsFromCache` + `session/event` 的 `model/selection` / `request/header` 刷新）；快照与 `task.updated` 附带 `sessionModel`；旧 Host additive 降级。
+- **测试**：新增 `tests/unit/task-session-model.test.ts`、`tests/integration/session-model-host.test.ts`、客户端 model 单测、`tests/client/harness/board-session-model.mjs`（39 checks，真实 client + jsdom + Chrome 截图/几何）；全量 **1533/1533 PASS**，typecheck / build / verify-bundle PASS，`board-metric-tooltip.mjs` 105/105 回归，全量 client harness 50 脚本 PASS。详见 `docs/validation/task-card-session-model-chip-2026-12-31/REPORT.md`。
+- 发布与安装见 `docs/validation/release-v0.5.58-2026-12-31/REPORT.md`；安装返回 `restart-required`，需用户手动完全退出并重开 DSH 后 live 生效（未自动重启）。
+
 ## 0.5.57 — 2026-12-31
 
 ### 修复（第 8 轮：优先级浮窗「档位」在 288px 内折行成孤字 —— P3）

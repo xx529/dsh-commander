@@ -145,6 +145,11 @@ export interface ApiDeps {
     refresh(sessionIds: readonly string[]): Promise<Map<string, import('../query/session-context.ts').TaskSessionContext>>
     get(sessionId: string): import('../query/session-context.ts').TaskSessionContext | undefined
   }
+  /** 主会话模型选择读取器（任意状态、有 primarySessionId 的任务；加法字段）。 */
+  sessionModel?: {
+    refresh(sessionIds: readonly string[]): Promise<Map<string, import('../query/session-model.ts').TaskSessionModel>>
+    get(sessionId: string): import('../query/session-model.ts').TaskSessionModel | undefined
+  }
   /** 主会话协作成员计数读取器（subagent / teammate；加法字段）。 */
   sessionMembers?: {
     refresh(sessionIds: readonly string[]): Promise<Map<string, import('../query/session-members.ts').TaskSessionMembers>>

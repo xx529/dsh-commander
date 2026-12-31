@@ -11,7 +11,7 @@
 import * as React from 'react'
 import type { ReactNode } from 'react'
 import type { CommanderStore, CommanderView } from './store'
-import type { TaskRuntimeView, TaskSessionAgentView, TaskSessionMembersView, TaskView } from './types'
+import type { TaskRuntimeView, TaskSessionAgentView, TaskSessionMembersView, TaskSessionModelView, TaskView } from './types'
 import {
   BOARD_COLUMNS, BOARD_PRIORITIES, boardCapabilityBadge, boardCapabilityCountText, buildBoardPatch, canAcceptTask, canArchiveTask, canRepairReply,
   BOARD_COLUMN_FR_STORAGE_KEY, BOARD_COLUMN_MIN_PX, DEFAULT_BOARD_COLUMN_FR, canCancelTask, canPauseTask, blockDisplayText,
@@ -56,7 +56,7 @@ import type { ForeignSessionCard as ForeignSessionCardModel, ForeignSessionsSnap
 import { ForeignSessionCard } from './ForeignSessionCard'
 import { MetricTooltipContext, useMetricTooltipController } from './MetricTooltip'
 import type { MetricTooltipKind, MetricTooltipSource } from './metric-tooltip'
-import { metricTooltipElapsed, metricTooltipTicking } from './metric-tooltip'
+import { metricTooltipElapsed, metricTooltipTicking, modelChipValue } from './metric-tooltip'
 
 /** 标题 pending 兜底：首次看到未就绪标题后，隔多久补一次 board 快照（每会话只一次）。 */
 const TITLE_PENDING_RETRY_MS = 4_000
@@ -397,7 +397,7 @@ interface ContextUsageView {
   windowTokens?: number | undefined
 }
 
-type BoardMetricKind = 'duration' | 'steps' | 'tokens' | 'context' | 'agents' | 'capability' | 'priority'
+type BoardMetricKind = 'duration' | 'steps' | 'tokens' | 'context' | 'agents' | 'capability' | 'priority' | 'model'
 
 function BoardMetricIcon({ kind, pct }: { kind: Exclude<BoardMetricKind, 'priority'>; pct?: number }): ReactNode {
   if (kind === 'duration') {
@@ -450,6 +450,16 @@ function BoardMetricIcon({ kind, pct }: { kind: Exclude<BoardMetricKind, 'priori
         <path d="M2.15 13.85C2.15 11.45 4 10.45 6.4 10.45C8.8 10.45 10.65 11.45 10.65 13.85" />
         <path d="M11.95 4.45H12.15C12.9 4.45 13.4 4.95 13.4 5.7V7.5C13.4 8.25 12.9 8.75 12.15 8.75H11.95" />
         <path d="M11.9 10.95C13.05 11.3 13.8 12.2 13.85 13.85" />
+      </svg>
+    )
+  }
+  if (kind === 'model') {
+    // CPU/microchip 线性图标（与其它 16px chip 图标同笔触）：会话模型与思考强度。
+    return (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden focusable="false">
+        <rect x="4.2" y="4.2" width="7.6" height="7.6" rx="1.6" />
+        <rect x="6.5" y="6.5" width="3" height="3" rx=".6" />
+        <path d="M6.3 2v2.2M9.7 2v2.2M6.3 11.8V14M9.7 11.8V14M2 6.3h2.2M2 9.7h2.2M11.8 6.3H14M11.8 9.7H14" />
       </svg>
     )
   }
@@ -511,8 +521,8 @@ function BoardMetric({ kind, value, ariaLabel, level, icon, valueClassName, valu
   )
 }
 
-/** 标题下的 body 指标带：时间 / 步数 / 本轮 tokens / 上下文 / 智能体 / 能力 / 优先级 / 待验收证据 verdict。无数据的项不渲染。 */
-function BoardCardMetrics({ taskId, runtime, showsRun, contextUsage, showsContext, members, sessionAgents, capability, priority, priorityText, verdict, onVerdictClick, t, densityToggle }: {
+/** 标题下的 body 指标带：时间 / 步数 / 本轮 tokens / 上下文 / 智能体 / 能力 / 模型 / 优先级 / 待验收证据 verdict。无数据的项不渲染。 */
+function BoardCardMetrics({ taskId, runtime, showsRun, contextUsage, showsContext, members, sessionAgents, capability, priority, priorityText, sessionModel, verdict, onVerdictClick, t, densityToggle }: {
   taskId: string
   runtime: TaskRuntimeView | undefined
   showsRun: boolean
@@ -523,6 +533,8 @@ function BoardCardMetrics({ taskId, runtime, showsRun, contextUsage, showsContex
   capability?: BoardCapabilityBadge | null | undefined
   priority: string | undefined
   priorityText: string
+  /** 主会话当前模型（主会话 / 当前轮才传；旧 Host 缺省 → 不显示 chip）。 */
+  sessionModel?: TaskSessionModelView | undefined
   verdict?: ConclusionVerdictView | undefined
   onVerdictClick?: (() => void) | undefined
   t: Translate
@@ -668,6 +680,29 @@ function BoardCardMetrics({ taskId, runtime, showsRun, contextUsage, showsContex
         icon={<BoardMetricIcon kind="capability" />}
         tipKey={tipKeyOf('capability')}
         tipSource={{ kind: 'capability', capability }}
+      />,
+    )
+  }
+  // v0.5.58：会话模型 chip（模型 + 思考强度）；悬停显示供应商（provider）。
+  // 只对当前主会话传入（历史轮 / 无 session / 旧 Host 缺省 → 不显示，不造假）。
+  const modelParts = modelChipValue(sessionModel, t)
+  if (sessionModel !== undefined && modelParts !== null) {
+    metrics.push(
+      <BoardMetric
+        key="model"
+        kind="model"
+        value={(
+          <>
+            <span className="dshc-model-chip-model">{modelParts.model}</span>
+            <span className="dshc-model-chip-sep" aria-hidden="true">·</span>
+            <span className="dshc-model-chip-effort">{modelParts.effort}</span>
+          </>
+        )}
+        ariaLabel={t('board.metricTip.chip.model', { model: modelParts.model, effort: modelParts.effort })}
+        icon={<BoardMetricIcon kind="model" />}
+        valueClassName="dshc-model-chip"
+        tipKey={tipKeyOf('model')}
+        tipSource={{ kind: 'model', sessionModel }}
       />,
     )
   }
@@ -2345,6 +2380,7 @@ export function BoardPage({ store, t, closeBoard, openSession, previewSession, s
                       capability={capabilityBadge}
                       priority={task.priority}
                       priorityText={priorityText}
+                      sessionModel={isPrimarySession ? task.sessionModel : undefined}
                       verdict={conclusion}
                       onVerdictClick={() => { openDrawer(task.id) }}
                       t={t}

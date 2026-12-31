@@ -1,0 +1,109 @@
+DSH desktop runtime version: 0.3.0-rc.5
+
+--- @deepseek-ai/dsh-agent/src/model-selection.ts
+/**
+ * Compare complete selections, treating absent effort as its own value.
+ * @param left - first selection, or no recorded selection.
+ * @param right - second selection, or no recorded selection.
+ * @returns whether both selections agree.
+ */
+function sameModelSelection(left: ModelSelection | null, right: ModelSelection | null): boolean {
+  return left === right || (left !== null && right !== null
+    && sameRoute(left, right) && left.reasoningEffort === right.reasoningEffort)
+}
+
+/** Selection a recorded request used, omitting an effort the adapter defaulted. */
+function selectionOfHeader({ config, adapterDefaults }: EpochHeader): ModelSelection {
+  return toSelection(config.provider, config.model, adapterDefaults?.reasoningEffort === true ? undefined : config.reasoningEffort)
+}
+
+const selectionSchema = z.object({
+  provider: z.string().min(1),
+  model: z.string().min(1),
+  reasoningEffort: z.string().min(1).transform(brandString<ReasoningEffortId>).exactOptional(),
+}).nullable()
+
+/**
+
+--- @deepseek-ai/dsh-client-ui-model-selection/src/client/directory.ts:169-193
+    const projected = modelSelectionProjection(this.projected.getSnapshot())
+    const defaultSelection = this.address() === undefined
+      ? catalog.value?.default
+      : undefined
+    const intended = projected?.next ?? defaultSelection
+    const reasoning = intended === undefined ? undefined : this.catalog.reasoningFor(intended)
+    const effort = intended?.reasoningEffort ?? reasoning?.defaultEffort
+    const retainedEffort = effort === undefined ? undefined
+      : reasoning?.efforts.find(level => level.id === effort)?.name ?? effort
+    if (catalog.status !== 'ready' || catalog.value === null || projected === undefined) {
+      this.store.set({
+        current: catalog.value === null ? null : this.store.getSnapshot().current,
+        ...retainedEffort === undefined ? {} : { retainedEffort },
+        routable: null,
+        groups: catalog.value?.groups ?? [],
+        failures: catalog.value?.failures ?? [],
+        status: catalog.status === 'error' ? 'error' : 'loading',
+        pending: this.store.getSnapshot().pending,
+        error: catalog.error,
+      })
+      return
+    }
+    const selection = projected.next ?? defaultSelection
+    const routable = selection !== undefined && catalog.value.groups.some(group => group.id === selection.provider
+      && group.models.some(model => model.id === selection.model))
+
+--- @deepseek-ai/dsh-llm/src/types.ts:231-240
+/** Display metadata for one registered provider route. */
+export interface LlmProviderInfo {
+  /** Provider route key used by {@link GenerateOptions.provider}. */
+  id: string
+  /** Human-readable provider name for selectors and diagnostics. */
+  name: string
+}
+
+/** Merge-extensible provider model modality vocabulary. */
+export interface ModelModalityMap {
+
+--- @deepseek-ai/dsh-session-projection/src/index.ts:562-566,650-654
+  getProjections(subject: Session | ReadonlySessionData, keys?: ProjectionKeySelection): ProjectionSnapshot {
+    const data = viewOf(subject)
+    const values: Record<string, unknown> = {}
+    const meta: Record<string, ProjectionStateMeta> = {}
+    let failure: { readonly error: unknown } | undefined
+  getProjectionsFromCache(
+    header: SessionHeader,
+    keys?: ProjectionKeySelection,
+    options?: { readonly acceptLowerFormatVersion?: boolean },
+  ): ProjectionSnapshot | undefined {
+--- @deepseek-ai/dsh-agent/src/model-selection.ts:75-95
+  key: 'modelSelection',
+  stateVersion: 3,
+  stateSchema: z.object({ lastUsed: selectionSchema, pending: selectionSchema }),
+  init: () => ({ lastUsed: null, pending: null }),
+  apply: (state, event) => {
+    if (event.type === 'model/selection') {
+      return sameModelSelection(state.pending, event.data) ? state : { ...state, pending: event.data }
+    }
+    if (event.type !== 'request/header') return state
+    const lastUsed = selectionOfHeader(event.data.header)
+    const pending = sameModelSelection(state.pending, lastUsed) ? null : state.pending
+    return sameModelSelection(state.lastUsed, lastUsed) && pending === state.pending ? state : { lastUsed, pending }
+  },
+  wire: {
+    viewSchema: z.object({ lastUsed: selectionSchema, next: selectionSchema }),
+    view: state => ({ lastUsed: state.lastUsed, next: state.pending ?? state.lastUsed }),
+  },
+}
+
+/**
+ * Read and record one Agent's model choices without resolving adapter defaults.
+
+--- @deepseek-ai/dsh-llm/src/index.ts:466-470
+  listProviders(): LlmProviderInfo[] {
+    return [...this.adapters.values()].map(({ provider }) => ({ ...provider }))
+  }
+
+  /**
+   * Declare provider routes an adapter plugin can activate through
+
+--- sample projection cache rows (see live-projcache-probe.json)
