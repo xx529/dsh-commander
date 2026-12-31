@@ -3,6 +3,7 @@
 - 日期：2026-12-31（Asia/Shanghai）
 - 功能：`docs/validation/task-card-metric-tooltip-contrast-2026-12-31/REPORT.md`（任务卡 chip 悬停浮窗底色发灰、文字发虚修复；`task_mybc7kfh05baac` 第 1 轮）
 - 实现提交：`a32a7cb353c8399def5df1ae78761780b25caac3`（`fix(commander): 任务卡 chip 悬停浮窗底色与文字对比度修复 — v0.5.60`），已 push `origin/master`
+- 发布文档提交：`797f6a7738ab7de3242be19629a367467a7109eb`（`docs(validation): v0.5.60 发布、desktop 安装核对与浮窗对比度修复说明`），最终 `origin/master`
 - annotated tag：`v0.5.60`（tag object `fc98b96466733c68c465099aafd5b2fccbbec23a` → `a32a7cb…`）
 - GitHub Release：<https://github.com/xx529/dsh-commander/releases/tag/v0.5.60>（`isDraft=false`、`isPrerelease=false`）
 - 基线：`b81f411`（v0.5.59 发布文档）／`b8b4532`（v0.5.59 实现）
@@ -18,7 +19,7 @@
 - `dsh-commander-shell-darwin-arm64` — `ad975b38…7e05`（5,799,808 B）。
 - `dsh-commander-shell-darwin-arm64.sha256` — 99 B（digest `4b5dd9213d80729df51fe321df5f6cbbf5aff47e4509e6eda0644a698508fdfe`）。
 - GitHub Release 资产 digest（`evidence/gh-release-view.json`，与 `gh release view v0.5.60 --json …` 返回一致）：tgz `sha256:b2465352…5516`、shell `sha256:ad975b38…7e05`、sha256 文件 `sha256:4b5dd921…fdfe`；从 Release 重新下载复算 `evidence/download-sha256.txt` 与本地一致。
-- 远端：`evidence/remote-tag.txt`（master = `a32a7cb…`；`refs/tags/v0.5.60` = `fc98b964…` → `a32a7cb…`）。
+- 远端（最终）：`evidence/remote-tag.txt`（master = `797f6a7…`（发布文档）；`refs/tags/v0.5.60` = `fc98b964…` → `a32a7cb…`）。
 
 ## 2. desktop profile 安装
 

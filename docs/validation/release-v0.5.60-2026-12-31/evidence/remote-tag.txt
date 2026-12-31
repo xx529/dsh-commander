@@ -1,2 +1,3 @@
-master a32a7cb353c8399def5df1ae78761780b25caac3 (origin/master)
-tag refs/tags/v0.5.60 -> fc98b96466733c68c465099aafd5b2fccbbec23a (annotated) -> a32a7cb353c8399def5df1ae78761780b25caac3
+fc98b96466733c68c465099aafd5b2fccbbec23a	refs/tags/v0.5.60
+a32a7cb353c8399def5df1ae78761780b25caac3	refs/tags/v0.5.60^{}
+797f6a7738ab7de3242be19629a367467a7109eb	refs/heads/master
